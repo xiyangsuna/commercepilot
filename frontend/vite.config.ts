@@ -12,7 +12,7 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
   base: './',
   server: { port: 5173, proxy: { '/api': 'http://localhost:8000' } },
-  preview: { port: 4173, proxy: { '/api': 'http://localhost:8000' } },
+  preview: { port: 4173, allowedHosts: ['.lhr.life', '.trycloudflare.com', '.pinggy-free.link', '.pinggy.net'], proxy: { '/api': 'http://localhost:8000' } },
   build: {
     chunkSizeWarningLimit: 700,
     rollupOptions: {
