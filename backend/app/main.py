@@ -64,6 +64,16 @@ def startup():
     bootstrap_admin()
     from .foundation import start_foundation
     start_foundation()
+    # 预热首屏 KPI 候选缓存，避免第一个请求付冷计算成本（后台线程，不阻塞启动）。
+    import threading
+
+    def _warm_dashboard_cache():
+        try:
+            _dashboard_candidates("all")
+        except Exception:
+            pass
+
+    threading.Thread(target=_warm_dashboard_cache, daemon=True).start()
 
 # 确保 TestClient 无 startup 事件时也初始化
 db.init_db()
@@ -123,12 +133,28 @@ def health():
                           "backups":len(db.list_backups()),
                           "last_backup_at":db.latest_backup_at()}}
 
+_dashboard_sel_cache: dict = {}
+
+
+def _dashboard_candidates(market: str):
+    """选品候选计算较重（真实源尝试），10 分钟缓存：KPI 的 go 计数不需要逐请求重算。"""
+    import time as _time
+
+    now = _time.time()
+    hit = _dashboard_sel_cache.get(market)
+    if hit and now - hit[0] < 600:
+        return hit[1]
+    sel = analyze("宠物用品", "both", 10000)["candidates"]
+    _dashboard_sel_cache[market] = (now, sel)
+    return sel
+
+
 @app.get("/api/dashboard/summary")
 def dashboard(market: str = "all"):
     seed_tickets()
     hs=list_hotspots(market,1,100)["items"]
     brands=list_brands(market)
-    sel=analyze("宠物用品","both",10000)["candidates"]
+    sel=_dashboard_candidates(market)
     tickets=db.list_tickets()
     avg_v=round(sum(h["velocity"] for h in hs)/len(hs),2) if hs else 0
     return {"kpis":{"hotspot_count":len(hs),"brand_count":brands["total"],"avg_velocity":avg_v,
@@ -322,6 +348,33 @@ def team_run_one(run_id: str):
 def team_runs():
     runs=db.list_runs()
     return {"items":[{"run_id":r["run_id"],"goal":r["goal"],"status":r["status"],"created_at":r["created_at"],"engine_mode":r["engine_mode"]} for r in runs],"total":len(runs)}
+
+@app.get("/api/overview/bootstrap")
+def overview_bootstrap(market: str = "all"):
+    """首屏聚合：一次请求返回核心四件套，减少慢连接下的往返次数。"""
+    return {
+        "summary": dashboard(market),
+        "tickets": tickets(),
+        "runs": team_runs(),
+        "hotspots": list_hotspots(market, 1, 30),
+    }
+
+
+@app.get("/api/overview/status")
+def overview_status():
+    """状态聚合（首屏后空闲加载）：提案 + 连接器/数据源状态（operator 时后两项 null）。"""
+    from .config import current_actor
+    from .connectors.service import connector_status
+
+    actor = current_actor.get() or {}
+    is_admin = actor.get("role") == "admin"
+    proposals = db.list_proposals()
+    return {
+        "proposals": {"items": proposals, "total": len(proposals)},
+        "connectors": connector_status() if is_admin else None,
+        "sources": list_sources() if is_admin else None,
+    }
+
 
 @app.get("/api/reports/daily")
 def reports_daily():

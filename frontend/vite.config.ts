@@ -24,6 +24,9 @@ export default defineConfig({
         manualChunks(id: string) {
           if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-') || id.includes('node_modules/victory-vendor')) return 'charts';
           if (id.includes('node_modules/framer-motion') || id.includes('node_modules/motion-dom') || id.includes('node_modules/motion-utils')) return 'motion';
+          // vendor 独立 chunk：业务代码变更不使 react/radix 缓存失效。
+          if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) return 'vendor-react';
+          if (id.includes('node_modules/@radix-ui')) return 'vendor-radix';
           return undefined;
         },
       },

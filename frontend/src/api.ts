@@ -109,7 +109,38 @@ function notifyUnauthorized() {
   window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
 }
 
+// GET 短时缓存（30s stale-while-revalidate）：慢连接下路由切换先渲染缓存、后台静默刷新。
+const GET_CACHE_TTL_MS = 30000;
+const getCache = new Map<string, { at: number; data: unknown }>();
+const getInflight = new Map<string, Promise<unknown>>();
+
 async function req<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promise<T> {
+  const isGet = !init?.method || init.method.toUpperCase() === 'GET';
+  if (isGet) {
+    const hit = getCache.get(path);
+    if (hit && Date.now() - hit.at < GET_CACHE_TTL_MS) {
+      // 后台刷新，不阻塞渲染。
+      if (!getInflight.has(path)) {
+        const refresh = reqRaw<T>(path, init, timeoutMs)
+          .then((data) => { getCache.set(path, { at: Date.now(), data }); return data; })
+          .catch(() => hit.data as T)
+          .finally(() => getInflight.delete(path));
+        getInflight.set(path, refresh);
+      }
+      return hit.data as T;
+    }
+    const inflight = getInflight.get(path);
+    if (inflight) return inflight as Promise<T>;
+    const promise = reqRaw<T>(path, init, timeoutMs)
+      .then((data) => { getCache.set(path, { at: Date.now(), data }); return data; })
+      .finally(() => getInflight.delete(path));
+    getInflight.set(path, promise);
+    return promise;
+  }
+  return reqRaw<T>(path, init, timeoutMs);
+}
+
+async function reqRaw<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -250,6 +281,32 @@ function selectionResult(raw: Record<string, unknown>): SelectionSearchResult {
 }
 
 export const api = {
+  /** 首屏聚合：summary+tickets+runs+hotspots 一次请求（慢连接优化）。 */
+  async overviewBootstrap(market: string): Promise<{
+    summary: Summary;
+    tickets: { items: Ticket[]; sla: Sla };
+    runs: { items: RunListItem[]; total: number };
+    hotspots: { items: Hotspot[]; total: number; page: number; page_size: number };
+  }> {
+    requireLive();
+    return req(`/api/overview/bootstrap?market=${marketParam(market)}`, undefined, 30000);
+  },
+
+  /** 状态聚合（首屏后空闲加载）：proposals + connectors/sources（operator 为 null）。 */
+  async overviewStatus(): Promise<{
+    proposals: EvolutionProposal[];
+    connectors: ConnectorStatus | null;
+    sources: { items: SourceItem[] } | null;
+  }> {
+    requireLive();
+    const raw = await req<{ proposals: unknown; connectors: unknown; sources: { items: SourceItem[] } | null }>('/api/overview/status', undefined, 30000);
+    return {
+      proposals: normalizeProposals(raw.proposals),
+      connectors: raw.connectors ? normalizeConnectorStatus(raw.connectors) : null,
+      sources: raw.sources,
+    };
+  },
+
   async summary(market: string): Promise<Summary> {
     requireLive();
     return req(`/api/dashboard/summary?market=${marketParam(market)}`);

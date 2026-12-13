@@ -128,32 +128,37 @@ export default function App() {
     // 首屏分级：待办计数（工单/运行）立即加载；状态类数据（数据源/连接器/自动化提案）
     // 延迟到首屏渲染后空闲加载，慢连接下不与核心数据抢带宽。
     void (async () => {
-      const [ticketsResult, runsResult] = await Promise.allSettled([api.tickets(), api.runs()]);
-      if (cancelled) return;
-      const ticketPending = ticketsResult.status === 'fulfilled' ? ticketsResult.value.items.filter((item) => item.status === 'pending_approval').length : 0;
-      const runPending = runsResult.status === 'fulfilled' ? runsResult.value.items.filter((item) => item.status === 'awaiting_approval').length : 0;
-      setPendingTickets(ticketPending);
-      setActionCount(ticketPending + runPending);
-      const isAdmin = session?.user.role === 'admin';
+      // 聚合接口一次请求拿到待办计数；状态聚合随后空闲加载补齐角标与新鲜度。
+      let ticketPending = 0;
+      let runPending = 0;
+      try {
+        const boot = await api.overviewBootstrap(market);
+        if (cancelled) return;
+        ticketPending = boot.tickets.items.filter((item) => item.status === 'pending_approval').length;
+        runPending = boot.runs.items.filter((item) => item.status === 'awaiting_approval').length;
+        setPendingTickets(ticketPending);
+        setActionCount(ticketPending + runPending);
+      } catch {
+        return;
+      }
       window.setTimeout(() => {
         if (cancelled) return;
         void (async () => {
-          const [sourcesResult, proposalsResult, connectorsResult] = await Promise.allSettled([
-            // 数据源/连接器状态接口仅 admin 可用，operator 不发请求避免无谓 403。
-            isAdmin ? api.sources() : Promise.reject(new Error('operator 无数据源管理权限')),
-            api.automationProposals(),
-            isAdmin ? api.connectorsStatus() : Promise.reject(new Error('operator 无连接器管理权限')),
-          ]);
-          if (cancelled) return;
-          if (sourcesResult.status === 'fulfilled') {
-            const items = sourcesResult.value.items;
-            const connected = items.filter((item) => normalizeSourceHealth(item) === 'connected').length;
-            const latest = items.map((item) => item.last_success_at ?? item.last_checked).filter(Boolean).sort().pop();
-            setFreshness(latest ? `数据源 ${connected}/${items.length} 已连接 · 更新 ${formatTime(latest)}` : `数据源 ${connected}/${items.length} 已连接`);
+          try {
+            const status = await api.overviewStatus();
+            if (cancelled) return;
+            if (status.sources) {
+              const items = status.sources.items;
+              const connected = items.filter((item) => normalizeSourceHealth(item) === 'connected').length;
+              const latest = items.map((item) => item.last_success_at ?? item.last_checked).filter(Boolean).sort().pop();
+              setFreshness(latest ? `数据源 ${connected}/${items.length} 已连接 · 更新 ${formatTime(latest)}` : `数据源 ${connected}/${items.length} 已连接`);
+            }
+            const proposalPending = status.proposals.filter((item) => item.status === 'pending').length;
+            const connectorPending = status.connectors?.pending_approvals ?? 0;
+            setActionCount(ticketPending + runPending + proposalPending + connectorPending);
+          } catch {
+            // 状态聚合失败时角标保持核心计数，不阻塞使用。
           }
-          const proposalPending = proposalsResult.status === 'fulfilled' ? proposalsResult.value.filter((item) => item.status === 'pending').length : 0;
-          const connectorPending = connectorsResult.status === 'fulfilled' ? connectorsResult.value.pending_approvals : 0;
-          setActionCount(ticketPending + runPending + proposalPending + connectorPending);
         })();
       }, 1200);
     })();

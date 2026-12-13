@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Check, Eye, Flame, ListChecks, Play, RefreshCw, Search, ShieldCheck, X } from 'lucide-react';
 import { api } from '../api';
-import { loadSession } from '../auth';
 import { normalizeSourceHealth, type ConnectorStatus, type EvolutionProposal, type Hotspot, type RunListItem, type SourceItem, type Summary, type TeamRun, type Ticket } from '../types';
 import { actionableHotspots, hotspotAction, hotspotRelevance } from '../utils/hotspots';
 import AgentGraph from './AgentGraph';
@@ -104,36 +103,28 @@ export default function Overview({
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    // 数据源/连接器状态接口仅 admin 可用，operator 不发请求（避免 403 噪声，相关卡片显示未上报）。
-    const isAdmin = loadSession()?.user.role === 'admin';
-    // 首屏分级：核心数据（汇总/工单/运行/热点）先行渲染 KPI；状态类数据
-    // （自动化提案/连接器/数据源）随后空闲加载，慢连接下不阻塞首屏。
-    const [summaryR, ticketsR, runsR, hotspotsR] = await Promise.allSettled([
-      api.summary(market),
-      api.tickets(),
-      api.runs(),
-      api.hotspots(market, 1, 100),
-    ]);
-    if (summaryR.status === 'fulfilled') setSummary(summaryR.value);
-    if (ticketsR.status === 'fulfilled') setTickets(ticketsR.value.items);
-    if (runsR.status === 'fulfilled') setRuns(runsR.value.items);
-    if (hotspotsR.status === 'fulfilled') setHotspots(hotspotsR.value.items);
-    const failures = [summaryR, ticketsR, runsR, hotspotsR].filter((result) => result.status === 'rejected');
-    if (failures.length === 4) {
-      const first = failures[0] as PromiseRejectedResult;
-      setError(first.reason instanceof Error ? first.reason.message : '今日行动数据加载失败');
+    // 状态聚合接口在服务端按角色隐藏管理段（operator 的 connectors/sources 为 null）。
+    // 首屏聚合：核心四件套一次请求渲染 KPI；状态类数据随后一次请求空闲加载。
+    try {
+      const boot = await api.overviewBootstrap(market);
+      setSummary(boot.summary);
+      setTickets(boot.tickets.items);
+      setRuns(boot.runs.items);
+      setHotspots(boot.hotspots.items);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : '今日行动数据加载失败');
     }
     setLoading(false);
     window.setTimeout(() => {
       void (async () => {
-        const [proposalsR, connectorsR, sourcesR] = await Promise.allSettled([
-          api.automationProposals(),
-          isAdmin ? api.connectorsStatus() : Promise.reject(new Error('operator 无连接器管理权限')),
-          isAdmin ? api.sources() : Promise.reject(new Error('operator 无数据源管理权限')),
-        ]);
-        if (proposalsR.status === 'fulfilled') setProposals(proposalsR.value);
-        if (connectorsR.status === 'fulfilled') setConnectors(connectorsR.value);
-        if (sourcesR.status === 'fulfilled') setSources(sourcesR.value.items);
+        try {
+          const status = await api.overviewStatus();
+          setProposals(status.proposals);
+          if (status.connectors) setConnectors(status.connectors);
+          if (status.sources) setSources(status.sources.items);
+        } catch {
+          // 状态卡片加载失败不阻塞首屏，保持未上报态。
+        }
       })();
     }, 1200);
   }, [market]);
