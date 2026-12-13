@@ -1,0 +1,37 @@
+# trial-performance Specification
+
+## Purpose
+
+保证 CommercePilot 在慢连接（隧道/弱网）下首屏可用：静态资源压缩与强缓存、API 响应压缩、首屏请求分级，避免传输层延迟把真实后端性能掩盖成「页面卡」。
+
+## Requirements
+
+### Requirement: Static asset caching and compression
+The trial frontend server SHALL serve hashed build assets with long-lived immutable
+cache headers and SHALL compress text responses (brotli or gzip), while HTML entry
+documents SHALL NOT be cached.
+
+#### Scenario: Repeat visit loads assets from cache
+- **WHEN** a returning browser requests a hashed asset under /assets/
+- **THEN** the response carries `Cache-Control: public, max-age=31536000, immutable`
+  and a compressed body when the client accepts compression
+
+#### Scenario: HTML entry stays fresh
+- **WHEN** a browser requests / or /admin.html
+- **THEN** the response is not served from a long-lived cache
+
+### Requirement: Compressed API responses
+The backend SHALL gzip JSON responses larger than 1 KB when the client accepts gzip.
+
+#### Scenario: Large JSON payload compressed
+- **WHEN** a client requests a JSON endpoint with `Accept-Encoding: gzip`
+- **THEN** the response carries `Content-Encoding: gzip`
+
+### Requirement: First-paint request tiering
+The ops frontend SHALL load core overview data (summary, tickets, runs, hotspots)
+immediately and SHALL defer status-only data (data sources, connectors, automation
+proposals) until after first paint, without blocking KPI rendering.
+
+#### Scenario: Status data does not block KPIs
+- **WHEN** the overview page mounts on a slow connection
+- **THEN** KPI cards render from core data while status cards populate afterwards
