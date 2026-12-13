@@ -7,7 +7,7 @@ export default function RadarView({ c, height = 260 }: { c: Candidate; height?: 
   const data = (Object.keys(SCORE_LABELS) as (keyof Scores)[]).map((k) => ({ dim: SCORE_LABELS[k], score: c.scores[k] }));
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <RadarChart data={data}><PolarGrid stroke="#1e293b" /><PolarAngleAxis dataKey="dim" tick={{ fill: '#94a3b8', fontSize: 12 }} /><PolarRadiusAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 10 }} /><Tooltip contentStyle={{ background: '#0f172a', border: '1px solid #1e293b' }} /><Radar name={c.name} dataKey="score" stroke="#22d3ee" fill="#22d3ee" fillOpacity={0.3} /></RadarChart>
+      <RadarChart data={data}><PolarGrid stroke="#e2e8f0" /><PolarAngleAxis dataKey="dim" tick={{ fill: '#64748b', fontSize: 12 }} /><PolarRadiusAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 10 }} /><Tooltip contentStyle={{ background: '#ffffff', border: '1px solid #e2e8f0' }} /><Radar name={c.name} dataKey="score" stroke="#0891b2" fill="#0891b2" fillOpacity={0.3} /></RadarChart>
     </ResponsiveContainer>
   );
 }

@@ -80,7 +80,7 @@ gather（取证入证据池）→ analyze（多专家）→ critic（结构化�
 route_after_critic（质疑可解则 replan 补查，迭代上限防循环失控）→
 synthesize（置信度+敏感性结论）。全程 `TraceRecorder.emit` 写轨迹。
 
-上架流水线（`pipeline_graph.py`）：分析→选品→Listing→Launch，
+开店决策链（`backend/app/agents/pipeline_graph.py`）：分析→选品→Listing→Launch，
 两道审批门，产物落 `artifacts` 表并可导出上架包。
 
 失败语义：数据源失败回退演示数据并明示 `is_demo`；工具失败不编造
@@ -89,7 +89,7 @@ synthesize（置信度+敏感性结论）。全程 `TraceRecorder.emit` 写轨�
 ## 6. 审批语义（HITL）
 
 - **什么要批**：一切不可逆或对外动作——客服消息发送、选品下单
-  （go 结论）、上架流水线两道门、进化提案合并（v0.3）。
+  （go 结论）、开店决策链三道门、进化提案合并（v0.3）。
 - **怎么批**：LangGraph `interrupt` 暂停整图，审批项（type/ref_id/
   status）随 checkpoint 落盘；`resume` 传 approve/reject 后逐项落
   决策与时间戳。工单侧另有 approve/reject 接口，重复批准返回 409。

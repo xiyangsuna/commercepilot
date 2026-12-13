@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [react()],
   base: './',
   server: { port: 5173, proxy: { '/api': 'http://localhost:8000' } },
+  preview: { port: 4173, proxy: { '/api': 'http://localhost:8000' } },
   build: {
     chunkSizeWarningLimit: 700,
     rollupOptions: {

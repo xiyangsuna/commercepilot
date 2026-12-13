@@ -10,22 +10,22 @@ import NumberTicker from './NumberTicker';
 const EXAMPLES = ['宠物智能喂食器现在入场晚不晚', '车载香氛跨境和国内哪个先做', '桌面静音加湿器国内做自有品牌值不值', '宠物除毛滚筒跨境测款预算怎么分'];
 const AGENT_FLOW = ['Supervisor', 'Scout', 'Trend', 'Brand', 'Selector', 'Critic', 'Reporter'];
 const EVENT_META: Record<string, { label: string; color: string }> = {
-  plan: { label: '调查计划', color: '#22d3ee' },
-  tool_call: { label: '取证', color: '#38bdf8' },
-  tool_audit: { label: '工具审计', color: '#fb923c' },
-  judgment: { label: '专家判断', color: '#a3e635' },
-  critic_challenge: { label: 'Critic 质疑', color: '#f87171' },
-  response: { label: '回应质疑', color: '#facc15' },
-  decision: { label: '决策', color: '#e879f9' },
-  replan: { label: '重规划', color: '#e879f9' },
+  plan: { label: '调查计划', color: '#0891b2' },
+  tool_call: { label: '取证', color: '#0284c7' },
+  tool_audit: { label: '工具审计', color: '#ea580c' },
+  judgment: { label: '专家判断', color: '#65a30d' },
+  critic_challenge: { label: 'Critic 质疑', color: '#dc2626' },
+  response: { label: '回应质疑', color: '#d97706' },
+  decision: { label: '决策', color: '#c026d3' },
+  replan: { label: '重规划', color: '#c026d3' },
 };
 const AUDIT_LABEL: Record<string, string> = { allowed: '审计通过', denied: '权限拦截', rejected: '权限拦截', degraded: '已降级', retry: '重试中' };
 const LEVEL_META: Record<string, { label: string; color: string }> = {
-  high: { label: '高', color: '#a3e635' }, medium: { label: '中', color: '#facc15' }, low: { label: '低', color: '#f87171' },
-  高: { label: '高', color: '#a3e635' }, 中: { label: '中', color: '#facc15' }, 低: { label: '低', color: '#f87171' },
+  high: { label: '高', color: '#65a30d' }, medium: { label: '中', color: '#d97706' }, low: { label: '低', color: '#dc2626' },
+  高: { label: '高', color: '#65a30d' }, 中: { label: '中', color: '#d97706' }, 低: { label: '低', color: '#dc2626' },
 };
 const SEV_META: Record<string, { label: string; color: string }> = {
-  high: { label: '高严重度', color: '#f87171' }, medium: { label: '中严重度', color: '#facc15' }, low: { label: '低严重度', color: '#94a3b8' },
+  high: { label: '高严重度', color: '#dc2626' }, medium: { label: '中严重度', color: '#d97706' }, low: { label: '低严重度', color: '#64748b' },
 };
 
 function AgentStrip({ trace, visibleCount, running }: { trace: TraceEvent[]; visibleCount: number; running: boolean }) {
@@ -37,15 +37,15 @@ function AgentStrip({ trace, visibleCount, running }: { trace: TraceEvent[]; vis
       {AGENT_FLOW.map((a, i) => {
         const isActive = activeAgent === a;
         const isDone = doneAgents.has(a) && !isActive;
-        const color = a === 'Critic' ? '#f87171' : '#22d3ee';
+        const color = a === 'Critic' ? '#dc2626' : '#0891b2';
         return (
           <div key={a} className="flex items-center gap-2">
             <motion.div animate={{ scale: isActive ? 1.12 : 1 }} className={isActive ? 'node-active' : ''}
-              style={{ border: `2px solid ${isActive ? color : isDone ? '#a3e635' : '#334155'}`, background: isActive ? '#164e63' : isDone ? '#1a2e05' : '#0f172a', borderRadius: 999, padding: '6px 12px', textAlign: 'center', minWidth: 76 }}>
-              <div className="text-xs font-bold text-slate-100">{a}</div>
-              <div className="text-[10px] text-slate-400">{AGENT_LABELS[a] ?? ''}{isDone ? ' · 已完成' : isActive ? ' · 执行中' : ''}</div>
+              style={{ border: `2px solid ${isActive ? color : isDone ? '#65a30d' : '#cbd5e1'}`, background: isActive ? '#a5f3fc' : isDone ? '#f7fee7' : '#ffffff', borderRadius: 999, padding: '6px 12px', textAlign: 'center', minWidth: 76 }}>
+              <div className="text-xs font-bold text-slate-900">{a}</div>
+              <div className="text-[10px] text-slate-500">{AGENT_LABELS[a] ?? ''}{isDone ? ' · 已完成' : isActive ? ' · 执行中' : ''}</div>
             </motion.div>
-            {i < AGENT_FLOW.length - 1 && <span style={{ color: isDone ? '#a3e635' : '#334155' }}>→</span>}
+            {i < AGENT_FLOW.length - 1 && <span style={{ color: isDone ? '#65a30d' : '#cbd5e1' }}>→</span>}
           </div>
         );
       })}
@@ -61,30 +61,30 @@ function ConfidenceGauge({ result }: { result: AnalysisResult }) {
   const realComp = confidence.components.find((x) => x.key === 'real_share' || x.label.includes('真实'));
   return (
     <div className="card p-4">
-      <h4 className="font-semibold mb-3">置信度（规则计算，非 LLM 自报）</h4>
+      <div className="card-head"><span className="card-title">置信度</span><span className="card-sub">规则计算，非 LLM 自报</span></div>
       <div className="flex flex-wrap gap-4 items-center">
         <div className="relative" style={{ width: 140, height: 140 }}>
           <svg width="140" height="140" viewBox="0 0 140 140">
-            <circle cx="70" cy="70" r={r} fill="none" stroke="#1e293b" strokeWidth="12" />
+            <circle cx="70" cy="70" r={r} fill="none" stroke="#e2e8f0" strokeWidth="12" />
             <motion.circle cx="70" cy="70" r={r} fill="none" stroke={level.color} strokeWidth="12" strokeLinecap="round"
               strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - confidence.score) }} transition={{ duration: 1 }}
               transform="rotate(-90 70 70)" />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-3xl font-bold" style={{ color: level.color }}><NumberTicker value={pct} suffix="%" /></span>
-            <span className="text-xs text-slate-400">分档：{level.label}</span>
+            <span className="text-xs text-slate-500">分档：{level.label}</span>
           </div>
         </div>
         <div className="flex-1 space-y-2" style={{ minWidth: 220 }}>
           {confidence.components.map((comp) => (
             <div key={comp.key}>
-              <div className="flex justify-between text-xs"><span className="text-slate-300">{comp.label}{comp.weight != null ? `（权重 ${Math.round(comp.weight * 100)}%）` : ''}</span><span style={{ color: comp.value < 0.3 ? '#f87171' : '#22d3ee' }}>{Math.round(comp.value * 100)}%</span></div>
-              <ScoreBar value={comp.value} color={comp.value < 0.3 ? '#f87171' : comp.value < 0.6 ? '#facc15' : '#a3e635'} />
+              <div className="flex justify-between text-xs"><span className="text-slate-700">{comp.label}{comp.weight != null ? `（权重 ${Math.round(comp.weight * 100)}%）` : ''}</span><span style={{ color: comp.value < 0.3 ? '#dc2626' : '#0891b2' }}>{Math.round(comp.value * 100)}%</span></div>
+              <ScoreBar value={comp.value} color={comp.value < 0.3 ? '#dc2626' : comp.value < 0.6 ? '#d97706' : '#65a30d'} />
               {comp.note && <p className="text-[11px] text-slate-500 mt-0.5">{comp.note}</p>}
             </div>
           ))}
           {realComp && realComp.value < 0.5 && (
-            <p className="text-xs font-semibold rounded-lg px-3 py-2" style={{ background: '#450a0a', border: '1px solid #7f1d1d', color: '#fca5a5' }}>
+            <p className="text-xs font-semibold rounded-lg px-3 py-2" style={{ background: '#fef2f2', border: '1px solid #fca5a5', color: '#dc2626' }}>
               诚实提示：真实数据占比仅 {Math.round(realComp.value * 100)}%，置信度如实压低——这正是 Critic 提出数据质量质疑的原因。补齐真实源（Shopme Key / 替代真实源）后重跑，置信度才会上升。
             </p>
           )}
@@ -98,26 +98,26 @@ const pctText = (v: number | null | undefined) => (v == null ? '—' : `${Math.r
 const latencyText = (ms: number | null | undefined) => (ms == null ? '—' : ms >= 1000 ? `${Math.round(ms / 100) / 10}s` : `${Math.round(ms)}ms`);
 
 function MetricsBar({ metrics, isDemo }: { metrics: RunMetrics; isDemo: boolean }) {
-  const hallColor = metrics.hallucination_rate == null ? '#94a3b8' : metrics.hallucination_rate > 0.3 ? '#f87171' : metrics.hallucination_rate > 0.15 ? '#facc15' : '#a3e635';
-  const schemaColor = metrics.schema_fail_rate == null ? '#94a3b8' : metrics.schema_fail_rate > 0.1 ? '#f87171' : metrics.schema_fail_rate > 0.03 ? '#facc15' : '#a3e635';
+  const hallColor = metrics.hallucination_rate == null ? '#64748b' : metrics.hallucination_rate > 0.3 ? '#dc2626' : metrics.hallucination_rate > 0.15 ? '#d97706' : '#65a30d';
+  const schemaColor = metrics.schema_fail_rate == null ? '#64748b' : metrics.schema_fail_rate > 0.1 ? '#dc2626' : metrics.schema_fail_rate > 0.03 ? '#d97706' : '#65a30d';
   const items: { label: string; value: string; color: string; hint: string }[] = [
-    { label: '运行状态', value: metrics.success ? '成功' : '失败', color: metrics.success ? '#a3e635' : '#f87171', hint: '本次分析是否完整产出' },
+    { label: '运行状态', value: metrics.success ? '成功' : '失败', color: metrics.success ? '#65a30d' : '#dc2626', hint: '本次分析是否完整产出' },
     { label: '幻觉率近似', value: pctText(metrics.hallucination_rate), color: hallColor, hint: '无引用断言占比（近似）' },
-    { label: '延迟', value: latencyText(metrics.latency_ms), color: '#22d3ee', hint: metrics.latency_p95_ms != null ? `P50 ${latencyText(metrics.latency_p50_ms)} · P95 ${latencyText(metrics.latency_p95_ms)}` : '端到端耗时' },
-    { label: '单次成本', value: metrics.cost_usd == null ? '—' : `$${metrics.cost_usd.toFixed(4)}`, color: '#22d3ee', hint: metrics.cost_usd === 0 ? '规则引擎记 0' : '模型调用成本' },
+    { label: '延迟', value: latencyText(metrics.latency_ms), color: '#0891b2', hint: metrics.latency_p95_ms != null ? `P50 ${latencyText(metrics.latency_p50_ms)} · P95 ${latencyText(metrics.latency_p95_ms)}` : '端到端耗时' },
+    { label: '单次成本', value: metrics.cost_usd == null ? '—' : `$${metrics.cost_usd.toFixed(4)}`, color: '#0891b2', hint: metrics.cost_usd === 0 ? '规则引擎记 0' : '模型调用成本' },
     { label: '结构校验失败率', value: pctText(metrics.schema_fail_rate), color: schemaColor, hint: 'Agent 输出 schema 校验' },
   ];
   return (
     <div className="card p-4">
-      <div className="flex flex-wrap gap-2 items-center mb-3">
-        <h4 className="font-semibold">运行指标</h4>
+      <div className="card-head">
+        <span className="card-title">运行五指标</span>
         {isDemo && <ProvenanceBadge kind="demo" />}
-        <span className="text-xs text-slate-500">幻觉率为无引用断言占比的近似值，非语义级幻觉判定</span>
+        <span className="card-sub">幻觉率为无引用断言占比的近似值，非语义级幻觉判定</span>
       </div>
       <div className="grid gap-3 grid-cols-2 md:grid-cols-5">
         {items.map((it) => (
-          <div key={it.label} className="rounded-xl p-3" style={{ background: '#020617', border: '1px solid #1e293b' }}>
-            <div className="text-xs text-slate-400">{it.label}</div>
+          <div key={it.label} className="rounded-xl p-3" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+            <div className="text-xs text-slate-500">{it.label}</div>
             <div className="mt-1 text-2xl font-bold" style={{ color: it.color }}>{it.value}</div>
             <div className="mt-1 text-[11px] text-slate-500">{it.hint}</div>
           </div>
@@ -130,20 +130,20 @@ function MetricsBar({ metrics, isDemo }: { metrics: RunMetrics; isDemo: boolean 
 function Precedents({ result }: { result: AnalysisResult }) {
   return (
     <div className="card p-4">
-      <div className="flex flex-wrap gap-2 items-center mb-3">
-        <h4 className="font-semibold">先例引用（案例记忆）</h4>
+      <div className="card-head">
+        <span className="card-title">先例引用</span>
+        <span className="card-sub">案例记忆 · 本次检索命中的先例</span>
         {result.is_demo && <ProvenanceBadge kind="demo" />}
-        <span className="text-xs text-slate-500">历史分析沉淀的案例记忆，本次检索命中的先例</span>
       </div>
       {result.precedents.length ? (
         <div className="space-y-2">
           {result.precedents.map((p) => (
-            <div key={p.id} className="rounded-xl p-3" style={{ background: '#020617', border: '1px solid #1e293b' }}>
+            <div key={p.id} className="rounded-xl p-3" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
               <div className="flex flex-wrap gap-2 items-center">
-                <span className="badge" style={{ color: '#e879f9', borderColor: '#701a75' }}>{p.id}</span>
-                <span className="text-sm font-medium text-slate-100">{p.question}</span>
+                <span className="badge" style={{ color: '#c026d3', borderColor: '#f5d0fe' }}>{p.id}</span>
+                <span className="text-sm font-medium text-slate-900">{p.question}</span>
               </div>
-              <p className="mt-1 text-sm text-slate-300">{p.conclusion}</p>
+              <p className="mt-1 text-sm text-slate-700">{p.conclusion}</p>
             </div>
           ))}
         </div>
@@ -157,11 +157,11 @@ function Precedents({ result }: { result: AnalysisResult }) {
 function EvidenceRow({ ev, highlighted, onToggle, open }: { ev: AnalysisEvidence; highlighted: boolean; open: boolean; onToggle: () => void }) {
   const isReal = ev.provenance === 'real' && ev.url.startsWith('http');
   return (
-    <div id={`evidence-${ev.id}`} className="rounded-xl p-3" style={{ background: '#020617', border: `1px solid ${highlighted ? '#22d3ee' : '#1e293b'}`, transition: 'border-color .3s' }}>
+    <div id={`evidence-${ev.id}`} className="rounded-xl p-3" style={{ background: '#f8fafc', border: `1px solid ${highlighted ? '#0891b2' : '#e2e8f0'}`, transition: 'border-color .3s' }}>
       <button className="w-full text-left" onClick={onToggle} aria-expanded={open}>
         <div className="flex flex-wrap gap-2 items-center">
-          <span className="badge" style={{ color: '#22d3ee', borderColor: '#164e63' }}>{ev.kind}</span>
-          <span className="font-medium text-sm text-slate-100">{ev.title}</span>
+          <span className="badge" style={{ color: '#0891b2', borderColor: '#a5f3fc' }}>{ev.kind}</span>
+          <span className="font-medium text-sm text-slate-900">{ev.title}</span>
           <ProvenanceBadge kind={ev.provenance} />
           <span className="ml-auto text-xs text-slate-500">{open ? '收起' : '展开'}</span>
         </div>
@@ -169,11 +169,11 @@ function EvidenceRow({ ev, highlighted, onToggle, open }: { ev: AnalysisEvidence
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="mt-2 text-xs text-slate-400 space-y-1">
-              <p>证据 id：<span className="text-slate-200">{ev.id}</span>{ev.value ? <> · 值：<span className="text-slate-200">{ev.value}</span></> : null}</p>
+            <div className="mt-2 text-xs text-slate-500 space-y-1">
+              <p>证据 id：<span className="text-slate-800">{ev.id}</span>{ev.value ? <> · 值：<span className="text-slate-800">{ev.value}</span></> : null}</p>
               <p>来源：{ev.source} · 平台：{ev.platform || '—'} · 抓取时间：{fmtTime(ev.fetched_at)}</p>
               {isReal
-                ? <a className="inline-block font-semibold" style={{ color: '#22d3ee' }} href={ev.url} target="_blank" rel="noreferrer">打开原始来源 ↗</a>
+                ? <a className="inline-block font-semibold" style={{ color: '#0891b2' }} href={ev.url} target="_blank" rel="noreferrer">打开原始来源 ↗</a>
                 : <span className="text-slate-500">原始链接：{ev.provenance === 'real' ? '后端未提供' : '演示/回退条目无外链（真实条目可点外链核验）'}</span>}
             </div>
           </motion.div>
@@ -323,8 +323,8 @@ export default function AnalysisStudio({ market }: { market: string }) {
       <div className="card p-4">
         <div className="flex flex-wrap gap-2 items-center">
           <h3 className="text-lg font-bold">分析现场</h3>
-          <span className="text-xs text-slate-400">观察多 Agent 团队按调查计划取证、质疑与合成结论的全过程</span>
-          {result && <span className="ml-auto flex gap-2 items-center"><ProvenanceBadge kind={result.is_demo ? 'demo' : 'real'} /><span className="badge" style={{ color: '#94a3b8', borderColor: '#334155' }}>补查轮次 {result.rounds}/2</span></span>}
+          <span className="text-xs text-slate-500">观察多 Agent 团队按调查计划取证、质疑与合成结论的全过程</span>
+          {result && <span className="ml-auto flex gap-2 items-center"><ProvenanceBadge kind={result.is_demo ? 'demo' : 'real'} /><span className="badge" style={{ color: '#64748b', borderColor: '#cbd5e1' }}>补查轮次 {result.rounds}/2</span></span>}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <input className="input" style={{ flex: '1 1 280px' }} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="提出分析问题，如：宠物智能喂食器现在入场晚不晚" onKeyDown={(e) => { if (e.key === 'Enter') void start(question); }} aria-label="分析问题" />
@@ -343,14 +343,14 @@ export default function AnalysisStudio({ market }: { market: string }) {
       {result && (
         <>
           <div className="card p-4">
-            <h4 className="font-semibold mb-2">调查计划（Supervisor）</h4>
-            {result.plan.evidence_standard && <p className="text-xs text-slate-400 mb-2">证据标准：{result.plan.evidence_standard}</p>}
+            <div className="card-head"><span className="card-title">调查计划</span><span className="card-sub">Supervisor 拆解的子问题与证据标准</span></div>
+            {result.plan.evidence_standard && <p className="text-xs text-slate-500 mb-2">证据标准：{result.plan.evidence_standard}</p>}
             <div className="grid gap-3 md:grid-cols-2">
               {result.plan.sub_questions.map((s, i) => (
-                <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }} className="rounded-xl p-3" style={{ background: '#020617', border: '1px solid #1e293b' }}>
-                  <p className="text-sm font-medium text-slate-100">子问题 {i + 1}：{s.question}</p>
-                  <div className="mt-2 flex flex-wrap gap-1">{s.evidence_kinds.map((k) => <span key={k} className="badge" style={{ color: '#22d3ee', borderColor: '#164e63' }}>{k}</span>)}{s.sources.map((src) => <span key={src} className="badge" style={{ color: '#94a3b8', borderColor: '#334155' }}>{src}</span>)}</div>
-                  {s.standard && <p className="mt-2 text-xs text-slate-400">证据标准：{s.standard}</p>}
+                <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }} className="rounded-xl p-3" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                  <p className="text-sm font-medium text-slate-900">子问题 {i + 1}：{s.question}</p>
+                  <div className="mt-2 flex flex-wrap gap-1">{s.evidence_kinds.map((k) => <span key={k} className="badge" style={{ color: '#0891b2', borderColor: '#a5f3fc' }}>{k}</span>)}{s.sources.map((src) => <span key={src} className="badge" style={{ color: '#64748b', borderColor: '#cbd5e1' }}>{src}</span>)}</div>
+                  {s.standard && <p className="mt-2 text-xs text-slate-500">证据标准：{s.standard}</p>}
                 </motion.div>
               ))}
             </div>
@@ -358,15 +358,15 @@ export default function AnalysisStudio({ market }: { market: string }) {
           </div>
 
           {result.metrics ? <MetricsBar metrics={result.metrics} isDemo={result.is_demo} /> : running ? (
-            <div className="card p-4 text-sm text-slate-400">运行指标（成功 / 幻觉率近似 / 延迟 / 成本 / 校验失败率）将在分析完成后生成。</div>
+            <div className="card p-4 text-sm text-slate-500">运行指标（成功 / 幻觉率近似 / 延迟 / 成本 / 校验失败率）将在分析完成后生成。</div>
           ) : reportReady ? (
-            <div className="card p-4 text-sm text-slate-400">后端未返回运行指标（v0.3 契约 metrics 缺失），此处不伪造数字；后端补齐后将自动显示。</div>
+            <div className="card p-4 text-sm text-slate-500">后端未返回运行指标（v0.3 契约 metrics 缺失），此处不伪造数字；后端补齐后将自动显示。</div>
           ) : null}
 
           <div className="card p-4">
-            <h4 className="font-semibold mb-3">推理轨迹 {running && <span className="text-xs" style={{ color: '#22d3ee' }}>实时呈现中（{visibleCount}/{trace.length}）</span>}</h4>
+            <div className="card-head"><span className="card-title">推理轨迹 · 事件流</span>{running && <span className="badge" style={{ color: '#0369a1', borderColor: '#7dd3fc', background: '#f0f9ff' }}>实时呈现中（{visibleCount}/{trace.length}）</span>}</div>
             <div className="flex flex-wrap gap-2 items-center mb-3">
-              <span className="badge" style={{ color: transport === 'sse' ? '#a3e635' : transport === 'polling' ? '#facc15' : '#94a3b8', borderColor: '#334155' }}>
+              <span className="badge" style={{ color: transport === 'sse' ? '#65a30d' : transport === 'polling' ? '#d97706' : '#64748b', borderColor: '#cbd5e1' }}>
                 {transport === 'sse' ? 'SSE 实时' : transport === 'polling' ? '轮询回退' : liveMode ? '轨迹回放' : '演示回放'}
               </span>
               {transportNote && <span className="text-xs text-slate-500">{transportNote}</span>}
@@ -375,28 +375,28 @@ export default function AnalysisStudio({ market }: { market: string }) {
             <div className="trace-line space-y-3 pl-8">
               <AnimatePresence>
                 {trace.slice(0, visibleCount).map((ev) => {
-                  const meta = EVENT_META[ev.type] ?? { label: ev.type, color: '#94a3b8' };
+                  const meta = EVENT_META[ev.type] ?? { label: ev.type, color: '#64748b' };
                   const isCritic = ev.type === 'critic_challenge';
                   const isAudit = ev.type === 'tool_audit';
                   const auditBad = isAudit && (ev.audit_decision === 'denied' || ev.audit_decision === 'rejected');
                   return (
                     <motion.div key={ev.seq != null ? `seq-${ev.seq}` : ev.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="relative">
                       <span className="absolute rounded-full" style={{ left: -26, top: 6, width: 12, height: 12, background: meta.color, boxShadow: `0 0 8px ${meta.color}` }} />
-                      <div className="rounded-xl p-3" style={isCritic || auditBad ? { background: '#450a0a', border: '1px solid #ef4444' } : isAudit ? { background: '#431407', border: '1px solid #7c2d12' } : { background: '#020617', border: '1px solid #1e293b' }}>
+                      <div className="rounded-xl p-3" style={isCritic || auditBad ? { background: '#fef2f2', border: '1px solid #dc2626' } : isAudit ? { background: '#fff7ed', border: '1px solid #fdba74' } : { background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                         <div className="flex flex-wrap gap-2 items-center">
                           <span className="badge" style={{ color: meta.color, borderColor: meta.color }}>{meta.label}</span>
                           <span className="font-semibold text-sm" style={{ color: meta.color }}>{ev.agent}（{AGENT_LABELS[ev.agent] ?? ''}）</span>
-                          <span className="text-sm text-slate-100">{ev.title}</span>
-                          {ev.skill_name && <span className="badge" style={{ color: '#38bdf8', borderColor: '#075985', background: '#082f49' }}>Skill：{ev.skill_name}{ev.skill_version ? ` v${ev.skill_version}` : ''}</span>}
-                          {isAudit && ev.audit_decision && <span className="badge" style={{ color: auditBad ? '#fca5a5' : ev.degraded ? '#facc15' : '#a3e635', borderColor: '#334155' }}>{AUDIT_LABEL[ev.audit_decision] ?? ev.audit_decision}</span>}
-                          {isAudit && ev.retries != null && ev.retries > 0 && <span className="badge" style={{ color: '#fb923c', borderColor: '#7c2d12' }}>重试 {ev.retries} 次</span>}
-                          {ev.tool && !isAudit && <span className="badge" style={{ color: '#94a3b8', borderColor: '#334155' }}>{ev.tool}</span>}
-                          {ev.round != null && <span className="badge" style={{ color: '#e879f9', borderColor: '#701a75' }}>第 {ev.round} 轮</span>}
+                          <span className="text-sm text-slate-900">{ev.title}</span>
+                          {ev.skill_name && <span className="badge" style={{ color: '#0284c7', borderColor: '#7dd3fc', background: '#e0f2fe' }}>Skill：{ev.skill_name}{ev.skill_version ? ` v${ev.skill_version}` : ''}</span>}
+                          {isAudit && ev.audit_decision && <span className="badge" style={{ color: auditBad ? '#dc2626' : ev.degraded ? '#d97706' : '#65a30d', borderColor: '#cbd5e1' }}>{AUDIT_LABEL[ev.audit_decision] ?? ev.audit_decision}</span>}
+                          {isAudit && ev.retries != null && ev.retries > 0 && <span className="badge" style={{ color: '#ea580c', borderColor: '#fdba74' }}>重试 {ev.retries} 次</span>}
+                          {ev.tool && !isAudit && <span className="badge" style={{ color: '#64748b', borderColor: '#cbd5e1' }}>{ev.tool}</span>}
+                          {ev.round != null && <span className="badge" style={{ color: '#c026d3', borderColor: '#f5d0fe' }}>第 {ev.round} 轮</span>}
                           {ev.seq != null && <span className="text-xs text-slate-600">#{ev.seq}</span>}
                           {ev.duration_ms != null && <span className="text-xs text-slate-500">{ev.duration_ms}ms</span>}
                           {ev.ts && <span className="text-xs text-slate-500">{fmtTime(ev.ts)}</span>}
                         </div>
-                        {ev.detail && <p className="mt-1 text-sm text-slate-300">{ev.detail}</p>}
+                        {ev.detail && <p className="mt-1 text-sm text-slate-700">{ev.detail}</p>}
                       </div>
                     </motion.div>
                   );
@@ -411,26 +411,26 @@ export default function AnalysisStudio({ market }: { market: string }) {
               <div className="grid gap-4 lg:grid-cols-3">
                 {result.experts.map((ex) => (
                   <motion.div key={ex.expert} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card p-4">
-                    <h4 className="font-semibold" style={{ color: '#a3e635' }}>{ex.expert}（{AGENT_LABELS[ex.expert] ?? '专家'}）结论</h4>
-                    <p className="mt-2 text-sm text-slate-200">{ex.summary}</p>
+                    <h4 className="font-semibold" style={{ color: '#65a30d' }}>{ex.expert}（{AGENT_LABELS[ex.expert] ?? '专家'}）结论</h4>
+                    <p className="mt-2 text-sm text-slate-800">{ex.summary}</p>
                   </motion.div>
                 ))}
               </div>
 
-              <div className="card p-4" style={{ borderColor: '#164e63' }}>
-                <h4 className="font-semibold mb-2">分析报告</h4>
-                <p className="text-sm text-slate-100 leading-relaxed">{result.conclusion || '后端未返回结论文本，请查看下方断言与证据链。'}</p>
+              <div className="card p-4" style={{ borderColor: '#a5f3fc' }}>
+                <div className="card-head"><span className="card-title">分析报告</span><span className="card-sub">结论与带引用的断言</span></div>
+                <p className="text-sm text-slate-900 leading-relaxed">{result.conclusion || '后端未返回结论文本，请查看下方断言与证据链。'}</p>
                 <div className="mt-4 space-y-2">
                   {result.claims.map((c, i) => (
-                    <div key={i} className="rounded-xl p-3" style={{ background: '#020617', border: `1px solid ${c.speculative ? '#713f12' : '#1e293b'}` }}>
+                    <div key={i} className="rounded-xl p-3" style={{ background: '#f8fafc', border: `1px solid ${c.speculative ? '#fcd34d' : '#e2e8f0'}` }}>
                       <div className="flex flex-wrap gap-2 items-center">
-                        {c.expert && <span className="badge" style={{ color: '#a3e635', borderColor: '#365314' }}>{c.expert}</span>}
-                        {c.speculative && <span className="badge" style={{ color: '#facc15', borderColor: '#713f12', background: '#422006' }}>推测（无证据）</span>}
-                        <span className="text-sm text-slate-100">{c.text}</span>
+                        {c.expert && <span className="badge" style={{ color: '#65a30d', borderColor: '#bef264' }}>{c.expert}</span>}
+                        {c.speculative && <span className="badge" style={{ color: '#d97706', borderColor: '#fcd34d', background: '#fffbeb' }}>推测（无证据）</span>}
+                        <span className="text-sm text-slate-900">{c.text}</span>
                       </div>
                       <div className="mt-2 flex flex-wrap gap-1 items-center">
                         <span className="text-xs text-slate-500">证据：</span>
-                        {c.evidence_ids.length ? c.evidence_ids.map((id) => <button key={id} className="chip" style={{ padding: '2px 10px', fontSize: 11 }} onClick={() => jumpToEvidence(id)}>{id}</button>) : <span className="text-xs" style={{ color: '#facc15' }}>无引用——护栏已降级，不计入置信度证据量</span>}
+                        {c.evidence_ids.length ? c.evidence_ids.map((id) => <button key={id} className="chip" style={{ padding: '2px 10px', fontSize: 11 }} onClick={() => jumpToEvidence(id)}>{id}</button>) : <span className="text-xs" style={{ color: '#d97706' }}>无引用——护栏已降级，不计入置信度证据量</span>}
                       </div>
                       {c.confidence_note && <p className="mt-1 text-xs text-slate-500">{c.confidence_note}</p>}
                     </div>
@@ -438,32 +438,34 @@ export default function AnalysisStudio({ market }: { market: string }) {
                 </div>
               </div>
 
-              <Precedents result={result} />
+              <div className="grid gap-4 xl:grid-cols-2">
+                <Precedents result={result} />
+                <ConfidenceGauge result={result} />
+              </div>
 
-              <ConfidenceGauge result={result} />
-
+              <div className="grid gap-4 xl:grid-cols-2">
               <div className="card p-4">
-                <h4 className="font-semibold mb-3">证据链（{result.evidence.length} 条）</h4>
-                <div className="space-y-2">
+                <div className="card-head"><span className="card-title">证据链</span><span className="badge" style={{ color: '#0369a1', borderColor: '#7dd3fc', background: '#f0f9ff' }}>{result.evidence.length} 条</span></div>
+                <div className="space-y-2 max-h-[560px] overflow-y-auto pr-1">
                   {result.evidence.map((ev) => <EvidenceRow key={ev.id} ev={ev} highlighted={highlightEv === ev.id} open={openEv === ev.id} onToggle={() => setOpenEv(openEv === ev.id ? null : ev.id)} />)}
                   {result.evidence.length === 0 && <p className="text-sm text-slate-500">暂无证据条目</p>}
                 </div>
               </div>
 
-              <div className="card p-4" style={{ borderColor: '#7f1d1d' }}>
-                <h4 className="font-semibold mb-3" style={{ color: '#fca5a5' }}>Critic 质疑与反方证据</h4>
+              <div className="card p-4" style={{ borderColor: '#fca5a5' }}>
+                <div className="card-head"><span className="card-title" style={{ color: '#b91c1c' }}>Critic 质疑与反方证据</span><span className="badge" style={{ color: '#dc2626', borderColor: '#fca5a5', background: '#fef2f2' }}>{result.critic.length} 条质疑</span></div>
                 <div className="space-y-2">
                   {result.critic.map((c, i) => {
                     const sev = SEV_META[c.severity] ?? SEV_META.medium;
                     return (
-                      <div key={i} className="rounded-xl p-3" style={{ background: c.resolved ? '#020617' : '#450a0a', border: `1px solid ${c.resolved ? '#1e293b' : '#ef4444'}` }}>
+                      <div key={i} className="rounded-xl p-3" style={{ background: c.resolved ? '#f8fafc' : '#fef2f2', border: `1px solid ${c.resolved ? '#e2e8f0' : '#dc2626'}` }}>
                         <div className="flex flex-wrap gap-2 items-center">
                           <span className="badge" style={{ color: sev.color, borderColor: sev.color }}>{sev.label}</span>
-                          <span className="badge" style={{ color: '#fca5a5', borderColor: '#7f1d1d' }}>{c.issue_type}</span>
-                          <span className="badge" style={{ color: c.resolved ? '#a3e635' : '#f87171', borderColor: '#334155' }}>{c.resolved ? '已解决' : '未决'}</span>
-                          <span className="text-sm text-slate-200">针对：{c.target_claim}</span>
+                          <span className="badge" style={{ color: '#dc2626', borderColor: '#fca5a5' }}>{c.issue_type}</span>
+                          <span className="badge" style={{ color: c.resolved ? '#65a30d' : '#dc2626', borderColor: '#cbd5e1' }}>{c.resolved ? '已解决' : '未决'}</span>
+                          <span className="text-sm text-slate-800">针对：{c.target_claim}</span>
                         </div>
-                        <p className="mt-1 text-sm text-slate-300">{c.detail}</p>
+                        <p className="mt-1 text-sm text-slate-700">{c.detail}</p>
                         {c.suggested_evidence && <p className="mt-1 text-xs text-slate-500">建议补证：{c.suggested_evidence}</p>}
                       </div>
                     );
@@ -471,36 +473,37 @@ export default function AnalysisStudio({ market }: { market: string }) {
                 </div>
                 {result.counter_evidence.length > 0 && (
                   <>
-                    <h5 className="mt-4 mb-2 text-sm font-semibold text-slate-200">反方证据条目</h5>
+                    <h5 className="mt-4 mb-2 text-sm font-semibold text-slate-800">反方证据条目</h5>
                     <div className="space-y-2">{result.counter_evidence.map((ev) => <EvidenceRow key={ev.id} ev={ev} highlighted={highlightEv === ev.id} open={openEv === ev.id} onToggle={() => setOpenEv(openEv === ev.id ? null : ev.id)} />)}</div>
                   </>
                 )}
-                {unresolvedCritic.length > 0 && <p className="mt-3 text-xs" style={{ color: '#fca5a5' }}>未决质疑 {unresolvedCritic.length} 条已如实保留在报告中，并扣减置信度；补齐真实证据后重跑可消除。</p>}
+                {unresolvedCritic.length > 0 && <p className="mt-3 text-xs" style={{ color: '#dc2626' }}>未决质疑 {unresolvedCritic.length} 条已如实保留在报告中，并扣减置信度；补齐真实证据后重跑可消除。</p>}
+              </div>
               </div>
 
               {sens && sensData.length > 0 && (
                 <div className="card p-4">
-                  <h4 className="font-semibold mb-2">敏感度分析（利润模型区间扫描）</h4>
-                  <p className="text-xs text-slate-400 mb-2">售价—单件利润曲线，盈亏平衡售价 {sens.breakeven_price != null ? `¥${sens.breakeven_price}` : '—'}（红点标记）；货源价为 1688 工厂价口径，未含运费税费时请结合下一步询价校准。</p>
+                  <div className="card-head"><span className="card-title">敏感度分析</span><span className="card-sub">利润模型区间扫描</span></div>
+                  <p className="text-xs text-slate-500 mb-2">售价—单件利润曲线，盈亏平衡售价 {sens.breakeven_price != null ? `¥${sens.breakeven_price}` : '—'}（红点标记）；货源价为 1688 工厂价口径，未含运费税费时请结合下一步询价校准。</p>
                   <ResponsiveContainer width="100%" height={260}>
                     <LineChart data={sensData} margin={{ top: 8, right: 16, left: -8, bottom: 0 }}>
-                      <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
-                      <XAxis dataKey="price" tick={{ fill: '#94a3b8', fontSize: 11 }} label={{ value: '售价 ¥', fill: '#64748b', fontSize: 11, position: 'insideBottomRight' }} />
-                      <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} label={{ value: '单件利润 ¥', fill: '#64748b', fontSize: 11, angle: -90, position: 'insideLeft' }} />
-                      <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid #1e293b', color: '#e2e8f0' }} formatter={(v) => [`¥${v ?? 0}`, '单件利润']} labelFormatter={(l) => `售价 ¥${l}`} />
-                      <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="4 4" />
-                      {sens.breakeven_price != null && <ReferenceLine x={sens.breakeven_price} stroke="#facc15" strokeDasharray="4 4" label={{ value: `盈亏平衡 ¥${sens.breakeven_price}`, fill: '#facc15', fontSize: 11 }} />}
-                      <Line type="monotone" dataKey="unit_profit" name="单件利润" stroke="#22d3ee" strokeWidth={2.5} dot={{ r: 3 }} />
-                      {breakevenPoint && <ReferenceDot x={breakevenPoint.price} y={0} r={6} fill="#ef4444" stroke="#fecaca" />}
+                      <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+                      <XAxis dataKey="price" tick={{ fill: '#64748b', fontSize: 11 }} label={{ value: '售价 ¥', fill: '#64748b', fontSize: 11, position: 'insideBottomRight' }} />
+                      <YAxis tick={{ fill: '#64748b', fontSize: 11 }} label={{ value: '单件利润 ¥', fill: '#64748b', fontSize: 11, angle: -90, position: 'insideLeft' }} />
+                      <Tooltip contentStyle={{ background: '#ffffff', border: '1px solid #e2e8f0', color: '#0f172a' }} formatter={(v) => [`¥${v ?? 0}`, '单件利润']} labelFormatter={(l) => `售价 ¥${l}`} />
+                      <ReferenceLine y={0} stroke="#dc2626" strokeDasharray="4 4" />
+                      {sens.breakeven_price != null && <ReferenceLine x={sens.breakeven_price} stroke="#d97706" strokeDasharray="4 4" label={{ value: `盈亏平衡 ¥${sens.breakeven_price}`, fill: '#d97706', fontSize: 11 }} />}
+                      <Line type="monotone" dataKey="unit_profit" name="单件利润" stroke="#0891b2" strokeWidth={2.5} dot={{ r: 3 }} />
+                      {breakevenPoint && <ReferenceDot x={breakevenPoint.price} y={0} r={6} fill="#dc2626" stroke="#fecaca" />}
                     </LineChart>
                   </ResponsiveContainer>
                   {sens.extra_series && sens.extra_series.length > 0 && (
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
                       {sens.extra_series.map((s) => (
-                        <div key={s.variable} className="rounded-xl p-3" style={{ background: '#020617', border: '1px solid #1e293b' }}>
-                          <p className="text-xs font-semibold text-slate-200">{s.label}敏感度（售价固定时）</p>
-                          <p className="mt-1 text-xs text-slate-400">{s.points.map((p) => `${Math.round(p.x * 100)}%→¥${p.unit_profit}`).join(' · ')}</p>
-                          {s.breakeven_x != null && <p className="mt-1 text-xs" style={{ color: '#facc15' }}>盈亏平衡{s.label}约 {Math.round(s.breakeven_x * 100)}%</p>}
+                        <div key={s.variable} className="rounded-xl p-3" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                          <p className="text-xs font-semibold text-slate-800">{s.label}敏感度（售价固定时）</p>
+                          <p className="mt-1 text-xs text-slate-500">{s.points.map((p) => `${Math.round(p.x * 100)}%→¥${p.unit_profit}`).join(' · ')}</p>
+                          {s.breakeven_x != null && <p className="mt-1 text-xs" style={{ color: '#d97706' }}>盈亏平衡{s.label}约 {Math.round(s.breakeven_x * 100)}%</p>}
                         </div>
                       ))}
                     </div>
@@ -509,12 +512,12 @@ export default function AnalysisStudio({ market }: { market: string }) {
               )}
 
               <div className="card p-4">
-                <h4 className="font-semibold mb-3">下一步行动清单</h4>
+                <div className="card-head"><span className="card-title">下一步行动清单</span><span className="card-sub">可勾选跟踪 · 支持追问</span></div>
                 <div className="space-y-2">
                   {result.next_actions.map((a, i) => (
-                    <label key={i} className="flex gap-2 items-start rounded-xl p-3 cursor-pointer" style={{ background: '#020617', border: '1px solid #1e293b' }}>
+                    <label key={i} className="flex gap-2 items-start rounded-xl p-3 cursor-pointer" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                       <input type="checkbox" className="mt-1" checked={checkedActions.has(i)} onChange={() => setCheckedActions((prev) => { const n = new Set(prev); if (n.has(i)) n.delete(i); else n.add(i); return n; })} />
-                      <span className="text-sm" style={{ color: checkedActions.has(i) ? '#64748b' : '#e2e8f0', textDecoration: checkedActions.has(i) ? 'line-through' : 'none' }}>{a}</span>
+                      <span className="text-sm" style={{ color: checkedActions.has(i) ? '#64748b' : '#0f172a', textDecoration: checkedActions.has(i) ? 'line-through' : 'none' }}>{a}</span>
                     </label>
                   ))}
                   {result.next_actions.length === 0 && <p className="text-sm text-slate-500">暂无下一步建议</p>}

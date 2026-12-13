@@ -100,7 +100,7 @@ LangGraph 管外层控制流（typed state、SQLite checkpoint、`interrupt()`
 | 京东/淘宝/1688/拼多多 | 不可用 | 风控/需登录/缺签名，免登录路线不存在，不绕过；1688 供应价走授权导入 |
 
 搜索词会发往 Shopme 服务（启用后），数据出境与口径说明见
-[docs/data-sources.md](docs/data-sources.md) 与数据源页。Shopme 审查记录见
+[docs/data-sources.md](docs/data-sources.md) 与总览页数据源状态区。Shopme 审查记录见
 [docs/shopme-review.md](docs/shopme-review.md)。
 
 ![数据源覆盖矩阵](docs/screenshots/v02-sources.png)
@@ -189,6 +189,7 @@ cd frontend && npm run build        # 类型检查 + 构建
 | [ai-assisted-dev-workflow.md](docs/ai-assisted-dev-workflow.md) | AI 辅助开发流程证据（OpenSpec+门禁） |
 | [eval/eval-report.md](docs/eval/eval-report.md) | 评估报告：黄金集/多路 Judge/归因/A/B/检索指标 |
 | [eval/perf-report.md](docs/eval/perf-report.md) | 压测报告（并发/P50/P95/成本） |
+| [eval/finetune-report.md](docs/eval/finetune-report.md) | 微调报告：SFT 数据管线/LoRA 真跑/前后对比/Ollama 执行器 |
 | [fde/deploy-manual.md](docs/fde/deploy-manual.md) | 私有化部署手册（含推理服务口径） |
 | [fde/fde-delivery-kit.md](docs/fde/fde-delivery-kit.md) | 需求翻译/场景识别/培训/合规工具包 |
 | [fde/acceptance-template.md](docs/fde/acceptance-template.md) | 验收口径模板 |
@@ -219,6 +220,9 @@ OpenSpec 规格：`openspec/specs/`（规格先行；v0.2/v0.3 变更已归档�
   双门禁，均有真实运行日志。
 - **FDE 交付**：docker-compose 私有化、ERP webhook 集成、需求翻译工具包、
   验收/培训模板（[docs/fde/](docs/fde/fde-delivery-kit.md)）。
+- **国内连接器**：钉钉/飞书/企业微信/通用 Webhook（加签、卡片审批、回调
+  验签全链路）+9 个 MCP 工具；Open-Meteo 天气实测接通，高德/快递100
+  needs_key 明示（[docs/connectors/](docs/connectors/README.md)）。
 - **微调闭环**：SFT 数据管线（166 候选→156 过质量门）→ LoRA
   Qwen2.5-0.5B CPU 真跑（64 条/30 步，loss 2.71→0.021，adapter 17MB）→
   前后对比：准确率 0.571（基座 0.200、规则基线 0.600）、格式合规
@@ -226,16 +230,19 @@ OpenSpec 规格：`openspec/specs/`（规格先行；v0.2/v0.3 变更已归档�
   （本机无 Ollama，mock 实测）。见
   [docs/eval/finetune-report.md](docs/eval/finetune-report.md)。
 
+![总览：顶部导航与卡片网格](docs/screenshots/v03-overview.png)
+
 ![评估中心](docs/screenshots/v03-eval.png)
 
-![运行指标](docs/screenshots/v03-analysis-metrics.png)
+![自动化：任务开关与运行日志](docs/screenshots/v03-automation.png)
 
 ## 路线图
 
 - 用户侧待办：申请 Shopme Key、注册 Sorftime 免费 Account-SK 解锁真实
-  价格带与跨境数据；Langfuse 真上报待 key。
+  价格带与跨境数据；Langfuse 真上报待 key；创建钉钉/飞书群机器人填
+  webhook 解锁连接器真实连通。
 - 向量检索升级：TF-IDF 轻量向量 → embedding 模型向量（接口已留）。
-- 客服接真实渠道（审批状态机已留好）。
+- 客服接真实渠道（连接器层与审批状态机已就绪，待真实租户 webhook）。
 
 ## English Summary
 

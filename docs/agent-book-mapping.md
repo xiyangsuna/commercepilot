@@ -4,13 +4,13 @@
 > - 实读日期：2026-12-13
 > - 目标仓库：[bojieli/ai-agent-book](https://github.com/bojieli/ai-agent-book)（李博杰《深入理解 AI Agent：设计原理与工程实践》）
 > - 实读时 main 最新 commit：`2531d2b58129fb6d625ddcb6f924e068b8fcd076`（2026-12-10，feat(providers): add Lunomi provider #1324）
-> - 书稿版本：3.0 版（README 明示由 1.4 → 2.0 → 3.0，十章框架；中文正文源码 `book/chapter1.md` ~ `book/chapter10.md`）
+> - 书稿版本：3.0 版（README 明示由 1.4 → 2.0 → 3.0，十章框架；中文正文源码为书仓库内路径 `book/chapter1.md` ~ `book/chapter10.md`（非本仓库文件））
 > - 读取方式：GitHub 连接器 `get_file_contents` 逐章实读正文小节标题与关键段落，技术点均以实读为准，非凭记忆。
 > - 本文件状态：**v0.3 回填版（2026-12-13）**。每章「实现位置 / 验证证据」列已按 v0.3 实际文件与测试回填；仍在并行建设中的条目标注「进行中」，协调者收尾（全量测试绿后）应复核一次。
 >
 > **状态图例**：✅ 已有实现（标注文件）｜🟡 部分实现｜❌ 缺口（标注 v0.3 补齐计划）
 >
-> **项目现状快照（v0.3 回填时核查，2026-12-13）**：LangGraph 外层编排（StateGraph + SqliteSaver checkpoint + interrupt 审批门）+ OpenAI Agents SDK 内层执行（RuleExecutor 无 key 兜底 / OpenAISDKExecutor 工具循环 / Ollama 微调执行器）；10 Agent（Supervisor + Scout/Trend/Brand/Selector/Support/Reporter/Critic/Listing/Launch）；深度分析图与上架流水线已落地（v0.2）；v0.3 新增：Langfuse env 门控观测（`observability.py`）、四类黄金评估集+对抗子集+基线门禁（`backend/eval/`）、运行指标五项（`services/metrics.py`）、工具健壮层（`tools_robust.py`）、结构化输出校验重试（`structured.py`）、异步队列背压（`task_queue.py`）、Skill 注册表 4 个 Skill（`skills_registry.py`）、SFT 数据管线（`backend/finetune/`，adapter 真跑进行中）、自动化调度（`automation.py`）、上下文工程与案例记忆（`context.py`/`cases.py`，收尾中）、SSE 事件流（`sse.py`）、ERP webhook 集成（`integrations/erp_webhook.py`）与 docker-compose 私有化交付。公开热点源 6 个真接入（B站/HN/微博/V2EX/少数派/掘金）+ 36氪/知乎诚实标注 failed；Shopme/Sorftime 仍 needs_key（待用户密钥）。
+> **项目现状快照（v0.3 回填时核查，2026-12-13）**：LangGraph 外层编排（StateGraph + SqliteSaver checkpoint + interrupt 审批门）+ OpenAI Agents SDK 内层执行（RuleExecutor 无 key 兜底 / OpenAISDKExecutor 工具循环 / Ollama 微调执行器）；10 Agent（Supervisor + Scout/Trend/Brand/Selector/Support/Reporter/Critic/Listing/Launch）；深度分析图与开店决策链已落地（v0.2）；v0.3 新增：Langfuse env 门控观测（`backend/app/observability.py`）、四类黄金评估集+对抗子集+基线门禁（`backend/eval/`）、运行指标五项（`backend/app/services/metrics.py`）、工具健壮层（`backend/app/tools_robust.py`）、结构化输出校验重试（`backend/app/structured.py`）、异步队列背压（`backend/app/task_queue.py`）、Skill 注册表 4 个 Skill（`backend/app/skills_registry.py`）、SFT 数据管线与 LoRA 真跑（`backend/finetune/`，adapter 已产出并实测，见 docs/eval/finetune-report.md）、自动化调度（`backend/app/automation.py`）、上下文工程与案例记忆（`backend/app/context.py`/`backend/app/cases.py`，已落地）、SSE 事件流（`backend/app/sse.py`）、ERP webhook 集成（`backend/app/integrations/erp_webhook.py`）与 docker-compose 私有化交付。公开热点源 6 个真接入（B站/HN/微博/V2EX/少数派/掘金）+ 36氪/知乎诚实标注 failed；Shopme/Sorftime 仍 needs_key（待用户密钥）。
 
 ---
 
@@ -34,14 +34,14 @@
 
 | 技术点 | 实现位置 / 验证证据（v0.3） | 状态 |
 |---|---|---|
-| Agent = LLM+上下文+工具 | LangGraph 外层 `agents/graph.py`+`analysis_graph.py`+`pipeline_graph.py`；Agents SDK 内层 `agents/runtime.py` 双执行器；工具注册表 `agents/tools_registry.py`；设计文档 `docs/harness-design.md` | ✅ |
-| 观测/动作空间 | 观测=`sources/registry.py` 15 源分层 A/B/C/MCP；动作=工具集+审批门后动作，边界见 `docs/harness-design.md` §1/§6 与 `docs/tool-design-spec.md` §1 | ✅ |
-| ReAct 循环 | SDK 执行器 Runner 工具循环（`runtime.py: OpenAISDKExecutor`）；深度分析 critic→replan 补查迭代（`analysis_graph.py: route_after_critic`，迭代上限防失控） | ✅ |
-| Harness 五项功能 | 对照表见 `docs/harness-design.md` §7：上下文管理 `context.py`、跨会话 checkpoint+trace 回放、工具约束 `tools_robust.py`、验证 eval 门禁、纠正护栏降级+Critic 补查 | 🟡（上下文/案例记忆组收尾中） |
+| Agent = LLM+上下文+工具 | LangGraph 外层 `backend/app/agents/graph.py`+`backend/app/agents/analysis_graph.py`+`backend/app/agents/pipeline_graph.py`；Agents SDK 内层 `backend/app/agents/runtime.py` 双执行器；工具注册表 `backend/app/agents/tools_registry.py`；设计文档 `docs/harness-design.md` | ✅ |
+| 观测/动作空间 | 观测=`backend/app/sources/registry.py` 15 源分层 A/B/C/MCP；动作=工具集+审批门后动作，边界见 `docs/harness-design.md` §1/§6 与 `docs/tool-design-spec.md` §1 | ✅ |
+| ReAct 循环 | SDK 执行器 Runner 工具循环（`backend/app/agents/runtime.py: OpenAISDKExecutor`）；深度分析 critic→replan 补查迭代（`backend/app/agents/analysis_graph.py: route_after_critic`，迭代上限防失控） | ✅ |
+| Harness 五项功能 | 对照表见 `docs/harness-design.md` §7：上下文管理 `backend/app/context.py`、跨会话 checkpoint+trace 回放、工具约束 `backend/app/tools_robust.py`、验证 eval 门禁、纠正护栏降级+Critic 补查 | 🟡（上下文/案例记忆组收尾中） |
 | 工作流 vs 自主编排 | `route_goal()` 规则路由 + 节点内 SDK 自主工具循环；深度分析计划驱动半自主图 | ✅ |
-| 护栏与人工干预 | `agents/guardrails.py`（tripwire 降级+`validate_claims` 断言校验）+ LangGraph `interrupt` 审批门（`graph.py: approval_node`）；ERP 入站工单同走 pending_approval（`integrations/erp_webhook.py`） | ✅ |
-| 模型选择 | 双执行器+Ollama 微调执行器（`agents/ollama_executor.py`）；选型证据=eval 基线 `backend/eval/baseline.json` 与微调对比 `backend/finetune/eval_compare.json` | 🟡（微调模型对比待 adapter 产出） |
-| 设计模式 | 提议者—审核者=Critic（`agents/critic.py`）；只增不改=trace_events 追加落库；边界集+保留集=黄金集+对抗子集双测（`backend/eval/`）；最小 diff+可回滚=进化提案双门禁（`automation.py`） | ✅ |
+| 护栏与人工干预 | `backend/app/agents/guardrails.py`（tripwire 降级+`validate_claims` 断言校验）+ LangGraph `interrupt` 审批门（`backend/app/agents/graph.py: approval_node`）；ERP 入站工单同走 pending_approval（`backend/app/integrations/erp_webhook.py`） | ✅ |
+| 模型选择 | 双执行器+Ollama 微调执行器（`backend/app/agents/ollama_executor.py`）；选型证据=eval 基线 `backend/eval/baseline.json` 与微调对比 `backend/finetune/eval_compare.json` | 🟡（微调模型对比待 adapter 产出） |
+| 设计模式 | 提议者—审核者=Critic（`backend/app/agents/critic.py`）；只增不改=trace_events 追加落库；边界集+保留集=黄金集+对抗子集双测（`backend/eval/`）；最小 diff+可回滚=进化提案双门禁（`backend/app/automation.py`） | ✅ |
 
 **一句话面试讲法**：CommercePilot 按"Model + Harness"落地——LangGraph 管编排与审批、Agents SDK 管工具循环、确定性 Python 管数值，模型只组织语言不编造数字，护栏与人工审批门兜底不可逆动作。
 
@@ -66,13 +66,13 @@
 
 | 技术点 | 实现位置 / 验证证据（v0.3） | 状态 |
 |---|---|---|
-| 上下文构成与 API 循环 | `context.py: assemble_context` 分段组装（静态前缀/证据/状态栏）；SDK 执行器多轮工具循环 `runtime.py` | 🟡（context.py 收尾中，协调者复核） |
-| KV Cache 友好 | `context.py` 静态前缀字节稳定注释与实现；trace 填充 tokens/cost（`observability.py` + `db.add_trace` 字段） | 🟡 |
-| 提示工程 | 专家 instructions + Skill 提示包（`skills_registry.py: skill_prompt`，4 个 Skill manifest 于 `backend/skills/`） | ✅ |
-| 提示注入防御 | `context.py: scan_injection/sanitize_evidence_text` 入上下文前扫描；对抗子集含注入用例（`backend/eval/adversarial.jsonl`，基线 hit_rate 1.0） | 🟡（随 context.py 收尾复核） |
-| Agent Skills | Skill 注册表 `skills_registry.py`（list/load/迷你评估）；首批 4 个：selection-scoring/competitor-teardown/support-returns/hotspot-interpretation | ✅ |
-| 状态栏 | `context.py: build_state_bar` 生成显式状态文本注入专家输入 | 🟡 |
-| 上下文压缩与子 Agent 隔离 | `context.py: compress_evidence`（重要性排序+预算截断）+ `citation_coverage` 验证压缩后引用覆盖；专家间 State 隔离（`graph.py: TeamState`） | 🟡（长上下文用例随评估组收尾） |
+| 上下文构成与 API 循环 | `backend/app/context.py: assemble_context` 分段组装（静态前缀/证据/状态栏）；SDK 执行器多轮工具循环 `backend/app/agents/runtime.py` | 🟡（context.py 收尾中，协调者复核） |
+| KV Cache 友好 | `backend/app/context.py` 静态前缀字节稳定注释与实现；trace 填充 tokens/cost（`backend/app/observability.py` + `db.add_trace` 字段） | 🟡 |
+| 提示工程 | 专家 instructions + Skill 提示包（`backend/app/skills_registry.py: skill_prompt`，4 个 Skill manifest 于 `backend/skills/`） | ✅ |
+| 提示注入防御 | `backend/app/context.py: scan_injection/sanitize_evidence_text` 入上下文前扫描；对抗子集含注入用例（`backend/eval/adversarial.jsonl`，基线 hit_rate 1.0） | 🟡（随 context.py 收尾复核） |
+| Agent Skills | Skill 注册表 `backend/app/skills_registry.py`（list/load/迷你评估）；首批 4 个：selection-scoring/competitor-teardown/support-returns/hotspot-interpretation | ✅ |
+| 状态栏 | `backend/app/context.py: build_state_bar` 生成显式状态文本注入专家输入 | 🟡 |
+| 上下文压缩与子 Agent 隔离 | `backend/app/context.py: compress_evidence`（重要性排序+预算截断）+ `citation_coverage` 验证压缩后引用覆盖；专家间 State 隔离（`backend/app/agents/graph.py: TeamState`） | 🟡（长上下文用例随评估组收尾） |
 
 **一句话面试讲法**：上下文工程上我们先把"数值与证据"做成确定性上下文注入模型，v0.3 再补状态栏、Skills 按需加载与注入防御，让每轮决策的视野可审计。
 
@@ -97,13 +97,13 @@
 
 | 技术点 | 实现位置 / 验证证据（v0.3） | 状态 |
 |---|---|---|
-| 知识库（共享领域知识） | `playbooks` 表 27 条种子（health 实测 playbook_count=27）；摄入与引用 `services/knowledge.py`；`test_knowledge.py` | ✅ |
-| 用户记忆 | 案例记忆 `cases.py`（save_case_from_analysis/find_similar_cases，先例引用） | 🟡（接线与实测命中随书对齐组收尾） |
-| RAG 检索管道 | 多路检索+重排序+Query Rewrite 于 `services/knowledge.py`；指标函数 `recall_at_k/citation_precision`；黄金检索集 `backend/eval/golden_retrieval.jsonl` | ✅（指标数字以评估报告为准） |
+| 知识库（共享领域知识） | `playbooks` 表 27 条种子（health 实测 playbook_count=27）；摄入与引用 `backend/app/services/knowledge.py`；`backend/tests/test_knowledge.py` | ✅ |
+| 用户记忆 | 案例记忆 `backend/app/cases.py`（save_case_from_analysis/find_similar_cases，先例引用） | 🟡（接线与实测命中随书对齐组收尾） |
+| RAG 检索管道 | 多路检索+重排序+Query Rewrite 于 `backend/app/services/knowledge.py`；指标函数 `recall_at_k/citation_precision`；黄金检索集 `backend/eval/golden_retrieval.jsonl` | ✅（指标数字以评估报告为准） |
 | 分块与结构化索引 | playbook steps_json 结构化分块 + scene/market/keyword 多路索引 | ✅ |
-| 知识更新 | 导入路径 origin 分明（curated/imported/fetched）；源健康巡检 `automation.py: _source_health` | ✅ |
-| 隐私与脱敏 | 数据出境明示（`sources/registry.py` data_egress、`docs/fde/deploy-manual.md` §2）；私有化无 key 零出境 | ✅ |
-| 智能体化 RAG | 深度分析计划驱动取证 + Critic 质疑触发补查（`analysis_graph.py: gather_node/replan_node`） | ✅ |
+| 知识更新 | 导入路径 origin 分明（curated/imported/fetched）；源健康巡检 `backend/app/automation.py: _source_health` | ✅ |
+| 隐私与脱敏 | 数据出境明示（`backend/app/sources/registry.py` data_egress、`docs/fde/deploy-manual.md` §2）；私有化无 key 零出境 | ✅ |
+| 智能体化 RAG | 深度分析计划驱动取证 + Critic 质疑触发补查（`backend/app/agents/analysis_graph.py: gather_node/replan_node`） | ✅ |
 
 **一句话面试讲法**：知识库是 Agent 的经验记忆——playbook 带引用沉淀国内外运营手法，分析时按场景检索并作为证据被结论引用，来源真伪与新鲜度全程标注。
 
@@ -128,13 +128,13 @@
 
 | 技术点 | 实现位置 / 验证证据（v0.3） | 状态 |
 |---|---|---|
-| 五类工具分类 | 分类表与映射见 `docs/tool-design-spec.md` §1；事件触发类=ERP webhook（`integrations/erp_webhook.py`）+自动化调度（`automation.py`） | ✅ |
-| ACI 任务导向设计 | 5 个任务级工具一份注册表双框架共用（`tools_registry.py: LOCAL_TOOLS/build_sdk_tools`） | ✅ |
-| 工具描述与参数保真 | 描述质量标准 `docs/tool-design-spec.md` §3；数值保真=执行器回写 data/evidence + `guardrails.validate_claims`；结构化输出校验重试 `structured.py: validate_and_repair`（失败率指标 `failure_rate`） | ✅ |
-| MCP 生态 | Sorftime MCP 客户端（握手/needs_key，`sources/sorftime.py`，`test_sorftime.py`）；MCP 源注册默认关（`tools_registry.py: MCP_TOOL_SOURCES`） | 🟡（待用户 Account-SK 启用真调用） |
-| 主动工具发现 | 角色工具子集+Skill 按需加载（`skills_registry.py`，trace 记录 Skill 版本）；模型原生 tool search 待工具规模>20 再引入（`docs/tool-design-spec.md` §4） | 🟡 |
+| 五类工具分类 | 分类表与映射见 `docs/tool-design-spec.md` §1；事件触发类=ERP webhook（`backend/app/integrations/erp_webhook.py`）+自动化调度（`backend/app/automation.py`） | ✅ |
+| ACI 任务导向设计 | 5 个任务级工具一份注册表双框架共用（`backend/app/agents/tools_registry.py: LOCAL_TOOLS/build_sdk_tools`） | ✅ |
+| 工具描述与参数保真 | 描述质量标准 `docs/tool-design-spec.md` §3；数值保真=执行器回写 data/evidence + `guardrails.validate_claims`；结构化输出校验重试 `backend/app/structured.py: validate_and_repair`（失败率指标 `failure_rate`） | ✅ |
+| MCP 生态 | Sorftime MCP 客户端（握手/needs_key，`backend/app/sources/sorftime.py`，`backend/tests/test_sorftime.py`）；MCP 源注册默认关（`backend/app/agents/tools_registry.py: MCP_TOOL_SOURCES`） | 🟡（待用户 Account-SK 启用真调用） |
+| 主动工具发现 | 角色工具子集+Skill 按需加载（`backend/app/skills_registry.py`，trace 记录 Skill 版本）；模型原生 tool search 待工具规模>20 再引入（`docs/tool-design-spec.md` §4） | 🟡 |
 | 多模态感知 | 取舍记录见 `docs/tool-design-spec.md` §6（工具化多模态分析路线，有 key 时启用） | ❌（明确后置） |
-| 执行权限约束 | 工具健壮层 `tools_robust.py`（ToolSpec 超时/重试/幂等键/权限域 PermissionDenied/审计 _audit）；故障注入测试随工具组收尾进 CI | 🟡（测试收尾中） |
+| 执行权限约束 | 工具健壮层 `backend/app/tools_robust.py`（ToolSpec 超时/重试/幂等键/权限域 PermissionDenied/审计 _audit）；故障注入测试随工具组收尾进 CI | 🟡（测试收尾中） |
 
 **一句话面试讲法**：工具层按 ACI 原则做任务级封装、一份注册表双框架共用，MCP 侧把 Sorftime 的握手与鉴权闸门摸透并诚实标注 needs_key，不冒充已接入。
 
@@ -157,11 +157,11 @@
 
 | 技术点 | 实现位置 / 验证证据（v0.3） | 状态 |
 |---|---|---|
-| 代码作业务规则约束 | 利润/五维评分/热点 velocity/置信度全纯 Python（`services/selection.py`、`hotspots.py`）；`test_profit.py`/`test_selection.py`/`test_hotspots.py` | ✅ |
-| 文件系统工作空间 | SQLite 落库（runs/trace/artifacts）+ 上架包导出（`test_pipeline.py`）；私有化数据卷见 `docker-compose.yml` | ✅ |
+| 代码作业务规则约束 | 利润/五维评分/热点 velocity/置信度全纯 Python（`backend/app/services/selection.py`、`backend/app/services/hotspots.py`）；`backend/tests/test_profit.py`/`backend/tests/test_selection.py`/`backend/tests/test_hotspots.py` | ✅ |
+| 文件系统工作空间 | SQLite 落库（runs/trace/artifacts）+ 上架包导出（`backend/tests/test_pipeline.py`）；私有化数据卷见 `docker-compose.yml` | ✅ |
 | Coding Agent 本体 | 本项目非 Coding Agent；以"代码化规则+测试驱动"承接，并以自身开发流程为 AI Coding 证据（`docs/ai-assisted-dev-workflow.md`） | —（明确不做） |
-| 故障恢复 | 数据源退避/熔断（`sources/shopme.py`）；工具健壮层重试→降级明示（`tools_robust.py`）；Ollama 执行器不可达降级规则执行器（`test_finetune.py: test_ollama_executor_degrades_to_rule_when_unreachable`） | ✅ |
-| 生成式 UI / 系统适配 | React 结构化渲染（AgentGraph/RadarView 等）+ SSE 实时轨迹（`sse.py`）；数据源适配器抽象（`sources/domestic_price.py`） | ✅ |
+| 故障恢复 | 数据源退避/熔断（`backend/app/sources/shopme.py`）；工具健壮层重试→降级明示（`backend/app/tools_robust.py`）；Ollama 执行器不可达降级规则执行器（`test_finetune.py: test_ollama_executor_degrades_to_rule_when_unreachable`） | ✅ |
+| 生成式 UI / 系统适配 | React 结构化渲染（AgentGraph/RadarView 等）+ SSE 实时轨迹（`backend/app/sse.py`）；数据源适配器抽象（`backend/app/sources/domestic_price.py`） | ✅ |
 | Agent 自举 | 无自举；进化走第 9 章外部产物更新（提案双门禁） | —（明确不做） |
 
 **一句话面试讲法**：我们把第五章"代码是元能力"落成"代码是规则的载体"——所有数值结论由可测试的 Python 计算产生，Agent 负责取证与叙事，数字永远可复现。
@@ -186,11 +186,11 @@
 
 | 技术点 | 实现位置 / 验证证据（v0.3） | 状态 |
 |---|---|---|
-| 异步与事件驱动 | 异步任务队列+背压 `task_queue.py`（AnalysisTaskQueue/QueueFullError，并发上限 env 可配）；自动化调度 `automation.py`（热点扫描/夜间评估/源巡检） | 🟡（接线收尾中） |
-| 用户沟通工具 | SSE 事件流 `sse.py`（format_sse_event/collect_events/Last-Event-ID 断线重连）；前端轨迹时间线；轮询兼容保留 | 🟡（前端接线收尾中） |
-| 隔离执行环境 | 工具超时统一治理 `tools_robust.py: _run_with_timeout`；数据源串行锁与超时 | ✅ |
+| 异步与事件驱动 | 异步任务队列+背压 `backend/app/task_queue.py`（AnalysisTaskQueue/QueueFullError，并发上限 env 可配）；自动化调度 `backend/app/automation.py`（热点扫描/夜间评估/源巡检） | 🟡（接线收尾中） |
+| 用户沟通工具 | SSE 事件流 `backend/app/sse.py`（format_sse_event/collect_events/Last-Event-ID 断线重连）；前端轨迹时间线；轮询兼容保留 | 🟡（前端接线收尾中） |
+| 隔离执行环境 | 工具超时统一治理 `backend/app/tools_robust.py: _run_with_timeout`；数据源串行锁与超时 | ✅ |
 | 语音 / Computer Use / 机器人 | 不在本项目场景范围 | —（明确不做） |
-| 可靠异步处理 | checkpoint 中断恢复（`graph.py: resume_team`）；任务队列状态可查；ERP 入站 event_id 幂等（`test_integrations.py: test_duplicate_event_id_is_idempotent`） | ✅ |
+| 可靠异步处理 | checkpoint 中断恢复（`backend/app/agents/graph.py: resume_team`）；任务队列状态可查；ERP 入站 event_id 幂等（`test_integrations.py: test_duplicate_event_id_is_idempotent`） | ✅ |
 
 **一句话面试讲法**：第六章我们只取"时序扩展"这一半——把同步分析升级为事件驱动的定时扫描与巡检，语音与 GUI 操作按场景明确不做。
 
@@ -216,12 +216,12 @@
 | 技术点 | 实现位置 / 验证证据（v0.3） | 状态 |
 |---|---|---|
 | 单元/回归测试 | 后端测试集扩至 109+ 项（collect 实测 109 collected，1 个文件随并行组收尾中）；CI 双 job（`.github/workflows/ci.yml`） | 🟡（全量绿待协调者收尾复核） |
-| Golden eval 集 | 四类黄金集各 ≥12（hotspot 17/selection 17/support 16/analysis 15）+ 对抗子集 12（`backend/eval/*.jsonl`）；运行器 `eval/runner.py`；基线 `eval/baseline.json`（实测生成，hit_rate 0.987/spearman 1.0/violation 0） | ✅ |
-| Pass@k / Pass^k | 判定器逐类定义（runner 内）；指标含 hit_rate/spearman/citation_coverage/calibration_error/hallucination_rate_approx（`services/metrics.py`） | ✅ |
-| LLM-as-Judge | 多路 Judge：规则/Trace/LLM（无 key 明示缺席）+人工 Gold 14 条；基线 gold_agreement：规则 Judge 一致率 0.8571、kappa 0.7143（`eval/baseline.json`） | ✅ |
-| 失败归因 | 自动归因分类（model_error/judge_mistake 等分布见 baseline attribution_distribution）；失败回流 `automation.py: _failure_intake` | ✅ |
-| 可观测性 | Langfuse env 门控上报+本地同 schema 回退 `observability.py`（langfuse_enabled/record_event/record_score）；运行指标五项 `services/metrics.py: compute_run_metrics` | ✅（Langfuse 真上报待有 key 环境验证） |
-| 对比/消融与选型 | 精准回归（变更模块→子集映射 `eval/runner.py` 头部）；双执行器同集对比以 baseline（rule）为锚，SDK 侧待有 key 跑 | 🟡 |
+| Golden eval 集 | 四类黄金集各 ≥12（hotspot 17/selection 17/support 16/analysis 15）+ 对抗子集 12（`backend/eval/*.jsonl`）；运行器 `backend/app/eval/runner.py`；基线 `backend/eval/baseline.json`（实测生成，hit_rate 0.987/spearman 1.0/violation 0） | ✅ |
+| Pass@k / Pass^k | 判定器逐类定义（runner 内）；指标含 hit_rate/spearman/citation_coverage/calibration_error/hallucination_rate_approx（`backend/app/services/metrics.py`） | ✅ |
+| LLM-as-Judge | 多路 Judge：规则/Trace/LLM（无 key 明示缺席）+人工 Gold 14 条；基线 gold_agreement：规则 Judge 一致率 0.8571、kappa 0.7143（`backend/eval/baseline.json`） | ✅ |
+| 失败归因 | 自动归因分类（model_error/judge_mistake 等分布见 baseline attribution_distribution）；失败回流 `backend/app/automation.py: _failure_intake` | ✅ |
+| 可观测性 | Langfuse env 门控上报+本地同 schema 回退 `backend/app/observability.py`（langfuse_enabled/record_event/record_score）；运行指标五项 `services/metrics.py: compute_run_metrics` | ✅（Langfuse 真上报待有 key 环境验证） |
+| 对比/消融与选型 | 精准回归（变更模块→子集映射 `backend/app/eval/runner.py` 头部）；双执行器同集对比以 baseline（rule）为锚，SDK 侧待有 key 跑 | 🟡 |
 | 统计显著性 | 基线含样本量与 kappa；门禁容差明示（GATE_TOLERANCES）；小样本结论在报告中标注 n | 🟡 |
 
 **一句话面试讲法**：评估上我们从 38 项函数测试升级到 Agent 级 golden 集——判定器、Pass^k、失败归因与 Langfuse 轨迹齐备，改动先过回归门禁再谈效果。
@@ -247,13 +247,13 @@
 
 | 技术点 | 实现位置 / 验证证据（v0.3） | 状态 |
 |---|---|---|
-| 训练数据来源 | SFT 数据管线 `backend/finetune/build_sft.py`：候选 166→质量门收 156/拒 10（拒因分布见 `finetune/data/data_report.json`）；来源标注 constructed_from_seed（种子构造，非真实用户数据，明示） | ✅ |
-| SFT 流水线 | LoRA 训练脚本 `finetune/train_lora.py` + 合并/Modelfile 工具链就绪；adapter 尚未产出（`eval_compare.json: adapter_present=false`） | 🟡（真跑进行中，未跑通不宣称） |
+| 训练数据来源 | SFT 数据管线 `backend/finetune/build_sft.py`：候选 166→质量门收 156/拒 10（拒因分布见 `backend/finetune/data/data_report.json`）；来源标注 constructed_from_seed（种子构造，非真实用户数据，明示） | ✅ |
+| SFT 流水线 | LoRA 训练脚本 `backend/finetune/train_lora.py` + 合并/Modelfile 工具链就绪；adapter 尚未产出（`eval_compare.json: adapter_present=false`） | 🟡（真跑进行中，未跑通不宣称） |
 | RL | 不做 RL 训练；以规则奖励（护栏/政策一致性）做数据质量门筛选 | —（明确后置） |
 | 评估隔离 | SFT 评估集 sft_eval.jsonl（35 条，含无关键词难子集 20）与训练集分离；黄金集永不入训练 | ✅ |
 | 工具调用内化 | SFT 目标为结构化 JSON 输出（category/policy_ids/draft_points）；规则基线实测：准确率 0.6（难子集 0.3/易子集 1.0）、格式合规 1.0（`eval_compare.json: rule_baseline`） | 🟡（微调后内化效果待 adapter 对比） |
 | 蒸馏 | 未做；列为后续可行性实验 | ❌ |
-| 模型服务与回滚 | Ollama 可选执行器 `agents/ollama_executor.py`（版本注册/回滚 register_version/rollback_version）；降级与版本测试 `test_finetune.py` 7 项 | ✅（执行器侧；模型待 adapter） |
+| 模型服务与回滚 | Ollama 可选执行器 `backend/app/agents/ollama_executor.py`（版本注册/回滚 register_version/rollback_version）；降级与版本测试 `backend/tests/test_finetune.py` 7 项 | ✅（执行器侧；模型待 adapter） |
 
 **一句话面试讲法**：后训练我们走务实路线——用真实轨迹与审批信号造 SFT 数据，LoRA 微调小模型学"带证据引用地输出结论"，前后 eval 数字说话，不跑通不宣称。
 
@@ -276,12 +276,12 @@
 
 | 技术点 | 实现位置 / 验证证据（v0.3） | 状态 |
 |---|---|---|
-| 原始轨迹层 | trace_events 事件级落库 + runs 全量 payload（`db.py`）；observability 同 schema 上报 | ✅ |
-| 单次分析层 | 失败模式挖掘 `automation.py: _mine_failure_patterns` + 失败入集 `_failure_intake`（去重打标） | 🟡（接线收尾中） |
-| 正式经验层 | playbooks 表（origin 分明）；轨迹提炼经验经进化提案入库路径（`automation.py: _evolution_proposals`） | 🟡 |
+| 原始轨迹层 | trace_events 事件级落库 + runs 全量 payload（`backend/app/db.py`）；observability 同 schema 上报 | ✅ |
+| 单次分析层 | 失败模式挖掘 `backend/app/automation.py: _mine_failure_patterns` + 失败入集 `_failure_intake`（去重打标） | 🟡（接线收尾中） |
+| 正式经验层 | playbooks 表（origin 分明）；轨迹提炼经验经进化提案入库路径（`backend/app/automation.py: _evolution_proposals`） | 🟡 |
 | 四种更新路由 | 知识（playbook）/指令（Skill 包）/程序（护栏与工具规范）/参数（SFT 管线）四载体齐备；提案统一过 eval+人工双门禁 | 🟡 |
-| 验证与安全边界 | 审批门机制复用（interrupt）；评估基线门禁拦截回归（`eval/runner.py` + baseline）；版本回滚（`ollama_executor.rollback_version`） | ✅ |
-| 睡眠学习/定期整理 | 夜间评估趋势 `_nightly_eval` + 源健康巡检 `_source_health` + 定时热点扫描 `_hotspot_scan`（`automation.py`，日志落库、失败可见） | 🟡（真实运行日志待协调者收尾核验） |
+| 验证与安全边界 | 审批门机制复用（interrupt）；评估基线门禁拦截回归（`backend/app/eval/runner.py` + baseline）；版本回滚（`ollama_executor.rollback_version`） | ✅ |
+| 睡眠学习/定期整理 | 夜间评估趋势 `_nightly_eval` + 源健康巡检 `_source_health` + 定时热点扫描 `_hotspot_scan`（`backend/app/automation.py`，日志落库、失败可见） | 🟡（真实运行日志待协调者收尾核验） |
 
 **一句话面试讲法**：持续进化我们做成受控闭环——轨迹自动归因、经验按四类路由成提案、过 eval 与人工双门禁才生效，每次进化可回滚。
 
@@ -306,12 +306,12 @@
 
 | 技术点 | 实现位置 / 验证证据（v0.3） | 状态 |
 |---|---|---|
-| 管理者模式 | Supervisor 路由 `graph.py: route_goal` + Reporter 汇总；深度分析 Supervisor 管计划与补查（`analysis_graph.py`） | ✅ |
-| 专家小组模式 | 10 Agent：Scout/Trend/Brand/Selector/Support/Reporter/Critic/Listing/Launch+Supervisor（`agents/nodes.py`、`listing.py`、`launch.py`、`critic.py`） | ✅ |
-| 提议者—审核者 | Critic 结构化质疑 `critic.py: critique`（证据不足/口径不一致/幸存者偏差），质疑触发 replan 补查 | ✅ |
+| 管理者模式 | Supervisor 路由 `backend/app/agents/graph.py: route_goal` + Reporter 汇总；深度分析 Supervisor 管计划与补查（`backend/app/agents/analysis_graph.py`） | ✅ |
+| 专家小组模式 | 10 Agent：Scout/Trend/Brand/Selector/Support/Reporter/Critic/Listing/Launch+Supervisor（`backend/app/agents/nodes.py`、`backend/app/agents/listing.py`、`backend/app/agents/launch.py`、`backend/app/agents/critic.py`） | ✅ |
+| 提议者—审核者 | Critic 结构化质疑 `backend/app/agents/critic.py: critique`（证据不足/口径不一致/幸存者偏差），质疑触发 replan 补查 | ✅ |
 | 交接与上下文共享/隔离 | TeamState 只传结论+证据引用；交接契约见 `docs/harness-design.md` §2；Skill 加载在 trace 记录版本 | ✅ |
-| 验收与恢复 | interrupt 审批门 + checkpoint 恢复（`resume_team`）；补查迭代上限；任务队列背压 `task_queue.py` | ✅ |
-| 失败模式治理 | 数值以确定性结果为准切断错误级联；对抗子集覆盖空证据/矛盾证据（`eval/adversarial.jsonl`）；Badcase 归因分布入基线 | ✅ |
+| 验收与恢复 | interrupt 审批门 + checkpoint 恢复（`resume_team`）；补查迭代上限；任务队列背压 `backend/app/task_queue.py` | ✅ |
+| 失败模式治理 | 数值以确定性结果为准切断错误级联；对抗子集覆盖空证据/矛盾证据（`backend/eval/adversarial.jsonl`）；Badcase 归因分布入基线 | ✅ |
 | A2A / Agent 社会 | 单系统内多 Agent，不做跨组织协议 | —（明确不做） |
 
 **一句话面试讲法**：多 Agent 我们用管理者模式打底、专家小组分工、Critic 做独立审核者，交接只传结论与证据引用，审批门与迭代上限守住验收与防失控。

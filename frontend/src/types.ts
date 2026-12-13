@@ -184,6 +184,79 @@ const asBool = (v: unknown): boolean => v === true;
 const asNumOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const firstNum = (...vs: unknown[]): number | null => { for (const v of vs) { const n = asNumOrNull(v); if (n != null) return n; } return null; };
 
+export interface ConnectorItem {
+  id: string; platform: string; status: string; configured: boolean;
+  missing_env: string[]; supports_approval_card: boolean; supports_callback: boolean;
+  last_ok: boolean | null;
+}
+export interface DomesticMcpItem {
+  id: string; name: string; status: string; env: string | null;
+  tools: string[]; apply: string; verified: string;
+}
+export interface ConnectorStatus {
+  connectors: ConnectorItem[]; configured_count: number; total: number;
+  url_approval_enabled: boolean; domestic_mcp: DomesticMcpItem[]; pending_approvals: number;
+}
+
+export function normalizeConnectorStatus(rawIn: unknown): ConnectorStatus {
+  const raw = (rawIn ?? {}) as Raw;
+  const connectors: ConnectorItem[] = asArr<Raw>(raw.connectors).map((c) => {
+    const lr = c.last_result as Raw | null;
+    return {
+      id: asStr(c.id), platform: asStr(c.platform, asStr(c.id)), status: asStr(c.status, 'needs_config'),
+      configured: asBool(c.configured), missing_env: asArr<string>(c.missing_env),
+      supports_approval_card: asBool(c.supports_approval_card), supports_callback: asBool(c.supports_callback),
+      last_ok: lr && typeof lr === 'object' ? asBool(lr.ok) : null,
+    };
+  });
+  const domestic_mcp: DomesticMcpItem[] = asArr<Raw>(raw.domestic_mcp).map((m) => ({
+    id: asStr(m.id), name: asStr(m.name, asStr(m.id)), status: asStr(m.status, 'needs_key'),
+    env: typeof m.env === 'string' ? m.env : null, tools: asArr<string>(m.tools),
+    apply: asStr(m.apply), verified: asStr(m.verified),
+  }));
+  const pendingRaw = raw.pending_approvals;
+  return {
+    connectors,
+    configured_count: asNum(raw.configured_count, connectors.filter((c) => c.configured).length),
+    total: asNum(raw.total, connectors.length),
+    url_approval_enabled: asBool(raw.url_approval_enabled),
+    domestic_mcp,
+    pending_approvals: Array.isArray(pendingRaw) ? pendingRaw.length : asNum(pendingRaw),
+  };
+}
+
+export function normalizeTeamRun(rawIn: unknown): TeamRun {
+  const raw = (rawIn ?? {}) as Raw;
+  const conclRaw = raw.conclusions;
+  let conclusions = '';
+  if (typeof conclRaw === 'string') conclusions = conclRaw;
+  else if (conclRaw && typeof conclRaw === 'object') {
+    const c = conclRaw as Raw;
+    const summary = asStr(c.summary);
+    if (summary) conclusions = summary;
+    else {
+      const parts: string[] = [];
+      const hs = asArr(c.hotspots).length; if (hs) parts.push(`热点 ${hs} 条`);
+      const bs = asArr(c.brands).length; if (bs) parts.push(`品牌 ${bs} 个`);
+      const ss = asArr(c.selection).length; if (ss) parts.push(`选品候选 ${ss} 个`);
+      conclusions = parts.length ? `本轮团队结论：${parts.join(' · ')}（详见各专家步骤）` : '本轮团队运行已完成，结论见各专家步骤。';
+    }
+  }
+  const steps: RunStep[] = asArr<Raw>(raw.steps).map((s) => ({
+    agent: asStr(s.agent), action: asStr(s.action), duration_ms: asNum(s.duration_ms),
+    evidence: asStr(s.evidence), conclusion: asStr(s.conclusion),
+    guardrail_tripped: asBool(s.guardrail_tripped), handoff_path: asArr<string>(s.handoff_path),
+  }));
+  const approvals = asArr<Raw>(raw.approvals).map((a) => ({ type: asStr(a.type), status: asStr(a.status), ref_id: asStr(a.ref_id) }));
+  return {
+    run_id: asStr(raw.run_id), goal: asStr(raw.goal),
+    status: raw.status === 'awaiting_approval' ? 'awaiting_approval' : 'completed',
+    engine_mode: asStr(raw.engine_mode), executor: asStr(raw.executor),
+    steps, conclusions, approvals,
+    trace_id: asStr(raw.trace_id), thread_id: asStr(raw.thread_id), created_at: asStr(raw.created_at),
+  };
+}
+
 export function normalizeEvidence(raw: Raw, idx: number): AnalysisEvidence {
   const isDemo = asBool(raw.is_demo);
   const fb = asBool(raw.fallback_demo);
@@ -234,7 +307,9 @@ export function normalizeAnalysis(rawIn: unknown, fallbackQuestion = ''): Analys
   }));
   const evidence = asArr<Raw>(raw.evidence).map(normalizeEvidence);
   const counter = asArr<Raw>(raw.counter_evidence).map((c, i) => normalizeEvidence({ kind: 'counter', ...c }, i));
-  const critic: CriticIssue[] = asArr<Raw>(raw.critic ?? raw.critic_issues).map((c) => ({
+  const criticRaw = (raw.critic ?? raw.critic_issues) as Raw | unknown[] | undefined;
+  const criticList: Raw[] = Array.isArray(criticRaw) ? (criticRaw as Raw[]) : asArr<Raw>((criticRaw as Raw | undefined)?.challenges);
+  const critic: CriticIssue[] = criticList.map((c) => ({
     target_claim: asStr(c.target_claim ?? c.target), issue_type: ISSUE_LABEL[asStr(c.issue_type ?? c.type)] ?? asStr(c.issue_type ?? c.type, '证据不足'),
     severity: asStr(c.severity, 'medium'), detail: asStr(c.detail ?? c.description),
     suggested_evidence: asStr(c.suggested_evidence) || undefined, resolved: asBool(c.resolved),
@@ -469,6 +544,25 @@ export function normalizeEvalTrends(rawIn: unknown): EvalTrendPoint[] {
   }
   return points.filter((p) => p.ts && p.suite);
 }
+const fmtDetail = (v: unknown): string => {
+  if (typeof v === 'string') return v;
+  if (v == null) return '';
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  if (typeof v === 'object') {
+    const o = v as Raw;
+    const lead = asStr(o.summary) || asStr(o.message) || asStr(o.error) || asStr(o.detail);
+    const parts: string[] = lead ? [lead] : [];
+    for (const [k, val] of Object.entries(o)) {
+      if (['summary', 'message', 'error', 'detail'].includes(k)) continue;
+      if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') parts.push(`${k}：${val}`);
+      else if (Array.isArray(val)) parts.push(`${k}：${val.length} 项`);
+      if (parts.length >= 4) break;
+    }
+    return parts.length ? parts.join(' · ').slice(0, 200) : '（无详情）';
+  }
+  return '';
+};
+
 export function normalizeAutomationLogs(rawIn: unknown): AutomationLog[] {
   const raw = (rawIn ?? {}) as Raw;
   const list = Array.isArray(rawIn) ? rawIn : asArr<Raw>(raw.items ?? raw.logs);
@@ -477,7 +571,7 @@ export function normalizeAutomationLogs(rawIn: unknown): AutomationLog[] {
     return {
       task: asStr(r.task ?? r.name, '自动化任务'), status: asStr(r.status, 'unknown'),
       started_at: asStr(r.started_at ?? r.startedAt), finished_at: asStr(r.finished_at ?? r.finishedAt) || null,
-      detail: asStr(r.detail ?? r.message ?? r.error),
+      detail: fmtDetail(r.detail ?? r.message ?? r.error ?? r.result ?? r.output),
     };
   });
 }
@@ -502,7 +596,7 @@ export function normalizeProposals(rawIn: unknown): EvolutionProposal[] {
     const r = p as Raw;
     return {
       id: asStr(r.id, `proposal-${i + 1}`), title: asStr(r.title, '进化提案'),
-      rationale: asStr(r.rationale ?? r.reason ?? r.detail), eval_result: fmtEvalResult(r.eval_result ?? r.evaluation),
+      rationale: fmtDetail(r.rationale ?? r.reason ?? r.detail ?? r.change ?? r.proposal), eval_result: fmtEvalResult(r.eval_result ?? r.evaluation),
       status: asStr(r.status, 'pending'),
     };
   });

@@ -10,27 +10,28 @@
 | 能力 | 合并频次 | 项目证据 | 状态 |
 |---|---|---|---|
 | Python | 142（75%） | 后端全栈 Python 3.12 | 已具备 |
-| RAG | 95（50%） | 多路检索+重排序+Rewrite，Recall@5=1.0（14 golden） | 已具备 |
+| RAG | 95（50%） | 关键词+TF-IDF 向量多路+重排序+Rewrite，Recall@5 0.9286→1.000（14 golden；A/B 差异 n=14 不显著已标注） | 已具备 |
 | Function Calling/工具调用 | 94（50%） | 工具注册层+健壮层（超时/重试/幂等/权限/审计） | 已具备 |
 | 评测/效果评估 | 92（49%） | 四类黄金集 79/79、多路 Judge、Gold 一致率 0.929 | 已具备 |
 | Prompt 工程 | 91（48%） | 分层提示+引用护栏+上下文组装层 | 已具备 |
 | Agent 相关 | 84（44%） | 10 Agent+LangGraph 编排+Critic 重规划 | 已具备 |
-| Java | 75（40%） | 求职者 Java 背景（项目外证据） | 已具备（背景） |
+| Java | 75（40%） | 求职者 Java 背景（非本仓库代码证据；本项目后端为 Python） | 部分（背景证据） |
 | API/接口集成 | 74（39%） | FastAPI+第三方直连+ERP webhook | 已具备 |
-| 数据库/SQL | 64（34%） | SQLite+结构化 schema | 部分 |
-| 自动化测试 | 51（27%） | pytest 190+ 项进 CI | 已具备 |
+| 数据库/SQL | 64（34%） | SQLite（WAL）+结构化 schema；未做 MySQL/PostgreSQL 实测迁移 | 部分 |
+| 自动化测试 | 51（27%） | pytest 204 项进 CI（实测收集数） | 已具备 |
 | AI Coding 工具 | 50（26%） | docs/ai-assisted-dev-workflow.md 流程证据 | 已具备 |
 | MCP | 48（25%） | Sorftime MCP 客户端+MCP 契约测试 | 部分（待用户 Key 实测数据工具） |
 | LangChain/LangGraph | 47/34 | LangGraph 外层编排全量使用 | 已具备 |
 | 上下文管理 | 39（21%） | 组装层/压缩/注入防御/长上下文测试 | 已具备 |
 | 系统集成 | 39（21%） | ERP webhook 示例+契约测试 | 已具备 |
+| 企业系统集成/国内连接器 | 系统集成 39（21%）、MCP 48（25%） | 钉钉/飞书/企业微信/通用 Webhook 连接器层（加签/验签/卡片审批全链路）+9 个 MCP 工具经健壮层执行+国内 MCP 注册表（Open-Meteo 实测接通，高德/快递100 needs_key 明示）；mock 全链路证据 docs/connectors/evidence-mock-chain.md | 已具备（真实租户连通待用户群机器人 webhook） |
 | 部署/交付 | 37（20%） | docker-compose+部署手册（docker 本机未实测，替代验证） | 部分 |
 | 记忆机制 | 31（16%） | playbook 结构化记忆+案例记忆检索 | 已具备 |
-| 向量数据库 | 30（16%） | 关键词+重排序已达 Recall@5=1.0，未引入向量库 | 部分（评估驱动：当前收益不足以引入，见 RAG 节） |
+| 向量数据库 | 30（16%） | TF-IDF 轻量向量多路检索已落地（Recall@5=1.0）；未引入 embedding 向量库，升级接口已留 | 部分（非 embedding 向量库，见 eval-report 向量路口径） |
 | CI/CD 质量门禁 | 28（15%） | CI+评估 baseline 门禁+精准回归 | 已具备 |
-| 微调 | 24（13%） | LoRA 真跑（64条/30步，loss 2.71→0.021）；准确率 0.571（基座 0.200、规则 0.600），格式合规 0.80 | 已具备（小规模真跑，诚实标注未超规则基线） |
+| 微调 | 24（13%） | LoRA CPU 真跑（64条/30步，loss 2.71→0.021，adapter 17MB 已产出并实测推理）；准确率 0.571（基座 0.200、规则 0.600），格式合规 0.80 | 部分（真跑已完成；总准确率未超规则基线，Ollama 真实推理待环境） |
 | Skill 机制 | 24（13%） | Skill 注册表 4 技能+迷你评估 3/3 | 已具备 |
-| 可观测性 | 21（11%） | Langfuse env 门控+本地 trace 回放+运行指标 | 已具备（真上报待 key） |
+| 可观测性 | 21（11%） | Langfuse env 门控+本地 trace 回放+运行五指标（本地回放已实测） | 部分（Langfuse 真上报待 key） |
 | 高并发/分布式 | 20（11%） | 异步队列+背压+压测（并发 5 成功率 100%） | 已具备 |
 
 ## 第 1 类 Agent开发（51 JD）
@@ -40,25 +41,25 @@
 | Python | 49/51 | 后端全栈 | 已具备 |
 | Function Calling/工具调用 | 40/51 | `tools_registry.py`+`tools_robust.py` 健壮层，故障注入 5 场景 | 已具备 |
 | 工具健壮性（权限/超时/重试/降级/幂等/审计） | JD 明示 | 健壮层+审计 trace+降级明示 | 已具备 |
-| RAG | 35/51 | 多路检索+重排序+Rewrite，Recall@5=1.0、Top1 0.9286 | 已具备 |
+| RAG | 35/51 | 多路检索+重排序+Rewrite，Recall@5=1.0、Top1 0.9286、引用精确率 0.2095（单期望口径上限 0.2） | 已具备 |
 | Prompt 工程 | 32/51 | 上下文组装层+引用护栏 | 已具备 |
 | LangChain 生态 | 30/51 | LangGraph 编排 | 已具备 |
 | 评测/效果评估 | 26/51 | 黄金集+多路 Judge+运行五指标 | 已具备 |
 | 多 Agent | 24/51 | 10 Agent+Critic+上下文隔离测试 | 已具备 |
 | 上下文管理/工程 | 24/51 | `context.py` 分层/压缩/注入防御，长上下文覆盖率 1.0 | 已具备 |
-| MCP | 23/51 | Sorftime 客户端+契约测试 | 部分（待 Key） |
+| MCP | 23/51 | Sorftime 客户端（握手已实测）+契约测试；连接器工具 MCP 化（schema/权限域/幂等/审计）+国内 MCP 注册表（高德/快递100 官方 MCP needs_key、Open-Meteo 实测） | 部分（Sorftime 数据工具与高德/快递100 待用户 Key 实测） |
 | LangGraph | 22/51 | StateGraph/checkpoint/interrupt/重规划 | 已具备 |
 | 记忆机制 | 21/51 | playbook 记忆+案例记忆（先例引用实测） | 已具备 |
 | AI Coding 工具 | 20/51（硬门槛） | docs/ai-assisted-dev-workflow.md | 已具备 |
 | 任务规划 | 20/51 | 调查计划+重规划 | 已具备 |
 | API/接口集成 | 15/51 | FastAPI+直连客户端+契约测试 | 已具备 |
-| 数据库/MySQL | 15/51 | SQLite（WAL）；schema 可迁移 | 部分 |
-| 向量数据库 | 14/51 | 未引入（检索评估已达标，收益驱动） | 部分 |
+| 数据库/MySQL | 15/51 | SQLite（WAL）；schema 为标准表结构，未做 MySQL 实测迁移 | 部分 |
+| 向量数据库 | 14/51 | TF-IDF 轻量向量已落地；未引入 embedding 向量库（检索评估达标，升级接口已留） | 部分 |
 | Docker | 13/51 | docker-compose（替代验证） | 部分 |
 | 高并发/分布式 | 13/51 | 异步队列+背压+压测报告 | 已具备 |
 | Skill 机制 | 13/51 | 注册表+4 Skill+版本 trace | 已具备 |
-| 微调 | 12/51 | LoRA 真跑+前后对比+Ollama 执行器（mock 实测） | 已具备 |
-| 可观测性 | 9/51 | Langfuse+本地回放+指标 | 已具备 |
+| 微调 | 12/51 | LoRA 真跑+前后对比+Ollama 执行器（主链路 env 切换已接入，mock 实测） | 部分（Ollama 真实推理待环境） |
+| 可观测性 | 9/51 | Langfuse env 门控+本地回放+五指标 | 部分（真上报待 key） |
 | 结构化输出 | JD 明示 | 校验重试修正+失败率指标 | 已具备 |
 | CI/CD | 5/51 | Actions 双工作流+评估门禁 | 已具备 |
 
@@ -66,7 +67,7 @@
 
 | 能力要求 | Boss 频次 | 项目证据位置 | 状态 |
 |---|---|---|---|
-| 自动化测试/测试框架 | 41/50 | pytest 190+ 全绿进 CI | 已具备 |
+| 自动化测试/测试框架 | 41/50 | pytest 204 项全绿进 CI | 已具备 |
 | 评测/Eval | 34/50 | 四类黄金集+对抗集 79/79 | 已具备 |
 | Python | 32/50 | 全栈 | 已具备 |
 | Badcase 归因 | 19/50 | 五分类自动归因+报告+回流 | 已具备 |
@@ -91,19 +92,19 @@
 | RAG | 32/50 | 全链路：多路检索+重排序+Rewrite+溯源引用；Recall@5=1.0、引用精确率与 Token 成本见 eval-report（甄十例证：Embedding/向量检索/Token 成本/效果评估） | 已具备 |
 | Prompt 工程 | 30/50 | 分层提示+护栏 | 已具备 |
 | Function Calling | 28/50 | 工具健壮层 | 已具备 |
-| 数据库/SQL | 23/50 | SQLite+结构化 schema | 部分 |
+| 数据库/SQL | 23/50 | SQLite+结构化 schema；未做 MySQL/PostgreSQL 实测迁移 | 部分 |
 | 评测/效果评估 | 21/50 | 黄金集+多路 Judge | 已具备 |
 | API/接口集成 | 21/50 | FastAPI+ERP webhook | 已具备 |
 | 部署/交付 | 15/50 | compose+部署手册+推理服务说明（Ollama/vLLM 口径，deploy-manual） | 部分（docker 替代验证） |
 | 上下文管理 | 14/50 | 上下文工程层 | 已具备 |
 | TS/前端全栈 | 14/50 | React+TS 全栈 | 已具备 |
-| 向量数据库 | 12/50 | 未引入（评估达标） | 部分 |
+| 向量数据库 | 12/50 | TF-IDF 轻量向量已落地；未引入 embedding 向量库（评估达标） | 部分 |
 | AI Coding 工具 | 12/50 | 流程证据文档 | 已具备 |
 | 工作流编排 | 12/50 | LangGraph 图编排 | 已具备 |
 | 系统集成 | 11/50 | ERP webhook+契约测试 | 已具备 |
 | 记忆机制 | 10/50 | playbook+案例记忆 | 已具备 |
 | Docker/K8s | 9/50 | compose（K8s 未做，单机交付口径） | 部分 |
-| 微调 | 9/50 | LoRA 真跑+版本回滚 | 已具备 |
+| 微调 | 9/50 | LoRA 真跑+版本回滚（versions.json 指针） | 部分（准确率未超规则基线） |
 | Dify/低代码 | 8/50 | 知识库低代码快速交付 playbook（内容层，不做 Dify 集成） | 已具备（内容层） |
 | 自动化测试 | 8/50 | 契约测试+评估门禁（与第 2 类同证据） | 已具备 |
 | 成本优化 | 7/50 | 运行成本指标+Token 成本报告 | 已具备 |
@@ -123,7 +124,7 @@
 | 客户现场/业务一线 | 28/38 | 需求翻译模板+场景识别清单（docs/fde/fde-delivery-kit.md） | 已具备 |
 | 需求调研与翻译 | 25/38 | 同上（业务话→技术方案检查清单） | 已具备 |
 | Agent/智能体 | 25/38 | 分析系统本体 | 已具备 |
-| 系统集成/API对接 | 23/38 | ERP webhook 核心交付件+端到端闭环走查 | 已具备 |
+| 系统集成/API对接 | 23/38 | ERP webhook + 国内连接器层（钉钉/飞书/企微卡片审批、报告与日报推送、回调验签）；FDE 集成示例扩展至钉钉/飞书群通知与审批 | 已具备 |
 | Python/API | 22/38 | 全栈+API | 已具备 |
 | 部署/上线交付 | 22/38 | compose+部署手册+私有化清单 | 部分（docker 替代验证） |
 | 方案设计 | 20/38 | 一页纸+验收模板+方案选型节 | 已具备 |
@@ -138,6 +139,22 @@
 | 数据治理/数据链路 | 7/38 | 数据链路治理节（provenance/分层/出境说明） | 已具备 |
 | 私有化部署 | 5/38 | 私有化部署清单+compose | 部分 |
 | LangChain/LangGraph | 2/0 | 如实标注：FDE 不以框架深度为门槛，本项目以落地工具组合对齐 | — |
+
+## 已知缺口与原因（终检口径）
+
+| 缺口 | 原因 | 当前状态与解锁路径 |
+|---|---|---|
+| Shopme 商品搜索数据 | 服务端关闭免 Key（401） | 客户端已实现，配 `SHOPME_API_KEY`（邮件 navi@shopmeagent.com 申请）后启用 |
+| Sorftime 跨境数据 | 数据工具需 Account-SK，工具目录被鉴权闸门隐藏 | 握手已实测，注册免费 Account-SK 配 `SORFTIME_KEY` 后启用 |
+| Langfuse 真上报 | 无 Langfuse 密钥 | 本地同 schema trace 存储+回放已实测；配三件套 env 后上报，自托管见 docker-compose.langfuse.yml |
+| LLM Judge 一致率 | 无 LLM key | 规则/Trace/Gold 三路已实测；配 key 后自动启用并补基线 |
+| 苏宁商品价格 | 价格异步加载，SSR 内嵌 JSON 提取不到 | price=null 明示，价格带样本不足时 Critic 质疑、置信度下调；价格带回退演示数据并橙色标注 |
+| embedding 向量检索 | 当前为 TF-IDF 轻量向量（字面 bigram） | Recall@5 已达 1.0；`knowledge._vector_scores` 为升级接入点，切换前需 A/B 验证 |
+| Docker 真跑 | 交付机无 Docker | 等价命令替代验证（uvicorn+preview+compose YAML 解析）；装有 Docker 的机器上 `docker compose up` 复核 |
+| Ollama 真实推理 | 本机未装 Ollama | 执行器主链路已接入（SUPPORT_EXECUTOR=ollama），mock 三路径实测；装 Ollama 后按 finetune-report 命令注册模型 |
+| 微调总准确率 | 64 条/30 步小规模训练 | 0.571 未超规则 0.600（难子集 0.40 胜规则 0.30）；满 121 条多 epoch+难例过采样为改进路径 |
+| MySQL/PostgreSQL、K8s | 单机交付口径未做 | SQLite 标准表结构可迁移；K8s 未做，单机 compose 为当前交付形态 |
+| 英文投诉词表 | 规则词表缺英文投诉词（gold-3 分歧） | 已按 judge_mistake 归因记录；扩充词表或引入 LLM 分类修复 |
 
 ## 最终分析（189 JD 定稿）
 

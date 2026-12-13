@@ -16,7 +16,7 @@
 ## 架构
 
 ```
-前端控制台（React，分析现场/选品实验室/客服台/轨迹回放）
+前端控制台（React 顶部导航：总览/深度分析/热点品牌/选品/客服/知识库/评估/自动化/开店）
         │  REST + SSE 实时轨迹
 后端（FastAPI）
   ├─ LangGraph 外层编排：StateGraph + checkpoint + interrupt 审批门
@@ -24,7 +24,7 @@
   ├─ 专家团队：Scout 取证 / Trend 热点 / Brand 品牌 / Selector 选品
   │            Support 客服 / Reporter 报告 / Critic 质疑 / Listing / Launch
   ├─ 确定性服务层（纯 Python）：利润、评分、热点速度、置信度——LLM 不碰数字
-  ├─ 数据层：公开热点源 / 商品搜索直连 / Sorftime MCP / 手动导入（分层标注真实性）
+  ├─ 数据层：苏宁真实商品 / B站需求 / 公开热点源×6 / Sorftime MCP（待 Key）/ 手动导入（分层标注真实性）
   └─ 观测与评估：trace 落库 + Langfuse（env 门控）、四类黄金评估集 + CI 回归门禁
 ```
 
@@ -33,7 +33,7 @@
 
 ## 验收标准（摘要，全文见 docs/fde/acceptance-template.md）
 
-- 功能：深度分析/团队审批/客服护栏/选品测算/上架流水线/ERP webhook
+- 功能：深度分析/团队审批/客服护栏/选品测算/开店决策链/ERP webhook
   六条主线当场演示通过。
 - 数据：数据源真实性逐源标注（real/needs_key/failed/demo），结论断言
   引用完整性抽查通过，无引用断言占比（幻觉率近似）可见。

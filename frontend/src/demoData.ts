@@ -1,4 +1,4 @@
-import type { Hotspot, Brand, BrandDetail, Candidate, Ticket, SourceItem, TrendPoint, ProfitInput, ProfitResult, Scores, TriageResult, TeamRun, AnalysisResult, TraceEvent, PipelineRun, Playbook, EvalReport, EvalTrendPoint, AutomationLog, EvolutionProposal } from './types';
+import type { Hotspot, Brand, BrandDetail, Candidate, Ticket, SourceItem, TrendPoint, ProfitInput, ProfitResult, Scores, TriageResult, TeamRun, AnalysisResult, TraceEvent, PipelineRun, Playbook, EvalReport, EvalTrendPoint, AutomationLog, EvolutionProposal, ConnectorStatus } from './types';
 import { PIPELINE_STAGES } from './types';
 
 const now = new Date().toISOString();
@@ -106,6 +106,22 @@ export function demoTriage(text: string): TriageResult {
   const draft = guardrail ? '您好，已收到您的诉求，我们正在核实情况，将在政策范围内为您妥善处理并尽快回复。' : `您好，已收到关于「${category}」的咨询，我们已按政策 ${hit?.[3].join('、') ?? 'POL-GEN-01'} 为您处理，进展将第一时间同步。`;
   return { ticket_id: `demo-${Date.now()}`, category, priority: hit?.[2] ?? 'normal', matched_rules: hit ? [`rule:${category}`] : ['rule:default'], policy_ids: hit?.[3] ?? ['POL-GEN-01'], draft, status: 'pending_approval', handoff_path: hit?.[4] ?? ['Triage'], guardrail_tripped: guardrail };
 }
+
+export const demoConnectorStatus: ConnectorStatus = {
+  connectors: [
+    { id: 'dingtalk', platform: '钉钉', status: 'needs_config', configured: false, missing_env: ['DINGTALK_WEBHOOK_URL'], supports_approval_card: true, supports_callback: true, last_ok: null },
+    { id: 'feishu', platform: '飞书', status: 'needs_config', configured: false, missing_env: ['FEISHU_WEBHOOK_URL'], supports_approval_card: true, supports_callback: true, last_ok: null },
+    { id: 'wecom', platform: '企业微信', status: 'needs_config', configured: false, missing_env: ['WECOM_WEBHOOK_URL'], supports_approval_card: true, supports_callback: false, last_ok: null },
+    { id: 'generic_webhook', platform: '通用 Webhook', status: 'needs_config', configured: false, missing_env: ['GENERIC_WEBHOOK_URL'], supports_approval_card: true, supports_callback: true, last_ok: null },
+  ],
+  configured_count: 0, total: 4, url_approval_enabled: false, pending_approvals: 0,
+  domestic_mcp: [
+    { id: 'open-meteo-weather', name: 'Open-Meteo 天气', status: 'connected', env: null, tools: ['query_weather'], apply: '免密钥免注册，直接可用（CC BY 4.0）', verified: '演示样本：后端连接后显示真实核验记录' },
+    { id: 'amap-maps-mcp', name: '高德地图 MCP（官方）', status: 'needs_key', env: 'AMAP_MAPS_API_KEY', tools: ['maps_geo', 'maps_text_search', 'maps_weather'], apply: '高德开放平台注册开发者 → 创建应用 → 添加「Web 服务」Key', verified: '演示样本' },
+    { id: 'kuaidi100-mcp', name: '快递100 MCP（官方）', status: 'needs_key', env: 'KUAIDI100_API_KEY', tools: ['query_trace', 'estimate_time', 'estimate_price'], apply: '快递100 API 开放平台注册 → 企业管理后台取授权 Key（有免费额度）', verified: '演示样本' },
+    { id: 'qweather', name: '和风天气', status: 'needs_key', env: 'QWEATHER_API_KEY', tools: ['query_weather_qweather'], apply: '和风天气开发平台注册 → 创建项目取 API Key（免费订阅有额度）', verified: '演示样本' },
+  ],
+};
 
 export const demoSources: SourceItem[] = [
   { id: 'shopme', name: 'Shopme 国内电商搜索', platform: '淘宝/天猫/小红书', tier: 'A', method: '直连 HTTPS（需官方 Key）', status: 'not_configured', health_status: 'needs_key', last_checked: now, last_success_at: null, last_count: null, ttl_minutes: 360, detail: '实测已关闭免 Key（401）：邮件申请 navi@shopmeagent.com 获取官方 Key，配置环境变量后自动启用；启用后关键词将发送至 Shopme 服务，1688 价格为工厂价口径', is_demo: true },

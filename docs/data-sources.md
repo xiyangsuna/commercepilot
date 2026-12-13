@@ -63,7 +63,7 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
   **navi@shopmeagent.com**。`GET /health` 200 只证明服务存活。
 - **数据出境**：直连时搜索关键词、商品 ID/URL 以明文 JSON 发往
   `api.shopmeagent.com`（Shopme 服务器，Cloudflare 后端）。不要把
-  用户隐私信息拼进 keyword。数据源页（`GET /api/sources`）在 Shopme
+  用户隐私信息拼进 keyword。数据源状态（`GET /api/sources`，前端「总览」页状态区呈现）在 Shopme
   条目以 `data_egress` 字段明示此事。
 
 ## Sorftime 现状

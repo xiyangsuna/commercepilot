@@ -6,9 +6,9 @@ import { api, liveMode } from '../api';
 import { DemoBanner, Empty, ErrorState, MarketBadge, ProvenanceBadge, Skeleton } from './shared';
 
 const ORIGIN_META: Record<string, { label: string; color: string }> = {
-  fetched: { label: '抓取摄入', color: '#22d3ee' },
-  curated: { label: '精选种子', color: '#a3e635' },
-  imported: { label: '用户导入', color: '#facc15' },
+  fetched: { label: '抓取摄入', color: '#0891b2' },
+  curated: { label: '精选种子', color: '#65a30d' },
+  imported: { label: '用户导入', color: '#d97706' },
 };
 
 export default function KnowledgePanel() {
@@ -50,7 +50,7 @@ export default function KnowledgePanel() {
     <div className="space-y-4">
       <div className="card p-4">
         <h3 className="text-lg font-bold">知识库 · Agent 的经验记忆</h3>
-        <p className="mt-1 text-sm text-slate-400">这里沉淀选品、定价、Listing、客服等场景的 playbook。深度分析时，Agent 会按场景与市场自动检索命中条目，并作为证据（kind=playbook）引用进证据链——知识库不是文档柜，而是分析的记忆。</p>
+        <p className="mt-1 text-sm text-slate-500">这里沉淀选品、定价、Listing、客服等场景的 playbook。深度分析时，Agent 会按场景与市场自动检索命中条目，并作为证据（kind=playbook）引用进证据链——知识库不是文档柜，而是分析的记忆。</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <input className="input" style={{ flex: '1 1 220px' }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索 playbook 标题或步骤…" aria-label="搜索知识库" />
           <select className="input" style={{ flex: '0 1 150px' }} value={scene} onChange={(e) => setScene(e.target.value)} aria-label="场景筛选">
@@ -70,25 +70,25 @@ export default function KnowledgePanel() {
       {!loading && !err && items.length === 0 && <Empty text="暂无命中 playbook，换个关键词或场景试试，或在下方导入新经验" />}
       <div className="grid gap-4 md:grid-cols-2">
         {items.map((p, i) => {
-          const origin = ORIGIN_META[p.origin] ?? { label: p.origin, color: '#94a3b8' };
+          const origin = ORIGIN_META[p.origin] ?? { label: p.origin, color: '#64748b' };
           return (
             <motion.div key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.05, 0.4) }} className="card p-4">
               <div className="flex flex-wrap gap-2 items-center">
-                <span className="font-semibold text-slate-100">{p.title}</span>
+                <span className="font-semibold text-slate-900">{p.title}</span>
                 {p.is_demo && <ProvenanceBadge kind="demo" />}
               </div>
               <div className="mt-2 flex flex-wrap gap-1">
-                <span className="badge" style={{ color: '#22d3ee', borderColor: '#164e63' }}>{p.scene}</span>
+                <span className="badge" style={{ color: '#0891b2', borderColor: '#a5f3fc' }}>{p.scene}</span>
                 <MarketBadge m={p.market} />
-                <span className="badge" style={{ color: origin.color, borderColor: '#334155' }}>{origin.label}</span>
-                {p.source_type && <span className="badge" style={{ color: '#94a3b8', borderColor: '#334155' }}>{p.source_type}</span>}
+                <span className="badge" style={{ color: origin.color, borderColor: '#cbd5e1' }}>{origin.label}</span>
+                {p.source_type && <span className="badge" style={{ color: '#64748b', borderColor: '#cbd5e1' }}>{p.source_type}</span>}
               </div>
               <ol className="mt-3 space-y-1">
-                {p.steps.map((s, j) => <li key={j} className="text-sm text-slate-300"><span style={{ color: '#22d3ee' }}>{j + 1}.</span> {s}</li>)}
+                {p.steps.map((s, j) => <li key={j} className="text-sm text-slate-700"><span style={{ color: '#0891b2' }}>{j + 1}.</span> {s}</li>)}
               </ol>
               {p.evidence && <p className="mt-2 text-xs text-slate-500">证据/出处说明：{p.evidence}</p>}
               {p.source_url && (p.source_url.startsWith('http')
-                ? <a className="mt-2 inline-block text-xs font-semibold" style={{ color: '#22d3ee' }} href={p.source_url} target="_blank" rel="noreferrer">来源链接 ↗</a>
+                ? <a className="mt-2 inline-block text-xs font-semibold" style={{ color: '#0891b2' }} href={p.source_url} target="_blank" rel="noreferrer">来源链接 ↗</a>
                 : <span className="mt-2 inline-block text-xs text-slate-500">来源：{p.source_url}</span>)}
             </motion.div>
           );
@@ -110,7 +110,7 @@ export default function KnowledgePanel() {
             </select>
             <button className="btn btn-primary" disabled={importBusy} onClick={() => void doImport()}>{importBusy ? '导入中…' : '导入到知识库'}</button>
           </div>
-          {importMsg && <p className="text-sm text-slate-300">{importMsg}</p>}
+          {importMsg && <p className="text-sm text-slate-700">{importMsg}</p>}
         </div>
       </div>
     </div>

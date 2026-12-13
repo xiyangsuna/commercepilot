@@ -1,6 +1,7 @@
 import type { Health, Summary, Hotspot, Brand, BrandDetail, Candidate, ProfitInput, ProfitResult, Ticket, Sla, TriageResult, SourceItem, TeamRun, RunListItem, Scores, AnalysisResult, TraceEvent, PipelineRun, Playbook, EvalReport, EvalTrendPoint, AutomationLog, EvolutionProposal } from './types';
-import { normalizeAnalysis, normalizeTrace, normalizeTraceEvent, normalizePipeline, normalizePlaybook, normalizeEvalReport, normalizeEvalTrends, normalizeAutomationLogs, normalizeProposals } from './types';
-import { demoHotspots, demoBrands, demoBrandDetail, demoTrend, demoCandidates, demoTickets, demoTriage, demoSources, demoTeamRun, demoDailyReport, calcProfit, demoAnalysis, demoTrace, demoFollowupTrace, createDemoPipeline, getDemoPipeline, advanceDemoPipeline, approveDemoPipeline, exportDemoPipeline, demoPlaybooks, demoImportPlaybook, demoEvalReport, demoEvalTrends, demoAutomationLogs, demoProposals, decideDemoProposal } from './demoData';
+import { normalizeAnalysis, normalizeTrace, normalizeTraceEvent, normalizePipeline, normalizePlaybook, normalizeEvalReport, normalizeEvalTrends, normalizeAutomationLogs, normalizeProposals, normalizeTeamRun, normalizeConnectorStatus } from './types';
+import type { ConnectorStatus } from './types';
+import { demoHotspots, demoBrands, demoBrandDetail, demoTrend, demoCandidates, demoTickets, demoTriage, demoSources, demoTeamRun, demoDailyReport, calcProfit, demoAnalysis, demoTrace, demoFollowupTrace, createDemoPipeline, getDemoPipeline, advanceDemoPipeline, approveDemoPipeline, exportDemoPipeline, demoPlaybooks, demoImportPlaybook, demoEvalReport, demoEvalTrends, demoAutomationLogs, demoProposals, decideDemoProposal, demoConnectorStatus } from './demoData';
 
 let lastDemoQuestion = '';
 export type SelectionDataStatus = 'real' | 'needs_key_fallback' | 'unreachable_fallback' | 'demo';
@@ -93,6 +94,10 @@ export const api = {
     if (liveMode) return req('/api/sources');
     return { items: demoSources };
   },
+  async connectorsStatus(): Promise<ConnectorStatus> {
+    if (liveMode) return normalizeConnectorStatus(await req('/api/connectors/status'));
+    return demoConnectorStatus;
+  },
   async importSource(sourceName: string, records: unknown): Promise<{ imported: number; errors: string[] }> {
     if (liveMode) return req('/api/sources/import', { method: 'POST', body: JSON.stringify({ source_name: sourceName, records }) });
     throw new Error('演示模式下导入需要连接后端');
@@ -102,7 +107,7 @@ export const api = {
     return { results: demoSources.filter((s) => s.tier === 'A').map((s) => ({ source: s.name, ok: true, count: 12, error: null })) };
   },
   async runTeam(goal: string, market: string): Promise<TeamRun> {
-    if (liveMode) return req('/api/team/run', { method: 'POST', body: JSON.stringify({ goal, market }) }, 120000);
+    if (liveMode) return normalizeTeamRun(await req('/api/team/run', { method: 'POST', body: JSON.stringify({ goal, market }) }, 120000));
     return demoTeamRun(goal, market);
   },
   async resumeRun(id: string, decision: 'approve' | 'reject'): Promise<unknown> {
@@ -114,7 +119,7 @@ export const api = {
     return { items: localRuns.map((r) => ({ run_id: r.run_id, goal: r.goal, status: r.status, created_at: r.created_at, engine_mode: r.engine_mode })), total: localRuns.length };
   },
   async runDetail(id: string): Promise<TeamRun> {
-    if (liveMode) return req(`/api/team/runs/${id}`);
+    if (liveMode) return normalizeTeamRun(await req(`/api/team/runs/${id}`));
     const r = localRuns.find((x) => x.run_id === id);
     if (!r) throw new Error('运行记录不存在');
     return r;

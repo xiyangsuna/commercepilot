@@ -26,7 +26,7 @@ docker-compose 一键拉起 CommercePilot（后端 API + 前端控制台），
 | `OPENAI_API_KEY` | 否 | 填后启用 OpenAI Agents SDK 执行器（工具循环）；不填用确定性 RuleExecutor，数值结论不变（数值始终由 Python 服务层计算） |
 | `DEEPSEEK_API_KEY` / `OLLAMA_BASE_URL` | 否 | 引擎模式标记与可选本地模型端点 |
 | `SHOPME_API_KEY` | 否 | 国内商品搜索数据源；未填时该源诚实标注 `needs_key` 并回退演示数据。注意：填后搜索词会发往第三方服务（数据出境），客户合规要求高时请勿填 |
-| `SORFTIME_ACCOUNT_SK` | 否 | Sorftime MCP 跨境数据；同上，未填标注 `needs_key` |
+| `SORFTIME_KEY`（兼容 `SORFTIME_ACCOUNT_SK`） | 否 | Sorftime MCP 跨境数据；同上，未填标注 `needs_key` |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST` | 否 | 三者齐备时运行轨迹上报 Langfuse；否则落本地 SQLite trace 存储（同 schema，前端可回放） |
 | `ERP_WEBHOOK_SECRET` | 否 | ERP 入站 webhook 共享密钥；配置后校验请求头 `X-ERP-Secret` |
 | `ERP_CONCLUSION_WEBHOOK_URL` | 否 | 分析结论出站推送默认目标（ERP/CRM 接收端） |
@@ -143,12 +143,12 @@ docker compose start backend
 微调模型与本地推理的部署口径（与 docs/eval/finetune-report.md 对齐）：
 
 - **Ollama（默认本地路线）**：`ollama serve` 后以 Modelfile 注册微调
-  模型（adapter 合并或 GGUF 转换后），后端设 `OLLAMA_MODEL=<模型名>`
-  即切换客服执行器；不可达时自动降级规则引擎并标注。适合单机/CPU
+  模型（adapter 合并或 GGUF 转换后），后端设 `SUPPORT_EXECUTOR=ollama`（可选 `OLLAMA_MODEL=<模型名>`）
+  即切换客服执行器（主链路已接入，mock 实测；真实推理需 Ollama 环境）；不可达时自动降级规则引擎并标注。适合单机/CPU
   与小流量私有化。
 - **vLLM（GPU 生产路线）**：`vllm serve <模型> --port 8001` 提供
   OpenAI 兼容接口，后端以 `OPENAI_BASE_URL=http://<host>:8001/v1`
-  + `OPENAI_API_KEY=local` 接入 SDK 执行器；适合并发与延迟敏感场景。
+  + `OPENAI_API_KEY=local` 经 OpenAI 兼容端点接入 SDK 执行器；适合并发与延迟敏感场景。**该路线未在本机实测（无 GPU），属部署口径建议，交付时需在目标机器实测连通与延迟后填验收表。**
   本项目压测口径（docs/eval/perf-report.md）以规则执行器为基线，GPU 路线
   需在目标机器复测 P50/P95 后填验收表。
 - **选型判据**：无 GPU 或试点 → Ollama；有 GPU 且并发 >10 或延迟

@@ -6,13 +6,13 @@ export default function TrendChart({ data }: { data: TrendPoint[] }) {
   return (
     <ResponsiveContainer width="100%" height={240}>
       <LineChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-        <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
-        <XAxis dataKey="date" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-        <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
-        <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid #1e293b', color: '#e2e8f0' }} />
+        <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+        <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 11 }} />
+        <YAxis tick={{ fill: '#64748b', fontSize: 11 }} />
+        <Tooltip contentStyle={{ background: '#ffffff', border: '1px solid #e2e8f0', color: '#0f172a' }} />
         <Legend />
-        <Line type="monotone" dataKey="cross_border" name="跨境" stroke="#22d3ee" strokeWidth={2} dot={false} />
-        <Line type="monotone" dataKey="domestic" name="国内" stroke="#a3e635" strokeWidth={2} dot={false} />
+        <Line type="monotone" dataKey="cross_border" name="跨境" stroke="#0891b2" strokeWidth={2} dot={false} />
+        <Line type="monotone" dataKey="domestic" name="国内" stroke="#65a30d" strokeWidth={2} dot={false} />
       </LineChart>
     </ResponsiveContainer>
   );

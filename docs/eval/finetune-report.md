@@ -53,4 +53,4 @@
 
 - 数据为构造数据（种子工单扩增），结论不能外推到真实用户流量；真实轨迹/人工审批数据接入后应重训重评。
 - CPU 训练与推理延迟高（摊销约 15s/条，含同机争用）；生产部署应走 Ollama/GGUF 量化或 GPU。
-- 未改 `main.py` 与其他组文件；Ollama 执行器尚未挂入主请求链路（需主链路按 env 切换时接入 `get_support_executor()`）。
+- Ollama 执行器已挂入主请求链路（`backend/app/main.py` 按 `SUPPORT_EXECUTOR=ollama` env 切换调用 `get_support_executor()`，不可达/不合规降级规则并标注）；真实 Ollama 推理仍待装有 Ollama 的环境实测。

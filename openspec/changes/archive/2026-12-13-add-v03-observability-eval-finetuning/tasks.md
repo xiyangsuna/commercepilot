@@ -44,4 +44,4 @@
 - [x] 7.1 全量测试与评估门禁绿 + 前端 build
 - [x] 7.2 能力矩阵状态更新 + README v0.3 节
 - [x] 7.3 OpenSpec 归档 + validate --all --strict
-- [ ] 7.4 分两步推送 + CI/Pages 验证 + 同步记录 + tracking 里程碑
+- [x] 7.4 分两步推送 + CI/Pages 验证 + 同步记录 + tracking 里程碑

@@ -5,12 +5,12 @@ import { api, liveMode } from '../api';
 import { Empty, ErrorState, ProvenanceBadge, Skeleton, fmtTime } from './shared';
 import KpiCard from './KpiCard';
 
-const TIER_COLOR: Record<string, string> = { A: '#a3e635', B: '#facc15', MCP: '#22d3ee', C: '#94a3b8' };
+const TIER_COLOR: Record<string, string> = { A: '#65a30d', B: '#d97706', MCP: '#0891b2', C: '#64748b' };
 const HEALTH: Record<string, { label: string; color: string; bg: string }> = {
-  connected: { label: '已连接', color: '#a3e635', bg: '#1a2e05' },
-  needs_key: { label: '待 Key', color: '#facc15', bg: '#422006' },
-  failed: { label: '请求失败', color: '#f87171', bg: '#450a0a' },
-  not_configured: { label: '未配置', color: '#94a3b8', bg: '#1e293b' },
+  connected: { label: '已连接', color: '#65a30d', bg: '#f7fee7' },
+  needs_key: { label: '待 Key', color: '#d97706', bg: '#fffbeb' },
+  failed: { label: '请求失败', color: '#dc2626', bg: '#fef2f2' },
+  not_configured: { label: '未配置', color: '#64748b', bg: '#e2e8f0' },
 };
 const UNLOCK_HINT: Record<string, string> = {
   shopme: '解锁：邮件申请 navi@shopmeagent.com 获取官方 Key，配置环境变量后自动启用（淘宝/天猫/小红书）',
@@ -67,27 +67,27 @@ export default function SourcesPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl px-4 py-3 text-sm" style={{ background: '#0c1a2e', border: '1px solid #164e63', color: '#bae6fd' }}>
+      <div className="rounded-xl px-4 py-3 text-sm" style={{ background: '#eef4fb', border: '1px solid #a5f3fc', color: '#e0f2fe' }}>
         <span className="font-semibold">数据出境与口径说明：</span>Shopme 为第三方服务，启用后查询关键词将发送至其服务（仅淘宝/天猫/小红书，需官方 Key）；1688 价格为工厂价口径。真实源不可达时系统回退演示数据并以橙色「回退演示」标注，绝不冒充真实数据。
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard label="已连接真实源" value={connected.length} accent="#a3e635" hint={liveMode ? '公开源真请求' : '演示模式计数'} />
-        <KpiCard label="待 Key 源" value={needsKey.length} accent="#facc15" hint="配置后自动启用" />
-        <KpiCard label="失败源" value={failed.length} accent="#f87171" hint="失败将回退演示并标注" />
+        <KpiCard label="已连接真实源" value={connected.length} accent="#65a30d" hint={liveMode ? '公开源真请求' : '演示模式计数'} />
+        <KpiCard label="待 Key 源" value={needsKey.length} accent="#d97706" hint="配置后自动启用" />
+        <KpiCard label="失败源" value={failed.length} accent="#dc2626" hint="失败将回退演示并标注" />
         <KpiCard label="最近抓取总条数" value={totalRecords} hint={liveMode ? '真实抓取计数' : '演示计数'} />
       </div>
 
       {needsKey.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2">
           {needsKey.map((s) => (
-            <div key={s.id} className="card p-4" style={{ borderColor: '#713f12', background: '#1c1206' }}>
+            <div key={s.id} className="card p-4" style={{ borderColor: '#fcd34d', background: '#fffbeb' }}>
               <div className="flex flex-wrap gap-2 items-center">
-                <span className="font-semibold text-slate-100">{s.name}</span>
-                <span className="badge" style={{ color: '#facc15', borderColor: '#713f12', background: '#422006' }}>待 Key（非故障）</span>
+                <span className="font-semibold text-slate-900">{s.name}</span>
+                <span className="badge" style={{ color: '#d97706', borderColor: '#fcd34d', background: '#fffbeb' }}>待 Key（非故障）</span>
                 {s.is_demo && <ProvenanceBadge kind="demo" />}
               </div>
-              <p className="mt-2 text-sm text-slate-300">{UNLOCK_HINT[s.id] ?? s.detail}</p>
+              <p className="mt-2 text-sm text-slate-700">{UNLOCK_HINT[s.id] ?? s.detail}</p>
               <p className="mt-1 text-xs text-slate-500">{s.detail}</p>
             </div>
           ))}
@@ -104,21 +104,21 @@ export default function SourcesPanel() {
             <span className="text-xs text-slate-500">真实源 {connected.length} · 待 Key {needsKey.length} · 演示标注 {demoCount}</span>
             <button className="btn btn-primary ml-auto" onClick={() => void refreshAll()}>刷新全部公开源</button>
           </div>
-          {refreshMsg && <p className="text-xs text-slate-300 mb-3">{refreshMsg}</p>}
+          {refreshMsg && <p className="text-xs text-slate-700 mb-3">{refreshMsg}</p>}
           {items.length === 0 ? <Empty text="暂无数据源信息" /> : (
             <div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 820 }}>
-              <thead><tr className="text-left text-xs text-slate-500 border-b border-slate-800"><th className="py-2">数据源</th><th>层级</th><th>健康状态</th><th>最近成功</th><th>条数</th><th>TTL</th><th>接入方式</th><th>操作</th></tr></thead>
+              <thead><tr className="text-left text-xs text-slate-500 border-b border-slate-200"><th className="py-2">数据源</th><th>层级</th><th>健康状态</th><th>最近成功</th><th>条数</th><th>TTL</th><th>接入方式</th><th>操作</th></tr></thead>
               <tbody>{items.map((s) => {
                 const h = HEALTH[normalizeSourceHealth(s)];
                 return (
-                  <tr key={s.id} className="border-b border-slate-800/60">
-                    <td className="py-2"><span className="text-slate-100">{s.name}</span>{s.is_demo && <> <ProvenanceBadge kind="demo" /></>}<div className="text-xs text-slate-500">{s.platform} · {s.detail}</div></td>
-                    <td><span className="badge" style={{ color: TIER_COLOR[s.tier] ?? '#94a3b8', borderColor: '#334155' }}>{s.tier} 层</span></td>
+                  <tr key={s.id} className="border-b border-slate-200">
+                    <td className="py-2"><span className="text-slate-900">{s.name}</span>{s.is_demo && <> <ProvenanceBadge kind="demo" /></>}<div className="text-xs text-slate-500">{s.platform} · {s.detail}</div></td>
+                    <td><span className="badge" style={{ color: TIER_COLOR[s.tier] ?? '#64748b', borderColor: '#cbd5e1' }}>{s.tier} 层</span></td>
                     <td><span className="badge" style={{ color: h.color, borderColor: h.color, background: h.bg }}><span className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: h.color }} />{h.label}</span></td>
-                    <td className="text-slate-400 text-xs">{fmtTime(s.last_success_at ?? s.last_checked)}</td>
-                    <td className="text-slate-300">{s.last_count ?? '—'}</td>
-                    <td className="text-slate-400 text-xs">{s.ttl_minutes ? `${s.ttl_minutes} 分钟` : '—'}</td>
-                    <td className="text-slate-300 text-xs">{s.method}</td>
+                    <td className="text-slate-500 text-xs">{fmtTime(s.last_success_at ?? s.last_checked)}</td>
+                    <td className="text-slate-700">{s.last_count ?? '—'}</td>
+                    <td className="text-slate-500 text-xs">{s.ttl_minutes ? `${s.ttl_minutes} 分钟` : '—'}</td>
+                    <td className="text-slate-700 text-xs">{s.method}</td>
                     <td><button className="btn" style={{ padding: '4px 10px', fontSize: 12 }} disabled={refreshingId === s.id} onClick={() => void refreshOne(s)}>{refreshingId === s.id ? '刷新中…' : '刷新'}</button></td>
                   </tr>);
               })}</tbody>
@@ -130,12 +130,12 @@ export default function SourcesPanel() {
 
       <div className="card p-4">
         <h4 className="font-semibold mb-2">JSON 导入（C 层）</h4>
-        {!liveMode && <p className="text-xs mb-2" style={{ color: '#facc15' }}>演示模式：导入需要连接后端，当前仅可预览格式。</p>}
+        {!liveMode && <p className="text-xs mb-2" style={{ color: '#d97706' }}>演示模式：导入需要连接后端，当前仅可预览格式。</p>}
         <div className="space-y-2">
           <input className="input" value={srcName} onChange={(e) => setSrcName(e.target.value)} placeholder="source_name" aria-label="导入源名称" />
           <textarea className="input" rows={5} value={jsonText} onChange={(e) => setJsonText(e.target.value)} placeholder='records JSON，如 [{"topic":"...","heat":80}]' aria-label="导入 JSON" />
           <button className="btn btn-primary" onClick={() => void doImport()}>导入</button>
-          {importMsg && <p className="text-sm text-slate-300">{importMsg}</p>}
+          {importMsg && <p className="text-sm text-slate-700">{importMsg}</p>}
         </div>
       </div>
     </div>

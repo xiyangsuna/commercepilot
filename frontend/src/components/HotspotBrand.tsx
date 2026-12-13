@@ -27,10 +27,10 @@ export default function HotspotBrand({ market }: { market: string }) {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 items-center">
         <h3 className="text-lg font-bold">热点品牌</h3>
-        <span className="text-xs text-slate-400">分析的取证面：热点信号与品牌格局为深度分析提供证据</span>
+        <span className="text-xs text-slate-500">分析的取证面：热点信号与品牌格局为深度分析提供证据</span>
         <span className="ml-auto flex gap-1">
-          <button className="btn" style={view === 'hotspot' ? { borderColor: '#22d3ee', color: '#22d3ee' } : undefined} onClick={() => setView('hotspot')}>热点中心</button>
-          <button className="btn" style={view === 'brand' ? { borderColor: '#22d3ee', color: '#22d3ee' } : undefined} onClick={() => setView('brand')}>品牌雷达</button>
+          <button className="btn" style={view === 'hotspot' ? { borderColor: '#0891b2', color: '#0891b2' } : undefined} onClick={() => setView('hotspot')}>热点中心</button>
+          <button className="btn" style={view === 'brand' ? { borderColor: '#0891b2', color: '#0891b2' } : undefined} onClick={() => setView('brand')}>品牌雷达</button>
         </span>
       </div>
       {err && <ErrorState text={`加载失败：${err}`} onRetry={() => void load()} />}
