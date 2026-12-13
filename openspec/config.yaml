@@ -1,0 +1,7 @@
+schema: spec-driven
+
+context: |
+  CommercePilot：多 Agent 电商运营团队（跨境+国内电商、客服、数据抓取、
+  热点分析、品牌分析、选品分析）。后端 Python 3.12 + FastAPI + LangGraph，
+  前端 Vite + React + TypeScript。演示数据必须带 is_demo 标记并在 UI 明示；
+  真实抓取与演示数据严格区分。所有工件使用中文。

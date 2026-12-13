@@ -1,0 +1,105 @@
+# CommercePilot 面试讲述稿
+
+## 一句话定位
+
+CommercePilot 是一个多 Agent 电商运营团队：用户一句话交代目标
+（如「帮我看看宠物用品在跨境和国内哪个更值得做」），Supervisor 调度
+6 个专家 Agent 协作，产出带证据的热点、品牌、选品与客服结论，
+高风险动作经人工审批。受益人是月订单几百到几千单的中小与跨境卖家——
+选品省调研时间、客服省人力、热点不错过。
+
+## 框架选型与融合（主卖点）
+
+我同时用了 LangGraph 和 OpenAI Agents SDK，因为它们管的是两件不同的事：
+
+- **LangGraph 管控制流（外层）**：StateGraph 的 typed state 承载目标、
+  证据、结论与审批状态；条件边决定选品低分走 No-Go 分支；SQLite
+  checkpointer 每步落盘，进程崩了能以 thread_id 续跑；`interrupt()`
+  在客服批准发送、选品下单建议两处暂停等人拍板。跨模块流转永远由
+  图边决定——这是「谁决定下一步」的唯一答案。
+- **OpenAI Agents SDK 管单 Agent 执行（内层）**：每个专家节点内部用
+  `Agent + Runner.run` 跑工具调用循环，Pydantic `output_type` 把
+  结构化结果写回图状态。SDK 的 handoffs 只允许在节点内部：客服节点
+  里 Triage 把工单交给查单/退货/投诉专员，控制权不出节点，节点结束
+  后由图边决定去向。
+
+为什么不用 CrewAI：它角色式上手最快，但状态持久化与 checkpoint、
+审批中断语义都弱于 LangGraph，也没有 SDK 级的 guardrails 与细粒度
+handoff。纯 LangGraph 则要自研工具循环和护栏。融合后两边都用各自
+最强的部分。
+
+### 两道不同的门：guardrails vs interrupt
+
+这是最容易被问混的点。SDK guardrails 是**内容安全门**：客服草稿出现
+超政策的退款承诺、敏感词、编造的订单号，tripwire 立刻触发，节点降级
+为规则草稿并打标记——防的是「说错话」。LangGraph interrupt 是
+**人工决策门**：内容合格之后，发不发、下不下单由人拍板——管的是
+「谁负责」。一道防错、一道授权，不可互相替代。
+
+### checkpoint vs session、tracing 对齐、无 key 降级
+
+- LangGraph 的 checkpoint 是图状态快照（可回放、可续跑）；SDK 的
+  session 是对话历史。两者不混用：业务状态只存图 checkpoint 与业务库，
+  SDK 会话只服务于单次节点执行。
+- tracing：有 OpenAI key 时，SDK 的 trace_id 与 LangGraph 的
+  run_id/thread_id 关联落库，前端运行记录能对上；无 key 时显式禁用
+  tracing（`OPENAI_AGENTS_DISABLE_TRACING`），保证离线可跑。
+- 无 key 降级是硬性设计：`AgentExecutor` 接口有两个实现——
+  `RuleExecutor`（确定性规则，默认，无 key 全功能）与
+  `OpenAISDKExecutor`（有 key 启用，DeepSeek 走 OpenAI-compatible
+  ModelProvider，标 beta）。两个实现跑同一套接口契约测试，切换不
+  影响 API。利润测算、五维评分、热点速度、品牌 SOV 永远是纯 Python
+  节点，LLM 不碰数字——同一参数两种 Executor 算出的利润完全一致，
+  这是测试锁死的。
+
+## 数据层分级
+
+三层加 MCP，全部诚实标注状态：A 层公开源（B站热门、HN、36氪 RSS）
+真请求验证后才标「已接入」，失败如实标；B 层是 MediaCrawler、
+Spider_XHS、MarketSpider 等开源采集工具的**导出导入兼容**——我不打包
+它们的代码、不做验证码破解，用户在自己环境跑完把 JSON 导进来；
+MCP 层接 cn-ecommerce-search、Sorftime、ZooData，工具在
+`tools_registry.py` 只注册一份，SDK 节点和图节点共用，避免两套定义
+漂移；C 层手动导入带字段校验。演示数据全程 `is_demo=true` 水印，
+和真实数据严格分开——这是我给自己定的红线，演示项目最容易在这里
+翻车。
+
+## 选品评分模型
+
+五维：需求、竞争优势、毛利、趋势、安全（风险取反），默认权重
+0.25/0.20/0.25/0.15/0.15 可调。利润测算是显式公式：单件利润 =
+售价 − 货源 − 运费 − 平台费 − 广告 − 退货损耗，输出毛利率与回本
+单量，亏损时回本单量为 null 并明确提示。Go/No-Go 双阈值：总分≥70
+且毛利率≥25% 才给 go，理由必须引用具体数字，go 的下单建议还要过
+审批门。
+
+## 热点与品牌分析
+
+热点速度 = 当前热度 / 7 日基线均值，基线缺失时标注而不是除零；
+佐证分综合独立来源数与来源层级权重，真实源权重高于演示源；
+每条热点带「为什么热」的证据链（来源、时间、链接、摘录）。
+品牌侧算 SOV（声量份额，和为 1）、情感三段分布、竞品矩阵，
+品牌-热点关联必须有共现证据计数，不凭空关联。
+
+## 客服模块
+
+五类分流（查单/退货/改地址/投诉/售前）规则可解释：返回命中规则、
+政策 ID 引用、回复草稿与 handoff 路径；投诉自动升 high 优先级。
+MVP 的「发送」是审批后标记状态并记录操作者与时间，不接真实渠道——
+接企业微信/Shopify 是路线图下一步，审批状态机已经留好。
+
+## 验证方式
+
+后端 pytest 覆盖：利润边界、评分排序与权重敏感性、热点速度公式、
+SOV 和为 1、五类分流、team 全链路、interrupt 后 resume、guardrail
+tripwire 降级、双 Executor 契约、导入校验、演示标记。OpenSpec
+规格先行，`validate --strict` 通过才写代码，任务勾选只认测试证据。
+
+## 已知边界（诚实版）
+
+- A 层只有 3 个公开源，其中 36氪 RSS 实际返回 HTML，解析 0 条——
+  矩阵里如实写了。
+- MCP 源是骨架+健康检查，未实配真实服务跑通（需各自服务与账号）。
+- 客服未接真实渠道；选品价格为演示品类库，真实比价依赖 MCP/B 层
+  数据接入后。
+- 无定时调度，热点刷新靠手动触发（路线图：价格监控定时任务）。

@@ -1,0 +1,36 @@
+
+def test_triage_five_categories(client):
+    cases=[("我的包裹到哪了","order_status"),("想退货退款","return"),("地址写错了帮我改地址","address_change"),("我要投诉太差了","complaint"),("多少钱有货吗","pre_sale")]
+    for text, cat in cases:
+        r=client.post("/api/support/triage", json={"text":text})
+        assert r.status_code==200, text
+        assert r.json()["category"]==cat, text
+        assert r.json()["status"]=="pending_approval"
+
+def test_complaint_high_priority(client):
+    r=client.post("/api/support/triage", json={"text":"我要投诉，太差了骗子"})
+    assert r.json()["priority"]=="high"
+
+def test_return_policy_cited(client):
+    r=client.post("/api/support/triage", json={"text":"收到货想退货"})
+    assert "POL-RETURN-01" in r.json()["policy_ids"]
+    assert "POL-RETURN-01" in r.json()["draft"]
+    assert r.json()["handoff_path"]==["triage","return_specialist"]
+
+def test_approve_flow_and_conflict(client):
+    r=client.post("/api/support/triage", json={"text":"包裹到哪了"})
+    tid=r.json()["ticket_id"]
+    a=client.post(f"/api/support/tickets/{tid}/approve", json={"approver":"sang"})
+    assert a.status_code==200 and a.json()["status"]=="approved" and a.json()["approved_by"]=="sang"
+    again=client.post(f"/api/support/tickets/{tid}/approve", json={"approver":"sang"})
+    assert again.status_code==409 and "error" in again.json()
+
+def test_approve_not_found(client):
+    r=client.post("/api/support/tickets/TKT-nope/approve", json={"approver":"sang"})
+    assert r.status_code==404
+
+def test_sla_fields(client):
+    r=client.get("/api/support/tickets")
+    assert "sla" in r.json()
+    assert "avg_first_response_minutes" in r.json()["sla"]
+    assert len(r.json()["items"])>=8
