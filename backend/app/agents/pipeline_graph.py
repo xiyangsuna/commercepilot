@@ -33,9 +33,19 @@ class PipelineState(TypedDict, total=False):
     candidate: dict; breakdown: dict; sensitivity: dict; listing: dict; launch: dict
     gate_decision: dict
 
+def _trace(pid, event_type, payload, node=None):
+    """Pipeline 轨迹落库（trace_events，与分析/团队图同表，供回放读取审批事件）。"""
+    try:
+        db.add_trace(pid, db.next_trace_seq(pid), event_type, "Pipeline", payload,
+                     _now(), node=node or "pipeline")
+    except Exception:
+        pass  # 轨迹写入失败不阻断决策链
+
 def _save_artifact(state, stage, kind, payload, status="completed"):
     db.save_artifact(f"art-{state['pipeline_id']}-{stage}", "pipeline", state["pipeline_id"],
                      stage, kind, status, payload, _now())
+    _trace(state["pipeline_id"], "artifact_saved",
+           {"stage": stage, "kind": kind, "status": status}, node=stage)
     arts = dict(state.get("artifacts", {}))
     arts[stage] = {"kind": kind, "status": status, "payload": payload}
     return arts
@@ -106,6 +116,9 @@ def _make_gate(gate_name, stage_name, next_stage):
                               "stage": stage_name, "message": f"等待审批：{GATES[gate_name]}"})
         dec = decision.get("decision") if isinstance(decision, dict) else str(decision)
         reason = decision.get("reason") if isinstance(decision, dict) else None
+        _trace(state["pipeline_id"], "approval_decided",
+               {"gate": gate_name, "gate_label": GATES[gate_name], "stage": stage_name,
+                "decision": dec, "reason": reason}, node=stage_name)
         approvals = list(state.get("approvals", []))
         approvals.append({"gate": gate_name, "decision": dec, "reason": reason, "decided_at": _now()})
         reruns = dict(state.get("reruns", {}))
@@ -204,6 +217,26 @@ def _sync_after_invoke(graph, config, pid, created):
         gate_by_node = {"gate_selection": "selection_go", "gate_listing": "listing_final", "gate_launch": "launch_plan"}
         state["status"] = "awaiting_approval"
         state["current_gate"] = gate_by_node.get(nxt, state.get("current_gate"))
+        _trace(pid, "approval_requested",
+               {"gate": state["current_gate"], "gate_label": GATES.get(state["current_gate"], ""),
+                "stage": state.get("stage"), "message": "等待人工审批"},
+               node=state.get("stage") or "pipeline")
+        try:
+            import os as _os
+            if any(_os.environ.get(k) for k in
+                   ("DINGTALK_WEBHOOK_URL", "FEISHU_WEBHOOK_URL",
+                    "WECOM_WEBHOOK_URL", "GENERIC_WEBHOOK_URL")):
+                from ..connectors import request_pipeline_approval
+                request_pipeline_approval(
+                    pid, state["current_gate"],
+                    f"开店流水线到达审批门：{GATES.get(state['current_gate'], state['current_gate'])}",
+                    detail=str(state.get("stage") or ""),
+                    callback_base_url=_os.environ.get("CONNECTOR_CALLBACK_BASE_URL", ""))
+        except Exception:
+            pass
+    elif state.get("status") in ("completed", "rejected"):
+        _trace(pid, "run_completed", {"status": state["status"],
+               "approvals": state.get("approvals", [])}, node="pipeline")
     return _persist(state, created)
 
 def start_pipeline(category: str, market: str = "both", budget_cny: float = 10000) -> dict:
@@ -214,6 +247,8 @@ def start_pipeline(category: str, market: str = "both", budget_cny: float = 1000
     init = {"pipeline_id": pid, "thread_id": thread_id, "category": category, "market": market,
             "budget_cny": budget_cny, "artifacts": {}, "approvals": [], "reruns": {}, "status": "running"}
     config = {"configurable": {"thread_id": thread_id}}
+    _trace(pid, "pipeline_started", {"category": category, "market": market,
+           "budget_cny": budget_cny}, node="pipeline")
     graph.invoke(init, config)
     return _sync_after_invoke(graph, config, pid, created)
 

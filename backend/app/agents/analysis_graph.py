@@ -354,9 +354,16 @@ def build_analysis_graph(recorder: TraceRecorder):
                            "text": f"经验引用《{pb['title']}》：{pb['steps'][0][:60] if pb['steps'] else ''}",
                            "evidence_ids": [f"ev-pb-{pb['id']}"]})
         checked = validate_claims(claims, [e["id"] for e in state.get("evidence", [])])
-        # 结构化输出校验（v0.3）：每条断言过 Claim schema，失败规则修正（计数落库）
+        # 结构化输出校验（v0.3）：每条断言过 Claim schema，失败规则修正（计数落库）；
+        # 校验结果写轨迹事件，运行指标的结构化失败率由此真实产出（首次校验口径）
         for c in checked["claims"]:
-            structured.validate_and_repair(c, structured.Claim, schema_name="Claim")
+            sr = structured.validate_and_repair(c, structured.Claim, schema_name="Claim")
+            recorder.emit("structured_output", c.get("agent", "Supervisor"),
+                          {"structured": True, "schema": "Claim",
+                           "structured_valid": bool(sr.ok and sr.attempts == 1),
+                           "final_ok": bool(sr.ok), "repaired": bool(sr.repaired),
+                           "attempts": sr.attempts,
+                           "claim_kind": c.get("kind", "")}, node="analyze")
         # 上下文工程组装层（v0.3）：静态前缀/状态栏/证据压缩/注入防御
         assembled = ctx_layer.assemble_context(
             state["question"], state.get("evidence", []),

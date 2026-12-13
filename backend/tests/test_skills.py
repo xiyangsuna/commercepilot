@@ -29,6 +29,24 @@ def test_skill_mini_evals(client):
         assert r["passed"] == r["total"], (name, r["details"])
 
 
+def test_competitor_teardown_mini_eval(client):
+    """模块B复核：第 4 个技能 competitor-teardown 迷你评估可复现（3/3）。"""
+    r = run_skill_eval(load_skill("competitor-teardown"))
+    assert r["total"] == 3
+    assert r["passed"] == 3 and r["skipped"] == 0, r["details"]
+
+
+def test_all_four_skills_eval_reproducible(client):
+    """模块B复核：四技能迷你评估连跑两次结果一致（确定性可复现）。"""
+    names = ("selection-scoring", "competitor-teardown", "support-returns", "hotspot-interpretation")
+    first = {n: run_skill_eval(load_skill(n)) for n in names}
+    second = {n: run_skill_eval(load_skill(n)) for n in names}
+    for n in names:
+        assert first[n]["passed"] == first[n]["total"] == 3, (n, first[n]["details"])
+        assert second[n]["passed"] == first[n]["passed"]
+        assert [d["status"] for d in second[n]["details"]] == [d["status"] for d in first[n]["details"]]
+
+
 def test_analysis_trace_records_skill_versions(client, monkeypatch):
     install_fake(monkeypatch, FakeProvider(mode="rich"))
     result = run_analysis("宠物喂食器能做吗", "both")

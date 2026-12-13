@@ -109,6 +109,24 @@ def _summary(state):
     parts=[s["conclusion"] for s in state.get("steps",[]) if s["agent"]!="Reporter"]
     return " ".join(parts)
 
+def _trace(run_id, event_type, agent, payload, node=None, duration_ms=None):
+    """团队运行轨迹落库（trace_events，与分析图同表同 schema，供回放/指标读取）。"""
+    try:
+        db.add_trace(run_id, db.next_trace_seq(run_id), event_type, agent, payload,
+                     datetime.now(timezone.utc).isoformat(), node=node or agent,
+                     duration_ms=duration_ms)
+    except Exception:
+        pass  # 轨迹写入失败不阻断业务运行
+
+def _trace_steps(run_id, steps, already=0):
+    for s in steps[already:]:
+        _trace(run_id, "step", s["agent"],
+               {"action": s.get("action", ""), "conclusion": s.get("conclusion", ""),
+                "evidence_count": len(s.get("evidence", [])),
+                "guardrail_tripped": bool(s.get("guardrail_tripped")),
+                "handoff_path": s.get("handoff_path", [])},
+               node=s["agent"], duration_ms=s.get("duration_ms"))
+
 def run_team(goal: str, market="all"):
     graph=get_graph()
     run_id=f"run-{uuid.uuid4().hex[:10]}"; thread_id=f"thread-{uuid.uuid4().hex[:10]}"
@@ -125,9 +143,16 @@ def run_team(goal: str, market="all"):
     conclusions=dict(state.get("conclusions",{}))
     conclusions.setdefault("hotspots",[]); conclusions.setdefault("brands",[]); conclusions.setdefault("selection",[]); conclusions.setdefault("support",{})
     conclusions["summary"]=_summary(state)
+    _trace_steps(run_id, state.get("steps",[]))
+    if interrupted:
+        _trace(run_id, "approval_requested", "Supervisor",
+               {"approvals":[a for a in approvals if a.get("status")=="pending"],
+                "message":"等待人工审批"}, node="approval")
+    else:
+        _trace(run_id, "run_completed", "Supervisor", {"status":status}, node="approval")
     payload={"run_id":run_id,"goal":goal,"market":market,"status":status,"engine_mode":engine_mode(),"executor":executor_name(),
              "steps":state.get("steps",[]),"conclusions":conclusions,"approvals":approvals,
-             "trace_id":None,"thread_id":thread_id,"created_at":created}
+             "trace_id":run_id,"thread_id":thread_id,"created_at":created}
     db.save_run(run_id, thread_id, goal, status, payload, created)
     return payload
 
@@ -143,6 +168,10 @@ def resume_team(run_id: str, decision: str):
     conclusions=dict(state.get("conclusions",payload["conclusions"]))
     conclusions.setdefault("hotspots",[]); conclusions.setdefault("brands",[]); conclusions.setdefault("selection",[]); conclusions.setdefault("support",{})
     conclusions["summary"]=_summary(state) or conclusions.get("summary","")
+    _trace_steps(run_id, state.get("steps",[]), already=len(payload.get("steps",[])))
+    _trace(run_id, "approval_decided", "Supervisor",
+           {"decision":decision,"approvals":approvals}, node="approval")
+    _trace(run_id, "run_completed", "Supervisor", {"status":"completed"}, node="approval")
     payload.update({"status":"completed","approvals":approvals,"conclusions":conclusions,"steps":state.get("steps",payload["steps"])})
     db.save_run(run_id, payload["thread_id"], payload["goal"], "completed", payload, payload["created_at"])
     return payload

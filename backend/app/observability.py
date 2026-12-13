@@ -259,11 +259,30 @@ def replay(run_id):
                "tokens_out": r[9], "cost_usd": r[10], "cost_note": r[11],
                "node": r[12], "trace_id": r[13], "parent_id": r[14],
                "observation_type": r[15]} for r in rows]
+    # db.add_trace 路径（分析图/团队图/Pipeline）不写 trace_id 列：回退为 run_id，
+    # 保证回放样本始终带可关联的 trace 标识（Langfuse 路径则用其真实 trace_id）
+    trace_id = next((e["trace_id"] for e in events if e["trace_id"]), None) or (run_id if events else None)
+    # 五指标随回放一并产出（成功率/幻觉近似/延迟/成本/结构化失败率）
+    metrics = None
+    try:
+        from .services.metrics import compute_metrics_from_events
+        claims, status = None, None
+        payload = db.get_analysis(run_id)
+        if payload:
+            claims, status = payload.get("claims"), payload.get("status")
+        else:
+            run = db.get_run(run_id)
+            if run:
+                status = run.get("status")
+        metrics = compute_metrics_from_events(events, claims=claims, run_status=status)
+    except Exception:
+        metrics = None
     return {"run_id": run_id,
-            "trace_id": events[0]["trace_id"] if events else None,
+            "trace_id": trace_id,
             "events": events, "total": len(events),
             "scores": [{"name": s[0], "value": s[1], "comment": s[2],
                         "created_at": s[3]} for s in scores],
+            "metrics": metrics,
             "langfuse_enabled": langfuse_enabled()}
 
 

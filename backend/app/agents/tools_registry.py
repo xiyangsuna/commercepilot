@@ -61,12 +61,14 @@ def mcp_health(source_id: str) -> dict:
 def build_robust_specs():
     """把 LOCAL_TOOLS 转为 tools_robust.ToolSpec 列表（健壮性声明单一来源）。"""
     from ..tools_robust import ToolSpec
-    return [ToolSpec(name=name, fn=spec["fn"], description=spec["description"],
+    specs = [ToolSpec(name=name, fn=spec["fn"], description=spec["description"],
                      timeout_s=spec["timeout_s"], max_retries=spec["max_retries"],
                      idempotent=spec["idempotent"],
                      permission_scope=tuple(spec["permission_scope"]),
                      category=spec["category"])
             for name, spec in LOCAL_TOOLS.items()]
+    from ..connectors.mcp_tools import build_connector_tool_specs
+    return specs + build_connector_tool_specs()
 
 def call_tool_robust(name: str, agent: str = "Supervisor", run_id: str = None, **kwargs):
     """经健壮包装器执行工具，返回 ToolResult（审计/重试/降级全程留痕）。"""

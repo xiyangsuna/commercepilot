@@ -37,3 +37,29 @@ def test_unrepairable_after_limit(client):
     r = structured.validate_and_repair({"nested": 123}, Strict, max_repair_attempts=2,
                                        repair_fn=lambda d, m, e: d)  # 修正器不作为 -> 失败
     assert not r.ok and r.attempts == 3 and r.errors
+
+
+def test_deliberate_bad_output_counted_and_surfaces_in_run_metrics(client):
+    """模块B复核：故意不合规输出→首次失败计数→修正→运行指标失败率真实产出。"""
+    before = structured.get_metrics().get("Claim", {"total": 0, "first_failures": 0})
+    # evidence_ids 给字符串（应为 list）：首次校验失败，规则修正后通过
+    bad = {"kind": "price_band", "agent": "Brand", "text": "价格带结论", "evidence_ids": "ev-1"}
+    r = structured.validate_and_repair(bad, structured.Claim, schema_name="Claim")
+    assert r.ok and r.repaired and r.attempts == 2
+    after = structured.get_metrics()["Claim"]
+    assert after["total"] == before["total"] + 1
+    assert after["first_failures"] == before["first_failures"] + 1
+    assert structured.failure_rate("Claim") > 0
+    # 与 analysis_graph 相同的事件形态写入轨迹后，运行指标失败率 = 1.0（首次口径）
+    from app import db
+    from app.services.metrics import compute_run_metrics
+    run_id = "run-structured-demo"
+    db.add_trace(run_id, 1, "structured_output", "Brand",
+                 {"structured": True, "schema": "Claim",
+                  "structured_valid": bool(r.ok and r.attempts == 1),
+                  "final_ok": bool(r.ok), "repaired": bool(r.repaired),
+                  "attempts": r.attempts, "claim_kind": "price_band"},
+                 "2026-12-13T00:00:00+00:00", node="analyze")
+    m = compute_run_metrics("generic", run_id)
+    assert m["structured_attempts"] == 1 and m["structured_failures"] == 1
+    assert m["structured_validation_failure_rate"] == 1.0

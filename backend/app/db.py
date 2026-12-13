@@ -1,6 +1,9 @@
 
-import sqlite3, json
+import sqlite3, json, threading
 from .config import db_path
+
+_schema_lock = threading.Lock()
+_schema_ready_paths = set()
 
 def conn():
     c = sqlite3.connect(str(db_path()), check_same_thread=False, timeout=10)
@@ -8,10 +11,32 @@ def conn():
     # WAL：并发写调优（压测实测默认日志模式会出现 database is locked）
     c.execute("PRAGMA journal_mode=WAL")
     c.execute("PRAGMA busy_timeout=5000")
+    _ensure_schema(c)
     return c
+
+def _ensure_schema(c):
+    """幂等建表：连接即确保 schema 就绪（全新环境/CI 无需先调 init_db）。
+
+    按 DB 路径记忆已初始化状态；每连接仅多一次 sqlite_master 存在性检查，
+    表缺失（如文件被删重建）时自动重跑建表脚本与增量迁移。
+    """
+    path = str(db_path())
+    if path in _schema_ready_paths:
+        row = c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='imports'").fetchone()
+        if row:
+            return
+    with _schema_lock:
+        row = c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='imports'").fetchone()
+        if row and path in _schema_ready_paths:
+            return
+        _create_schema(c)
+        _schema_ready_paths.add(path)
 
 def init_db():
     c = conn()
+    c.close()
+
+def _create_schema(c):
     c.executescript("""
     CREATE TABLE IF NOT EXISTS runs(run_id TEXT PRIMARY KEY, thread_id TEXT, goal TEXT, status TEXT, payload_json TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS tickets(id TEXT PRIMARY KEY, payload_json TEXT, created_at TEXT);
@@ -46,7 +71,7 @@ def init_db():
                      ("cost_note","TEXT"),("node","TEXT")):
         if col not in tcols:
             c.execute(f"ALTER TABLE trace_events ADD COLUMN {col} {typ}")
-    c.commit(); c.close()
+    c.commit()  # 连接由 conn() 调用方持有并负责关闭，此处不 close
 
 def save_run(run_id, thread_id, goal, status, payload, created_at):
     c=conn(); c.execute("INSERT OR REPLACE INTO runs VALUES(?,?,?,?,?,?)",(run_id,thread_id,goal,status,json.dumps(payload,ensure_ascii=False),created_at)); c.commit(); c.close()

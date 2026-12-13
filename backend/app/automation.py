@@ -22,7 +22,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 CANDIDATES_PATH = BACKEND_DIR / "eval" / "candidates.jsonl"
 
 TASKS = ("hotspot_scan", "nightly_eval", "source_health",
-         "failure_intake", "evolution_proposals")
+         "failure_intake", "evolution_proposals", "analysis_reports")
 
 INTERVAL_ENV = {
     "hotspot_scan": ("HOTSPOT_SCAN_INTERVAL_S", 6 * 3600),
@@ -30,6 +30,17 @@ INTERVAL_ENV = {
     "source_health": ("SOURCE_HEALTH_INTERVAL_S", 3600),
     "failure_intake": ("FAILURE_INTAKE_INTERVAL_S", 3600),
     "evolution_proposals": ("EVOLUTION_INTERVAL_S", 24 * 3600),
+    "analysis_reports": ("ANALYSIS_REPORT_INTERVAL_S", 3600),
+}
+
+# 逐任务开关 env（与 /api/health 暴露的开关名一致；默认开，设 0 关闭调度）
+TASK_SWITCH_ENV = {
+    "hotspot_scan": "AUTOMATION_HOTSPOT_SCAN",
+    "nightly_eval": "AUTOMATION_NIGHTLY_EVAL",
+    "source_health": "AUTOMATION_SOURCE_HEALTH",
+    "failure_intake": "AUTOMATION_FAILURE_INTAKE",
+    "evolution_proposals": "AUTOMATION_EVOLUTION",
+    "analysis_reports": "AUTOMATION_ANALYSIS_REPORTS",
 }
 
 SUGGESTED_FIXES = {
@@ -50,6 +61,14 @@ def automation_enabled() -> bool:
     return os.environ.get("AUTOMATION_ENABLED", "0") in ("1", "true", "True")
 
 
+def task_enabled(task: str) -> bool:
+    """逐任务开关：env 设 0/false 关闭该任务的调度（手动 run_once 仍可触发）。"""
+    env = TASK_SWITCH_ENV.get(task)
+    if not env:
+        return True
+    return os.environ.get(env, "1") in ("1", "true", "True")
+
+
 def task_interval(task: str) -> int:
     env, default = INTERVAL_ENV[task]
     try:
@@ -68,6 +87,17 @@ def _hotspot_scan():
     hs = top_hotspots("all", 5)
     db.save_report(rid, "daily", report["date"], report["markdown"],
                    {"top_topics": [h["topic"] for h in hs]}, _now())
+    try:
+        import os as _os
+        if any(_os.environ.get(k) for k in
+               ("DINGTALK_WEBHOOK_URL", "FEISHU_WEBHOOK_URL",
+                "WECOM_WEBHOOK_URL", "GENERIC_WEBHOOK_URL")):
+            from .connectors import push_hotspot_daily
+            push_hotspot_daily(
+                {"date": report["date"], "hotspots": hs},
+                callback_base_url=_os.environ.get("CONNECTOR_CALLBACK_BASE_URL", ""))
+    except Exception:
+        pass
     return "success", {"report_id": rid, "date": report["date"],
                        "hotspot_count": len(hs),
                        "top_topics": [h["topic"] for h in hs]}
@@ -255,12 +285,106 @@ def _evolution_proposals():
                        "auto_eval_gate_passed": auto_eval["gate_passed"]}
 
 
+def build_analysis_report_markdown(analysis: dict) -> str:
+    """深度分析结构化报告（结论/置信度/证据链/反方/敏感度/下一步）。
+
+    数据全部取自已落库的分析结果，不新造数字；演示数据占比明示。
+    """
+    conf = analysis.get("confidence") or {}
+    critic = analysis.get("critic") or {}
+    unresolved = critic.get("unresolved", [])
+    evidence = analysis.get("evidence", [])
+    sens = analysis.get("sensitivity") or {}
+    lines = [f"# 深度分析报告：{analysis.get('question', '')}", "",
+             f"- 分析 ID：{analysis.get('id')}｜市场：{analysis.get('market')}｜"
+             f"生成时间：{_now()}｜数据状态：{analysis.get('data_status')}",
+             f"- 演示数据占比：{conf.get('demo_ratio', '未知')}（演示证据 is_demo=true，引用须谨慎）",
+             "", "## 结论", "", str(analysis.get("conclusion", "")),
+             "", "## 置信度", "",
+             f"- 置信度 {conf.get('score')}（{conf.get('level')}）｜"
+             f"{(conf.get('components') or {}).get('sample_adequacy', {}).get('detail', '')}"
+             f"｜未决质疑 {len(unresolved)} 条",
+             "", "## 证据链", ""]
+    if evidence:
+        for e in evidence:
+            lines.append(f"- [{e.get('id')}] {e.get('kind')}｜{e.get('title') or e.get('summary') or ''}"
+                         f"｜来源：{e.get('source')} {e.get('url', '')}"
+                         f"｜is_demo={str(e.get('is_demo')).lower()}")
+    else:
+        lines.append("- （无证据条目）")
+    lines += ["", "## 反方证据与未决质疑", ""]
+    if unresolved:
+        for c in unresolved:
+            lines.append(f"- [{c.get('severity')}] {c.get('issue_type')}：{c.get('detail')}"
+                         f"（针对：{c.get('target_claim')}）")
+    else:
+        lines.append("- 无未决质疑（历史质疑已在补查后解决或未触发）")
+    for lim in analysis.get("limitations", []):
+        lines.append(f"- 局限：{lim}")
+    lines += ["", "## 敏感度分析", ""]
+    if sens:
+        base = sens.get("base") or {}
+        lines.append(f"- 基准：售价 {base.get('price')}｜成本 {base.get('cost')}｜"
+                     f"单件利润 {base.get('unit_profit')}｜毛利率 {base.get('margin_rate')}")
+        if sens.get("breakeven_price") is not None:
+            lines.append(f"- 盈亏平衡价：{sens.get('breakeven_price')}")
+        lines.append("- 价格敏感度（售价→单件利润/毛利率）："
+                     + "；".join(f"{r['price']}→{r['unit_profit']}/{r['margin_rate']}"
+                                 for r in sens.get("price_series", [])))
+        lines.append("- 广告费敏感度（广告率→单件利润/毛利率）："
+                     + "；".join(f"{r['ad_rate']}→{r['unit_profit']}/{r['margin_rate']}"
+                                 for r in sens.get("ad_series", [])))
+        lines.append("- 退货率敏感度（退货率→单件利润/毛利率）："
+                     + "；".join(f"{r['return_rate']}→{r['unit_profit']}/{r['margin_rate']}"
+                                 for r in sens.get("return_series", [])))
+    else:
+        lines.append("- 无候选商品，敏感度分析不适用")
+    lines += ["", "## 下一步行动", ""]
+    for a in analysis.get("next_actions", []):
+        lines.append(f"- {a}")
+    return "\n".join(lines)
+
+
+def generate_analysis_report(analysis_id: str) -> dict:
+    """为一条已完成分析生成并落库结构化报告（幂等：同分析覆盖同报告）。"""
+    analysis = db.get_analysis(analysis_id)
+    if not analysis:
+        raise ValueError(f"分析不存在: {analysis_id}")
+    rid = f"analysis-report-{analysis_id}"
+    md = build_analysis_report_markdown(analysis)
+    payload = {"analysis_id": analysis_id,
+               "conclusion": analysis.get("conclusion"),
+               "confidence": analysis.get("confidence"),
+               "evidence_count": len(analysis.get("evidence", [])),
+               "unresolved_challenges": len((analysis.get("critic") or {}).get("unresolved", [])),
+               "has_sensitivity": bool(analysis.get("sensitivity"))}
+    db.save_report(rid, "analysis", _now()[:10], md, payload, _now())
+    return {"report_id": rid, **payload}
+
+
+def _analysis_reports():
+    """扫描已完成分析，为缺报告者自动生成结构化报告。"""
+    existing = {r["id"] for r in db.list_reports(kind="analysis", limit=500)}
+    generated = []
+    for a in db.list_analyses(limit=200):
+        if a.get("status") != "completed":
+            continue
+        rid = f"analysis-report-{a['id']}"
+        if rid in existing:
+            continue
+        generate_analysis_report(a["id"])
+        generated.append(rid)
+    return "success", {"generated": generated, "generated_count": len(generated),
+                       "existing_count": len(existing)}
+
+
 _RUNNERS = {
     "hotspot_scan": lambda **kw: _hotspot_scan(),
     "nightly_eval": lambda **kw: _nightly_eval(),
     "source_health": lambda **kw: _source_health(refresh=kw.get("refresh", True)),
     "failure_intake": lambda **kw: _failure_intake(),
     "evolution_proposals": lambda **kw: _evolution_proposals(),
+    "analysis_reports": lambda **kw: _analysis_reports(),
 }
 
 
@@ -298,9 +422,11 @@ class AutomationScheduler:
         if not automation_enabled():
             return {"started": False, "reason": "AUTOMATION_ENABLED 未开启"}
         self.running = True
-        self._tasks = [asyncio.create_task(self._loop(t)) for t in TASKS]
-        return {"started": True, "tasks": list(TASKS),
-                "intervals": {t: task_interval(t) for t in TASKS}}
+        enabled = [t for t in TASKS if task_enabled(t)]
+        disabled = [t for t in TASKS if not task_enabled(t)]
+        self._tasks = [asyncio.create_task(self._loop(t)) for t in enabled]
+        return {"started": True, "tasks": enabled, "disabled_tasks": disabled,
+                "intervals": {t: task_interval(t) for t in enabled}}
 
     async def stop(self):
         self.running = False
@@ -308,3 +434,40 @@ class AutomationScheduler:
             t.cancel()
         self._tasks = []
         return {"stopped": True}
+
+
+_scheduler = None
+
+
+def start_scheduler_sync():
+    """同步启动入口（供 main.py startup 调用，避免 async start() 未 await）。
+
+    有运行中事件循环时把调度挂到该循环；否则起守护线程跑独立循环。
+    返回启动结果 dict（线程模式下为 {"started": True, "mode": "thread"}）。
+    """
+    global _scheduler
+    if not automation_enabled():
+        return {"started": False, "reason": "AUTOMATION_ENABLED 未开启"}
+    _scheduler = AutomationScheduler()
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+    if loop is not None:
+        loop.create_task(_scheduler.start())
+        return {"started": True, "mode": "event_loop",
+                "tasks": [t for t in TASKS if task_enabled(t)],
+                "disabled_tasks": [t for t in TASKS if not task_enabled(t)]}
+    import threading
+
+    def _run():
+        async def _main():
+            await _scheduler.start()
+            while _scheduler.running:
+                await asyncio.sleep(3600)
+        asyncio.run(_main())
+
+    threading.Thread(target=_run, daemon=True, name="automation-scheduler").start()
+    return {"started": True, "mode": "thread",
+            "tasks": [t for t in TASKS if task_enabled(t)],
+            "disabled_tasks": [t for t in TASKS if not task_enabled(t)]}

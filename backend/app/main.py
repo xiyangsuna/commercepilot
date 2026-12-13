@@ -44,8 +44,8 @@ def startup():
     from .observability import ensure_observability_schema
     ensure_observability_schema()
     if os.environ.get("AUTOMATION_ENABLED") == "1":
-        from .automation import AutomationScheduler
-        AutomationScheduler().start()
+        from .automation import start_scheduler_sync
+        start_scheduler_sync()
 
 # 确保 TestClient 无 startup 事件时也初始化
 db.init_db()
@@ -57,6 +57,8 @@ from .automation_router import router as _automation_router
 from .sse import router as _sse_router
 from .analysis_async import router as _analysis_async_router
 from .integrations import router as _erp_router
+from .connectors import router as _connectors_router
+app.include_router(_connectors_router)
 app.include_router(_eval_router)
 app.include_router(_skills_router)
 app.include_router(_automation_router)
@@ -82,7 +84,9 @@ def health():
                           "hotspot_scan":os.environ.get("AUTOMATION_HOTSPOT_SCAN","1")=="1",
                           "nightly_eval":os.environ.get("AUTOMATION_NIGHTLY_EVAL","1")=="1",
                           "source_health":os.environ.get("AUTOMATION_SOURCE_HEALTH","1")=="1",
-                          "evolution":os.environ.get("AUTOMATION_EVOLUTION","1")=="1"},
+                          "failure_intake":os.environ.get("AUTOMATION_FAILURE_INTAKE","1")=="1",
+                          "evolution":os.environ.get("AUTOMATION_EVOLUTION","1")=="1",
+                          "analysis_reports":os.environ.get("AUTOMATION_ANALYSIS_REPORTS","1")=="1"},
             "langfuse":{"configured":bool(os.environ.get("LANGFUSE_PUBLIC_KEY"))}}
 
 @app.get("/api/dashboard/summary")
@@ -153,6 +157,7 @@ def triage(req: TriageRequest):
             if r.get("executor") == "ollama" and r.get("category"):
                 cat = r["category"]; pols = r.get("policy_ids") or []
                 t = make_ticket(req.text, req.order_hint, draft_override=r.get("draft") or DRAFTS.get(cat, ""))
+                _maybe_request_support_approval(t)
                 return {"ticket_id": t["id"], "category": cat, "priority": t["priority"],
                         "matched_rules": [], "policy_ids": pols, "draft": t["draft"],
                         "status": "pending_approval", "handoff_path": ["ollama"],
@@ -169,6 +174,7 @@ def triage(req: TriageRequest):
         candidate=rule_draft+" 我们承诺全额退款双倍赔偿，订单 ORD-FAKE123 立即处理。"
     final, tripped, reasons = apply_guardrail(candidate, rule_draft)
     t=make_ticket(req.text, req.order_hint, draft_override=final)
+    _maybe_request_support_approval(t)
     return {"ticket_id":t["id"],"category":cat,"priority":t["priority"],"matched_rules":hits,"policy_ids":pols,
             "draft":final,"status":"pending_approval","handoff_path":path,"guardrail_tripped":tripped,
             "executor":"rule","executor_note":executor_note}
@@ -248,7 +254,38 @@ def analysis_start(req: AnalysisStartRequest):
         result["metrics"] = compute_run_metrics("analysis", result.get("id"))
     except Exception:
         result["metrics"] = None
+    try:
+        from .automation import generate_analysis_report
+        result["report"] = generate_analysis_report(result.get("id"))
+    except Exception:
+        result["report"] = None
+    try:
+        if _connectors_configured():
+            from .connectors import push_analysis_report
+            result["connector_push"] = push_analysis_report(
+                {"conclusion": result.get("conclusion") or result.get("summary") or "",
+                 "confidence": result.get("confidence"),
+                 "question": req.question.strip(),
+                 "evidence": result.get("evidence") or result.get("evidence_chain") or [],
+                 "run_id": result.get("id")},
+                callback_base_url=os.environ.get("CONNECTOR_CALLBACK_BASE_URL", ""))
+    except Exception:
+        result["connector_push"] = None
     return result
+
+def _connectors_configured() -> bool:
+    return any(os.environ.get(k) for k in
+               ("DINGTALK_WEBHOOK_URL", "FEISHU_WEBHOOK_URL",
+                "WECOM_WEBHOOK_URL", "GENERIC_WEBHOOK_URL"))
+
+def _maybe_request_support_approval(ticket: dict):
+    try:
+        if _connectors_configured():
+            from .connectors import request_support_approval
+            request_support_approval(
+                ticket, callback_base_url=os.environ.get("CONNECTOR_CALLBACK_BASE_URL", ""))
+    except Exception:
+        pass
 
 @app.get("/api/analysis/{aid}")
 def analysis_one(aid: str):
@@ -261,6 +298,18 @@ def analysis_trace(aid: str):
     if not db.get_analysis(aid): return err("not_found","分析不存在",404)
     events=db.list_trace(aid)
     return {"analysis_id":aid,"events":events,"total":len(events)}
+
+@app.get("/api/analysis/{aid}/replay")
+def analysis_replay(aid: str):
+    if not db.get_analysis(aid): return err("not_found","分析不存在",404)
+    from .observability import replay
+    return replay(aid)
+
+@app.get("/api/analysis/{aid}/metrics")
+def analysis_metrics(aid: str):
+    if not db.get_analysis(aid): return err("not_found","分析不存在",404)
+    from .services.metrics import compute_run_metrics
+    return compute_run_metrics("analysis", aid)
 
 @app.post("/api/analysis/{aid}/followup")
 def analysis_followup(aid: str, req: AnalysisFollowupRequest):

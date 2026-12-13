@@ -20,7 +20,32 @@ def automation_logs(limit: int = 100, task: str = ""):
     return {"items": items, "total": len(items),
             "enabled": automation.automation_enabled(),
             "tasks": list(automation.TASKS),
+            "task_enabled": {t: automation.task_enabled(t) for t in automation.TASKS},
             "intervals": {t: automation.task_interval(t) for t in automation.TASKS}}
+
+
+@router.get("/api/automation/reports")
+def automation_reports(kind: str = "analysis", limit: int = 50):
+    items = db.list_reports(kind=kind, limit=limit)
+    return {"items": [{k: v for k, v in r.items() if k != "markdown"} for r in items],
+            "total": len(items)}
+
+
+@router.get("/api/automation/reports/{rid}/export")
+def export_report(rid: str):
+    for r in db.list_reports(kind="", limit=500):
+        if r["id"] == rid:
+            return {"report_id": rid, "kind": r["kind"], "format": "markdown",
+                    "markdown": r["markdown"], "payload": r["payload"]}
+    return _err("not_found", "报告不存在", 404)
+
+
+@router.post("/api/automation/report/{aid}")
+def generate_report(aid: str):
+    try:
+        return automation.generate_analysis_report(aid)
+    except ValueError as e:
+        return _err("not_found", str(e), 404)
 
 
 @router.get("/api/automation/proposals")

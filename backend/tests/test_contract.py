@@ -191,3 +191,19 @@ def test_tool_call_contracts():
     assert triage["category"] == "return" and triage["policy_ids"] == ["POL-RETURN-01"]
     hotspots = search_hotspots("all", 3)
     assert len(hotspots) == 3 and "velocity" in hotspots[0]
+
+
+def test_fresh_db_without_init_db(tmp_path, monkeypatch):
+    """回归（CI 红灯）：全新临时 DB、未调用 init_db 时查询路径自建 schema。
+
+    CI 全新环境曾因 imports 表不存在使 test_tool_call_contracts 失败
+    （search_hotspots → db.list_imports）。conn() 现幂等确保 schema。
+    """
+    monkeypatch.setenv("COMMERCEPILOT_DB_PATH", str(tmp_path / "fresh.db"))
+    from app import db
+    assert db.list_imports() == []
+    db.add_import("regression", {"topic": "新品类", "heat": 42}, "2026-12-13T00:00:00+00:00")
+    assert db.list_imports()[0]["topic"] == "新品类"
+    from app.agents.tools_registry import search_hotspots
+    hotspots = search_hotspots("all", 3)
+    assert len(hotspots) == 3 and "velocity" in hotspots[0]

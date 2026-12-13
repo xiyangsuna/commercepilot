@@ -141,3 +141,86 @@ def test_metrics_five_items(client):
     assert m2["found"] is True and m2["success_rate"] == 1.0
     assert m2["cost_usd_per_run"] == 0.0 and "rule_zero" in m2["cost_notes"]
     assert m2["latency_ms"]["samples"] > 0
+
+
+def test_replay_real_analysis_run_complete(client):
+    """模块B复核：真实深度分析运行的回放样本完整（节点/工具/结构化/五指标）。"""
+    from app import observability
+    r = client.post("/api/analysis/start", json={"question": "宠物智能喂食器现在入场晚不晚", "market": "both"})
+    assert r.status_code == 200
+    aid = r.json()["id"]
+    rep = observability.replay(aid)
+    assert rep["total"] > 0 and rep["trace_id"] == aid
+    types = [e["event_type"] for e in rep["events"]]
+    assert "tool_call" in types and "judgment" in types and "structured_output" in types
+    nodes = {e["node"] for e in rep["events"]}
+    assert {"gather", "analyze"} <= nodes
+    seqs = [e["seq"] for e in rep["events"]]
+    assert seqs == sorted(seqs) and len(seqs) == len(set(seqs))
+    m = rep["metrics"]
+    for key in ("success_rate", "hallucination_rate_approx", "latency_ms",
+                "cost_usd_per_run", "structured_validation_failure_rate"):
+        assert key in m
+    assert m["structured_attempts"] > 0  # 结构化校验真实计数（非恒 0 占位）
+    assert m["latency_ms"]["samples"] > 0
+    # 回放 API（trace 端点）与 replay() 同源一致
+    api = client.get(f"/api/analysis/{aid}/trace").json()
+    assert api["total"] == rep["total"]
+    # 分析响应自带五指标
+    assert r.json()["metrics"]["structured_attempts"] == m["structured_attempts"]
+
+
+def test_team_approval_events_in_replay(client):
+    """模块B复核：团队运行的审批门事件进入轨迹回放。"""
+    from app import observability
+    r = client.post("/api/team/run", json={"goal": "帮我处理一个退货客服工单", "market": "all"})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["status"] == "awaiting_approval"
+    rep = observability.replay(d["run_id"])
+    types = [e["event_type"] for e in rep["events"]]
+    assert "step" in types and "approval_requested" in types
+    rr = client.post(f"/api/team/runs/{d['run_id']}/resume", json={"decision": "approve"})
+    assert rr.status_code == 200
+    rep2 = observability.replay(d["run_id"])
+    types2 = [e["event_type"] for e in rep2["events"]]
+    assert "approval_decided" in types2 and "run_completed" in types2
+    assert rep2["metrics"]["success_rate"] == 1.0
+
+
+def test_replay_fixture_sample_complete():
+    """模块B证据样本（tests/fixtures/trace_replay_sample.json）结构完整性。"""
+    import json
+    from pathlib import Path
+    fx = Path(__file__).parent / "fixtures" / "trace_replay_sample.json"
+    data = json.loads(fx.read_text(encoding="utf-8"))
+    rep = data["analysis"]["replay"]
+    types = [e["event_type"] for e in rep["events"]]
+    assert "tool_call" in types and "structured_output" in types and "judgment" in types
+    assert rep["total"] == len(rep["events"]) > 0
+    assert rep["trace_id"]
+    for key in ("success_rate", "hallucination_rate_approx", "latency_ms",
+                "cost_usd_per_run", "structured_validation_failure_rate"):
+        assert key in rep["metrics"]
+    assert rep["metrics"]["structured_attempts"] == types.count("structured_output")
+
+
+def test_pipeline_approval_events_in_replay(client, monkeypatch):
+    """模块B复核：Pipeline 三审批门事件（requested/decided）进入轨迹回放。"""
+    from app import observability
+    from tests.fakes import FakeProvider, install_fake
+    install_fake(monkeypatch, FakeProvider(mode="rich"))
+    p = client.post("/api/pipeline/start",
+                    json={"category": "宠物喂食器", "market": "domestic", "budget_cny": 10000}).json()
+    pid = p["id"]
+    for gate in ("selection_go", "listing_final", "launch_plan"):
+        p = client.post(f"/api/pipeline/{pid}/approve",
+                        json={"gate": gate, "decision": "approve"}).json()
+    assert p["status"] == "completed"
+    rep = observability.replay(pid)
+    types = [e["event_type"] for e in rep["events"]]
+    assert types.count("approval_requested") == 3
+    assert types.count("approval_decided") == 3
+    assert "artifact_saved" in types and "run_completed" in types
+    gates = [e["payload"]["gate"] for e in rep["events"] if e["event_type"] == "approval_decided"]
+    assert gates == ["selection_go", "listing_final", "launch_plan"]

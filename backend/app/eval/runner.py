@@ -46,6 +46,16 @@ MODULE_MAP = {
     "seed.py": ["hotspot", "selection", "support", "analysis"],
     "observability.py": ["analysis"],
     "services/metrics.py": ["analysis"],
+    # 健壮性/基础设施层：工具包装、数据层、结构化校验、技能注册、知识检索、
+    # 自动化与 Agent 运行时影响多个子集，按影响面映射（证据见 backend/evidence/）
+    "tools_robust.py": ["hotspot", "selection", "support", "analysis"],
+    "db.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "structured.py": ["support", "analysis"],
+    "skills_registry.py": ["selection", "support", "analysis"],
+    "services/knowledge.py": ["selection", "analysis"],
+    "automation.py": ["hotspot", "analysis"],
+    "agents/runtime.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "agents/graph.py": ["hotspot", "selection", "support", "analysis"],
 }
 
 TOOL_WHITELIST = {"search_hotspots", "get_brand", "calc_profit", "triage_ticket",
@@ -589,14 +599,23 @@ def run_case_repeated(case, repeats=3, executor=None):
 # ---------- 精准回归 ----------
 
 def select_suites(changed_modules):
+    """按变更模块选评估子集。未映射的后端 .py 模块回退全量子集（宁可多跑，
+    不静默跳过）；前端等非后端路径不触发评估（返回空，调用方按全量/默认处理）。"""
     suites = []
+    unmapped_backend = False
     for mod in changed_modules or []:
         key = mod.replace("\\", "/")
+        matched = False
         for suffix, mapped in MODULE_MAP.items():
             if key.endswith(suffix):
+                matched = True
                 for s in mapped:
                     if s not in suites:
                         suites.append(s)
+        if not matched and (key.endswith(".py") or "/app/" in key or key.startswith("app/")):
+            unmapped_backend = True
+    if unmapped_backend:
+        return list(SUITE_FILES.keys())
     return suites
 
 

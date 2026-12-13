@@ -70,3 +70,48 @@ def test_failed_task_logs_failure_not_silent(client, monkeypatch):
     out = automation.run_once("hotspot_scan")
     assert out["status"] == "failed" and "boom" in out["detail"]["error"]
     assert db.list_automation_logs(task="hotspot_scan")[0]["status"] == "failed"
+
+
+def test_analysis_reports_auto_generate_and_export(client, monkeypatch):
+    install_fake(monkeypatch, FakeProvider(mode="rich"))
+    result = run_analysis("宠物喂食器能做吗", "both")
+    out = automation.run_once("analysis_reports")
+    assert out["status"] == "success" and out["detail"]["generated_count"] >= 1
+    rid = f"analysis-report-{result['id']}"
+    assert rid in out["detail"]["generated"]
+    exp = client.get(f"/api/automation/reports/{rid}/export")
+    assert exp.status_code == 200
+    md = exp.json()["markdown"]
+    for section in ("## 结论", "## 置信度", "## 证据链", "## 反方证据与未决质疑",
+                    "## 敏感度分析", "## 下一步行动"):
+        assert section in md
+    assert "价格敏感度" in md and "演示数据占比" in md
+    # 幂等：第二轮不重复生成
+    out2 = automation.run_once("analysis_reports")
+    assert out2["detail"]["generated_count"] == 0
+    # 按需生成端点
+    one = client.post(f"/api/automation/report/{result['id']}")
+    assert one.status_code == 200 and one.json()["report_id"] == rid
+    assert client.post("/api/automation/report/ana-nonexistent").status_code == 404
+
+
+def test_task_switches_gate_scheduler(client, monkeypatch):
+    import asyncio
+    monkeypatch.delenv("AUTOMATION_ENABLED", raising=False)
+    assert automation.start_scheduler_sync()["started"] is False
+    monkeypatch.setenv("AUTOMATION_ENABLED", "1")
+    monkeypatch.setenv("AUTOMATION_HOTSPOT_SCAN", "0")
+    assert automation.task_enabled("hotspot_scan") is False
+    assert automation.task_enabled("nightly_eval") is True
+
+    async def _start_stop():
+        sch = automation.AutomationScheduler()
+        res = await sch.start()
+        await sch.stop()
+        return res
+    res = asyncio.run(_start_stop())
+    assert "hotspot_scan" in res["disabled_tasks"]
+    assert "hotspot_scan" not in res["tasks"]
+    assert "analysis_reports" in res["tasks"]
+    logs = client.get("/api/automation/logs").json()
+    assert logs["task_enabled"]["hotspot_scan"] is False

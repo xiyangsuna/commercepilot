@@ -27,9 +27,11 @@ def _is_error_event(ev) -> bool:
 
 
 def _is_structured_attempt(ev) -> bool:
+    # 只计真实结构化校验尝试：structured_output/validation 事件或带 structured 标记的
+    # 载荷；普通 judgment（专家判断）不算校验尝试，避免稀释失败率口径
     payload = ev.get("payload") or {}
-    return "structured" in payload or (ev.get("event_type") or "") in (
-        "structured_output", "validation", "judgment")
+    return payload.get("structured") is True or (ev.get("event_type") or "") in (
+        "structured_output", "validation", "validation_failed")
 
 
 def _is_validation_failed(ev) -> bool:
