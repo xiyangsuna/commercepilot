@@ -1,0 +1,812 @@
+{
+ "generated_at": "2026-12-13T10:32:08.801341+00:00",
+ "analysis": {
+  "run_id": "ana-665e243605",
+  "replay": {
+   "run_id": "ana-665e243605",
+   "trace_id": "ana-665e243605",
+   "events": [
+    {
+     "seq": 1,
+     "event_type": "plan",
+     "agent": "Supervisor",
+     "payload": {
+      "plan": {
+       "analysis_type": "entry_timing",
+       "analysis_type_label": "入场时机",
+       "matched_keywords": [
+        "入场",
+        "晚不晚"
+       ],
+       "keyword": "宠物智能喂食器",
+       "market": "both",
+       "question": "宠物智能喂食器现在入场晚不晚",
+       "sub_questions": [
+        {
+         "id": "sq-1",
+         "question": "市场热度与趋势阶段如何？",
+         "evidence_types": [
+          "hotspot",
+          "trend"
+         ],
+         "sources": "热点源+趋势序列",
+         "evidence_standard": {
+          "min_real_products": 0,
+          "min_sources": 2
+         }
+        },
+        {
+         "id": "sq-2",
+         "question": "当前竞争格局与价格带如何？",
+         "evidence_types": [
+          "product",
+          "price"
+         ],
+         "sources": "真实商品搜索",
+         "evidence_standard": {
+          "min_real_products": 20,
+          "min_sources": 2
+         }
+        },
+        {
+         "id": "sq-3",
+         "question": "头部集中度与入场壁垒如何？",
+         "evidence_types": [
+          "product",
+          "brand"
+         ],
+         "sources": "真实商品+品牌数据",
+         "evidence_standard": {
+          "min_real_products": 20,
+          "min_sources": 2
+         }
+        },
+        {
+         "id": "sq-4",
+         "question": "利润空间与盈亏平衡如何？",
+         "evidence_types": [
+          "price",
+          "profit"
+         ],
+         "sources": "价格带+利润模型",
+         "evidence_standard": {
+          "min_real_products": 0,
+          "min_sources": 2
+         }
+        },
+        {
+         "id": "sq-5",
+         "question": "主要风险（价格战/季节性/合规）如何？",
+         "evidence_types": [
+          "playbook",
+          "risk"
+         ],
+         "sources": "知识库+规则评估",
+         "evidence_standard": {
+          "min_real_products": 0,
+          "min_sources": 2
+         }
+        }
+       ],
+       "evidence_standards": {
+        "price_band_min_real_samples": 20,
+        "min_independent_sources": 2,
+        "real_ratio_target": 0.5
+       },
+       "stop_conditions": [
+        "真实商品样本达到 20 且来源 ≥2 个独立源",
+        "补查轮次达到上限 2 轮",
+        "真实源不可用（needs_key/unreachable）且已记录回退原因"
+       ],
+       "revisions": []
+      },
+      "followup_of": null
+     },
+     "created_at": "2026-12-13T10:32:07.596010+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "plan",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 2,
+     "event_type": "skill_loaded",
+     "agent": "Supervisor",
+     "payload": {
+      "skill": "selection-scoring",
+      "version": "1.0.0",
+      "tools": [
+       "analyze_selection",
+       "calc_profit",
+       "search_hotspots"
+      ]
+     },
+     "created_at": "2026-12-13T10:32:07.602110+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "plan",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 3,
+     "event_type": "skill_loaded",
+     "agent": "Supervisor",
+     "payload": {
+      "skill": "competitor-teardown",
+      "version": "1.0.0",
+      "tools": [
+       "get_brand",
+       "search_hotspots"
+      ]
+     },
+     "created_at": "2026-12-13T10:32:07.606610+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "plan",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 4,
+     "event_type": "tool_audit",
+     "agent": "Scout",
+     "payload": {
+      "tool": "domestic_price.search",
+      "agent": "Scout",
+      "category": "perception",
+      "kwargs_keys": [
+       "keyword",
+       "limit",
+       "platform"
+      ],
+      "outcome": "ok",
+      "retries": 0,
+      "degraded": false,
+      "idempotency_key": null
+     },
+     "created_at": "2026-12-13T10:32:07.620852+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "tools_robust",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 5,
+     "event_type": "tool_call",
+     "agent": "Scout",
+     "payload": {
+      "tool": "domestic_price.search",
+      "limit": 30,
+      "round": 0,
+      "returned": 0,
+      "priced": 0,
+      "data_status": "unreachable_fallback",
+      "provider": null,
+      "error": "suning: SHOPME_OFFLINE=1，真实源已禁用（离线模式）; shopme: SHOPME_OFFLINE=1，真实源已禁用（离线模式）",
+      "data_notes": []
+     },
+     "created_at": "2026-12-13T10:32:07.624598+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "gather",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 6,
+     "event_type": "tool_call",
+     "agent": "Scout",
+     "payload": {
+      "tool": "hotspots.match",
+      "returned": 1
+     },
+     "created_at": "2026-12-13T10:32:07.645070+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "gather",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 7,
+     "event_type": "tool_call",
+     "agent": "Scout",
+     "payload": {
+      "tool": "bilibili_demand.search",
+      "returned": 0,
+      "error": "SHOPME_OFFLINE=1，真实源已禁用（离线模式）"
+     },
+     "created_at": "2026-12-13T10:32:07.648948+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "gather",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 8,
+     "event_type": "tool_call",
+     "agent": "Scout",
+     "payload": {
+      "tool": "knowledge.search",
+      "scene": "selection",
+      "returned": 1
+     },
+     "created_at": "2026-12-13T10:32:07.666649+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "gather",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 9,
+     "event_type": "judgment",
+     "agent": "Scout",
+     "payload": {
+      "summary": "取证完成：真实商品 0 个，热点 1 条，playbook 1 条，data_status=unreachable_fallback",
+      "round": 0
+     },
+     "created_at": "2026-12-13T10:32:07.668811+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": 57,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "gather",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 10,
+     "event_type": "structured_output",
+     "agent": "Trend",
+     "payload": {
+      "structured": true,
+      "schema": "Claim",
+      "structured_valid": true,
+      "final_ok": true,
+      "repaired": false,
+      "attempts": 1,
+      "claim_kind": "trend"
+     },
+     "created_at": "2026-12-13T10:32:07.673469+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "analyze",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 11,
+     "event_type": "structured_output",
+     "agent": "Brand",
+     "payload": {
+      "structured": true,
+      "schema": "Claim",
+      "structured_valid": true,
+      "final_ok": true,
+      "repaired": false,
+      "attempts": 1,
+      "claim_kind": "price_band"
+     },
+     "created_at": "2026-12-13T10:32:07.676733+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "analyze",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 12,
+     "event_type": "structured_output",
+     "agent": "Selector",
+     "payload": {
+      "structured": true,
+      "schema": "Claim",
+      "structured_valid": true,
+      "final_ok": true,
+      "repaired": false,
+      "attempts": 1,
+      "claim_kind": "profit"
+     },
+     "created_at": "2026-12-13T10:32:07.679879+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "analyze",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 13,
+     "event_type": "structured_output",
+     "agent": "Selector",
+     "payload": {
+      "structured": true,
+      "schema": "Claim",
+      "structured_valid": true,
+      "final_ok": true,
+      "repaired": false,
+      "attempts": 1,
+      "claim_kind": "risk"
+     },
+     "created_at": "2026-12-13T10:32:07.682877+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "analyze",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 14,
+     "event_type": "structured_output",
+     "agent": "Selector",
+     "payload": {
+      "structured": true,
+      "schema": "Claim",
+      "structured_valid": true,
+      "final_ok": true,
+      "repaired": false,
+      "attempts": 1,
+      "claim_kind": "playbook"
+     },
+     "created_at": "2026-12-13T10:32:07.686477+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "analyze",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 15,
+     "event_type": "context_assembled",
+     "agent": "Supervisor",
+     "payload": {
+      "kept": 3,
+      "truncated": 0,
+      "chars_used": 81,
+      "char_budget": 6000,
+      "injection_flagged_ids": [
+       "ev-pb-44"
+      ],
+      "citation_coverage": 1.0,
+      "skills": [
+       {
+        "name": "selection-scoring",
+        "version": "1.0.0"
+       },
+       {
+        "name": "competitor-teardown",
+        "version": "1.0.0"
+       }
+      ]
+     },
+     "created_at": "2026-12-13T10:32:07.690139+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "analyze",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 16,
+     "event_type": "judgment",
+     "agent": "Trend",
+     "payload": {
+      "claims": [
+       {
+        "kind": "trend",
+        "agent": "Trend",
+        "text": "趋势阶段「上升（佐证弱）」：速度 2.3 较高但佐证分仅 0.4，扩散面待验证",
+        "evidence_ids": [
+         "ev-hot-hs-1"
+        ],
+        "speculated": false
+       }
+      ],
+      "input_evidence_ids": [
+       "ev-hot-hs-1"
+      ],
+      "downgraded": 0
+     },
+     "created_at": "2026-12-13T10:32:07.693621+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "analyze",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 17,
+     "event_type": "judgment",
+     "agent": "Brand",
+     "payload": {
+      "claims": [
+       {
+        "kind": "price_band",
+        "agent": "Brand",
+        "text": "真实价格带不可得（真实源未返回商品），价格结论基于演示数据",
+        "evidence_ids": [
+         "ev-demo-selection"
+        ],
+        "speculated": false
+       }
+      ],
+      "input_evidence_ids": [
+       "ev-demo-selection"
+      ],
+      "downgraded": 0
+     },
+     "created_at": "2026-12-13T10:32:07.696664+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "analyze",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 18,
+     "event_type": "judgment",
+     "agent": "Selector",
+     "payload": {
+      "claims": [
+       {
+        "kind": "profit",
+        "agent": "Selector",
+        "text": "候选「自动喂食器」总分 76.78，毛利率 31.9%，回本 105 单，判定 go",
+        "evidence_ids": [
+         "ev-demo-selection"
+        ],
+        "speculated": false
+       },
+       {
+        "kind": "risk",
+        "agent": "Selector",
+        "text": "价格战信号「unknown」：无真实价格样本，价格战信号不可评估；季节性：全年型（未命中强季节类目词）；退货率估计 10%（估计值）",
+        "evidence_ids": [
+         "ev-demo-selection",
+         "ev-pb-44"
+        ],
+        "speculated": false
+       },
+       {
+        "kind": "playbook",
+        "agent": "Selector",
+        "text": "经验引用《电商智能客服 Agent：意图理解+工具调用+人工兜底》：先把客服场景拆成可执行任务：订单查询、商品推荐、退换货流程，各自对应工具",
+        "evidence_ids": [
+         "ev-pb-44"
+        ],
+        "speculated": false
+       }
+      ],
+      "input_evidence_ids": [
+       "ev-pb-44"
+      ],
+      "downgraded": 0
+     },
+     "created_at": "2026-12-13T10:32:07.698706+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "analyze",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 19,
+     "event_type": "judgment",
+     "agent": "Supervisor",
+     "payload": {
+      "summary": "三专家分析完成，断言 5 条，护栏降级 0 条"
+     },
+     "created_at": "2026-12-13T10:32:07.701359+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": 29,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "analyze",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 20,
+     "event_type": "critic_challenge",
+     "agent": "Critic",
+     "payload": {
+      "target_claim": "真实价格带不可得（真实源未返回商品），价格结论基于演示数据",
+      "issue_type": "evidence_insufficient",
+      "severity": "high",
+      "detail": "带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+      "suggested_evidence": "扩大搜索（更多平台/更大 limit）补足至 20 个带价样本",
+      "resolvable_by_refetch": false,
+      "resolved": false
+     },
+     "created_at": "2026-12-13T10:32:07.704388+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "critic",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 21,
+     "event_type": "critic_challenge",
+     "agent": "Critic",
+     "payload": {
+      "target_claim": "整体结论",
+      "issue_type": "data_quality",
+      "severity": "medium",
+      "detail": "演示证据占比 67%，结论主要建立在演示数据上",
+      "suggested_evidence": "配置真实数据源（Shopme/Sorftime Key）后重跑分析",
+      "resolvable_by_refetch": false,
+      "resolved": false
+     },
+     "created_at": "2026-12-13T10:32:07.706419+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "critic",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 22,
+     "event_type": "critic_challenge",
+     "agent": "Critic",
+     "payload": {
+      "target_claim": "整体结论",
+      "issue_type": "data_quality",
+      "severity": "high",
+      "detail": "真实商品源不可用（unreachable_fallback），已回退演示数据，结论置信度须下调",
+      "suggested_evidence": "配置 SHOPME_API_KEY 或替代真实源后重跑",
+      "resolvable_by_refetch": false,
+      "resolved": false
+     },
+     "created_at": "2026-12-13T10:32:07.708441+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "critic",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 23,
+     "event_type": "judgment",
+     "agent": "Critic",
+     "payload": {
+      "summary": "Critic 提出 3 条质疑（第 1 轮审查）",
+      "challenge_count": 3
+     },
+     "created_at": "2026-12-13T10:32:07.710465+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "critic",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    },
+    {
+     "seq": 24,
+     "event_type": "decision",
+     "agent": "Reporter",
+     "payload": {
+      "conclusion": "「宠物智能喂食器」入场时机结论：趋势「上升（佐证弱）」，候选判定 go，置信度 0.323（低）。真实数据不足，结论以演示数据为主，须谨慎引用。",
+      "confidence": {
+       "score": 0.323,
+       "level": "低",
+       "components": {
+        "evidence_volume": {
+         "value": 0.15,
+         "weight": 0.2,
+         "detail": "证据 3 条（满分基准 20 条）"
+        },
+        "source_diversity": {
+         "value": 0.75,
+         "weight": 0.2,
+         "detail": "独立来源 3 个（满分基准 4 个）"
+        },
+        "real_ratio": {
+         "value": 0.333,
+         "weight": 0.25,
+         "detail": "真实证据占比 33%（真实 1/3）"
+        },
+        "sample_adequacy": {
+         "value": 0.0,
+         "weight": 0.2,
+         "detail": "真实商品样本 0/20"
+        },
+        "challenge_penalty": {
+         "value": 0.4,
+         "weight": 0.15,
+         "detail": "未决质疑 3 条（high 2）"
+        }
+       },
+       "real_ratio": 0.333,
+       "demo_ratio": 0.667,
+       "capped_by_demo_ratio": false,
+       "note": "规则计算，非 LLM 自报"
+      },
+      "verdict": "go"
+     },
+     "created_at": "2026-12-13T10:32:07.714919+00:00",
+     "executor": "rule",
+     "model": "rule-engine",
+     "duration_ms": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "cost_note": "rule_zero",
+     "node": "synthesize",
+     "trace_id": null,
+     "parent_id": null,
+     "observation_type": null
+    }
+   ],
+   "total": 24,
+   "scores": [],
+   "metrics": {
+    "success_rate": 1.0,
+    "event_count": 24,
+    "error_event_count": 2,
+    "hallucination_rate_approx": 0.0,
+    "hallucination_detail": {
+     "rate": 0.0,
+     "uncited": 0,
+     "total_claims": 5,
+     "note": "无引用断言占比（近似口径，非人工幻觉标注）"
+    },
+    "latency_ms": {
+     "p50": 6,
+     "p95": 57,
+     "samples": 6,
+     "total_ms": 101
+    },
+    "cost_usd_per_run": 0.0,
+    "cost_notes": [
+     "rule_zero"
+    ],
+    "structured_validation_failure_rate": 0.0,
+    "structured_attempts": 5,
+    "structured_failures": 0,
+    "tokens": {
+     "in": 0,
+     "out": 0
+    }
+   },
+   "langfuse_enabled": false
+  }
+ }
+}

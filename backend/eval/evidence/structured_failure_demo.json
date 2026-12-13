@@ -1,0 +1,76 @@
+{
+ "generated_at": "2026-12-13T10:32:08.801341+00:00",
+ "bad_input": {
+  "kind": "price_band",
+  "agent": "Brand",
+  "text": "价格带结论",
+  "evidence_ids": "ev-1"
+ },
+ "result": {
+  "ok": true,
+  "value": {
+   "kind": "price_band",
+   "agent": "Brand",
+   "text": "价格带结论",
+   "evidence_ids": [
+    "ev-1"
+   ]
+  },
+  "attempts": 2,
+  "repaired": true,
+  "errors": [],
+  "schema_name": "Claim"
+ },
+ "counters_before": {
+  "total": 35,
+  "first_failures": 0,
+  "repaired": 0,
+  "final_failures": 0,
+  "failure_rate": 0.0,
+  "final_failure_rate": 0.0,
+  "updated_at": "2026-12-13T10:32:08.587185+00:00"
+ },
+ "counters_after": {
+  "total": 36,
+  "first_failures": 1,
+  "repaired": 1,
+  "final_failures": 0,
+  "failure_rate": 0.0278,
+  "final_failure_rate": 0.0,
+  "updated_at": "2026-12-13T10:32:08.641604+00:00"
+ },
+ "failure_rate_claim": 0.0278,
+ "run_metrics": {
+  "success_rate": 1.0,
+  "event_count": 1,
+  "error_event_count": 0,
+  "hallucination_rate_approx": 0.0,
+  "hallucination_detail": {
+   "rate": 0.0,
+   "uncited": 0,
+   "total_claims": 0,
+   "note": "无断言，近似值为 0（非实测幻觉率）"
+  },
+  "latency_ms": {
+   "p50": null,
+   "p95": null,
+   "samples": 0,
+   "total_ms": 0
+  },
+  "cost_usd_per_run": 0.0,
+  "cost_notes": [
+   "rule_zero"
+  ],
+  "structured_validation_failure_rate": 1.0,
+  "structured_attempts": 1,
+  "structured_failures": 1,
+  "tokens": {
+   "in": 0,
+   "out": 0
+  },
+  "run_kind": "generic",
+  "run_id": "run-structured-demo",
+  "run_status": null,
+  "found": true
+ }
+}

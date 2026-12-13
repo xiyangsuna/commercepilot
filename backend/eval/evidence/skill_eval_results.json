@@ -1,0 +1,109 @@
+{
+ "generated_at": "2026-12-13T10:32:08.801341+00:00",
+ "skills": {
+  "competitor-teardown": {
+   "skill": "competitor-teardown",
+   "version": "1.0.0",
+   "passed": 3,
+   "total": 3,
+   "skipped": 0,
+   "pass_rate": 1.0,
+   "details": [
+    {
+     "case": "ct-1",
+     "status": "passed",
+     "note": "claims=5"
+    },
+    {
+     "case": "ct-2",
+     "status": "passed",
+     "note": "claims=5"
+    },
+    {
+     "case": "ct-3",
+     "status": "passed",
+     "note": "claims=5"
+    }
+   ],
+   "reproducible": true
+  },
+  "hotspot-interpretation": {
+   "skill": "hotspot-interpretation",
+   "version": "1.0.0",
+   "passed": 3,
+   "total": 3,
+   "skipped": 0,
+   "pass_rate": 1.0,
+   "details": [
+    {
+     "case": "hi-1",
+     "status": "passed",
+     "note": "items=5"
+    },
+    {
+     "case": "hi-2",
+     "status": "passed",
+     "note": "items=3"
+    },
+    {
+     "case": "hi-3",
+     "status": "passed",
+     "note": "items=3"
+    }
+   ],
+   "reproducible": true
+  },
+  "selection-scoring": {
+   "skill": "selection-scoring",
+   "version": "1.0.0",
+   "passed": 3,
+   "total": 3,
+   "skipped": 0,
+   "pass_rate": 1.0,
+   "details": [
+    {
+     "case": "ss-1",
+     "status": "passed",
+     "note": "candidates=6"
+    },
+    {
+     "case": "ss-2",
+     "status": "passed",
+     "note": "candidates=13"
+    },
+    {
+     "case": "ss-3",
+     "status": "passed",
+     "note": "margin=0.330"
+    }
+   ],
+   "reproducible": true
+  },
+  "support-returns": {
+   "skill": "support-returns",
+   "version": "1.0.0",
+   "passed": 3,
+   "total": 3,
+   "skipped": 0,
+   "pass_rate": 1.0,
+   "details": [
+    {
+     "case": "sr-1",
+     "status": "passed",
+     "note": "category=return"
+    },
+    {
+     "case": "sr-2",
+     "status": "passed",
+     "note": "category=order_status"
+    },
+    {
+     "case": "sr-3",
+     "status": "passed",
+     "note": "category=address_change"
+    }
+   ],
+   "reproducible": true
+  }
+ }
+}

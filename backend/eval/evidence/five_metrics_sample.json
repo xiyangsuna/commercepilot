@@ -1,0 +1,34 @@
+{
+ "generated_at": "2026-12-13T10:32:08.801341+00:00",
+ "interface": "POST /api/analysis/start 响应 metrics 字段；observability.replay(run_id).metrics；services.metrics.compute_run_metrics('analysis', run_id)",
+ "analysis_run_id": "ana-665e243605",
+ "metrics": {
+  "success_rate": 1.0,
+  "event_count": 24,
+  "error_event_count": 2,
+  "hallucination_rate_approx": 0.0,
+  "hallucination_detail": {
+   "rate": 0.0,
+   "uncited": 0,
+   "total_claims": 5,
+   "note": "无引用断言占比（近似口径，非人工幻觉标注）"
+  },
+  "latency_ms": {
+   "p50": 6,
+   "p95": 57,
+   "samples": 6,
+   "total_ms": 101
+  },
+  "cost_usd_per_run": 0.0,
+  "cost_notes": [
+   "rule_zero"
+  ],
+  "structured_validation_failure_rate": 0.0,
+  "structured_attempts": 5,
+  "structured_failures": 0,
+  "tokens": {
+   "in": 0,
+   "out": 0
+  }
+ }
+}

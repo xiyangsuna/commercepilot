@@ -1,0 +1,132 @@
+{
+ "generated_at": "2026-12-13T10:32:08.801341+00:00",
+ "checks": [
+  {
+   "name": "analysis_replay_has_events",
+   "pass": true,
+   "detail": "total=24"
+  },
+  {
+   "name": "analysis_replay_nodes",
+   "pass": true,
+   "detail": "nodes=['analyze', 'critic', 'gather', 'plan', 'synthesize', 'tools_robust']"
+  },
+  {
+   "name": "analysis_replay_tool_calls",
+   "pass": true,
+   "detail": "tool_calls=4"
+  },
+  {
+   "name": "analysis_replay_structured_events",
+   "pass": true,
+   "detail": "structured_events=5"
+  },
+  {
+   "name": "analysis_replay_seq_monotonic",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "analysis_replay_trace_id",
+   "pass": true,
+   "detail": "trace_id=ana-665e243605"
+  },
+  {
+   "name": "analysis_trace_api_consistent",
+   "pass": true,
+   "detail": "api=24 replay=24"
+  },
+  {
+   "name": "five_metrics_present",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "five_metrics_real",
+   "pass": true,
+   "detail": "success=1.0 hall=0.0 p50=6 p95=57 cost=0.0 sFailRate=0.0 sAttempts=5"
+  },
+  {
+   "name": "analysis_response_metrics_match",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "team_awaiting_approval",
+   "pass": true,
+   "detail": "awaiting_approval"
+  },
+  {
+   "name": "team_approval_requested_in_trace",
+   "pass": true,
+   "detail": "types=['step', 'step', 'step', 'approval_requested']"
+  },
+  {
+   "name": "team_approval_decided_in_trace",
+   "pass": true,
+   "detail": "types=['step', 'step', 'step', 'approval_requested', 'approval_decided', 'run_completed']"
+  },
+  {
+   "name": "pipeline_completed",
+   "pass": true,
+   "detail": "completed"
+  },
+  {
+   "name": "pipeline_approval_events",
+   "pass": true,
+   "detail": "requested=3 decided=3"
+  },
+  {
+   "name": "pipeline_artifacts_in_trace",
+   "pass": true,
+   "detail": "artifacts=6"
+  },
+  {
+   "name": "four_skills_registered",
+   "pass": true,
+   "detail": "skills=['competitor-teardown', 'hotspot-interpretation', 'selection-scoring', 'support-returns']"
+  },
+  {
+   "name": "skill_eval_competitor-teardown",
+   "pass": true,
+   "detail": "3/3 skipped=0 reproducible=True"
+  },
+  {
+   "name": "skill_eval_hotspot-interpretation",
+   "pass": true,
+   "detail": "3/3 skipped=0 reproducible=True"
+  },
+  {
+   "name": "skill_eval_selection-scoring",
+   "pass": true,
+   "detail": "3/3 skipped=0 reproducible=True"
+  },
+  {
+   "name": "skill_eval_support-returns",
+   "pass": true,
+   "detail": "3/3 skipped=0 reproducible=True"
+  },
+  {
+   "name": "structured_bad_repaired",
+   "pass": true,
+   "detail": "attempts=2 repaired=True"
+  },
+  {
+   "name": "structured_failure_counted",
+   "pass": true,
+   "detail": "first_failures 0->1 rate=0.0278"
+  },
+  {
+   "name": "structured_failure_in_run_metrics",
+   "pass": true,
+   "detail": "rate=1.0"
+  },
+  {
+   "name": "contract_tests_present",
+   "pass": true,
+   "detail": "count=12 (CI: python -m pytest backend/tests -q 全量覆盖)"
+  }
+ ],
+ "passed": 25,
+ "total": 25
+}
