@@ -1,0 +1,18 @@
+{
+  "name": "competitor-teardown",
+  "version": "1.0.0",
+  "title": "竞品拆解",
+  "description": "价格带/集中度/卖点词频/VOC 痛点四件套竞品拆解手法",
+  "category": "perception",
+  "tools": ["get_brand", "search_hotspots"],
+  "prompt_points": [
+    "价格带报告中位/P25/P75 与样本量，单平台样本须标 price_band_misread 风险",
+    "集中度按店铺口径计算并注明口径",
+    "VOC 痛点占比须有评价样本支撑，无评价时撤回痛点断言"
+  ],
+  "eval_cases": [
+    {"id": "ct-1", "input": {"question": "宠物用品竞品价格带如何"}, "expect": {"claim_kinds_include": ["price_band"]}},
+    {"id": "ct-2", "input": {"question": "蓝牙耳机竞品集中度"}, "expect": {"claim_kinds_include": ["price_band"]}},
+    {"id": "ct-3", "input": {"question": "瑜伽垫卖点词频"}, "expect": {"has_claims": true}}
+  ]
+}

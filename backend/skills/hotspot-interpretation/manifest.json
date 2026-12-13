@@ -1,0 +1,18 @@
+{
+  "name": "hotspot-interpretation",
+  "version": "1.0.0",
+  "title": "热点解读",
+  "description": "热点 velocity/佐证分解读：区分内容热度与销量信号，基线缺失时明示",
+  "category": "perception",
+  "tools": ["search_hotspots"],
+  "prompt_points": [
+    "velocity 解读须带基线口径，baseline_missing 时标注不可比",
+    "佐证分看独立来源数，单源热点不下趋势结论",
+    "内容热度（如 B站播放）不得表述为销量"
+  ],
+  "eval_cases": [
+    {"id": "hi-1", "input": {"market": "all", "limit": 5}, "expect": {"has_velocity": true}},
+    {"id": "hi-2", "input": {"market": "domestic", "limit": 3}, "expect": {"has_velocity": true}},
+    {"id": "hi-3", "input": {"market": "cross_border", "limit": 3}, "expect": {"has_corroboration": true}}
+  ]
+}

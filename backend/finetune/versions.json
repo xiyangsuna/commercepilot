@@ -1,0 +1,12 @@
+{
+  "active": "v1",
+  "versions": [
+    {
+      "version": "v1",
+      "adapter_path": "backend/finetune/adapters/v1",
+      "data_version": "sft-v1",
+      "eval_report": "backend/finetune/eval_compare.json",
+      "ollama_model": "commercepilot-support:v1"
+    }
+  ]
+}

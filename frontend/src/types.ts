@@ -1,7 +1,36 @@
 export type Market = 'cross_border' | 'domestic' | 'both';
 export type MarketFilter = 'cross_border' | 'domestic' | 'both';
 
-export interface Health { status: string; engine_mode: 'rules' | 'llm-assisted'; executor: string; version: string; demo_data: boolean; }
+// ---------------- v0.3: health / executor / finetune ----------------
+export interface ExecutorDetail { executor: string; model?: string; skill_versions?: Record<string, string> | string[]; }
+export interface FinetuneInfo { adapter_version?: string; data_version?: string; base_model?: string; }
+export interface Health {
+  status: string; engine_mode: 'rules' | 'llm-assisted'; executor: string; version: string; demo_data: boolean;
+  // v0.3（后端并行实现，全部可选，缺失时前端隐藏对应徽章）
+  model?: string; executor_detail?: ExecutorDetail; finetune?: FinetuneInfo;
+  automation?: Record<string, boolean>;
+}
+export interface ExecutorInfo {
+  executor: string; model: string | null; adapterVersion: string | null; dataVersion: string | null;
+  skillVersions: { name: string; version: string }[];
+}
+export function executorInfoOf(h: Health | null): ExecutorInfo | null {
+  if (!h) return null;
+  const d = h.executor_detail;
+  const executor = d?.executor || h.executor || '';
+  if (!executor && !d?.model && !h.model && !h.finetune?.adapter_version) return null;
+  const sv = d?.skill_versions;
+  const skillVersions = Array.isArray(sv)
+    ? sv.map((s) => { const [name, version] = String(s).split('@'); return { name: name || String(s), version: version || '' }; })
+    : sv && typeof sv === 'object' ? Object.entries(sv).map(([name, version]) => ({ name, version: String(version) })) : [];
+  return {
+    executor: executor || '未知执行器',
+    model: d?.model || h.model || h.finetune?.base_model || null,
+    adapterVersion: h.finetune?.adapter_version || null,
+    dataVersion: h.finetune?.data_version || null,
+    skillVersions,
+  };
+}
 export interface Evidence { source: string; title: string; url: string; excerpt: string; ts: string; is_demo: boolean; }
 export interface Hotspot { id: string; topic: string; market: string; category: string; heat: number; velocity: number; baseline_missing: boolean; corroboration_score: number; source_count: number; brands: string[]; evidence: Evidence[]; is_demo: boolean; }
 export interface TrendPoint { date: string; cross_border: number; domestic: number; }
@@ -64,15 +93,61 @@ export interface Confidence { score: number; level: string; components: Confiden
 export interface SensitivityPoint { price: number; unit_profit: number; margin_rate?: number; }
 export interface SensitivitySeries { variable: string; label: string; points: { x: number; unit_profit: number }[]; breakeven_x?: number | null; }
 export interface Sensitivity { breakeven_price: number | null; series: SensitivityPoint[]; extra_series?: SensitivitySeries[]; }
-export type TraceEventType = 'plan' | 'tool_call' | 'judgment' | 'critic_challenge' | 'response' | 'decision';
-export interface TraceEvent { id: string; type: TraceEventType | string; agent: string; title: string; detail?: string; ts?: string; round?: number; duration_ms?: number; }
+export type TraceEventType = 'plan' | 'tool_call' | 'tool_audit' | 'judgment' | 'critic_challenge' | 'response' | 'decision' | 'replan';
+export interface TraceEvent {
+  id: string; type: TraceEventType | string; agent: string; title: string; detail?: string; ts?: string; round?: number; duration_ms?: number;
+  // v0.3: SSE 序号 + Skill 徽章 + 工具审计
+  seq?: number; skill_name?: string; skill_version?: string; tool?: string;
+  audit_decision?: string; degraded?: boolean; retries?: number;
+}
+// v0.3: 运行指标五项（幻觉率为无引用断言占比的近似）
+export interface RunMetrics {
+  success: boolean; hallucination_rate: number | null; latency_ms: number | null;
+  latency_p50_ms?: number | null; latency_p95_ms?: number | null;
+  cost_usd: number | null; schema_fail_rate: number | null;
+}
+// v0.3: 案例记忆先例引用
+export interface Precedent { id: string; question: string; conclusion: string; }
 export interface AnalysisResult {
   id: string; question: string; status: string; rounds: number; plan: AnalysisPlan;
   conclusion: string; claims: AnalysisClaim[]; experts: ExpertConclusion[];
   evidence: AnalysisEvidence[]; counter_evidence: AnalysisEvidence[];
   critic: CriticIssue[]; confidence: Confidence; sensitivity: Sensitivity | null;
   next_actions: string[]; is_demo: boolean; created_at?: string;
+  metrics?: RunMetrics | null; precedents: Precedent[]; executor?: string; model?: string;
 }
+
+// ---------------- v0.3: 评估 ----------------
+export type EvalSuiteKey = 'hotspot' | 'selection' | 'support' | 'analysis';
+export const EVAL_SUITES: { key: EvalSuiteKey; label: string; desc: string }[] = [
+  { key: 'hotspot', label: '热点排序', desc: '黄金热点集排序命中与 Spearman 相关' },
+  { key: 'selection', label: '选品判定', desc: 'Go/Watch/No-Go 判定命中率' },
+  { key: 'support', label: '客服分流', desc: '分类与政策合规（违规率）' },
+  { key: 'analysis', label: '深度分析', desc: '引用覆盖率与置信度校准' },
+];
+export interface EvalSuite {
+  n: number; hit_rate: number | null; spearman?: number | null; violation_rate?: number | null;
+  citation_coverage?: number | null; calibration_error?: number | null;
+}
+export interface JudgeResult { name: string; agreement: number | null; kappa: number | null; n: number; available: boolean; note?: string; }
+export interface AttributionItem { category: string; count: number; }
+export interface EvalReport {
+  generated_at: string; suites: Record<EvalSuiteKey, EvalSuite>; judges: JudgeResult[];
+  attribution: AttributionItem[]; adversarial: { n: number; pass_rate: number | null };
+  retrieval: { recall_at_5: number | null; citation_precision: number | null };
+  baseline_pass: boolean; is_demo?: boolean;
+}
+export interface EvalTrendPoint { ts: string; suite: string; metric: string; value: number; }
+
+// ---------------- v0.3: 自动化 ----------------
+export interface AutomationLog { task: string; status: string; started_at: string; finished_at: string | null; detail: string; }
+export interface EvolutionProposal { id: string; title: string; rationale: string; eval_result: string; status: string; }
+export const AUTOMATION_SWITCHES: { key: string; label: string; env: string; desc: string }[] = [
+  { key: 'hotspot_scan', label: '定时热点扫描与日报', env: 'AUTOMATION_HOTSPOT_SCAN', desc: '按周期（每日/每 6 小时）自动跑热点分析生成日报' },
+  { key: 'eval_run', label: '定时全量评估', env: 'AUTOMATION_EVAL', desc: '定时跑四类黄金集评估，指标历史落库供趋势查看' },
+  { key: 'source_patrol', label: '数据源健康巡检', env: 'AUTOMATION_SOURCE_PATROL', desc: '自动巡检各数据源健康，降级时明示' },
+  { key: 'failure_mining', label: '失败案例挖掘', env: 'AUTOMATION_FAILURE_MINING', desc: '失败案例自动入评估集/微调集并生成进化提案' },
+];
 
 // ---------------- v0.2: pipeline ----------------
 export type StageStatus = 'pending' | 'running' | 'done' | 'awaiting_approval' | 'rejected' | 'blocked';
@@ -106,6 +181,8 @@ const asArr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const asStr = (v: unknown, d = ''): string => (typeof v === 'string' ? v : v == null ? d : String(v));
 const asNum = (v: unknown, d = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const asBool = (v: unknown): boolean => v === true;
+const asNumOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const firstNum = (...vs: unknown[]): number | null => { for (const v of vs) { const n = asNumOrNull(v); if (n != null) return n; } return null; };
 
 export function normalizeEvidence(raw: Raw, idx: number): AnalysisEvidence {
   const isDemo = asBool(raw.is_demo);
@@ -191,7 +268,37 @@ export function normalizeAnalysis(rawIn: unknown, fallbackQuestion = ''): Analys
     experts, evidence, counter_evidence: counter, critic, confidence, sensitivity,
     next_actions: asArr<string>(raw.next_actions ?? raw.nextActions),
     is_demo: asBool(raw.is_demo), created_at: asStr(raw.created_at) || undefined,
+    metrics: normalizeMetrics(raw), precedents: normalizePrecedents(raw),
+    executor: asStr(raw.executor) || undefined, model: asStr(raw.model) || undefined,
   };
+}
+
+// v0.3 运行指标：容忍别名字段与缺失（缺失项为 null，UI 显示「—」而非伪造）
+export function normalizeMetrics(rawIn: unknown): RunMetrics | null {
+  const raw = (rawIn ?? {}) as Raw;
+  const m = (raw.metrics ?? raw.run_metrics ?? null) as Raw | null;
+  if (!m || typeof m !== 'object') return null;
+  const status = asStr(raw.status);
+  return {
+    success: typeof m.success === 'boolean' ? m.success : status === 'completed' || status === 'done',
+    hallucination_rate: firstNum(m.hallucination_rate, m.hallucination, m.uncited_rate),
+    latency_ms: firstNum(m.latency_ms, m.latency, m.duration_ms),
+    latency_p50_ms: firstNum(m.latency_p50_ms, m.p50_ms),
+    latency_p95_ms: firstNum(m.latency_p95_ms, m.p95_ms),
+    cost_usd: firstNum(m.cost_usd, m.cost, m.total_cost_usd),
+    schema_fail_rate: firstNum(m.schema_fail_rate, m.schema_failure_rate, m.validation_fail_rate, m.schema_error_rate),
+  };
+}
+
+// v0.3 先例引用：容忍 precedents / precedent_cases / case_memory 三种命名
+export function normalizePrecedents(rawIn: unknown): Precedent[] {
+  const raw = (rawIn ?? {}) as Raw;
+  const list = asArr<Raw>(raw.precedents ?? raw.precedent_cases ?? raw.case_memory ?? raw.similar_cases);
+  return list.map((p, i) => ({
+    id: asStr(p.id ?? p.case_id, `case-${i + 1}`),
+    question: asStr(p.question ?? p.title),
+    conclusion: asStr(p.conclusion ?? p.summary ?? p.verdict),
+  })).filter((p) => p.question || p.conclusion);
 }
 
 const ISSUE_LABEL: Record<string, string> = {
@@ -201,6 +308,14 @@ const ISSUE_LABEL: Record<string, string> = {
 
 const summarizePayload = (type: string, p: Raw): { title: string; detail?: string } => {
   const notes = asArr<string>(p.data_notes).join('；');
+  if (type === 'tool_audit') {
+    const tool = asStr(p.tool ?? p.tool_name, '工具');
+    const decision = asStr(p.decision ?? p.result ?? p.status);
+    const decLabel = decision === 'denied' || decision === 'rejected' ? '权限拦截' : decision === 'degraded' ? '降级执行' : decision === 'retry' ? '重试' : '审计通过';
+    const retries = typeof p.retries === 'number' && p.retries > 0 ? `重试 ${p.retries} 次` : '';
+    const bits = [decLabel, retries, asStr(p.permission ?? p.scope), asStr(p.reason)].filter(Boolean).join(' · ');
+    return { title: `${tool} 审计（${bits}）`, detail: asStr(p.detail) || asStr(p.reason) || notes || undefined };
+  }
   if (type === 'tool_call') {
     const tool = asStr(p.tool, '工具调用');
     const ret = typeof p.returned === 'number' ? `返回 ${p.returned} 条` : '';
@@ -228,21 +343,167 @@ const summarizePayload = (type: string, p: Raw): { title: string; detail?: strin
   return { title: summ ? summ.slice(0, 60) : '专家判断', detail: summ && summ.length > 60 ? summ : notes || undefined };
 };
 
+// v0.3: 单事件归一化（SSE 逐条与轮询批量共用）；skill 容忍 skill_name / skill{name,version} / payload 内嵌
+export function normalizeTraceEvent(rawIn: unknown, idx = 0, seqHint?: number): TraceEvent {
+  const r = (rawIn ?? {}) as Raw;
+  const type = asStr(r.type ?? r.event_type, 'judgment');
+  const payload = (r.payload ?? {}) as Raw;
+  const s = summarizePayload(type, payload);
+  const skillObj = (r.skill ?? payload.skill ?? null) as Raw | null;
+  const skillName = asStr(r.skill_name ?? payload.skill_name ?? skillObj?.name ?? skillObj?.skill_name) || undefined;
+  const skillVersion = asStr(r.skill_version ?? payload.skill_version ?? skillObj?.version ?? skillObj?.skill_version) || undefined;
+  const seqRaw = firstNum(r.seq, r.sequence, payload.seq);
+  const seq = seqRaw != null ? seqRaw : seqHint;
+  const decision = asStr(payload.decision ?? payload.result ?? r.decision ?? r.audit_decision);
+  return {
+    id: asStr(r.id, seq != null ? `seq-${seq}` : `t-${idx + 1}`), type,
+    agent: asStr(r.agent, 'Supervisor'), title: asStr(r.title ?? r.action) || s.title,
+    detail: asStr(r.detail ?? r.conclusion ?? r.content) || s.detail,
+    ts: asStr(r.ts ?? r.created_at ?? r.timestamp) || undefined,
+    round: typeof r.round === 'number' ? r.round : typeof payload.round === 'number' ? (payload.round as number) : undefined,
+    duration_ms: typeof r.duration_ms === 'number' ? r.duration_ms : typeof payload.duration_ms === 'number' ? (payload.duration_ms as number) : undefined,
+    seq, skill_name: skillName, skill_version: skillVersion,
+    tool: asStr(r.tool ?? payload.tool ?? payload.tool_name) || undefined,
+    audit_decision: type === 'tool_audit' ? (decision || undefined) : undefined,
+    degraded: type === 'tool_audit' ? (decision === 'degraded' || asBool(payload.degraded)) : undefined,
+    retries: typeof payload.retries === 'number' ? (payload.retries as number) : typeof r.retries === 'number' ? (r.retries as number) : undefined,
+  };
+}
+
 export function normalizeTrace(rawIn: unknown): TraceEvent[] {
   const raw = (rawIn ?? {}) as Raw;
   const list = Array.isArray(rawIn) ? rawIn : asArr<Raw>(raw.events ?? raw.trace ?? raw.items);
-  return list.map((e, i) => {
-    const r = e as Raw;
-    const type = asStr(r.type ?? r.event_type, 'judgment');
-    const payload = (r.payload ?? {}) as Raw;
-    const s = summarizePayload(type, payload);
+  return list.map((e, i) => normalizeTraceEvent(e, i));
+}
+
+// ---------------- v0.3: 评估 / 自动化归一化 ----------------
+const emptySuite = (): EvalSuite => ({ n: 0, hit_rate: null, spearman: null, violation_rate: null, citation_coverage: null, calibration_error: null });
+function normalizeSuite(v: unknown): EvalSuite {
+  const r = (v ?? {}) as Raw;
+  return {
+    n: asNum(r.n ?? r.cases ?? r.count ?? r.total),
+    hit_rate: firstNum(r.hit_rate, r.accuracy, r.pass_rate),
+    spearman: firstNum(r.spearman, r.spearman_rho),
+    violation_rate: firstNum(r.violation_rate, r.violation),
+    citation_coverage: firstNum(r.citation_coverage, r.citation_rate),
+    calibration_error: firstNum(r.calibration_error, r.ece, r.calibration),
+  };
+}
+export function normalizeEvalReport(rawIn: unknown): EvalReport {
+  const raw = (rawIn ?? {}) as Raw;
+  const suitesRaw = (raw.suite_metrics && typeof raw.suite_metrics === 'object') ? raw.suite_metrics : raw.suites;
+  const suites = {} as Record<EvalSuiteKey, EvalSuite>;
+  for (const def of EVAL_SUITES) {
+    if (Array.isArray(suitesRaw)) {
+      const hit = (suitesRaw as Raw[]).find((s) => asStr(s.suite ?? s.key ?? s.name) === def.key);
+      suites[def.key] = hit ? normalizeSuite(hit) : emptySuite();
+    } else if (suitesRaw && typeof suitesRaw === 'object') {
+      suites[def.key] = normalizeSuite((suitesRaw as Raw)[def.key]);
+    } else suites[def.key] = emptySuite();
+  }
+  // Judges: backend sends {rule/trace/llm:{enabled,note}} + gold_agreement summary
+  const gold = (raw.gold_agreement ?? {}) as Raw;
+  const judgesObj = (raw.judges && !Array.isArray(raw.judges) && typeof raw.judges === 'object') ? (raw.judges as Raw) : null;
+  const judges: JudgeResult[] = judgesObj
+    ? Object.entries(judgesObj).map(([name, v]) => {
+        const j = (v ?? {}) as Raw;
+        const enabled = j.enabled !== false;
+        const g = ((gold[name] ?? {}) as Raw);
+        return {
+          name: name === 'rule' ? '规则 Judge' : name === 'trace' ? 'Trace Judge' : name === 'llm' ? 'LLM Judge' : name,
+          agreement: firstNum(g.raw_agreement, g.agreement, j.agreement, name === 'rule' ? (raw.metrics as Raw)?.gold_agreement : undefined),
+          kappa: firstNum(g.kappa, g.cohens_kappa, j.kappa),
+          n: asNum(g.n ?? j.n),
+          available: enabled,
+          note: asStr(j.note) || (!enabled ? '未配置 LLM Key，本路 Judge 缺席（不计入一致率）' : undefined),
+        };
+      })
+    : asArr<Raw>(raw.judges).map((j) => {
+        const agreement = firstNum(j.agreement, j.agreement_rate);
+        const available = typeof j.available === 'boolean' ? j.available : agreement != null;
+        return {
+          name: asStr(j.name ?? j.judge, 'Judge'), agreement, kappa: firstNum(j.kappa, j.cohens_kappa),
+          n: asNum(j.n ?? j.count), available,
+          note: asStr(j.note ?? j.reason) || (!available ? '未配置 LLM Key，本路 Judge 缺席（不计入一致率）' : undefined),
+        };
+      });
+  const attrRaw = raw.attribution_distribution ?? raw.attribution;
+  const attribution: AttributionItem[] = Array.isArray(attrRaw)
+    ? (attrRaw as Raw[]).map((a) => ({ category: asStr(a.category ?? a.label ?? a.type, '未分类'), count: asNum(a.count ?? a.n) })).filter((a) => a.count > 0)
+    : attrRaw && typeof attrRaw === 'object'
+      ? Object.entries(attrRaw as Raw).map(([category, count]) => ({ category, count: asNum(count) })).filter((a) => a.count > 0)
+      : [];
+  const sm = (raw.suite_metrics ?? {}) as Raw;
+  const adv = ((sm.adversarial as Raw) ?? raw.adversarial ?? {}) as Raw;
+  const ret = (raw.retrieval ?? {}) as Raw;
+  return {
+    generated_at: asStr(raw.generated_at ?? raw.generatedAt ?? raw.finished_at ?? raw.ts),
+    suites, judges, attribution: attribution.sort((a, b) => b.count - a.count),
+    adversarial: { n: asNum(adv.n ?? adv.cases ?? adv.count), pass_rate: firstNum(adv.pass_rate, adv.hit_rate) },
+    retrieval: { recall_at_5: firstNum(ret.recall_at_5, ret.recall_at_k, ret.recall), citation_precision: firstNum(ret.citation_precision, ret.precision) },
+    baseline_pass: asBool(raw.baseline_pass ?? raw.gate_pass ?? raw.passed),
+    is_demo: asBool(raw.is_demo),
+  };
+}
+export function normalizeEvalTrends(rawIn: unknown): EvalTrendPoint[] {
+  const raw = (rawIn ?? {}) as Raw;
+  const list = Array.isArray(rawIn) ? rawIn : asArr<Raw>(raw.points ?? raw.items ?? raw.trends);
+  const points: EvalTrendPoint[] = [];
+  for (const p of list) {
+    const r = p as Raw;
+    const ts = asStr(r.ts ?? r.date ?? r.generated_at ?? r.created_at ?? r.finished_at);
+    if (!ts) continue;
+    const sm = r.suite_metrics as Raw | undefined;
+    if (sm && typeof sm === 'object') {
+      for (const [suite, v] of Object.entries(sm)) {
+        const m = (v ?? {}) as Raw;
+        const val = firstNum(m.hit_rate);
+        if (val != null) points.push({ ts, suite, metric: 'hit_rate', value: val });
+      }
+    } else if (r.metrics && typeof r.metrics === 'object') {
+      const val = firstNum((r.metrics as Raw).hit_rate);
+      if (val != null) points.push({ ts, suite: 'overall', metric: 'hit_rate', value: val });
+    } else {
+      points.push({ ts, suite: asStr(r.suite ?? r.key), metric: asStr(r.metric, 'hit_rate'), value: asNum(r.value) });
+    }
+  }
+  return points.filter((p) => p.ts && p.suite);
+}
+export function normalizeAutomationLogs(rawIn: unknown): AutomationLog[] {
+  const raw = (rawIn ?? {}) as Raw;
+  const list = Array.isArray(rawIn) ? rawIn : asArr<Raw>(raw.items ?? raw.logs);
+  return list.map((l) => {
+    const r = l as Raw;
     return {
-      id: asStr(r.id, `t-${i + 1}`), type,
-      agent: asStr(r.agent, 'Supervisor'), title: asStr(r.title ?? r.action) || s.title,
-      detail: asStr(r.detail ?? r.conclusion ?? r.content) || s.detail,
-      ts: asStr(r.ts ?? r.created_at ?? r.timestamp) || undefined,
-      round: typeof r.round === 'number' ? r.round : typeof payload.round === 'number' ? (payload.round as number) : undefined,
-      duration_ms: typeof r.duration_ms === 'number' ? r.duration_ms : undefined,
+      task: asStr(r.task ?? r.name, '自动化任务'), status: asStr(r.status, 'unknown'),
+      started_at: asStr(r.started_at ?? r.startedAt), finished_at: asStr(r.finished_at ?? r.finishedAt) || null,
+      detail: asStr(r.detail ?? r.message ?? r.error),
+    };
+  });
+}
+const fmtEvalResult = (v: unknown): string => {
+  if (typeof v === 'string') return v;
+  if (v && typeof v === 'object') {
+    const o = v as Raw;
+    const parts: string[] = [];
+    if (asStr(o.summary)) parts.push(asStr(o.summary));
+    const pass = o.passed ?? o.pass ?? o.baseline_pass;
+    if (typeof pass === 'boolean') parts.push(pass ? '自动评估：通过基线门禁' : '自动评估：未过基线门禁');
+    const delta = firstNum(o.delta, o.hit_rate_delta);
+    if (delta != null) parts.push(`命中率变化 ${delta >= 0 ? '+' : ''}${Math.round(delta * 1000) / 10}pt`);
+    return parts.length ? parts.join(' · ') : JSON.stringify(o).slice(0, 160);
+  }
+  return '';
+};
+export function normalizeProposals(rawIn: unknown): EvolutionProposal[] {
+  const raw = (rawIn ?? {}) as Raw;
+  const list = Array.isArray(rawIn) ? rawIn : asArr<Raw>(raw.items ?? raw.proposals);
+  return list.map((p, i) => {
+    const r = p as Raw;
+    return {
+      id: asStr(r.id, `proposal-${i + 1}`), title: asStr(r.title, '进化提案'),
+      rationale: asStr(r.rationale ?? r.reason ?? r.detail), eval_result: fmtEvalResult(r.eval_result ?? r.evaluation),
+      status: asStr(r.status, 'pending'),
     };
   });
 }

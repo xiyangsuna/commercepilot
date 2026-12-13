@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import type { TeamRun } from './types';
+import { executorInfoOf } from './types';
 import { probeHealth, healthInfo } from './api';
 import { DemoBanner, Skeleton } from './components/shared';
 
@@ -12,8 +13,10 @@ const SupportDesk = lazy(() => import('./components/SupportDesk'));
 const KnowledgePanel = lazy(() => import('./components/KnowledgePanel'));
 const SourcesPanel = lazy(() => import('./components/SourcesPanel'));
 const RunsPanel = lazy(() => import('./components/RunsPanel'));
+const EvalPanel = lazy(() => import('./components/EvalPanel'));
+const AutomationPanel = lazy(() => import('./components/AutomationPanel'));
 
-const TABS = ['分析现场', '总览', '决策链', '选品', '热点品牌', '客服', '知识库', '数据源', '运行记录'] as const;
+const TABS = ['分析现场', '总览', '决策链', '选品', '热点品牌', '客服', '知识库', '数据源', '评估', '自动化', '运行记录'] as const;
 type Tab = (typeof TABS)[number];
 const MARKETS = [{ v: 'cross_border', label: '跨境' }, { v: 'domestic', label: '国内' }, { v: 'both', label: '双市场' }];
 
@@ -28,6 +31,7 @@ export default function App() {
   useEffect(() => { (async () => { const ok = await probeHealth(); setLive(ok); setReady(true); })(); }, []);
 
   const engineLabel = live ? (healthInfo?.engine_mode === 'llm-assisted' ? 'BYOK 增强' : '规则引擎') : '规则引擎（演示）';
+  const execInfo = live ? executorInfoOf(healthInfo) : null;
 
   return (
     <div className="min-h-screen" style={{ background: '#0a0f1a' }}>
@@ -42,6 +46,11 @@ export default function App() {
           </div>
           <span className="flex items-center gap-2 text-xs"><span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: live ? '#a3e635' : '#facc15', boxShadow: `0 0 8px ${live ? '#a3e635' : '#facc15'}` }} />{live ? '后端已连接' : '演示模式'}</span>
           <span className="badge" style={{ color: '#22d3ee', borderColor: '#164e63' }}>{engineLabel}</span>
+          {execInfo && <span className="badge" style={{ color: '#7dd3fc', borderColor: '#075985' }} title="当前执行器">执行器：{execInfo.executor}</span>}
+          {execInfo?.model && <span className="badge" style={{ color: '#c4b5fd', borderColor: '#5b21b6' }} title="当前模型">模型：{execInfo.model}</span>}
+          {execInfo?.adapterVersion && <span className="badge" style={{ color: '#a3e635', borderColor: '#365314' }} title={execInfo.dataVersion ? `微调数据版本 ${execInfo.dataVersion}` : '微调 adapter 版本'}>LoRA adapter：{execInfo.adapterVersion}{execInfo.dataVersion ? ` · 数据 ${execInfo.dataVersion}` : ''}</span>}
+          {execInfo && execInfo.skillVersions.length > 0 && <span className="badge" style={{ color: '#94a3b8', borderColor: '#334155' }} title={execInfo.skillVersions.map((s) => `${s.name} v${s.version}`).join('、')}>Skills ×{execInfo.skillVersions.length}</span>}
+          {!live && ready && <span className="badge" style={{ color: '#94a3b8', borderColor: '#334155' }}>执行器：RuleExecutor（演示）</span>}
         </div>
         <nav className="mx-auto max-w-7xl px-4 pb-2 flex gap-1 overflow-x-auto" aria-label="主导航">
           {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className="px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap" style={{ background: tab === t ? '#1e293b' : 'transparent', color: tab === t ? '#22d3ee' : '#94a3b8', border: `1px solid ${tab === t ? '#22d3ee' : 'transparent'}` }}>{t}</button>)}
@@ -64,6 +73,8 @@ export default function App() {
               {tab === '客服' && <SupportDesk />}
               {tab === '知识库' && <KnowledgePanel />}
               {tab === '数据源' && <SourcesPanel />}
+              {tab === '评估' && <EvalPanel />}
+              {tab === '自动化' && <AutomationPanel />}
               {tab === '运行记录' && <RunsPanel refreshKey={runsKey} onReplay={(r) => { setReplayRun(r); setTab('总览'); }} />}
             </div>
           </Suspense>

@@ -1,0 +1,22 @@
+{
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "status": "trained",
+  "samples_used": 64,
+  "steps": 30,
+  "batch_size": 2,
+  "lr": 0.0002,
+  "lora_r": 8,
+  "lora_alpha": 16,
+  "max_len": 320,
+  "dtype": "bfloat16",
+  "device": "cpu",
+  "duration_s": 440.2,
+  "loss_first": 2.7116,
+  "loss_last": 0.021,
+  "data_version": "sft-v1",
+  "probe": {
+    "input": "你好，this does not fit my needs, I would like to send it back and get my money back",
+    "output": "{\"category\": \"return\", \"policy_ids\": [\"POL-RETURN-01\"], \"draft_points\": [\"确认符合退货条件\", \"引用 POL-RETURN-01：签收后 7 天内可无理由退货，退款原路返回\", \"引导在订单页提交退货申请，寄回后及时处理退款\"]}"
+  },
+  "torch_version": "2.15.0+cpu"
+}

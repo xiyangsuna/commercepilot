@@ -1,0 +1,18 @@
+{
+  "name": "selection-scoring",
+  "version": "1.0.0",
+  "title": "选品评分",
+  "description": "五维选品评分（需求/竞争/利润/趋势/风险）与 Go/No-Go 判定手法",
+  "category": "execution",
+  "tools": ["analyze_selection", "calc_profit", "search_hotspots"],
+  "prompt_points": [
+    "先核真实价格带样本量，样本不足时下调置信度并明示",
+    "毛利率用确定性利润模型计算，不许口头估算",
+    "Go 判定须同时满足总分与利润双门槛，单项高分不放行"
+  ],
+  "eval_cases": [
+    {"id": "ss-1", "input": {"keyword": "宠物用品", "market": "both"}, "expect": {"verdict_in": ["go", "watch", "no_go"], "has_scores": true}},
+    {"id": "ss-2", "input": {"keyword": "手机壳", "market": "domestic"}, "expect": {"verdict_in": ["go", "watch", "no_go"], "has_scores": true}},
+    {"id": "ss-3", "input": {"price_cny": 100, "cost_cny": 40}, "expect": {"margin_positive": true}}
+  ]
+}

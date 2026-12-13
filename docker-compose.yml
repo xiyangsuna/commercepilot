@@ -1,0 +1,68 @@
+# CommercePilot 私有化一键部署（FDE 交付）
+# 用法：docker compose up -d --build
+# 访问：前端 http://localhost:4173 ，后端健康检查 http://localhost:8000/api/health
+# 可选密钥：复制 .env.example 为 .env 后填入（无 key 时以规则执行器完整运行）
+name: commercepilot
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: commercepilot-backend:latest
+    container_name: commercepilot-backend
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      # LLM 执行器（可选；无 key 自动回退确定性 RuleExecutor）
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      # 数据源（可选；未配置时诚实标注 needs_key 并回退演示数据）
+      SHOPME_API_KEY: ${SHOPME_API_KEY:-}
+      SORFTIME_ACCOUNT_SK: ${SORFTIME_ACCOUNT_SK:-}
+      # 可观测性（可选；未配置时 trace 落本地 SQLite 同 schema）
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-}
+      # ERP webhook 集成（可选共享密钥；未配置则不校验签名头）
+      ERP_WEBHOOK_SECRET: ${ERP_WEBHOOK_SECRET:-}
+      ERP_CONCLUSION_WEBHOOK_URL: ${ERP_CONCLUSION_WEBHOOK_URL:-}
+      # 数据落点（与 Dockerfile 默认一致，卷持久化）
+      COMMERCEPILOT_DB_PATH: /data/commercepilot.db
+      COMMERCEPILOT_CHECKPOINT_PATH: /data/checkpoints.db
+    volumes:
+      - commercepilot-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        # 空 = 浏览器走相对 /api，经 Nginx 反代到 backend:8000
+        VITE_API_BASE: ${VITE_API_BASE:-}
+    image: commercepilot-frontend:latest
+    container_name: commercepilot-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-4173}:4173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4173/"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+volumes:
+  commercepilot-data:
+    name: commercepilot-data

@@ -1,0 +1,72 @@
+import json
+from app import automation, db
+from app.agents.analysis_graph import run_analysis
+from tests.fakes import FakeProvider, install_fake
+
+
+def test_hotspot_scan_real_run_logs_and_report(client):
+    out = automation.run_once("hotspot_scan")
+    assert out["status"] == "success" and out["id"]
+    logs = db.list_automation_logs(task="hotspot_scan")
+    assert logs and logs[0]["status"] == "success"
+    assert logs[0]["started_at"] and logs[0]["finished_at"]
+    reports = db.list_reports(kind="daily")
+    assert reports and "每日运营报告" in reports[0]["markdown"]
+
+
+def test_nightly_eval_records_trend_or_skipped(client):
+    out = automation.run_once("nightly_eval")
+    assert out["status"] in ("success", "skipped")
+    if out["status"] == "skipped":
+        assert "缺席" in out["detail"]["reason"]
+    hist = db.list_eval_metrics()
+    assert any(h["source"] == "retrieval" for h in hist)
+    assert db.list_automation_logs(task="nightly_eval")
+
+
+def test_source_health_logs_degraded(client, monkeypatch):
+    out = automation.run_once("source_health", refresh=False)
+    assert out["status"] == "success"
+    assert "by_status" in out["detail"] and "degraded_sources" in out["detail"]
+    assert db.list_automation_logs(task="source_health")
+
+
+def test_failure_intake_and_proposals(client, monkeypatch, tmp_path):
+    install_fake(monkeypatch, FakeProvider(mode="rich"))
+    # 造一次带未决质疑的分析 + 一张被驳回工单
+    result = run_analysis("宠物喂食器能做吗", "both")
+    t = db.list_tickets()[0]
+    t["status"] = "rejected"
+    db.save_ticket(t)
+    monkeypatch.setattr(automation, "CANDIDATES_PATH", tmp_path / "candidates.jsonl")
+    out = automation.run_once("failure_intake")
+    assert out["status"] == "success"
+    lines = [json.loads(l) for l in (tmp_path / "candidates.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    assert lines, "失败入集应产出候选用例"
+    for c in lines:
+        assert set(c) >= {"id", "source", "case", "created_at", "status"}
+        assert c["status"] == "pending"
+    # 去重：再跑一次不重复追加
+    out2 = automation.run_once("failure_intake")
+    assert out2["detail"]["added"] == 0
+
+    prop_out = automation.run_once("evolution_proposals")
+    assert prop_out["status"] == "success"
+    props = db.list_proposals(status="pending")
+    assert props, "失败模式挖掘应产出提案"
+    p = props[0]
+    assert p["auto_eval"] and "recall_at_5" in p["auto_eval"]
+    # 双门禁：人工决策后状态变更，不可重复决策
+    assert db.decide_proposal(p["id"], "approved", "tester", "2026-12-13T00:00:00+00:00")
+    assert db.get_proposal(p["id"])["status"] == "approved"
+    assert not db.decide_proposal(p["id"], "rejected", "tester", "2026-12-13T00:00:00+00:00")
+    assert db.list_automation_logs(task="evolution_proposals")
+
+
+def test_failed_task_logs_failure_not_silent(client, monkeypatch):
+    def boom(**kw):
+        raise RuntimeError("boom")
+    monkeypatch.setitem(automation._RUNNERS, "hotspot_scan", boom)
+    out = automation.run_once("hotspot_scan")
+    assert out["status"] == "failed" and "boom" in out["detail"]["error"]
+    assert db.list_automation_logs(task="hotspot_scan")[0]["status"] == "failed"

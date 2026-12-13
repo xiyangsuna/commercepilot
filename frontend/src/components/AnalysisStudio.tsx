@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine, ReferenceDot } from 'recharts';
-import type { AnalysisResult, TraceEvent, AnalysisEvidence } from '../types';
+import type { AnalysisResult, TraceEvent, AnalysisEvidence, RunMetrics } from '../types';
 import { AGENT_LABELS } from '../types';
-import { api, liveMode } from '../api';
+import { api, liveMode, subscribeAnalysisEvents } from '../api';
 import { DemoBanner, ErrorState, ProvenanceBadge, ScoreBar, Skeleton, fmtTime } from './shared';
 import NumberTicker from './NumberTicker';
 
@@ -12,11 +12,14 @@ const AGENT_FLOW = ['Supervisor', 'Scout', 'Trend', 'Brand', 'Selector', 'Critic
 const EVENT_META: Record<string, { label: string; color: string }> = {
   plan: { label: '调查计划', color: '#22d3ee' },
   tool_call: { label: '取证', color: '#38bdf8' },
+  tool_audit: { label: '工具审计', color: '#fb923c' },
   judgment: { label: '专家判断', color: '#a3e635' },
   critic_challenge: { label: 'Critic 质疑', color: '#f87171' },
   response: { label: '回应质疑', color: '#facc15' },
   decision: { label: '决策', color: '#e879f9' },
+  replan: { label: '重规划', color: '#e879f9' },
 };
+const AUDIT_LABEL: Record<string, string> = { allowed: '审计通过', denied: '权限拦截', rejected: '权限拦截', degraded: '已降级', retry: '重试中' };
 const LEVEL_META: Record<string, { label: string; color: string }> = {
   high: { label: '高', color: '#a3e635' }, medium: { label: '中', color: '#facc15' }, low: { label: '低', color: '#f87171' },
   高: { label: '高', color: '#a3e635' }, 中: { label: '中', color: '#facc15' }, 低: { label: '低', color: '#f87171' },
@@ -91,6 +94,66 @@ function ConfidenceGauge({ result }: { result: AnalysisResult }) {
   );
 }
 
+const pctText = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v * 1000) / 10}%`);
+const latencyText = (ms: number | null | undefined) => (ms == null ? '—' : ms >= 1000 ? `${Math.round(ms / 100) / 10}s` : `${Math.round(ms)}ms`);
+
+function MetricsBar({ metrics, isDemo }: { metrics: RunMetrics; isDemo: boolean }) {
+  const hallColor = metrics.hallucination_rate == null ? '#94a3b8' : metrics.hallucination_rate > 0.3 ? '#f87171' : metrics.hallucination_rate > 0.15 ? '#facc15' : '#a3e635';
+  const schemaColor = metrics.schema_fail_rate == null ? '#94a3b8' : metrics.schema_fail_rate > 0.1 ? '#f87171' : metrics.schema_fail_rate > 0.03 ? '#facc15' : '#a3e635';
+  const items: { label: string; value: string; color: string; hint: string }[] = [
+    { label: '运行状态', value: metrics.success ? '成功' : '失败', color: metrics.success ? '#a3e635' : '#f87171', hint: '本次分析是否完整产出' },
+    { label: '幻觉率近似', value: pctText(metrics.hallucination_rate), color: hallColor, hint: '无引用断言占比（近似）' },
+    { label: '延迟', value: latencyText(metrics.latency_ms), color: '#22d3ee', hint: metrics.latency_p95_ms != null ? `P50 ${latencyText(metrics.latency_p50_ms)} · P95 ${latencyText(metrics.latency_p95_ms)}` : '端到端耗时' },
+    { label: '单次成本', value: metrics.cost_usd == null ? '—' : `$${metrics.cost_usd.toFixed(4)}`, color: '#22d3ee', hint: metrics.cost_usd === 0 ? '规则引擎记 0' : '模型调用成本' },
+    { label: '结构校验失败率', value: pctText(metrics.schema_fail_rate), color: schemaColor, hint: 'Agent 输出 schema 校验' },
+  ];
+  return (
+    <div className="card p-4">
+      <div className="flex flex-wrap gap-2 items-center mb-3">
+        <h4 className="font-semibold">运行指标</h4>
+        {isDemo && <ProvenanceBadge kind="demo" />}
+        <span className="text-xs text-slate-500">幻觉率为无引用断言占比的近似值，非语义级幻觉判定</span>
+      </div>
+      <div className="grid gap-3 grid-cols-2 md:grid-cols-5">
+        {items.map((it) => (
+          <div key={it.label} className="rounded-xl p-3" style={{ background: '#020617', border: '1px solid #1e293b' }}>
+            <div className="text-xs text-slate-400">{it.label}</div>
+            <div className="mt-1 text-2xl font-bold" style={{ color: it.color }}>{it.value}</div>
+            <div className="mt-1 text-[11px] text-slate-500">{it.hint}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Precedents({ result }: { result: AnalysisResult }) {
+  return (
+    <div className="card p-4">
+      <div className="flex flex-wrap gap-2 items-center mb-3">
+        <h4 className="font-semibold">先例引用（案例记忆）</h4>
+        {result.is_demo && <ProvenanceBadge kind="demo" />}
+        <span className="text-xs text-slate-500">历史分析沉淀的案例记忆，本次检索命中的先例</span>
+      </div>
+      {result.precedents.length ? (
+        <div className="space-y-2">
+          {result.precedents.map((p) => (
+            <div key={p.id} className="rounded-xl p-3" style={{ background: '#020617', border: '1px solid #1e293b' }}>
+              <div className="flex flex-wrap gap-2 items-center">
+                <span className="badge" style={{ color: '#e879f9', borderColor: '#701a75' }}>{p.id}</span>
+                <span className="text-sm font-medium text-slate-100">{p.question}</span>
+              </div>
+              <p className="mt-1 text-sm text-slate-300">{p.conclusion}</p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-500">本次分析未引用先例（案例库暂无相似案例，或后端未返回 precedents）。</p>
+      )}
+    </div>
+  );
+}
+
 function EvidenceRow({ ev, highlighted, onToggle, open }: { ev: AnalysisEvidence; highlighted: boolean; open: boolean; onToggle: () => void }) {
   const isReal = ev.provenance === 'real' && ev.url.startsWith('http');
   return (
@@ -133,17 +196,48 @@ export default function AnalysisStudio({ market }: { market: string }) {
   const [followup, setFollowup] = useState('');
   const [followupBusy, setFollowupBusy] = useState(false);
   const [checkedActions, setCheckedActions] = useState<Set<number>>(new Set());
+  const [transport, setTransport] = useState<'sse' | 'polling' | 'replay'>('replay');
+  const [transportNote, setTransportNote] = useState('');
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const sseCloseRef = useRef<(() => void) | null>(null);
 
-  const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout); timers.current = [];
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    if (sseCloseRef.current) { sseCloseRef.current(); sseCloseRef.current = null; }
+  };
   useEffect(() => clearTimers, []);
 
   const playTrace = useCallback((events: TraceEvent[], total: number, onDone: () => void) => {
+    setTransport('replay'); setTransportNote(liveMode ? '轨迹回放' : '演示回放');
     setTrace(events); setVisibleCount(0); setRunning(true);
     events.forEach((_, i) => { timers.current.push(setTimeout(() => setVisibleCount(i + 1), 650 * (i + 1))); });
     timers.current.push(setTimeout(() => { setRunning(false); setVisibleCount(total); onDone(); }, 650 * events.length + 250));
   }, []);
+
+  // SSE/轮询共用：按 seq（优先）或 id 去重合并，seq 升序
+  const mergeEvents = useCallback((prev: TraceEvent[], incoming: TraceEvent[]): TraceEvent[] => {
+    const map = new Map<string, TraceEvent>();
+    for (const e of prev) map.set(e.seq != null ? `seq-${e.seq}` : e.id, e);
+    for (const e of incoming) map.set(e.seq != null ? `seq-${e.seq}` : e.id, e);
+    return [...map.values()].sort((a, b) => (a.seq != null && b.seq != null ? a.seq - b.seq : 0));
+  }, []);
+
+  const startPolling = useCallback((id: string) => {
+    setTransport('polling');
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    let tries = 0;
+    pollRef.current = setInterval(() => {
+      tries += 1;
+      void (async () => {
+        const [nr, nt] = await Promise.all([api.getAnalysis(id).catch(() => null), api.getTrace(id).catch(() => [] as TraceEvent[])]);
+        if (nt.length) setTrace((prev) => { const merged = mergeEvents(prev, nt); setVisibleCount(merged.length); return merged; });
+        if (nr) setResult(nr);
+        if ((nr && nr.status !== 'running' && nr.status !== 'pending') || tries >= 90) { clearTimers(); setRunning(false); }
+      })();
+    }, 2000);
+  }, [mergeEvents]);
 
   const start = useCallback(async (q: string) => {
     const query = q.trim();
@@ -156,18 +250,31 @@ export default function AnalysisStudio({ market }: { market: string }) {
       const events = await api.getTrace(r.id).catch(() => [] as TraceEvent[]);
       const allEvents = events.length ? events : [];
       if (liveMode && (r.status === 'running' || r.status === 'pending')) {
-        // 真实模式轮询轨迹与结果
+        // v0.3 真实模式：优先 SSE 实时订阅，失败回退轮询；结果完成度仍以轮询确认
         setTrace(allEvents); setVisibleCount(allEvents.length); setRunning(true);
+        setTransport('sse'); setTransportNote('SSE 实时订阅中');
+        sseCloseRef.current = subscribeAnalysisEvents(r.id, {
+          onEvent: (ev) => setTrace((prev) => { const merged = mergeEvents(prev, [ev]); setVisibleCount(merged.length); return merged; }),
+          onOpen: () => setTransportNote('SSE 已连接，轨迹实时推送'),
+          onFallback: (reason) => {
+            if (sseCloseRef.current) { sseCloseRef.current(); sseCloseRef.current = null; }
+            setTransportNote(`SSE 不可用（${reason}），已回退轮询`);
+            startPolling(r.id);
+          },
+        });
         let tries = 0;
         pollRef.current = setInterval(() => {
           tries += 1;
           void (async () => {
-            const [nr, nt] = await Promise.all([api.getAnalysis(r.id).catch(() => null), api.getTrace(r.id).catch(() => [] as TraceEvent[])]);
-            if (nt.length) { setTrace(nt); setVisibleCount(nt.length); }
+            const nr = await api.getAnalysis(r.id).catch(() => null);
             if (nr) setResult(nr);
-            if ((nr && nr.status !== 'running' && nr.status !== 'pending') || tries >= 90) { clearTimers(); setRunning(false); }
+            if ((nr && nr.status !== 'running' && nr.status !== 'pending') || tries >= 90) {
+              const nt = await api.getTrace(r.id).catch(() => [] as TraceEvent[]);
+              if (nt.length) setTrace((prev) => { const merged = mergeEvents(prev, nt); setVisibleCount(merged.length); return merged; });
+              clearTimers(); setRunning(false);
+            }
           })();
-        }, 2000);
+        }, 3000);
       } else {
         playTrace(allEvents, allEvents.length, () => undefined);
       }
@@ -175,7 +282,7 @@ export default function AnalysisStudio({ market }: { market: string }) {
       setErr(e instanceof Error ? e.message : '分析启动失败');
     }
     setLoading(false);
-  }, [loading, market, playTrace]);
+  }, [loading, market, playTrace, mergeEvents, startPolling]);
 
   useEffect(() => { void start('宠物智能喂食器现在入场晚不晚'); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
@@ -229,7 +336,7 @@ export default function AnalysisStudio({ market }: { market: string }) {
         <AgentStrip trace={trace} visibleCount={visibleCount} running={running} />
       </div>
 
-      {!liveMode && <DemoBanner text="演示模式：内置完整分析轨迹样本（宠物喂食器深度分析），全程标注演示；连接后端后将按真实证据重跑" />}
+      {!liveMode && <DemoBanner text="演示模式：内置完整分析样本（轨迹回放 + 运行指标样本 + 先例样本，全程标注演示）；连接后端后将经 SSE 实时推送并按真实证据重跑" />}
       {err && <ErrorState text={`分析失败：${err}`} onRetry={() => void start(question)} />}
       {loading && !result && <Skeleton rows={3} label="正在生成调查计划并取证…" />}
 
@@ -250,22 +357,42 @@ export default function AnalysisStudio({ market }: { market: string }) {
             {result.plan.stop_conditions.length > 0 && <p className="mt-3 text-xs text-slate-500">停止条件：{result.plan.stop_conditions.join('；')}</p>}
           </div>
 
+          {result.metrics ? <MetricsBar metrics={result.metrics} isDemo={result.is_demo} /> : running ? (
+            <div className="card p-4 text-sm text-slate-400">运行指标（成功 / 幻觉率近似 / 延迟 / 成本 / 校验失败率）将在分析完成后生成。</div>
+          ) : reportReady ? (
+            <div className="card p-4 text-sm text-slate-400">后端未返回运行指标（v0.3 契约 metrics 缺失），此处不伪造数字；后端补齐后将自动显示。</div>
+          ) : null}
+
           <div className="card p-4">
             <h4 className="font-semibold mb-3">推理轨迹 {running && <span className="text-xs" style={{ color: '#22d3ee' }}>实时呈现中（{visibleCount}/{trace.length}）</span>}</h4>
+            <div className="flex flex-wrap gap-2 items-center mb-3">
+              <span className="badge" style={{ color: transport === 'sse' ? '#a3e635' : transport === 'polling' ? '#facc15' : '#94a3b8', borderColor: '#334155' }}>
+                {transport === 'sse' ? 'SSE 实时' : transport === 'polling' ? '轮询回退' : liveMode ? '轨迹回放' : '演示回放'}
+              </span>
+              {transportNote && <span className="text-xs text-slate-500">{transportNote}</span>}
+              {(result.executor || result.model) && <span className="text-xs text-slate-500">执行器：{result.executor ?? '—'}{result.model ? ` · 模型：${result.model}` : ''}</span>}
+            </div>
             <div className="trace-line space-y-3 pl-8">
               <AnimatePresence>
                 {trace.slice(0, visibleCount).map((ev) => {
                   const meta = EVENT_META[ev.type] ?? { label: ev.type, color: '#94a3b8' };
                   const isCritic = ev.type === 'critic_challenge';
+                  const isAudit = ev.type === 'tool_audit';
+                  const auditBad = isAudit && (ev.audit_decision === 'denied' || ev.audit_decision === 'rejected');
                   return (
-                    <motion.div key={ev.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="relative">
+                    <motion.div key={ev.seq != null ? `seq-${ev.seq}` : ev.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} className="relative">
                       <span className="absolute rounded-full" style={{ left: -26, top: 6, width: 12, height: 12, background: meta.color, boxShadow: `0 0 8px ${meta.color}` }} />
-                      <div className="rounded-xl p-3" style={isCritic ? { background: '#450a0a', border: '1px solid #ef4444' } : { background: '#020617', border: '1px solid #1e293b' }}>
+                      <div className="rounded-xl p-3" style={isCritic || auditBad ? { background: '#450a0a', border: '1px solid #ef4444' } : isAudit ? { background: '#431407', border: '1px solid #7c2d12' } : { background: '#020617', border: '1px solid #1e293b' }}>
                         <div className="flex flex-wrap gap-2 items-center">
                           <span className="badge" style={{ color: meta.color, borderColor: meta.color }}>{meta.label}</span>
                           <span className="font-semibold text-sm" style={{ color: meta.color }}>{ev.agent}（{AGENT_LABELS[ev.agent] ?? ''}）</span>
                           <span className="text-sm text-slate-100">{ev.title}</span>
+                          {ev.skill_name && <span className="badge" style={{ color: '#38bdf8', borderColor: '#075985', background: '#082f49' }}>Skill：{ev.skill_name}{ev.skill_version ? ` v${ev.skill_version}` : ''}</span>}
+                          {isAudit && ev.audit_decision && <span className="badge" style={{ color: auditBad ? '#fca5a5' : ev.degraded ? '#facc15' : '#a3e635', borderColor: '#334155' }}>{AUDIT_LABEL[ev.audit_decision] ?? ev.audit_decision}</span>}
+                          {isAudit && ev.retries != null && ev.retries > 0 && <span className="badge" style={{ color: '#fb923c', borderColor: '#7c2d12' }}>重试 {ev.retries} 次</span>}
+                          {ev.tool && !isAudit && <span className="badge" style={{ color: '#94a3b8', borderColor: '#334155' }}>{ev.tool}</span>}
                           {ev.round != null && <span className="badge" style={{ color: '#e879f9', borderColor: '#701a75' }}>第 {ev.round} 轮</span>}
+                          {ev.seq != null && <span className="text-xs text-slate-600">#{ev.seq}</span>}
                           {ev.duration_ms != null && <span className="text-xs text-slate-500">{ev.duration_ms}ms</span>}
                           {ev.ts && <span className="text-xs text-slate-500">{fmtTime(ev.ts)}</span>}
                         </div>
@@ -310,6 +437,8 @@ export default function AnalysisStudio({ market }: { market: string }) {
                   ))}
                 </div>
               </div>
+
+              <Precedents result={result} />
 
               <ConfidenceGauge result={result} />
 

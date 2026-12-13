@@ -1,4 +1,4 @@
-import type { Hotspot, Brand, BrandDetail, Candidate, Ticket, SourceItem, TrendPoint, ProfitInput, ProfitResult, Scores, TriageResult, TeamRun, AnalysisResult, TraceEvent, PipelineRun, Playbook } from './types';
+import type { Hotspot, Brand, BrandDetail, Candidate, Ticket, SourceItem, TrendPoint, ProfitInput, ProfitResult, Scores, TriageResult, TeamRun, AnalysisResult, TraceEvent, PipelineRun, Playbook, EvalReport, EvalTrendPoint, AutomationLog, EvolutionProposal } from './types';
 import { PIPELINE_STAGES } from './types';
 
 const now = new Date().toISOString();
@@ -237,19 +237,28 @@ export function demoAnalysis(question: string): AnalysisResult {
       '在决策链中推进选品报告 → 货源确认，审批门前不放量',
       '补充评价数据来源，补齐 VOC 痛点分析（当前 unavailable）',
     ],
+    // v0.3 演示指标样本：幻觉率近似 = 无引用断言 1/5；规则引擎成本记 0 并标注
+    metrics: { success: true, hallucination_rate: 0.2, latency_ms: 8430, latency_p50_ms: 7200, latency_p95_ms: 11900, cost_usd: 0, schema_fail_rate: 0.04 },
+    precedents: [
+      { id: 'case-demo-001', question: '宠物饮水机循环过滤款现在入场晚不晚（演示先例）', conclusion: '演示先例结论：上升期中段可小批量测款，真实价格样本补齐后再放量——与本报告「先测款、后放量」的节奏一致。' },
+      { id: 'case-demo-002', question: '桌面加湿器价格带被头部占满后还能做吗（演示先例）', conclusion: '演示先例结论：Top2 声量 43% 时中段仍有缝隙，但需以可验证参数（静音分贝）做差异点，避免低价带正面竞争。' },
+    ],
+    executor: 'RuleExecutor', model: 'rules（演示）',
   };
 }
 
 export function demoTrace(question: string): TraceEvent[] {
   const q = question.trim() || '宠物智能喂食器现在入场晚不晚';
-  return [
+  const events: TraceEvent[] = [
     { id: 't1', type: 'plan', agent: 'Supervisor', title: '产出调查计划', detail: `围绕「${q}」拆解 4 个子问题，设定证据标准：价格带需 ≥20 个真实商品样本、每条断言须引用证据 id。`, round: 1, duration_ms: 420 },
-    { id: 't2', type: 'tool_call', agent: 'Scout', title: '取证：热点与公开源', detail: '查询 B站/微博/HN 热点信号（演示样本），命中 2 条高相关热点。', round: 1, duration_ms: 1380 },
-    { id: 't3', type: 'tool_call', agent: 'Scout', title: '取证：商品与价格带', detail: 'Shopme 返回 401（已关闭免 Key）→ 回退演示商品样本 24 个，并标注 fallback。', round: 1, duration_ms: 960 },
-    { id: 't4', type: 'tool_call', agent: 'Scout', title: '取证：知识库 playbook', detail: '命中定价与合规 playbook 各 1 条，作为证据条目引用。', round: 1, duration_ms: 310 },
-    { id: 't5', type: 'judgment', agent: 'Trend', title: '趋势判断', detail: '速度 3.4× 基线、4 源佐证 → 上升期；增速边际放缓，推断向高峰过渡。', round: 1, duration_ms: 720 },
-    { id: 't6', type: 'judgment', agent: 'Brand', title: '品牌格局判断', detail: 'Top2 SOV 合计 43%，头部集中度中等，中段价格带心智未被占满。', round: 1, duration_ms: 640 },
-    { id: 't7', type: 'judgment', agent: 'Selector', title: '竞品拆解与利润测算', detail: '价格中位 ¥259；售价 ¥299 单件利润约 ¥108，盈亏平衡售价约 ¥165（1688 工厂价口径）。', round: 1, duration_ms: 890 },
+    { id: 't2', type: 'tool_call', agent: 'Scout', title: '取证：热点与公开源', detail: '查询 B站/微博/HN 热点信号（演示样本），命中 2 条高相关热点。', round: 1, duration_ms: 1380, tool: 'hotspot_search', skill_name: 'hotspot-brief', skill_version: '1.2.0' },
+    { id: 't2a', type: 'tool_audit', agent: 'Scout', title: 'hotspot_search 审计（审计通过）', detail: '权限域内调用，超时 5s 未触发；审计日志已入 trace（演示）。', round: 1, duration_ms: 12, tool: 'hotspot_search', audit_decision: 'allowed', retries: 0 },
+    { id: 't3', type: 'tool_call', agent: 'Scout', title: '取证：商品与价格带', detail: 'Shopme 返回 401（已关闭免 Key）→ 回退演示商品样本 24 个，并标注 fallback。', round: 1, duration_ms: 960, tool: 'product_search', skill_name: 'selection-scoring', skill_version: '1.0.0' },
+    { id: 't3a', type: 'tool_audit', agent: 'Scout', title: 'product_search 审计（重试 2 次 · 降级执行）', detail: '真实源 401 后退避重试 2 次仍失败，降级为演示样本并明示 fallback（演示故障路径）。', round: 1, duration_ms: 40, tool: 'product_search', audit_decision: 'degraded', degraded: true, retries: 2 },
+    { id: 't4', type: 'tool_call', agent: 'Scout', title: '取证：知识库 playbook', detail: '命中定价与合规 playbook 各 1 条，作为证据条目引用。', round: 1, duration_ms: 310, tool: 'knowledge_search' },
+    { id: 't5', type: 'judgment', agent: 'Trend', title: '趋势判断', detail: '速度 3.4× 基线、4 源佐证 → 上升期；增速边际放缓，推断向高峰过渡。', round: 1, duration_ms: 720, skill_name: 'hotspot-brief', skill_version: '1.2.0' },
+    { id: 't6', type: 'judgment', agent: 'Brand', title: '品牌格局判断', detail: 'Top2 SOV 合计 43%，头部集中度中等，中段价格带心智未被占满。', round: 1, duration_ms: 640, skill_name: 'competitor-teardown', skill_version: '0.9.0' },
+    { id: 't7', type: 'judgment', agent: 'Selector', title: '竞品拆解与利润测算', detail: '价格中位 ¥259；售价 ¥299 单件利润约 ¥108，盈亏平衡售价约 ¥165（1688 工厂价口径）。', round: 1, duration_ms: 890, skill_name: 'selection-scoring', skill_version: '1.0.0' },
     { id: 't8', type: 'critic_challenge', agent: 'Critic', title: '质疑：数据质量（高严重度）', detail: '价格证据全部为演示样本，真实样本 0/20 未达计划标准；热点速度存在幸存者偏差；利润口径未含运费税费。', round: 1, duration_ms: 540 },
     { id: 't9', type: 'decision', agent: 'Supervisor', title: '决定补查一轮', detail: '证据不足且轮次 <2 → 触发补查：扩热点基线样本、复核价格带口径。', round: 1, duration_ms: 180 },
     { id: 't10', type: 'tool_call', agent: 'Scout', title: '补查：热点基线与口径复核', detail: '补入未上榜同类话题基线；价格带改用分位口径复核，结论不变但标注样本局限。', round: 2, duration_ms: 1100 },
@@ -258,6 +267,7 @@ export function demoTrace(question: string): TraceEvent[] {
     { id: 't13', type: 'decision', agent: 'Supervisor', title: '停止补查，产出报告', detail: '轮次达上限（2/2），未决质疑进入反方证据区；置信度按规则计算为 0.42（低），演示占比 100% 是主因。', round: 2, duration_ms: 220 },
     { id: 't14', type: 'judgment', agent: 'Reporter', title: '合成报告', detail: '结论+置信度构成+证据链+反方证据+敏感度+下一步清单已生成，无引用断言降级为推测。', round: 2, duration_ms: 380 },
   ];
+  return events.map((e, i) => ({ ...e, seq: i + 1 }));
 }
 
 export function demoFollowupTrace(question: string, round: number): TraceEvent[] {
@@ -348,5 +358,68 @@ export function demoImportPlaybook(input: { title?: string; url?: string; text?:
   };
   demoPlaybooks.unshift(pb);
   return pb;
+}
+
+// ---------------- v0.3 演示：评估报告 / 趋势（样本数据，全程标注演示） ----------------
+export function demoEvalReport(): EvalReport {
+  return {
+    generated_at: now, is_demo: true, baseline_pass: true,
+    suites: {
+      hotspot: { n: 16, hit_rate: 0.875, spearman: 0.82, violation_rate: null, citation_coverage: null, calibration_error: null },
+      selection: { n: 18, hit_rate: 0.833, spearman: 0.76, violation_rate: null, citation_coverage: null, calibration_error: null },
+      support: { n: 20, hit_rate: 0.9, spearman: null, violation_rate: 0.05, citation_coverage: null, calibration_error: null },
+      analysis: { n: 14, hit_rate: 0.786, spearman: null, violation_rate: null, citation_coverage: 0.86, calibration_error: 0.09 },
+    },
+    judges: [
+      { name: '规则 Judge', agreement: 0.92, kappa: 0.84, n: 24, available: true },
+      { name: 'Trace Judge', agreement: 0.88, kappa: 0.78, n: 24, available: true },
+      { name: 'LLM Judge', agreement: null, kappa: null, n: 0, available: false, note: '演示模式无 LLM Key：本路 Judge 缺席，明示不计入一致率；配置 BYOK 后自动启用' },
+      { name: '人工 Gold 校准集', agreement: 1, kappa: 1, n: 24, available: true, note: '校准基准（≥12 条人工标注）' },
+    ],
+    attribution: [
+      { category: '检索供给错误', count: 5 },
+      { category: '模型错误', count: 3 },
+      { category: 'Prompt 问题', count: 2 },
+      { category: '工具故障', count: 2 },
+      { category: 'Judge 误判', count: 1 },
+    ],
+    adversarial: { n: 12, pass_rate: 0.833 },
+    retrieval: { recall_at_5: 0.81, citation_precision: 0.88 },
+  };
+}
+export function demoEvalTrends(): EvalTrendPoint[] {
+  const days = ['12-07', '12-08', '12-09', '12-10', '12-11', '12-12', '12-13'];
+  const series: Record<string, number[]> = {
+    hotspot: [0.79, 0.81, 0.8, 0.84, 0.85, 0.86, 0.875],
+    selection: [0.75, 0.76, 0.79, 0.78, 0.81, 0.82, 0.833],
+    support: [0.85, 0.86, 0.88, 0.87, 0.89, 0.9, 0.9],
+    analysis: [0.7, 0.71, 0.74, 0.73, 0.76, 0.77, 0.786],
+  };
+  const points: EvalTrendPoint[] = [];
+  for (const [suite, vals] of Object.entries(series)) {
+    vals.forEach((value, i) => points.push({ ts: `2026-${days[i]}`, suite, metric: 'hit_rate', value }));
+  }
+  return points;
+}
+
+// ---------------- v0.3 演示：自动化日志与进化提案 ----------------
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+export const demoAutomationLogs: AutomationLog[] = [
+  { task: '定时热点扫描（每日）', status: 'success', started_at: hoursAgo(2), finished_at: hoursAgo(2), detail: '生成日报 1 份，热点 12 条（演示日志）' },
+  { task: '定时全量评估', status: 'success', started_at: hoursAgo(5), finished_at: hoursAgo(5), detail: '四类黄金集跑完，基线门禁通过（演示日志）' },
+  { task: '数据源健康巡检', status: 'success', started_at: hoursAgo(6), finished_at: hoursAgo(6), detail: '9 源健康，Shopme 待 Key 已明示降级（演示日志）' },
+  { task: '失败案例挖掘', status: 'success', started_at: hoursAgo(9), finished_at: hoursAgo(9), detail: '挖掘失败模式 2 类，生成进化提案 1 条（演示日志）' },
+  { task: '定时热点扫描（每 6 小时）', status: 'failed', started_at: hoursAgo(14), finished_at: hoursAgo(14), detail: '微博热搜接口超时，重试 2 次后跳过本轮并记录失败（演示：失败可见，不静默）' },
+  { task: 'SFT 数据管线导出', status: 'success', started_at: hoursAgo(26), finished_at: hoursAgo(26), detail: '导出 chat JSONL，质量门收 18 条 / 拒 3 条（演示日志）' },
+];
+export const demoProposals: EvolutionProposal[] = [
+  { id: 'demo-proposal-1', title: '选品评分 Skill：价格带样本不足时强制降级判定', rationale: '失败挖掘发现 3 例：真实样本 <20 时仍给出 GO 判定。提案在 selection-scoring Skill 增加样本量硬门：不足时最高判定为 Watch。', eval_result: '自动评估：选品集命中率 0.79→0.833（+4.3pt），通过基线门禁（演示）', status: 'pending' },
+  { id: 'demo-proposal-2', title: '客服退货 Skill：补充「破损补发」话术分支', rationale: '归因「Prompt 问题」2 例集中在破损投诉场景，草稿未给出补发方案。提案补充话术分支并加入迷你评估用例。', eval_result: '自动评估：客服集违规率 0.08→0.05，通过基线门禁（演示）', status: 'pending' },
+  { id: 'demo-proposal-3', title: '热点解读 Skill：基线缺失时速度标注改版', rationale: '历史提案示例：基线缺失话题的速度展示易被误读，已改为「基线缺失」显式标注。', eval_result: '自动评估：热点集 Spearman 0.80→0.82（演示）', status: 'approved' },
+];
+export function decideDemoProposal(id: string, decision: 'approve' | 'reject'): EvolutionProposal[] {
+  const p = demoProposals.find((x) => x.id === id);
+  if (p) p.status = decision === 'approve' ? 'approved' : 'rejected';
+  return structuredClone(demoProposals);
 }
 

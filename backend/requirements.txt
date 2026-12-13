@@ -5,3 +5,6 @@ langgraph
 langgraph-checkpoint-sqlite
 openai-agents
 httpx
+# v0.3 可观测：Langfuse SDK（审查后锁定 3.15.0；无 key 时 observability 惰性导入，
+# 零依赖路径不 import langfuse，缺包不影响本地 trace）
+langfuse==3.15.0

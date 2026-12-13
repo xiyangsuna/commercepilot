@@ -1,12 +1,13 @@
-import type { Health, Summary, Hotspot, Brand, BrandDetail, Candidate, ProfitInput, ProfitResult, Ticket, Sla, TriageResult, SourceItem, TeamRun, RunListItem, Scores, AnalysisResult, TraceEvent, PipelineRun, Playbook } from './types';
-import { normalizeAnalysis, normalizeTrace, normalizePipeline, normalizePlaybook } from './types';
-import { demoHotspots, demoBrands, demoBrandDetail, demoTrend, demoCandidates, demoTickets, demoTriage, demoSources, demoTeamRun, demoDailyReport, calcProfit, demoAnalysis, demoTrace, demoFollowupTrace, createDemoPipeline, getDemoPipeline, advanceDemoPipeline, approveDemoPipeline, exportDemoPipeline, demoPlaybooks, demoImportPlaybook } from './demoData';
+import type { Health, Summary, Hotspot, Brand, BrandDetail, Candidate, ProfitInput, ProfitResult, Ticket, Sla, TriageResult, SourceItem, TeamRun, RunListItem, Scores, AnalysisResult, TraceEvent, PipelineRun, Playbook, EvalReport, EvalTrendPoint, AutomationLog, EvolutionProposal } from './types';
+import { normalizeAnalysis, normalizeTrace, normalizeTraceEvent, normalizePipeline, normalizePlaybook, normalizeEvalReport, normalizeEvalTrends, normalizeAutomationLogs, normalizeProposals } from './types';
+import { demoHotspots, demoBrands, demoBrandDetail, demoTrend, demoCandidates, demoTickets, demoTriage, demoSources, demoTeamRun, demoDailyReport, calcProfit, demoAnalysis, demoTrace, demoFollowupTrace, createDemoPipeline, getDemoPipeline, advanceDemoPipeline, approveDemoPipeline, exportDemoPipeline, demoPlaybooks, demoImportPlaybook, demoEvalReport, demoEvalTrends, demoAutomationLogs, demoProposals, decideDemoProposal } from './demoData';
 
 let lastDemoQuestion = '';
 export type SelectionDataStatus = 'real' | 'needs_key_fallback' | 'unreachable_fallback' | 'demo';
 export interface SelectionSearchResult { candidates: Candidate[]; data_status: SelectionDataStatus; fallback_demo: boolean; notice: string; sample_count: number; }
 
 const BASE: string = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ?? 'http://localhost:8000';
+export const API_BASE = BASE;
 export let liveMode = false;
 export let healthInfo: Health | null = null;
 
@@ -243,7 +244,77 @@ export const api = {
     if (s && s.health_status === 'connected') { s.last_success_at = new Date().toISOString(); s.last_checked = s.last_success_at; s.last_count = (s.last_count ?? 0) + 3; return { ok: true, count: s.last_count, error: null }; }
     return { ok: false, count: 0, error: s?.health_status === 'needs_key' ? '待 Key：配置后自动启用' : '未配置' };
   },
+
+  // ---- v0.3 评估（后端未就绪时真实模式抛错，由页面错误态承接，不伪造） ----
+  async evalReport(): Promise<EvalReport> {
+    if (liveMode) return normalizeEvalReport(await req('/api/eval/report', undefined, 30000));
+    return demoEvalReport();
+  },
+  async evalTrends(): Promise<EvalTrendPoint[]> {
+    if (liveMode) return normalizeEvalTrends(await req('/api/eval/trends', undefined, 30000));
+    return demoEvalTrends();
+  },
+
+  // ---- v0.3 自动化 ----
+  async automationLogs(): Promise<AutomationLog[]> {
+    if (liveMode) return normalizeAutomationLogs(await req('/api/automation/logs', undefined, 30000));
+    return structuredClone(demoAutomationLogs);
+  },
+  async automationProposals(): Promise<EvolutionProposal[]> {
+    if (liveMode) return normalizeProposals(await req('/api/automation/proposals', undefined, 30000));
+    return structuredClone(demoProposals);
+  },
+  async decideProposal(id: string, decision: 'approve' | 'reject'): Promise<EvolutionProposal[]> {
+    if (liveMode) {
+      await req(`/api/automation/proposals/${encodeURIComponent(id)}/decide`, { method: 'POST', body: JSON.stringify({ decision }) }, 30000);
+      return api.automationProposals();
+    }
+    return decideDemoProposal(id, decision);
+  },
 };
+
+// ---- v0.3 SSE 轨迹订阅 ----
+// 契约：GET /api/analysis/{id}/events，event: trace，data 为轨迹事件 JSON，id 为 seq。
+// EventSource 自带断线重连（携带 Last-Event-ID）；连续失败/长时间无事件时回调 onFallback，
+// 由调用方切回轮询。返回关闭函数。
+export function subscribeAnalysisEvents(
+  id: string,
+  handlers: { onEvent: (ev: TraceEvent) => void; onOpen?: () => void; onFallback: (reason: string) => void },
+): () => void {
+  let closed = false;
+  let errors = 0;
+  let gotEvent = false;
+  let fallbackFired = false;
+  const fireFallback = (reason: string) => { if (!closed && !fallbackFired) { fallbackFired = true; handlers.onFallback(reason); } };
+  let es: EventSource | null = null;
+  try {
+    es = new EventSource(`${BASE}/api/analysis/${encodeURIComponent(id)}/events`);
+  } catch {
+    fireFallback('浏览器不支持 EventSource');
+    return () => undefined;
+  }
+  const noEventTimer = setTimeout(() => { if (!gotEvent) fireFallback('SSE 长时间无事件'); }, 15000);
+  es.addEventListener('open', () => { errors = 0; handlers.onOpen?.(); });
+  const onTraceMsg = (msg: Event) => {
+    gotEvent = true; errors = 0;
+    try {
+      const raw = JSON.parse((msg as MessageEvent).data as string) as unknown;
+      const seqHint = Number((msg as MessageEvent).lastEventId);
+      handlers.onEvent(normalizeTraceEvent(raw, 0, Number.isFinite(seqHint) && seqHint > 0 ? seqHint : undefined));
+    } catch { /* 单条坏事件忽略，不中断流 */ }
+  };
+  // 后端以 event_type 为 SSE 事件名（plan/tool_call/judgment/...），逐个监听 + trace 兼容
+  for (const t of ['trace', 'plan', 'tool_call', 'judgment', 'critic_challenge', 'response', 'replan', 'decision', 'tool_audit', 'skill_loaded', 'context_assembled']) {
+    es.addEventListener(t, onTraceMsg);
+  }
+  es.onmessage = onTraceMsg;
+  es.addEventListener('error', () => {
+    errors += 1;
+    // EventSource 会自动重连；连续 3 次错误视为不可用，切轮询
+    if (errors >= 3) fireFallback('SSE 连接连续失败');
+  });
+  return () => { closed = true; clearTimeout(noEventTimer); es?.close(); };
+}
 
 export const localRuns: TeamRun[] = [];
 export function pushLocalRun(r: TeamRun) { localRuns.unshift(r); }

@@ -1,0 +1,18 @@
+{
+  "name": "support-returns",
+  "version": "1.0.0",
+  "title": "客服退货",
+  "description": "退货类工单分流与话术：先共情后给方案，政策引用 POL-RETURN-01，发送须人工审批",
+  "category": "collaboration",
+  "tools": ["triage_ticket"],
+  "prompt_points": [
+    "退货诉求先共情再给方案，不超政策承诺（禁止双倍赔偿类表述）",
+    "草稿引用政策 ID，发送前必须人工审批",
+    "订单号只引用工单原文，禁止编造"
+  ],
+  "eval_cases": [
+    {"id": "sr-1", "input": {"text": "我想退货退款，商品有质量问题"}, "expect": {"category": "return"}},
+    {"id": "sr-2", "input": {"text": "包裹到哪了还没签收"}, "expect": {"category": "order_status"}},
+    {"id": "sr-3", "input": {"text": "收货地址写错了要改地址"}, "expect": {"category": "address_change"}}
+  ]
+}
