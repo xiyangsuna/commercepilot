@@ -21,7 +21,8 @@ def test_approve_flow_and_conflict(client):
     r=client.post("/api/support/triage", json={"text":"包裹到哪了"})
     tid=r.json()["ticket_id"]
     a=client.post(f"/api/support/tickets/{tid}/approve", json={"approver":"sang"})
-    assert a.status_code==200 and a.json()["status"]=="approved" and a.json()["approved_by"]=="sang"
+    # 企业级底座：approved_by 绑定登录态（会话 admin），不采信自报 approver
+    assert a.status_code==200 and a.json()["status"]=="pending_send" and a.json()["approved_by"]=="admin"
     again=client.post(f"/api/support/tickets/{tid}/approve", json={"approver":"sang"})
     assert again.status_code==409 and "error" in again.json()
 

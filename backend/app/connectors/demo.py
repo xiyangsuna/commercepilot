@@ -95,7 +95,7 @@ def run_full_chain_demo(ticket_text: str = "包裹到哪了，物流三天没更
         after = db.get_ticket(ticket["id"])
         log("工单状态变更", f"{ticket['id']} status={after['status']} "
                             f"approved_by={after['approved_by']}",
-            ok=after["status"] == "approved")
+            ok=after["status"] == "pending_send")
 
         # 7) 重复决策冲突
         try:

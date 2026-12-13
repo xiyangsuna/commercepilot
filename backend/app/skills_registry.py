@@ -103,7 +103,9 @@ def _run_case(skill_name, inp, exp):
                 r = calc_profit(inp["price_cny"], inp["cost_cny"], 5, 0.08, 0.1, 0.08, 0.5, 10000)
                 return (r["margin_rate"] > 0) == exp.get("margin_positive", True), f"margin={r['margin_rate']:.3f}"
             from .services.selection import analyze
-            r = analyze(inp.get("keyword", ""), inp.get("market", "both"), 10000)
+            # 技能迷你评估走离线种子模式保证确定性；真实路径无数据时返回
+            # insufficient_data，不适合作为评分逻辑的回归用例
+            r = analyze(inp.get("keyword", ""), inp.get("market", "both"), 10000, use_real=False)
             cands = r.get("candidates", [])
             if exp.get("has_scores") and not (cands and cands[0].get("scores")):
                 return False, "无评分"

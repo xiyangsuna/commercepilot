@@ -21,13 +21,40 @@ def test_apply_guardrails_rewrites_and_marks():
     assert out["status"] == "needs_review"
     assert len(out["guardrail_flags"]) >= 3
 
-def test_generate_listing_bilingual_with_evidence():
+def test_generate_listing_bilingual_with_evidence(monkeypatch):
+    """企业级契约：无 LLM 明示 needs_llm；mock LLM 时生成双语成稿且卖点带证据。"""
+    import json as _json
+    for k in ("OPENAI_API_KEY", "DEEPSEEK_API_KEY", "LLM_API_KEY", "LLM_BASE_URL"):
+        monkeypatch.delenv(k, raising=False)
     breakdown = {"selling_points": [{"word": "智能", "count": 9}, {"word": "自动", "count": 7}],
                  "price_band": {"median": 259, "count": 24}}
     evidence = [{"id": "ev-prod-1", "kind": "product"}, {"id": "ev-pb-3", "kind": "playbook"}]
+    no_llm = generate_listing("宠物喂食器", candidate={"price_cny": 259}, breakdown=breakdown,
+                              evidence=evidence, playbooks=[{"id": 3, "steps": ["先测三档价格"]}])
+    assert no_llm["status"] == "needs_llm" and no_llm["title_cn"] == ""
+
+    from app.agents.llm_client import LLMClient
+    from app.config import LLMConfig
+    draft = {"title_cn": "宠物智能喂食器 自动定时定量 大容量",
+             "title_en": "Automatic Pet Feeder Timed Large Capacity",
+             "selling_points": [{"text": "智能定时定量出粮", "evidence_ids": ["competitor-keywords"]},
+                                {"text": "竞品样本支撑的容量设计", "evidence_ids": ["ev-prod-1"]}],
+             "detail_sections": [{"section": "首屏卖点", "content": "定时定量"}],
+             "pricing_script": ["锚点价 ¥259"],
+             "search_keywords": ["宠物喂食器"]}
+
+    def transport(messages, tools, max_tokens):
+        return {"choices": [{"message": {"content": _json.dumps(draft, ensure_ascii=False)},
+                             "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 50}}
+
+    cfg = LLMConfig(provider="custom", base_url="https://mock.local/v1",
+                    api_key="test", model="mock")
+    client = LLMClient(cfg, transport=transport, sleep_fn=lambda s: None)
     listing = generate_listing("宠物喂食器", candidate={"price_cny": 259}, breakdown=breakdown,
-                               evidence=evidence, playbooks=[{"id": 3, "steps": ["先测三档价格"]}])
-    assert "宠物喂食器" in listing["title_cn"]
+                               evidence=evidence, playbooks=[{"id": 3, "steps": ["先测三档价格"]}],
+                               llm_client=client)
+    assert "喂食器" in listing["title_cn"]
     assert "Pet Feeder" in listing["title_en"]
     assert all(sp["evidence_ids"] for sp in listing["selling_points"])
     assert listing["status"] == "draft"  # 未审批不定稿

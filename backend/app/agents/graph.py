@@ -30,14 +30,17 @@ def _make_node(agent_name):
     def node(state: TeamState):
         t0=time.time()
         executor=get_executor()
-        task={"goal":state.get("goal",""),"market":state.get("market","all"),"keyword":state.get("keyword") or state.get("goal",""),"support_text":state.get("support_text","")}
+        task={"goal":state.get("goal",""),"market":state.get("market","all"),"keyword":state.get("keyword") or state.get("goal",""),"support_text":state.get("support_text",""),"run_id":state.get("run_id")}
         if agent_name=="Reporter":
             concl=state.get("conclusions",{})
             task["conclusions_summary"]=concl.get("summary","")
             task["evidence"]=[e for s in state.get("steps",[]) for e in s.get("evidence",[])][:3]
         out=executor.run_expert(agent_name, task)
         step={"agent":agent_name,"action":f"{agent_name} 执行","duration_ms":int((time.time()-t0)*1000),
-              "evidence":out.evidence,"conclusion":out.conclusion}
+              "evidence":out.evidence,"conclusion":out.conclusion,
+              "executor":out.executor,"degraded":out.degraded}
+        if out.degrade_reason: step["degrade_reason"]=out.degrade_reason
+        if out.usage: step["usage"]=out.usage
         if out.guardrail_tripped: step["guardrail_tripped"]=True
         if out.handoff_path: step["handoff_path"]=out.handoff_path
         steps=list(state.get("steps",[]))+[step]

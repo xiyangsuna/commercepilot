@@ -8,3 +8,11 @@ httpx
 # v0.3 可观测：Langfuse SDK（审查后锁定 3.15.0；无 key 时 observability 惰性导入，
 # 零依赖路径不 import langfuse，缺包不影响本地 trace）
 langfuse==3.15.0
+# 企业级底座借用（enterprise-foundation）：认证/调度/队列借成熟开源，不自研
+fastapi-users[sqlalchemy]>=15
+apscheduler>=3.11
+arq>=0.28
+redis>=5
+sqlalchemy>=2
+aiosqlite>=0.22
+litellm==1.113.4

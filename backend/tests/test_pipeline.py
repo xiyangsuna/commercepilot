@@ -65,8 +65,10 @@ def test_pipeline_export_marks_draft(client, monkeypatch):
     assert "草稿（未定稿）" in md  # Listing 未审批时明示草稿
 
 def test_pipeline_fallback_demo(client, monkeypatch):
+    # 企业级语义：真实源不可用时选品不再回退演示，流水线如实记录数据不足
     install_fake(monkeypatch, FakeProvider(mode="needs_key"))
     p = _start(client)
     sel = p["artifacts"]["selection"]["payload"]
-    assert sel["selection"]["fallback_demo"] is True
+    assert sel["selection"]["fallback_demo"] is False
     assert sel["selection"]["data_status"] == "needs_key_fallback"
+    assert sel["candidate"] is None

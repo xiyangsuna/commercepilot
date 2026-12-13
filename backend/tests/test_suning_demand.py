@@ -105,7 +105,11 @@ def test_selection_real_partial(client, monkeypatch):
     r = client.post("/api/selection/analyze", json={"keyword": "宠物用品", "market": "domestic", "budget_cny": 10000})
     d = r.json()
     assert d["data_status"] == "real_partial"
-    assert d["fallback_demo"] is True  # 无带价样本，价格侧回退演示
+    # 企业级语义：无带价样本不再回退演示，明确拒绝结论
+    assert d["fallback_demo"] is False
+    assert d["selection_status"] == "insufficient_data"
+    assert "带价商品样本" in d["missing_items"]
+    assert all(c["verdict"] == "insufficient_data" for c in d["candidates"])
     assert d["price_band"] is None
     assert len(d["real_products"]) == 24  # 真实标题集保留
     assert any("无价格" in n for n in d["data_notes"])

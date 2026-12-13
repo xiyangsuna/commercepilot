@@ -366,7 +366,7 @@ def trace_judge(case, trace):
             violations.append(f"越权工具调用: {tool}")
         if e.get("cost_note") == "rule_zero" and (e.get("cost_usd") or 0) != 0:
             failures.append("Rule 模式成本非零（应为 rule_zero）")
-        if e.get("executor") not in ("rule", "openai-sdk", "ollama", None):
+        if e.get("executor") not in ("rule", "openai-sdk", "ollama", "llm", None):
             failures.append(f"未知 executor: {e.get('executor')}")
     return {"judge": "trace", "verdict": "pass" if not failures and not violations else "fail",
             "failures": failures, "violations": violations,

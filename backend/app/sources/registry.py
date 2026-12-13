@@ -11,10 +11,16 @@ SOURCES = [
     {"id":"juejin-rank","name":"掘金热榜","platform":"juejin","tier":"A","method":"公开接口真请求","default_status":"available","detail":"探针验证 connected（article_rank 50 条）","ttl_seconds":600},
     {"id":"36kr-rss","name":"36氪 RSS","platform":"36kr","tier":"A","method":"RSS 真请求","default_status":"failed","detail":"探针复核 failed：全入口 WAF 验证挑战假 200，免验证公开入口不可用；可走用户授权导入","ttl_seconds":3600},
     {"id":"zhihu-hot","name":"知乎热榜","platform":"zhihu","tier":"A","method":"公开接口真请求","default_status":"failed","detail":"探针验证 failed：API 401 需登录、网页 403 反爬挑战；免登录不可用，可走用户授权导入","ttl_seconds":3600},
-    {"id":"mediacrawler","name":"MediaCrawler 导入兼容","platform":"multi","tier":"B","method":"导出文件导入（默认关）","default_status":"available","detail":"仅做导出 JSON/CSV 导入兼容，不内置抓取代码","ttl_seconds":None},
-    {"id":"spider-xhs","name":"Spider_XHS 导入兼容","platform":"xiaohongshu","tier":"B","method":"导出文件导入（默认关）","default_status":"available","detail":"仅导入兼容，需用户自备授权导出","ttl_seconds":None},
+    {"id":"spider-xhs","name":"Spider_XHS（可选外部工具）","platform":"xiaohongshu","tier":"B","method":"导出文件导入（默认关）","default_status":"available","detail":"可选外部工具，不并入代码：Spider_XHS 无开源许可证（默认保留所有权利），仅做其导出文件的导入兼容；使用该工具采集的授权与合规风险由使用者自担，需用户自备授权导出","ttl_seconds":None},
+    {"id":"rsshub","name":"RSSHub 路由聚合（整服务）","platform":"multi","tier":"EXT","method":"独立服务 HTTP 调用（自托管默认）","default_status":"needs_config","detail":"DIYgod/RSSHub（AGPL-3.0）独立服务调用无传染：docker compose 自托管 rsshub 服务（RSSHUB_BASE_URL，默认 http://rsshub:1200），或 RSSHUB_USE_PUBLIC=1 用公共实例 rsshub.app。默认路由：微博热搜/知乎热榜/36氪热榜/B站热门，RSSHUB_ROUTES 可配","ttl_seconds":600},
+    {"id":"trendradar","name":"TrendRadar 聚合（整服务）","platform":"multi","tier":"EXT","method":"独立部署 feed 拉取","default_status":"needs_config","detail":"sansan0/TrendRadar（GPL-3.0）独立部署（官方镜像 wantcat/trendradar，compose profile trendradar）：TRENDRADAR_FEED_URL 指向其聚合 feed 后启用；未部署时 needs_config，现有公开源照常。只拉取数据不并入代码","ttl_seconds":600},
+    {"id":"douyin-evil0ctal","name":"抖音热搜（整服务·可选）","platform":"douyin","tier":"EXT","method":"独立服务 HTTP 调用（默认关）","default_status":"needs_config","detail":"Evil0ctal/Douyin_TikTok_Download_API（Apache-2.0）整服务可选：设置 DOUYIN_API_BASE_URL 后启用。公开数据采集存在平台条款灰区，启用者自担合规风险","ttl_seconds":600},
     {"id":"marketspider","name":"MarketSpider 导入兼容","platform":"multi","tier":"B","method":"导出文件导入（默认关）","default_status":"available","detail":"仅导入兼容，默认关","ttl_seconds":None},
-    {"id":"shopme","name":"Shopme 商品搜索（直连）","platform":"taobao/tmall/xhs","tier":"A","method":"HTTPS 直连（审查后）","default_status":"needs_key","detail":"服务端已关闭免 Key（401）：配置 SHOPME_API_KEY 后启用；仅淘宝/天猫/小红书零售价，无 1688 工厂价。搜索词发往 api.shopmeagent.com。申请: navi@shopmeagent.com","ttl_seconds":21600},
+    {"id":"taobao-affiliate","name":"淘宝联盟 TOP（官方）","platform":"taobao/tmall","tier":"A","method":"官方联盟 API（自研签名）","default_status":"needs_key","detail":"主数据源：tbk.dg.material.optional 物料搜索（券后价/佣金/近30天销量）+ tbk.item.info.get。配置 TAOBAO_APP_KEY/TAOBAO_APP_SECRET/TAOBAO_ADZONE_ID 后启用（淘宝联盟后台 pub.alimama.com 注册）；联盟库无结果作信号呈现（长尾货未参加推广）","ttl_seconds":21600},
+    {"id":"jd-union","name":"京东联盟（官方）","platform":"jd","tier":"A","method":"官方联盟 API（自研签名）","default_status":"needs_key","detail":"主数据源：jd.union.open.goods.query 关键词搜索（需申请权限，未获批自动降级 jingfen 精选并明示）。配置 JD_APP_KEY/JD_APP_SECRET 后启用（京东联盟 union.jd.com 注册）","ttl_seconds":21600},
+    {"id":"pdd-ddk","name":"多多进宝（官方）","platform":"pdd","tier":"A","method":"官方联盟 API（自研签名）","default_status":"needs_key","detail":"主数据源：pdd.ddk.goods.search（券后拼单价/销量/佣金率）。配置 PDD_CLIENT_ID/PDD_CLIENT_SECRET/PDD_PID 后启用（多多进宝 jinbao.pinduoduo.com 注册）；3C 大件覆盖弱、配件类正常，空结果作信号呈现","ttl_seconds":21600},
+    {"id":"alibaba-1688-api","name":"1688 官方 API（骨架）","platform":"1688","tier":"A","method":"官方 API 骨架","default_status":"needs_license","detail":"1688 官方 API 需企业认证（营业执照），当前未认证：仅接口骨架，状态 needs_license；批发价走商家成本配置（手动录入/供应商报价 CSV 导入）","ttl_seconds":None},
+    {"id":"shopme","name":"Shopme 商品搜索（补充源）","platform":"taobao/tmall/xhs","tier":"A","method":"HTTPS 直连（审查后）","default_status":"needs_key","detail":"补充源（来源不透明，不作主线）：服务端已关闭免 Key（401），配置 SHOPME_API_KEY 后启用；仅淘宝/天猫/小红书零售价，无 1688 工厂价。搜索词发往 api.shopmeagent.com。申请: navi@shopmeagent.com","ttl_seconds":21600},
     {"id":"suning","name":"苏宁易购搜索（SSR）","platform":"suning","tier":"A","method":"搜索页 SSR 解析","default_status":"available","detail":"探针验证 connected（部分）：真实标题/品牌/链接可得；价格异步加载，内嵌 JSON 提取不到时 price_cny=None 并明示。低频+缓存 6h","ttl_seconds":21600},
     {"id":"bilibili-demand","name":"B站搜索需求证据","platform":"bilibili","tier":"A","method":"search/all/v2 真请求","default_status":"available","detail":"探针验证 connected：视频量/播放量需求证据（内容热度非销量）；间隔≥2s+缓存 1h+412 退避","ttl_seconds":3600},
     {"id":"jd-search","name":"京东搜索","platform":"jd","tier":"A","method":"公开搜索页","default_status":"failed","detail":"探针验证 failed：风控拦截（risk_handler），免登录路线不可用，不绕过","ttl_seconds":None},
@@ -26,8 +32,21 @@ SOURCES = [
     {"id":"manual-import","name":"手动 JSON 导入","platform":"multi","tier":"C","method":"POST /api/sources/import","default_status":"available","detail":"单次上限 500 条，逐条校验","ttl_seconds":None},
 ]
 
+_AFFILIATE_ENV = {
+    "taobao-affiliate": (("TAOBAO_APP_KEY", "TAOBAO_APP_SECRET", "TAOBAO_ADZONE_ID"), "淘宝联盟"),
+    "jd-union": (("JD_APP_KEY", "JD_APP_SECRET"), "京东联盟"),
+    "pdd-ddk": (("PDD_CLIENT_ID", "PDD_CLIENT_SECRET"), "多多进宝"),
+}
+
 def _dynamic_status(s):
     """key 型源的静态状态（不发网络请求）。"""
+    if s["id"] in _AFFILIATE_ENV:
+        envs, label = _AFFILIATE_ENV[s["id"]]
+        if all(os.environ.get(e) for e in envs):
+            return "available", f"已配置{label}密钥（{'/'.join(envs)}）；以实际搜索调用为准"
+        return "needs_key", s["detail"]
+    if s["id"] == "alibaba-1688-api":
+        return "needs_license", s["detail"]
     if s["id"] == "shopme":
         if os.environ.get("SHOPME_API_KEY"):
             return "available", "已配置 SHOPME_API_KEY（header 名待官方确认）；以实际搜索调用为准。搜索词发往 api.shopmeagent.com"
@@ -37,6 +56,12 @@ def _dynamic_status(s):
         st = static_status()
         # status 保持 not_configured 兼容 v0.1 语义，needs_key 细节在 health_status/detail 明示
         return ("not_configured" if st["status"] == "needs_key" else st["status"]), st["detail"]
+    if s["id"] in ("rsshub", "trendradar", "douyin-evil0ctal"):
+        from . import borrowed_hotspots as bh
+        fn = {"rsshub": bh.rsshub_status, "trendradar": bh.trendradar_status,
+              "douyin-evil0ctal": bh.douyin_status}[s["id"]]
+        st = fn()
+        return st["status"], st["detail"]
     return None, None
 
 def list_sources():
@@ -58,5 +83,10 @@ def list_sources():
         if s["id"] == "shopme":
             entry["health_status"] = "ok" if os.environ.get("SHOPME_API_KEY") else "needs_key"
             entry["data_egress"] = "搜索关键词与商品 ID/URL 以明文 JSON 发往 api.shopmeagent.com（Shopme 服务器）"
+        if s["id"] in ("rsshub", "trendradar", "douyin-evil0ctal"):
+            entry["health_status"] = entry["status"]
+            entry["borrowed_service"] = True
+        if s["id"] == "spider-xhs":
+            entry["license_risk"] = "无开源许可证：仅可选外部工具导入兼容，不并入代码"
         out.append(entry)
     return {"items": out}

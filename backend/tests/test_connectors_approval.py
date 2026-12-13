@@ -48,7 +48,7 @@ def test_full_chain_demo(client):
     assert result["ok"], [s for s in result["steps"] if not s["ok"]]
     assert result["received_count"] >= 12
     ticket = db.get_ticket(result["ticket_id"])
-    assert ticket["status"] == "approved"
+    assert ticket["status"] == "pending_send"
 
 
 def test_support_approval_via_feishu_callback(client, mock_env):
@@ -68,8 +68,8 @@ def test_support_approval_via_feishu_callback(client, mock_env):
           "event": {"operator": {"open_id": "ou_approver"},
                     "action": {"value": {"approval_id": apr["id"], "action": "approve"}}}}
     res = service.handle_callback("feishu", {}, cb)
-    assert res["handled"] and res["outcome"]["status"] == "approved"
-    assert db.get_ticket(ticket["id"])["status"] == "approved"
+    assert res["handled"] and res["outcome"]["status"] == "pending_send"
+    assert db.get_ticket(ticket["id"])["status"] == "pending_send"
     # 重复决策冲突
     with pytest.raises(ConnectorError):
         service.handle_callback("feishu", {}, cb)
@@ -155,7 +155,7 @@ def test_router_endpoints(client, mock_env):
         done = c.get(f"/api/connectors/approve/{token}")
         assert done.status_code == 200
         assert done.json()["approval"]["status"] == "approved"
-        assert db.get_ticket(ticket["id"])["status"] == "approved"
+        assert db.get_ticket(ticket["id"])["status"] == "pending_send"
         # 篡改 token 401
         tampered = token[:-2] + "ff"
         assert c.get(f"/api/connectors/approve/{tampered}").status_code == 401

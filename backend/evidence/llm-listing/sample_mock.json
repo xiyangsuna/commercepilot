@@ -1,0 +1,416 @@
+{
+  "generated_at": "2026-12-13",
+  "mode": "mock（无真实 key，mock 传输全链路）",
+  "material": {
+    "status": "draft",
+    "generation_mode": "llm",
+    "executor": "llm",
+    "keyword": "宠物智能喂食器",
+    "product_params": {
+      "product_name": "宠物智能喂食器",
+      "category": "宠物用品",
+      "material": "食品级 ABS + 不锈钢食盆",
+      "specs": {
+        "容量": "4L",
+        "供电": "双供电（适配器+电池）",
+        "分餐": "定时定量"
+      },
+      "scenarios": [
+        "上班族定时喂养",
+        "短途出行托管"
+      ],
+      "core_selling_points": [
+        "4L 大容量",
+        "定时定量出粮",
+        "双供电防断电"
+      ],
+      "forbidden_words": [
+        "清仓甩卖"
+      ],
+      "target_platform": "taobao",
+      "price_cny": 259.0,
+      "brand": ""
+    },
+    "target_platform": "taobao",
+    "title_cn": "宠物智能喂食器 4L大容量 定时定量 双供电 猫狗通用",
+    "title_en": "Automatic Pet Feeder 4L Timed Portion Control Dual Power",
+    "selling_points": [
+      {
+        "text": "4L 大容量，约可供单猫一周粮量，出差不用天天加粮",
+        "evidence_ids": [
+          "product-params"
+        ],
+        "speculated": false
+      },
+      {
+        "text": "定时定量出粮，对应竞品高频需求词「定时」",
+        "evidence_ids": [
+          "competitor-keywords"
+        ],
+        "speculated": false
+      },
+      {
+        "text": "双供电设计，断电自动切电池继续喂食",
+        "evidence_ids": [
+          "product-params"
+        ],
+        "speculated": false
+      },
+      {
+        "text": "售价 ¥259 处于竞品价格带中位，规格档位清晰",
+        "evidence_ids": [
+          "price-band"
+        ],
+        "speculated": false
+      }
+    ],
+    "detail_sections": [
+      {
+        "section": "首屏卖点",
+        "content": "定时定量喂食，双供电不断粮——上班族与短途出行的喂养托管方案。"
+      },
+      {
+        "section": "功能参数",
+        "content": "容量 4L；材质：食品级 ABS + 不锈钢食盆；供电：适配器+电池双供电；分餐：定时定量。"
+      },
+      {
+        "section": "使用场景",
+        "content": "工作日定时喂养、周末短途出行托管、多猫家庭分餐管理。"
+      },
+      {
+        "section": "售后保障",
+        "content": "按店铺退换政策处理，食盆可拆卸清洗。"
+      },
+      {
+        "section": "常见问题",
+        "content": "如何清洁：食盆与粮桶可拆卸水洗；断电怎么办：电池供电自动接续。"
+      }
+    ],
+    "pricing_script": [
+      "锚点价 ¥259（竞品价格带中位，样本 24 个），以容量/配件做价格梯度",
+      "首发期优惠券测转化，观察 7 天再定长期价"
+    ],
+    "search_keywords": [
+      "宠物喂食器",
+      "自动喂食器",
+      "定时喂食器",
+      "猫咪喂食器",
+      "智能喂食器",
+      "大容量喂食器"
+    ],
+    "evidence_ids": [
+      "competitor-keywords",
+      "price-band",
+      "product-params"
+    ],
+    "claims_downgraded": 0,
+    "usage": {
+      "prompt_tokens": 820,
+      "completion_tokens": 460,
+      "cost_cny": 0.00174,
+      "cost_usd": 0.000242,
+      "calls": 1,
+      "retries": 0,
+      "latency_ms": 0,
+      "tool_calls": 0,
+      "fallback_used": null,
+      "provider": "mock",
+      "model": "mock",
+      "gateway": "mock-transport"
+    },
+    "note": "草稿状态：须经人工定稿后才进入开店包；标注「推测」的卖点无证据支撑，建议补充实测后再用。",
+    "guardrail_flags": [],
+    "material_id": "mat-90927d408c",
+    "created_at": "2026-12-13T11:14:01.099280+00:00",
+    "updated_at": "2026-12-13T11:14:01.099280+00:00"
+  },
+  "material_markdown": "# 上架物料：宠物智能喂食器\n\n- 目标平台：淘宝；状态：draft；生成方式：llm\n\n## 标题\n\n- 中文：宠物智能喂食器 4L大容量 定时定量 双供电 猫狗通用\n- 英文：Automatic Pet Feeder 4L Timed Portion Control Dual Power\n\n## 卖点\n\n- 4L 大容量，约可供单猫一周粮量，出差不用天天加粮（证据 product-params）\n- 定时定量出粮，对应竞品高频需求词「定时」（证据 competitor-keywords）\n- 双供电设计，断电自动切电池继续喂食（证据 product-params）\n- 售价 ¥259 处于竞品价格带中位，规格档位清晰（证据 price-band）\n\n## 详情页成稿\n\n### 首屏卖点\n\n定时定量喂食，双供电不断粮——上班族与短途出行的喂养托管方案。\n\n### 功能参数\n\n容量 4L；材质：食品级 ABS + 不锈钢食盆；供电：适配器+电池双供电；分餐：定时定量。\n\n### 使用场景\n\n工作日定时喂养、周末短途出行托管、多猫家庭分餐管理。\n\n### 售后保障\n\n按店铺退换政策处理，食盆可拆卸清洗。\n\n### 常见问题\n\n如何清洁：食盆与粮桶可拆卸水洗；断电怎么办：电池供电自动接续。\n\n## 定价话术\n\n- 锚点价 ¥259（竞品价格带中位，样本 24 个），以容量/配件做价格梯度\n- 首发期优惠券测转化，观察 7 天再定长期价\n\n## 搜索词\n\n宠物喂食器、自动喂食器、定时喂食器、猫咪喂食器、智能喂食器、大容量喂食器\n\n> 草稿状态：人工定稿后上架；推测卖点建议补充实测证据后再用。",
+  "material_text": "【标题】宠物智能喂食器 4L大容量 定时定量 双供电 猫狗通用\n【英文标题】Automatic Pet Feeder 4L Timed Portion Control Dual Power\n\n【卖点】\n- 4L 大容量，约可供单猫一周粮量，出差不用天天加粮\n- 定时定量出粮，对应竞品高频需求词「定时」\n- 双供电设计，断电自动切电池继续喂食\n- 售价 ¥259 处于竞品价格带中位，规格档位清晰\n\n【详情】\n首屏卖点：定时定量喂食，双供电不断粮——上班族与短途出行的喂养托管方案。\n功能参数：容量 4L；材质：食品级 ABS + 不锈钢食盆；供电：适配器+电池双供电；分餐：定时定量。\n使用场景：工作日定时喂养、周末短途出行托管、多猫家庭分餐管理。\n售后保障：按店铺退换政策处理，食盆可拆卸清洗。\n常见问题：如何清洁：食盆与粮桶可拆卸水洗；断电怎么办：电池供电自动接续。\n\n【定价话术】\n- 锚点价 ¥259（竞品价格带中位，样本 24 个），以容量/配件做价格梯度\n- 首发期优惠券测转化，观察 7 天再定长期价\n\n【搜索词】宠物喂食器 自动喂食器 定时喂食器 猫咪喂食器 智能喂食器 大容量喂食器",
+  "trend_expert_output": {
+    "agent": "Trend",
+    "conclusion": "热点证据显示宠物用品热度可观，建议结合选品评分跟进",
+    "evidence": [
+      {
+        "id": "ev-hotspot-hs-14",
+        "source": "热点引擎",
+        "title": "热点「跨境 TikTok 宠物用品爆单」速度 1.5574 佐证 0.2667",
+        "url": "",
+        "is_demo": true
+      }
+    ],
+    "data": {
+      "hotspots": [
+        {
+          "id": "hs-14",
+          "topic": "跨境 TikTok 宠物用品爆单",
+          "market": "cross_border",
+          "category": "宠物用品",
+          "heat": 95.0,
+          "velocity": 1.5574,
+          "baseline_missing": false,
+          "corroboration_score": 0.2667,
+          "source_count": 2,
+          "brands": [
+            "PawJoy Global",
+            "宠乐派 PawJoy"
+          ],
+          "evidence": [
+            {
+              "source": "演示源·电商观察",
+              "title": "跨境 TikTok 宠物用品爆单 相关报道1",
+              "url": "https://example.com/demo/hotspot/14/1",
+              "excerpt": "演示摘录：跨境 TikTok 宠物用品爆单 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            },
+            {
+              "source": "演示源·社媒热榜",
+              "title": "跨境 TikTok 宠物用品爆单 相关报道2",
+              "url": "https://example.com/demo/hotspot/14/2",
+              "excerpt": "演示摘录：跨境 TikTok 宠物用品爆单 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            }
+          ],
+          "is_demo": true
+        },
+        {
+          "id": "hs-1",
+          "topic": "宠物智能喂食器走红",
+          "market": "cross_border",
+          "category": "宠物用品",
+          "heat": 92.0,
+          "velocity": 2.3,
+          "baseline_missing": false,
+          "corroboration_score": 0.4,
+          "source_count": 3,
+          "brands": [
+            "宠乐派 PawJoy",
+            "汪喵工坊"
+          ],
+          "evidence": [
+            {
+              "source": "演示源·电商观察",
+              "title": "宠物智能喂食器走红 相关报道1",
+              "url": "https://example.com/demo/hotspot/1/1",
+              "excerpt": "演示摘录：宠物智能喂食器走红 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            },
+            {
+              "source": "演示源·社媒热榜",
+              "title": "宠物智能喂食器走红 相关报道2",
+              "url": "https://example.com/demo/hotspot/1/2",
+              "excerpt": "演示摘录：宠物智能喂食器走红 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            },
+            {
+              "source": "演示源·行业周报",
+              "title": "宠物智能喂食器走红 相关报道3",
+              "url": "https://example.com/demo/hotspot/1/3",
+              "excerpt": "演示摘录：宠物智能喂食器走红 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            }
+          ],
+          "is_demo": true
+        },
+        {
+          "id": "hs-9",
+          "topic": "防晒喷雾夏日刚需",
+          "market": "cross_border",
+          "category": "美妆个护",
+          "heat": 88.0,
+          "velocity": 1.8723,
+          "baseline_missing": false,
+          "corroboration_score": 0.2667,
+          "source_count": 2,
+          "brands": [
+            "晴肤研究所",
+            "GlowLab"
+          ],
+          "evidence": [
+            {
+              "source": "演示源·电商观察",
+              "title": "防晒喷雾夏日刚需 相关报道1",
+              "url": "https://example.com/demo/hotspot/9/1",
+              "excerpt": "演示摘录：防晒喷雾夏日刚需 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            },
+            {
+              "source": "演示源·社媒热榜",
+              "title": "防晒喷雾夏日刚需 相关报道2",
+              "url": "https://example.com/demo/hotspot/9/2",
+              "excerpt": "演示摘录：防晒喷雾夏日刚需 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            }
+          ],
+          "is_demo": true
+        },
+        {
+          "id": "hs-3",
+          "topic": "车载吸尘器成出行刚需",
+          "market": "domestic",
+          "category": "汽车用品",
+          "heat": 85.0,
+          "velocity": 1.4167,
+          "baseline_missing": false,
+          "corroboration_score": 0.2667,
+          "source_count": 2,
+          "brands": [
+            "车小匠",
+            "路畅达"
+          ],
+          "evidence": [
+            {
+              "source": "演示源·电商观察",
+              "title": "车载吸尘器成出行刚需 相关报道1",
+              "url": "https://example.com/demo/hotspot/3/1",
+              "excerpt": "演示摘录：车载吸尘器成出行刚需 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            },
+            {
+              "source": "演示源·社媒热榜",
+              "title": "车载吸尘器成出行刚需 相关报道2",
+              "url": "https://example.com/demo/hotspot/3/2",
+              "excerpt": "演示摘录：车载吸尘器成出行刚需 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            }
+          ],
+          "is_demo": true
+        },
+        {
+          "id": "hs-11",
+          "topic": "露营灯户外周末热",
+          "market": "cross_border",
+          "category": "户外",
+          "heat": 81.0,
+          "velocity": 2.25,
+          "baseline_missing": false,
+          "corroboration_score": 0.2667,
+          "source_count": 2,
+          "brands": [
+            "野趣Camp",
+            "山外山"
+          ],
+          "evidence": [
+            {
+              "source": "演示源·电商观察",
+              "title": "露营灯户外周末热 相关报道1",
+              "url": "https://example.com/demo/hotspot/11/1",
+              "excerpt": "演示摘录：露营灯户外周末热 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            },
+            {
+              "source": "演示源·社媒热榜",
+              "title": "露营灯户外周末热 相关报道2",
+              "url": "https://example.com/demo/hotspot/11/2",
+              "excerpt": "演示摘录：露营灯户外周末热 热度上升，多平台提及量增长。",
+              "ts": "2026-12-13T00:00:00",
+              "is_demo": true
+            }
+          ],
+          "is_demo": true
+        }
+      ],
+      "claims_downgraded": 0,
+      "risk_notes": [
+        "热点样本含演示源，真实决策需真实源复核"
+      ]
+    },
+    "guardrail_tripped": false,
+    "handoff_path": null,
+    "executor": "llm",
+    "degraded": false,
+    "degrade_reason": null,
+    "claims": [
+      {
+        "text": "首位热点速度与佐证分居前",
+        "evidence_ids": [
+          "ev-hotspot-hs-14"
+        ],
+        "speculated": false
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 1640,
+      "completion_tokens": 920,
+      "cost_cny": 0.00348,
+      "cost_usd": 0.000484,
+      "calls": 2,
+      "retries": 0,
+      "latency_ms": 0,
+      "tool_calls": 1,
+      "fallback_used": null,
+      "provider": "mock",
+      "model": "mock",
+      "gateway": "mock-transport"
+    }
+  },
+  "cost_ledger": {
+    "run_id": null,
+    "total": {
+      "prompt_tokens": 2460,
+      "completion_tokens": 1380,
+      "cost_usd": 0.000726,
+      "cost_cny": 0.00522,
+      "calls": 2
+    },
+    "by_agent": {
+      "Trend": {
+        "prompt_tokens": 1640,
+        "completion_tokens": 920,
+        "cost_cny": 0.00348,
+        "calls": 1
+      },
+      "Listing": {
+        "prompt_tokens": 820,
+        "completion_tokens": 460,
+        "cost_cny": 0.00174,
+        "calls": 1
+      }
+    },
+    "by_model": {
+      "mock": {
+        "prompt_tokens": 2460,
+        "completion_tokens": 1380,
+        "cost_cny": 0.00522,
+        "calls": 2
+      }
+    },
+    "entries": [
+      {
+        "run_id": "evidence-run-1",
+        "agent": "Trend",
+        "model": "mock",
+        "prompt_tokens": 1640,
+        "completion_tokens": 920,
+        "cost_usd": 0.000484,
+        "cost_cny": 0.00348,
+        "duration_ms": 0,
+        "created_at": "2026-12-13T11:14:02.089213+00:00",
+        "degraded": false,
+        "fallback_used": null
+      },
+      {
+        "run_id": "mat-90927d408c",
+        "agent": "Listing",
+        "model": "mock",
+        "prompt_tokens": 820,
+        "completion_tokens": 460,
+        "cost_usd": 0.000242,
+        "cost_cny": 0.00174,
+        "duration_ms": 0,
+        "created_at": "2026-12-13T11:14:01.101719+00:00",
+        "degraded": false,
+        "fallback_used": null
+      }
+    ]
+  }
+}

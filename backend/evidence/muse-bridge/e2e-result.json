@@ -1,0 +1,54 @@
+{
+  "scenario": "所有者 admin 经 Muse 桥接生成上架物料（真实端到端）",
+  "status": "needs_review",
+  "generation_mode": "llm",
+  "title_cn": "宠物智能喂食器 4L大容量 定时定量 双供电 猫狗通用自动投喂",
+  "selling_points": [
+    {
+      "text": "定时定量投喂：按设定时间与份量出粮，出差上班也能规律喂食",
+      "evidence_ids": [
+        "product-params"
+      ],
+      "speculated": false
+    },
+    {
+      "text": "4L 大容量粮仓：减少频繁添粮，适合多日外出场景",
+      "evidence_ids": [
+        "product-params"
+      ],
+      "speculated": false
+    },
+    {
+      "text": "双供电设计：市电与备用电源切换，停电时投喂不中断",
+      "evidence_ids": [
+        "product-params"
+      ],
+      "speculated": false
+    },
+    {
+      "text": "ABS 食品级材质：与宠粮接触更安心，日常清洁方便",
+      "evidence_ids": [
+        "product-params"
+      ],
+      "speculated": false
+    },
+    {
+      "text": "猫狗通用：猫咪与中小型犬均可使用，一台覆盖多宠家庭",
+      "evidence_ids": [
+        "product-params"
+      ],
+      "speculated": false
+    }
+  ],
+  "guardrail_flags": [
+    {
+      "field": "title_en",
+      "word": "s and Dogs",
+      "type": "title_too_long",
+      "suggestion": "淘宝标题上限 60 字，已截断，请人工精简"
+    }
+  ],
+  "cost_ledger": "1 call, cost_cny 0.0, model muse-spark-1.3-bridge",
+  "actor": "admin（请求留痕 actor=admin）",
+  "note": "响应由所有者的 Muse 个人 Agent 真实作答，非 mock；operator 拒绝路径由 tests/test_muse_bridge.py API 层测试覆盖"
+}

@@ -29,6 +29,12 @@ services:
       # ERP webhook 集成（可选共享密钥；未配置则不校验签名头）
       ERP_WEBHOOK_SECRET: ${ERP_WEBHOOK_SECRET:-}
       ERP_CONCLUSION_WEBHOOK_URL: ${ERP_CONCLUSION_WEBHOOK_URL:-}
+      # 热点聚合借用整服务（P0-8）：RSSHub 自托管默认；TrendRadar/抖音可选
+      RSSHUB_BASE_URL: ${RSSHUB_BASE_URL:-http://rsshub:1200}
+      RSSHUB_USE_PUBLIC: ${RSSHUB_USE_PUBLIC:-}
+      RSSHUB_ROUTES: ${RSSHUB_ROUTES:-}
+      TRENDRADAR_FEED_URL: ${TRENDRADAR_FEED_URL:-}
+      DOUYIN_API_BASE_URL: ${DOUYIN_API_BASE_URL:-}
       # 数据落点（与 Dockerfile 默认一致，卷持久化）
       COMMERCEPILOT_DB_PATH: /data/commercepilot.db
       COMMERCEPILOT_CHECKPOINT_PATH: /data/checkpoints.db
@@ -40,6 +46,42 @@ services:
       timeout: 5s
       start_period: 20s
       retries: 5
+
+  # RSSHub 热点聚合整服务（DIYgod/RSSHub，AGPL-3.0 独立服务调用）
+  # 默认自托管；不需要时可停用此服务并设 RSSHUB_USE_PUBLIC=1 走公共实例
+  rsshub:
+    image: diygod/rsshub:latest
+    container_name: commercepilot-rsshub
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      CACHE_TYPE: memory
+      CACHE_EXPIRE: "300"
+    ports:
+      - "127.0.0.1:${RSSHUB_PORT:-1200}:1200"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:1200/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  # TrendRadar 热点聚合整服务（sansan0/TrendRadar，GPL-3.0 独立部署）
+  # 可选：docker compose --profile trendradar up -d
+  # 启用后将 TRENDRADAR_FEED_URL 指向其聚合 feed；未启用时后端标 needs_config
+  trendradar:
+    image: wantcat/trendradar:latest
+    container_name: commercepilot-trendradar
+    restart: unless-stopped
+    profiles: ["trendradar"]
+    environment:
+      RUN_MODE: cron
+      WEBSERVER_PORT: "8080"
+    ports:
+      - "127.0.0.1:${TRENDRADAR_PORT:-8080}:8080"
+    volumes:
+      - trendradar-config:/app/config:ro
+      - trendradar-output:/app/output
 
   frontend:
     build:
@@ -66,3 +108,7 @@ services:
 volumes:
   commercepilot-data:
     name: commercepilot-data
+  trendradar-config:
+    name: commercepilot-trendradar-config
+  trendradar-output:
+    name: commercepilot-trendradar-output

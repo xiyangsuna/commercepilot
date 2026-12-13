@@ -47,22 +47,16 @@ def _audit(approval: ApprovalRequest, event: str, extra: dict = None) -> None:
 # ---- 内置 handler ----
 
 def _support_ticket_handler(req: ApprovalRequest, decision: ApprovalDecision) -> dict:
-    t = db.get_ticket(req.ref_id)
-    if not t:
+    from ..services.support import approve_ticket, reject_ticket, SupportNotFound, SupportConflict
+    try:
+        if decision.decision == "approve":
+            t = approve_ticket(req.ref_id, decision.approver)
+        else:
+            t = reject_ticket(req.ref_id, decision.approver, reason=decision.reason or None)
+    except SupportNotFound:
         raise ConnectorError(f"工单不存在: {req.ref_id}")
-    if decision.decision == "approve":
-        if t["status"] == "approved":
-            raise ConnectorError("conflict: 工单已批准，不可重复批准")
-        t["status"] = "approved"
-    else:
-        if t["status"] == "approved":
-            raise ConnectorError("conflict: 工单已批准，不可驳回")
-        if t["status"] == "rejected":
-            raise ConnectorError("conflict: 工单已驳回，不可重复驳回")
-        t["status"] = "rejected"
-    t["approved_by"] = decision.approver
-    t["approved_at"] = now_iso()
-    db.save_ticket(t)
+    except SupportConflict as e:
+        raise ConnectorError(f"conflict: {e}")
     return {"ticket_id": t["id"], "status": t["status"]}
 
 

@@ -125,6 +125,18 @@ def fetch_zhihu():
                           "likes":0,"excerpt":"知乎热榜","ts":_now(),"market":"domestic","category":"公开源"})
         return _validate(items, "知乎热榜")
 
+def fetch_rsshub():
+    from .borrowed_hotspots import fetch_rsshub as _f
+    return _f()
+
+def fetch_trendradar():
+    from .borrowed_hotspots import fetch_trendradar as _f
+    return _f()
+
+def fetch_douyin():
+    from .borrowed_hotspots import fetch_douyin as _f
+    return _f()
+
 # (source_id, fetcher, ttl_seconds)——TTL 依据探针报告
 FETCHERS = [
     ("bilibili-popular", fetch_bilibili, 600),
@@ -135,6 +147,10 @@ FETCHERS = [
     ("juejin-rank", fetch_juejin, 600),
     ("36kr-rss", fetch_36kr, 3600),
     ("zhihu-hot", fetch_zhihu, 3600),
+    # 借用整服务（P0-8）：未配置时标 needs_config，不影响现有源
+    ("rsshub", fetch_rsshub, 600),
+    ("trendradar", fetch_trendradar, 600),
+    ("douyin-evil0ctal", fetch_douyin, 600),
 ]
 
 TTL_MAP = {sid: ttl for sid, _, ttl in FETCHERS}
@@ -164,6 +180,11 @@ def refresh_all(force=False):
             db.set_source_status(sid,"connected",now,f"真请求成功，入库 {len(items)} 条",last_ok_at=now,last_count=len(items))
             results.append({"source":sid,"ok":True,"count":len(items),"error":None,"skipped":False,"last_ok_at":now,"ttl_seconds":ttl})
         except Exception as e:
+            from .borrowed_hotspots import NeedsConfigError
+            if isinstance(e, NeedsConfigError):
+                db.set_source_status(sid,"needs_config",_now(),str(e)[:300])
+                results.append({"source":sid,"ok":False,"count":0,"error":str(e)[:300],"skipped":False,"status":"needs_config","ttl_seconds":ttl})
+                continue
             db.set_source_status(sid,"failed",_now(),str(e)[:200])
             results.append({"source":sid,"ok":False,"count":0,"error":str(e)[:200],"skipped":False,"ttl_seconds":ttl})
     return {"results": results}

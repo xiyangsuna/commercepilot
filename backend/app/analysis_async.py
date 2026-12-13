@@ -11,11 +11,20 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from . import db
-from .task_queue import QueueFullError, get_queue
+from .task_queue import QueueFullError, get_queue, register_task_function
 
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def run_analysis_job(ctx, aid: str, question: str, market: str):
+    """命名任务：Arq 模式由 worker 执行，兜底模式本地队列执行同一函数。"""
+    from .agents.analysis_graph import run_analysis
+    return run_analysis(question, market, analysis_id=aid)
+
+
+register_task_function("run_analysis_job", run_analysis_job)
 
 
 async def submit_analysis(question: str, market: str = "both") -> dict:
@@ -26,13 +35,10 @@ async def submit_analysis(question: str, market: str = "both") -> dict:
                      {"id": aid, "question": question, "market": market,
                       "status": "queued", "created_at": created}, created, created)
 
-    def _job():
-        from .agents.analysis_graph import run_analysis
-        return run_analysis(question, market, analysis_id=aid)
-
     try:
-        tid = await get_queue().submit(_job, task_id=aid,
-                                       meta={"question": question, "market": market})
+        tid = await get_queue().submit_named(
+            "run_analysis_job", (aid, question, market), task_id=aid,
+            meta={"question": question, "market": market})
     except QueueFullError:
         db.save_analysis(aid, question, market, "rejected_queue_full", None,
                          {"id": aid, "question": question, "market": market,

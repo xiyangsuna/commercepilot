@@ -31,7 +31,8 @@ class TriageRequest(BaseModel):
     order_hint: Optional[str] = None
 
 class ApproveRequest(BaseModel):
-    approver: str
+    approver: str = ""
+    final_text: str | None = None
 
 class ImportRecord(BaseModel):
     platform: str

@@ -57,6 +57,12 @@ def _create_schema(c):
     CREATE TABLE IF NOT EXISTS proposals(id TEXT PRIMARY KEY, title TEXT, pattern TEXT, detail_json TEXT, auto_eval_json TEXT, status TEXT, created_at TEXT, decided_at TEXT, decided_by TEXT);
     CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY, analysis_id TEXT, question TEXT, keyword TEXT, keywords_json TEXT, conclusion TEXT, verdict TEXT, confidence REAL, created_at TEXT);
     CREATE TABLE IF NOT EXISTS eval_metrics_history(id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT, metrics_json TEXT, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, username TEXT UNIQUE, hashed_password TEXT, is_active BOOLEAN DEFAULT 1, is_superuser BOOLEAN DEFAULT 0, is_verified BOOLEAN DEFAULT 0, role TEXT, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, user_id INTEGER, created_at TEXT, expires_at TEXT, last_seen_at TEXT);
+    CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT, role TEXT, action TEXT, target_type TEXT, target_id TEXT, detail_json TEXT, ip TEXT, request_id TEXT, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS tasks(task_id TEXT PRIMARY KEY, kind TEXT, status TEXT, meta_json TEXT, result_json TEXT, error TEXT, submitted_at TEXT, started_at TEXT, finished_at TEXT);
+    CREATE TABLE IF NOT EXISTS scheduler_state(id INTEGER PRIMARY KEY CHECK(id=1), heartbeat_at TEXT, started_at TEXT, detail_json TEXT);
+    CREATE TABLE IF NOT EXISTS backups(id INTEGER PRIMARY KEY AUTOINCREMENT, filename TEXT, size_bytes INTEGER, kind TEXT, created_at TEXT, note TEXT);
     """)
     # 旧库增量迁移：source_status 增加 TTL 刷新所需列（已存在则跳过）
     cols = {r[1] for r in c.execute("PRAGMA table_info(source_status)").fetchall()}
@@ -64,6 +70,13 @@ def _create_schema(c):
         c.execute("ALTER TABLE source_status ADD COLUMN last_ok_at TEXT")
     if "last_count" not in cols:
         c.execute("ALTER TABLE source_status ADD COLUMN last_count INTEGER")
+    # users 表迁移：早期自研 schema（password_hash/disabled）→ fastapi-users 模型。
+    # 旧哈希算法不兼容新 PasswordHelper，旧表改名留存、管理员由 env 重新引导。
+    ucols = {r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()}
+    if ucols and "hashed_password" not in ucols:
+        c.execute("ALTER TABLE users RENAME TO users_legacy_v0")
+        c.execute("CREATE TABLE users(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, username TEXT UNIQUE, hashed_password TEXT, is_active BOOLEAN DEFAULT 1, is_superuser BOOLEAN DEFAULT 0, is_verified BOOLEAN DEFAULT 0, role TEXT, created_at TEXT)")
+        c.execute("DELETE FROM sessions")
     # trace_events 可观测字段（v0.3 Langfuse 上报直接复用此 schema）
     tcols = {r[1] for r in c.execute("PRAGMA table_info(trace_events)").fetchall()}
     for col, typ in (("executor","TEXT"),("model","TEXT"),("duration_ms","INTEGER"),
@@ -329,3 +342,228 @@ def list_eval_metrics(limit=100):
 def list_analyses(limit=200):
     c=conn(); rows=c.execute("SELECT payload_json FROM analysis_runs ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall(); c.close()
     return [json.loads(r[0]) for r in rows]
+
+# ---- 企业级底座：用户 / 会话 / 审计 / 任务 / 调度心跳 / 备份 ----
+def _user_dict(r):
+    if not r: return None
+    d=dict(r)
+    d["disabled"]=0 if d.get("is_active") else 1
+    return d
+
+def create_user(username, hashed_password, role, created_at):
+    # email 为 fastapi-users 模型必填唯一列：单商家体系以合成邮箱占位，登录按 username
+    c=conn(); cur=c.execute("INSERT INTO users(email,username,hashed_password,is_active,is_superuser,is_verified,role,created_at) VALUES(?,?,?,1,?,1,?,?)",
+        (f"{username}@commercepilot.local",username,hashed_password,1 if role=="admin" else 0,role,created_at)); c.commit(); uid=cur.lastrowid; c.close()
+    return uid
+
+def get_user_by_name(username):
+    c=conn(); r=c.execute("SELECT * FROM users WHERE username=?",(username,)).fetchone(); c.close()
+    return _user_dict(r)
+
+def get_user_by_id(uid):
+    c=conn(); r=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone(); c.close()
+    return _user_dict(r)
+
+def list_users():
+    c=conn(); rows=c.execute("SELECT id,username,email,role,is_active,is_superuser,created_at FROM users ORDER BY id").fetchall(); c.close()
+    return [dict(r) for r in rows]
+
+def count_users():
+    c=conn(); n=c.execute("SELECT COUNT(*) FROM users").fetchone()[0]; c.close(); return n
+
+def update_user_password(uid, hashed_password):
+    c=conn(); c.execute("UPDATE users SET hashed_password=? WHERE id=?",(hashed_password,uid)); c.commit(); c.close()
+
+def session_exists(token_hash):
+    from datetime import datetime, timezone
+    c=conn(); r=c.execute("SELECT expires_at FROM sessions WHERE token_hash=?",(token_hash,)).fetchone(); c.close()
+    return bool(r and r[0] > datetime.now(timezone.utc).isoformat())
+
+def create_session(token_hash, user_id, created_at, expires_at):
+    c=conn(); c.execute("INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?)",
+        (token_hash,user_id,created_at,expires_at,created_at)); c.commit(); c.close()
+
+def get_session_user(token_hash):
+    """按 token 哈希取会话用户（过期/禁用返回 None），并刷新 last_seen。"""
+    from datetime import datetime, timezone
+    c=conn()
+    r=c.execute("SELECT s.expires_at,u.id,u.username,u.role,u.is_active FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?",
+                (token_hash,)).fetchone()
+    if not r:
+        c.close(); return None
+    if not r["is_active"] or r["expires_at"] <= datetime.now(timezone.utc).isoformat():
+        c.execute("DELETE FROM sessions WHERE token_hash=?",(token_hash,)); c.commit(); c.close()
+        return None
+    c.execute("UPDATE sessions SET last_seen_at=? WHERE token_hash=?",
+              (datetime.now(timezone.utc).isoformat(),token_hash)); c.commit(); c.close()
+    return {"id":r["id"],"username":r["username"],"role":r["role"]}
+
+def delete_session(token_hash):
+    c=conn(); c.execute("DELETE FROM sessions WHERE token_hash=?",(token_hash,)); c.commit(); c.close()
+
+def add_audit(actor, role, action, target_type, target_id, detail, ip, request_id, created_at):
+    c=conn(); cur=c.execute("INSERT INTO audit_log(actor,role,action,target_type,target_id,detail_json,ip,request_id,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+        (actor,role,action,target_type,target_id,json.dumps(detail or {},ensure_ascii=False,default=str),ip,request_id,created_at))
+    c.commit(); lid=cur.lastrowid; c.close()
+    return lid
+
+def list_audit(action="", actor="", limit=100):
+    c=conn()
+    rows=c.execute("SELECT * FROM audit_log WHERE (?='' OR action=?) AND (?='' OR actor=?) ORDER BY id DESC LIMIT ?",
+                   (action,action,actor,actor,limit)).fetchall(); c.close()
+    return [{"id":r["id"],"actor":r["actor"],"role":r["role"],"action":r["action"],
+             "target_type":r["target_type"],"target_id":r["target_id"],
+             "detail":json.loads(r["detail_json"] or "{}"),"ip":r["ip"],
+             "request_id":r["request_id"],"created_at":r["created_at"]} for r in rows]
+
+def save_task(task_id, kind, status, meta, submitted_at):
+    c=conn(); c.execute("INSERT OR REPLACE INTO tasks(task_id,kind,status,meta_json,result_json,error,submitted_at,started_at,finished_at) VALUES(?,?,?,?,NULL,NULL,?,NULL,NULL)",
+        (task_id,kind,status,json.dumps(meta or {},ensure_ascii=False,default=str),submitted_at)); c.commit(); c.close()
+
+def update_task(task_id, status=None, result=None, error=None, started_at=None, finished_at=None):
+    c=conn()
+    sets, vals = [], []
+    if status is not None: sets.append("status=?"); vals.append(status)
+    if result is not None:
+        rj=json.dumps(result,ensure_ascii=False,default=str)
+        if len(rj)>262144: rj=json.dumps({"_truncated":True,"note":"结果过大，仅存摘要","keys":list(result)[:20] if isinstance(result,dict) else str(type(result))},ensure_ascii=False)
+        sets.append("result_json=?"); vals.append(rj)
+    if error is not None: sets.append("error=?"); vals.append(error)
+    if started_at is not None: sets.append("started_at=?"); vals.append(started_at)
+    if finished_at is not None: sets.append("finished_at=?"); vals.append(finished_at)
+    if sets:
+        c.execute(f"UPDATE tasks SET {','.join(sets)} WHERE task_id=?",(*vals,task_id)); c.commit()
+    c.close()
+
+def _task_row(r):
+    return {"task_id":r["task_id"],"kind":r["kind"],"status":r["status"],
+            "meta":json.loads(r["meta_json"] or "{}"),
+            "result":json.loads(r["result_json"]) if r["result_json"] else None,
+            "error":r["error"],"submitted_at":r["submitted_at"],
+            "started_at":r["started_at"],"finished_at":r["finished_at"]}
+
+def get_task(task_id):
+    c=conn(); r=c.execute("SELECT * FROM tasks WHERE task_id=?",(task_id,)).fetchone(); c.close()
+    return _task_row(r) if r else None
+
+def list_tasks(status="", limit=100):
+    c=conn()
+    rows=c.execute("SELECT * FROM tasks WHERE (?='' OR status=?) ORDER BY submitted_at DESC LIMIT ?",(status,status,limit)).fetchall(); c.close()
+    return [_task_row(r) for r in rows]
+
+def mark_interrupted_tasks(now, statuses=("queued","running")):
+    """重启恢复：指定状态任务标记 interrupted（明示可重跑），同步分析占位行。返回 (任务数, 分析数)。"""
+    c=conn()
+    ph=",".join("?" for _ in statuses)
+    cur=c.execute(f"UPDATE tasks SET status='interrupted', error='进程重启，任务中断，可重跑', finished_at=? WHERE status IN ({ph})",(now,*statuses))
+    n_tasks=cur.rowcount
+    rows=c.execute(f"SELECT id,payload_json FROM analysis_runs WHERE status IN ({ph})",statuses).fetchall()
+    for r in rows:
+        try:
+            p=json.loads(r[1] or "{}")
+        except Exception:
+            p={}
+        p["status"]="interrupted"; p["interrupted_reason"]="进程重启，任务中断，可重跑"
+        c.execute("UPDATE analysis_runs SET status='interrupted', payload_json=?, updated_at=? WHERE id=?",
+                  (json.dumps(p,ensure_ascii=False),now,r[0]))
+    c.commit(); c.close()
+    return n_tasks, len(rows)
+
+def set_scheduler_heartbeat(detail, heartbeat_at, started_at=None):
+    c=conn()
+    prev=c.execute("SELECT started_at FROM scheduler_state WHERE id=1").fetchone()
+    started = started_at or (prev[0] if prev else heartbeat_at)
+    c.execute("INSERT OR REPLACE INTO scheduler_state(id,heartbeat_at,started_at,detail_json) VALUES(1,?,?,?)",
+              (heartbeat_at,started,json.dumps(detail or {},ensure_ascii=False,default=str))); c.commit(); c.close()
+
+def get_scheduler_state():
+    c=conn(); r=c.execute("SELECT * FROM scheduler_state WHERE id=1").fetchone(); c.close()
+    if not r: return None
+    return {"heartbeat_at":r["heartbeat_at"],"started_at":r["started_at"],
+            "detail":json.loads(r["detail_json"] or "{}")}
+
+# ---- 备份与恢复 ----
+def backup_dir():
+    import os
+    from pathlib import Path
+    p=os.environ.get("COMMERCEPILOT_BACKUP_DIR")
+    d=Path(p) if p else db_path().parent/"backups"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+def _backup_keep():
+    import os
+    try: return max(1,int(os.environ.get("BACKUP_KEEP","7")))
+    except ValueError: return 7
+
+def create_backup(kind="manual", note=""):
+    """SQLite 在线备份（backup API，不停服务）；生成后按保留策略清理。返回备份记录 dict。"""
+    from datetime import datetime, timezone
+    now=datetime.now(timezone.utc)
+    ts=now.strftime("%Y%m%d-%H%M%S")+f"-{now.microsecond//1000:03d}"
+    filename=f"commercepilot-{ts}-{kind}.db"
+    dest=backup_dir()/filename
+    src=conn()
+    dst=sqlite3.connect(str(dest))
+    try:
+        src.backup(dst)
+    finally:
+        dst.close(); src.close()
+    size=dest.stat().st_size
+    created=now.isoformat()
+    c=conn(); cur=c.execute("INSERT INTO backups(filename,size_bytes,kind,created_at,note) VALUES(?,?,?,?,?)",
+        (filename,size,kind,created,note)); c.commit(); bid=cur.lastrowid; c.close()
+    _prune_backups(protect=filename)
+    return {"id":bid,"filename":filename,"size_bytes":size,"kind":kind,"created_at":created,"note":note}
+
+def _prune_backups(protect=""):
+    c=conn(); rows=c.execute("SELECT id,filename FROM backups ORDER BY created_at DESC, id DESC").fetchall(); c.close()
+    keep=_backup_keep()
+    for r in rows[keep:]:
+        if r["filename"]==protect: continue
+        try: (backup_dir()/r["filename"]).unlink(missing_ok=True)
+        except Exception: pass
+        c=conn(); c.execute("DELETE FROM backups WHERE id=?",(r["id"],)); c.commit(); c.close()
+
+def list_backups():
+    c=conn(); rows=c.execute("SELECT * FROM backups ORDER BY created_at DESC, id DESC").fetchall(); c.close()
+    out=[]
+    for r in rows:
+        f=backup_dir()/r["filename"]
+        out.append({"id":r["id"],"filename":r["filename"],"size_bytes":r["size_bytes"],
+                    "kind":r["kind"],"created_at":r["created_at"],"note":r["note"],
+                    "exists":f.exists()})
+    return out
+
+def latest_backup_at():
+    c=conn(); r=c.execute("SELECT MAX(created_at) FROM backups WHERE kind IN ('scheduled','manual')").fetchone(); c.close()
+    return r[0] if r else None
+
+def restore_backup(filename):
+    """恢复指定备份为当前库：先留存当前库副本（pre_restore），再替换并重跑迁移。"""
+    import shutil
+    src_file=backup_dir()/filename
+    if not src_file.exists():
+        raise FileNotFoundError(f"备份不存在: {filename}")
+    # 校验备份文件是合法 SQLite 且含核心表
+    probe=sqlite3.connect(str(src_file))
+    try:
+        ok=probe.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='imports'").fetchone()
+        if not ok: raise ValueError("备份文件不含核心表，拒绝恢复")
+    finally:
+        probe.close()
+    pre=create_backup(kind="pre_restore", note=f"恢复 {filename} 前的当前库副本")
+    target=db_path()
+    c=conn()
+    try: c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    except Exception: pass
+    c.close()
+    for suf in ("-wal","-shm"):
+        try: (target.parent/(target.name+suf)).unlink(missing_ok=True)
+        except Exception: pass
+    tmp=target.parent/(target.name+".restore-tmp")
+    shutil.copyfile(src_file,tmp)
+    import os; os.replace(tmp,target)
+    _schema_ready_paths.discard(str(target))
+    init_db()
+    return {"restored":filename,"pre_restore_backup":pre["filename"]}

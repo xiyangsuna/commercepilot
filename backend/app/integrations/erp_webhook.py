@@ -109,7 +109,8 @@ def receive_order_event(ev: OrderEvent, x_erp_secret: Optional[str] = Header(def
             "order_id": ev.order_id,
             "ticket_id": _seen_events[ev.event_id],
         }
-    ticket = make_ticket(_event_to_ticket_text(ev), order_hint=ev.order_id)
+    ticket = make_ticket(_event_to_ticket_text(ev), order_hint=ev.order_id,
+                         source="erp_webhook")
     if ev.event_id:
         _seen_events[ev.event_id] = ticket["id"]
     actions = ["support_ticket_created"]

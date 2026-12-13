@@ -35,9 +35,16 @@ class DomesticPriceProvider(ABC):
         """{status: ok/needs_key/unreachable, detail, ...}"""
 
 def _providers():
+    # 主源：三家官方联盟 API；苏宁公开源次之；Shopme 降为补充源
+    # （来源不透明）；1688 骨架最后（needs_license，企业认证后接入）。
+    from .affiliate_taobao import TaobaoAffiliateProvider
+    from .affiliate_jd import JdUnionProvider
+    from .affiliate_pdd import PddDdkProvider
     from .suning import SuningProvider
     from .shopme import ShopmeProvider
-    return [SuningProvider(), ShopmeProvider()]
+    from .affiliate_1688 import Alibaba1688Provider
+    return [TaobaoAffiliateProvider(), JdUnionProvider(), PddDdkProvider(),
+            SuningProvider(), ShopmeProvider(), Alibaba1688Provider()]
 
 PROVIDERS = None  # 测试可 monkeypatch 注入假 provider 列表
 
@@ -73,12 +80,18 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) ->
                         seen.add(key)
                         merged.append(it)
             else:
+                # 联盟库无结果是信号（长尾货未参加推广），不是接口报错
+                note = getattr(p, "empty_note", None)
+                if note:
+                    notes.append(f"{p.name}: {note}")
                 errors.append(f"{p.name}: 返回 0 条")
         except ProviderUnavailable as e:
             errors.append(f"{p.name}: {e.message}")
             if e.reason_code == "needs_key":
                 saw_needs_key = True
                 notes.append(f"{p.name} 需配置 API Key，暂无该源数据")
+            elif e.reason_code == "needs_license":
+                notes.append(f"{p.name} 需企业认证（needs_license），暂无该源数据")
             elif e.reason_code == "unsupported_platform":
                 notes.append(f"{p.name} 不支持平台 {platform}")
         except Exception as e:  # 源实现异常按不可达处理，不冒充真实

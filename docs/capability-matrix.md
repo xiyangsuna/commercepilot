@@ -148,7 +148,11 @@
 | Sorftime 跨境数据 | 数据工具需 Account-SK，工具目录被鉴权闸门隐藏 | 握手已实测，注册免费 Account-SK 配 `SORFTIME_KEY` 后启用 |
 | Langfuse 真上报 | 无 Langfuse 密钥 | 本地同 schema trace 存储+回放已实测；配三件套 env 后上报，自托管见 docker-compose.langfuse.yml |
 | LLM Judge 一致率 | 无 LLM key | 规则/Trace/Gold 三路已实测；配 key 后自动启用并补基线 |
-| 苏宁商品价格 | 价格异步加载，SSR 内嵌 JSON 提取不到 | price=null 明示，价格带样本不足时 Critic 质疑、置信度下调；价格带回退演示数据并橙色标注 |
+| 苏宁商品价格 | 价格异步加载，SSR 内嵌 JSON 提取不到 | 企业级改造后：价格主源已切换三家官方联盟 API（待用户注册 key）；苏宁仅作标题补充，带价样本不足时选品拒绝结论并列缺失，不再回退演示 |
+| 联盟 API 真实价格/销量 | 需用户注册开发者账号 | 三家薄客户端+签名测试已落地；配 TAOBAO/JD/PDD env 后启用，空结果作信号 |
+| 1688 批发价 | 官方 API 核心接口需企业认证（营业执照） | 接口骨架 needs_license；办个体户执照后启用，执照前用商家成本手动录入/CSV 导入 |
+| LLM 真实生成 | 无 LLM key | LiteLLM 执行层+物料生成 mock 全链路已实测；配 DEEPSEEK_API_KEY 等任一组后真跑 |
+| 账号权限/备份/审计 | 企业级改造前缺失 | 已落地：fastapi-users 两角色+权限矩阵、SQLite 每日备份+恢复演练、审计日志（test_foundation 23 项） |
 | embedding 向量检索 | 当前为 TF-IDF 轻量向量（字面 bigram） | Recall@5 已达 1.0；`knowledge._vector_scores` 为升级接入点，切换前需 A/B 验证 |
 | Docker 真跑 | 交付机无 Docker | 等价命令替代验证（uvicorn+preview+compose YAML 解析）；装有 Docker 的机器上 `docker compose up` 复核 |
 | Ollama 真实推理 | 本机未装 Ollama | 执行器主链路已接入（SUPPORT_EXECUTOR=ollama），mock 三路径实测；装 Ollama 后按 finetune-report 命令注册模型 |

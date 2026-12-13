@@ -172,7 +172,8 @@ def test_sorftime_needs_key_gate_contract(monkeypatch):
 def test_local_tool_registry_contract():
     from app.agents.tools_registry import LOCAL_TOOLS, MCP_TOOL_SOURCES, build_sdk_tools
     assert set(LOCAL_TOOLS) == {"search_hotspots", "get_brand", "calc_profit",
-                                "triage_ticket", "analyze_selection"}
+                                "triage_ticket", "analyze_selection",
+                                "list_data_sources", "list_brands"}
     for name, spec in LOCAL_TOOLS.items():
         assert callable(spec["fn"]), name
         assert isinstance(spec["description"], str) and spec["description"]

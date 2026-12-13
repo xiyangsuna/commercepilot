@@ -1,29 +1,56 @@
-# CommercePilot — 多 Agent 深度分析系统（电商决策）
+# CommercePilot — 企业级多 Agent 电商运营系统（单商家真实闭环）
 
 [![CI](https://github.com/xiyangsuna/commercepilot/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/commercepilot/actions/workflows/ci.yml)
 [![Deploy Pages](https://github.com/xiyangsuna/commercepilot/actions/workflows/pages.yml/badge.svg)](https://github.com/xiyangsuna/commercepilot/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**在线演示**：https://xiyangsuna.github.io/commercepilot/ （静态演示模式，内置完整分析轨迹样本并标注演示；本地连后端可跑真实数据）
+**在线预览**：https://xiyangsuna.github.io/commercepilot/ （运营端）·
+https://xiyangsuna.github.io/commercepilot/admin.html （管理后台）——
+静态预览无后端时显示真实连接失败状态，不展示假数据；完整功能需本地或
+私有化部署后端（见快速启动）。
 
-这不是一个电商 SaaS 平台，而是一个**多 Agent 分析系统**：你提一个分析问题
-（如「宠物智能喂食器现在入场晚不晚」），Agent 团队先产出调查计划、按计划
-取证、多专家分析、**Critic 专门质疑**、证据不足自动补查，最后给出带
-**置信度、证据链、反方证据与敏感度分析**的结论。推理轨迹全程落库，
-前端「分析现场」实时呈现 Agent 如何思考。分析结论继续驱动选品、Listing
-与开店可行性的决策链——每一步的产物都是分析结论，人只在审批门拍板。
+CommercePilot 是给**单商家自用开店运营**的企业级工具，核心是多 Agent
+分析能力，落地为商家每天真实会用的五件闭环：
 
-> **受益人**：中小电商与跨境卖家（入场时机、选品、定价等决策要证据不要拍脑袋）；
-> 以及评估多 Agent 编排、上下文与证据工程、审批审计的面试官。
+1. **选品决策**：三家官方联盟 API（淘宝联盟/京东联盟/多多进宝）真实价格与
+   销量 → 真实信号五维评分 → 含拿货价/运费/扣点/退货率的利润测算 →
+   做/不做结论。**带价样本不足或未录拿货价时拒绝出结论并列明缺失项**，
+   不以演示数据凑数。
+2. **上架物料**：录入产品参数 → LLM 生成标题/卖点/详情成稿（卖点带证据
+   引用）→ 护栏拦截绝对化/功效/竞品词 → 人工编辑导出。无 LLM key 时
+   明示「需配置 LLM」，不模板冒充。
+3. **客服处理**：真实工单批量导入 → AI 草稿 → 人工批准（可改稿）→
+   复制发送确认 → 真实 SLA 统计（首响/解决时长由时间戳派生）。
+4. **热点日报**：商家关注类目/关键词过滤的多源热点日报，推送重试与
+   状态持久化，一键送入选品或深度分析。
+5. **经营复盘**：销售数据导入 → 选品结论事后验证（go 命中率、品类毛利
+   排行）→ 客服周报与 LLM 成本台账。
+
+分析内核保持不变：调查计划 → 取证 → 多专家分析 → **Critic 质疑** →
+置信度结论 + 证据链 + 敏感度分析，推理轨迹全程落库可回放。
+
+**双端分离**：运营端（今日行动、选品、物料、客服、热点、复盘、分析）
+供日常运营；管理后台（数据源与连接器、商家成本、用户角色、审计日志、
+自动化、评估门禁、健康备份、LLM 配置）仅管理员可进，后端接口按角色
+矩阵强制（运营账号调管理接口返回 403）。
+
+> **受益人**：自己开店的中小商家（决策要证据不要拍脑袋，结论事后可验证）；
+> 以及评估多 Agent 编排、证据工程、审批审计与企业级工程能力的面试官。
 >
-> **数据诚实声明**：真实数据带 provenance（来源/平台/链接/抓取时间），演示数据
-> 全程 `is_demo=true` + UI 水印，回退演示橙色标注。价格真实样本不足时 Critic
-> 会提出数据质量质疑、置信度如实下调——系统不美化结论。详见
-> [docs/data-sources.md](docs/data-sources.md)。
+> **数据诚实声明**：真实数据带 provenance（来源/平台/链接/抓取时间）；
+> 数据不足时系统拒绝结论并列明缺失，不美化、不回退演示。详见
+> [docs/data-sources.md](docs/data-sources.md) 与
+> [docs/enterprise-deploy.md](docs/enterprise-deploy.md)。
 
-![深度分析现场：调查计划与推理轨迹](docs/screenshots/v02-analysis-studio.png)
+![运营端：今日行动](docs/screenshots/v10-overview.png)
 
-![推理轨迹与 Critic 质疑](docs/screenshots/v02-analysis-evidence.png)
+![选品决策：真实信号与拒绝逻辑](docs/screenshots/v10-selection.png)
+
+![客服处理：审批与发送闭环](docs/screenshots/v10-support.png)
+
+![管理后台](docs/screenshots/v10-admin-overview.png)
+
+![深度分析现场](docs/screenshots/v10-analysis.png)
 
 ## 深度分析如何工作
 
@@ -122,7 +149,8 @@ LangGraph 管外层控制流（typed state、SQLite checkpoint、`interrupt()`
 ```bash
 cd backend
 pip install -r requirements.txt
-uvicorn app.main:app --port 8000
+ADMIN_USERNAME=admin ADMIN_PASSWORD=请改强密码 JWT_SECRET=至少32字符随机串 \
+  uvicorn app.main:app --port 8000
 ```
 
 前端（Node 20+）：
@@ -130,14 +158,56 @@ uvicorn app.main:app --port 8000
 ```bash
 cd frontend
 npm install
-npm run dev   # http://localhost:5173
+npm run dev   # 运营端 http://localhost:5173/ ，管理后台 /admin.html
 ```
 
-前端探测后端：连上用真实 API，未连上进入演示模式。主包经代码分割从
-908.66 kB 降至 273.46 kB（gzip 89.04 kB）。
+后端未连接时前端显示真实连接失败页（不展示假数据）。生产部署
+（Caddy 自动 HTTPS、备份、权限矩阵、PG 迁移路径）见
+[docs/enterprise-deploy.md](docs/enterprise-deploy.md)。
 
-可选环境变量：`OPENAI_API_KEY` / `DEEPSEEK_API_KEY`（SDK 执行器）、
-`SHOPME_API_KEY`、`SORFTIME_KEY`（真实数据源解锁）。
+关键环境变量（完整清单见 `.env.example`）：
+
+- 账号：`ADMIN_USERNAME` / `ADMIN_PASSWORD` / `JWT_SECRET`（初始管理员）
+- 真实价格/销量：`TAOBAO_APP_KEY/SECRET/ADZONE_ID`、`JD_APP_KEY/SECRET`、
+  `PDD_CLIENT_ID/SECRET/PID`（三家联盟，个人实名免费注册）
+- LLM：`DEEPSEEK_API_KEY`（推荐）或百炼/OpenAI/Ollama，填一组即通；
+  无 key 时所有者本人可临时启用 Muse 桥接（`MUSE_BRIDGE=1`，
+  仅限本人触发，他人账号被守卫拒绝，见部署文档第 8 节）
+- 连接器：钉钉/飞书/企业微信群机器人 webhook（`DINGTALK_WEBHOOK` 等）
+- 可选：`REDIS_URL`（Arq 持久化队列）、`SORFTIME_KEY`（跨境）、
+  `SHOPME_API_KEY`（补充源）
+
+## 企业级底座（借用成熟开源，不重复造轮子）
+
+| 能力 | 借用 | 说明 |
+|---|---|---|
+| 真实价格/销量 | 淘宝联盟/京东联盟/多多进宝官方 API | 自研签名薄客户端，空结果作信号 |
+| 热点 | RSSHub / TrendRadar（独立服务） | 商家 watchlist 过滤后日报推送 |
+| 认证 | fastapi-users（argon2+JWT） | admin/operator 两角色，登出撤销，登录限流 |
+| 调度/队列 | APScheduler / Arq+Redis | 任务落库，重启恢复，interrupted 明示 |
+| LLM 网关 | LiteLLM 库模式 | 多 provider 路由/fallback/成本台账 |
+| 前端设计系统 | shadcn/ui + shadcn-admin 规范 | 双入口构建，表格/表单/状态页标准化 |
+| 备份 | SQLite 在线备份 + 恢复脚本 | 每日自动，保留 7 份，恢复演练通过 |
+| 审计/日志 | 自研审计表 + JSON 结构化日志 | 登录/审批/导入/越权全记录，request_id 贯穿 |
+
+## API 一览（企业级新增）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/auth/login` / `/api/auth/me` | 登录（返回角色与可进前端）/ 当前用户 |
+| GET/POST/DELETE | `/api/merchant/costs[/{id}]` | 商家成本配置（admin） |
+| POST | `/api/merchant/costs/import` | 供应商报价 CSV 导入（admin） |
+| POST | `/api/listing/materials[/from-selection]` | 上架物料生成（LLM+护栏） |
+| GET/PUT | `/api/listing/materials/{id}` | 物料编辑保存（复检护栏） |
+| GET | `/api/listing/materials/{id}/export` | 导出 Markdown/纯文本 |
+| GET | `/api/llm/status` / `/api/llm/costs` | LLM 模式明示 / 成本台账 |
+| POST | `/api/support/import` | 客服工单批量导入 |
+| POST | `/api/support/tickets/{id}/confirm-sent` | 确认发送（真实 SLA 起点） |
+| GET | `/api/support/sla` | 真实 SLA 统计 |
+| POST | `/api/sales/import` | 销售数据导入（淘宝/拼多多列名映射） |
+| GET | `/api/review/report` / `/hit-rate` | 经营复盘 / 选品命中率 |
+| GET/POST/DELETE | `/api/watchlist[/{id}]` | 商家关注类目/关键词 |
+| GET | `/api/audit/*` / `/api/admin/*` | 审计查询 / 备份与调度（admin） |
 
 ## API 一览（v0.2 新增）
 
@@ -166,8 +236,8 @@ v0.1 端点（dashboard/hotspots/brands/support/team/reports）保持兼容。
 ## 测试
 
 ```bash
-python -m pytest backend/tests -q   # 204 项：v0.1 38 + v0.2 64 + v0.3 102（含评估门禁）
-cd frontend && npm run build        # 类型检查 + 构建
+python -m pytest backend/tests -q   # 359 项（含评估门禁、权限矩阵、备份恢复演练）
+cd frontend && npm run build        # 类型检查 + 双入口构建
 ```
 
 ## 文档索引（docs/）
@@ -179,6 +249,8 @@ cd frontend && npm run build        # 类型检查 + 构建
 | [agent-book-mapping.md](docs/agent-book-mapping.md) | ai-agent-book 十章 → 实现位置 → 验证证据 |
 | [interview.md](docs/interview.md) | 面试讲述稿（四件套主线+投递策略） |
 | [data-sources.md](docs/data-sources.md) | 数据源覆盖矩阵与验证证据 |
+| [enterprise-deploy.md](docs/enterprise-deploy.md) | 企业级部署：权限矩阵/备份/反代/PG 迁移路径 |
+| [connectors/README.md](docs/connectors/README.md) | 国内连接器（钉钉/飞书/企业微信/Webhook） |
 | [shopme-review.md](docs/shopme-review.md) | Shopme 包审查与 401 结论 |
 | [v02-sources-probe.md](docs/v02-sources-probe.md) | Sorftime+公开源探针 |
 | [v02-domestic-price-probe.md](docs/v02-domestic-price-probe.md) | 国内商品价格路线探针 |
@@ -230,37 +302,40 @@ OpenSpec 规格：`openspec/specs/`（规格先行；v0.2/v0.3 变更已归档�
   （本机无 Ollama，mock 实测）。见
   [docs/eval/finetune-report.md](docs/eval/finetune-report.md)。
 
-![总览：顶部导航与卡片网格](docs/screenshots/v03-overview.png)
+![评估门禁（管理端）](docs/screenshots/v10-eval.png)
 
-![评估中心](docs/screenshots/v03-eval.png)
-
-![自动化：任务开关与运行日志](docs/screenshots/v03-automation.png)
+![数据源与连接器（管理端）](docs/screenshots/v10-admin-sources.png)
 
 ## 路线图
 
-- 用户侧待办：申请 Shopme Key、注册 Sorftime 免费 Account-SK 解锁真实
-  价格带与跨境数据；Langfuse 真上报待 key；创建钉钉/飞书群机器人填
-  webhook 解锁连接器真实连通。
-- 向量检索升级：TF-IDF 轻量向量 → embedding 模型向量（接口已留）。
-- 客服接真实渠道（连接器层与审批状态机已就绪，待真实租户 webhook）。
+- 用户侧注册（解锁真实数据）：淘宝联盟/京东联盟/多多进宝开发者账号
+  （真实价格/销量）、DeepSeek API key（真实 LLM 生成）、个体户执照
+  （解锁 1688 官方 API 批发价）、钉钉/飞书群机器人 webhook（日报推送
+  与卡片审批）、Sorftime Account-SK（跨境）。
+- P1：Postgres+pgvector 迁移、fastembed+bge 向量检索升级、Langfuse
+  自托管真上报、限流与输入约束强化、Playwright 冒烟进 CI。
+- 客服渠道适配器：平台开放接口政策允许时接自动发送，现为复制发送
+  工作流（渠道适配器接口已留）。
 
 ## English Summary
 
-CommercePilot is a multi-agent deep-analysis system for e-commerce
-decisions — not a SaaS platform. Given an analysis question, a Supervisor
-drafts an investigation plan, Scout gathers evidence (real Suning product
-listings, Bilibili demand signals, six public hotspot sources, a cited
-playbook knowledge base), Trend/Brand/Selector analyze, a Critic agent
-challenges weak claims and triggers re-planned evidence rounds, and the
-Reporter synthesizes a conclusion with rule-computed confidence, a full
-evidence chain, counter-evidence, and profit sensitivity analysis. Every
-reasoning step is persisted as an auditable trace. LangGraph owns outer
-control flow (checkpoints, human-approval interrupts); the OpenAI Agents
-SDK runs inner tool loops with guardrails that reject unsupported claims.
-Analysis conclusions drive a store-launch decision chain (selection →
-sourcing → profit review → listing strategy → launch feasibility) behind
-three human approval gates. Real vs demo data is labeled end-to-end;
-Shopme and Sorftime data sources are implemented and key-gated.
+CommercePilot is an enterprise-grade multi-agent operations system for a
+single merchant running their own store. Its analysis core (investigation
+plan → evidence gathering → multi-expert analysis → Critic challenge →
+confidence-scored conclusion with evidence chain and sensitivity analysis)
+drives five daily loops: product selection from official alliance APIs
+(Taobao/JD/Pinduoduo) with real-signal scoring and profit math on the
+merchant's own cost config — refusing conclusions when priced samples or
+sourcing costs are missing instead of falling back to demo data; LLM
+listing-material generation with evidence-cited selling points and
+guardrails; support tickets with AI drafts, human approval, and real SLA
+timestamps; a merchant-filtered hotspot daily; and post-hoc review that
+validates past selection conclusions against imported sales data. Two
+frontends (operations app + admin console) share one design system, with
+backend role enforcement (fastapi-users), APScheduler/Arq persistence,
+SQLite backup/restore, audit logging, and a LiteLLM gateway with a cost
+ledger. LangGraph owns outer control flow; every reasoning step is
+persisted as an auditable trace.
 
 ## License
 

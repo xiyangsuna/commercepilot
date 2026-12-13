@@ -1,0 +1,102 @@
+{
+  "scenario": "导入3条 → 草稿 → 批准 → 待发送 → 复制文本 → 确认发送 → 解决 → SLA统计",
+  "import_report": {
+    "total_rows": 3,
+    "success_count": 3,
+    "failure_count": 0,
+    "created": [
+      {
+        "line": 1,
+        "ticket_id": "TKT-fda06703",
+        "category": "order_status",
+        "status": "pending_approval",
+        "order_id": "SO-8001"
+      },
+      {
+        "line": 2,
+        "ticket_id": "TKT-2c821ecb",
+        "category": "return",
+        "status": "pending_approval",
+        "order_id": "SO-8002"
+      },
+      {
+        "line": 3,
+        "ticket_id": "TKT-b1974b4b",
+        "category": "pre_sale",
+        "status": "pending_approval",
+        "order_id": "SO-8003"
+      }
+    ],
+    "failures": []
+  },
+  "approved_status": "pending_send",
+  "copy_payload": {
+    "ticket_id": "TKT-fda06703",
+    "status": "pending_send",
+    "copy_text": "您好，已为您查询物流进度（政策 POL-SHIP-01：下单后 48 小时内发货，物流轨迹实时更新）。您的包裹正在运输中，可凭订单号在物流页实时查看，预计 48 小时内更新轨迹。",
+    "channel": "manual_copy",
+    "requires_manual_send": true,
+    "instructions": "请复制回复文本，到平台商家后台（订单 SO-8001）粘贴发送，发送后回系统点「确认已发送」。",
+    "order_id": "SO-8001"
+  },
+  "sent": {
+    "status": "sent",
+    "sent_at": "2026-12-13T10:30:00+00:00",
+    "sent_by": "sang",
+    "first_response_minutes": 30.0
+  },
+  "resolved": {
+    "status": "resolved",
+    "resolved_at": "2026-12-13T10:50:00+00:00",
+    "status_history": [
+      {
+        "status": "pending_approval",
+        "at": "2026-12-13T10:00:00+00:00",
+        "by": "batch_import",
+        "note": "工单创建"
+      },
+      {
+        "status": "pending_send",
+        "at": "2026-12-13T10:06:00+00:00",
+        "by": "sang",
+        "note": "审批通过，待发送"
+      },
+      {
+        "status": "sent",
+        "at": "2026-12-13T10:30:00+00:00",
+        "by": "sang",
+        "note": "经 manual_copy 发送确认"
+      },
+      {
+        "status": "resolved",
+        "at": "2026-12-13T10:50:00+00:00",
+        "by": "sang",
+        "note": "工单解决"
+      }
+    ]
+  },
+  "sla": {
+    "avg_first_response_minutes": 30.0,
+    "timeout_count": 2,
+    "responded_count": 1,
+    "avg_resolution_minutes": 50.0,
+    "resolved_count": 1,
+    "total": 3,
+    "real_total": 3,
+    "demo_total": 0,
+    "total_all": 3,
+    "first_response_timeout_minutes": 60,
+    "pending_approval_count": 2,
+    "pending_send_count": 0,
+    "sent_count": 1,
+    "rejected_count": 0,
+    "demo": {
+      "avg_first_response_minutes": 0,
+      "timeout_count": 0,
+      "responded_count": 0,
+      "avg_resolution_minutes": 0,
+      "resolved_count": 0,
+      "total": 0
+    }
+  }
+}

@@ -1,7 +1,7 @@
 """自动化 API router（由协调者在 main.py 接线 include_router）。"""
 from datetime import datetime, timezone
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -60,7 +60,7 @@ class DecideRequest(BaseModel):
 
 
 @router.post("/api/automation/proposals/{pid}/decide")
-def decide_proposal(pid: str, req: DecideRequest):
+def decide_proposal(pid: str, req: DecideRequest, request: Request):
     if req.decision not in ("approved", "rejected"):
         return _err("validation_error", "decision 必须是 approved 或 rejected", 422)
     p = db.get_proposal(pid)
@@ -69,7 +69,10 @@ def decide_proposal(pid: str, req: DecideRequest):
     if p["status"] != "pending":
         return _err("conflict", f"提案已{ p['status'] }，不可重复决策", 409)
     now = datetime.now(timezone.utc).isoformat()
-    if not db.decide_proposal(pid, req.decision, req.decided_by, now):
+    # 决策人绑定登录态（独立 router 测试无会话时回退请求体）
+    user = getattr(request.state, "user", None) or {}
+    decided_by = user.get("username") or req.decided_by
+    if not db.decide_proposal(pid, req.decision, decided_by, now):
         return _err("conflict", "提案状态已变更", 409)
     return db.get_proposal(pid)
 

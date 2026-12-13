@@ -14,6 +14,103 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def ensure_outcome_schema():
+    """outcome 事后验证独立表（不改 cases 表结构，避免打坏既有
+    db.save_case 无列名 INSERT 与其他调用方）。"""
+    c = db.conn()
+    c.execute("""
+    CREATE TABLE IF NOT EXISTS case_outcomes(
+        case_id TEXT PRIMARY KEY,
+        listed INTEGER, listed_at TEXT, product TEXT,
+        actual_units REAL, actual_gross_profit REAL,
+        note TEXT, updated_at TEXT)
+    """)
+    c.commit()
+    c.close()
+
+
+def _outcome_of(row) -> dict:
+    if row is None or row["o_updated_at"] is None:
+        return None
+    return {
+        "listed": bool(row["o_listed"]) if row["o_listed"] is not None else None,
+        "listed_at": row["o_listed_at"],
+        "product": row["o_product"],
+        "actual_units": row["o_units"],
+        "actual_gross_profit": row["o_gross_profit"],
+        "note": row["o_note"],
+        "updated_at": row["o_updated_at"],
+    }
+
+
+_CASE_SELECT = (
+    "SELECT c.*, o.listed AS o_listed, o.listed_at AS o_listed_at, "
+    "o.product AS o_product, o.actual_units AS o_units, "
+    "o.actual_gross_profit AS o_gross_profit, o.note AS o_note, "
+    "o.updated_at AS o_updated_at "
+    "FROM cases c LEFT JOIN case_outcomes o ON o.case_id=c.id")
+
+
+def _case_row(row) -> dict:
+    import json as _json
+    return {"id": row["id"], "analysis_id": row["analysis_id"],
+            "question": row["question"], "keyword": row["keyword"],
+            "keywords": _json.loads(row["keywords_json"] or "[]"),
+            "conclusion": row["conclusion"], "verdict": row["verdict"],
+            "confidence": row["confidence"], "created_at": row["created_at"],
+            "outcome": _outcome_of(row)}
+
+
+def get_case(case_id: str):
+    ensure_outcome_schema()
+    c = db.conn()
+    row = c.execute(_CASE_SELECT + " WHERE c.id=?", (case_id,)).fetchone()
+    c.close()
+    return _case_row(row) if row else None
+
+
+def list_cases_with_outcomes(limit: int = 500) -> list:
+    ensure_outcome_schema()
+    c = db.conn()
+    rows = c.execute(
+        _CASE_SELECT + " ORDER BY c.created_at DESC LIMIT ?",
+        (limit,)).fetchall()
+    c.close()
+    return [_case_row(r) for r in rows]
+
+
+def record_outcome(case_id: str, listed: bool, listed_at: str = None,
+                   product: str = None, actual_units: float = None,
+                   actual_gross_profit: float = None,
+                   note: str = "") -> dict:
+    """回填结论事后结果。案例不存在抛 KeyError。
+
+    返回更新后的案例；若给了关联商品，附带 sales_records 中该商品
+    的汇总销量/金额供核对（sales_check）。
+    """
+    ensure_outcome_schema()
+    if get_case(case_id) is None:
+        raise KeyError(f"case not found: {case_id}")
+    c = db.conn()
+    c.execute(
+        "INSERT INTO case_outcomes(case_id,listed,listed_at,product,"
+        "actual_units,actual_gross_profit,note,updated_at) "
+        "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(case_id) DO UPDATE SET "
+        "listed=excluded.listed,listed_at=excluded.listed_at,"
+        "product=excluded.product,actual_units=excluded.actual_units,"
+        "actual_gross_profit=excluded.actual_gross_profit,"
+        "note=excluded.note,updated_at=excluded.updated_at",
+        (case_id, 1 if listed else 0, listed_at, product, actual_units,
+         actual_gross_profit, note, _now()))
+    c.commit()
+    c.close()
+    updated = get_case(case_id)
+    if product:
+        from .services.sales import product_sales
+        updated["sales_check"] = product_sales(product)
+    return updated
+
+
 def extract_keywords(question: str, keyword: str = "") -> list:
     kws = []
     if keyword:
@@ -32,10 +129,14 @@ def extract_keywords(question: str, keyword: str = "") -> list:
 
 
 def save_case_from_analysis(result: dict) -> str:
-    """分析完成沉淀：问题/关键词/结论/置信度 → cases 表。返回 case id。"""
+    """分析完成沉淀：问题/关键词/结论/置信度 → cases 表。返回 case id。
+
+    同一分析重跑会 REPLACE 案例行；outcome 存独立表，不受影响。
+    """
     cid = f"case-{result['id']}" if result.get("id") else f"case-{uuid.uuid4().hex[:10]}"
     conf = (result.get("confidence") or {}).get("score")
     candidate = result.get("candidate") or {}
+    # outcome 存独立表 case_outcomes，重跑沉淀 REPLACE cases 行不影响回填
     db.save_case(cid, result.get("id"), result.get("question", ""),
                  result.get("keyword", ""),
                  extract_keywords(result.get("question", ""), result.get("keyword", "")),
@@ -70,7 +171,7 @@ def find_similar_cases(question: str, keyword: str = "", limit: int = 3,
     confidence, similarity}]，按相似度降序。"""
     qkws = extract_keywords(question, keyword)
     scored = []
-    for case in db.list_cases():
+    for case in list_cases_with_outcomes():
         if exclude_analysis_id and case.get("analysis_id") == exclude_analysis_id:
             continue
         s = _similarity(qkws, case)
@@ -80,4 +181,5 @@ def find_similar_cases(question: str, keyword: str = "", limit: int = 3,
     return [{"id": c["id"], "analysis_id": c["analysis_id"], "question": c["question"],
              "keyword": c["keyword"], "conclusion": c["conclusion"],
              "verdict": c["verdict"], "confidence": c["confidence"],
+             "outcome": c.get("outcome"),
              "similarity": c["similarity"]} for c in scored[:limit]]

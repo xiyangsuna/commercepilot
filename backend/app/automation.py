@@ -77,30 +77,144 @@ def task_interval(task: str) -> int:
         return default
 
 
+# ---------------- 推送可靠性（P0-8：重试 + 状态可见） ----------------
+
+def _ensure_push_status_schema():
+    c = db.conn()
+    c.execute("""
+    CREATE TABLE IF NOT EXISTS push_status(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        channel TEXT, status TEXT, attempts INTEGER,
+        error TEXT, detail_json TEXT, created_at TEXT)
+    """)
+    c.commit()
+    c.close()
+
+
+def record_push_status(channel: str, status: str, attempts: int,
+                       error: str = "", detail: dict = None) -> dict:
+    _ensure_push_status_schema()
+    rec = {"channel": channel, "status": status, "attempts": attempts,
+           "error": error or "", "detail": detail or {},
+           "pushed_at": _now()}
+    c = db.conn()
+    c.execute(
+        "INSERT INTO push_status(channel,status,attempts,error,detail_json,"
+        "created_at) VALUES(?,?,?,?,?,?)",
+        (channel, status, attempts, rec["error"],
+         json.dumps(rec["detail"], ensure_ascii=False, default=str),
+         rec["pushed_at"]))
+    c.commit()
+    c.close()
+    return rec
+
+
+def get_last_push_status(channel: str = "hotspot_daily") -> dict:
+    """最近一次推送结果；从未推送时明示 never_pushed，不编造成功。"""
+    _ensure_push_status_schema()
+    c = db.conn()
+    row = c.execute(
+        "SELECT * FROM push_status WHERE channel=? ORDER BY id DESC LIMIT 1",
+        (channel,)).fetchone()
+    c.close()
+    if not row:
+        return {"channel": channel, "status": "never_pushed",
+                "attempts": 0, "error": "", "detail": {}, "pushed_at": None}
+    return {"channel": row["channel"], "status": row["status"],
+            "attempts": row["attempts"], "error": row["error"] or "",
+            "detail": json.loads(row["detail_json"] or "{}"),
+            "pushed_at": row["created_at"]}
+
+
+def push_with_retry(push_fn, payload: dict, channel: str = "hotspot_daily",
+                    max_attempts: int = 3, base_delay_s: float = 1.0,
+                    sleep=None) -> dict:
+    """推送指数退避重试：至多 max_attempts 次尝试，间隔 1s/2s/4s…。
+
+    push_fn(payload) 返回 dict 视为已送达判定输入：direct 模式下
+    any_sent=False 视为失败；抛异常视为失败。最终结果持久化到
+    push_status 并返回。
+    """
+    import time as _time
+    sleep = sleep or _time.sleep
+    last_error = ""
+    for attempt in range(1, max_attempts + 1):
+        try:
+            result = push_fn(payload)
+            if isinstance(result, dict) and result.get("mode") == "direct" \
+                    and not result.get("any_sent"):
+                raise RuntimeError("推送未送达任何平台（any_sent=false）")
+            return record_push_status(channel, "success", attempt,
+                                      detail={"result": result})
+        except Exception as e:  # noqa: BLE001 推送失败需重试并留痕
+            last_error = f"{type(e).__name__}: {e}"
+            if attempt < max_attempts:
+                sleep(base_delay_s * (2 ** (attempt - 1)))
+    return record_push_status(channel, "failed", max_attempts,
+                              error=last_error)
+
+
 # ---------------- 各任务实现（返回 (status, detail)） ----------------
+
+def _merchant_hotspot_lines(ranked: dict) -> list:
+    lines = ["", "## 商家关注热点（watchlist）"]
+    if not ranked["watchlist_configured"]:
+        lines.append("> 未配置 watchlist，以下为全网热度排序；配置关注类目/关键词后将优先推送相关热点。")
+    for h in ranked["items"][:8]:
+        m = h["watchlist_match"]
+        tag = ""
+        if m["matched"]:
+            terms = "、".join(
+                f"{t['term']}({t['kind_label']})" for t in m["matched_terms"])
+            tag = f" [命中: {terms}]"
+        lines.append(
+            f"- {h['topic']}（热度 {h['heat']}，速度 {h['velocity']}）{tag}"
+            f" [一键分析: keyword={h['analysis_params']['keyword']}]")
+    return lines
+
 
 def _hotspot_scan():
     from .services.hotspots import top_hotspots
     from .services.reports import daily_report
+    from .services.watchlist import rank_hotspots
     report = daily_report()
     rid = f"report-{report['date']}-{uuid.uuid4().hex[:6]}"
-    hs = top_hotspots("all", 5)
-    db.save_report(rid, "daily", report["date"], report["markdown"],
-                   {"top_topics": [h["topic"] for h in hs]}, _now())
-    try:
-        import os as _os
-        if any(_os.environ.get(k) for k in
-               ("DINGTALK_WEBHOOK_URL", "FEISHU_WEBHOOK_URL",
-                "WECOM_WEBHOOK_URL", "GENERIC_WEBHOOK_URL")):
-            from .connectors import push_hotspot_daily
-            push_hotspot_daily(
-                {"date": report["date"], "hotspots": hs},
-                callback_base_url=_os.environ.get("CONNECTOR_CALLBACK_BASE_URL", ""))
-    except Exception:
-        pass
-    return "success", {"report_id": rid, "date": report["date"],
-                       "hotspot_count": len(hs),
-                       "top_topics": [h["topic"] for h in hs]}
+    hs = top_hotspots("all", 20)
+    ranked = rank_hotspots(hs, limit=8)
+    items = ranked["items"]
+    markdown = report["markdown"] + "\n" + "\n".join(
+        _merchant_hotspot_lines(ranked))
+    db.save_report(rid, "daily", report["date"], markdown,
+                   {"top_topics": [h["topic"] for h in items],
+                    "watchlist_configured": ranked["watchlist_configured"],
+                    "matched_count": ranked["matched_count"],
+                    "items": items}, _now())
+    push_result = None
+    if any(os.environ.get(k) for k in
+           ("DINGTALK_WEBHOOK_URL", "FEISHU_WEBHOOK_URL",
+            "WECOM_WEBHOOK_URL", "GENERIC_WEBHOOK_URL")):
+        from .connectors import push_hotspot_daily
+        push_items = [{**h, "title": h["topic"],
+                       "keyword": h["analysis_params"]["keyword"]}
+                      for h in items]
+        push_result = push_with_retry(
+            lambda payload: push_hotspot_daily(
+                payload,
+                callback_base_url=os.environ.get(
+                    "CONNECTOR_CALLBACK_BASE_URL", "")),
+            {"date": report["date"], "hotspots": push_items})
+    else:
+        push_result = record_push_status(
+            "hotspot_daily", "not_configured", 0,
+            error="未配置任何 IM 连接器 webhook，未推送")
+    status = "success" if push_result["status"] in (
+        "success", "not_configured") else "failed"
+    return status, {"report_id": rid, "date": report["date"],
+                    "hotspot_count": len(items),
+                    "top_topics": [h["topic"] for h in items],
+                    "watchlist_configured": ranked["watchlist_configured"],
+                    "matched_count": ranked["matched_count"],
+                    "push": push_result}
 
 
 def _probe_eval_runner():

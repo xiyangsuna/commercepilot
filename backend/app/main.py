@@ -21,12 +21,25 @@ from .sources.public_sources import refresh_all
 from .agents.guardrails import apply_guardrail
 
 app = FastAPI(title="CommercePilot", version=VERSION)
-# 本地全栈联调与静态演示跨源访问（演示项目放宽来源，生产应收紧为自有域名）
+
+# ---- 企业级底座接线（enterprise-foundation）：结构化日志/鉴权/审计/CORS ----
+from .logging_config import setup_logging
+setup_logging()
+from .auth import AuthMiddleware, RequestIdMiddleware
+from .audit import AuditMiddleware
+# 中间件执行序（外→内）：CORS → RequestId → Auth → Audit → handler
+app.add_middleware(AuditMiddleware)
+app.add_middleware(AuthMiddleware)
+app.add_middleware(RequestIdMiddleware)
+# CORS 白名单（env CORS_ALLOW_ORIGINS 逗号分隔；生产设为自有域名）
+_cors_origins = [o.strip() for o in os.environ.get(
+    "CORS_ALLOW_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-Request-ID"],
 )
 
 def err(code, message, status):
@@ -38,14 +51,17 @@ async def validation_handler(request: Request, exc: RequestValidationError):
 
 @app.on_event("startup")
 def startup():
+    setup_logging()
     db.init_db(); seed_tickets()
     from .services.knowledge import load_seed_playbooks
     load_seed_playbooks()
     from .observability import ensure_observability_schema
     ensure_observability_schema()
-    if os.environ.get("AUTOMATION_ENABLED") == "1":
-        from .automation import start_scheduler_sync
-        start_scheduler_sync()
+    # 企业级底座：初始管理员引导 + APScheduler 落库调度（心跳/备份/自动化任务）
+    from .auth import bootstrap_admin
+    bootstrap_admin()
+    from .foundation import start_foundation
+    start_foundation()
 
 # 确保 TestClient 无 startup 事件时也初始化
 db.init_db()
@@ -57,7 +73,15 @@ from .automation_router import router as _automation_router
 from .sse import router as _sse_router
 from .analysis_async import router as _analysis_async_router
 from .integrations import router as _erp_router
+from .integrations import support_loop_router as _support_loop_router
+from .services.review_router import router as _review_router
 from .connectors import router as _connectors_router
+from .auth import router as _auth_router
+from .audit import router as _audit_router
+from .foundation import router as _admin_router
+app.include_router(_auth_router)
+app.include_router(_audit_router)
+app.include_router(_admin_router)
 app.include_router(_connectors_router)
 app.include_router(_eval_router)
 app.include_router(_skills_router)
@@ -65,6 +89,10 @@ app.include_router(_automation_router)
 app.include_router(_sse_router)
 app.include_router(_analysis_async_router)
 app.include_router(_erp_router)
+app.include_router(_support_loop_router)
+app.include_router(_review_router)
+from .agents.listing_router import router as _listing_router
+app.include_router(_listing_router)
 
 @app.get("/api/health")
 def health():
@@ -78,7 +106,7 @@ def health():
         except Exception: finetune = None
     return {"status":"ok","engine_mode":engine_mode(),"executor":executor_name(),"version":VERSION,"demo_data":True,
             "knowledge":{"seed_present":SEED_PATH.exists(),"playbook_count":db.playbook_count()},
-            "executor_detail":{"executor":executor_name(),"model":os.environ.get("OLLAMA_MODEL") or os.environ.get("OPENAI_MODEL") or "rule-engine"},
+            "executor_detail":(lambda st: {"executor":executor_name(),"model":st.get("model") or "rule-engine","provider":st.get("provider"),"mode_label":st.get("mode_label"),"llm_enabled":st.get("enabled",False)})(__import__("app.config",fromlist=["llm_status"]).llm_status()),
             "finetune":finetune,
             "automation":{"enabled":os.environ.get("AUTOMATION_ENABLED")=="1",
                           "hotspot_scan":os.environ.get("AUTOMATION_HOTSPOT_SCAN","1")=="1",
@@ -87,7 +115,11 @@ def health():
                           "failure_intake":os.environ.get("AUTOMATION_FAILURE_INTAKE","1")=="1",
                           "evolution":os.environ.get("AUTOMATION_EVOLUTION","1")=="1",
                           "analysis_reports":os.environ.get("AUTOMATION_ANALYSIS_REPORTS","1")=="1"},
-            "langfuse":{"configured":bool(os.environ.get("LANGFUSE_PUBLIC_KEY"))}}
+            "langfuse":{"configured":bool(os.environ.get("LANGFUSE_PUBLIC_KEY"))},
+            "foundation":{"auth_enabled":os.environ.get("AUTH_ENABLED","1")!="0",
+                          "scheduler_heartbeat_at":(db.get_scheduler_state() or {}).get("heartbeat_at"),
+                          "backups":len(db.list_backups()),
+                          "last_backup_at":db.latest_backup_at()}}
 
 @app.get("/api/dashboard/summary")
 def dashboard(market: str = "all"):
@@ -99,6 +131,7 @@ def dashboard(market: str = "all"):
     avg_v=round(sum(h["velocity"] for h in hs)/len(hs),2) if hs else 0
     return {"kpis":{"hotspot_count":len(hs),"brand_count":brands["total"],"avg_velocity":avg_v,
             "pending_tickets":sum(1 for t in tickets if t["status"]=="pending_approval"),
+            "pending_send":sum(1 for t in tickets if t["status"]=="pending_send"),
             "go_candidates":sum(1 for c in sel if c["verdict"]=="go")},
             "trend_series":TREND_SERIES,"top_hotspots":top_hotspots(market,5),
             "engine_mode":engine_mode(),"is_demo":True}
@@ -134,8 +167,52 @@ def selection_analyze(req: SelectionRequest):
     weights=req.weights.model_dump() if req.weights else None
     return analyze(req.keyword, req.market, req.budget_cny, weights, use_real=req.use_real)
 
+# 商家成本配置（管理端，admin-only 由 auth 中间件 ADMIN_ONLY 拦截）
+@app.get("/api/merchant/costs")
+def merchant_costs_list(platform: str = "", category: str = ""):
+    from .services import merchant_config
+    return {"items": merchant_config.list_configs(platform, category)}
+
+@app.post("/api/merchant/costs")
+def merchant_costs_upsert(req: dict):
+    from .services import merchant_config
+    try:
+        cfg = merchant_config.upsert_config(
+            platform=req.get("platform",""), category=req.get("category",""),
+            product_key=req.get("product_key","") or "",
+            purchase_cost_cny=req.get("purchase_cost_cny"),
+            shipping_cny=req.get("shipping_cny"), shipping_rate=req.get("shipping_rate"),
+            platform_fee_rate=req.get("platform_fee_rate"), ad_rate=req.get("ad_rate"),
+            return_rate=req.get("return_rate"), return_loss_rate=req.get("return_loss_rate"),
+            supplier=req.get("supplier"), source=req.get("source","manual") or "manual",
+            note=req.get("note"))
+    except ValueError as e:
+        return err("validation_error", str(e), 422)
+    return cfg
+
+@app.delete("/api/merchant/costs/{config_id}")
+def merchant_costs_delete(config_id: str):
+    from .services import merchant_config
+    if not merchant_config.delete_config(config_id):
+        return err("not_found","成本配置不存在",404)
+    return {"deleted": True, "id": config_id}
+
+@app.post("/api/merchant/costs/import")
+def merchant_costs_import(req: dict):
+    from .services import merchant_config
+    csv_text = req.get("csv_text") or ""
+    if not csv_text.strip():
+        return err("validation_error","csv_text 不能为空",422)
+    try:
+        return merchant_config.import_supplier_csv(
+            csv_text, default_platform=req.get("default_platform","") or "",
+            default_category=req.get("default_category","") or "")
+    except ValueError as e:
+        return err("validation_error", str(e), 422)
+
 def _public_ticket(t):
-    return {k:t.get(k) for k in ("id","text","category","priority","status","policy_ids","draft","created_at","first_response_minutes","approved_by","approved_at","is_demo")}
+    return {k:t.get(k) for k in ("id","text","category","priority","status","policy_ids","draft","created_at","first_response_minutes","approved_by","approved_at","is_demo",
+            "final_reply","draft_source","order_id","source","first_response_at","resolved_at","sent_at","sent_by","send_channel","status_history")}
 
 @app.get("/api/support/tickets")
 def tickets(status: str = "", category: str = ""):
@@ -179,22 +256,32 @@ def triage(req: TriageRequest):
             "draft":final,"status":"pending_approval","handoff_path":path,"guardrail_tripped":tripped,
             "executor":"rule","executor_note":executor_note}
 
+def _actor_name(request: Request, fallback: str = "") -> str:
+    """审批人绑定登录态：取会话用户名，客户端自报 approver 仅兼容兜底。"""
+    user = getattr(request.state, "user", None) or {}
+    return user.get("username") or fallback
+
 @app.post("/api/support/tickets/{tid}/approve")
-def approve(tid: str, req: ApproveRequest):
-    t=db.get_ticket(tid)
-    if not t: return err("not_found","工单不存在",404)
-    if t["status"]=="approved": return err("conflict","工单已批准，不可重复批准",409)
-    t["status"]="approved"; t["approved_by"]=req.approver; t["approved_at"]=datetime.now(timezone.utc).isoformat()
-    db.save_ticket(t); return _public_ticket(t)
+def approve(tid: str, req: ApproveRequest, request: Request):
+    from .services.support import approve_ticket, SupportNotFound, SupportConflict
+    try:
+        t = approve_ticket(tid, _actor_name(request, req.approver), final_text=req.final_text)
+    except SupportNotFound:
+        return err("not_found","工单不存在",404)
+    except SupportConflict as e:
+        return err("conflict",str(e),409)
+    return _public_ticket(t)
 
 @app.post("/api/support/tickets/{tid}/reject")
-def reject(tid: str, req: ApproveRequest):
-    t=db.get_ticket(tid)
-    if not t: return err("not_found","工单不存在",404)
-    if t["status"]=="rejected": return err("conflict","工单已驳回，不可重复驳回",409)
-    if t["status"]=="approved": return err("conflict","工单已批准，不可驳回",409)
-    t["status"]="rejected"; t["approved_by"]=req.approver; t["approved_at"]=datetime.now(timezone.utc).isoformat()
-    db.save_ticket(t); return _public_ticket(t)
+def reject(tid: str, req: ApproveRequest, request: Request):
+    from .services.support import reject_ticket, SupportNotFound, SupportConflict
+    try:
+        t = reject_ticket(tid, _actor_name(request, req.approver))
+    except SupportNotFound:
+        return err("not_found","工单不存在",404)
+    except SupportConflict as e:
+        return err("conflict",str(e),409)
+    return _public_ticket(t)
 
 @app.get("/api/sources")
 def sources():
@@ -373,7 +460,7 @@ def pipeline_advance(pid: str):
     return payload
 
 @app.post("/api/pipeline/{pid}/approve")
-def pipeline_approve(pid: str, req: PipelineApproveRequest):
+def pipeline_approve(pid: str, req: PipelineApproveRequest, request: Request):
     if req.decision not in ("approve","reject"):
         return err("validation_error","decision 必须是 approve 或 reject",422)
     from .agents.pipeline_graph import approve_pipeline, GATES
@@ -383,6 +470,11 @@ def pipeline_approve(pid: str, req: PipelineApproveRequest):
     if error=="not_found": return err("not_found","Pipeline 不存在",404)
     if error=="conflict": return err("conflict","Pipeline 当前不在等待审批状态",409)
     if error=="gate_mismatch": return err("conflict","当前审批门与请求 gate 不一致",409)
+    # 审批人绑定登录态（审计中间件另有完整记录）
+    payload["last_approved_by"] = _actor_name(request)
+    db.save_pipeline(payload["id"], payload["category"], payload["market"], payload["budget_cny"],
+                     payload["status"], payload["current_gate"], payload["thread_id"],
+                     payload, payload["created_at"], payload["updated_at"])
     return payload
 
 @app.get("/api/pipeline/{pid}/export")

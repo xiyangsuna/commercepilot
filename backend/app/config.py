@@ -1,5 +1,5 @@
-
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -17,15 +17,234 @@ def checkpoint_path() -> Path:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     return DATA_DIR / "checkpoints.db"
 
+# ---------- LLM 配置（企业级 P0-6：OpenAI-compatible 统一解析） ----------
+#
+# 解析顺序：
+#   1. 显式 LLM_BASE_URL + LLM_API_KEY（+ LLM_MODEL），任意 OpenAI-compatible 服务
+#   2. DEEPSEEK_API_KEY → DeepSeek 直连（https://api.deepseek.com）
+#   3. OPENAI_API_KEY → OpenAI（https://api.openai.com/v1）
+# 成本/可靠性旋钮：LLM_TIMEOUT_S、LLM_MAX_RETRIES、LLM_MAX_COST_CNY
+# （单次专家运行成本上限）、LLM_PRICE_IN_PER_1K、LLM_PRICE_OUT_PER_1K
+# （每 1K token 单价，CNY；缺省按 provider 给保守估值，可由环境覆盖）。
+
+_PROVIDER_DEFAULTS = {
+    "deepseek": {"base_url": "https://api.deepseek.com", "model": "deepseek-chat",
+                 "litellm_prefix": "deepseek",
+                 "price_in_per_1k": 0.001, "price_out_per_1k": 0.002},
+    "dashscope": {"base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                  "model": "qwen-plus", "litellm_prefix": "dashscope",
+                  "price_in_per_1k": 0.0008, "price_out_per_1k": 0.002},
+    "openai": {"base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini",
+               "litellm_prefix": "openai",
+               "price_in_per_1k": 0.0011, "price_out_per_1k": 0.0043},
+    "ollama": {"base_url": "http://localhost:11434", "model": "commercepilot-support:v1",
+               "litellm_prefix": "ollama",
+               "price_in_per_1k": 0.0, "price_out_per_1k": 0.0},
+    "custom": {"base_url": "", "model": "", "litellm_prefix": "openai",
+               "price_in_per_1k": 0.001, "price_out_per_1k": 0.002},
+    # Muse 临时桥接：用户的个人 Agent 临时充当模型后端（异步文件队列，
+    # 见 agents/muse_bridge.py）；真实 key 配置后自动让位。
+    "muse_bridge": {"base_url": "muse-bridge://local",
+                    "model": "muse-spark-1.3-bridge",
+                    "litellm_prefix": "muse_bridge",
+                    "price_in_per_1k": 0.0, "price_out_per_1k": 0.0},
+}
+
+# provider 解析优先级（主 provider 在前，其余已配置的依次作 fallback）
+_PROVIDER_ORDER = ["custom", "deepseek", "dashscope", "openai",
+                   "muse_bridge", "ollama"]
+
+import contextvars
+
+# 当前请求的操作者（auth 中间件写入；后台系统任务为 None）。
+# Muse 桥接的「仅限所有者本人」守卫依赖它区分本人/他人调用。
+current_actor: contextvars.ContextVar = contextvars.ContextVar(
+    "cp_current_actor", default=None)
+
+
+def set_current_actor(user) -> None:
+    if user:
+        current_actor.set({"username": user.get("username", ""),
+                           "role": user.get("role", "")})
+    else:
+        current_actor.set(None)
+
+
+def bridge_owner() -> str:
+    """Muse 桥接的所有者账号（仅此账号本人可触发桥接调用）。"""
+    return (os.environ.get("MUSE_BRIDGE_OWNER")
+            or os.environ.get("ADMIN_USERNAME") or "admin")
+
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, "") or default)
+    except ValueError:
+        return default
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, "") or default)
+    except ValueError:
+        return default
+
+@dataclass
+class LLMConfig:
+    provider: str = ""          # deepseek | openai | custom | ""（未配置）
+    base_url: str = ""
+    api_key: str = ""
+    model: str = ""
+    timeout_s: float = 30.0
+    max_retries: int = 2
+    max_cost_cny: float = 1.0   # 单次专家运行成本上限（CNY）
+    price_in_per_1k: float = 0.001
+    price_out_per_1k: float = 0.002
+    max_tool_rounds: int = 4
+    litellm_model: str = ""       # LiteLLM 路由模型名（如 deepseek/deepseek-chat）
+    fallbacks: list = None        # [{provider, litellm_model, api_key, api_base}]
+    rpm: int = 60                 # 网关限流（每分钟请求数，0=不限）
+    usd_cny_rate: float = 7.2     # LiteLLM USD 成本折算 CNY 汇率
+
+    @property
+    def enabled(self) -> bool:
+        if not (self.base_url and self.model):
+            return False
+        return bool(self.api_key) or self.provider in ("ollama", "muse_bridge")
+
+    def provider_chain(self) -> list:
+        """主 provider + fallback 链（网关按序尝试）。"""
+        chain = [{"provider": self.provider, "litellm_model": self.litellm_model,
+                  "api_key": self.api_key, "api_base": self.base_url}]
+        chain += list(self.fallbacks or [])
+        return chain
+
+    def cost_cny(self, prompt_tokens: int, completion_tokens: int) -> float:
+        return round(prompt_tokens / 1000.0 * self.price_in_per_1k
+                     + completion_tokens / 1000.0 * self.price_out_per_1k, 6)
+
+def _provider_entry(provider: str):
+    """读取单个 provider 的环境配置；未配置返回 None。"""
+    if provider == "custom":
+        if os.environ.get("LLM_API_KEY") and os.environ.get("LLM_BASE_URL"):
+            return {"base_url": os.environ["LLM_BASE_URL"],
+                    "api_key": os.environ["LLM_API_KEY"],
+                    "model": os.environ.get("LLM_MODEL", "")}
+        return None
+    if provider == "deepseek" and os.environ.get("DEEPSEEK_API_KEY"):
+        return {"base_url": os.environ.get("DEEPSEEK_BASE_URL", ""),
+                "api_key": os.environ["DEEPSEEK_API_KEY"],
+                "model": os.environ.get("DEEPSEEK_MODEL", "") or os.environ.get("LLM_MODEL", "")}
+    if provider == "dashscope" and os.environ.get("DASHSCOPE_API_KEY"):
+        return {"base_url": os.environ.get("DASHSCOPE_BASE_URL", ""),
+                "api_key": os.environ["DASHSCOPE_API_KEY"],
+                "model": os.environ.get("DASHSCOPE_MODEL", "") or os.environ.get("LLM_MODEL", "")}
+    if provider == "openai" and os.environ.get("OPENAI_API_KEY"):
+        return {"base_url": os.environ.get("OPENAI_BASE_URL", ""),
+                "api_key": os.environ["OPENAI_API_KEY"],
+                "model": os.environ.get("OPENAI_MODEL", "") or os.environ.get("LLM_MODEL", "")}
+    if provider == "muse_bridge" and os.environ.get("MUSE_BRIDGE", "").lower() in ("1", "true", "yes"):
+        return {"base_url": "muse-bridge://local", "api_key": "",
+                "model": os.environ.get("MUSE_BRIDGE_MODEL", "") or "muse-spark-1.3-bridge"}
+    if provider == "ollama" and (os.environ.get("OLLAMA_MODEL") or os.environ.get("OLLAMA_BASE_URL")):
+        return {"base_url": os.environ.get("OLLAMA_BASE_URL", ""),
+                "api_key": "",
+                "model": os.environ.get("OLLAMA_MODEL", "")}
+    return None
+
+
+def _litellm_model(provider: str, model: str) -> str:
+    prefix = _PROVIDER_DEFAULTS[provider]["litellm_prefix"]
+    return model if model.startswith(prefix + "/") else f"{prefix}/{model}"
+
+
+def llm_config() -> LLMConfig:
+    timeout_s = _env_float("LLM_TIMEOUT_S", 30.0)
+    max_retries = _env_int("LLM_MAX_RETRIES", 2)
+    max_cost = _env_float("LLM_MAX_COST_CNY", 1.0)
+    max_rounds = _env_int("LLM_MAX_TOOL_ROUNDS", 4)
+    rpm = _env_int("LLM_RPM", 60)
+    rate = _env_float("LLM_USD_CNY_RATE", 7.2)
+
+    configured = [(p, _provider_entry(p)) for p in _PROVIDER_ORDER]
+    configured = [(p, e) for p, e in configured if e]
+    if not configured:
+        return LLMConfig(timeout_s=timeout_s, max_retries=max_retries,
+                         max_cost_cny=max_cost, max_tool_rounds=max_rounds,
+                         rpm=rpm, usd_cny_rate=rate, fallbacks=[])
+
+    def build_entry(provider, entry):
+        d = _PROVIDER_DEFAULTS[provider]
+        model = entry["model"] or d["model"]
+        return {"provider": provider,
+                "base_url": (entry["base_url"] or d["base_url"]).rstrip("/"),
+                "api_key": entry["api_key"], "model": model,
+                "litellm_model": _litellm_model(provider, model)}
+
+    built = [build_entry(p, e) for p, e in configured]
+    primary = built[0]
+    d = _PROVIDER_DEFAULTS[primary["provider"]]
+    return LLMConfig(
+        provider=primary["provider"], base_url=primary["base_url"],
+        api_key=primary["api_key"], model=primary["model"],
+        timeout_s=timeout_s, max_retries=max_retries, max_cost_cny=max_cost,
+        max_tool_rounds=max_rounds, rpm=rpm, usd_cny_rate=rate,
+        price_in_per_1k=_env_float("LLM_PRICE_IN_PER_1K", d["price_in_per_1k"]),
+        price_out_per_1k=_env_float("LLM_PRICE_OUT_PER_1K", d["price_out_per_1k"]),
+        litellm_model=primary["litellm_model"],
+        fallbacks=[{"provider": b["provider"], "litellm_model": b["litellm_model"],
+                    "api_key": b["api_key"], "api_base": b["base_url"]}
+                   for b in built[1:]],
+    )
+
+
+def _gateway_name() -> str:
+    import importlib.util
+    return "litellm" if importlib.util.find_spec("litellm") else "httpx（未安装 litellm，直连回退）"
+
+
+def llm_status() -> dict:
+    """LLM 模式明示（API/界面共用）：不暴露密钥，只给模式与缺口。"""
+    cfg = llm_config()
+    if cfg.enabled and cfg.provider == "muse_bridge":
+        return {"enabled": True, "mode": "llm",
+                "mode_label": "Muse 临时桥接（异步）",
+                "provider": cfg.provider, "model": cfg.model,
+                "base_url": cfg.base_url,
+                "max_cost_cny_per_run": cfg.max_cost_cny,
+                "timeout_s": cfg.timeout_s, "max_retries": cfg.max_retries,
+                "gateway": "muse-bridge（文件队列）",
+                "litellm_model": cfg.litellm_model,
+                "fallbacks": [f["provider"] for f in (cfg.fallbacks or [])],
+                "rpm": cfg.rpm,
+                "note": "临时过渡：由所有者本人的 Muse 个人 Agent 异步作答"
+                        "（通常 1-3 分钟/次），成本记 0；仅限所有者本人触发，"
+                        "他人请配置 DeepSeek/百炼等 API key；"
+                        "配真实 key 后自动切换为实时 LLM"}
+    if cfg.enabled:
+        return {"enabled": True, "mode": "llm", "mode_label": "LLM 模式",
+                "provider": cfg.provider, "model": cfg.model,
+                "base_url": cfg.base_url,
+                "max_cost_cny_per_run": cfg.max_cost_cny,
+                "timeout_s": cfg.timeout_s, "max_retries": cfg.max_retries,
+                "gateway": _gateway_name(), "litellm_model": cfg.litellm_model,
+                "fallbacks": [f["provider"] for f in (cfg.fallbacks or [])],
+                "rpm": cfg.rpm,
+                "note": "LLM 主导推理与工具取证；数值结论由确定性服务计算"}
+    return {"enabled": False, "mode": "rule", "mode_label": "规则模式（未配置 LLM）",
+            "provider": None, "model": None, "base_url": None,
+            "max_cost_cny_per_run": cfg.max_cost_cny,
+            "timeout_s": cfg.timeout_s, "max_retries": cfg.max_retries,
+            "missing": ["DEEPSEEK_API_KEY / DASHSCOPE_API_KEY / OPENAI_API_KEY / "
+                        "LLM_API_KEY+LLM_BASE_URL / OLLAMA_MODEL 任一"],
+            "note": "未配置 LLM：专家结论由规则引擎产出，上架物料生成需配置 LLM 后可用"}
+
 def has_openai_key() -> bool:
     return bool(os.environ.get("OPENAI_API_KEY"))
 
 def engine_mode() -> str:
-    if has_openai_key() or os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("OLLAMA_BASE_URL"):
-        return "llm-assisted"
-    return "rules"
+    return "llm" if llm_config().enabled else "rules"
 
 def executor_name() -> str:
-    return "openai-sdk" if has_openai_key() else "rule"
+    return "llm" if llm_config().enabled else "rule"
 
 VERSION = "0.2.0"

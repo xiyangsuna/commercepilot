@@ -124,3 +124,25 @@
 未尽事项与解锁路径见 docs/capability-matrix.md「已知缺口与原因」节
 （Shopme/Sorftime/Langfuse/LLM Judge 待用户 key；苏宁价格异步未取到；
 embedding 向量、Docker 真跑、Ollama 真实推理待对应环境）。
+
+## 企业级改造完成状态（2026-12-13 晚，单商家真实闭环）
+
+差距审计 P0 十一项全部落地（证据见各模块 backend/evidence/ 与测试）：
+
+| 项 | 状态 | 验收证据（实测） |
+|---|---|---|
+| P0-1/2 真实数据+候选聚合 | 已落地 | 三家联盟 API 薄客户端（签名独立复算测试）；真实聚类+信号评分；车载收纳真跑：苏宁 30 条 0 带价→拒绝结论列缺失（backend/evidence/selection-enterprise/） |
+| P0-3 商家成本配置 | 已落地 | CRUD+CSV 导入端点实测；利润全链路改用商家成本，cost_basis 标注来源 |
+| P0-4 LLM 物料生成 | 已落地（待 key 真跑） | mock 全链路样本+护栏全覆盖测试；无 key 明示 needs_llm |
+| P0-5 客服发送闭环 | 已落地 | 导入→草稿→批准→复制→确认发送→真实 SLA 30.0 分钟（backend/evidence/support-loop/） |
+| P0-6 LLM 执行层 | 已落地（待 key 真跑） | LiteLLM 网关+引用校验+成本台账 mock 实测（2 次调用 ¥0.00522） |
+| P0-7 销售复盘 | 已落地 | 淘宝/拼多多导入映射+去重；命中率 0.75 样本；无样本 null 明示 |
+| P0-8 watchlist 日报 | 已落地 | 关注过滤+一键分析参数；推送重试 3 次+状态持久化 |
+| P0-9 前端去演示回退 | 已落地 | demoData 删除；后端不可达显示真实故障页；双端 shadcn 重做 |
+| P0-10 备份+任务持久化 | 已落地 | 备份恢复演练通过；APScheduler 落库；Arq fakeredis 链路验证 |
+| P0-11 暴露面收紧 | 已落地 | fastapi-users 登录+两端权限矩阵（operator 调管理接口 403 测试）；CORS 白名单；审计日志；登录限流 |
+
+全量测试 359 passed, 1 skipped；OpenSpec 27 规格 strict 全过。
+真实数据解锁待用户注册：三家联盟账号、DeepSeek key、个体户执照
+（1688 批发价）、钉钉/飞书 webhook。P1（PG+pgvector、embedding、
+Langfuse 自托管、限流强化）见 README 路线图。

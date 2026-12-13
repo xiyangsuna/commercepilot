@@ -30,12 +30,15 @@ def test_refresh_failure_keeps_last_ok(client, monkeypatch):
     assert st["status"] == "failed" and st["last_count"] == 7  # 保留旧成功记录
 
 def test_selection_fallback_demo_needs_key(client, monkeypatch):
+    # 企业级语义：真实源不可用时不再回退演示候选，返回数据不足
     install_fake(monkeypatch, FakeProvider(mode="needs_key"))
     r = client.post("/api/selection/analyze", json={"keyword": "宠物用品", "market": "domestic", "budget_cny": 10000})
     d = r.json()
-    assert d["fallback_demo"] is True
+    assert d["fallback_demo"] is False
     assert d["data_status"] == "needs_key_fallback"
-    assert all(c["provenance"]["is_demo"] for c in d["candidates"])
+    assert d["candidates"] == []
+    assert d["selection_status"] == "insufficient_data"
+    assert "真实商品样本" in d["missing_items"]
 
 def test_selection_real_path(client, monkeypatch):
     install_fake(monkeypatch, FakeProvider(mode="rich"))

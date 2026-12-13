@@ -1,0 +1,361 @@
+"""LiteLLM 库嵌入式网关客户端（企业级 P0-6，借用 LiteLLM 65k★ MIT）。
+
+库模式嵌入（不另起代理服务）：LiteLLM 统一路由 DeepSeek / 百炼
+DashScope / Ollama / OpenAI / 任意 OpenAI-compatible 服务；本层补
+单商家场景需要的：provider fallback 链、调用限流（RPM）、单次运行
+成本上限熔断、用量计量。LiteLLM 不可用时回退 httpx 直连并明示
+gateway=httpx-fallback。
+
+成本台账：record_usage() 把每次运行用量落 trace_events 的
+llm_usage 事件（executor/model/tokens/cost_usd 列 + payload 含
+cost_cny），cost_ledger() 按运行聚合，供经营复盘消费。
+
+传输层可注入（transport callable）供 mock 测试；extra_kwargs 可
+透传 LiteLLM 参数（如测试用 mock_response）。
+"""
+import json
+import time
+from datetime import datetime, timezone
+
+import httpx
+
+from ..config import LLMConfig, llm_config
+
+
+class LLMError(Exception):
+    """LLM 调用失败基类（降级原因以 str(e) 明示）。"""
+
+class LLMUnavailable(LLMError):
+    """服务不可达/重试耗尽（全部 provider）。"""
+
+class LLMOutputInvalid(LLMError):
+    """响应结构不合规（无 choices/内容为空/JSON 解析失败）。"""
+
+class CostCapExceeded(LLMError):
+    """单次运行成本达到上限，熔断。"""
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _litellm_available() -> bool:
+    import importlib.util
+    return importlib.util.find_spec("litellm") is not None
+
+
+class LLMClient:
+    def __init__(self, config: LLMConfig = None, transport=None,
+                 http_client=None, sleep_fn=None, extra_kwargs: dict = None):
+        self.config = config or llm_config()
+        self._transport = transport          # callable(messages, tools, max_tokens) -> dict
+        self._http = http_client             # httpx.Client（可注入 MockTransport）
+        self._sleep = sleep_fn or time.sleep
+        self._extra_kwargs = extra_kwargs or {}
+        self._last_call_ts = 0.0
+        self.gateway = "muse-bridge" if self.config.provider == "muse_bridge" else (
+            "litellm" if (_litellm_available() and transport is None) else (
+                "mock-transport" if transport is not None else "httpx-fallback"))
+        self.usage = {"prompt_tokens": 0, "completion_tokens": 0,
+                      "cost_cny": 0.0, "cost_usd": 0.0, "calls": 0,
+                      "retries": 0, "latency_ms": 0, "tool_calls": 0,
+                      "provider": self.config.provider,
+                      "model": self.config.model,
+                      "fallback_used": None, "gateway": self.gateway}
+
+    @property
+    def enabled(self) -> bool:
+        return self.config.enabled or self._transport is not None
+
+    def reset_usage(self):
+        keep = {"provider": self.config.provider, "model": self.config.model,
+                "gateway": self.gateway}
+        self.usage = {"prompt_tokens": 0, "completion_tokens": 0,
+                      "cost_cny": 0.0, "cost_usd": 0.0, "calls": 0,
+                      "retries": 0, "latency_ms": 0, "tool_calls": 0,
+                      "fallback_used": None, **keep}
+
+    def _check_cost_cap(self):
+        if self.usage["cost_cny"] >= self.config.max_cost_cny:
+            raise CostCapExceeded(
+                f"单次运行成本已达上限 ¥{self.config.max_cost_cny}"
+                f"（累计 ¥{self.usage['cost_cny']:.4f}），熔断降级")
+
+    def _rate_limit(self):
+        rpm = self.config.rpm or 0
+        if rpm <= 0:
+            return
+        min_interval = 60.0 / rpm
+        wait = self._last_call_ts + min_interval - time.time()
+        if wait > 0:
+            self._sleep(wait)
+
+    # ---- 单 provider 调用 ----
+
+    def _call_provider(self, entry: dict, messages, tools, max_tokens):
+        """调用单个 provider，返回原始响应 dict（OpenAI 形状）。"""
+        if self._transport is not None:
+            return self._transport(messages, tools, max_tokens)
+        if entry.get("provider") == "muse_bridge":
+            return self._call_bridge(entry, messages, tools, max_tokens)
+        if _litellm_available():
+            return self._call_litellm(entry, messages, tools, max_tokens)
+        return self._call_httpx(entry, messages, tools, max_tokens)
+
+    def _call_bridge(self, entry, messages, tools, max_tokens):
+        """Muse 临时桥接：文件队列异步作答；超时直接判不可用不重试提交。"""
+        from .muse_bridge import BridgeForbidden, BridgeTimeout, submit
+        model = entry["litellm_model"].split("/", 1)[-1]
+        try:
+            return submit(messages, tools=tools, max_tokens=max_tokens,
+                          model=model)
+        except (BridgeTimeout, BridgeForbidden) as e:
+            raise LLMUnavailable(str(e)) from e
+
+    def _call_litellm(self, entry, messages, tools, max_tokens):
+        import litellm
+        kwargs = {"model": entry["litellm_model"], "messages": messages,
+                  "temperature": 0, "timeout": self.config.timeout_s,
+                  "num_retries": 0}
+        if entry.get("api_key"):
+            kwargs["api_key"] = entry["api_key"]
+        if entry.get("api_base"):
+            kwargs["api_base"] = entry["api_base"]
+        if tools:
+            kwargs["tools"] = tools
+            kwargs["tool_choice"] = "auto"
+        if max_tokens:
+            kwargs["max_tokens"] = max_tokens
+        kwargs.update(self._extra_kwargs)
+        resp = litellm.completion(**kwargs)
+        if hasattr(resp, "model_dump"):
+            return resp.model_dump()
+        return dict(resp)
+
+    def _call_httpx(self, entry, messages, tools, max_tokens):
+        client = self._http or httpx.Client(timeout=self.config.timeout_s)
+        payload = {"model": entry["litellm_model"].split("/", 1)[-1],
+                   "temperature": 0, "messages": messages}
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
+        if max_tokens:
+            payload["max_tokens"] = max_tokens
+        headers = {"Content-Type": "application/json"}
+        if entry.get("api_key"):
+            headers["Authorization"] = f"Bearer {entry['api_key']}"
+        resp = client.post(f"{entry['api_base']}/chat/completions",
+                           headers=headers, json=payload)
+        resp.raise_for_status()
+        return resp.json()
+
+    # ---- 主入口 ----
+
+    def chat(self, messages: list, tools: list = None,
+             max_tokens: int = None) -> dict:
+        """单步 chat：provider 链 fallback + 退避重试 + 限流 + 成本熔断。
+
+        返回 {content, tool_calls, finish_reason, usage}。
+        """
+        self._check_cost_cap()
+        chain = self.config.provider_chain() if self._transport is None else [
+            {"provider": "mock", "litellm_model": "mock", "api_key": "", "api_base": ""}]
+        errors = []
+        for idx, entry in enumerate(chain):
+            try:
+                return self._chat_one_provider(entry, messages, tools, max_tokens)
+            except CostCapExceeded:
+                raise
+            except LLMOutputInvalid:
+                raise
+            except LLMUnavailable as e:
+                errors.append(f"{entry['provider']}: {e}")
+                if idx < len(chain) - 1:
+                    self.usage["fallback_used"] = chain[idx + 1]["provider"]
+                    continue
+                raise LLMUnavailable("LLM 全部 provider 失败：" + "；".join(errors)) from e
+        raise LLMUnavailable("无可用 provider")
+
+    def _chat_one_provider(self, entry, messages, tools, max_tokens):
+        last_error = ""
+        attempts = self.config.max_retries + 1
+        for attempt in range(attempts):
+            self._rate_limit()
+            t0 = time.time()
+            try:
+                raw = self._call_provider(entry, messages, tools, max_tokens)
+            except httpx.HTTPStatusError as e:
+                last_error = f"HTTP {e.response.status_code}"
+                if e.response.status_code not in (408, 429) and e.response.status_code < 500:
+                    raise LLMUnavailable(f"LLM 接口拒绝请求（{last_error}，不重试）") from e
+            except LLMError:
+                raise
+            except Exception as e:
+                # LiteLLM 异常（含其 RateLimitError/APIError/Timeout）与传输异常统一重试
+                last_error = f"{type(e).__name__}: {e}"
+                if "authentication" in last_error.lower() or "invalid api key" in last_error.lower():
+                    raise LLMUnavailable(f"LLM 鉴权失败（不重试）：{last_error}") from e
+            else:
+                self._last_call_ts = time.time()
+                self.usage["latency_ms"] += int((time.time() - t0) * 1000)
+                self.usage["calls"] += 1
+                self.usage["retries"] += attempt
+                self.usage["provider"] = entry["provider"]
+                self.usage["model"] = entry["litellm_model"].split("/", 1)[-1]
+                return self._parse(raw)
+            if attempt < attempts - 1:
+                self._sleep(0.5 * (2 ** attempt))
+        self.usage["retries"] += attempts - 1
+        raise LLMUnavailable(f"provider {entry['provider']} 调用失败"
+                             f"（重试 {attempts - 1} 次耗尽）：{last_error}")
+
+    def _parse(self, raw: dict) -> dict:
+        try:
+            choice = raw["choices"][0]
+            msg = choice["message"]
+        except Exception as e:
+            raise LLMOutputInvalid(f"LLM 响应结构不合规：{str(raw)[:200]}") from e
+        if hasattr(msg, "model_dump"):
+            msg = msg.model_dump()
+        usage = raw.get("usage") or {}
+        if hasattr(usage, "model_dump"):
+            usage = usage.model_dump()
+        pt = int(usage.get("prompt_tokens") or 0)
+        ct = int(usage.get("completion_tokens") or 0)
+        self.usage["prompt_tokens"] += pt
+        self.usage["completion_tokens"] += ct
+        # 成本：LiteLLM completion_cost（USD）优先，失败回退配置单价表
+        cost_usd = None
+        if _litellm_available() and self._transport is None:
+            try:
+                import litellm
+                cost_usd = float(litellm.completion_cost(completion_response=raw))
+            except Exception:
+                cost_usd = None
+        if cost_usd is not None and cost_usd > 0:
+            self.usage["cost_usd"] = round(self.usage["cost_usd"] + cost_usd, 6)
+            self.usage["cost_cny"] = round(
+                self.usage["cost_cny"] + cost_usd * self.config.usd_cny_rate, 6)
+        else:
+            cny = self.config.cost_cny(pt, ct)
+            self.usage["cost_cny"] = round(self.usage["cost_cny"] + cny, 6)
+            self.usage["cost_usd"] = round(
+                self.usage["cost_usd"] + cny / self.config.usd_cny_rate, 6)
+        tool_calls = []
+        for tc in msg.get("tool_calls") or []:
+            if hasattr(tc, "model_dump"):
+                tc = tc.model_dump()
+            fn = tc.get("function") or {}
+            args_raw = fn.get("arguments") or "{}"
+            try:
+                args = json.loads(args_raw) if isinstance(args_raw, str) else dict(args_raw)
+            except Exception:
+                args = {}
+            tool_calls.append({"id": tc.get("id") or f"call-{len(tool_calls)}",
+                               "name": fn.get("name") or "", "arguments": args})
+        self.usage["tool_calls"] += len(tool_calls)
+        return {"content": msg.get("content") or "", "tool_calls": tool_calls,
+                "finish_reason": choice.get("finish_reason") or "",
+                "usage": dict(self.usage)}
+
+    def chat_json(self, messages: list, tools: list = None,
+                  max_tokens: int = None) -> dict:
+        """单步 chat 并把 content 解析为 JSON 对象（容忍代码围栏）。"""
+        out = self.chat(messages, tools=tools, max_tokens=max_tokens)
+        if out["tool_calls"]:
+            return out
+        text = (out["content"] or "").strip()
+        if text.startswith("```"):
+            text = text.strip("`")
+            if text.startswith("json"):
+                text = text[4:]
+            text = text.strip()
+        try:
+            start, end = text.index("{"), text.rindex("}") + 1
+            out["json"] = json.loads(text[start:end])
+        except Exception as e:
+            raise LLMOutputInvalid(f"LLM 输出非 JSON：{text[:200]}") from e
+        return out
+
+
+# ---------- 成本台账（喂经营复盘） ----------
+
+def record_usage(run_id: str, agent: str, usage: dict,
+                 degraded: bool = False, degrade_reason: str = None) -> None:
+    """把一次运行的 LLM 用量落 trace_events（llm_usage 事件）。
+
+    台账失败不阻断主流程（复盘侧以缺失标注，不静默伪造）。
+    """
+    try:
+        from .. import db
+        rid = run_id or "llm-ledger"
+        payload = {"agent": agent, "usage": usage, "degraded": degraded,
+                   "degrade_reason": degrade_reason,
+                   "cost_cny": usage.get("cost_cny", 0.0),
+                   "gateway": usage.get("gateway"),
+                   "fallback_used": usage.get("fallback_used")}
+        db.add_trace(rid, db.next_trace_seq(rid), "llm_usage", agent, payload,
+                     _now(), node="llm_gateway",
+                     duration_ms=usage.get("latency_ms"),
+                     executor="llm", model=usage.get("model") or "",
+                     tokens_in=usage.get("prompt_tokens", 0),
+                     tokens_out=usage.get("completion_tokens", 0),
+                     cost_usd=usage.get("cost_usd", 0.0),
+                     cost_note=f"cny={usage.get('cost_cny', 0.0)}")
+    except Exception:
+        pass
+
+
+def cost_ledger(run_id: str = None, limit: int = 200) -> dict:
+    """聚合成本台账：总量 + 按 Agent + 按模型 + 最近运行明细。
+
+    经营复盘消费口径：token 与费用（CNY/USD）按运行可追溯。
+    """
+    from .. import db
+    c = db.conn()
+    try:
+        if run_id:
+            rows = c.execute(
+                "SELECT run_id, agent, model, tokens_in, tokens_out, cost_usd,"
+                " duration_ms, payload_json, created_at FROM trace_events"
+                " WHERE event_type='llm_usage' AND run_id=? ORDER BY id DESC LIMIT ?",
+                (run_id, limit)).fetchall()
+        else:
+            rows = c.execute(
+                "SELECT run_id, agent, model, tokens_in, tokens_out, cost_usd,"
+                " duration_ms, payload_json, created_at FROM trace_events"
+                " WHERE event_type='llm_usage' ORDER BY id DESC LIMIT ?",
+                (limit,)).fetchall()
+    finally:
+        c.close()
+    entries = []
+    total = {"prompt_tokens": 0, "completion_tokens": 0,
+             "cost_usd": 0.0, "cost_cny": 0.0, "calls": 0}
+    by_agent, by_model = {}, {}
+    for r in rows:
+        try:
+            payload = json.loads(r[7] or "{}")
+        except Exception:
+            payload = {}
+        cost_cny = float(payload.get("cost_cny") or 0.0)
+        entry = {"run_id": r[0], "agent": r[1], "model": r[2],
+                 "prompt_tokens": r[3] or 0, "completion_tokens": r[4] or 0,
+                 "cost_usd": r[5] or 0.0, "cost_cny": cost_cny,
+                 "duration_ms": r[6], "created_at": r[8],
+                 "degraded": payload.get("degraded", False),
+                 "fallback_used": payload.get("fallback_used")}
+        entries.append(entry)
+        total["prompt_tokens"] += entry["prompt_tokens"]
+        total["completion_tokens"] += entry["completion_tokens"]
+        total["cost_usd"] = round(total["cost_usd"] + entry["cost_usd"], 6)
+        total["cost_cny"] = round(total["cost_cny"] + cost_cny, 6)
+        total["calls"] += 1
+        for bucket, key in ((by_agent, entry["agent"]), (by_model, entry["model"])):
+            b = bucket.setdefault(key, {"prompt_tokens": 0, "completion_tokens": 0,
+                                        "cost_cny": 0.0, "calls": 0})
+            b["prompt_tokens"] += entry["prompt_tokens"]
+            b["completion_tokens"] += entry["completion_tokens"]
+            b["cost_cny"] = round(b["cost_cny"] + cost_cny, 6)
+            b["calls"] += 1
+    return {"run_id": run_id, "total": total, "by_agent": by_agent,
+            "by_model": by_model, "entries": entries}

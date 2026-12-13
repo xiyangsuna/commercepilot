@@ -25,7 +25,7 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
 | 淘宝/1688 搜索 | 淘宝/1688 | A | 公开搜索页 | needs_login：需登录态；1688 供应价走 B/C 层 | — | 2026-12-13 |
 | 拼多多搜索 | 拼多多 | A | 公开搜索页 | failed：缺请求签名，不绕过 | — | 2026-12-13 |
 | 什么值得买 | SMZDM | A | 公开搜索页 | failed：WAF 拦截，待真实浏览器路线验证 | — | 2026-12-13 |
-| MediaCrawler | 小红书/抖音/B站/微博/知乎/快手 | B | 用户本地运行后导出 JSON/CSV，经 `/api/sources/import` 导入 | 适配器就绪（默认关） | — | — |
+| ~~MediaCrawler~~（已摘除） | — | B | — | **已摘除**：上游仓库已归档删除，适配器指向死项目，故移除注册；通用 JSON 导入（C 层）仍可导入任意合规导出文件 | — | 2026-12-13 |
 | Spider_XHS | 小红书 | B | 同上，导出导入兼容 | 适配器就绪（默认关） | — | — |
 | MarketSpider | 淘宝/京东/1688 | B | 同上，导出导入兼容 | 适配器就绪（默认关） | — | — |
 | Sorftime MCP | Amazon/Walmart/TikTok Shop/Shopee/TEMU/1688 | MCP | Streamable HTTP JSON-RPC | **needs_key**：握手可达，无 key 时工具目录被鉴权闸门隐藏（NotAuthorization） | — | 2026-12-13 |
@@ -36,7 +36,7 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
 ## 国内商品真实路线（v0.2 结论）
 
 纯 HTTP 路线没有一家能同时拿到「标题+价格」（探针逐源验证）。当前
-`DomesticPriceProvider` 回退链：**苏宁 SSR（真实标题集）+ Shopme
+`DomesticPriceProvider` 回退链：**三家官方联盟 API（淘宝联盟/京东联盟/多多进宝，主源）→ 苏宁 SSR（真实标题集）→ Shopme（补充源）
 （needs_key）→ 缓存 → 演示回退**，每步 provenance 明示：
 
 - **苏宁**：真实商品标题/品牌/店铺/链接（2026-12-13 实测「宠物喂食器」
@@ -53,8 +53,12 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
   适配器（B 层）或手动导入（C 层）；未取得时利润测算成本为演示估算
   口径并明示。
 
-## Shopme 现状与数据出境
+## Shopme 现状与数据出境（补充源）
 
+- 定位（2026-12-13 企业级改造）：Shopme 数据来源不透明，**降为补充源**，
+  不再作主线；主数据源为三家官方联盟 API（淘宝联盟/京东联盟/多多进宝，
+  自研薄客户端，注册后填 AppKey/Secret 即通）。1688 官方 API 需企业
+  认证，状态 `needs_license`，批发价走商家成本配置。
 - 审查结论（`docs/shopme-review.md`）：npm 包不存在，源码取自 GitHub
   `shopmeskills/mcp` 审查干净；服务端已关闭免 Key，商品接口返回
   **401**，仅支持淘宝/天猫/小红书（无 1688）。配置
@@ -88,17 +92,21 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
 以下开源项目由用户自行在其环境运行，CommercePilot 只做**导出格式导入
 兼容**，不打包其代码：
 
-- [NanmiCoder/MediaCrawler](https://github.com/NanmiCoder/MediaCrawler)
-  （~27.7k stars）：小红书/抖音/B站/微博/知乎/贴吧/快手多平台采集。
+- ~~NanmiCoder/MediaCrawler~~：**已摘除**（2026-12-13）——上游仓库
+  已归档删除，继续注册等于指向死项目；其导出格式与通用 JSON 导入
+  字段一致，需要时走 C 层手动导入即可，不再单独注册适配器。
 - [cv-cat/Spider_XHS](https://github.com/cv-cat/Spider_XHS)：小红书全场景采集。
+  **许可证风险**：该项目无开源许可证（默认保留所有权利），故仅作
+  可选外部工具——CommercePilot 不并入其代码、不分发，仅兼容其
+  导出文件导入；使用者自行运行的授权与合规风险自担。
 - [zhangjiancong/MarketSpider](https://github.com/zhangjiancong/MarketSpider)：
   淘宝/京东/1688 商品采集。
 
-导入格式（MediaCrawler 导出字段的子集即可）：
+导入格式（通用导出字段子集即可）：
 
 ```json
 {
-  "source_name": "mediacrawler-xhs",
+  "source_name": "manual-export-xhs",
   "records": [
     {"platform": "xiaohongshu", "title": "笔记标题",
      "url": "https://www.xiaohongshu.com/explore/...",
@@ -109,6 +117,31 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
 
 必填：`platform` / `title` / `url`；单次上限 500 条；非法条目逐条返回
 错误原因。导入数据 `is_demo=false`，进入证据池参与热点佐证。
+
+## 热点聚合借用整服务（P0-8）
+
+借用原则：独立整服务 HTTP 调用，不并入其代码，许可证传染不成立；
+聚合条目统一进入证据池，聚合去重后统一做 watchlist 过滤排序。
+
+| 服务 | 许可证 | 接入方式 | 默认状态 |
+|---|---|---|---|
+| [DIYgod/RSSHub](https://github.com/DIYgod/RSSHub)（~47.7k stars） | AGPL-3.0 | 独立服务调用；compose 内置自托管（`RSSHUB_BASE_URL` 默认 `http://rsshub:1200`），或 `RSSHUB_USE_PUBLIC=1` 用公共实例 rsshub.app | 自托管配置即用 |
+| [sansan0/TrendRadar](https://github.com/sansan0/TrendRadar)（~64.4k stars） | GPL-3.0 | 独立部署（官方镜像 `wantcat/trendradar`，compose profile `trendradar`）；`TRENDRADAR_FEED_URL` 指向其聚合 feed（JSON/RSS） | needs_config（未部署不影响现有源） |
+| [Evil0ctal/Douyin_TikTok_Download_API](https://github.com/Evil0ctal/Douyin_TikTok_Download_API) | Apache-2.0 | 整服务可选：`DOUYIN_API_BASE_URL` 指向自部署实例的热搜接口 | 默认关 |
+
+- RSSHub 默认路由：`/weibo/search/hot`、`/zhihu/hot`、
+  `/36kr/hot-list`、`/bilibili/popular/all`（`RSSHUB_ROUTES`
+  可配，格式 `路径|平台` 逗号分隔）。单路由失败不拖垮整源；
+  全部失败才标 failed。注意：RSSHub 路由随目标站改版可能失效，
+  属上游维护范围；部分路由需自备 Cookie（见 RSSHub 文档）。
+- TrendRadar 自带钉钉/飞书推送与网页报告（:8080）；若启用其
+  自带推送，建议关闭 CommercePilot 日报推送避免重复。CommercePilot
+  侧只拉取 feed 做 watchlist 商家化过滤。
+- 抖音整服务**灰区标注**：采集公开热搜数据可能触及平台服务
+  条款，启用者自担合规风险；本项目默认关、不内置任何抖音
+  抓取代码。
+- 未配置的借用源在注册表与刷新结果中标 `needs_config`
+  （非 failed），现有 6 个公开源照常刷新。
 
 ## 知识库来源（playbook 种子）
 

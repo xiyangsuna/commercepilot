@@ -1,0 +1,28 @@
+== 数据源状态（联盟主源）==
+- 淘宝联盟 TOP（官方）: needs_key
+- 京东联盟（官方）: needs_key
+- 多多进宝（官方）: needs_key
+- 1688 官方 API（骨架）: needs_license
+- Shopme 商品搜索（补充源）: needs_key
+- 苏宁易购搜索（SSR）: available
+
+== 第一轮：无商家成本配置，analyze(车载收纳) ==
+data_status: real_partial | selection_status: insufficient_data
+missing_items: ['销量数据', '价格离散度（带价样本<3）', '拿货价', '带价商品样本', '运费', '平台扣点', '广告占比', '退货率', '退货损耗率', '店铺数据']
+real_products: 30 | price_band: None
+- 候选 晨洋车载置物箱001个黑色整齐收纳优化空间: verdict=insufficient_data 样本=1 带价=0 scores={'demand': 38.27, 'competition': None, 'margin': None, 'trend': 89.79, 'risk': 35.0} 缺失=['价格离散度（带价样本<3）', '带价商品样本', '店铺数据', '拿货价', '销量数据']
+- 候选 补贴10汽车椅背置物袋多功能车载座椅后背挂袋车用: verdict=insufficient_data 样本=1 带价=0 scores={'demand': 38.27, 'competition': None, 'margin': None, 'trend': 89.79, 'risk': 35.0} 缺失=['价格离散度（带价样本<3）', '带价商品样本', '店铺数据', '拿货价', '销量数据']
+- 候选 补贴10汽车后备箱收纳箱车载神器车内用品拉杆折叠: verdict=insufficient_data 样本=2 带价=0 scores={'demand': 41.34, 'competition': 22.5, 'margin': None, 'trend': 89.79, 'risk': 35.0} 缺失=['价格离散度（带价样本<3）', '带价商品样本', '拿货价', '销量数据']
+
+== 导入供应商报价 CSV（商家自备）==
+imported: 3 errors: []
+
+== 第二轮：导入成本后 analyze(车载收纳) ==
+data_status: real_partial | selection_status: insufficient_data
+missing_items: ['销量数据', '价格离散度（带价样本<3）', '带价商品样本', '退货损耗率', '店铺数据']
+- 候选 晨洋车载置物箱001个黑色整齐收纳优化空间: verdict=insufficient_data total=51.43 conf=0.362 price=None cost=22.0 cost_basis=merchant_csv profit={'unit_profit': None, 'margin_rate': None, 'breakeven_units': None, 'assumptions_missing': []}
+- 候选 补贴10汽车椅背置物袋多功能车载座椅后背挂袋车用: verdict=insufficient_data total=51.43 conf=0.362 price=None cost=18.5 cost_basis=merchant_csv profit={'unit_profit': None, 'margin_rate': None, 'breakeven_units': None, 'assumptions_missing': []}
+- 候选 补贴10汽车后备箱收纳箱车载神器车内用品拉杆折叠: verdict=insufficient_data total=44.74 conf=0.412 price=None cost=18.5 cost_basis=merchant_csv profit={'unit_profit': None, 'margin_rate': None, 'breakeven_units': None, 'assumptions_missing': []}
+
+demand_evidence: {"num_results": 1000, "num_results_capped": true, "total_play_top": 95255, "top_videos": [{"title": "车载收纳袋", "play": 1293, "favorites": 14, "review": 0, "author": "妞妞妈手作", "bvid": "BV1xf6oB6EYs", "url": "https://www.bilibili.com/video/BV1xf6oB6EYs", "pubdate": 1768140905}, {"title": "这9个车载好物，给直男把车内收
+data_notes: ['taobao-affiliate 需配置 API Key，暂无该源数据', 'jd-union 需配置 API Key，暂无该源数据', 'pdd-ddk 需配置 API Key，暂无该源数据', 'shopme 需配置 API Key，暂无该源数据', 'alibaba-1688-api 需企业认证（needs_license），暂无该源数据', '30/30 条真实商品无价格（价格异步加载未取到），价格带仅基于 0 条带价样本']

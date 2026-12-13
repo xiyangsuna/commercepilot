@@ -79,10 +79,19 @@ def sourcing_stage(state):
 
 def profit_stage(state):
     candidate = state.get("candidate") or {}
-    sens = svc.sensitivity(candidate.get("price_cny", 99), candidate.get("cost_cny", 40),
-                           fixed=state.get("budget_cny", 10000))
+    price = candidate.get("price_cny")
+    cost = candidate.get("cost_cny")
+    if price is None or cost is None:
+        # 企业级语义：缺真实价格/拿货价时明示数据不足，不用演示默认值冒充敏感度分析
+        payload = {"candidate_name": candidate.get("name"), "sensitivity": None,
+                   "insufficient_data": True,
+                   "missing_items": [n for n, v in (("真实售价", price), ("拿货价", cost)) if v is None],
+                   "cost_basis": (candidate.get("provenance") or {}).get("cost_basis", "missing")}
+        arts = _save_artifact(state, "profit", "profit_review", payload)
+        return {"artifacts": arts, "sensitivity": None, "stage": "profit"}
+    sens = svc.sensitivity(price, cost, fixed=state.get("budget_cny", 10000))
     payload = {"candidate_name": candidate.get("name"), "sensitivity": sens,
-               "cost_basis": (candidate.get("provenance") or {}).get("cost_basis", "demo_estimate")}
+               "cost_basis": (candidate.get("provenance") or {}).get("cost_basis", "missing")}
     arts = _save_artifact(state, "profit", "profit_review", payload)
     return {"artifacts": arts, "sensitivity": sens, "stage": "profit"}
 
@@ -93,10 +102,20 @@ def listing_stage(state):
     pb_ev = [knowledge.playbook_to_evidence(pb) for pb in playbooks]
     from ..seed import BRANDS_RAW
     brand_names = [b[0] for b in BRANDS_RAW]
+    # 企业级物料生成：候选组装产品参数 + 选品上下文（竞品词/价格带）；
+    # 无 LLM 配置时工件明示 needs_llm，审批门照常（人工可见需配置指引）
+    from .listing import ProductParams
+    cand = state.get("candidate") or {}
+    params = ProductParams(
+        product_name=cand.get("name") or state["category"],
+        category=state["category"],
+        core_selling_points=[w.get("word") for w in
+                             (state.get("breakdown") or {}).get("selling_points", [])][:4],
+        price_cny=cand.get("price_cny"))
     listing = generate_listing(state["category"], candidate=state.get("candidate"),
                                breakdown=state.get("breakdown"),
                                evidence=products_ev + pb_ev, playbooks=playbooks,
-                               brand_names=brand_names)
+                               brand_names=brand_names, params=params)
     arts = _save_artifact(state, "listing", "listing_strategy", listing, status="draft")
     return {"artifacts": arts, "listing": listing, "stage": "listing"}
 
@@ -292,9 +311,14 @@ def export_markdown(payload: dict) -> str:
     lines += ["## 2. 货源确认", "", f"- {src.get('price_note','—')}",
               f"- 1688 中位价：{src.get('median_price_cny')}", ""]
     prof = arts.get("profit", {}).get("payload", {})
-    sens = prof.get("sensitivity", {})
-    lines += ["## 3. 利润复核", "", f"- 盈亏平衡价：¥{sens.get('breakeven_price')}",
-              f"- 成本口径：{prof.get('cost_basis','—')}", ""]
+    sens = prof.get("sensitivity") or {}
+    if prof.get("insufficient_data"):
+        lines += ["## 3. 利润复核", "",
+                  f"- 数据不足：缺{'、'.join(prof.get('missing_items', []))}，未做敏感度分析（不以演示默认值冒充）",
+                  f"- 成本口径：{prof.get('cost_basis','—')}", ""]
+    else:
+        lines += ["## 3. 利润复核", "", f"- 盈亏平衡价：¥{sens.get('breakeven_price')}",
+                  f"- 成本口径：{prof.get('cost_basis','—')}", ""]
     lst = arts.get("listing", {})
     lp = lst.get("payload", {})
     lines += ["## 4. Listing 策略", "", f"- 状态：{'定稿' if lst.get('status')=='finalized' else '草稿（未定稿）'}",

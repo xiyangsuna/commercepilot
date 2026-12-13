@@ -1,0 +1,293 @@
+{
+  "generated_at": "2026-12-13T11:00:25.218452+00:00",
+  "hit_rate": {
+    "hit_rate": 0.75,
+    "sample_size": 4,
+    "hits": 3,
+    "go_cases": 4,
+    "listed_cases": 4,
+    "note": "命中=go 结论回填后实际毛利为正"
+  },
+  "category_profit_ranking": [
+    {
+      "category": "汽车用品",
+      "quantity": 15.0,
+      "amount": 570.2,
+      "refund_amount": 43.0,
+      "refund_rate": 0.0754,
+      "gross_profit": 243.2,
+      "gross_margin_rate": 0.4265,
+      "profit_computable": true,
+      "cost_coverage": 1.0,
+      "note": null
+    },
+    {
+      "category": "宠物用品",
+      "quantity": 3.0,
+      "amount": 897.0,
+      "refund_amount": 299.0,
+      "refund_rate": 0.3333,
+      "gross_profit": 58.0,
+      "gross_margin_rate": 0.0647,
+      "profit_computable": true,
+      "cost_coverage": 1.0,
+      "note": null
+    },
+    {
+      "category": "未分类",
+      "quantity": 5.0,
+      "amount": 503.0,
+      "refund_amount": 0.0,
+      "refund_rate": 0.0,
+      "gross_profit": null,
+      "gross_margin_rate": null,
+      "profit_computable": false,
+      "cost_coverage": 0.0,
+      "note": "无成本数据，毛利不可算"
+    }
+  ],
+  "sales": {
+    "date_from": null,
+    "date_to": null,
+    "record_count": 8,
+    "total_quantity": 23.0,
+    "total_amount": 1970.2,
+    "total_refund": 342.0,
+    "refund_rate": 0.1736,
+    "top_products": [
+      {
+        "product": "宠物智能喂食器",
+        "quantity": 3.0,
+        "amount": 897.0,
+        "refund_amount": 299.0,
+        "refund_rate": 0.3333
+      },
+      {
+        "product": "宠物饮水机",
+        "quantity": 3.0,
+        "amount": 417.0,
+        "refund_amount": 0.0,
+        "refund_rate": 0.0
+      },
+      {
+        "product": "车载香氛固体香薰",
+        "quantity": 9.0,
+        "amount": 387.0,
+        "refund_amount": 43.0,
+        "refund_rate": 0.1111
+      },
+      {
+        "product": "座椅缝隙收纳盒",
+        "quantity": 6.0,
+        "amount": 149.4,
+        "refund_amount": 0.0,
+        "refund_rate": 0.0
+      },
+      {
+        "product": "后备箱收纳箱",
+        "quantity": 2.0,
+        "amount": 119.8,
+        "refund_amount": 0.0,
+        "refund_rate": 0.0
+      }
+    ],
+    "by_category": [
+      {
+        "category": "宠物用品",
+        "quantity": 3.0,
+        "amount": 897.0,
+        "refund_amount": 299.0,
+        "refund_rate": 0.3333
+      },
+      {
+        "category": "汽车用品",
+        "quantity": 15.0,
+        "amount": 570.2,
+        "refund_amount": 43.0,
+        "refund_rate": 0.0754
+      },
+      {
+        "category": "未分类",
+        "quantity": 5.0,
+        "amount": 503.0,
+        "refund_amount": 0.0,
+        "refund_rate": 0.0
+      }
+    ]
+  },
+  "support_weekly": {
+    "window_days": 7,
+    "total_tickets": 0,
+    "by_category": {},
+    "avg_first_response_minutes": null,
+    "timeout_count": 0,
+    "pending_approval": 0,
+    "approved": 0,
+    "demo_ticket_count": 0
+  },
+  "cases": {
+    "total": 4,
+    "with_outcome": 4,
+    "pending_outcome": 0,
+    "recent_outcomes": [
+      {
+        "id": "case-evidence-3",
+        "keyword": "后备箱收纳",
+        "verdict": "go",
+        "outcome": {
+          "listed": true,
+          "listed_at": "2026-12-05",
+          "product": "后备箱收纳箱",
+          "actual_units": 2.0,
+          "actual_gross_profit": 61.8,
+          "note": "证据样本回填（测试数据）",
+          "updated_at": "2026-12-13T11:00:25.197743+00:00"
+        }
+      },
+      {
+        "id": "case-evidence-2",
+        "keyword": "宠物喂食器",
+        "verdict": "go",
+        "outcome": {
+          "listed": true,
+          "listed_at": "2026-12-05",
+          "product": "宠物智能喂食器",
+          "actual_units": 3.0,
+          "actual_gross_profit": -142.0,
+          "note": "证据样本回填（测试数据）",
+          "updated_at": "2026-12-13T11:00:25.182955+00:00"
+        }
+      },
+      {
+        "id": "case-evidence-1",
+        "keyword": "座椅收纳",
+        "verdict": "go",
+        "outcome": {
+          "listed": true,
+          "listed_at": "2026-12-05",
+          "product": "座椅缝隙收纳盒",
+          "actual_units": 6.0,
+          "actual_gross_profit": 77.4,
+          "note": "证据样本回填（测试数据）",
+          "updated_at": "2026-12-13T11:00:25.171476+00:00"
+        }
+      },
+      {
+        "id": "case-evidence-0",
+        "keyword": "车载香氛",
+        "verdict": "go",
+        "outcome": {
+          "listed": true,
+          "listed_at": "2026-12-05",
+          "product": "车载香氛固体香薰",
+          "actual_units": 9.0,
+          "actual_gross_profit": 132.0,
+          "note": "证据样本回填（测试数据）",
+          "updated_at": "2026-12-13T11:00:25.159708+00:00"
+        }
+      }
+    ]
+  },
+  "evidence_note": "本报表全部基于构造测试数据，非真实商家经营数据",
+  "watchlist_ranked_sample": {
+    "watchlist_configured": true,
+    "matched_count": 2,
+    "items": [
+      {
+        "id": "s2",
+        "topic": "车载香氛成冬季爆款",
+        "category": "汽车用品",
+        "heat": 61,
+        "velocity": 3.4,
+        "market": "domestic",
+        "brands": [],
+        "watchlist_match": {
+          "matched": true,
+          "matched_terms": [
+            {
+              "term": "汽车用品",
+              "kind": "category",
+              "kind_label": "关注类目"
+            }
+          ],
+          "relevance": 1.0
+        },
+        "analysis_params": {
+          "keyword": "汽车用品",
+          "market": "domestic",
+          "question": "汽车用品 现在入场做选品晚不晚"
+        }
+      },
+      {
+        "id": "s3",
+        "topic": "宠物喂食器销量暴涨",
+        "category": "宠物用品",
+        "heat": 55,
+        "velocity": 2.8,
+        "market": "domestic",
+        "brands": [],
+        "watchlist_match": {
+          "matched": true,
+          "matched_terms": [
+            {
+              "term": "宠物",
+              "kind": "keyword",
+              "kind_label": "关键词"
+            }
+          ],
+          "relevance": 0.8
+        },
+        "analysis_params": {
+          "keyword": "宠物",
+          "market": "domestic",
+          "question": "宠物 现在入场做选品晚不晚"
+        }
+      },
+      {
+        "id": "s1",
+        "topic": "美妆新品发布",
+        "category": "美妆",
+        "heat": 99,
+        "velocity": 2.0,
+        "market": "domestic",
+        "brands": [],
+        "watchlist_match": {
+          "matched": false,
+          "matched_terms": [],
+          "relevance": 0.0
+        },
+        "analysis_params": {
+          "keyword": "美妆新品发布",
+          "market": "domestic",
+          "question": "美妆新品发布 现在入场做选品晚不晚"
+        }
+      }
+    ]
+  },
+  "push_retry_sample": {
+    "channel": "hotspot_daily",
+    "status": "success",
+    "attempts": 3,
+    "error": "",
+    "detail": {
+      "result": {
+        "mode": "direct",
+        "any_sent": true
+      }
+    },
+    "pushed_at": "2026-12-13T11:00:25.214920+00:00"
+  },
+  "push_status": {
+    "channel": "hotspot_daily",
+    "status": "success",
+    "attempts": 3,
+    "error": "",
+    "detail": {
+      "result": {
+        "mode": "direct",
+        "any_sent": true
+      }
+    },
+    "pushed_at": "2026-12-13T11:00:25.214920+00:00"
+  }
+}

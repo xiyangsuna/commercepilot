@@ -10,7 +10,18 @@ def test_selection_goal_full_chain(client):
     for s in d["steps"]:
         assert "duration_ms" in s and "conclusion" in s
 
-def test_awaiting_and_resume_approve(client):
+def _rich_go_setup(monkeypatch):
+    """真实 go 结论需要带价样本+商家成本（企业级语义：无数据不出 go）。"""
+    from app.services import merchant_config
+    from tests.fakes import FakeProvider, install_fake
+    install_fake(monkeypatch, FakeProvider(mode="rich"))
+    merchant_config.upsert_config(
+        platform="taobao", category="宠物用品", purchase_cost_cny=60,
+        shipping_cny=6, platform_fee_rate=0.05, ad_rate=0.08,
+        return_rate=0.05, return_loss_rate=0.5, supplier="测试供应商")
+
+def test_awaiting_and_resume_approve(client, monkeypatch):
+    _rich_go_setup(monkeypatch)
     r=client.post("/api/team/run", json={"goal":"宠物用品选品值得做吗"})
     d=r.json()
     assert d["status"]=="awaiting_approval"
@@ -20,7 +31,8 @@ def test_awaiting_and_resume_approve(client):
     assert rr.json()["status"]=="completed"
     assert all(a["status"]=="approved" for a in rr.json()["approvals"] if a["type"] in ("selection_order","support_send"))
 
-def test_resume_reject(client):
+def test_resume_reject(client, monkeypatch):
+    _rich_go_setup(monkeypatch)
     r=client.post("/api/team/run", json={"goal":"宠物用品选品值得做吗"})
     d=r.json()
     rr=client.post(f"/api/team/runs/{d['run_id']}/resume", json={"decision":"reject"})
