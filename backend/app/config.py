@@ -28,4 +28,4 @@ def engine_mode() -> str:
 def executor_name() -> str:
     return "openai-sdk" if has_openai_key() else "rule"
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"

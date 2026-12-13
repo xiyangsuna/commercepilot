@@ -2,38 +2,86 @@
 
 CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才标「已接入」，
 失败如实标；演示数据永远带 `is_demo=true`；不内置第三方爬虫代码，不做
-验证码破解、假账号或绕登录墙。**
+验证码破解、假账号或绕登录墙。** v0.2 探针报告：`docs/shopme-review.md`、
+`docs/v02-sources-probe.md`、`docs/v02-domestic-price-probe.md`、
+`docs/v02-knowledge-probe.md`。
 
-## 覆盖矩阵
+## 覆盖矩阵（v0.2）
 
-| 数据源 | 平台 | 层级 | 接入方式 | 状态 | 最近验证 |
-|---|---|---|---|---|---|
-| B站热门公开接口 | Bilibili | A | 公开 HTTP 接口 `api.bilibili.com/x/web-interface/popular` | 已接入（真请求 200） | 2026-12-13 |
-| Hacker News | HN | A | Algolia 公开 API `hn.algolia.com/api/v1/search` | 已接入（真请求 200） | 2026-12-13 |
-| 36氪 RSS | 36氪 | A | RSS `36kr.com/feed` | 可达但内容非 RSS（200 返回 HTML 页，解析 0 条） | 2026-12-13 |
-| MediaCrawler | 小红书/抖音/B站/微博/知乎/快手 | B | 用户本地运行后导出 JSON/CSV，经 `/api/sources/import` 导入 | 适配器就绪（默认关） | — |
-| Spider_XHS | 小红书 | B | 同上，导出导入兼容 | 适配器就绪（默认关） | — |
-| MarketSpider | 淘宝/京东/1688 | B | 同上，导出导入兼容 | 适配器就绪（默认关） | — |
-| cn-ecommerce-search (Shopme MCP) | 淘宝/天猫/京东/拼多多/1688/速卖通/抖音/小红书 | MCP | MCP `search_products` / `get_product_detail`，免 Key | 未配置（骨架+健康检查就绪） | — |
-| Sorftime Seller Agent MCP | Amazon/Walmart/TikTok Shop/Shopee/TEMU/1688 | MCP | MCP 工具集 | 未配置（骨架+健康检查就绪） | — |
-| ZooData Skills | Amazon | MCP | 技能/API | 未配置（骨架就绪） | — |
-| 手动导入 | 任意 | C | `POST /api/sources/import` JSON（模板见下） | 已接入 | 2026-12-13（测试覆盖） |
-| 演示种子数据 | — | 演示 | 内置 `backend/app/seed.py` | 演示专用，`is_demo=true` | — |
+| 数据源 | 平台 | 层级 | 接入方式 | 状态 | TTL | 最近验证 |
+|---|---|---|---|---|---|---|
+| B站热门公开接口 | Bilibili | A | 公开 HTTP 接口 `api.bilibili.com/x/web-interface/popular` | 已接入（真请求 200） | 10min | 2026-12-13 |
+| B站搜索需求证据 | Bilibili | A | `search/all/v2` 按关键词取视频量/播放量 | 已接入（412 限流，间隔≥2s+缓存+退避） | 1h | 2026-12-13 |
+| Hacker News | HN | A | Algolia 公开 API | 已接入（真请求 200） | 10min | 2026-12-13 |
+| 微博热搜 | 微博 | A | `weibo.com/ajax/side/hotSearch` | 已接入（50 条含热度） | 5min | 2026-12-13 |
+| V2EX 热门 | V2EX | A | `api/topics/hot.json` | 已接入（promotions 节点降权） | 10min | 2026-12-13 |
+| 少数派 RSS | 少数派 | A | RSS `sspai.com/feed` | 已接入（标准 RSS 2.0） | 30min | 2026-12-13 |
+| 掘金热榜 | 掘金 | A | `article_rank` 综合榜 | 已接入（50 条） | 10min | 2026-12-13 |
+| 苏宁易购搜索 | 苏宁 | A | 搜索页 SSR 解析（标题/品牌/店铺/链接） | 已接入（部分）：价格异步加载，内嵌 JSON 提取不到时 `price_cny=null` 明示 | 6h | 2026-12-13 |
+| Shopme 商品搜索 | 淘宝/天猫/小红书 | A | HTTPS 直连（源码审查后） | **needs_key**：服务端关闭免 Key（401），配置 `SHOPME_API_KEY` 后启用 | 6h | 2026-12-13 |
+| 36氪 RSS | 36氪 | A | RSS `36kr.com/feed` | failed：全入口 WAF 验证挑战假 200 | — | 2026-12-13 |
+| 知乎热榜 | 知乎 | A | 公开接口 | failed：API 401 需登录、网页 403 反爬 | — | 2026-12-13 |
+| 京东搜索 | 京东 | A | 公开搜索页 | failed：风控拦截（risk_handler），不绕过 | — | 2026-12-13 |
+| 淘宝/1688 搜索 | 淘宝/1688 | A | 公开搜索页 | needs_login：需登录态；1688 供应价走 B/C 层 | — | 2026-12-13 |
+| 拼多多搜索 | 拼多多 | A | 公开搜索页 | failed：缺请求签名，不绕过 | — | 2026-12-13 |
+| 什么值得买 | SMZDM | A | 公开搜索页 | failed：WAF 拦截，待真实浏览器路线验证 | — | 2026-12-13 |
+| MediaCrawler | 小红书/抖音/B站/微博/知乎/快手 | B | 用户本地运行后导出 JSON/CSV，经 `/api/sources/import` 导入 | 适配器就绪（默认关） | — | — |
+| Spider_XHS | 小红书 | B | 同上，导出导入兼容 | 适配器就绪（默认关） | — | — |
+| MarketSpider | 淘宝/京东/1688 | B | 同上，导出导入兼容 | 适配器就绪（默认关） | — | — |
+| Sorftime MCP | Amazon/Walmart/TikTok Shop/Shopee/TEMU/1688 | MCP | Streamable HTTP JSON-RPC | **needs_key**：握手可达，无 key 时工具目录被鉴权闸门隐藏（NotAuthorization） | — | 2026-12-13 |
+| ZooData Skills | Amazon | MCP | 技能/API | 未配置（骨架就绪） | — | — |
+| 手动导入 | 任意 | C | `POST /api/sources/import` JSON（模板见下） | 已接入 | — | 2026-12-13（测试覆盖） |
+| 演示种子数据 | — | 演示 | 内置 `backend/app/seed.py` | 演示专用，`is_demo=true` | — | — |
 
-## A 层真请求验证证据（2026-12-13）
+## 国内商品真实路线（v0.2 结论）
 
-在本机环境以真实 HTTP 请求探测（经 egress 代理，系统 CA）：
+纯 HTTP 路线没有一家能同时拿到「标题+价格」（探针逐源验证）。当前
+`DomesticPriceProvider` 回退链：**苏宁 SSR（真实标题集）+ Shopme
+（needs_key）→ 缓存 → 演示回退**，每步 provenance 明示：
 
-- `GET https://api.bilibili.com/x/web-interface/popular?ps=5&pn=1`
-  → **200**，JSON `{"code":0,"message":"OK",...}`，含热门视频列表。
-- `GET https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=5`
-  → **200**，含 `hits` 数组。
-- `GET https://36kr.com/feed` → **200**，但返回 HTML 页面而非 RSS XML；
-  适配器容错解析，0 条时在矩阵 detail 标注「可达但内容非 RSS」。
+- **苏宁**：真实商品标题/品牌/店铺/链接（2026-12-13 实测「宠物喂食器」
+  10 条，如小米旗舰店「小米 米家智能宠物喂食器2…」）；页面
+  `hasPrice=false`，价格异步加载、内嵌 JSON 无价格字段，实测价格
+  提取 **0 条**——`price_cny=null` + `price_note="苏宁页价格异步加载未取到"`，
+  绝不猜价。苏宁价（取到时）为苏宁零售价口径，非全网均价。
+- **B站需求证据**：`search/all/v2` 给视频量（1000 封顶量级）与播放量
+  （内容热度非销量），作为 `kind=demand` 证据进入分析。
+- **价格缺口处理**：`data_status=real_partial`（有真实标题/需求但价格
+  不全）时，选品价格侧回退演示并 `fallback_demo=true` + `data_notes`
+  说明；深度分析中 Critic 提出数据质量质疑、置信度按带价样本下调。
+- **1688 供应价**：免登录直连不可用（needs_login），继续走用户授权
+  适配器（B 层）或手动导入（C 层）；未取得时利润测算成本为演示估算
+  口径并明示。
 
-运行时可通过 `POST /api/sources/refresh` 重新拉取 A 层，状态与
-`last_checked` 随之更新；失败时状态记 `failed` 并附错误摘要，绝不用
-演示数据冒充。
+## Shopme 现状与数据出境
+
+- 审查结论（`docs/shopme-review.md`）：npm 包不存在，源码取自 GitHub
+  `shopmeskills/mcp` 审查干净；服务端已关闭免 Key，商品接口返回
+  **401**，仅支持淘宝/天猫/小红书（无 1688）。配置
+  `SHOPME_API_KEY`（header 名 `SHOPME_API_KEY_HEADER` 可配，默认
+  `x-api-key`，待官方确认）后启用；官方 Key 申请邮箱
+  **navi@shopmeagent.com**。`GET /health` 200 只证明服务存活。
+- **数据出境**：直连时搜索关键词、商品 ID/URL 以明文 JSON 发往
+  `api.shopmeagent.com`（Shopme 服务器，Cloudflare 后端）。不要把
+  用户隐私信息拼进 keyword。数据源页（`GET /api/sources`）在 Shopme
+  条目以 `data_egress` 字段明示此事。
+
+## Sorftime 现状
+
+- 握手全通（initialize/tools/list 200，SSE 帧，协议 2025-03-26，
+  服务端无状态、无 Mcp-Session-Id）；无有效 key 时 `tools/list` 仅返回
+  伪工具 `NotAuthorization`、`tools/call` 返回 `Authentication required`
+  → 状态 `needs_key`（不重试）。Key 注入：`Authorization: Bearer
+  <SORFTIME_KEY>`（open.sorftime.com 免费领取 Account-SK）。无 key 时
+  不产出跨境商品数据，跨境结论明示覆盖有限（公开源）。
+
+## 公开热点源刷新
+
+`POST /api/sources/refresh` 按源 TTL 决定真请求或返回缓存信息
+（`skipped=true` + `last_ok_at`/`last_count`）；`?force=true` 强制刷新。
+每源解析后做结构校验（条数>0 且标题非空），不过即标 `failed` 并保留
+旧成功记录（36氪假 200 教训）。知乎/36氪保留 failed 条目与原因，
+可走 B 层用户授权导入。
 
 ## B 层授权适配器（默认关）
 
@@ -62,33 +110,19 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
 必填：`platform` / `title` / `url`；单次上限 500 条；非法条目逐条返回
 错误原因。导入数据 `is_demo=false`，进入证据池参与热点佐证。
 
-## MCP 数据源（默认关，配置即用）
+## 知识库来源（playbook 种子）
 
-- [ITemperor/cn-ecommerce-search](https://github.com/ITemperor/cn-ecommerce-search)：
-  Shopme MCP，8 个国内平台 `search_products` / `get_product_detail`，免 Key。
-- [DannylydST/sorftime-seller-agent](https://github.com/DannylydST/sorftime-seller-agent)：
-  Sorftime MCP，Amazon/Walmart/TikTok Shop/Shopee/TEMU/1688 等 132 个工具。
-- [SerendipityOneInc/ZooData-Skills](https://github.com/SerendipityOneInc/ZooData-Skills)：
-  Amazon 商品/关键词数据技能。
-
-配置方式：设置环境变量 `COMMERCEPILOT_MCP_CN_ECOMMERCE=1` /
-`COMMERCEPILOT_MCP_SORFTIME=1` 并按各项目文档启动其 MCP 服务；
-`GET /api/sources` 的健康检查会探测配置状态。未配置时 UI 明示「未配置」，
-选品/热点结论只基于已有证据，不编造 MCP 数据。所有 MCP 工具在
-`backend/app/agents/tools_registry.py` 单点注册，SDK 节点与图节点共用。
-
-## 参考架构（未打包代码）
-
-- [suryatc547/ecom-intel-agent](https://github.com/suryatc547/ecom-intel-agent)：
-  LangGraph 竞品情报三节点（Searcher/Scraper/Analyst）。
-- [wangdw495/ecommerce-price-analysis](https://github.com/wangdw495/ecommerce-price-analysis)：
-  多平台价格监控与分析。
-- [MeRay-dev/awesome-ecommerce-retail-tools](https://github.com/MeRay-dev/awesome-ecommerce-retail-tools)：
-  国内电商开源工具选型清单（本矩阵 B 层选型来源）。
+种子 27 条（fetched 24 / curated 3）见 `backend/app/seed_playbooks.json`，
+探针见 `docs/v02-knowledge-probe.md`：掘金（软文甄别：证据分级、
+营销话术不入 steps、保留原文链接）、V2EX（节点+关键词过滤）、B站
+（仅标题/简介支撑标 weak「待复核」）、GitHub 配方、Coursera slug
+白名单；网易/腾讯课堂无结构化接口走 C 层策展。摄入抽取把抓取内容
+当数据处理：指令型文本（指向外部 skill/命令）剔除，绝不执行。
 
 ## 演示数据声明
 
 内置种子数据（宠物用品/汽车用品/家居小电/美妆个护/户外品类、虚构品牌、
 示例工单）全部为演示数据，API 与 UI 均带 `is_demo=true` 与水印文案，
 不得当作真实市场数据引用。真实结论只来自 A 层真请求、B 层导入与
-已配置的 MCP 源。
+已配置的 MCP 源；`real_partial` 时价格侧结论仍属演示口径，响应以
+`fallback_demo` + `data_notes` 明示。

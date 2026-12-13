@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from .config import engine_mode, executor_name, VERSION
 from . import db
-from .models import ProfitRequest, SelectionRequest, TriageRequest, ApproveRequest, ImportRequest, TeamRunRequest, ResumeRequest
+from .models import ProfitRequest, SelectionRequest, TriageRequest, ApproveRequest, ImportRequest, TeamRunRequest, ResumeRequest, AnalysisStartRequest, AnalysisFollowupRequest, KnowledgeImportRequest, PipelineStartRequest, PipelineApproveRequest
 from .services.hotspots import list_hotspots, top_hotspots
 from .services.brands import list_brands, brand_detail
 from .services.selection import calc_profit, analyze
@@ -39,13 +39,17 @@ async def validation_handler(request: Request, exc: RequestValidationError):
 @app.on_event("startup")
 def startup():
     db.init_db(); seed_tickets()
+    from .services.knowledge import load_seed_playbooks
+    load_seed_playbooks()
 
 # 确保 TestClient 无 startup 事件时也初始化
 db.init_db()
 
 @app.get("/api/health")
 def health():
-    return {"status":"ok","engine_mode":engine_mode(),"executor":executor_name(),"version":VERSION,"demo_data":True}
+    from .services.knowledge import SEED_PATH
+    return {"status":"ok","engine_mode":engine_mode(),"executor":executor_name(),"version":VERSION,"demo_data":True,
+            "knowledge":{"seed_present":SEED_PATH.exists(),"playbook_count":db.playbook_count()}}
 
 @app.get("/api/dashboard/summary")
 def dashboard(market: str = "all"):
@@ -90,7 +94,7 @@ def selection_analyze(req: SelectionRequest):
     if req.market not in ("cross_border","domestic","both"):
         return err("validation_error","market 必须是 cross_border/domestic/both",422)
     weights=req.weights.model_dump() if req.weights else None
-    return analyze(req.keyword, req.market, req.budget_cny, weights)
+    return analyze(req.keyword, req.market, req.budget_cny, weights, use_real=req.use_real)
 
 def _public_ticket(t):
     return {k:t.get(k) for k in ("id","text","category","priority","status","policy_ids","draft","created_at","first_response_minutes","approved_by","approved_at","is_demo")}
@@ -143,8 +147,8 @@ def sources_import(req: ImportRequest):
     return import_records(req.source_name, req.records)
 
 @app.post("/api/sources/refresh")
-def sources_refresh():
-    return refresh_all()
+def sources_refresh(force: bool = False):
+    return refresh_all(force=force)
 
 @app.post("/api/team/run")
 def team_run(req: TeamRunRequest):
@@ -175,3 +179,101 @@ def team_runs():
 def reports_daily():
     seed_tickets()
     return daily_report()
+
+# ---- v0.2 深度分析 ----
+@app.post("/api/analysis/start")
+def analysis_start(req: AnalysisStartRequest):
+    if not req.question or not req.question.strip():
+        return err("validation_error","question 不能为空",422)
+    market = req.market or "both"
+    if market not in ("cross_border","domestic","both"):
+        return err("validation_error","market 必须是 cross_border/domestic/both",422)
+    from .agents.analysis_graph import run_analysis
+    return run_analysis(req.question.strip(), market)
+
+@app.get("/api/analysis/{aid}")
+def analysis_one(aid: str):
+    payload=db.get_analysis(aid)
+    if not payload: return err("not_found","分析不存在",404)
+    return payload
+
+@app.get("/api/analysis/{aid}/trace")
+def analysis_trace(aid: str):
+    if not db.get_analysis(aid): return err("not_found","分析不存在",404)
+    events=db.list_trace(aid)
+    return {"analysis_id":aid,"events":events,"total":len(events)}
+
+@app.post("/api/analysis/{aid}/followup")
+def analysis_followup(aid: str, req: AnalysisFollowupRequest):
+    if not req.question or not req.question.strip():
+        return err("validation_error","question 不能为空",422)
+    from .agents.analysis_graph import followup_analysis
+    payload=followup_analysis(aid, req.question.strip())
+    if not payload: return err("not_found","原分析不存在",404)
+    return payload
+
+# ---- v0.2 知识库 ----
+@app.get("/api/knowledge/search")
+def knowledge_search(q: str = "", scene: str = "", market: str = ""):
+    from .services.knowledge import search
+    items=search(q=q, scene=scene, market=market)
+    return {"items":items,"total":len(items)}
+
+@app.get("/api/knowledge/playbooks")
+def knowledge_playbooks():
+    items=db.list_playbooks()
+    return {"items":items,"total":len(items)}
+
+@app.post("/api/knowledge/import")
+def knowledge_import(req: KnowledgeImportRequest):
+    from .services.knowledge import import_playbook, KnowledgeImportError
+    try:
+        return import_playbook(url=req.url, text=req.text, scene=req.scene, market=req.market)
+    except KnowledgeImportError as e:
+        status = 502 if e.code=="upstream_unavailable" else 422
+        return err(e.code, e.message, status)
+
+# ---- v0.2 Pipeline 决策链 ----
+@app.post("/api/pipeline/start")
+def pipeline_start(req: PipelineStartRequest):
+    if not req.category or not req.category.strip():
+        return err("validation_error","category 不能为空",422)
+    if req.market not in ("cross_border","domestic","both"):
+        return err("validation_error","market 必须是 cross_border/domestic/both",422)
+    if req.budget_cny<=0:
+        return err("validation_error","budget_cny 必须 > 0",422)
+    from .agents.pipeline_graph import start_pipeline
+    return start_pipeline(req.category.strip(), req.market, req.budget_cny)
+
+@app.get("/api/pipeline/{pid}")
+def pipeline_one(pid: str):
+    payload=db.get_pipeline(pid)
+    if not payload: return err("not_found","Pipeline 不存在",404)
+    return payload
+
+@app.post("/api/pipeline/{pid}/advance")
+def pipeline_advance(pid: str):
+    from .agents.pipeline_graph import advance_pipeline
+    payload, error = advance_pipeline(pid)
+    if error=="not_found": return err("not_found","Pipeline 不存在",404)
+    return payload
+
+@app.post("/api/pipeline/{pid}/approve")
+def pipeline_approve(pid: str, req: PipelineApproveRequest):
+    if req.decision not in ("approve","reject"):
+        return err("validation_error","decision 必须是 approve 或 reject",422)
+    from .agents.pipeline_graph import approve_pipeline, GATES
+    if req.gate not in GATES:
+        return err("validation_error",f"gate 必须是 {list(GATES)} 之一",422)
+    payload, error = approve_pipeline(pid, req.gate, req.decision, req.reason)
+    if error=="not_found": return err("not_found","Pipeline 不存在",404)
+    if error=="conflict": return err("conflict","Pipeline 当前不在等待审批状态",409)
+    if error=="gate_mismatch": return err("conflict","当前审批门与请求 gate 不一致",409)
+    return payload
+
+@app.get("/api/pipeline/{pid}/export")
+def pipeline_export(pid: str):
+    payload=db.get_pipeline(pid)
+    if not payload: return err("not_found","Pipeline 不存在",404)
+    from .agents.pipeline_graph import export_markdown
+    return {"pipeline_id":pid,"format":"markdown","markdown":export_markdown(payload)}

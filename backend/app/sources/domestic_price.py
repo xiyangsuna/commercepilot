@@ -1,0 +1,112 @@
+"""国内商品真实价格源统一接口（v0.2）。
+
+所有国内商品价源实现 DomesticPriceProvider，条目统一结构：
+{product_id, title, price_cny, currency, platform, url, sales, shop,
+ fetched_at, is_demo, price_note, source}
+
+回退链：真实源（按 PROVIDERS 顺序）→ 源内缓存 → 全部不可用时返回
+data_status 说明，由上层回退演示并明示 fallback_demo=true。
+探针结论（docs/v02-domestic-price-probe.md）出来后，新增主源只需
+实现该接口并加入 PROVIDERS，调用方无需改动。
+"""
+from abc import ABC, abstractmethod
+
+class ProviderUnavailable(Exception):
+    """真实源不可用。reason_code: needs_key / unreachable / unsupported_platform / offline"""
+    def __init__(self, reason_code: str, message: str):
+        super().__init__(message)
+        self.reason_code = reason_code
+        self.message = message
+
+class DomesticPriceProvider(ABC):
+    name = "base"
+    supported_platforms: list = []
+
+    @abstractmethod
+    def search(self, keyword: str, platform: str = None, limit: int = 20) -> list:
+        """返回标准化商品条目列表；不可用时抛 ProviderUnavailable。"""
+
+    @abstractmethod
+    def detail(self, product_id: str = None, url: str = None, platform: str = None) -> dict:
+        """返回标准化商品详情（含 reviews 列表，可为空）；不可用时抛 ProviderUnavailable。"""
+
+    @abstractmethod
+    def health(self) -> dict:
+        """{status: ok/needs_key/unreachable, detail, ...}"""
+
+def _providers():
+    from .suning import SuningProvider
+    from .shopme import ShopmeProvider
+    return [SuningProvider(), ShopmeProvider()]
+
+PROVIDERS = None  # 测试可 monkeypatch 注入假 provider 列表
+
+def get_providers():
+    global PROVIDERS
+    if PROVIDERS is not None:
+        return PROVIDERS
+    return _providers()
+
+def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) -> dict:
+    """合并全部真实源结果；返回 {items, data_status, provider, error, data_notes}。
+
+    data_status:
+    - real：有真实条目且全部带价格
+    - real_partial：有真实标题/条目但价格不全（如苏宁价格异步加载未取到）
+    - needs_key_fallback / unreachable_fallback：无真实条目，调用方回退演示并明示
+    不在此处伪造演示条目。
+    """
+    errors = []
+    notes = []
+    saw_needs_key = False
+    merged = []
+    seen = set()
+    providers_used = []
+    for p in get_providers():
+        try:
+            items = p.search(keyword, platform=platform, limit=limit)
+            if items:
+                providers_used.append(p.name)
+                for it in items:
+                    key = (it.get("source"), it.get("product_id"), it.get("url"))
+                    if key not in seen:
+                        seen.add(key)
+                        merged.append(it)
+            else:
+                errors.append(f"{p.name}: 返回 0 条")
+        except ProviderUnavailable as e:
+            errors.append(f"{p.name}: {e.message}")
+            if e.reason_code == "needs_key":
+                saw_needs_key = True
+                notes.append(f"{p.name} 需配置 API Key，暂无该源数据")
+            elif e.reason_code == "unsupported_platform":
+                notes.append(f"{p.name} 不支持平台 {platform}")
+        except Exception as e:  # 源实现异常按不可达处理，不冒充真实
+            errors.append(f"{p.name}: {type(e).__name__}: {e}")
+    if merged:
+        priced = [i for i in merged if i.get("price_cny") is not None]
+        unpriced = len(merged) - len(priced)
+        if unpriced:
+            notes.append(f"{unpriced}/{len(merged)} 条真实商品无价格（价格异步加载未取到），价格带仅基于 {len(priced)} 条带价样本")
+        status = "real" if unpriced == 0 else "real_partial"
+        return {"items": merged[:limit] if limit else merged, "data_status": status,
+                "provider": "+".join(providers_used), "error": None,
+                "data_notes": notes, "priced_count": len(priced)}
+    status = "needs_key_fallback" if saw_needs_key else "unreachable_fallback"
+    return {"items": [], "data_status": status, "provider": None,
+            "error": "; ".join(errors) if errors else "无可用真实源",
+            "data_notes": notes, "priced_count": 0}
+
+def detail_with_fallback(product_id: str = None, url: str = None, platform: str = None) -> dict:
+    errors = []
+    for p in get_providers():
+        try:
+            d = p.detail(product_id=product_id, url=url, platform=platform)
+            if d:
+                return {"detail": d, "data_status": "real", "provider": p.name, "error": None}
+        except ProviderUnavailable as e:
+            errors.append(f"{p.name}: {e.message}")
+        except Exception as e:
+            errors.append(f"{p.name}: {type(e).__name__}: {e}")
+    return {"detail": None, "data_status": "unreachable_fallback", "provider": None,
+            "error": "; ".join(errors) if errors else "无可用真实源"}

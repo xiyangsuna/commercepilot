@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Ticket, Sla, TriageResult } from '../types';
 import { api } from '../api';
-import { DemoBadge, Empty } from './shared';
+import { DemoBadge, Empty, ErrorState, Skeleton } from './shared';
 import KpiCard from './KpiCard';
 
 const STATUS_LABEL: Record<string, string> = { pending_approval: '待批准', approved: '已批准', rejected: '已拒绝', draft: '草稿' };
@@ -17,9 +17,11 @@ export default function SupportDesk() {
   const [fStatus, setFStatus] = useState('');
   const [fCat, setFCat] = useState('');
   const [fPrio, setFPrio] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try { const r = await api.tickets(); setTickets([...r.items]); setSla(r.sla); } catch (e) { setErr(e instanceof Error ? e.message : '加载工单失败'); }
+    setLoading(false);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -40,7 +42,8 @@ export default function SupportDesk() {
   return (
     <div className="space-y-4">
       {sla && <div className="grid grid-cols-3 gap-3"><KpiCard label="平均首次响应（分钟）" value={sla.avg_first_response_minutes} /><KpiCard label="超时工单" value={sla.timeout_count} accent="#f97316" /><KpiCard label="工单总数" value={sla.total} accent="#a3e635" /></div>}
-      {err && <p className="text-sm" style={{ color: '#fca5a5' }}>{err}</p>}
+      {err && <ErrorState text={`客服台出错：${err}`} onRetry={() => void load()} />}
+      {loading && <Skeleton rows={2} label="正在加载工单…" />}
       <div className="card p-4">
         <h4 className="font-semibold mb-2">分流试跑</h4>
         <div className="flex flex-wrap gap-2"><input className="input" style={{ flex: '1 1 320px' }} value={text} onChange={(e) => setText(e.target.value)} placeholder="输入一条客户消息…" /><button className="btn btn-primary" disabled={busy === 'triage'} onClick={() => void triage()}>{busy === 'triage' ? '分流中…' : '试跑分流'}</button></div>

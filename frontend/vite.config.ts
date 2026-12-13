@@ -1,8 +1,22 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// v0.2 代码分割：页面以 React.lazy 按页签分包；Recharts 与 framer-motion
+// 抽为独立 vendor chunk，随使用它们的页签按需加载，不进主入口。
 export default defineConfig({
   plugins: [react()],
   base: './',
   server: { port: 5173, proxy: { '/api': 'http://localhost:8000' } },
+  build: {
+    chunkSizeWarningLimit: 700,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-') || id.includes('node_modules/victory-vendor')) return 'charts';
+          if (id.includes('node_modules/framer-motion') || id.includes('node_modules/motion-dom') || id.includes('node_modules/motion-utils')) return 'motion';
+          return undefined;
+        },
+      },
+    },
+  },
 });

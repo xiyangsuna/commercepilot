@@ -27,6 +27,30 @@ def apply_guardrail(draft: str, rule_draft: str, known_order_ids=None):
         return rule_draft, True, res["reasons"]
     return draft, False, []
 
+def validate_claims(claims: list, evidence_ids) -> dict:
+    """断言引用护栏：每条断言须引用存在的证据 id；无有效引用 → 降级为推测。
+
+    返回 {claims: 标注后的断言, downgraded: 降级条数, cited_evidence_ids: 被有效引用的证据 id 集合}
+    推测断言不计入置信度证据量（调用方以 cited 集合/非推测断言为准）。
+    """
+    valid_ids = set(evidence_ids or [])
+    out = []
+    downgraded = 0
+    cited = set()
+    for c in claims:
+        refs = [r for r in (c.get("evidence_ids") or []) if r in valid_ids]
+        nc = dict(c)
+        nc["evidence_ids"] = refs
+        if refs:
+            nc["speculated"] = False
+            cited.update(refs)
+        else:
+            nc["speculated"] = True
+            nc["label"] = "推测（无证据）"
+            downgraded += 1
+        out.append(nc)
+    return {"claims": out, "downgraded": downgraded, "cited_evidence_ids": sorted(cited)}
+
 # Agents SDK 输出护栏（供 OpenAISDKExecutor 挂载）
 def build_sdk_output_guardrail():
     from agents import output_guardrail, GuardrailFunctionOutput

@@ -36,5 +36,5 @@
 ## 5. 文档与发布
 - [x] 5.1 README 中英双语、docs/data-sources.md、docs/interview.md、docs/demo-script.md
 - [x] 5.2 OpenSpec 归档并 validate --all --strict
-- [ ] 5.3 GitHub 建仓 + 推送 + 回读确认 + CI 状态
-- [ ] 5.4 GitHub Pages 尝试启用并验证（workflow 已推时）
+- [x] 5.3 GitHub 建仓 + 推送 + 回读确认 + CI 状态（CI#1 Success backend 20s/frontend 14s runs/49088892473；CI#3 对 7106c24 亦 Success，2026-12-13）
+- [x] 5.4 GitHub Pages 尝试启用并验证（workflow 已推时）（Deploy Pages #2 Success runs/49089041080，站点实测可打开，2026-12-13）

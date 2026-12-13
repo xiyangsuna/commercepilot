@@ -25,3 +25,12 @@ input[type='range'] { accent-color: #22d3ee; }
 .input:focus { border-color:#22d3ee; }
 .badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid; white-space:nowrap; }
 select.input { appearance: auto; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.fade-in { animation: fadeIn .22s ease both; }
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skel { border-radius: 8px; background: linear-gradient(90deg, #1e293b 25%, #273549 50%, #1e293b 75%); background-size: 800px 100%; animation: shimmer 1.4s infinite linear; }
+.chip { display:inline-flex; align-items:center; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid #334155; background:#0f172a; color:#cbd5e1; cursor:pointer; transition:all .15s; text-align:left; }
+.chip:hover { border-color:#22d3ee; color:#22d3ee; }
+.trace-line { position: relative; }
+.trace-line::before { content:''; position:absolute; left:11px; top:8px; bottom:8px; width:2px; background:#1e293b; }
+@media (max-width: 640px) { .btn { padding:8px 10px; } }

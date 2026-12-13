@@ -1,4 +1,5 @@
-import type { Hotspot, Brand, BrandDetail, Candidate, Ticket, SourceItem, TrendPoint, ProfitInput, ProfitResult, Scores, TriageResult, TeamRun } from './types';
+import type { Hotspot, Brand, BrandDetail, Candidate, Ticket, SourceItem, TrendPoint, ProfitInput, ProfitResult, Scores, TriageResult, TeamRun, AnalysisResult, TraceEvent, PipelineRun, Playbook } from './types';
+import { PIPELINE_STAGES } from './types';
 
 const now = new Date().toISOString();
 const ev = (source: string, title: string, excerpt: string) => ({ source, title, url: '#', excerpt, ts: now, is_demo: true });
@@ -52,7 +53,17 @@ function mkCandidate(id: string, name: string, category: string, market: string,
   const profit = calcProfit({ price_cny: price, cost_cny: cost, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.1, return_rate: 0.08, return_loss_rate: 0.5, fixed_cost_cny: 3000 });
   const verdict: Candidate['verdict'] = total >= 70 && profit.unit_profit > 0 ? 'go' : total >= 50 ? 'watch' : 'no_go';
   const reason = verdict === 'go' ? '需求与毛利双高，佐证充分，建议小批量测款' : verdict === 'watch' ? '有潜力但竞争或风险偏高，建议观察并压低进货价' : '综合分偏低或利润为负，暂不建议投入';
-  return { id, name, category, market, platforms, price_cny: price, cost_cny: cost, scores, total_score: total, profit: { unit_profit: profit.unit_profit, margin_rate: profit.margin_rate, breakeven_units: profit.breakeven_units }, verdict, verdict_reason: reason, approval_status: verdict === 'go' ? 'pending_approval' : 'none', is_demo: true };
+  return {
+    id, name, category, market, platforms, price_cny: price, cost_cny: cost, scores, total_score: total, profit: { unit_profit: profit.unit_profit, margin_rate: profit.margin_rate, breakeven_units: profit.breakeven_units }, verdict, verdict_reason: reason, approval_status: verdict === 'go' ? 'pending_approval' : 'none', is_demo: true,
+    provenance: 'demo', source: '演示样本库', platform: platforms[0], fetched_at: now, sample_count: 24,
+    score_reasons: {
+      demand: `演示样本：类目搜索热度分位 ${scores.demand}，样本量 24 个演示商品`,
+      competition: `演示样本：同类演示商品价格带下沿占比 ${100 - scores.competition}%，竞争分 ${scores.competition}`,
+      margin: `售价 ¥${price} − 货源 ¥${cost}（1688 工厂价口径演示）→ 单件利润 ¥${profit.unit_profit}`,
+      trend: `演示热点速度加权得 ${scores.trend}（无真实基线时标注基线缺失）`,
+      risk: `退货率按类目经验值 8% 估计（估计值），风险分 ${scores.risk}`,
+    },
+  };
 }
 
 export function demoCandidates(keyword: string, market: string, weights?: Partial<Scores>): Candidate[] {
@@ -97,16 +108,21 @@ export function demoTriage(text: string): TriageResult {
 }
 
 export const demoSources: SourceItem[] = [
-  { id: 's1', name: 'B站热门公开接口', platform: 'Bilibili', tier: 'A', method: '公开 API', status: 'ok', last_checked: now, detail: '公开接口真请求验证通过' },
-  { id: 's2', name: 'Hacker News Algolia', platform: 'Hacker News', tier: 'A', method: '公开 API', status: 'ok', last_checked: now, detail: 'Algolia 搜索 API 可达' },
-  { id: 's3', name: '36氪 RSS', platform: '36氪', tier: 'A', method: 'RSS', status: 'ok', last_checked: now, detail: 'RSS 拉取正常' },
-  { id: 's4', name: 'MediaCrawler 导入', platform: '多平台', tier: 'B', method: '导出文件导入', status: 'disabled', last_checked: null, detail: '用户授权适配器，默认关闭' },
-  { id: 's5', name: 'Spider_XHS 导入', platform: '小红书', tier: 'B', method: '导出文件导入', status: 'disabled', last_checked: null, detail: '用户授权适配器，默认关闭' },
-  { id: 's6', name: 'MarketSpider 导入', platform: '电商平台', tier: 'B', method: '导出文件导入', status: 'disabled', last_checked: null, detail: '用户授权适配器，默认关闭' },
-  { id: 's7', name: 'cn-ecommerce-search', platform: 'MCP', tier: 'MCP', method: 'MCP 工具', status: 'not_configured', last_checked: null, detail: '未配置 MCP 环境变量' },
-  { id: 's8', name: 'Sorftime', platform: 'MCP', tier: 'MCP', method: 'MCP 工具', status: 'not_configured', last_checked: null, detail: '未配置 MCP 环境变量' },
-  { id: 's9', name: 'ZooData', platform: 'MCP', tier: 'MCP', method: 'MCP 工具', status: 'not_configured', last_checked: null, detail: '未配置 MCP 环境变量' },
-  { id: 's10', name: '手动 JSON/CSV 导入', platform: '本地', tier: 'C', method: '文件导入', status: 'ok', last_checked: now, detail: '支持 JSON records 导入含字段校验' },
+  { id: 'shopme', name: 'Shopme 国内电商搜索', platform: '淘宝/天猫/小红书', tier: 'A', method: '直连 HTTPS（需官方 Key）', status: 'not_configured', health_status: 'needs_key', last_checked: now, last_success_at: null, last_count: null, ttl_minutes: 360, detail: '实测已关闭免 Key（401）：邮件申请 navi@shopmeagent.com 获取官方 Key，配置环境变量后自动启用；启用后关键词将发送至 Shopme 服务，1688 价格为工厂价口径', is_demo: true },
+  { id: 's1', name: 'B站热门公开接口', platform: 'Bilibili', tier: 'A', method: '公开 API', status: 'ok', health_status: 'connected', last_checked: now, last_success_at: now, last_count: 12, ttl_minutes: 10, detail: '公开接口真请求验证通过（演示计数）', is_demo: true },
+  { id: 's2', name: 'Hacker News Algolia', platform: 'Hacker News', tier: 'A', method: '公开 API', status: 'ok', health_status: 'connected', last_checked: now, last_success_at: now, last_count: 9, ttl_minutes: 60, detail: 'Algolia 搜索 API 可达（演示计数）', is_demo: true },
+  { id: 'weibo', name: '微博热搜', platform: '微博', tier: 'A', method: '公开接口', status: 'ok', health_status: 'connected', last_checked: now, last_success_at: now, last_count: 20, ttl_minutes: 10, detail: '真请求验证通过（演示计数）', is_demo: true },
+  { id: 'v2ex', name: 'V2EX 热门', platform: 'V2EX', tier: 'A', method: '公开 API', status: 'ok', health_status: 'connected', last_checked: now, last_success_at: now, last_count: 10, ttl_minutes: 30, detail: '真请求验证通过（演示计数）', is_demo: true },
+  { id: 'sspai', name: '少数派', platform: '少数派', tier: 'A', method: 'RSS', status: 'ok', health_status: 'connected', last_checked: now, last_success_at: now, last_count: 8, ttl_minutes: 60, detail: 'RSS 真请求验证通过（演示计数）', is_demo: true },
+  { id: 'juejin', name: '掘金热门', platform: '掘金', tier: 'A', method: '公开接口', status: 'ok', health_status: 'connected', last_checked: now, last_success_at: now, last_count: 10, ttl_minutes: 30, detail: '真请求验证通过（演示计数）', is_demo: true },
+  { id: 's3', name: '36氪 RSS', platform: '36氪', tier: 'A', method: 'RSS', status: 'ok', health_status: 'connected', last_checked: now, last_success_at: now, last_count: 15, ttl_minutes: 60, detail: 'RSS 拉取正常（演示计数）', is_demo: true },
+  { id: 's4', name: 'MediaCrawler 导入', platform: '多平台', tier: 'B', method: '导出文件导入', status: 'disabled', health_status: 'not_configured', last_checked: null, last_success_at: null, last_count: null, detail: '用户授权适配器，默认关闭', is_demo: true },
+  { id: 's5', name: 'Spider_XHS 导入', platform: '小红书', tier: 'B', method: '导出文件导入', status: 'disabled', health_status: 'not_configured', last_checked: null, last_success_at: null, last_count: null, detail: '用户授权适配器，默认关闭', is_demo: true },
+  { id: 's6', name: 'MarketSpider 导入', platform: '电商平台', tier: 'B', method: '导出文件导入', status: 'disabled', health_status: 'not_configured', last_checked: null, last_count: null, detail: '用户授权适配器，默认关闭', is_demo: true },
+  { id: 's7', name: 'cn-ecommerce-search', platform: 'MCP', tier: 'MCP', method: 'MCP 工具', status: 'not_configured', health_status: 'not_configured', last_checked: null, last_success_at: null, last_count: null, detail: '未配置 MCP 环境变量', is_demo: true },
+  { id: 'sorftime', name: 'Sorftime（跨境数据）', platform: 'MCP', tier: 'MCP', method: '远程 MCP', status: 'not_configured', health_status: 'needs_key', last_checked: null, last_success_at: null, last_count: null, detail: '注册获取免费 Account-SK，配置 SORFTIME_KEY 环境变量后自动启用跨境深度数据', is_demo: true },
+  { id: 's9', name: 'ZooData', platform: 'MCP', tier: 'MCP', method: 'MCP 工具', status: 'not_configured', health_status: 'not_configured', last_checked: null, last_success_at: null, last_count: null, detail: '未配置 MCP 环境变量', is_demo: true },
+  { id: 's10', name: '手动 JSON/CSV 导入', platform: '本地', tier: 'C', method: '文件导入', status: 'ok', health_status: 'connected', last_checked: now, last_success_at: now, last_count: 0, detail: '支持 JSON records 导入含字段校验', is_demo: true },
 ];
 
 export function demoTeamRun(goal: string, market: string): TeamRun {
@@ -136,3 +152,201 @@ export function demoDailyReport(): string {
   const top = demoHotspots.slice(0, 3);
   return `# CommercePilot 每日简报（演示）\n日期：${new Date().toISOString().slice(0, 10)}\n\n## 热点 Top3\n${top.map((h, i) => `${i + 1}. ${h.topic} — 热度 ${h.heat}，速度 ${h.velocity}×，佐证源 ${h.source_count}`).join('\n')}\n\n## 品牌声量\n${demoBrands.slice(0, 3).map((b) => `- ${b.name}：SOV ${Math.round(b.sov * 100)}%，正面情感 ${Math.round(b.sentiment.positive * 100)}%`).join('\n')}\n\n## 客服\n待批工单 ${demoTickets.filter((t) => t.status === 'pending_approval').length} 张，请在客服台审批。\n\n## 选品建议\n${demoCandidates('宠物', 'both').slice(0, 2).map((c) => `- ${c.name}：${c.verdict.toUpperCase()}，总分 ${c.total_score}，单件利润 ¥${c.profit.unit_profit}`).join('\n')}\n\n注：本简报由演示数据生成，连接后端后将使用真实数据。`;
 }
+
+// ---------------- v0.2 演示：深度分析样本（宠物智能喂食器） ----------------
+const sensSeries = [149, 179, 199, 229, 259, 299, 329, 359].map((price) => {
+  const r = calcProfit({ price_cny: price, cost_cny: 128, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.1, return_rate: 0.08, return_loss_rate: 0.5, fixed_cost_cny: 3000 });
+  return { price, unit_profit: r.unit_profit, margin_rate: r.margin_rate };
+});
+const adSeries = [0, 0.05, 0.1, 0.15, 0.2, 0.25].map((x) => ({ x, unit_profit: calcProfit({ price_cny: 299, cost_cny: 128, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: x, return_rate: 0.08, return_loss_rate: 0.5, fixed_cost_cny: 3000 }).unit_profit }));
+const retSeries = [0, 0.05, 0.1, 0.15, 0.2].map((x) => ({ x, unit_profit: calcProfit({ price_cny: 299, cost_cny: 128, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.1, return_rate: x, return_loss_rate: 0.5, fixed_cost_cny: 3000 }).unit_profit }));
+
+export function demoAnalysis(question: string): AnalysisResult {
+  const q = question.trim() || '宠物智能喂食器现在入场晚不晚';
+  return {
+    id: `demo-analysis-${Date.now()}`, question: q, status: 'completed', rounds: 2, is_demo: true, created_at: now,
+    plan: {
+      sub_questions: [
+        { question: '需求还在涨吗？生命周期处于哪个阶段？', evidence_kinds: ['hotspot', 'trend'], sources: ['B站热门', '微博热搜', 'Hacker News'], standard: '≥3 个独立源佐证，速度需有基线' },
+        { question: '价格带与竞争格局如何？头部是否已垄断？', evidence_kinds: ['product', 'price'], sources: ['Shopme（待 Key）', '演示商品样本'], standard: '价格带需 ≥20 个真实商品样本（当前未达标，见 Critic 质疑）' },
+        { question: '利润空间是否成立？盈亏平衡售价多少？', evidence_kinds: ['price', 'playbook'], sources: ['1688 工厂价口径样本', '知识库定价 playbook'], standard: '三变量敏感度扫描（售价/广告率/退货率）' },
+        { question: '主要风险与合规门槛是什么？', evidence_kinds: ['playbook', 'review'], sources: ['知识库合规 playbook', '评价样本（unavailable 时明示）'], standard: '评价不可得时标注 unavailable，不臆测痛点' },
+      ],
+      stop_conditions: ['证据标准全部达标或补查轮次达上限（2 轮）', 'Critic 高严重度质疑全部回应或列入反方证据'],
+      evidence_standard: '每条断言必须引用证据 id；无引用断言降级为推测',
+    },
+    conclusion: '结论（演示）：宠物智能喂食器仍处上升期但窗口收窄——需求信号强、价格带中段（¥229–329）尚有利润空间，然而当前价格证据全部来自演示样本（Shopme 待 Key），置信度被数据质量拉低至「低」。建议：先以小批量测款验证真实转化，同时申请 Shopme Key 补齐真实价格样本后再做放量决策。',
+    experts: [
+      { expert: 'Trend', summary: '需求处于上升期后段：多源热点速度 3.4× 基线，佐证源 4 个；但增速较上月放缓，生命周期推断为「上升→高峰过渡」。', claims: [
+        { text: '智能喂食器相关热点速度达 3.4× 基线，4 个独立源佐证，需求仍在扩张', evidence_ids: ['ev-h1', 'ev-h2'], confidence_note: '热点证据为演示样本，真实模式下以公开源真请求为准', expert: 'Trend' },
+        { text: '增速边际放缓，可能在 2 个季度内进入高峰平台期', evidence_ids: ['ev-h1'], confidence_note: '基于速度变化率推断，基线样本有限', expert: 'Trend' },
+      ] },
+      { expert: 'Brand', summary: '头部品牌 Petkit小佩 与 Furbo 合计声量份额约 43%，未形成垄断；中段价格带品牌心智未被占满。', claims: [
+        { text: 'Top2 品牌 SOV 合计约 43%，头部集中度中等，新品牌仍有切入缝隙', evidence_ids: ['ev-b1'], confidence_note: '品牌声量为演示样本', expert: 'Brand' },
+      ] },
+      { expert: 'Selector', summary: '演示商品样本价格带中位 ¥259，¥229–329 段密度最高；以 1688 工厂价 ¥128 测算，售价 ¥299 单件利润约 ¥108，盈亏平衡售价约 ¥165。', claims: [
+        { text: '价格带中位 ¥259，P25–P75 为 ¥199–329，中段竞争密度最高', evidence_ids: ['ev-p1', 'ev-p2'], confidence_note: '样本为演示商品，未达 ≥20 真实样本标准', expert: 'Selector' },
+        { text: '售价 ¥299、货源 ¥128（1688 工厂价口径）时单件利润约 ¥108，盈亏平衡售价约 ¥165', evidence_ids: ['ev-p1', 'ev-k1'], confidence_note: '利润为确定性测算；货源价未含运费税费与起订量影响', expert: 'Selector' },
+        { text: '带余粮提醒的中端款可能成为下一波爆款形态', evidence_ids: [], confidence_note: '无直接证据引用，降级为推测', speculative: true, expert: 'Selector' },
+      ] },
+    ],
+    claims: [
+      { text: '智能喂食器相关热点速度达 3.4× 基线，4 个独立源佐证，需求仍在扩张', evidence_ids: ['ev-h1', 'ev-h2'], confidence_note: '热点证据为演示样本', expert: 'Trend' },
+      { text: 'Top2 品牌 SOV 合计约 43%，头部集中度中等，新品牌仍有切入缝隙', evidence_ids: ['ev-b1'], confidence_note: '品牌声量为演示样本', expert: 'Brand' },
+      { text: '价格带中位 ¥259，P25–P75 为 ¥199–329，中段竞争密度最高', evidence_ids: ['ev-p1', 'ev-p2'], confidence_note: '演示商品样本，未达真实样本标准', expert: 'Selector' },
+      { text: '售价 ¥299、货源 ¥128（1688 工厂价口径）时单件利润约 ¥108，盈亏平衡售价约 ¥165', evidence_ids: ['ev-p1', 'ev-k1'], confidence_note: '确定性测算，口径已标注', expert: 'Selector' },
+      { text: '带余粮提醒的中端款可能成为下一波爆款形态', evidence_ids: [], confidence_note: '无证据引用，推测', speculative: true, expert: 'Selector' },
+    ],
+    evidence: [
+      { id: 'ev-h1', kind: 'hotspot', title: '智能宠物喂食器断粮提醒（热度 92，速度 3.4×）', value: 'heat=92 velocity=3.4 sources=4', source: '演示样本 · B站热门格式', platform: 'Bilibili', url: '', fetched_at: now, is_demo: true, provenance: 'demo' },
+      { id: 'ev-h2', kind: 'hotspot', title: 'Smart pet feeder teardown 讨论热度上升', value: 'corroboration=0.86', source: '演示样本 · Hacker News 格式', platform: 'Hacker News', url: '', fetched_at: now, is_demo: true, provenance: 'demo' },
+      { id: 'ev-b1', kind: 'price', title: '品牌声量：Petkit小佩 SOV 28%、Furbo 15%', value: 'top2_sov=0.43', source: '演示样本 · 品牌库', platform: '品牌雷达', url: '', fetched_at: now, is_demo: true, provenance: 'demo' },
+      { id: 'ev-p1', kind: 'product', title: '演示商品样本集：智能喂食器 24 个样本，价格中位 ¥259', value: 'n=24 median=259 p25=199 p75=329', source: '演示样本 · Shopme 格式（待 Key）', platform: '1688/淘宝（演示）', url: '', fetched_at: now, is_demo: true, provenance: 'demo' },
+      { id: 'ev-p2', kind: 'price', title: '价格带分布：¥199 以下占 21%，¥229–329 占 46%', value: 'low_band_share=0.21', source: '演示样本 · 价格统计', platform: '选品实验室', url: '', fetched_at: now, is_demo: true, provenance: 'demo' },
+      { id: 'ev-k1', kind: 'playbook', title: '知识库：宠物电器定价 playbook（中段定价与测款节奏）', value: 'scene=定价', source: '知识库（Agent 经验记忆）', platform: '知识库', url: '', fetched_at: now, is_demo: true, provenance: 'demo' },
+      { id: 'ev-r1', kind: 'review', title: 'VOC 评价痛点：unavailable（评价内容不可得）', value: 'unavailable', source: 'Shopme 详情未返回评价', platform: '—', url: '', fetched_at: now, is_demo: true, provenance: 'demo' },
+    ],
+    counter_evidence: [
+      { id: 'ev-c1', kind: 'counter', title: '低价带密度上升：¥149 以下演示样本占比环比 +6pt，价格战信号初现', value: 'low_band_share_delta=+0.06', source: '演示样本 · 价格统计', platform: '选品实验室', url: '', fetched_at: now, is_demo: true, provenance: 'demo' },
+      { id: 'ev-c2', kind: 'counter', title: '头部品牌已布局中端款，窗口期可能短于预期', value: 'top2_sov=0.43', source: '演示样本 · 品牌库', platform: '品牌雷达', url: '', fetched_at: now, is_demo: true, provenance: 'demo' },
+    ],
+    critic: [
+      { target_claim: '价格带中位 ¥259，中段竞争密度最高', issue_type: '数据质量：真实样本缺失', severity: 'high', detail: '价格证据全部来自演示样本（Shopme 已关闭免 Key，待官方 Key），计划标准为 ≥20 个真实商品样本，当前真实样本为 0。价格带结论不可直接用于下单决策。', suggested_evidence: '申请 Shopme Key（navi@shopmeagent.com）或接入替代真实商品源后补查', resolved: false },
+      { target_claim: '需求仍在扩张（速度 3.4×）', issue_type: '幸存者偏差', severity: 'medium', detail: '热点样本只覆盖上榜话题，未上榜长尾话题未计入基线，速度可能被高估。', suggested_evidence: '补查未上榜同类话题的基线量', resolved: true },
+      { target_claim: '单件利润约 ¥108', issue_type: '口径不一致', severity: 'medium', detail: '货源价为 1688 工厂价口径，未含运费、税费与起订量阶梯价；与零售端价格带口径不可直接相减得出真实毛利。', suggested_evidence: '向 2–3 家工厂询价含税含运到手价', resolved: false },
+      { target_claim: '带余粮提醒的中端款可能成为爆款', issue_type: '证据不足', severity: 'low', detail: '该断言无证据引用，已按护栏降级为推测，不计入置信度证据量。', resolved: true },
+    ],
+    confidence: {
+      score: 0.42, level: 'low',
+      components: [
+        { key: 'evidence_volume', label: '证据量', value: 0.7, weight: 0.2, note: '7 条证据，4 类证据类型' },
+        { key: 'source_diversity', label: '来源多样性', value: 0.6, weight: 0.2, note: '热点/品牌/商品/知识库 4 类来源' },
+        { key: 'real_share', label: '真实数据占比', value: 0, weight: 0.3, note: '演示占比 100%（Shopme 待 Key，公开源演示计数）——置信度被拉低至「低」' },
+        { key: 'sample_adequacy', label: '样本达标率', value: 0.35, weight: 0.15, note: '真实商品样本 0/20，未达计划标准' },
+        { key: 'unresolved_critic', label: '未决质疑扣分', value: 0.5, weight: 0.15, note: '2 条未决质疑（含 1 条高严重度数据质量质疑）' },
+      ],
+    },
+    sensitivity: { breakeven_price: 165, series: sensSeries, extra_series: [
+      { variable: 'ad_rate', label: '广告费率', points: adSeries, breakeven_x: 0.46 },
+      { variable: 'return_rate', label: '退货率', points: retSeries, breakeven_x: 0.72 },
+    ] },
+    next_actions: [
+      '申请 Shopme 官方 Key（navi@shopmeagent.com）或等替代真实商品源接入后，用真实样本重跑价格带分析',
+      '向 2–3 家 1688 工厂询含税含运到手价，校准利润口径',
+      '以 ¥299 中端款小批量测款（建议 ≤50 台），验证真实转化率与退货率',
+      '在决策链中推进选品报告 → 货源确认，审批门前不放量',
+      '补充评价数据来源，补齐 VOC 痛点分析（当前 unavailable）',
+    ],
+  };
+}
+
+export function demoTrace(question: string): TraceEvent[] {
+  const q = question.trim() || '宠物智能喂食器现在入场晚不晚';
+  return [
+    { id: 't1', type: 'plan', agent: 'Supervisor', title: '产出调查计划', detail: `围绕「${q}」拆解 4 个子问题，设定证据标准：价格带需 ≥20 个真实商品样本、每条断言须引用证据 id。`, round: 1, duration_ms: 420 },
+    { id: 't2', type: 'tool_call', agent: 'Scout', title: '取证：热点与公开源', detail: '查询 B站/微博/HN 热点信号（演示样本），命中 2 条高相关热点。', round: 1, duration_ms: 1380 },
+    { id: 't3', type: 'tool_call', agent: 'Scout', title: '取证：商品与价格带', detail: 'Shopme 返回 401（已关闭免 Key）→ 回退演示商品样本 24 个，并标注 fallback。', round: 1, duration_ms: 960 },
+    { id: 't4', type: 'tool_call', agent: 'Scout', title: '取证：知识库 playbook', detail: '命中定价与合规 playbook 各 1 条，作为证据条目引用。', round: 1, duration_ms: 310 },
+    { id: 't5', type: 'judgment', agent: 'Trend', title: '趋势判断', detail: '速度 3.4× 基线、4 源佐证 → 上升期；增速边际放缓，推断向高峰过渡。', round: 1, duration_ms: 720 },
+    { id: 't6', type: 'judgment', agent: 'Brand', title: '品牌格局判断', detail: 'Top2 SOV 合计 43%，头部集中度中等，中段价格带心智未被占满。', round: 1, duration_ms: 640 },
+    { id: 't7', type: 'judgment', agent: 'Selector', title: '竞品拆解与利润测算', detail: '价格中位 ¥259；售价 ¥299 单件利润约 ¥108，盈亏平衡售价约 ¥165（1688 工厂价口径）。', round: 1, duration_ms: 890 },
+    { id: 't8', type: 'critic_challenge', agent: 'Critic', title: '质疑：数据质量（高严重度）', detail: '价格证据全部为演示样本，真实样本 0/20 未达计划标准；热点速度存在幸存者偏差；利润口径未含运费税费。', round: 1, duration_ms: 540 },
+    { id: 't9', type: 'decision', agent: 'Supervisor', title: '决定补查一轮', detail: '证据不足且轮次 <2 → 触发补查：扩热点基线样本、复核价格带口径。', round: 1, duration_ms: 180 },
+    { id: 't10', type: 'tool_call', agent: 'Scout', title: '补查：热点基线与口径复核', detail: '补入未上榜同类话题基线；价格带改用分位口径复核，结论不变但标注样本局限。', round: 2, duration_ms: 1100 },
+    { id: 't11', type: 'response', agent: 'Trend', title: '回应质疑：幸存者偏差', detail: '补查后速度修正为 3.1×，趋势结论维持；质疑标记已解决。', round: 2, duration_ms: 460 },
+    { id: 't12', type: 'response', agent: 'Selector', title: '回应质疑：口径不一致', detail: '利润结论保留但明示工厂价口径局限，列入反方证据与下一步询价动作；质疑未决。', round: 2, duration_ms: 430 },
+    { id: 't13', type: 'decision', agent: 'Supervisor', title: '停止补查，产出报告', detail: '轮次达上限（2/2），未决质疑进入反方证据区；置信度按规则计算为 0.42（低），演示占比 100% 是主因。', round: 2, duration_ms: 220 },
+    { id: 't14', type: 'judgment', agent: 'Reporter', title: '合成报告', detail: '结论+置信度构成+证据链+反方证据+敏感度+下一步清单已生成，无引用断言降级为推测。', round: 2, duration_ms: 380 },
+  ];
+}
+
+export function demoFollowupTrace(question: string, round: number): TraceEvent[] {
+  return [
+    { id: `tf-${round}-1`, type: 'plan', agent: 'Supervisor', title: '追问子计划', detail: `针对追问「${question}」生成 1 个补充子问题，复用已有证据并按需补查。`, round, duration_ms: 260 },
+    { id: `tf-${round}-2`, type: 'tool_call', agent: 'Scout', title: '追问补查', detail: '在已有证据集内检索相关条目（演示模式不产生新真实数据）。', round, duration_ms: 520 },
+    { id: `tf-${round}-3`, type: 'judgment', agent: 'Reporter', title: '追问答复', detail: '已基于现有证据链作答；数据质量局限与主报告一致，置信度不因追问上调。', round, duration_ms: 300 },
+  ];
+}
+
+// ---------------- v0.2 演示：决策链 ----------------
+const demoPipelines = new Map<string, PipelineRun>();
+function stageArtifact(key: string, category: string): { title: string; summary: string; markdown: string } {
+  const map: Record<string, { title: string; summary: string; markdown: string }> = {
+    selection: { title: '选品报告', summary: `${category} 综合分 76.4，判定 GO（演示样本）`, markdown: `# 选品报告（演示）\n品类：${category}\n- 五维评分：需求 88 / 竞争 62 / 毛利 82 / 趋势 90 / 风险 70\n- 价格带：中位 ¥259（演示样本，真实样本待 Shopme Key）\n- 判定：GO（小批量测款），置信度低——数据质量质疑未决` },
+    sourcing: { title: '货源清单', summary: '3 家 1688 工厂价候选（演示）', markdown: `# 货源确认（演示）\n- 工厂 A：¥128/台（起订 50，工厂价口径，不含运费税费）\n- 工厂 B：¥135/台（起订 20，含基础包装）\n- 工厂 C：¥121/台（起订 100，交期 15 天）\n下一步：询含税含运到手价` },
+    profit: { title: '利润复核', summary: '盈亏平衡售价 ¥165，¥299 单件利润 ¥108（演示测算）', markdown: `# 利润复核（演示）\n- 售价 ¥299 / 货源 ¥128 / 运费 ¥6 / 平台费 5% / 广告 10% / 退货 8%\n- 单件利润 ¥108，毛利率 36%\n- 敏感度：广告率升至 25% 时利润降至 ¥63；盈亏平衡售价 ¥165` },
+    listing: { title: 'Listing 策略', summary: '标题/卖点/详情结构 + 英文版（演示，护栏已拦夸大词）', markdown: `# Listing 策略（演示）\n标题：智能宠物喂食器 余粮提醒 定时定量 猫狗通用\n卖点：余粮不足提醒 / 断电记忆 / 可拆洗粮桶\n详情结构：痛点→功能→参数→售后\nEN: Smart Pet Feeder with Low-Food Alert, Timed Portions\n护栏：已拦截「最好/第一」等夸大词与侵权词` },
+    launch: { title: '开店可行性', summary: '推荐国内先行（拼多多测款），SKU 计划 3 个（演示）', markdown: `# 开店可行性（演示）\n- 平台对比：拼多多测款成本低 / 淘宝心智强 / 跨境需 Sorftime 数据补齐后再评估\n- 推荐：国内先行，3 个 SKU（标准款/提醒款/礼盒款）\n- 定价：¥259 引流 / ¥299 主推 / ¥349 礼盒\n- 上架检查表：资质、商标、质检报告、客服话术初始化\n注意：真实平台注册由你本人完成` },
+    calendar: { title: '30 天日历', summary: '测款→复盘→放量三阶段日历（演示）', markdown: `# 30 天日历（演示）\n- 第 1 周：上架 3 SKU，50 台测款，收集退货原因\n- 第 2 周：复盘转化与退货率，校准价格带\n- 第 3 周：真实数据补齐后重跑分析，决定放量\n- 第 4 周：放量或止损，客服话术迭代` },
+  };
+  return map[key];
+}
+export function createDemoPipeline(category: string, market: string, budget: number): PipelineRun {
+  const id = `demo-pipeline-${Date.now()}`;
+  const run: PipelineRun = {
+    id, category: category || '宠物智能喂食器', market, budget_cny: budget, status: 'awaiting_approval', current_stage: 'selection', is_demo: true, created_at: now,
+    stages: PIPELINE_STAGES.map((s, i) => ({ key: s.key, label: s.label, gate_key: s.gate_key ?? null, status: i === 0 ? 'awaiting_approval' : 'pending', artifact: i === 0 ? stageArtifact(s.key, category || '宠物智能喂食器') : null })),
+    gates: PIPELINE_STAGES.filter((s) => s.gate_key).map((s) => ({ key: s.gate_key!, label: s.gate_label!, status: 'pending' })),
+  };
+  demoPipelines.set(id, run);
+  return structuredClone(run);
+}
+export function getDemoPipeline(id: string): PipelineRun {
+  const r = demoPipelines.get(id);
+  if (!r) throw new Error('演示决策链不存在，请重新启动');
+  return structuredClone(r);
+}
+export function approveDemoPipeline(id: string, gateKey: string, ok: boolean, reason: string): PipelineRun {
+  const r = demoPipelines.get(id);
+  if (!r) throw new Error('演示决策链不存在');
+  const gate = r.gates.find((g) => g.key === gateKey);
+  if (gate) { gate.status = ok ? 'approved' : 'rejected'; gate.reason = reason || undefined; }
+  const stage = r.stages.find((s) => s.gate_key === gateKey);
+  if (stage) stage.status = ok ? 'done' : 'rejected';
+  r.status = ok ? 'running' : 'blocked';
+  return structuredClone(r);
+}
+export function advanceDemoPipeline(id: string): PipelineRun {
+  const r = demoPipelines.get(id);
+  if (!r) throw new Error('演示决策链不存在');
+  if (r.status === 'blocked') throw new Error('审批门已拒绝，决策链已阻断；请调整后重新启动');
+  const next = r.stages.find((s) => s.status === 'pending');
+  if (!next) { r.status = 'completed'; return structuredClone(r); }
+  next.artifact = stageArtifact(next.key, r.category);
+  next.status = next.gate_key ? 'awaiting_approval' : 'done';
+  r.current_stage = next.key;
+  r.status = next.gate_key ? 'awaiting_approval' : r.stages.every((s) => s.status === 'done') ? 'completed' : 'running';
+  if (!next.gate_key && r.stages.some((s) => s.status === 'pending')) return advanceDemoPipeline(id);
+  return structuredClone(r);
+}
+export function exportDemoPipeline(id: string): string {
+  const r = getDemoPipeline(id);
+  const done = r.stages.filter((s) => s.artifact);
+  return `# CommercePilot 开店包（演示数据）\n品类：${r.category} · 市场：${r.market} · 预算：¥${r.budget_cny}\n导出时间：${new Date().toISOString()}\n\n> 真实平台注册由你本人完成：本开店包只含分析结论、Listing 草稿与检查表，不代办注册/KYC。\n\n${done.map((s) => s.artifact!.markdown).join('\n\n---\n\n')}\n\n## 审批记录\n${r.gates.map((g) => `- ${g.label}：${g.status}${g.reason ? `（${g.reason}）` : ''}`).join('\n')}\n`;
+}
+
+// ---------------- v0.2 演示：知识库 playbooks ----------------
+export const demoPlaybooks: Playbook[] = [
+  { id: 'pb1', scene: '定价', title: '宠物电器中段定价与测款节奏', steps: ['先算盈亏平衡售价，定价留 30% 以上毛利缓冲', '中段价格带（P25–P75）设主推款，低价款只做引流', '测款 50 台内验证退货率再放量'], source_url: 'https://www.shopify.com/blog', source_type: 'blog', market: 'both', evidence: '演示种子：真实模式由摄入管线抽取并带出处', origin: 'curated', is_demo: true },
+  { id: 'pb2', scene: '选品', title: '价格带样本量门槛：先达标再下单', steps: ['价格带结论需 ≥20 个真实商品样本', '样本不足时只做测款假设，不做放量决策', '记录样本来源与抓取时间'], source_url: 'https://www.1688.com', source_type: 'marketplace', market: 'domestic', evidence: '演示种子', origin: 'curated', is_demo: true },
+  { id: 'pb3', scene: '选品', title: '头部集中度判读：Top3 份额 >60% 谨慎入场', steps: ['计算 Top3 卖家份额', '>60% 时优先找细分缝隙而非正面竞争', '结合价格带下沿占比看价格战信号'], source_url: 'https://www.shopify.com/blog', source_type: 'blog', market: 'both', origin: 'fetched', is_demo: true },
+  { id: 'pb4', scene: 'Listing', title: '标题结构：核心词+功能词+场景词，避开夸大与侵权词', steps: ['核心词放前 20 字', '功能词写可验证参数，不写「最好/第一」', '上架前过一遍商标词表'], source_url: 'https://sellercentral.amazon.com', source_type: 'help', market: 'cross_border', origin: 'fetched', is_demo: true },
+  { id: 'pb5', scene: '客服', title: '退货高发品类：先给方案再解释', steps: ['首句给处理方案（退/换/补发）', '再说明原因与时效', '草稿经人工批准后发送'], source_url: 'https://www.shopify.com/blog', source_type: 'blog', market: 'both', origin: 'curated', is_demo: true },
+  { id: 'pb6', scene: '广告', title: '测款期广告费率红线：单件利润的 40%', steps: ['测款期广告率不超过单件利润 40%', '连续 3 天超红线则停投复盘', '放量期再逐步放宽'], source_url: 'https://www.shopify.com/blog', source_type: 'blog', market: 'both', origin: 'imported', is_demo: true },
+  { id: 'pb7', scene: '合规', title: '宠物电器上架资质清单', steps: ['质检报告与 3C（如适用）先行', '说明书与警示语合规', '跨境关注目的国电器标准'], source_url: 'https://sellercentral.amazon.com', source_type: 'help', market: 'both', origin: 'curated', is_demo: true },
+  { id: 'pb8', scene: '物流', title: '易碎小电包装：双层缓冲+跌落测试', steps: ['内衬缓冲厚度 ≥2cm', '做 1.2m 跌落测试', '破损率计入退货损耗模型'], source_url: 'https://www.1688.com', source_type: 'marketplace', market: 'domestic', origin: 'fetched', is_demo: true },
+  { id: 'pb9', scene: '复购', title: '耗材型复购：首单让利换订阅', steps: ['耗材首单价锚定复购周期', '包裹卡引导订阅', '复购率纳入 LTV 测算'], source_url: 'https://www.shopify.com/blog', source_type: 'blog', market: 'cross_border', origin: 'imported', is_demo: true },
+  { id: 'pb10', scene: '定价', title: '1688 工厂价口径校准：询到手价三要素', steps: ['询价时明确含税/含运/起订量', '至少 3 家比价', '到手价回填利润模型再定价'], source_url: 'https://www.1688.com', source_type: 'marketplace', market: 'domestic', origin: 'curated', is_demo: true },
+];
+export function demoImportPlaybook(input: { title?: string; url?: string; text?: string; scene: string; market: string }): Playbook {
+  const pb: Playbook = {
+    id: `pb-import-${Date.now()}`, scene: input.scene, market: input.market,
+    title: input.title || (input.url ? `导入：${input.url.replace(/^https?:\/\//, '').slice(0, 40)}` : '导入的经验条目'),
+    steps: (input.text ? input.text.split(/\n|。|；/).map((s) => s.trim()).filter(Boolean).slice(0, 6) : ['（演示导入）已抽取要点，真实模式由摄入管线解析原文']),
+    source_url: input.url || '', source_type: input.url ? 'url' : 'text', origin: 'imported', is_demo: true,
+    evidence: '演示导入：连接后端后由摄入管线抽取并入库',
+  };
+  demoPlaybooks.unshift(pb);
+  return pb;
+}
+

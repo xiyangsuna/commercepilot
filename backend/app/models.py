@@ -24,6 +24,7 @@ class SelectionRequest(BaseModel):
     market: str = "both"
     budget_cny: float = 10000
     weights: Optional[Weights] = None
+    use_real: bool = True
 
 class TriageRequest(BaseModel):
     text: str
@@ -50,3 +51,26 @@ class TeamRunRequest(BaseModel):
 
 class ResumeRequest(BaseModel):
     decision: str
+
+class AnalysisStartRequest(BaseModel):
+    question: str
+    market: Optional[str] = "both"
+
+class AnalysisFollowupRequest(BaseModel):
+    question: str
+
+class KnowledgeImportRequest(BaseModel):
+    url: Optional[str] = None
+    text: Optional[str] = None
+    scene: str = "general"
+    market: str = "both"
+
+class PipelineStartRequest(BaseModel):
+    category: str
+    market: str = "both"
+    budget_cny: float = 10000
+
+class PipelineApproveRequest(BaseModel):
+    gate: str
+    decision: str
+    reason: Optional[str] = None
