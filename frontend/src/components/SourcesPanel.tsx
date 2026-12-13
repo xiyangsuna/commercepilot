@@ -1,143 +1,256 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ColumnDef } from '@tanstack/react-table';
+import { Import, RefreshCw, TriangleAlert } from 'lucide-react';
 import type { SourceItem } from '../types';
 import { normalizeSourceHealth } from '../types';
-import { api, liveMode } from '../api';
-import { Empty, ErrorState, ProvenanceBadge, Skeleton, fmtTime } from './shared';
-import KpiCard from './KpiCard';
+import { api } from '../api';
+import ConnectorStatusCard from './ConnectorStatusCard';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { DataTable, EmptyState, ErrorState, FormField, LoadingState, MetricCard, PageShell, ProvenanceBadge, SectionCard, StatusBadge, fmtTime, toast } from './shared';
 
-const TIER_COLOR: Record<string, string> = { A: '#65a30d', B: '#d97706', MCP: '#0891b2', C: '#64748b' };
-const HEALTH: Record<string, { label: string; color: string; bg: string }> = {
-  connected: { label: '已连接', color: '#65a30d', bg: '#f7fee7' },
-  needs_key: { label: '待 Key', color: '#d97706', bg: '#fffbeb' },
-  failed: { label: '请求失败', color: '#dc2626', bg: '#fef2f2' },
-  not_configured: { label: '未配置', color: '#64748b', bg: '#e2e8f0' },
-};
 const UNLOCK_HINT: Record<string, string> = {
-  shopme: '解锁：邮件申请 navi@shopmeagent.com 获取官方 Key，配置环境变量后自动启用（淘宝/天猫/小红书）',
-  sorftime: '解锁：注册获取免费 Account-SK，配置 SORFTIME_KEY 环境变量后自动启用跨境数据',
+  shopme: '解锁：邮件申请 navi@shopmeagent.com 获取官方 Key，配置环境变量后自动启用淘宝/天猫/小红书商品数据。',
+  sorftime: '解锁：注册获取免费 Account-SK，配置 SORFTIME_KEY 环境变量后启用跨境商品数据。',
 };
+
+function healthOf(source: SourceItem): string {
+  return source.health_status ?? normalizeSourceHealth(source);
+}
 
 export default function SourcesPanel() {
   const [items, setItems] = useState<SourceItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState('');
-  const [refreshMsg, setRefreshMsg] = useState('');
-  const [refreshingId, setRefreshingId] = useState<string | null>(null);
-  const [srcName, setSrcName] = useState('手动导入-演示');
+  const [error, setError] = useState('');
+  const [healthFilter, setHealthFilter] = useState('all');
+  const [tierFilter, setTierFilter] = useState('all');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [refreshing, setRefreshing] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [sourceName, setSourceName] = useState('手动导入');
   const [jsonText, setJsonText] = useState('[{"topic":"示例热点","heat":80}]');
-  const [importMsg, setImportMsg] = useState('');
+  const [importErrors, setImportErrors] = useState<Record<string, string>>({});
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true); setErr('');
-    try { setItems((await api.sources()).items); }
-    catch (e) { setErr(e instanceof Error ? e.message : '加载失败'); }
-    setLoading(false);
+    setLoading(true);
+    setError('');
+    try {
+      const result = await api.sources();
+      setItems(result.items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '数据源加载失败');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
   useEffect(() => { void load(); }, [load]);
 
-  const refreshAll = async () => {
-    setRefreshMsg('刷新中…');
-    try { const r = await api.refreshSources(); setRefreshMsg(r.results.map((x) => `${x.source}：${x.ok ? `成功 ${x.count} 条` : `失败 ${x.error ?? ''}`}`).join('；') || '无可刷新公开源'); await load(); }
-    catch (e) { setRefreshMsg(`刷新失败：${e instanceof Error ? e.message : '未知错误'}`); }
-  };
+  const filtered = useMemo(() => items.filter((source) => {
+    if (healthFilter !== 'all' && healthOf(source) !== healthFilter) return false;
+    if (tierFilter !== 'all' && source.tier !== tierFilter) return false;
+    return true;
+  }), [healthFilter, items, tierFilter]);
 
-  const refreshOne = async (s: SourceItem) => {
-    setRefreshingId(s.id); setRefreshMsg('');
+  const connected = items.filter((source) => healthOf(source) === 'connected');
+  const needsKey = items.filter((source) => healthOf(source) === 'needs_key');
+  const failed = items.filter((source) => healthOf(source) === 'failed');
+  const totalRecords = items.reduce((sum, source) => sum + (source.last_count ?? 0), 0);
+  const tiers = [...new Set(items.map((source) => source.tier))].sort();
+
+  const refreshOne = async (source: SourceItem) => {
+    setRefreshing(source.id);
     try {
-      const r = await api.refreshSource(s.id);
-      setRefreshMsg(r.ok ? `${s.name}：刷新成功，当前 ${r.count} 条` : `${s.name}：${r.error ?? '刷新失败'}`);
+      const result = await api.refreshSource(source.id);
+      toast[result.ok ? 'success' : 'warning'](result.ok ? `${source.name} 刷新成功，新增 ${result.count} 条` : `${source.name} 刷新失败：${result.error ?? '未知错误'}`);
       await load();
-    } catch (e) { setRefreshMsg(`${s.name} 刷新失败：${e instanceof Error ? e.message : '未知错误'}`); }
-    setRefreshingId(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '刷新失败');
+    } finally {
+      setRefreshing('');
+    }
   };
 
-  const doImport = async () => {
-    setImportMsg('');
+  const refreshSelected = async () => {
+    const targets = items.filter((source) => selectedIds.includes(source.id));
+    if (!targets.length) {
+      toast.warning('请先勾选要刷新的数据源');
+      return;
+    }
+    setRefreshing('selected');
+    let success = 0;
+    let failedCount = 0;
+    for (const source of targets) {
+      try {
+        const result = await api.refreshSource(source.id);
+        if (result.ok) success += 1;
+        else failedCount += 1;
+      } catch {
+        failedCount += 1;
+      }
+    }
+    toast[failedCount ? 'warning' : 'success'](`批量刷新完成：成功 ${success} 个，失败 ${failedCount} 个`);
+    setSelectedIds([]);
+    await load();
+    setRefreshing('');
+  };
+
+  const refreshAll = async () => {
+    setRefreshing('all');
+    try {
+      const result = await api.refreshSources();
+      const success = result.results.filter((item) => item.ok).length;
+      toast.success(`全量刷新完成：${success}/${result.results.length} 个数据源成功`);
+      await load();
+      setRefreshKey((key) => key + 1);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '全量刷新失败');
+    } finally {
+      setRefreshing('');
+    }
+  };
+
+  const importRecords = async () => {
+    const errors: Record<string, string> = {};
+    if (!sourceName.trim()) errors.name = '请输入来源名称';
     let records: unknown;
-    try { records = JSON.parse(jsonText); } catch { setImportMsg('JSON 解析失败：请粘贴合法的 records JSON 数组'); return; }
-    try { const r = await api.importSource(srcName, records); setImportMsg(`导入成功 ${r.imported} 条${r.errors?.length ? `，错误：${r.errors.join('；')}` : ''}`); }
-    catch (e) { setImportMsg(e instanceof Error ? e.message : '导入失败'); }
+    try {
+      records = JSON.parse(jsonText);
+      if (!Array.isArray(records)) errors.json = 'JSON 必须是数组';
+      else if (!records.length) errors.json = '至少导入一条记录';
+    } catch {
+      errors.json = 'JSON 格式不正确，请检查引号、逗号与括号';
+    }
+    setImportErrors(errors);
+    if (Object.keys(errors).length) return;
+    setImporting(true);
+    setImportResult('');
+    try {
+      const result = await api.importSource(sourceName.trim(), records);
+      setImportResult(`已导入 ${result.imported} 条${result.errors.length ? `；错误 ${result.errors.length} 条：${result.errors.slice(0, 3).join('；')}` : ''}`);
+      toast.success(`已导入 ${result.imported} 条记录`);
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '导入失败');
+    } finally {
+      setImporting(false);
+    }
   };
 
-  const connected = items.filter((s) => normalizeSourceHealth(s) === 'connected' && s.tier === 'A' && s.status === 'connected');
-  const needsKey = items.filter((s) => normalizeSourceHealth(s) === 'needs_key');
-  const failed = items.filter((s) => normalizeSourceHealth(s) === 'failed');
-  const demoCount = items.filter((s) => s.is_demo).length;
-  const totalRecords = items.reduce((sum, s) => sum + (s.last_count ?? 0), 0);
+  const columns: ColumnDef<SourceItem, unknown>[] = [
+    {
+      accessorKey: 'name',
+      header: '数据源',
+      size: 220,
+      cell: ({ row }) => (
+        <span>
+          <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{row.original.name}</span><ProvenanceBadge item={row.original} /></span>
+          <span className="mt-1 block text-xs leading-5 text-muted-foreground">{row.original.detail || '—'}</span>
+          {UNLOCK_HINT[row.original.id] && <span className="mt-1 block text-xs leading-5 text-amber-700">{UNLOCK_HINT[row.original.id]}</span>}
+        </span>
+      ),
+    },
+    { accessorKey: 'platform', header: '平台', size: 105 },
+    { accessorKey: 'tier', header: '层级', size: 72, cell: ({ row }) => <Badge variant="secondary">{row.original.tier}</Badge> },
+    { accessorKey: 'method', header: '接入方式', size: 140 },
+    { id: 'health', accessorFn: (row) => healthOf(row), header: '健康状态', size: 100, cell: ({ row }) => <StatusBadge status={healthOf(row.original)} /> },
+    { accessorKey: 'last_success_at', header: '最近成功', size: 140, cell: ({ row }) => fmtTime(row.original.last_success_at ?? row.original.last_checked) },
+    { accessorKey: 'last_count', header: '最近条数', size: 92, cell: ({ row }) => row.original.last_count ?? '—' },
+    { accessorKey: 'ttl_minutes', header: 'TTL', size: 76, cell: ({ row }) => row.original.ttl_minutes == null ? '—' : `${row.original.ttl_minutes} 分钟` },
+    {
+      id: 'actions',
+      header: '操作',
+      size: 104,
+      enableSorting: false,
+      cell: ({ row }) => <Button variant="outline" size="sm" disabled={refreshing === row.original.id} onClick={(event) => { event.stopPropagation(); void refreshOne(row.original); }}><RefreshCw /> 刷新</Button>,
+    },
+  ];
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl px-4 py-3 text-sm" style={{ background: '#eef4fb', border: '1px solid #a5f3fc', color: '#e0f2fe' }}>
-        <span className="font-semibold">数据出境与口径说明：</span>Shopme 为第三方服务，启用后查询关键词将发送至其服务（仅淘宝/天猫/小红书，需官方 Key）；1688 价格为工厂价口径。真实源不可达时系统回退演示数据并以橙色「回退演示」标注，绝不冒充真实数据。
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard label="已连接真实源" value={connected.length} accent="#65a30d" hint={liveMode ? '公开源真请求' : '演示模式计数'} />
-        <KpiCard label="待 Key 源" value={needsKey.length} accent="#d97706" hint="配置后自动启用" />
-        <KpiCard label="失败源" value={failed.length} accent="#dc2626" hint="失败将回退演示并标注" />
-        <KpiCard label="最近抓取总条数" value={totalRecords} hint={liveMode ? '真实抓取计数' : '演示计数'} />
-      </div>
-
-      {needsKey.length > 0 && (
-        <div className="grid gap-3 md:grid-cols-2">
-          {needsKey.map((s) => (
-            <div key={s.id} className="card p-4" style={{ borderColor: '#fcd34d', background: '#fffbeb' }}>
-              <div className="flex flex-wrap gap-2 items-center">
-                <span className="font-semibold text-slate-900">{s.name}</span>
-                <span className="badge" style={{ color: '#d97706', borderColor: '#fcd34d', background: '#fffbeb' }}>待 Key（非故障）</span>
-                {s.is_demo && <ProvenanceBadge kind="demo" />}
-              </div>
-              <p className="mt-2 text-sm text-slate-700">{UNLOCK_HINT[s.id] ?? s.detail}</p>
-              <p className="mt-1 text-xs text-slate-500">{s.detail}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {err && <ErrorState text={`数据源加载失败：${err}`} onRetry={() => void load()} />}
-      {loading && <Skeleton rows={2} label="正在读取数据源健康状态…" />}
-
-      {!loading && !err && (
-        <div className="card p-4">
-          <div className="flex flex-wrap gap-2 items-center mb-3">
-            <h4 className="font-semibold">数据源覆盖矩阵</h4>
-            <span className="text-xs text-slate-500">真实源 {connected.length} · 待 Key {needsKey.length} · 演示标注 {demoCount}</span>
-            <button className="btn btn-primary ml-auto" onClick={() => void refreshAll()}>刷新全部公开源</button>
+    <PageShell
+      title="数据源与连接器"
+      description="治理真实数据入口与通知通道：公开源健康、商品源 Key、手动导入、钉钉/飞书连接器与国内 MCP 状态。"
+      breadcrumb={['CommercePilot', '系统治理', '数据源与连接器']}
+      workflow="查看健康状态（0 步）→ 刷新异常源或补 Key（1 步）→ 回到选品/热点验证真实数据"
+      extra={<Button disabled={refreshing === 'all'} onClick={() => void refreshAll()}><RefreshCw /> 全量刷新</Button>}
+    >
+      {loading ? <LoadingState label="正在加载数据源…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <MetricCard title="已连接真实源" value={connected.length} hint={`共 ${items.length} 个数据源`} tone="success" />
+            <MetricCard title="待 Key 数据源" value={needsKey.length} hint="商品真实结论依赖补齐 Key" tone={needsKey.length ? 'warning' : 'success'} />
+            <MetricCard title="失败数据源" value={failed.length} hint="失败源不会静默回退为样本结论" tone={failed.length ? 'danger' : 'success'} />
+            <MetricCard title="最近抓取总条数" value={totalRecords.toLocaleString('zh-CN')} hint="按各源最近一次成功计数汇总" />
           </div>
-          {refreshMsg && <p className="text-xs text-slate-700 mb-3">{refreshMsg}</p>}
-          {items.length === 0 ? <Empty text="暂无数据源信息" /> : (
-            <div className="overflow-x-auto"><table className="w-full text-sm" style={{ minWidth: 820 }}>
-              <thead><tr className="text-left text-xs text-slate-500 border-b border-slate-200"><th className="py-2">数据源</th><th>层级</th><th>健康状态</th><th>最近成功</th><th>条数</th><th>TTL</th><th>接入方式</th><th>操作</th></tr></thead>
-              <tbody>{items.map((s) => {
-                const h = HEALTH[normalizeSourceHealth(s)];
-                return (
-                  <tr key={s.id} className="border-b border-slate-200">
-                    <td className="py-2"><span className="text-slate-900">{s.name}</span>{s.is_demo && <> <ProvenanceBadge kind="demo" /></>}<div className="text-xs text-slate-500">{s.platform} · {s.detail}</div></td>
-                    <td><span className="badge" style={{ color: TIER_COLOR[s.tier] ?? '#64748b', borderColor: '#cbd5e1' }}>{s.tier} 层</span></td>
-                    <td><span className="badge" style={{ color: h.color, borderColor: h.color, background: h.bg }}><span className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: h.color }} />{h.label}</span></td>
-                    <td className="text-slate-500 text-xs">{fmtTime(s.last_success_at ?? s.last_checked)}</td>
-                    <td className="text-slate-700">{s.last_count ?? '—'}</td>
-                    <td className="text-slate-500 text-xs">{s.ttl_minutes ? `${s.ttl_minutes} 分钟` : '—'}</td>
-                    <td className="text-slate-700 text-xs">{s.method}</td>
-                    <td><button className="btn" style={{ padding: '4px 10px', fontSize: 12 }} disabled={refreshingId === s.id} onClick={() => void refreshOne(s)}>{refreshingId === s.id ? '刷新中…' : '刷新'}</button></td>
-                  </tr>);
-              })}</tbody>
-            </table></div>
-          )}
-          <p className="mt-3 text-xs text-slate-500">已确认 6 个公开真源（B站 / Hacker News / 微博 / V2EX / 少数派 / 掘金）以真请求验证并按 TTL 刷新；B 层为用户授权适配器（仅导出文件导入兼容，默认关）；C 层为手动导入。不绕过任何平台访问控制。</p>
-        </div>
-      )}
 
-      <div className="card p-4">
-        <h4 className="font-semibold mb-2">JSON 导入（C 层）</h4>
-        {!liveMode && <p className="text-xs mb-2" style={{ color: '#d97706' }}>演示模式：导入需要连接后端，当前仅可预览格式。</p>}
-        <div className="space-y-2">
-          <input className="input" value={srcName} onChange={(e) => setSrcName(e.target.value)} placeholder="source_name" aria-label="导入源名称" />
-          <textarea className="input" rows={5} value={jsonText} onChange={(e) => setJsonText(e.target.value)} placeholder='records JSON，如 [{"topic":"...","heat":80}]' aria-label="导入 JSON" />
-          <button className="btn btn-primary" onClick={() => void doImport()}>导入</button>
-          {importMsg && <p className="text-sm text-slate-700">{importMsg}</p>}
-        </div>
-      </div>
-    </div>
+          <Alert variant="info" className="mt-4">
+            <TriangleAlert className="h-4 w-4" />
+            <AlertTitle>数据出境与合规说明</AlertTitle>
+            <AlertDescription>Shopme 等商品搜索会把关键词发送到第三方服务；B 层用户授权适配器默认关闭，只做导入兼容，不绕登录墙、不破解验证码、不使用假账号。密钥只写入后端环境变量，页面不回显。</AlertDescription>
+          </Alert>
+
+          <SectionCard title="数据源矩阵" description="支持健康筛选、层级筛选、排序、分页、勾选批量刷新" className="mt-4">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <Select value={healthFilter} onValueChange={setHealthFilter}>
+                <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">全部健康状态</SelectItem>
+                  <SelectItem value="connected">已连接</SelectItem>
+                  <SelectItem value="needs_key">待 Key</SelectItem>
+                  <SelectItem value="failed">请求失败</SelectItem>
+                  <SelectItem value="not_configured">未配置</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={tierFilter} onValueChange={setTierFilter}>
+                <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">全部层级</SelectItem>
+                  {tiers.map((tier) => <SelectItem key={tier} value={tier}>{tier} 层</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Button variant="outline" disabled={!selectedIds.length || refreshing === 'selected'} onClick={() => void refreshSelected()}><RefreshCw /> 批量刷新已选</Button>
+              <span className="text-sm text-muted-foreground">已选 {selectedIds.length} 个</span>
+            </div>
+            {filtered.length ? (
+              <DataTable
+                columns={columns}
+                data={filtered}
+                getRowId={(row) => row.id}
+                searchPlaceholder="搜索数据源/平台/说明…"
+                enableSelection
+                selectedIds={selectedIds}
+                onSelectionChange={(ids) => setSelectedIds(ids)}
+                pageSize={10}
+                totalLabel="个数据源"
+              />
+            ) : <EmptyState text="当前筛选下没有数据源" />}
+          </SectionCard>
+
+          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+            <SectionCard title="手动导入数据" description="C 层导入：JSON 数组，适合供应商报价、平台导出或人工整理热点">
+              <div className="space-y-4">
+                <FormField label="来源名称" error={importErrors.name}>
+                  <Input value={sourceName} onChange={(event) => setSourceName(event.target.value)} placeholder="例如：1688 供应商报价-2026-12" />
+                </FormField>
+                <FormField label="JSON 记录" error={importErrors.json} hint="必须是 JSON 数组；每条记录建议包含 topic/name、price、source 等字段">
+                  <Textarea value={jsonText} rows={8} className="font-mono text-xs" onChange={(event) => setJsonText(event.target.value)} />
+                </FormField>
+                <Button className="w-full" disabled={importing} onClick={() => void importRecords()}><Import /> 导入数据</Button>
+                {importResult && <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{importResult}</p>}
+              </div>
+            </SectionCard>
+            <div className="xl:col-span-2">
+              <ConnectorStatusCard refreshKey={refreshKey} />
+            </div>
+          </div>
+        </>
+      )}
+    </PageShell>
   );
 }

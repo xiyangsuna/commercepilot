@@ -3,12 +3,18 @@ export type MarketFilter = 'cross_border' | 'domestic' | 'both';
 
 // ---------------- v0.3: health / executor / finetune ----------------
 export interface ExecutorDetail { executor: string; model?: string; skill_versions?: Record<string, string> | string[]; }
-export interface FinetuneInfo { adapter_version?: string; data_version?: string; base_model?: string; }
+export interface FinetuneInfo {
+  adapter_version?: string; data_version?: string; base_model?: string;
+  active?: string;
+  versions?: { version?: string; data_version?: string; base_model?: string }[];
+}
 export interface Health {
   status: string; engine_mode: 'rules' | 'llm-assisted'; executor: string; version: string; demo_data: boolean;
   // v0.3（后端并行实现，全部可选，缺失时前端隐藏对应徽章）
   model?: string; executor_detail?: ExecutorDetail; finetune?: FinetuneInfo;
-  automation?: Record<string, boolean>;
+  automation?: { enabled?: boolean; switches?: Record<string, boolean> };
+  langfuse?: { configured?: boolean; enabled?: boolean } | boolean;
+  knowledge?: { seed_present?: boolean; playbook_count?: number };
 }
 export interface ExecutorInfo {
   executor: string; model: string | null; adapterVersion: string | null; dataVersion: string | null;
@@ -23,11 +29,12 @@ export function executorInfoOf(h: Health | null): ExecutorInfo | null {
   const skillVersions = Array.isArray(sv)
     ? sv.map((s) => { const [name, version] = String(s).split('@'); return { name: name || String(s), version: version || '' }; })
     : sv && typeof sv === 'object' ? Object.entries(sv).map(([name, version]) => ({ name, version: String(version) })) : [];
+  const activeFinetune = h.finetune?.versions?.find((v) => v.version === h.finetune?.active) ?? h.finetune?.versions?.[0];
   return {
     executor: executor || '未知执行器',
-    model: d?.model || h.model || h.finetune?.base_model || null,
-    adapterVersion: h.finetune?.adapter_version || null,
-    dataVersion: h.finetune?.data_version || null,
+    model: d?.model || h.model || activeFinetune?.base_model || h.finetune?.base_model || null,
+    adapterVersion: h.finetune?.adapter_version || activeFinetune?.version || h.finetune?.active || null,
+    dataVersion: h.finetune?.data_version || activeFinetune?.data_version || null,
     skillVersions,
   };
 }
@@ -40,20 +47,84 @@ export interface Sentiment { positive: number; neutral: number; negative: number
 export interface Brand { name: string; category: string; market: string; volume: number; sov: number; sentiment: Sentiment; hotspot_count: number; price_band: string; is_demo: boolean; }
 export interface BrandDetail { name: string; category: string; market: string; volume: number; sov: number; sentiment: Sentiment; price_band: string; sentiment_trend: { date: string; positive: number; negative: number }[]; related_hotspots: { topic: string; cooccurrence: number }[]; competitors: { name: string; volume: number; sov: number; sentiment_positive: number; price_band: string }[]; is_demo: boolean; }
 export interface Scores { demand: number; competition: number; margin: number; trend: number; risk: number; }
-export interface Profit { unit_profit: number; margin_rate: number; breakeven_units: number | null; }
-export interface PriceBandStats { count: number; min: number; p25: number; median: number; p75: number; max: number; low_band_share: number; top3_concentration?: number | null; }
+/** 候选五维分数：缺失信号为 null（前端显示「无信号」，不得当 0 分）。 */
+export interface CandidateScores { demand: number | null; competition: number | null; margin: number | null; trend: number | null; risk: number | null; }
+export type CandidateVerdict = 'go' | 'watch' | 'no_go' | 'insufficient_data';
+export interface Profit { unit_profit: number | null; margin_rate: number | null; breakeven_units: number | null; assumptions_missing?: string[]; }
+export interface PriceBandStats { count: number; min: number; p25: number; median: number; p75: number; max: number; low_band_share?: number; top3_concentration?: number | null; }
 export interface Candidate {
-  id: string; name: string; category: string; market: string; platforms: string[]; price_cny: number; cost_cny: number;
-  scores: Scores; total_score: number; profit: Profit; verdict: 'go' | 'watch' | 'no_go'; verdict_reason: string;
+  id: string; name: string; category: string; market: string; platforms: string[]; price_cny: number | null; cost_cny: number | null;
+  scores: CandidateScores; total_score: number | null; profit: Profit; verdict: CandidateVerdict; verdict_reason: string;
   approval_status: string; is_demo: boolean;
+  confidence?: number; missing_signals?: string[]; priced_count?: number; shop_count?: number;
+  signal_detail?: Partial<Record<keyof Scores, string>>;
   // v0.2 provenance / explanation fields (optional; backend may omit)
-  fallback_demo?: boolean; provenance?: Provenance; source?: string; platform?: string; url?: string;
+  fallback_demo?: boolean; provenance?: Provenance | { source?: string; is_demo?: boolean; fetched_at?: string | null; sample_count?: number; priced_count?: number; price_basis?: string; cost_basis?: string; cost_detail?: string; price_note?: string }; source?: string; platform?: string; url?: string;
   fetched_at?: string; sample_count?: number; score_reasons?: Partial<Record<keyof Scores, string>>;
   price_band_stats?: PriceBandStats | null; voc_status?: string;
 }
+
+/** 商家成本配置（管理端，/api/merchant/costs）。未配置字段为 null，不给默认值。 */
+export interface MerchantCostConfig {
+  id: string; platform: string; category: string; product_key: string;
+  purchase_cost_cny: number | null; shipping_cny: number | null; shipping_rate: number | null;
+  platform_fee_rate: number | null; ad_rate: number | null; return_rate: number | null; return_loss_rate: number | null;
+  supplier: string | null; source: string; note: string | null; created_at: string; updated_at: string;
+}
+export interface MerchantCostImportResult {
+  imported: number; skipped: number; errors: { row: number; error: string }[]; configs: MerchantCostConfig[];
+}
+export interface BackendUser { id: number; username: string; email?: string; role: 'admin' | 'operator'; is_active: boolean; is_superuser?: boolean; created_at: string; }
+export interface AuditLogItem {
+  id: number; actor: string; role: string; action: string; target_type: string; target_id: string;
+  detail: Record<string, unknown>; ip: string; request_id: string; created_at: string;
+}
+export interface BackupItem { id: number; filename: string; size_bytes: number; kind: string; created_at: string; note: string; exists: boolean; }
+
+/** LLM 模式状态（GET /api/llm/status，admin-only；operator 403 时前端回退健康接口口径）。 */
+export interface LlmStatus {
+  enabled: boolean; mode: 'llm' | 'rule'; mode_label: string;
+  provider: string | null; model: string | null; base_url?: string | null;
+  max_cost_cny_per_run?: number; timeout_s?: number; max_retries?: number;
+  gateway?: string; fallbacks?: string[]; missing?: string[]; note?: string;
+}
+export interface LlmCostBucket { prompt_tokens: number; completion_tokens: number; cost_cny: number; calls: number; }
+export interface LlmCostEntry {
+  run_id: string; agent: string; model: string; prompt_tokens: number; completion_tokens: number;
+  cost_usd: number; cost_cny: number; duration_ms: number | null; created_at: string;
+  degraded?: boolean; fallback_used?: string | null;
+}
+export interface LlmCosts {
+  run_id: string | null;
+  total: { prompt_tokens: number; completion_tokens: number; cost_usd: number; cost_cny: number; calls: number };
+  by_agent: Record<string, LlmCostBucket>;
+  by_model: Record<string, LlmCostBucket>;
+  entries: LlmCostEntry[];
+}
+
+/** 上架物料产品参数（商家录入的事实来源）。 */
+export interface ProductParamsInput {
+  product_name: string; category: string; material: string; specs: Record<string, string>;
+  scenarios: string[]; core_selling_points: string[]; forbidden_words: string[];
+  target_platform: string; price_cny: number | null; brand: string;
+}
+export interface ListingSellingPoint { text: string; evidence_ids?: string[]; supported?: boolean; [key: string]: unknown; }
+export interface ListingDetailSection { section: string; content: string; }
+export interface GuardrailFlag { field: string; word: string; type: string; suggestion: string; }
+export interface ListingMaterial {
+  material_id: string; status: 'needs_llm' | 'draft' | 'needs_review' | string;
+  generation_mode: string; keyword: string; target_platform: string;
+  product_params: ProductParamsInput;
+  title_cn: string; title_en: string;
+  selling_points: ListingSellingPoint[]; detail_sections: ListingDetailSection[];
+  pricing_script: string[]; search_keywords: string[];
+  evidence_ids: string[]; guardrail_flags: GuardrailFlag[];
+  claims_downgraded?: unknown; note?: string; llm_status?: LlmStatus;
+  usage?: Record<string, unknown>; created_at: string; updated_at: string; edited?: boolean;
+}
 export interface ProfitInput { price_cny: number; cost_cny: number; shipping_cny: number; platform_fee_rate: number; ad_rate: number; return_rate: number; return_loss_rate: number; fixed_cost_cny: number; }
 export interface ProfitResult { unit_profit: number; margin_rate: number; breakeven_units: number | null; loss_warning: boolean; breakdown: Record<string, number>; }
-export interface Ticket { id: string; text: string; category: string; priority: string; status: string; policy_ids: string[]; draft: string; created_at: string; first_response_minutes: number | null; approved_by: string | null; approved_at: string | null; is_demo: boolean; }
+export interface Ticket { id: string; customer?: string; text: string; category: string; priority: string; status: string; policy_ids: string[]; draft: string; created_at: string; first_response_minutes: number | null; approved_by: string | null; approved_at: string | null; is_demo: boolean; }
 export interface Sla { avg_first_response_minutes: number; timeout_count: number; total: number; }
 export interface TriageResult { ticket_id: string; category: string; priority: string; matched_rules: string[]; policy_ids: string[]; draft: string; status: string; handoff_path: string[]; guardrail_tripped: boolean; }
 export type SourceHealth = 'connected' | 'needs_key' | 'failed' | 'not_configured';

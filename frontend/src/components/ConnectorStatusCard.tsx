@@ -1,115 +1,78 @@
-import { useEffect, useState } from 'react';
-import type { ConnectorStatus } from '../types';
-import { api, liveMode } from '../api';
-import { DemoBadge } from './shared';
+import { useCallback, useEffect, useState } from 'react';
+import type { ColumnDef } from '@tanstack/react-table';
+import { RefreshCw } from 'lucide-react';
+import type { ConnectorItem, ConnectorStatus, DomesticMcpItem } from '../types';
+import { api } from '../api';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, SectionCard, StatusBadge } from './shared';
 
-const STATUS_META: Record<string, { label: string; color: string; bg: string; border: string; dot: string }> = {
-  connected: { label: '已连接', color: '#4d7c0f', bg: '#f7fee7', border: '#bef264', dot: '#65a30d' },
-  configured: { label: '已配置', color: '#0369a1', bg: '#f0f9ff', border: '#7dd3fc', dot: '#0284c7' },
-  configured_unverified: { label: '已配置未验证', color: '#0369a1', bg: '#f0f9ff', border: '#7dd3fc', dot: '#0284c7' },
-  needs_config: { label: '待配置', color: '#b45309', bg: '#fffbeb', border: '#fcd34d', dot: '#d97706' },
-  needs_key: { label: '待 Key', color: '#b45309', bg: '#fffbeb', border: '#fcd34d', dot: '#d97706' },
-  error: { label: '异常', color: '#b91c1c', bg: '#fef2f2', border: '#fca5a5', dot: '#dc2626' },
-  offline: { label: '未连接', color: '#64748b', bg: '#f8fafc', border: '#cbd5e1', dot: '#94a3b8' },
+const CONNECTOR_LABELS: Record<string, string> = {
+  dingtalk: '钉钉',
+  feishu: '飞书',
+  wecom: '企业微信',
+  webhook: '通用 Webhook',
 };
 
-function StatusBadge({ status }: { status: string }) {
-  const m = STATUS_META[status] ?? STATUS_META.offline;
-  return <span className="badge" style={{ color: m.color, borderColor: m.border, background: m.bg }}>{m.label}</span>;
-}
-
-function Dot({ status }: { status: string }) {
-  const m = STATUS_META[status] ?? STATUS_META.offline;
-  return <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ background: m.dot, boxShadow: status === 'connected' ? `0 0 8px ${m.dot}` : 'none' }} />;
-}
-
-const OFFLINE_PLATFORMS = ['钉钉', '飞书', '企业微信', '通用 Webhook'];
-
-export default function ConnectorStatusCard() {
-  const [data, setData] = useState<ConnectorStatus | null>(null);
-  const [offline, setOffline] = useState(false);
+export default function ConnectorStatusCard({ refreshKey = 0 }: { refreshKey?: number }) {
+  const [status, setStatus] = useState<ConnectorStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    (async () => {
-      try {
-        setData(await api.connectorsStatus());
-        setOffline(false);
-      } catch {
-        setOffline(true);
-      }
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setStatus(await api.connectorsStatus());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '连接器状态加载失败');
+    } finally {
       setLoading(false);
-    })();
+    }
   }, []);
 
+  useEffect(() => { void load(); }, [load, refreshKey]);
+
+  const connectorColumns: ColumnDef<ConnectorItem, unknown>[] = [
+    { accessorKey: 'platform', header: '连接器', cell: ({ row }) => <span className="font-medium">{CONNECTOR_LABELS[row.original.id] ?? row.original.platform}</span> },
+    { accessorKey: 'status', header: '状态', size: 110, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
+    { accessorKey: 'configured', header: '已配置', size: 90, cell: ({ row }) => row.original.configured ? <Badge variant="success">是</Badge> : <Badge variant="muted">否</Badge> },
+    { accessorKey: 'missing_env', header: '缺失配置', cell: ({ row }) => row.original.missing_env.length ? row.original.missing_env.join('、') : '—' },
+    { accessorKey: 'supports_approval_card', header: '审批卡', size: 90, cell: ({ row }) => row.original.supports_approval_card ? '支持' : '不支持' },
+    { accessorKey: 'supports_callback', header: '回调', size: 90, cell: ({ row }) => row.original.supports_callback ? '支持' : '不支持' },
+    { accessorKey: 'last_ok', header: '最近结果', size: 100, cell: ({ row }) => row.original.last_ok == null ? '—' : row.original.last_ok ? <Badge variant="success">成功</Badge> : <Badge variant="danger">失败</Badge> },
+  ];
+
+  const mcpColumns: ColumnDef<DomesticMcpItem, unknown>[] = [
+    { accessorKey: 'name', header: 'MCP 服务', cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
+    { accessorKey: 'status', header: '状态', size: 110, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
+    { accessorKey: 'env', header: '环境变量', size: 160, cell: ({ row }) => row.original.env ?? '—' },
+    { accessorKey: 'tools', header: '工具', cell: ({ row }) => row.original.tools.length ? row.original.tools.join('、') : '—' },
+    { accessorKey: 'apply', header: '开通方式', cell: ({ row }) => <span className="text-xs leading-5 text-muted-foreground">{row.original.apply || '—'}</span> },
+    { accessorKey: 'verified', header: '验证', size: 120, cell: ({ row }) => row.original.verified || '—' },
+  ];
+
   return (
-    <div className="card p-4">
-      <div className="card-head">
-        <span className="card-title">连接器状态</span>
-        <span className="card-sub">IM 通知与审批通道 · 国内 MCP</span>
-        <span className="card-actions">
-          {data && data.pending_approvals > 0 && (
-            <span className="badge" style={{ color: '#b45309', borderColor: '#fcd34d', background: '#fffbeb' }}>待审批 {data.pending_approvals}</span>
-          )}
-          {offline
-            ? <span className="badge" style={{ color: '#64748b', borderColor: '#cbd5e1', background: '#f8fafc' }}>后端未连接</span>
-            : <DemoBadge show={!liveMode} />}
-        </span>
-      </div>
-
-      {loading ? (
-        <div className="space-y-2"><div className="skel" style={{ height: 18 }} /><div className="skel" style={{ height: 18 }} /><div className="skel" style={{ height: 18 }} /></div>
-      ) : offline || !data ? (
-        <div>
-          <p className="text-sm text-slate-500 mb-3">后端未连接，连接器状态暂不可用；启动后端后将自动显示真实状态。</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {OFFLINE_PLATFORMS.map((p) => (
-              <div key={p} className="flex items-center gap-2 rounded-xl p-3" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                <Dot status="offline" /><span className="text-sm font-medium text-slate-700">{p}</span>
-                <span className="ml-auto"><StatusBadge status="offline" /></span>
-              </div>
-            ))}
+    <SectionCard
+      title="连接器状态"
+      description="钉钉、飞书、企业微信、通用 Webhook 与国内 MCP 服务"
+      extra={<Button variant="outline" size="sm" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
+    >
+      {loading ? <LoadingState label="正在加载连接器状态…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : !status ? <EmptyState text="后端未返回连接器状态" /> : (
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <MetricCard title="已配置连接器" value={`${status.configured_count}/${status.total}`} hint="未配置项会明示缺失 env" tone={status.configured_count ? 'success' : 'warning'} />
+            <MetricCard title="连接器待审批" value={status.pending_approvals} hint="审批卡回调待处理数量" tone={status.pending_approvals ? 'warning' : 'success'} />
+            <MetricCard title="URL 审批" value={status.url_approval_enabled ? '已启用' : '未启用'} hint="签名 URL 审批通道" />
           </div>
-        </div>
-      ) : (
-        <div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {data.connectors.map((c) => (
-              <div key={c.id} className="rounded-xl p-3" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                <div className="flex items-center gap-2">
-                  <Dot status={c.status} />
-                  <span className="text-sm font-semibold text-slate-900">{c.platform}</span>
-                  <span className="ml-auto"><StatusBadge status={c.status} /></span>
-                </div>
-                <p className="mt-1 text-xs text-slate-500">
-                  {c.configured
-                    ? (c.last_ok === true ? '最近一次发送成功' : c.last_ok === false ? '最近一次发送失败' : '已配置，尚未发送验证')
-                    : `缺少环境变量：${c.missing_env.join('、') || '未配置'}`}
-                  {c.supports_approval_card ? ' · 支持审批卡' : ''}
-                  {c.supports_callback ? ' · 支持回调' : ''}
-                </p>
-              </div>
-            ))}
+          <DataTable columns={connectorColumns} data={status.connectors} getRowId={(row) => row.id} enableSearch={false} pageSize={10} totalLabel="个连接器" />
+          <div>
+            <p className="mb-2 text-sm font-medium">国内 MCP 服务</p>
+            {status.domestic_mcp.length ? <DataTable columns={mcpColumns} data={status.domestic_mcp} getRowId={(row) => row.id} searchPlaceholder="搜索 MCP 服务…" pageSize={8} totalLabel="个服务" /> : <EmptyState text="后端未返回国内 MCP 服务" />}
           </div>
-
-          <h5 className="mt-4 mb-2 text-sm font-semibold text-slate-800">国内 MCP</h5>
-          <div className="space-y-2">
-            {data.domestic_mcp.map((m) => (
-              <div key={m.id} className="flex flex-wrap items-center gap-2 rounded-xl p-3" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                <Dot status={m.status} />
-                <span className="text-sm font-medium text-slate-900">{m.name}</span>
-                <span className="text-xs text-slate-500">工具 {m.tools.length} 个{m.env ? ` · env ${m.env}` : ' · 免密钥'}</span>
-                <span className="ml-auto"><StatusBadge status={m.status} /></span>
-                {m.status !== 'connected' && m.apply && <p className="w-full text-xs text-slate-500">开通：{m.apply}</p>}
-              </div>
-            ))}
-          </div>
-
-          <p className="mt-3 text-xs text-slate-500">
-            IM 连接器已配置 {data.configured_count}/{data.total} · URL 审批 {data.url_approval_enabled ? '已启用' : '未启用'} · 待审批 {data.pending_approvals} 条
-          </p>
+          <p className="text-xs leading-5 text-muted-foreground">真实群机器人 webhook 与第三方 Key 需由你在对应平台创建并写入后端环境变量；页面只展示配置状态，不保存或回显密钥。</p>
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

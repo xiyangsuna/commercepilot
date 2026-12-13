@@ -48,12 +48,19 @@ OpenAISDKExecutor 下，专家节点 SHALL 以 `Runner.run(agent, ...)` 执行
 
 ### Requirement: Executor 双实现切换
 系统 SHALL 提供 AgentExecutor 接口与两个实现：RuleExecutor（默认，
-无 key 完整跑通）与 OpenAISDKExecutor（有 OPENAI_API_KEY 时启用）。
-两者 SHALL 通过同一接口契约测试；引擎模式 SHALL 在 API 中明示。
+无 LLM 配置时完整跑通）与 LLMExecutor（配置任一 OpenAI-compatible
+LLM 时启用：显式 LLM_BASE_URL/LLM_API_KEY/LLM_MODEL、DEEPSEEK_API_KEY
+或 OPENAI_API_KEY）。两者 SHALL 通过同一接口契约测试；当前模式 SHALL
+在 API 中明示为「LLM 模式」或「规则模式（未配置 LLM）」，且 MUST NOT
+暴露密钥。
 
 #### Scenario: 无 key 全量可用
 - **WHEN** 环境无任何模型密钥
-- **THEN** 全部 API 与测试以 RuleExecutor 通过
+- **THEN** 全部 API 与测试以 RuleExecutor 通过，状态接口明示规则模式
+
+#### Scenario: DeepSeek 直连启用
+- **WHEN** 环境仅配置 DEEPSEEK_API_KEY
+- **THEN** 执行器为 LLMExecutor 且 provider 明示为 deepseek
 
 ### Requirement: Tracing 关联与无 key 禁用
 无 OpenAI key 时 SDK tracing SHALL 被禁用或换本地 processor，tracing
@@ -80,3 +87,77 @@ MUST NOT 由 LLM 生成或改写其数值结果。
 #### Scenario: 利润数字可复现
 - **WHEN** 同一参数在两种 Executor 下测算利润
 - **THEN** 数值结果完全一致
+
+### Requirement: LLM 主导推理与工具取证
+LLMExecutor 下，专家节点 SHALL 由 LLM 主导推理：LLM 经 function
+calling 调用权限域内工具取证（工具执行经健壮层：权限校验、超时、
+重试、审计），再输出结构化结论。数值结论 SHALL 只来自工具返回的
+确定性服务结果——输出 `data` SHALL 由工具结果组装，LLM MUST NOT
+写入或改写数值；每条断言 SHALL 引用证据池中的证据 id，无有效引用
+的断言 SHALL 降级标注为推测且不计入证据量。
+
+#### Scenario: LLM 取证后下结论
+- **WHEN** Trend 专家在 LLM 模式运行
+- **THEN** LLM 调用热点工具取证，结论断言引用工具证据 id，data 中
+  热点数值与工具返回一致
+
+#### Scenario: 编造引用被降级
+- **WHEN** LLM 断言引用不存在的证据 id
+- **THEN** 该断言被标注为推测（无证据）且引用被剔除
+
+### Requirement: LLM 成本与可靠性边界
+LLM 调用 SHALL 有超时与退避重试上限；单次专家运行 SHALL 有成本
+上限（按 token 用量与配置单价计量），超限 SHALL 熔断并降级；
+LLM 不可用、超时、成本超限或结构化输出经修正仍不合规时，节点
+SHALL 降级为 RuleExecutor 结果并在输出中明示 `degraded=true` 与
+降级原因，MUST NOT 静默冒充 LLM 已执行。用量（token/成本/耗时/
+重试/工具调用次数）SHALL 记入输出供指标读取。
+
+#### Scenario: 成本超限降级
+- **WHEN** 单次运行累计成本达到配置上限
+- **THEN** 停止继续调用 LLM，输出规则结果且 degraded 明示成本超限
+
+#### Scenario: LLM 服务不可达降级
+- **WHEN** LLM 接口超时或 5xx 且重试耗尽
+- **THEN** 输出规则结果且 degraded 明示不可达原因
+
+### Requirement: LiteLLM 网关与成本台账
+LLM 调用 SHALL 经 LiteLLM 库嵌入式网关统一路由（DeepSeek、百炼
+DashScope、Ollama、OpenAI 与任意 OpenAI-compatible 服务），不另起
+代理服务。网关 SHALL 支持多 provider fallback（主 provider 失败后
+按配置顺序切换并明示）与调用限流。每次专家运行与物料生成的用量
+（token、费用、耗时、重试、工具调用、所用 provider/model）SHALL
+落成本台账（trace_events llm_usage 事件），并可按运行聚合查询，
+供经营复盘消费。LiteLLM 不可用时 SHALL 回退 httpx 直连并明示。
+
+#### Scenario: 主 provider 失败自动 fallback
+- **WHEN** DeepSeek 调用重试耗尽且配置了 OpenAI 备用 key
+- **THEN** 网关切换 OpenAI 完成调用，用量记录明示 fallback provider
+
+#### Scenario: 成本台账可复盘
+- **WHEN** 一次团队运行完成
+- **THEN** 按 run_id 查询台账可得各专家 token 与费用汇总
+
+### Requirement: Muse 临时桥接与所有者守卫
+系统 SHALL 提供 Muse 桥接 provider 作为无真实 API key 时的临时
+过渡：`MUSE_BRIDGE=1` 启用后，LLM 调用 SHALL 经本地文件队列异步
+交给所有者的 Muse 工作者作答并转 OpenAI 形状返回，成本 SHALL
+记 0，状态接口 SHALL 明示「Muse 临时桥接（异步）」。桥接 SHALL
+仅限所有者本人使用：共享/多租户部署（COMMERCEPILOT_MULTI_TENANT=1）
+SHALL 一律禁用；非所有者账号触发 SHALL 被拒绝并提示配置
+DeepSeek/百炼等 API key，请求 MUST NOT 入队；每次请求 SHALL
+记录操作者留痕。配置真实 API key 后桥接 SHALL 自动让位
+（provider 优先级低于真实 key）。桥接等待超时 SHALL 直接判
+不可用，MUST NOT 重复提交同一请求。
+
+#### Scenario: 所有者本人生成物料
+- **WHEN** 所有者账号在桥接模式下请求上架物料生成
+- **THEN** 请求入队，工作者作答后返回真实生成内容，成本台账记 0
+
+#### Scenario: 他人账号被拒绝
+- **WHEN** 非所有者账号（operator）触发 LLM 生成
+- **THEN** 桥接守卫拒绝且请求不入队，界面明示需配置 DeepSeek/百炼等 key
+
+#### Scenario: 真实 key 让位
+- **WHEN** 环境同时配置 DEEPSEEK_API_KEY 与 MUSE_BRIDGE=1
+- **THEN** 主 provider 为 deepseek，桥接仅作 fallback

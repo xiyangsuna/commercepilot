@@ -1,62 +1,160 @@
-import { useState } from 'react';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { useMemo, useState } from 'react';
+import type { ColumnDef } from '@tanstack/react-table';
+import { Eye, TriangleAlert } from 'lucide-react';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Brand, BrandDetail } from '../types';
 import { api } from '../api';
-import { DemoBadge, MarketBadge, Empty } from './shared';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { DataTable, DescriptionList, EmptyState, LoadingState, MarketBadge, ProvenanceBadge, ScoreBar, percent, toast } from './shared';
+
+function SentimentBar({ brand }: { brand: Brand }) {
+  const { positive, neutral, negative } = brand.sentiment;
+  return (
+    <div className="min-w-[150px]">
+      <div className="flex h-2 overflow-hidden rounded-full bg-muted">
+        <span className="bg-emerald-500" style={{ width: `${positive * 100}%` }} />
+        <span className="bg-slate-300" style={{ width: `${neutral * 100}%` }} />
+        <span className="bg-red-500" style={{ width: `${negative * 100}%` }} />
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">正 {percent(positive, 0)} · 中 {percent(neutral, 0)} · 负 {percent(negative, 0)}</p>
+    </div>
+  );
+}
 
 export default function BrandPanel({ brands }: { brands: Brand[] }) {
   const [detail, setDetail] = useState<BrandDetail | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState('');
-  const open = async (name: string) => {
-    if (detail?.name === name) { setDetail(null); return; }
-    setLoading(true); setErr('');
-    try { setDetail(await api.brandDetail(name)); } catch (e) { setErr(e instanceof Error ? e.message : '加载失败'); }
-    setLoading(false);
+  const [loadingName, setLoadingName] = useState('');
+  const allSeed = brands.length > 0 && brands.every((brand) => brand.is_demo);
+  const maxSov = Math.max(...brands.map((brand) => brand.sov), 0.01);
+
+  const openDetail = async (name: string) => {
+    setLoadingName(name);
+    try {
+      setDetail(await api.brandDetail(name));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '品牌详情加载失败');
+    } finally {
+      setLoadingName('');
+    }
   };
-  if (!brands.length) return <Empty text="暂无品牌数据，切换市场或等待数据源刷新" />;
-  const maxSov = Math.max(...brands.map((b) => b.sov), 0.01);
+
+  const columns: ColumnDef<Brand, unknown>[] = useMemo(() => [
+    {
+      accessorKey: 'name',
+      header: '品牌',
+      size: 220,
+      cell: ({ row }) => (
+        <span>
+          <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{row.original.name}</span><ProvenanceBadge item={row.original} /></span>
+          <span className="mt-1 block text-xs text-muted-foreground">{row.original.category}</span>
+        </span>
+      ),
+    },
+    { accessorKey: 'market', header: '市场', size: 90, cell: ({ row }) => <MarketBadge m={row.original.market} /> },
+    {
+      accessorKey: 'sov',
+      header: '声量份额 SOV',
+      size: 150,
+      cell: ({ row }) => (
+        <span className="block min-w-[110px]">
+          <span className="font-semibold tabular-nums">{percent(row.original.sov)}</span>
+          <span className="mt-1 block"><ScoreBar value={(row.original.sov / maxSov) * 100} /></span>
+        </span>
+      ),
+    },
+    { accessorKey: 'volume', header: '声量', size: 100, cell: ({ row }) => row.original.volume.toLocaleString('zh-CN') },
+    { id: 'sentiment', accessorFn: (row) => row.sentiment.positive, header: '情感结构', size: 190, cell: ({ row }) => <SentimentBar brand={row.original} /> },
+    { accessorKey: 'price_band', header: '价格带', size: 130 },
+    { accessorKey: 'hotspot_count', header: '关联热点', size: 100 },
+    {
+      id: 'actions',
+      header: '操作',
+      size: 110,
+      enableSorting: false,
+      cell: ({ row }) => <Button variant="outline" size="sm" disabled={loadingName === row.original.name} onClick={(event) => { event.stopPropagation(); void openDetail(row.original.name); }}><Eye /> 详情</Button>,
+    },
+  ], [loadingName, maxSov]);
+
+  if (!brands.length) return <EmptyState text="暂无品牌数据，切换市场或等待数据源刷新" />;
+
   return (
-    <div>
-      {err && <p className="text-sm mb-3" style={{ color: '#dc2626' }}>品牌详情加载失败：{err}</p>}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm" style={{ minWidth: 720 }}>
-          <thead><tr className="text-left text-xs text-slate-500 border-b border-slate-200"><th className="py-2">品牌</th><th>市场</th><th>SOV</th><th>情感（正/中/负）</th><th>价格带</th><th>声量</th><th>关联热点</th><th></th></tr></thead>
-          <tbody>
-            {brands.map((b) => (
-              <tr key={b.name} className="border-b border-slate-200 hover:bg-slate-50 cursor-pointer" onClick={() => void open(b.name)}>
-                <td className="py-3 font-medium text-slate-900">{b.name} <DemoBadge show={b.is_demo} /><div className="text-xs text-slate-500">{b.category}</div></td>
-                <td><MarketBadge m={b.market} /></td>
-                <td style={{ minWidth: 110 }}><div className="h-2 rounded" style={{ background: '#e2e8f0' }}><div className="h-2 rounded" style={{ background: '#0891b2', width: `${(b.sov / maxSov) * 100}%` }} /></div><span className="text-xs text-slate-500">{Math.round(b.sov * 100)}%</span></td>
-                <td style={{ minWidth: 130 }}><div className="flex h-2 rounded overflow-hidden"><div style={{ background: '#65a30d', width: `${b.sentiment.positive * 100}%` }} /><div style={{ background: '#94a3b8', width: `${b.sentiment.neutral * 100}%` }} /><div style={{ background: '#dc2626', width: `${b.sentiment.negative * 100}%` }} /></div><span className="text-xs text-slate-500">{Math.round(b.sentiment.positive * 100)}/{Math.round(b.sentiment.neutral * 100)}/{Math.round(b.sentiment.negative * 100)}</span></td>
-                <td className="text-slate-700">{b.price_band}</td>
-                <td className="text-slate-700">{b.volume.toLocaleString()}</td>
-                <td className="text-slate-700">{b.hotspot_count}</td>
-                <td><button className="btn" style={{ padding: '4px 10px' }}>{detail?.name === b.name ? '收起' : '详情'}</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {loading && <p className="text-sm text-slate-500 mt-4">正在加载品牌详情…</p>}
-      {detail && (
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="card p-4">
-            <h4 className="font-semibold mb-2">{detail.name} 情感趋势 <DemoBadge show={detail.is_demo} /></h4>
-            <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={detail.sentiment_trend}><CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" /><XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 11 }} /><YAxis tick={{ fill: '#64748b', fontSize: 11 }} /><Tooltip contentStyle={{ background: '#ffffff', border: '1px solid #e2e8f0' }} /><Line type="monotone" dataKey="positive" name="正面%" stroke="#65a30d" strokeWidth={2} dot={false} /><Line type="monotone" dataKey="negative" name="负面%" stroke="#dc2626" strokeWidth={2} dot={false} /></LineChart>
-            </ResponsiveContainer>
-            <div className="mt-2 text-xs text-slate-500">关联热点：{detail.related_hotspots.length ? detail.related_hotspots.map((r) => `${r.topic}(${r.cooccurrence})`).join('、') : '暂无'}</div>
-          </div>
-          <div className="card p-4">
-            <h4 className="font-semibold mb-2">竞品矩阵</h4>
-            {detail.competitors.length === 0 ? <Empty text="暂无同品类竞品数据" /> : (
-              <table className="w-full text-sm"><thead><tr className="text-left text-xs text-slate-500"><th className="py-1">竞品</th><th>声量</th><th>SOV</th><th>正面%</th><th>价格带</th></tr></thead>
-              <tbody>{detail.competitors.map((c) => <tr key={c.name} className="border-t border-slate-200"><td className="py-2">{c.name}</td><td>{c.volume.toLocaleString()}</td><td>{Math.round(c.sov * 100)}%</td><td>{Math.round(c.sentiment_positive * 100)}%</td><td>{c.price_band}</td></tr>)}</tbody></table>
-            )}
-          </div>
-        </div>
+    <div className="space-y-4">
+      {allSeed && (
+        <Alert variant="warning">
+          <TriangleAlert className="h-4 w-4" />
+          <AlertTitle>品牌真实数据未接入</AlertTitle>
+          <AlertDescription>当前品牌 SOV、情感与价格带来自后端种子品牌库，只能用于验证页面流程，不能作为定价、投放或竞品结论依据。接通真实品牌数据源后将自动切换为真实数据。</AlertDescription>
+        </Alert>
       )}
+      <DataTable columns={columns} data={brands} getRowId={(row) => row.name} searchPlaceholder="搜索品牌/类目…" pageSize={10} totalLabel="个品牌" />
+
+      <Sheet open={!!detail} onOpenChange={(open) => { if (!open) setDetail(null); }}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
+          <SheetHeader>
+            <SheetTitle>{detail ? `${detail.name} 品牌详情` : '品牌详情'}</SheetTitle>
+            <SheetDescription>查看情感趋势、相关热点与竞品矩阵；种子数据已在页内明确标注。</SheetDescription>
+          </SheetHeader>
+          {detail ? (
+            <div className="mt-5 space-y-5">
+              <DescriptionList items={[
+                { label: '品牌', value: <span className="flex items-center gap-2"><strong>{detail.name}</strong><ProvenanceBadge item={detail} /></span> },
+                { label: '类目', value: detail.category },
+                { label: '市场', value: <MarketBadge m={detail.market} /> },
+                { label: '价格带', value: detail.price_band },
+                { label: '声量', value: detail.volume.toLocaleString('zh-CN') },
+                { label: 'SOV', value: percent(detail.sov) },
+                { label: '正面情感', value: percent(detail.sentiment.positive) },
+                { label: '负面情感', value: percent(detail.sentiment.negative) },
+              ]} />
+              <div>
+                <p className="mb-2 text-sm font-medium">情感趋势</p>
+                {detail.sentiment_trend.length ? (
+                  <ResponsiveContainer width="100%" height={230}>
+                    <LineChart data={detail.sentiment_trend} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                      <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
+                      <XAxis dataKey="date" tick={{ fill: '#667085', fontSize: 11 }} />
+                      <YAxis tick={{ fill: '#667085', fontSize: 11 }} />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="positive" name="正面" stroke="#027a48" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="negative" name="负面" stroke="#b42318" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : <EmptyState text="暂无情感趋势数据" />}
+              </div>
+              <div>
+                <p className="mb-2 text-sm font-medium">相关热点</p>
+                {detail.related_hotspots.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {detail.related_hotspots.map((hotspot) => <Badge key={hotspot.topic} variant="secondary">{hotspot.topic} · 共现 {hotspot.cooccurrence}</Badge>)}
+                  </div>
+                ) : <p className="text-sm text-muted-foreground">暂无相关热点</p>}
+              </div>
+              <div>
+                <p className="mb-2 text-sm font-medium">竞品矩阵</p>
+                {detail.competitors.length ? (
+                  <DataTable
+                    enableSearch={false}
+                    pageSize={10}
+                    data={detail.competitors}
+                    getRowId={(row) => row.name}
+                    columns={[
+                      { accessorKey: 'name', header: '竞品' },
+                      { accessorKey: 'volume', header: '声量', cell: ({ row }) => row.original.volume.toLocaleString('zh-CN') },
+                      { accessorKey: 'sov', header: 'SOV', cell: ({ row }) => percent(row.original.sov) },
+                      { accessorKey: 'sentiment_positive', header: '正面情感', cell: ({ row }) => percent(row.original.sentiment_positive) },
+                      { accessorKey: 'price_band', header: '价格带' },
+                    ]}
+                  />
+                ) : <EmptyState text="暂无竞品矩阵数据" />}
+              </div>
+            </div>
+          ) : <LoadingState label="正在加载品牌详情…" />}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

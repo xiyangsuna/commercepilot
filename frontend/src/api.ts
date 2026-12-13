@@ -1,325 +1,649 @@
-import type { Health, Summary, Hotspot, Brand, BrandDetail, Candidate, ProfitInput, ProfitResult, Ticket, Sla, TriageResult, SourceItem, TeamRun, RunListItem, Scores, AnalysisResult, TraceEvent, PipelineRun, Playbook, EvalReport, EvalTrendPoint, AutomationLog, EvolutionProposal } from './types';
-import { normalizeAnalysis, normalizeTrace, normalizeTraceEvent, normalizePipeline, normalizePlaybook, normalizeEvalReport, normalizeEvalTrends, normalizeAutomationLogs, normalizeProposals, normalizeTeamRun, normalizeConnectorStatus } from './types';
-import type { ConnectorStatus } from './types';
-import { demoHotspots, demoBrands, demoBrandDetail, demoTrend, demoCandidates, demoTickets, demoTriage, demoSources, demoTeamRun, demoDailyReport, calcProfit, demoAnalysis, demoTrace, demoFollowupTrace, createDemoPipeline, getDemoPipeline, advanceDemoPipeline, approveDemoPipeline, exportDemoPipeline, demoPlaybooks, demoImportPlaybook, demoEvalReport, demoEvalTrends, demoAutomationLogs, demoProposals, decideDemoProposal, demoConnectorStatus } from './demoData';
+import type {
+  AnalysisResult,
+  AuditLogItem,
+  AutomationLog,
+  BackendUser,
+  BackupItem,
+  Brand,
+  BrandDetail,
+  Candidate,
+  ConnectorStatus,
+  EvalReport,
+  EvalTrendPoint,
+  EvolutionProposal,
+  Health,
+  Hotspot,
+  ListingMaterial,
+  LlmCosts,
+  LlmStatus,
+  MerchantCostConfig,
+  MerchantCostImportResult,
+  PipelineRun,
+  Playbook,
+  ProductParamsInput,
+  ProfitInput,
+  ProfitResult,
+  RunListItem,
+  Scores,
+  Sla,
+  SourceItem,
+  Summary,
+  TeamRun,
+  Ticket,
+  TraceEvent,
+  TriageResult,
+} from './types';
+import {
+  normalizeAnalysis,
+  normalizeAutomationLogs,
+  normalizeConnectorStatus,
+  normalizeEvalReport,
+  normalizeEvalTrends,
+  normalizePipeline,
+  normalizePlaybook,
+  normalizeProposals,
+  normalizeTeamRun,
+  normalizeTrace,
+  normalizeTraceEvent,
+} from './types';
 
-let lastDemoQuestion = '';
-export type SelectionDataStatus = 'real' | 'needs_key_fallback' | 'unreachable_fallback' | 'demo';
-export interface SelectionSearchResult { candidates: Candidate[]; data_status: SelectionDataStatus; fallback_demo: boolean; notice: string; sample_count: number; }
+/** 后端选品结论状态：ok 可下结论；insufficient_data 拒绝结论；offline_seed 显式离线种子模式。 */
+export type SelectionStatus = 'ok' | 'insufficient_data' | 'offline_seed';
+
+export interface SelectionSearchResult {
+  candidates: Candidate[];
+  selection_status: SelectionStatus;
+  missing_items: string[];
+  fallback_demo: boolean;
+  use_real: boolean;
+  data_status: string;
+  notice: string;
+  insufficient_note?: string;
+  data_notes: string[];
+  real_count: number;
+  seed_count: number;
+  priced_total: number;
+  sample_total: number;
+}
 
 const BASE: string = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ?? 'http://localhost:8000';
 export const API_BASE = BASE;
 export let liveMode = false;
 export let healthInfo: Health | null = null;
 
+export class ApiError extends Error {
+  status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+function requireLive() {
+  if (!liveMode) {
+    throw new ApiError(`后端未连接（${BASE}）。请启动后端服务后重试，页面不会展示本地样本数据。`);
+  }
+}
+
+async function readError(response: Response): Promise<string> {
+  const fallback = `HTTP ${response.status}`;
+  try {
+    const data = (await response.clone().json()) as { detail?: unknown; message?: unknown; error?: unknown };
+    // 后端统一错误体：{ error: { code, message } }
+    const nested = data.error && typeof data.error === 'object' ? (data.error as { message?: unknown }).message : undefined;
+    const detail = nested ?? data.detail ?? data.message ?? (typeof data.error === 'string' ? data.error : undefined);
+    if (typeof detail === 'string' && detail.trim()) return `${fallback}：${detail}`;
+    if (detail && typeof detail === 'object') return `${fallback}：${JSON.stringify(detail)}`;
+  } catch {
+    // 非 JSON 错误响应使用状态码兜底。
+  }
+  return fallback;
+}
+
+/** 会话失效（后端 401）时通知应用壳清除本地会话并回到登录页。 */
+export const UNAUTHORIZED_EVENT = 'cp:unauthorized';
+
+function notifyUnauthorized() {
+  window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+}
+
 async function req<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promise<T> {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const r = await fetch(`${BASE}${path}`, { ...init, signal: ctrl.signal, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return (await r.json()) as T;
-  } finally { clearTimeout(t); }
+    const response = await fetch(`${BASE}${path}`, {
+      ...init,
+      signal: ctrl.signal,
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    });
+    if (!response.ok) {
+      if (response.status === 401) notifyUnauthorized();
+      throw new ApiError(await readError(response), response.status);
+    }
+    return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new ApiError(`请求超时：${path}`);
+    }
+    throw new ApiError(error instanceof Error ? error.message : `请求失败：${path}`);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function reqText(path: string, timeoutMs = 15000): Promise<string> {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const r = await fetch(`${BASE}${path}`, { signal: ctrl.signal });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const ct = r.headers.get('content-type') ?? '';
-    if (ct.includes('application/json')) {
-      const j = (await r.json()) as { markdown?: string; content?: string };
-      return j.markdown ?? j.content ?? JSON.stringify(j, null, 2);
+    const response = await fetch(`${BASE}${path}`, { signal: ctrl.signal, credentials: 'include' });
+    if (!response.ok) {
+      if (response.status === 401) notifyUnauthorized();
+      throw new ApiError(await readError(response), response.status);
     }
-    return await r.text();
-  } finally { clearTimeout(t); }
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.includes('application/json')) {
+      const data = (await response.json()) as { markdown?: string; content?: string };
+      return data.markdown ?? data.content ?? JSON.stringify(data, null, 2);
+    }
+    return response.text();
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (error instanceof DOMException && error.name === 'AbortError') throw new ApiError(`请求超时：${path}`);
+    throw new ApiError(error instanceof Error ? error.message : `请求失败：${path}`);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function probeHealth(): Promise<boolean> {
-  try { healthInfo = await req<Health>('/api/health', undefined, 2000); liveMode = true; }
-  catch { liveMode = false; healthInfo = null; }
+  try {
+    healthInfo = await req<Health>('/api/health', undefined, 2500);
+    liveMode = true;
+  } catch {
+    liveMode = false;
+    healthInfo = null;
+  }
   return liveMode;
 }
 
-const mf = (m: string) => (m === 'both' ? '' : m);
+const marketParam = (market: string) => (market === 'both' ? '' : market);
+
+export function isRealCandidate(candidate: Candidate): boolean {
+  const provenance = candidate.provenance as unknown;
+  const source = provenance && typeof provenance === 'object' ? String((provenance as { source?: unknown }).source ?? '') : '';
+  return !candidate.is_demo && !candidate.fallback_demo && source !== 'demo_seed' && source !== 'seed_offline';
+}
+
+function numOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/** 把后端候选归一化为前端 Candidate：null 分数/价格原样保留，后端 price_band 映射到 price_band_stats。 */
+function normalizeCandidate(raw: Record<string, unknown>): Candidate {
+  const scoresRaw = (raw.scores ?? {}) as Record<string, unknown>;
+  const profitRaw = (raw.profit ?? {}) as Record<string, unknown>;
+  const band = raw.price_band_stats ?? raw.price_band;
+  const verdict = ['go', 'watch', 'no_go', 'insufficient_data'].includes(String(raw.verdict))
+    ? (raw.verdict as Candidate['verdict'])
+    : 'insufficient_data';
+  return {
+    ...(raw as unknown as Candidate),
+    price_cny: numOrNull(raw.price_cny),
+    cost_cny: numOrNull(raw.cost_cny),
+    total_score: numOrNull(raw.total_score),
+    scores: {
+      demand: numOrNull(scoresRaw.demand),
+      competition: numOrNull(scoresRaw.competition),
+      margin: numOrNull(scoresRaw.margin),
+      trend: numOrNull(scoresRaw.trend),
+      risk: numOrNull(scoresRaw.risk),
+    },
+    profit: {
+      unit_profit: numOrNull(profitRaw.unit_profit),
+      margin_rate: numOrNull(profitRaw.margin_rate),
+      breakeven_units: numOrNull(profitRaw.breakeven_units),
+      assumptions_missing: Array.isArray(profitRaw.assumptions_missing) ? (profitRaw.assumptions_missing as string[]) : [],
+    },
+    verdict,
+    confidence: numOrNull(raw.confidence) ?? undefined,
+    missing_signals: Array.isArray(raw.missing_signals) ? (raw.missing_signals as string[]) : [],
+    priced_count: numOrNull(raw.priced_count) ?? undefined,
+    shop_count: numOrNull(raw.shop_count) ?? undefined,
+    price_band_stats: band && typeof band === 'object' ? (band as Candidate['price_band_stats']) : null,
+  };
+}
+
+function selectionResult(raw: Record<string, unknown>): SelectionSearchResult {
+  const candidates = (Array.isArray(raw.candidates) ? raw.candidates : []).map((item) => normalizeCandidate(item as Record<string, unknown>));
+  const statusRaw = String(raw.selection_status ?? '');
+  const selectionStatus: SelectionStatus = statusRaw === 'ok' || statusRaw === 'offline_seed' ? statusRaw : 'insufficient_data';
+  const missingItems = Array.isArray(raw.missing_items) ? (raw.missing_items as string[]) : [];
+  const realCount = candidates.filter(isRealCandidate).length;
+  const pricedTotal = candidates.reduce((sum, candidate) => sum + (candidate.priced_count ?? 0), 0);
+  const sampleTotal = candidates.reduce((sum, candidate) => sum + (candidate.sample_count ?? 0), 0);
+  const notice =
+    selectionStatus === 'ok'
+      ? `真实商品聚类 ${candidates.length} 个候选（样本 ${sampleTotal} 条、带价 ${pricedTotal} 条），可进入利润测算与选品结论。`
+      : selectionStatus === 'offline_seed'
+        ? '离线种子模式（use_real=false）：候选来自演示品类库，仅供评估确定性，不能作为下单结论。'
+        : (typeof raw.insufficient_note === 'string' && raw.insufficient_note)
+          || `真实数据不足以支撑选品结论，缺失：${missingItems.join('、') || '关键信号'}。补齐后重跑分析。`;
+  return {
+    candidates,
+    selection_status: selectionStatus,
+    missing_items: missingItems,
+    fallback_demo: raw.fallback_demo === true,
+    use_real: raw.use_real !== false,
+    data_status: String(raw.data_status ?? ''),
+    notice,
+    insufficient_note: typeof raw.insufficient_note === 'string' ? raw.insufficient_note : undefined,
+    data_notes: Array.isArray(raw.data_notes) ? (raw.data_notes as string[]) : [],
+    real_count: realCount,
+    seed_count: candidates.length - realCount,
+    priced_total: pricedTotal,
+    sample_total: sampleTotal,
+  };
+}
 
 export const api = {
   async summary(market: string): Promise<Summary> {
-    if (liveMode) return req(`/api/dashboard/summary?market=${mf(market)}`);
-    const hs = demoHotspots.filter((h) => market === 'both' || h.market === market);
-    const bs = demoBrands.filter((b) => market === 'both' || b.market === market);
-    const cands = demoCandidates('', market);
-    return { kpis: { hotspot_count: hs.length, brand_count: bs.length, avg_velocity: Math.round((hs.reduce((s, h) => s + h.velocity, 0) / Math.max(1, hs.length)) * 10) / 10, pending_tickets: demoTickets.filter((t) => t.status === 'pending_approval').length, go_candidates: cands.filter((c) => c.verdict === 'go').length }, trend_series: demoTrend, top_hotspots: [...hs].sort((a, b) => b.heat - a.heat).slice(0, 6), engine_mode: 'rules', is_demo: true };
+    requireLive();
+    return req(`/api/dashboard/summary?market=${marketParam(market)}`);
   },
-  async hotspots(market: string, page = 1, pageSize = 50): Promise<{ items: Hotspot[]; total: number; page: number; page_size: number }> {
-    if (liveMode) return req(`/api/hotspots?market=${mf(market)}&page=${page}&page_size=${pageSize}`);
-    const items = demoHotspots.filter((h) => market === 'both' || h.market === market);
-    return { items, total: items.length, page, page_size: pageSize };
+
+  async hotspots(market: string, page = 1, pageSize = 100): Promise<{ items: Hotspot[]; total: number; page: number; page_size: number }> {
+    requireLive();
+    return req(`/api/hotspots?market=${marketParam(market)}&page=${page}&page_size=${pageSize}`);
   },
+
   async brands(market: string): Promise<{ items: Brand[]; total: number }> {
-    if (liveMode) return req(`/api/brands?market=${mf(market)}`);
-    const items = demoBrands.filter((b) => market === 'both' || b.market === market);
-    return { items, total: items.length };
+    requireLive();
+    return req(`/api/brands?market=${marketParam(market)}`);
   },
+
   async brandDetail(name: string): Promise<BrandDetail> {
-    if (liveMode) return req(`/api/brands/${encodeURIComponent(name)}`);
-    return demoBrandDetail(name);
+    requireLive();
+    return req(`/api/brands/${encodeURIComponent(name)}`);
   },
-  async analyze(keyword: string, market: string, budget: number, weights?: Partial<Scores>): Promise<{ candidates: Candidate[]; weights_used: Scores }> {
-    if (liveMode) return req('/api/selection/analyze', { method: 'POST', body: JSON.stringify({ keyword, market, budget_cny: budget, weights }) });
-    return { candidates: demoCandidates(keyword, market, weights), weights_used: { demand: 0.25, competition: 0.2, margin: 0.25, trend: 0.15, risk: 0.15, ...(weights ?? {}) } };
+
+  async analyze(keyword: string, market: string, budget: number, weights?: Partial<Scores>): Promise<SelectionSearchResult> {
+    requireLive();
+    const raw = await req<Record<string, unknown>>('/api/selection/analyze', {
+      method: 'POST',
+      body: JSON.stringify({ keyword, market, budget_cny: budget, weights }),
+    }, 60000);
+    return selectionResult(raw);
   },
-  async profit(p: ProfitInput): Promise<ProfitResult> {
-    if (liveMode) { try { return await req('/api/selection/profit', { method: 'POST', body: JSON.stringify(p) }); } catch { return calcProfit(p); } }
-    return calcProfit(p);
+
+  async selectionSearch(keyword: string, market: string, budget = 10000, weights?: Partial<Scores>): Promise<SelectionSearchResult> {
+    return api.analyze(keyword, market, budget, weights);
   },
+
+  async profit(input: ProfitInput): Promise<ProfitResult> {
+    requireLive();
+    return req('/api/selection/profit', { method: 'POST', body: JSON.stringify(input) });
+  },
+
   async tickets(): Promise<{ items: Ticket[]; sla: Sla }> {
-    if (liveMode) return req('/api/support/tickets');
-    const done = demoTickets.filter((t) => t.first_response_minutes != null);
-    return { items: demoTickets, sla: { avg_first_response_minutes: Math.round(done.reduce((s, t) => s + (t.first_response_minutes ?? 0), 0) / Math.max(1, done.length)), timeout_count: demoTickets.filter((t) => (t.first_response_minutes ?? 0) > 30).length, total: demoTickets.length } };
+    requireLive();
+    return req('/api/support/tickets');
   },
+
   async triage(text: string): Promise<TriageResult> {
-    if (liveMode) return req('/api/support/triage', { method: 'POST', body: JSON.stringify({ text }) });
-    return demoTriage(text);
+    requireLive();
+    return req('/api/support/triage', { method: 'POST', body: JSON.stringify({ text }) });
   },
+
   async approveTicket(id: string, approver: string, ok: boolean): Promise<unknown> {
-    if (liveMode) return req(`/api/support/tickets/${id}/${ok ? 'approve' : 'reject'}`, { method: 'POST', body: JSON.stringify({ approver }) });
-    const t = demoTickets.find((x) => x.id === id);
-    if (t) { t.status = ok ? 'approved' : 'rejected'; t.approved_by = approver; t.approved_at = new Date().toISOString(); }
-    return { ok: true };
+    requireLive();
+    return req(`/api/support/tickets/${encodeURIComponent(id)}/${ok ? 'approve' : 'reject'}`, {
+      method: 'POST',
+      body: JSON.stringify({ approver }),
+    });
   },
+
   async sources(): Promise<{ items: SourceItem[] }> {
-    if (liveMode) return req('/api/sources');
-    return { items: demoSources };
+    requireLive();
+    return req('/api/sources');
   },
+
   async connectorsStatus(): Promise<ConnectorStatus> {
-    if (liveMode) return normalizeConnectorStatus(await req('/api/connectors/status'));
-    return demoConnectorStatus;
+    requireLive();
+    return normalizeConnectorStatus(await req('/api/connectors/status'));
   },
+
   async importSource(sourceName: string, records: unknown): Promise<{ imported: number; errors: string[] }> {
-    if (liveMode) return req('/api/sources/import', { method: 'POST', body: JSON.stringify({ source_name: sourceName, records }) });
-    throw new Error('演示模式下导入需要连接后端');
+    requireLive();
+    return req('/api/sources/import', { method: 'POST', body: JSON.stringify({ source_name: sourceName, records }) });
   },
+
   async refreshSources(): Promise<{ results: { source: string; ok: boolean; count: number; error: string | null }[] }> {
-    if (liveMode) return req('/api/sources/refresh', { method: 'POST', body: '{}' });
-    return { results: demoSources.filter((s) => s.tier === 'A').map((s) => ({ source: s.name, ok: true, count: 12, error: null })) };
-  },
-  async runTeam(goal: string, market: string): Promise<TeamRun> {
-    if (liveMode) return normalizeTeamRun(await req('/api/team/run', { method: 'POST', body: JSON.stringify({ goal, market }) }, 120000));
-    return demoTeamRun(goal, market);
-  },
-  async resumeRun(id: string, decision: 'approve' | 'reject'): Promise<unknown> {
-    if (liveMode) return req(`/api/team/runs/${id}/resume`, { method: 'POST', body: JSON.stringify({ decision }) });
-    return { ok: true, decision };
-  },
-  async runs(): Promise<{ items: RunListItem[]; total: number }> {
-    if (liveMode) return req('/api/team/runs');
-    return { items: localRuns.map((r) => ({ run_id: r.run_id, goal: r.goal, status: r.status, created_at: r.created_at, engine_mode: r.engine_mode })), total: localRuns.length };
-  },
-  async runDetail(id: string): Promise<TeamRun> {
-    if (liveMode) return normalizeTeamRun(await req(`/api/team/runs/${id}`));
-    const r = localRuns.find((x) => x.run_id === id);
-    if (!r) throw new Error('运行记录不存在');
-    return r;
-  },
-  async dailyReport(): Promise<{ date: string; markdown: string }> {
-    if (liveMode) return req('/api/reports/daily');
-    return { date: new Date().toISOString().slice(0, 10), markdown: demoDailyReport() };
+    requireLive();
+    return req('/api/sources/refresh', { method: 'POST', body: '{}' }, 60000);
   },
 
-  // ---- v0.2 选品真实搜索（data_status 契约） ----
-  async selectionSearch(keyword: string, market: string, budget = 10000): Promise<SelectionSearchResult> {
-    if (liveMode) {
-      try {
-        const raw = await req<Record<string, unknown>>('/api/selection/search', { method: 'POST', body: JSON.stringify({ keyword, market, budget_cny: budget }) }, 60000);
-        const candidates = (Array.isArray(raw.candidates) ? raw.candidates : Array.isArray(raw.items) ? raw.items : []) as Candidate[];
-        const ds = (raw.data_status as string) ?? (raw.fallback_demo ? 'unreachable_fallback' : candidates.some((c) => !c.is_demo) ? 'real' : 'needs_key_fallback');
-        const data_status: SelectionDataStatus = ds === 'real' || ds === 'needs_key_fallback' || ds === 'unreachable_fallback' ? ds : 'needs_key_fallback';
-        const fallback_demo = Boolean(raw.fallback_demo) || data_status !== 'real';
-        const notice = data_status === 'real' ? '真实商品数据（Shopme/真实源）' : data_status === 'needs_key_fallback' ? 'Shopme 待 Key，当前为演示数据' : '真实源不可达，已回退演示数据';
-        return { candidates, data_status, fallback_demo, notice, sample_count: typeof raw.sample_count === 'number' ? raw.sample_count : candidates.length };
-      } catch (e) {
-        if (e instanceof Error && e.message.includes('404')) {
-          const r = await api.analyze(keyword, market, budget);
-          const hasReal = r.candidates.some((c) => !c.is_demo);
-          return { candidates: r.candidates, data_status: hasReal ? 'real' : 'needs_key_fallback', fallback_demo: !hasReal, notice: hasReal ? '真实商品数据' : 'Shopme 待 Key，当前为演示数据', sample_count: r.candidates.length };
-        }
-        throw e;
-      }
-    }
-    const candidates = demoCandidates(keyword, market);
-    return { candidates, data_status: 'needs_key_fallback', fallback_demo: true, notice: '演示模式：Shopme 待 Key，当前为演示数据', sample_count: candidates.length };
-  },
-
-  // ---- v0.2 深度分析 ----
-  async startAnalysis(question: string, market: string): Promise<AnalysisResult> {
-    if (liveMode) {
-      const raw = await req<Record<string, unknown>>('/api/analysis/start', { method: 'POST', body: JSON.stringify({ question, market }) }, 180000);
-      const result = normalizeAnalysis(raw, question);
-      // start 可能只返回 id/状态：补拉详情
-      if (!result.claims.length && result.id) {
-        try { return normalizeAnalysis(await req(`/api/analysis/${result.id}`), question); } catch { return result; }
-      }
-      return result;
-    }
-    lastDemoQuestion = question;
-    return demoAnalysis(question);
-  },
-  async getAnalysis(id: string): Promise<AnalysisResult> {
-    if (liveMode) return normalizeAnalysis(await req(`/api/analysis/${id}`));
-    return demoAnalysis(lastDemoQuestion);
-  },
-  async getTrace(id: string): Promise<TraceEvent[]> {
-    if (liveMode) return normalizeTrace(await req(`/api/analysis/${id}/trace`));
-    return demoTrace(lastDemoQuestion);
-  },
-  async followupAnalysis(id: string, question: string, current: AnalysisResult): Promise<{ result: AnalysisResult; trace: TraceEvent[] }> {
-    if (liveMode) {
-      const raw = await req<Record<string, unknown>>(`/api/analysis/${id}/followup`, { method: 'POST', body: JSON.stringify({ question }) }, 180000);
-      const result = normalizeAnalysis(raw, current.question);
-      const trace = await api.getTrace(id).catch(() => [] as TraceEvent[]);
-      return { result: result.claims.length ? result : current, trace };
-    }
-    const round = current.rounds + 1;
-    const result: AnalysisResult = {
-      ...current, rounds: round,
-      claims: [...current.claims, { text: `追问「${question}」：基于现有证据链，结论方向不变；演示数据局限下不做更强断言，待真实样本补齐后复核。`, evidence_ids: current.evidence.slice(0, 2).map((e) => e.id), confidence_note: '追问答复复用主报告证据，置信度不因追问上调', expert: 'Reporter' }],
-    };
-    return { result, trace: [...demoTrace(current.question), ...demoFollowupTrace(question, round)] };
-  },
-
-  // ---- v0.2 决策链 ----
-  async startPipeline(category: string, market: string, budget: number): Promise<PipelineRun> {
-    if (liveMode) return normalizePipeline(await req('/api/pipeline/start', { method: 'POST', body: JSON.stringify({ category, market, budget_cny: budget }) }, 180000));
-    return createDemoPipeline(category, market, budget);
-  },
-  async getPipeline(id: string): Promise<PipelineRun> {
-    if (liveMode) return normalizePipeline(await req(`/api/pipeline/${id}`));
-    return getDemoPipeline(id);
-  },
-  async advancePipeline(id: string): Promise<PipelineRun> {
-    if (liveMode) return normalizePipeline(await req(`/api/pipeline/${id}/advance`, { method: 'POST', body: '{}' }, 180000));
-    return advanceDemoPipeline(id);
-  },
-  async approvePipeline(id: string, gateKey: string, ok: boolean, reason: string): Promise<PipelineRun> {
-    if (liveMode) return normalizePipeline(await req(`/api/pipeline/${id}/approve`, { method: 'POST', body: JSON.stringify({ gate: gateKey, gate_key: gateKey, decision: ok ? 'approve' : 'reject', approved: ok, reason }) }, 60000));
-    return approveDemoPipeline(id, gateKey, ok, reason);
-  },
-  async exportPipeline(id: string): Promise<string> {
-    if (liveMode) return reqText(`/api/pipeline/${id}/export`);
-    return exportDemoPipeline(id);
-  },
-
-  // ---- v0.2 知识库 ----
-  async playbooks(q: string, scene: string, market: string): Promise<{ items: Playbook[]; total: number }> {
-    if (liveMode) {
-      const qs = new URLSearchParams();
-      if (q) qs.set('q', q);
-      if (scene && scene !== '全部') qs.set('scene', scene);
-      if (market && market !== 'both') qs.set('market', market);
-      const raw = await req<Record<string, unknown>>(`/api/knowledge/playbooks?${qs.toString()}`);
-      const list = (Array.isArray(raw.items) ? raw.items : Array.isArray(raw) ? raw : []) as unknown[];
-      const items = list.map((p, i) => normalizePlaybook(p, i));
-      return { items, total: typeof raw.total === 'number' ? raw.total : items.length };
-    }
-    const items = demoPlaybooks.filter((p) => (!q || p.title.includes(q) || p.steps.join('').includes(q)) && (scene === '全部' || p.scene === scene) && (market === 'both' || p.market === market || p.market === 'both'));
-    return { items, total: items.length };
-  },
-  async importPlaybook(input: { url?: string; text?: string; title?: string; scene: string; market: string }): Promise<Playbook> {
-    if (liveMode) return normalizePlaybook(await req('/api/knowledge/import', { method: 'POST', body: JSON.stringify(input) }, 60000));
-    return demoImportPlaybook(input);
-  },
-
-  // ---- v0.2 数据源单源刷新 ----
   async refreshSource(id: string): Promise<{ ok: boolean; count: number; error: string | null }> {
-    if (liveMode) {
-      try { return await req(`/api/sources/${encodeURIComponent(id)}/refresh`, { method: 'POST', body: '{}' }, 30000); }
-      catch (e) {
-        if (e instanceof Error && e.message.includes('404')) {
-          const r = await api.refreshSources();
-          const hit = r.results[0];
-          return hit ? { ok: hit.ok, count: hit.count, error: hit.error } : { ok: false, count: 0, error: '后端未返回刷新结果' };
-        }
-        throw e;
+    requireLive();
+    try {
+      return await req(`/api/sources/${encodeURIComponent(id)}/refresh`, { method: 'POST', body: '{}' }, 30000);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        const result = await api.refreshSources();
+        const hit = result.results[0];
+        return hit ? { ok: hit.ok, count: hit.count, error: hit.error } : { ok: false, count: 0, error: '后端未返回刷新结果' };
+      }
+      throw error;
+    }
+  },
+
+  async runTeam(goal: string, market: string): Promise<TeamRun> {
+    requireLive();
+    return normalizeTeamRun(await req('/api/team/run', { method: 'POST', body: JSON.stringify({ goal, market }) }, 120000));
+  },
+
+  async resumeRun(id: string, decision: 'approve' | 'reject'): Promise<unknown> {
+    requireLive();
+    return req(`/api/team/runs/${encodeURIComponent(id)}/resume`, { method: 'POST', body: JSON.stringify({ decision }) });
+  },
+
+  async runs(): Promise<{ items: RunListItem[]; total: number }> {
+    requireLive();
+    return req('/api/team/runs');
+  },
+
+  async runDetail(id: string): Promise<TeamRun> {
+    requireLive();
+    return normalizeTeamRun(await req(`/api/team/runs/${encodeURIComponent(id)}`));
+  },
+
+  async dailyReport(): Promise<{ date: string; markdown: string }> {
+    requireLive();
+    return req('/api/reports/daily');
+  },
+
+  async startAnalysis(question: string, market: string): Promise<AnalysisResult> {
+    requireLive();
+    const raw = await req<Record<string, unknown>>('/api/analysis/start', {
+      method: 'POST',
+      body: JSON.stringify({ question, market }),
+    }, 180000);
+    const result = normalizeAnalysis(raw, question);
+    if (!result.claims.length && result.id) {
+      try {
+        return normalizeAnalysis(await req(`/api/analysis/${encodeURIComponent(result.id)}`), question);
+      } catch {
+        return result;
       }
     }
-    const s = demoSources.find((x) => x.id === id);
-    if (s && s.health_status === 'connected') { s.last_success_at = new Date().toISOString(); s.last_checked = s.last_success_at; s.last_count = (s.last_count ?? 0) + 3; return { ok: true, count: s.last_count, error: null }; }
-    return { ok: false, count: 0, error: s?.health_status === 'needs_key' ? '待 Key：配置后自动启用' : '未配置' };
+    return result;
   },
 
-  // ---- v0.3 评估（后端未就绪时真实模式抛错，由页面错误态承接，不伪造） ----
+  async getAnalysis(id: string): Promise<AnalysisResult> {
+    requireLive();
+    return normalizeAnalysis(await req(`/api/analysis/${encodeURIComponent(id)}`));
+  },
+
+  async getTrace(id: string): Promise<TraceEvent[]> {
+    requireLive();
+    return normalizeTrace(await req(`/api/analysis/${encodeURIComponent(id)}/trace`));
+  },
+
+  async followupAnalysis(id: string, question: string, current: AnalysisResult): Promise<{ result: AnalysisResult; trace: TraceEvent[] }> {
+    requireLive();
+    const raw = await req<Record<string, unknown>>(`/api/analysis/${encodeURIComponent(id)}/followup`, {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    }, 180000);
+    const result = normalizeAnalysis(raw, current.question);
+    const trace = await api.getTrace(id).catch(() => [] as TraceEvent[]);
+    return { result: result.claims.length ? result : current, trace };
+  },
+
+  async startPipeline(category: string, market: string, budget: number): Promise<PipelineRun> {
+    requireLive();
+    return normalizePipeline(await req('/api/pipeline/start', {
+      method: 'POST',
+      body: JSON.stringify({ category, market, budget_cny: budget }),
+    }, 180000));
+  },
+
+  async getPipeline(id: string): Promise<PipelineRun> {
+    requireLive();
+    return normalizePipeline(await req(`/api/pipeline/${encodeURIComponent(id)}`));
+  },
+
+  async advancePipeline(id: string): Promise<PipelineRun> {
+    requireLive();
+    return normalizePipeline(await req(`/api/pipeline/${encodeURIComponent(id)}/advance`, { method: 'POST', body: '{}' }, 180000));
+  },
+
+  async approvePipeline(id: string, gateKey: string, ok: boolean, reason: string): Promise<PipelineRun> {
+    requireLive();
+    return normalizePipeline(await req(`/api/pipeline/${encodeURIComponent(id)}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ gate: gateKey, gate_key: gateKey, decision: ok ? 'approve' : 'reject', approved: ok, reason }),
+    }, 60000));
+  },
+
+  async exportPipeline(id: string): Promise<string> {
+    requireLive();
+    return reqText(`/api/pipeline/${encodeURIComponent(id)}/export`);
+  },
+
+  async playbooks(q: string, scene: string, market: string): Promise<{ items: Playbook[]; total: number }> {
+    requireLive();
+    const qs = new URLSearchParams();
+    if (q) qs.set('q', q);
+    if (scene && scene !== '全部') qs.set('scene', scene);
+    if (market && market !== 'both') qs.set('market', market);
+    const raw = await req<Record<string, unknown>>(`/api/knowledge/playbooks?${qs.toString()}`);
+    const list = (Array.isArray(raw.items) ? raw.items : Array.isArray(raw) ? raw : []) as unknown[];
+    const items = list.map((item, index) => normalizePlaybook(item, index));
+    return { items, total: typeof raw.total === 'number' ? raw.total : items.length };
+  },
+
+  async importPlaybook(input: { url?: string; text?: string; title?: string; scene: string; market: string }): Promise<Playbook> {
+    requireLive();
+    return normalizePlaybook(await req('/api/knowledge/import', { method: 'POST', body: JSON.stringify(input) }, 60000));
+  },
+
   async evalReport(): Promise<EvalReport> {
-    if (liveMode) return normalizeEvalReport(await req('/api/eval/report', undefined, 30000));
-    return demoEvalReport();
-  },
-  async evalTrends(): Promise<EvalTrendPoint[]> {
-    if (liveMode) return normalizeEvalTrends(await req('/api/eval/trends', undefined, 30000));
-    return demoEvalTrends();
+    requireLive();
+    return normalizeEvalReport(await req('/api/eval/report', undefined, 30000));
   },
 
-  // ---- v0.3 自动化 ----
+  async evalTrends(): Promise<EvalTrendPoint[]> {
+    requireLive();
+    return normalizeEvalTrends(await req('/api/eval/trends', undefined, 30000));
+  },
+
   async automationLogs(): Promise<AutomationLog[]> {
-    if (liveMode) return normalizeAutomationLogs(await req('/api/automation/logs', undefined, 30000));
-    return structuredClone(demoAutomationLogs);
+    requireLive();
+    return normalizeAutomationLogs(await req('/api/automation/logs', undefined, 30000));
   },
+
   async automationProposals(): Promise<EvolutionProposal[]> {
-    if (liveMode) return normalizeProposals(await req('/api/automation/proposals', undefined, 30000));
-    return structuredClone(demoProposals);
+    requireLive();
+    return normalizeProposals(await req('/api/automation/proposals', undefined, 30000));
   },
+
   async decideProposal(id: string, decision: 'approve' | 'reject'): Promise<EvolutionProposal[]> {
-    if (liveMode) {
-      await req(`/api/automation/proposals/${encodeURIComponent(id)}/decide`, { method: 'POST', body: JSON.stringify({ decision }) }, 30000);
-      return api.automationProposals();
-    }
-    return decideDemoProposal(id, decision);
+    requireLive();
+    await req(`/api/automation/proposals/${encodeURIComponent(id)}/decide`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    }, 30000);
+    return api.automationProposals();
+  },
+
+  // ---- 商家成本配置（管理端，admin-only）----
+  async merchantCosts(platform = '', category = ''): Promise<{ items: MerchantCostConfig[] }> {
+    requireLive();
+    const qs = new URLSearchParams();
+    if (platform) qs.set('platform', platform);
+    if (category) qs.set('category', category);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return req(`/api/merchant/costs${suffix}`);
+  },
+
+  async upsertMerchantCost(input: Partial<MerchantCostConfig> & { platform: string; category: string }): Promise<MerchantCostConfig> {
+    requireLive();
+    return req('/api/merchant/costs', { method: 'POST', body: JSON.stringify(input) });
+  },
+
+  async deleteMerchantCost(id: string): Promise<{ deleted: boolean; id: string }> {
+    requireLive();
+    return req(`/api/merchant/costs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async importMerchantCosts(csvText: string, defaultPlatform = '', defaultCategory = ''): Promise<MerchantCostImportResult> {
+    requireLive();
+    return req('/api/merchant/costs/import', {
+      method: 'POST',
+      body: JSON.stringify({ csv_text: csvText, default_platform: defaultPlatform, default_category: defaultCategory }),
+    }, 30000);
+  },
+
+  // ---- 用户管理（管理端，admin-only）----
+  async users(): Promise<{ items: BackendUser[] }> {
+    requireLive();
+    return req('/api/auth/users');
+  },
+
+  async createUser(username: string, password: string, role: 'admin' | 'operator'): Promise<{ id: number; username: string; role: string }> {
+    requireLive();
+    return req('/api/auth/users', { method: 'POST', body: JSON.stringify({ username, password, role }) });
+  },
+
+  // ---- 审计日志与备份（管理端，admin-only）----
+  async auditLogs(action = '', actor = '', limit = 200): Promise<{ items: AuditLogItem[]; total: number }> {
+    requireLive();
+    const qs = new URLSearchParams({ limit: String(limit) });
+    if (action) qs.set('action', action);
+    if (actor) qs.set('actor', actor);
+    return req(`/api/audit/logs?${qs.toString()}`);
+  },
+
+  async backups(): Promise<{ items: BackupItem[]; keep: number }> {
+    requireLive();
+    return req('/api/admin/backups');
+  },
+
+  async createBackup(): Promise<BackupItem> {
+    requireLive();
+    return req('/api/admin/backups', { method: 'POST', body: '{}' }, 60000);
+  },
+
+  async restoreBackup(filename: string): Promise<Record<string, unknown>> {
+    requireLive();
+    return req('/api/admin/backups/restore', { method: 'POST', body: JSON.stringify({ filename }) }, 60000);
+  },
+
+  // ---- LLM 状态与成本台账（/api/llm/* 为 admin-only，operator 调用 403）----
+  async llmStatus(): Promise<LlmStatus> {
+    requireLive();
+    return req('/api/llm/status');
+  },
+
+  async llmCosts(limit = 200): Promise<LlmCosts> {
+    requireLive();
+    return req(`/api/llm/costs?limit=${limit}`);
+  },
+
+  // ---- 上架物料（运营端）----
+  async createListingMaterial(params: ProductParamsInput): Promise<ListingMaterial> {
+    requireLive();
+    // 后端 ProductParams.price_cny 为 float（默认 None 但不接受显式 null），空价时省略字段。
+    const body = { ...params } as Record<string, unknown>;
+    if (body.price_cny == null) delete body.price_cny;
+    return req('/api/listing/materials', { method: 'POST', body: JSON.stringify({ params: body }) }, 180000);
+  },
+
+  async createListingFromSelection(
+    params: ProductParamsInput,
+    candidate?: Record<string, unknown> | null,
+    evidence: unknown[] = [],
+    brandNames: string[] = [],
+  ): Promise<ListingMaterial> {
+    requireLive();
+    const body = { ...params } as Record<string, unknown>;
+    if (body.price_cny == null) delete body.price_cny;
+    return req('/api/listing/materials/from-selection', {
+      method: 'POST',
+      body: JSON.stringify({ params: body, candidate: candidate ?? null, evidence, brand_names: brandNames }),
+    }, 180000);
+  },
+
+  async getListingMaterial(id: string): Promise<ListingMaterial> {
+    requireLive();
+    return req(`/api/listing/materials/${encodeURIComponent(id)}`);
+  },
+
+  async updateListingMaterial(id: string, edits: Record<string, unknown>): Promise<ListingMaterial> {
+    requireLive();
+    return req(`/api/listing/materials/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(edits) }, 60000);
+  },
+
+  async exportListingMaterial(id: string, format: 'md' | 'txt'): Promise<string> {
+    requireLive();
+    return reqText(`/api/listing/materials/${encodeURIComponent(id)}/export?format=${format}`);
   },
 };
 
-// ---- v0.3 SSE 轨迹订阅 ----
-// 契约：GET /api/analysis/{id}/events，event: trace，data 为轨迹事件 JSON，id 为 seq。
-// EventSource 自带断线重连（携带 Last-Event-ID）；连续失败/长时间无事件时回调 onFallback，
-// 由调用方切回轮询。返回关闭函数。
 export function subscribeAnalysisEvents(
   id: string,
-  handlers: { onEvent: (ev: TraceEvent) => void; onOpen?: () => void; onFallback: (reason: string) => void },
+  handlers: { onEvent: (event: TraceEvent) => void; onOpen?: () => void; onFallback: (reason: string) => void },
 ): () => void {
   let closed = false;
   let errors = 0;
   let gotEvent = false;
   let fallbackFired = false;
-  const fireFallback = (reason: string) => { if (!closed && !fallbackFired) { fallbackFired = true; handlers.onFallback(reason); } };
-  let es: EventSource | null = null;
+  const fireFallback = (reason: string) => {
+    if (!closed && !fallbackFired) {
+      fallbackFired = true;
+      handlers.onFallback(reason);
+    }
+  };
+  let source: EventSource | null = null;
   try {
-    es = new EventSource(`${BASE}/api/analysis/${encodeURIComponent(id)}/events`);
+    source = new EventSource(`${BASE}/api/analysis/${encodeURIComponent(id)}/events`, { withCredentials: true });
   } catch {
     fireFallback('浏览器不支持 EventSource');
     return () => undefined;
   }
-  const noEventTimer = setTimeout(() => { if (!gotEvent) fireFallback('SSE 长时间无事件'); }, 15000);
-  es.addEventListener('open', () => { errors = 0; handlers.onOpen?.(); });
-  const onTraceMsg = (msg: Event) => {
-    gotEvent = true; errors = 0;
+  const noEventTimer = setTimeout(() => {
+    if (!gotEvent) fireFallback('SSE 长时间无事件');
+  }, 15000);
+  source.addEventListener('open', () => {
+    errors = 0;
+    handlers.onOpen?.();
+  });
+  const onTraceMessage = (message: Event) => {
+    gotEvent = true;
+    errors = 0;
     try {
-      const raw = JSON.parse((msg as MessageEvent).data as string) as unknown;
-      const seqHint = Number((msg as MessageEvent).lastEventId);
+      const raw = JSON.parse((message as MessageEvent).data as string) as unknown;
+      const seqHint = Number((message as MessageEvent).lastEventId);
       handlers.onEvent(normalizeTraceEvent(raw, 0, Number.isFinite(seqHint) && seqHint > 0 ? seqHint : undefined));
-    } catch { /* 单条坏事件忽略，不中断流 */ }
+    } catch {
+      // 单条坏事件忽略，不中断流。
+    }
   };
-  // 后端以 event_type 为 SSE 事件名（plan/tool_call/judgment/...），逐个监听 + trace 兼容
-  for (const t of ['trace', 'plan', 'tool_call', 'judgment', 'critic_challenge', 'response', 'replan', 'decision', 'tool_audit', 'skill_loaded', 'context_assembled']) {
-    es.addEventListener(t, onTraceMsg);
+  for (const type of ['trace', 'plan', 'tool_call', 'judgment', 'critic_challenge', 'response', 'replan', 'decision', 'tool_audit', 'skill_loaded', 'context_assembled']) {
+    source.addEventListener(type, onTraceMessage);
   }
-  es.onmessage = onTraceMsg;
-  es.addEventListener('error', () => {
+  source.onmessage = onTraceMessage;
+  source.addEventListener('error', () => {
     errors += 1;
-    // EventSource 会自动重连；连续 3 次错误视为不可用，切轮询
     if (errors >= 3) fireFallback('SSE 连接连续失败');
   });
-  return () => { closed = true; clearTimeout(noEventTimer); es?.close(); };
+  return () => {
+    closed = true;
+    clearTimeout(noEventTimer);
+    source?.close();
+  };
 }
-
-export const localRuns: TeamRun[] = [];
-export function pushLocalRun(r: TeamRun) { localRuns.unshift(r); }

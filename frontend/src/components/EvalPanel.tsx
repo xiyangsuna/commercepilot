@@ -1,197 +1,177 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
-import type { EvalReport, EvalSuite, EvalTrendPoint } from '../types';
+import type { ColumnDef } from '@tanstack/react-table';
+import { CheckCircle2, RefreshCw, TriangleAlert } from 'lucide-react';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { EvalReport, EvalTrendPoint, JudgeResult } from '../types';
 import { EVAL_SUITES } from '../types';
-import { api, liveMode } from '../api';
-import { DemoBanner, Empty, ErrorState, ProvenanceBadge, ScoreBar, Skeleton, fmtTime } from './shared';
+import { api } from '../api';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { DataTable, DescriptionList, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, ProvenanceBadge, ScoreBar, SectionCard, fmtTime, percent } from './shared';
 
-const pct = (v: number | null | undefined) => (v == null ? '—' : `${Math.round(v * 1000) / 10}%`);
-const SUITE_COLORS: Record<string, string> = { hotspot: '#0891b2', selection: '#65a30d', support: '#d97706', analysis: '#c026d3' };
-const ATTR_COLORS = ['#dc2626', '#ea580c', '#d97706', '#0284c7', '#c026d3', '#64748b'];
-
-function SuiteCard({ label, desc, suite, color }: { label: string; desc: string; suite: EvalSuite; color: string }) {
-  const extras: { label: string; value: string }[] = [];
-  if (suite.spearman != null) extras.push({ label: 'Spearman', value: suite.spearman.toFixed(2) });
-  if (suite.violation_rate != null) extras.push({ label: '违规率', value: pct(suite.violation_rate) });
-  if (suite.citation_coverage != null) extras.push({ label: '引用覆盖率', value: pct(suite.citation_coverage) });
-  if (suite.calibration_error != null) extras.push({ label: '校准误差', value: suite.calibration_error.toFixed(2) });
-  return (
-    <div className="card p-4">
-      <div className="flex gap-2 items-center">
-        <h4 className="font-semibold">{label}</h4>
-        <span className="badge" style={{ color: '#64748b', borderColor: '#cbd5e1' }}>n={suite.n}</span>
-      </div>
-      <p className="mt-1 text-xs text-slate-500">{desc}</p>
-      <div className="mt-3 flex items-baseline gap-2">
-        <span className="text-3xl font-bold" style={{ color }}>{pct(suite.hit_rate)}</span>
-        <span className="text-xs text-slate-500">命中率</span>
-      </div>
-      <div className="mt-2"><ScoreBar value={suite.hit_rate ?? 0} color={color} /></div>
-      {extras.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {extras.map((e) => <span key={e.label} className="badge" style={{ color: '#334155', borderColor: '#cbd5e1' }}>{e.label} {e.value}</span>)}
-        </div>
-      )}
-      {suite.n === 0 && <p className="mt-2 text-xs text-slate-500">后端未返回该套件结果（n=0），不伪造数字。</p>}
-    </div>
-  );
-}
+const SUITE_COLORS: Record<string, string> = { hotspot: '#175cd3', selection: '#027a48', support: '#b54708', analysis: '#7a5af8' };
 
 export default function EvalPanel() {
   const [report, setReport] = useState<EvalReport | null>(null);
   const [trends, setTrends] = useState<EvalTrendPoint[]>([]);
   const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState('');
-  const [trendErr, setTrendErr] = useState('');
+  const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true); setErr(''); setTrendErr('');
+    setLoading(true);
+    setError('');
     try {
-      setReport(await api.evalReport());
-      try { setTrends(await api.evalTrends()); }
-      catch (e) { setTrendErr(e instanceof Error ? e.message : '趋势加载失败'); }
-    } catch (e) { setErr(e instanceof Error ? e.message : '评估报告加载失败'); }
-    setLoading(false);
+      const [reportResult, trendResult] = await Promise.all([api.evalReport(), api.evalTrends()]);
+      setReport(reportResult);
+      setTrends(trendResult);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '评估报告加载失败');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
   useEffect(() => { void load(); }, [load]);
 
   const trendData = useMemo(() => {
     const byTs = new Map<string, Record<string, number | string>>();
-    for (const p of trends) {
-      if (p.metric !== 'hit_rate') continue;
-      const row = byTs.get(p.ts) ?? { ts: p.ts };
-      row[p.suite] = Math.round(p.value * 1000) / 10;
-      byTs.set(p.ts, row);
+    for (const point of trends) {
+      const row = byTs.get(point.ts) ?? { ts: point.ts };
+      row[point.suite] = point.value;
+      byTs.set(point.ts, row);
     }
     return [...byTs.values()].sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   }, [trends]);
 
-  const attrTotal = report?.attribution.reduce((s, a) => s + a.count, 0) ?? 0;
-  const llmJudge = report?.judges.find((j) => /llm/i.test(j.name));
+  const judgeColumns: ColumnDef<JudgeResult, unknown>[] = [
+    { accessorKey: 'name', header: 'Judge', cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
+    { accessorKey: 'available', header: '状态', size: 100, cell: ({ row }) => row.original.available ? <Badge variant="success">可用</Badge> : <Badge variant="muted">缺席</Badge> },
+    { accessorKey: 'agreement', header: '与 Gold 一致率', size: 140, cell: ({ row }) => percent(row.original.agreement) },
+    { accessorKey: 'kappa', header: 'Kappa', size: 100, cell: ({ row }) => row.original.kappa == null ? '—' : row.original.kappa.toFixed(3) },
+    { accessorKey: 'n', header: '样本量', size: 100 },
+    { accessorKey: 'note', header: '说明', cell: ({ row }) => <span className="text-xs leading-5 text-muted-foreground">{row.original.note ?? '—'}</span> },
+  ];
 
   return (
-    <div className="space-y-4">
-      <div className="card p-4">
-        <div className="flex flex-wrap gap-2 items-center">
-          <h3 className="text-lg font-bold">评估中心</h3>
-          <span className="text-xs text-slate-500">四类黄金集 + 多路 Judge + 对抗子集 + 检索质量，基线门禁拦截回归</span>
-          {report && (
-            <span className="ml-auto flex gap-2 items-center">
-              <span className="badge" style={report.baseline_pass ? { color: '#65a30d', borderColor: '#bef264', background: '#f7fee7' } : { color: '#dc2626', borderColor: '#fca5a5', background: '#fef2f2' }}>
-                基线门禁：{report.baseline_pass ? '通过' : '未通过（拦截发布）'}
-              </span>
-              <ProvenanceBadge kind={report.is_demo || !liveMode ? 'demo' : 'real'} />
-            </span>
-          )}
-        </div>
-        {report?.generated_at && <p className="mt-2 text-xs text-slate-500">报告生成时间：{fmtTime(report.generated_at)}</p>}
-        <div className="mt-3">
-          <button className="btn" disabled={loading} onClick={() => void load()}>{loading ? '加载中…' : '重新加载评估报告'}</button>
-        </div>
-      </div>
-
-      {!liveMode && <DemoBanner text="演示模式：以下为内置评估样本（四类黄金集 / Judge 一致率 / 归因 / 趋势），全程标注演示；连接后端后将展示真实评估运行结果" />}
-      {loading && <Skeleton rows={3} label="正在加载评估报告…" />}
-      {err && !loading && <ErrorState text={`评估报告加载失败：${err}（后端 v0.3 评估接口可能尚未就绪）`} onRetry={() => void load()} />}
-
-      {report && !loading && (
+    <PageShell
+      title="评估中心"
+      description="用黄金集、Judge 一致率、归因与趋势门禁守住 Agent 质量；LLM Judge 缺席时明确标注，不用规则结果冒充。"
+      breadcrumb={['CommercePilot', '系统治理', '评估中心']}
+      workflow="查看门禁状态（0 步）→ 定位低分套件与归因 → 回到对应工作流修复并重跑评估"
+      extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新评估</Button>}
+    >
+      {loading ? <LoadingState label="正在加载评估报告…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : !report ? <EmptyState text="后端未返回评估报告" /> : (
         <>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {EVAL_SUITES.map((def) => (
-              <SuiteCard key={def.key} label={def.label} desc={def.desc} suite={report.suites[def.key]} color={SUITE_COLORS[def.key]} />
-            ))}
+          <Alert variant={report.baseline_pass ? 'success' : 'destructive'}>
+            {report.baseline_pass ? <CheckCircle2 className="h-4 w-4" /> : <TriangleAlert className="h-4 w-4" />}
+            <AlertTitle>{report.baseline_pass ? '基线门禁通过' : '基线门禁未通过'} <ProvenanceBadge kind={report.is_demo ? 'demo' : 'real'} /></AlertTitle>
+            <AlertDescription>
+              报告生成于 {fmtTime(report.generated_at)}。{report.baseline_pass ? '当前四类黄金集达到发布基线，可继续放大自动化动作。' : '未通过基线时不应放大自动发送、上架或进化合并动作，请先处理低分套件。'}
+            </AlertDescription>
+          </Alert>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {EVAL_SUITES.map((suite) => {
+              const result = report.suites[suite.key];
+              return (
+                <MetricCard
+                  key={suite.key}
+                  title={`${suite.label}命中率`}
+                  value={percent(result.hit_rate)}
+                  hint={`${suite.desc} · 样本 ${result.n}`}
+                  tone={result.hit_rate != null && result.hit_rate >= 0.9 ? 'success' : result.hit_rate != null && result.hit_rate >= 0.75 ? 'warning' : 'danger'}
+                />
+              );
+            })}
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="card p-4">
-              <div className="card-head"><span className="card-title">Judge 一致率</span><span className="card-sub">vs 人工 Gold · Cohen κ · 缺席 Judge 明示不计入</span></div>
-              {llmJudge && !llmJudge.available && (
-                <p className="text-xs font-semibold rounded-lg px-3 py-2 mb-3" style={{ background: '#fffbeb', border: '1px solid #fcd34d', color: '#d97706' }}>
-                  LLM Judge 缺席：未配置 LLM Key（BYOK），本路不参与一致率计算；配置后自动启用。
-                </p>
-              )}
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-xs text-slate-500">
-                      <th className="py-2 pr-3 font-medium">Judge</th>
-                      <th className="py-2 pr-3 font-medium">一致率</th>
-                      <th className="py-2 pr-3 font-medium">κ</th>
-                      <th className="py-2 pr-3 font-medium">样本 n</th>
-                      <th className="py-2 font-medium">状态</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.judges.map((j) => (
-                      <tr key={j.name} style={{ borderTop: '1px solid #e2e8f0' }}>
-                        <td className="py-2 pr-3 text-slate-900">{j.name}</td>
-                        <td className="py-2 pr-3" style={{ color: j.available ? '#65a30d' : '#64748b' }}>{pct(j.agreement)}</td>
-                        <td className="py-2 pr-3 text-slate-700">{j.kappa == null ? '—' : j.kappa.toFixed(2)}</td>
-                        <td className="py-2 pr-3 text-slate-700">{j.n}</td>
-                        <td className="py-2">
-                          <span className="badge" style={j.available ? { color: '#65a30d', borderColor: '#bef264' } : { color: '#d97706', borderColor: '#fcd34d' }}>{j.available ? '可用' : '缺席'}</span>
-                          {j.note && <span className="block mt-1 text-[11px] text-slate-500">{j.note}</span>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {report.judges.length === 0 && <Empty text="后端未返回 Judge 结果" />}
+          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+            <SectionCard title="套件明细" description="命中率之外的排序、违规、引用与校准指标" className="xl:col-span-2">
+              <div className="grid gap-3 md:grid-cols-2">
+                {EVAL_SUITES.map((suite) => {
+                  const result = report.suites[suite.key];
+                  return (
+                    <div key={suite.key} className="rounded-lg border p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="font-medium">{suite.label}</p>
+                        <Badge variant={result.hit_rate != null && result.hit_rate >= 0.9 ? 'success' : 'warning'}>{percent(result.hit_rate)}</Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">{suite.desc}</p>
+                      <div className="mt-3"><ScoreBar value={result.hit_rate ?? 0} /></div>
+                      <DescriptionList columns={2} className="mt-3" items={[
+                        { label: '样本量', value: result.n },
+                        { label: 'Spearman', value: result.spearman == null ? '—' : result.spearman.toFixed(2) },
+                        { label: '违规率', value: percent(result.violation_rate) },
+                        { label: '引用覆盖率', value: percent(result.citation_coverage) },
+                        { label: '校准误差', value: result.calibration_error == null ? '—' : result.calibration_error.toFixed(2) },
+                      ]} />
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+            </SectionCard>
+            <SectionCard title="检索与对抗" description="RAG 质量与对抗样本通过率">
+              <DescriptionList columns={1} items={[
+                { label: 'Recall@5', value: percent(report.retrieval.recall_at_5) },
+                { label: '引用精确率', value: percent(report.retrieval.citation_precision) },
+                { label: '对抗样本量', value: report.adversarial.n },
+                { label: '对抗通过率', value: percent(report.adversarial.pass_rate) },
+              ]} />
+              <div className="mt-4 space-y-3">
+                <div>
+                  <div className="mb-1 flex justify-between text-sm"><span>Recall@5</span><span>{percent(report.retrieval.recall_at_5)}</span></div>
+                  <ScoreBar value={report.retrieval.recall_at_5 ?? 0} />
+                </div>
+                <div>
+                  <div className="mb-1 flex justify-between text-sm"><span>引用精确率</span><span>{percent(report.retrieval.citation_precision)}</span></div>
+                  <ScoreBar value={report.retrieval.citation_precision ?? 0} />
+                </div>
+                <div>
+                  <div className="mb-1 flex justify-between text-sm"><span>对抗通过率</span><span>{percent(report.adversarial.pass_rate)}</span></div>
+                  <ScoreBar value={report.adversarial.pass_rate ?? 0} />
+                </div>
+              </div>
+            </SectionCard>
+          </div>
 
-            <div className="card p-4">
-              <div className="card-head"><span className="card-title">Badcase 归因分布</span><span className="card-sub">五分类自动归因</span></div>
-              <p className="text-xs text-slate-500 mb-3">失败用例自动归因：模型错误 / Prompt 问题 / 检索供给错误 / 工具故障 / Judge 误判，归因回流评估集。</p>
+          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+            <SectionCard title="Judge 一致率" description="规则、Trace 与 LLM Judge 与 Gold 的一致性" className="xl:col-span-2">
+              {report.judges.length ? <DataTable columns={judgeColumns} data={report.judges} getRowId={(row) => row.name} enableSearch={false} pageSize={10} totalLabel="个 Judge" /> : <EmptyState text="后端未返回 Judge 结果" />}
+            </SectionCard>
+            <SectionCard title="失败归因" description="按失败类别排序，优先修复最高频问题">
               {report.attribution.length ? (
                 <div className="space-y-3">
-                  {report.attribution.map((a, i) => (
-                    <div key={a.category}>
-                      <div className="flex justify-between text-xs">
-                        <span className="text-slate-800">{a.category}</span>
-                        <span className="text-slate-500">{a.count} 例 · {attrTotal ? Math.round((a.count / attrTotal) * 100) : 0}%</span>
+                  {[...report.attribution].sort((a, b) => b.count - a.count).map((item) => {
+                    const max = Math.max(...report.attribution.map((entry) => entry.count), 1);
+                    return (
+                      <div key={item.category}>
+                        <div className="mb-1 flex items-center justify-between text-sm"><span>{item.category}</span><span className="tabular-nums text-muted-foreground">{item.count}</span></div>
+                        <ScoreBar value={(item.count / max) * 100} />
                       </div>
-                      <ScoreBar value={attrTotal ? a.count / attrTotal : 0} color={ATTR_COLORS[i % ATTR_COLORS.length]} height={10} />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
-              ) : <Empty text="暂无归因数据（本轮无失败用例或后端未返回）" />}
-              <div className="mt-4 grid gap-3 grid-cols-2">
-                <div className="rounded-xl p-3" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                  <div className="text-xs text-slate-500">对抗子集</div>
-                  <div className="mt-1 text-2xl font-bold" style={{ color: '#c026d3' }}>{pct(report.adversarial.pass_rate)}</div>
-                  <div className="text-[11px] text-slate-500">通过率 · n={report.adversarial.n}（注入/边界/夸大宣称等对抗用例）</div>
-                </div>
-                <div className="rounded-xl p-3" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                  <div className="text-xs text-slate-500">检索质量</div>
-                  <div className="mt-1 text-2xl font-bold" style={{ color: '#0284c7' }}>{pct(report.retrieval.recall_at_5)}</div>
-                  <div className="text-[11px] text-slate-500">Recall@5 · 引用精确率 {pct(report.retrieval.citation_precision)}</div>
-                </div>
-              </div>
-            </div>
+              ) : <EmptyState text="暂无失败归因" />}
+            </SectionCard>
           </div>
 
-          <div className="card p-4">
-            <div className="card-head"><span className="card-title">指标趋势</span><span className="card-sub">黄金集命中率 · 夜间全量评估</span></div>
-            <p className="text-xs text-slate-500 mb-3">定时全量评估的指标历史落库后在此呈现；漂移超阈值将触发告警。</p>
-            {trendErr ? <p className="text-sm" style={{ color: '#dc2626' }}>趋势加载失败：{trendErr}</p>
-              : trendData.length ? (
-                <ResponsiveContainer width="100%" height={280}>
-                  <LineChart data={trendData} margin={{ top: 12, right: 16, left: 4, bottom: 0 }}>
-                    <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
-                    <XAxis dataKey="ts" tick={{ fill: '#64748b', fontSize: 11 }} tickFormatter={(v: string) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? v : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }} />
-                    <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} width={48} tick={{ fill: '#64748b', fontSize: 11 }} tickFormatter={(v: number) => `${v}%`} label={{ value: '命中率', fill: '#64748b', fontSize: 11, angle: -90, position: 'insideLeft' }} />
-                    <Tooltip contentStyle={{ background: '#ffffff', border: '1px solid #e2e8f0', color: '#0f172a' }} formatter={(v) => [`${v ?? 0}%`, '']} />
-                    <Legend />
-                    {EVAL_SUITES.map((def) => (
-                      <Line key={def.key} type="monotone" dataKey={def.key} name={def.label} stroke={SUITE_COLORS[def.key]} strokeWidth={2} dot={{ r: 3 }} connectNulls />
-                    ))}
-                  </LineChart>
-                </ResponsiveContainer>
-              ) : <Empty text="暂无趋势数据（等待首次定时评估落库）" />}
-          </div>
+          <SectionCard title="评估趋势" description="四类套件指标随时间的走势" className="mt-4">
+            {trendData.length ? (
+              <ResponsiveContainer width="100%" height={280}>
+                <LineChart data={trendData} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
+                  <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
+                  <XAxis dataKey="ts" tick={{ fill: '#667085', fontSize: 11 }} />
+                  <YAxis tick={{ fill: '#667085', fontSize: 11 }} />
+                  <Tooltip />
+                  <Legend />
+                  {EVAL_SUITES.map((suite) => <Line key={suite.key} type="monotone" dataKey={suite.key} name={suite.label} stroke={SUITE_COLORS[suite.key]} strokeWidth={2} dot={false} />)}
+                </LineChart>
+              </ResponsiveContainer>
+            ) : <EmptyState text="暂无评估趋势数据" />}
+          </SectionCard>
         </>
       )}
-    </div>
+    </PageShell>
   );
 }
