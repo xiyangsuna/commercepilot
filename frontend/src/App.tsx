@@ -124,29 +124,40 @@ export default function App() {
 
   useEffect(() => {
     if (!ready || !live) return;
+    let cancelled = false;
+    // 首屏分级：待办计数（工单/运行）立即加载；状态类数据（数据源/连接器/自动化提案）
+    // 延迟到首屏渲染后空闲加载，慢连接下不与核心数据抢带宽。
     void (async () => {
-      const isAdmin = session?.user.role === 'admin';
-      const [sourcesResult, ticketsResult, runsResult, proposalsResult, connectorsResult] = await Promise.allSettled([
-        // 数据源/连接器状态接口仅 admin 可用，operator 不发请求避免无谓 403。
-        isAdmin ? api.sources() : Promise.reject(new Error('operator 无数据源管理权限')),
-        api.tickets(),
-        api.runs(),
-        api.automationProposals(),
-        isAdmin ? api.connectorsStatus() : Promise.reject(new Error('operator 无连接器管理权限')),
-      ]);
-      if (sourcesResult.status === 'fulfilled') {
-        const items = sourcesResult.value.items;
-        const connected = items.filter((item) => normalizeSourceHealth(item) === 'connected').length;
-        const latest = items.map((item) => item.last_success_at ?? item.last_checked).filter(Boolean).sort().pop();
-        setFreshness(latest ? `数据源 ${connected}/${items.length} 已连接 · 更新 ${formatTime(latest)}` : `数据源 ${connected}/${items.length} 已连接`);
-      }
+      const [ticketsResult, runsResult] = await Promise.allSettled([api.tickets(), api.runs()]);
+      if (cancelled) return;
       const ticketPending = ticketsResult.status === 'fulfilled' ? ticketsResult.value.items.filter((item) => item.status === 'pending_approval').length : 0;
       const runPending = runsResult.status === 'fulfilled' ? runsResult.value.items.filter((item) => item.status === 'awaiting_approval').length : 0;
-      const proposalPending = proposalsResult.status === 'fulfilled' ? proposalsResult.value.filter((item) => item.status === 'pending').length : 0;
-      const connectorPending = connectorsResult.status === 'fulfilled' ? connectorsResult.value.pending_approvals : 0;
       setPendingTickets(ticketPending);
-      setActionCount(ticketPending + runPending + proposalPending + connectorPending);
+      setActionCount(ticketPending + runPending);
+      const isAdmin = session?.user.role === 'admin';
+      window.setTimeout(() => {
+        if (cancelled) return;
+        void (async () => {
+          const [sourcesResult, proposalsResult, connectorsResult] = await Promise.allSettled([
+            // 数据源/连接器状态接口仅 admin 可用，operator 不发请求避免无谓 403。
+            isAdmin ? api.sources() : Promise.reject(new Error('operator 无数据源管理权限')),
+            api.automationProposals(),
+            isAdmin ? api.connectorsStatus() : Promise.reject(new Error('operator 无连接器管理权限')),
+          ]);
+          if (cancelled) return;
+          if (sourcesResult.status === 'fulfilled') {
+            const items = sourcesResult.value.items;
+            const connected = items.filter((item) => normalizeSourceHealth(item) === 'connected').length;
+            const latest = items.map((item) => item.last_success_at ?? item.last_checked).filter(Boolean).sort().pop();
+            setFreshness(latest ? `数据源 ${connected}/${items.length} 已连接 · 更新 ${formatTime(latest)}` : `数据源 ${connected}/${items.length} 已连接`);
+          }
+          const proposalPending = proposalsResult.status === 'fulfilled' ? proposalsResult.value.filter((item) => item.status === 'pending').length : 0;
+          const connectorPending = connectorsResult.status === 'fulfilled' ? connectorsResult.value.pending_approvals : 0;
+          setActionCount(ticketPending + runPending + proposalPending + connectorPending);
+        })();
+      }, 1200);
     })();
+    return () => { cancelled = true; };
   }, [ready, live, runsKey]);
 
   const navigate = useCallback((next: RouteKey) => setRoute(next), []);

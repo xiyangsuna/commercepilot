@@ -1,0 +1,20 @@
+# CommercePilot trial/production static server: compressed assets, immutable
+# caching for hashed files, API reverse proxy. Run from repo root:
+#   caddy run --config deploy/Caddyfile
+:4173 {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	handle {
+		root * frontend/dist
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@html path / /index.html /admin.html
+		header @html Cache-Control "no-cache"
+		try_files {path} {path}.html /index.html
+		file_server
+	}
+}

@@ -106,28 +106,36 @@ export default function Overview({
     setError('');
     // 数据源/连接器状态接口仅 admin 可用，operator 不发请求（避免 403 噪声，相关卡片显示未上报）。
     const isAdmin = loadSession()?.user.role === 'admin';
-    const [summaryR, ticketsR, runsR, hotspotsR, proposalsR, connectorsR, sourcesR] = await Promise.allSettled([
+    // 首屏分级：核心数据（汇总/工单/运行/热点）先行渲染 KPI；状态类数据
+    // （自动化提案/连接器/数据源）随后空闲加载，慢连接下不阻塞首屏。
+    const [summaryR, ticketsR, runsR, hotspotsR] = await Promise.allSettled([
       api.summary(market),
       api.tickets(),
       api.runs(),
       api.hotspots(market, 1, 100),
-      api.automationProposals(),
-      isAdmin ? api.connectorsStatus() : Promise.reject(new Error('operator 无连接器管理权限')),
-      isAdmin ? api.sources() : Promise.reject(new Error('operator 无数据源管理权限')),
     ]);
     if (summaryR.status === 'fulfilled') setSummary(summaryR.value);
     if (ticketsR.status === 'fulfilled') setTickets(ticketsR.value.items);
     if (runsR.status === 'fulfilled') setRuns(runsR.value.items);
     if (hotspotsR.status === 'fulfilled') setHotspots(hotspotsR.value.items);
-    if (proposalsR.status === 'fulfilled') setProposals(proposalsR.value);
-    if (connectorsR.status === 'fulfilled') setConnectors(connectorsR.value);
-    if (sourcesR.status === 'fulfilled') setSources(sourcesR.value.items);
     const failures = [summaryR, ticketsR, runsR, hotspotsR].filter((result) => result.status === 'rejected');
     if (failures.length === 4) {
       const first = failures[0] as PromiseRejectedResult;
       setError(first.reason instanceof Error ? first.reason.message : '今日行动数据加载失败');
     }
     setLoading(false);
+    window.setTimeout(() => {
+      void (async () => {
+        const [proposalsR, connectorsR, sourcesR] = await Promise.allSettled([
+          api.automationProposals(),
+          isAdmin ? api.connectorsStatus() : Promise.reject(new Error('operator 无连接器管理权限')),
+          isAdmin ? api.sources() : Promise.reject(new Error('operator 无数据源管理权限')),
+        ]);
+        if (proposalsR.status === 'fulfilled') setProposals(proposalsR.value);
+        if (connectorsR.status === 'fulfilled') setConnectors(connectorsR.value);
+        if (sourcesR.status === 'fulfilled') setSources(sourcesR.value.items);
+      })();
+    }, 1200);
   }, [market]);
 
   useEffect(() => { void load(); }, [load]);

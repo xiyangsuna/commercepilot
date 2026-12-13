@@ -4,6 +4,7 @@ os.environ.setdefault("OPENAI_AGENTS_DISABLE_TRACING", "1")
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from .config import engine_mode, executor_name, VERSION
@@ -28,6 +29,7 @@ setup_logging()
 from .auth import AuthMiddleware, RequestIdMiddleware
 from .audit import AuditMiddleware
 # 中间件执行序（外→内）：CORS → RequestId → Auth → Audit → handler
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(AuditMiddleware)
 app.add_middleware(AuthMiddleware)
 app.add_middleware(RequestIdMiddleware)
