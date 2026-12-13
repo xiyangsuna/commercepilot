@@ -3,8 +3,11 @@ import sqlite3, json
 from .config import db_path
 
 def conn():
-    c = sqlite3.connect(str(db_path()), check_same_thread=False)
+    c = sqlite3.connect(str(db_path()), check_same_thread=False, timeout=10)
     c.row_factory = sqlite3.Row
+    # WAL：并发写调优（压测实测默认日志模式会出现 database is locked）
+    c.execute("PRAGMA journal_mode=WAL")
+    c.execute("PRAGMA busy_timeout=5000")
     return c
 
 def init_db():
@@ -21,6 +24,14 @@ def init_db():
     CREATE TABLE IF NOT EXISTS playbooks(id INTEGER PRIMARY KEY AUTOINCREMENT, scene TEXT, title TEXT, steps_json TEXT, source_url TEXT, source_type TEXT, market TEXT, evidence TEXT, origin TEXT, keywords_json TEXT, created_at TEXT, UNIQUE(title, source_url));
     CREATE TABLE IF NOT EXISTS product_cache(cache_key TEXT PRIMARY KEY, keyword TEXT, platform TEXT, payload_json TEXT, fetched_at TEXT, expires_at TEXT);
     CREATE TABLE IF NOT EXISTS pipeline_runs(id TEXT PRIMARY KEY, category TEXT, market TEXT, budget_cny REAL, status TEXT, current_gate TEXT, thread_id TEXT, payload_json TEXT, created_at TEXT, updated_at TEXT);
+    CREATE TABLE IF NOT EXISTS tool_idempotency(idem_key TEXT PRIMARY KEY, tool_name TEXT, result_json TEXT, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS tool_result_cache(cache_key TEXT PRIMARY KEY, tool_name TEXT, result_json TEXT, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS structured_counters(schema_name TEXT PRIMARY KEY, total INTEGER, first_failures INTEGER, repaired INTEGER, final_failures INTEGER, updated_at TEXT);
+    CREATE TABLE IF NOT EXISTS automation_logs(id INTEGER PRIMARY KEY AUTOINCREMENT, task TEXT, started_at TEXT, finished_at TEXT, status TEXT, detail_json TEXT);
+    CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, kind TEXT, report_date TEXT, markdown TEXT, payload_json TEXT, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS proposals(id TEXT PRIMARY KEY, title TEXT, pattern TEXT, detail_json TEXT, auto_eval_json TEXT, status TEXT, created_at TEXT, decided_at TEXT, decided_by TEXT);
+    CREATE TABLE IF NOT EXISTS cases(id TEXT PRIMARY KEY, analysis_id TEXT, question TEXT, keyword TEXT, keywords_json TEXT, conclusion TEXT, verdict TEXT, confidence REAL, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS eval_metrics_history(id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT, metrics_json TEXT, created_at TEXT);
     """)
     # 旧库增量迁移：source_status 增加 TTL 刷新所需列（已存在则跳过）
     cols = {r[1] for r in c.execute("PRAGMA table_info(source_status)").fetchall()}
@@ -179,3 +190,117 @@ def save_pipeline(pid, category, market, budget_cny, status, current_gate, threa
 def get_pipeline(pid):
     c=conn(); r=c.execute("SELECT payload_json FROM pipeline_runs WHERE id=?",(pid,)).fetchone(); c.close()
     return json.loads(r[0]) if r else None
+
+# ---- v0.3 B组: 工具健壮性 / 结构化计数 / 自动化 / 提案 / 案例 ----
+def next_trace_seq(run_id):
+    c=conn(); r=c.execute("SELECT COALESCE(MAX(seq),0) FROM trace_events WHERE run_id=?",(run_id,)).fetchone(); c.close()
+    return (r[0] or 0) + 1
+
+def cache_tool_result(cache_key, tool_name, result, created_at):
+    c=conn(); c.execute("INSERT OR REPLACE INTO tool_result_cache VALUES(?,?,?,?)",
+        (cache_key, tool_name, json.dumps(result,ensure_ascii=False,default=str), created_at)); c.commit(); c.close()
+
+def get_cached_tool_result(cache_key):
+    c=conn(); r=c.execute("SELECT result_json,created_at FROM tool_result_cache WHERE cache_key=?",(cache_key,)).fetchone(); c.close()
+    if not r: return None
+    return {"result": json.loads(r[0]), "created_at": r[1]}
+
+def get_idempotent_result(idem_key):
+    c=conn(); r=c.execute("SELECT result_json FROM tool_idempotency WHERE idem_key=?",(idem_key,)).fetchone(); c.close()
+    return json.loads(r[0]) if r else None
+
+def save_idempotent_result(idem_key, tool_name, result, created_at):
+    c=conn(); c.execute("INSERT OR IGNORE INTO tool_idempotency VALUES(?,?,?,?)",
+        (idem_key, tool_name, json.dumps(result,ensure_ascii=False,default=str), created_at)); c.commit(); c.close()
+
+def record_structured(schema_name, first_ok, repaired, final_ok, updated_at):
+    c=conn()
+    c.execute("INSERT INTO structured_counters(schema_name,total,first_failures,repaired,final_failures,updated_at) VALUES(?,1,?,?,?,?) "
+              "ON CONFLICT(schema_name) DO UPDATE SET total=total+1, first_failures=first_failures+excluded.first_failures, "
+              "repaired=repaired+excluded.repaired, final_failures=final_failures+excluded.final_failures, updated_at=excluded.updated_at",
+              (schema_name, 0 if first_ok else 1, 1 if repaired else 0, 0 if final_ok else 1, updated_at))
+    c.commit(); c.close()
+
+def get_structured_counters():
+    c=conn(); rows=c.execute("SELECT * FROM structured_counters").fetchall(); c.close()
+    out={}
+    for r in rows:
+        total=r["total"] or 0
+        out[r["schema_name"]]={"total":total,"first_failures":r["first_failures"],"repaired":r["repaired"],
+            "final_failures":r["final_failures"],
+            "failure_rate": round(r["first_failures"]/total,4) if total else 0.0,
+            "final_failure_rate": round(r["final_failures"]/total,4) if total else 0.0,
+            "updated_at":r["updated_at"]}
+    return out
+
+def add_automation_log(task, started_at, finished_at, status, detail):
+    c=conn(); cur=c.execute("INSERT INTO automation_logs(task,started_at,finished_at,status,detail_json) VALUES(?,?,?,?,?)",
+        (task,started_at,finished_at,status,json.dumps(detail,ensure_ascii=False,default=str))); c.commit(); lid=cur.lastrowid; c.close()
+    return lid
+
+def list_automation_logs(limit=100, task=""):
+    c=conn()
+    if task:
+        rows=c.execute("SELECT * FROM automation_logs WHERE task=? ORDER BY id DESC LIMIT ?",(task,limit)).fetchall()
+    else:
+        rows=c.execute("SELECT * FROM automation_logs ORDER BY id DESC LIMIT ?",(limit,)).fetchall()
+    c.close()
+    return [{"id":r["id"],"task":r["task"],"started_at":r["started_at"],"finished_at":r["finished_at"],
+             "status":r["status"],"detail":json.loads(r["detail_json"] or "{}")} for r in rows]
+
+def save_report(rid, kind, report_date, markdown, payload, created_at):
+    c=conn(); c.execute("INSERT OR REPLACE INTO reports VALUES(?,?,?,?,?,?)",
+        (rid,kind,report_date,markdown,json.dumps(payload,ensure_ascii=False,default=str),created_at)); c.commit(); c.close()
+
+def list_reports(kind="", limit=50):
+    c=conn()
+    rows=c.execute("SELECT * FROM reports WHERE (?='' OR kind=?) ORDER BY created_at DESC LIMIT ?",(kind,kind,limit)).fetchall(); c.close()
+    return [{"id":r["id"],"kind":r["kind"],"report_date":r["report_date"],"markdown":r["markdown"],
+             "payload":json.loads(r["payload_json"] or "{}"),"created_at":r["created_at"]} for r in rows]
+
+def save_proposal(pid, title, pattern, detail, auto_eval, status, created_at):
+    c=conn(); c.execute("INSERT OR REPLACE INTO proposals(id,title,pattern,detail_json,auto_eval_json,status,created_at) VALUES(?,?,?,?,?,?,?)",
+        (pid,title,pattern,json.dumps(detail,ensure_ascii=False,default=str),
+         json.dumps(auto_eval,ensure_ascii=False,default=str) if auto_eval is not None else None,status,created_at)); c.commit(); c.close()
+
+def _proposal_row(r):
+    return {"id":r["id"],"title":r["title"],"pattern":r["pattern"],"detail":json.loads(r["detail_json"] or "{}"),
+            "auto_eval":json.loads(r["auto_eval_json"]) if r["auto_eval_json"] else None,
+            "status":r["status"],"created_at":r["created_at"],"decided_at":r["decided_at"],"decided_by":r["decided_by"]}
+
+def list_proposals(status="", limit=100):
+    c=conn()
+    rows=c.execute("SELECT * FROM proposals WHERE (?='' OR status=?) ORDER BY created_at DESC LIMIT ?",(status,status,limit)).fetchall(); c.close()
+    return [_proposal_row(r) for r in rows]
+
+def get_proposal(pid):
+    c=conn(); r=c.execute("SELECT * FROM proposals WHERE id=?",(pid,)).fetchone(); c.close()
+    return _proposal_row(r) if r else None
+
+def decide_proposal(pid, decision, decided_by, decided_at):
+    c=conn(); cur=c.execute("UPDATE proposals SET status=?,decided_at=?,decided_by=? WHERE id=? AND status='pending'",
+        (decision,decided_at,decided_by,pid)); c.commit(); n=cur.rowcount; c.close()
+    return n>0
+
+def save_case(cid, analysis_id, question, keyword, keywords, conclusion, verdict, confidence, created_at):
+    c=conn(); c.execute("INSERT OR REPLACE INTO cases VALUES(?,?,?,?,?,?,?,?,?)",
+        (cid,analysis_id,question,keyword,json.dumps(keywords,ensure_ascii=False),conclusion,verdict,confidence,created_at)); c.commit(); c.close()
+
+def list_cases(limit=500):
+    c=conn(); rows=c.execute("SELECT * FROM cases ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall(); c.close()
+    return [{"id":r["id"],"analysis_id":r["analysis_id"],"question":r["question"],"keyword":r["keyword"],
+             "keywords":json.loads(r["keywords_json"] or "[]"),"conclusion":r["conclusion"],
+             "verdict":r["verdict"],"confidence":r["confidence"],"created_at":r["created_at"]} for r in rows]
+
+def add_eval_metrics(source, metrics, created_at):
+    c=conn(); cur=c.execute("INSERT INTO eval_metrics_history(source,metrics_json,created_at) VALUES(?,?,?)",
+        (source,json.dumps(metrics,ensure_ascii=False,default=str),created_at)); c.commit(); lid=cur.lastrowid; c.close()
+    return lid
+
+def list_eval_metrics(limit=100):
+    c=conn(); rows=c.execute("SELECT * FROM eval_metrics_history ORDER BY id DESC LIMIT ?",(limit,)).fetchall(); c.close()
+    return [{"id":r["id"],"source":r["source"],"metrics":json.loads(r["metrics_json"] or "{}"),"created_at":r["created_at"]} for r in rows]
+
+def list_analyses(limit=200):
+    c=conn(); rows=c.execute("SELECT payload_json FROM analysis_runs ORDER BY created_at DESC LIMIT ?",(limit,)).fetchall(); c.close()
+    return [json.loads(r[0]) for r in rows]

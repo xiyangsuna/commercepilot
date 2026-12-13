@@ -1,5 +1,6 @@
-
 # 共享工具注册表：一份定义，SDK 节点与 LangGraph 节点共同消费。
+# v0.3：每工具补健壮性声明（超时/重试/幂等/权限域/类别），执行经
+# tools_robust 包装器；旧接口（LOCAL_TOOLS fn/description、build_sdk_tools）保持兼容。
 import os
 os.environ.setdefault("OPENAI_AGENTS_DISABLE_TRACING", "1")
 from ..services.hotspots import top_hotspots
@@ -23,13 +24,29 @@ def triage_ticket(text: str) -> dict:
 def analyze_selection(keyword: str, market: str = "both") -> dict:
     return analyze(keyword, market, 10000)
 
+# 权限域：Agent → 工具白名单（Supervisor 为编排者，可调全部感知/执行工具）
 LOCAL_TOOLS = {
-    "search_hotspots": {"fn": search_hotspots, "description": "按市场检索热点话题与证据"},
-    "get_brand": {"fn": get_brand, "description": "查询品牌详情与竞品矩阵"},
-    "calc_profit": {"fn": calc_profit_tool, "description": "利润测算：单件利润/毛利率/回本单量"},
-    "triage_ticket": {"fn": triage_ticket, "description": "客服工单五类分流"},
-    "analyze_selection": {"fn": analyze_selection, "description": "选品五维评分与 Go/No-Go"},
+    "search_hotspots": {"fn": search_hotspots, "description": "按市场检索热点话题与证据",
+        "timeout_s": 10.0, "max_retries": 2, "idempotent": False,
+        "permission_scope": ("Supervisor", "Scout", "Trend"), "category": "perception"},
+    "get_brand": {"fn": get_brand, "description": "查询品牌详情与竞品矩阵",
+        "timeout_s": 10.0, "max_retries": 2, "idempotent": False,
+        "permission_scope": ("Supervisor", "Brand"), "category": "perception"},
+    "calc_profit": {"fn": calc_profit_tool, "description": "利润测算：单件利润/毛利率/回本单量",
+        "timeout_s": 5.0, "max_retries": 1, "idempotent": False,
+        "permission_scope": ("Supervisor", "Selector"), "category": "execution"},
+    "triage_ticket": {"fn": triage_ticket, "description": "客服工单五类分流",
+        "timeout_s": 5.0, "max_retries": 1, "idempotent": False,
+        "permission_scope": ("Supervisor", "Support"), "category": "collaboration"},
+    "analyze_selection": {"fn": analyze_selection, "description": "选品五维评分与 Go/No-Go",
+        "timeout_s": 15.0, "max_retries": 1, "idempotent": False,
+        "permission_scope": ("Supervisor", "Selector", "Scout"), "category": "execution"},
 }
+
+AGENT_TOOL_ALLOWLIST = {}
+for _name, _spec in LOCAL_TOOLS.items():
+    for _agent in _spec["permission_scope"]:
+        AGENT_TOOL_ALLOWLIST.setdefault(_agent, []).append(_name)
 
 MCP_TOOL_SOURCES = {
     "cn-ecommerce-search": {"env": "CN_ECOMMERCE_MCP_URL", "enabled_by_default": False},
@@ -40,6 +57,21 @@ MCP_TOOL_SOURCES = {
 def mcp_health(source_id: str) -> dict:
     from ..sources.mcp_adapters import mcp_health as _h
     return _h(source_id)
+
+def build_robust_specs():
+    """把 LOCAL_TOOLS 转为 tools_robust.ToolSpec 列表（健壮性声明单一来源）。"""
+    from ..tools_robust import ToolSpec
+    return [ToolSpec(name=name, fn=spec["fn"], description=spec["description"],
+                     timeout_s=spec["timeout_s"], max_retries=spec["max_retries"],
+                     idempotent=spec["idempotent"],
+                     permission_scope=tuple(spec["permission_scope"]),
+                     category=spec["category"])
+            for name, spec in LOCAL_TOOLS.items()]
+
+def call_tool_robust(name: str, agent: str = "Supervisor", run_id: str = None, **kwargs):
+    """经健壮包装器执行工具，返回 ToolResult（审计/重试/降级全程留痕）。"""
+    from ..tools_robust import execute_tool
+    return execute_tool(name, agent=agent, run_id=run_id, **kwargs)
 
 def build_sdk_tools():
     """把注册表本地工具包装为 Agents SDK function tools（同一份定义）。"""

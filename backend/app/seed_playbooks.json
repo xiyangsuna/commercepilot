@@ -486,5 +486,59 @@
       "增长技巧（growth hacking）放在策略与内容跑通之后，不代替基本盘"
     ],
     "title": "社媒运营基础：先做策略与内容计划，再谈增长技巧"
+  },
+  {
+    "evidence": "medium",
+    "id": "pb-028",
+    "market": "通用",
+    "origin": "curated",
+    "scene": "运营",
+    "source_title": "Dify 官方文档：Workflow & Chatflow（自托管版）",
+    "source_type": "文档",
+    "source_url": "https://docs.dify.ai/en/self-host/use-dify/build/workflow-chatflow",
+    "steps": [
+      "先在 Dify 建 Chatflow 应用，把客服场景拆成节点链：问题分类节点先分流（订单/退换/售前），再各走分支",
+      "商品与政策文档导入知识库，挂知识检索节点让回复有据可依，答不了的走人工兜底分支",
+      "用变量与条件节点固化护栏：涉及赔付、改价、承诺时效的回复强制转人工确认",
+      "上线前用真实工单回放测试，统计自动解决率与误答率，再逐步放量到真实流量",
+      "低代码先行验证流程，节点逻辑稳定且量级上来后再评估自研迁移（见 PoC 快速验证路线）"
+    ],
+    "title": "Dify 工作流快速搭客服机器人：分类分流+知识检索+人工兜底"
+  },
+  {
+    "evidence": "medium",
+    "id": "pb-029",
+    "market": "通用",
+    "origin": "curated",
+    "scene": "运营",
+    "source_title": "Coze（扣子）官方文档：工作流指南",
+    "source_type": "文档",
+    "source_url": "https://www.coze.cn/open/docs/guides/workflow",
+    "steps": [
+      "在 Coze 建工作流做选品助手：输入品类关键词，串联搜索/数据插件节点拉候选与价格信息",
+      "用大模型节点做结构化打分（需求、竞争、利润、风险），输出固定字段的 JSON 而不是自由文本",
+      "把利润公式放代码节点确定性计算，模型只负责解读与排序，避免算术幻觉",
+      "结果节点输出候选清单与判定理由，人工复核后再进入上架流程",
+      "插件与模型节点可替换：先用低代码跑通选品闭环，数据源或量级受限时再迁移自研"
+    ],
+    "title": "Coze 低代码做选品助手：插件拉数+模型打分+代码算利润"
+  },
+  {
+    "evidence": "medium",
+    "id": "pb-030",
+    "market": "通用",
+    "origin": "curated",
+    "scene": "开店",
+    "source_title": "Dify 官方文档：部署概览（自托管）",
+    "source_type": "文档",
+    "source_url": "https://docs.dify.ai/en/self-host/deploy/overview",
+    "steps": [
+      "PoC 阶段低代码先行：用 Dify/Coze 在数天内搭出可演示闭环，先验证业务价值与用户反馈",
+      "验证指标先行定义：自动解决率、选品命中、单次成本、延迟，达标才谈规模化",
+      "自研迁移判据：量级使低代码成本反超、需要深度系统集成（ERP/CRM/私有数据）、护栏与审计要求超出平台能力",
+      "迁移时保留低代码版作对照基线，用同一评估集做 A/B 同口径对比再切换",
+      "部署选型按数据敏感度分级：公开数据可云端，客户与订单数据优先自托管（如 Dify Docker Compose）"
+    ],
+    "title": "PoC 快速验证路线：低代码先行验证，达标再按判据迁移自研"
   }
 ]

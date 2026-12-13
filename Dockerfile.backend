@@ -1,0 +1,32 @@
+# CommercePilot 后端镜像（FDE 私有化交付）
+# 构建上下文为项目根目录：docker build -f Dockerfile.backend .
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    COMMERCEPILOT_DB_PATH=/data/commercepilot.db \
+    COMMERCEPILOT_CHECKPOINT_PATH=/data/checkpoints.db
+
+WORKDIR /app
+
+# 先装依赖再拷源码，利用层缓存
+COPY backend/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY backend/app ./app
+COPY backend/run.py ./run.py
+
+# 非 root 运行；/data 为数据卷挂载点（SQLite + checkpoint）
+RUN useradd --create-home --uid 10001 appuser \
+    && mkdir -p /data \
+    && chown -R appuser:appuser /app /data
+USER appuser
+
+EXPOSE 8000
+VOLUME ["/data"]
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status==200 else 1)"
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

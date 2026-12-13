@@ -26,6 +26,21 @@ from ..services import knowledge
 from ..sources import domestic_price
 from .critic import critique
 from .guardrails import validate_claims
+from .. import context as ctx_layer
+from .. import structured
+from ..cases import find_similar_cases, save_case_from_analysis
+from ..skills_registry import load_skill, skill_prompt
+from ..tools_robust import ToolSpec, execute_tool, register_tool
+
+DEFAULT_SKILLS = ("selection-scoring", "competitor-teardown")
+
+def _domestic_price_spec():
+    return register_tool(ToolSpec(
+        name="domestic_price.search",
+        fn=lambda **kw: domestic_price.search_with_fallback(**kw),
+        description="国内商品价格搜索（Shopme/苏宁回退链）",
+        timeout_s=30.0, max_retries=1, idempotent=False,
+        permission_scope=("Supervisor", "Scout"), category="perception"))
 
 MAX_REPLAN_ROUNDS = 2
 REPLAN_MIN_REAL_RATIO = 0.5
@@ -43,7 +58,8 @@ class TraceRecorder:
         self.seq = 0
         self.events = []
     def emit(self, event_type, agent, payload, node=None, duration_ms=None):
-        self.seq += 1
+        # 与工具审计事件共享 seq 空间：以 DB 当前最大 seq 为准防重号（SSE 续传依赖）
+        self.seq = max(self.seq, db.next_trace_seq(self.run_id) - 1) + 1
         ev = {"seq": self.seq, "event_type": event_type, "agent": agent, "node": node or agent,
               "payload": payload, "duration_ms": duration_ms,
               "executor": "rule", "model": "rule-engine",
@@ -63,6 +79,7 @@ class AnalysisState(TypedDict, total=False):
     claims: list; challenges: list; all_challenges: list
     rounds: int; gather_round: int
     confidence: dict; sensitivity: dict; result: dict
+    skills: list; skill_prompt_text: str; context_info: dict; precedents: list
 
 def build_expert_inputs(products, hotspots, breakdown, candidate, evidence):
     """多 Agent 上下文隔离：专家只接收结构化结论 + 证据 ID，不含原始长文本。
@@ -150,9 +167,20 @@ def build_analysis_graph(recorder: TraceRecorder):
         recorder.emit("plan", "Supervisor",
                       {"plan": plan, "followup_of": state.get("parent_id")},
                       node="plan", duration_ms=int((time.time()-t0)*1000))
+        # Skill 按需加载（v0.3）：默认选品评分+竞品拆解，trace 记录名+版本
+        skills, prompts = [], []
+        for sname in DEFAULT_SKILLS:
+            sk = load_skill(sname)
+            if sk and sk.get("valid"):
+                skills.append({"name": sk["name"], "version": sk["version"]})
+                prompts.append(skill_prompt(sk))
+                recorder.emit("skill_loaded", "Supervisor",
+                              {"skill": sk["name"], "version": sk["version"],
+                               "tools": sk.get("tools", [])}, node="plan")
         return {"plan": plan, "keyword": plan["keyword"], "rounds": 0, "gather_round": 0,
                 "products": state.get("products", []), "evidence": state.get("evidence", []),
-                "all_challenges": []}
+                "all_challenges": [], "skills": skills,
+                "skill_prompt_text": " ".join(prompts)}
 
     def gather_node(state):
         t0 = time.time()
@@ -163,7 +191,19 @@ def build_analysis_graph(recorder: TraceRecorder):
         data_status = state.get("data_status"); real_error = state.get("real_error")
         if market in ("domestic", "both"):
             limit = 30 if rnd == 0 else 50
-            res = domestic_price.search_with_fallback(keyword, platform=None, limit=limit)
+            # 经工具健壮包装器执行（超时/重试/审计）；包装器失败时明示降级
+            tres = execute_tool(_domestic_price_spec(), agent="Scout",
+                                run_id=state["analysis_id"],
+                                keyword=keyword, platform=None, limit=limit)
+            if tres.ok:
+                res = tres.value
+                if tres.degraded:
+                    res = {**res, "data_notes": list(res.get("data_notes", [])) +
+                           [f"工具降级（{tres.degradation}）：{tres.degradation_reason}"]}
+            else:
+                res = {"items": [], "priced_count": 0, "data_status": "unreachable_fallback",
+                       "provider": None, "error": f"工具执行失败：{tres.error}",
+                       "data_notes": [f"工具健壮层降级失败：{tres.degradation_reason}"]}
             recorder.emit("tool_call", "Scout",
                           {"tool": "domestic_price.search", "limit": limit,
                            "round": rnd, "returned": len(res["items"]),
@@ -314,6 +354,24 @@ def build_analysis_graph(recorder: TraceRecorder):
                            "text": f"经验引用《{pb['title']}》：{pb['steps'][0][:60] if pb['steps'] else ''}",
                            "evidence_ids": [f"ev-pb-{pb['id']}"]})
         checked = validate_claims(claims, [e["id"] for e in state.get("evidence", [])])
+        # 结构化输出校验（v0.3）：每条断言过 Claim schema，失败规则修正（计数落库）
+        for c in checked["claims"]:
+            structured.validate_and_repair(c, structured.Claim, schema_name="Claim")
+        # 上下文工程组装层（v0.3）：静态前缀/状态栏/证据压缩/注入防御
+        assembled = ctx_layer.assemble_context(
+            state["question"], state.get("evidence", []),
+            state={"rounds": state.get("rounds", 0), "data_status": state.get("data_status"),
+                   "challenges": state.get("challenges", [])},
+            skill_prompt=state.get("skill_prompt_text", ""))
+        coverage = ctx_layer.citation_coverage(checked["claims"], assembled)
+        recorder.emit("context_assembled", "Supervisor",
+                      {"kept": len(assembled["compression"]["kept"]),
+                       "truncated": len(assembled["compression"]["truncated"]),
+                       "chars_used": assembled["compression"]["chars_used"],
+                       "char_budget": assembled["compression"]["char_budget"],
+                       "injection_flagged_ids": assembled["compression"]["injection_flagged_ids"],
+                       "citation_coverage": coverage,
+                       "skills": state.get("skills", [])}, node="analyze")
         for agent in ("Trend", "Brand", "Selector"):
             agent_claims = [c for c in checked["claims"] if c["agent"] == agent]
             recorder.emit("judgment", agent,
@@ -324,7 +382,11 @@ def build_analysis_graph(recorder: TraceRecorder):
                       {"summary": f"三专家分析完成，断言 {len(checked['claims'])} 条，护栏降级 {checked['downgraded']} 条"},
                       node="analyze", duration_ms=int((time.time()-t0)*1000))
         return {"breakdown": breakdown, "trend": trend, "risk": risk, "candidate": candidate,
-                "claims": checked["claims"]}
+                "claims": checked["claims"],
+                "context_info": {"kept": len(assembled["compression"]["kept"]),
+                                 "truncated": len(assembled["compression"]["truncated"]),
+                                 "citation_coverage": coverage,
+                                 "injection_flagged_ids": assembled["compression"]["injection_flagged_ids"]}}
 
     def critic_node(state):
         t0 = time.time()
@@ -412,6 +474,15 @@ def build_analysis_graph(recorder: TraceRecorder):
             next_actions.append("暂缓入场，转向其他品类或等待趋势信号改善")
         if state["breakdown"]["voc"].get("status") == "unavailable":
             next_actions.append("补充评价数据以完成 VOC 痛点分析")
+        # 案例记忆（v0.3）：检索相似先例并在报告中引用先例 id
+        precedents = find_similar_cases(state["question"], state["keyword"],
+                                        limit=3, exclude_analysis_id=state["analysis_id"])
+        if precedents:
+            recorder.emit("precedents", "Reporter",
+                          {"precedent_ids": [p["id"] for p in precedents],
+                           "similarities": [p["similarity"] for p in precedents]},
+                          node="synthesize")
+            conclusion += f"（参考先例：{'、'.join(p['id'] for p in precedents)}）"
         recorder.emit("decision", "Reporter",
                       {"conclusion": conclusion, "confidence": confidence, "verdict": verdict},
                       node="synthesize", duration_ms=int((time.time()-t0)*1000))
@@ -430,9 +501,13 @@ def build_analysis_graph(recorder: TraceRecorder):
             "confidence": confidence, "sensitivity": sens,
             "conclusion": conclusion, "next_actions": next_actions,
             "limitations": [c["detail"] for c in final_challenges],
+            "skills": state.get("skills", []),
+            "context_info": state.get("context_info", {}),
+            "precedents": precedents,
             "created_at": _now(),
         }
-        return {"result": result, "confidence": confidence, "sensitivity": sens}
+        return {"result": result, "confidence": confidence, "sensitivity": sens,
+                "precedents": precedents}
 
     g = StateGraph(AnalysisState)
     g.add_node("plan", plan_node)
@@ -450,8 +525,9 @@ def build_analysis_graph(recorder: TraceRecorder):
     g.add_edge("synthesize", END)
     return g.compile()
 
-def run_analysis(question: str, market: str = "both", parent: dict = None) -> dict:
-    aid = f"ana-{uuid.uuid4().hex[:10]}"
+def run_analysis(question: str, market: str = "both", parent: dict = None,
+                 analysis_id: str = None) -> dict:
+    aid = analysis_id or f"ana-{uuid.uuid4().hex[:10]}"
     recorder = TraceRecorder(aid)
     graph = build_analysis_graph(recorder)
     init = {"analysis_id": aid, "question": question, "market": market,
@@ -467,6 +543,9 @@ def run_analysis(question: str, market: str = "both", parent: dict = None) -> di
     db.save_analysis(aid, question, market, "completed", result["parent_id"], result, created, _now())
     db.save_artifact(f"art-{aid}", "analysis", aid, "report", "analysis_report", "completed",
                      {"conclusion": result["conclusion"], "confidence": result["confidence"]}, _now())
+    # 案例记忆沉淀（v0.3）：分析完成写入 cases 表供后续先例检索
+    result["case_id"] = save_case_from_analysis(result)
+    db.save_analysis(aid, question, market, "completed", result["parent_id"], result, created, _now())
     return result
 
 def followup_analysis(parent_id: str, question: str):

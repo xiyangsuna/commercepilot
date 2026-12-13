@@ -1,0 +1,14 @@
+{"id": "gr-01", "query": "1688 选店 筛供应商", "expected_ids": ["pb-001"]}
+{"id": "gr-02", "query": "淘宝评论 挖需求 情感痛点", "expected_ids": ["pb-002"]}
+{"id": "gr-03", "query": "亚马逊选品 三维打分 利润", "expected_ids": ["pb-003"]}
+{"id": "gr-04", "query": "跨境选品 广告选品法 趋势品", "expected_ids": ["pb-004"]}
+{"id": "gr-05", "query": "竞品价格监控 降幅报警", "expected_ids": ["pb-008"]}
+{"id": "gr-06", "query": "亚马逊 Listing 标题五点 埋词", "expected_ids": ["pb-010"]}
+{"id": "gr-07", "query": "智能客服 意图理解 人工兜底", "expected_ids": ["pb-014"]}
+{"id": "gr-08", "query": "客服话术 退货 共情", "expected_ids": ["pb-016"]}
+{"id": "gr-09", "query": "抖音小店 开通 执照", "expected_ids": ["pb-018"]}
+{"id": "gr-10", "query": "评论情感监控 负向报警", "expected_ids": ["pb-024"]}
+{"id": "gr-11", "query": "小红书选品监控 情感打分 周报", "expected_ids": ["pb-023"]}
+{"id": "gr-12", "query": "定价 广告退货税费算全", "expected_ids": ["pb-007"]}
+{"id": "gr-13", "query": "退款售后怎么回复", "expected_ids": ["pb-016"]}
+{"id": "gr-14", "query": "独立站 SEO 关键词优化", "expected_ids": ["pb-013"]}

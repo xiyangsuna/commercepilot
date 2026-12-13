@@ -153,31 +153,89 @@ npm run dev   # http://localhost:5173
 | POST | `/api/knowledge/import` | URL/文本导入抽取 |
 | POST | `/api/selection/analyze` | 选品分析（`use_real` 真实数据优先） |
 | POST | `/api/sources/refresh` | 公开源按 TTL 真请求刷新 |
+| GET | `/api/eval/report` / `/trends` / `/ab` | 评估报告（含门禁与检索指标）/ 趋势 / A/B 对比 |
+| POST | `/api/eval/run` / `/release-check` | 运行评估 / 发布门禁检查 |
+| GET | `/api/skills` | Skill 注册表（版本化能力包） |
+| GET | `/api/analysis/{id}/events` | SSE 轨迹事件流（断线续传） |
+| POST | `/api/analysis/async` | 异步分析队列（429 背压） |
+| GET | `/api/automation/logs` / `/proposals` | 自动化日志 / 进化提案 |
+| POST | `/api/integrations/erp/order-event` | ERP 订单事件 webhook |
 
 v0.1 端点（dashboard/hotspots/brands/support/team/reports）保持兼容。
 
 ## 测试
 
 ```bash
-python -m pytest backend/tests -q   # 102 项：v0.1 38 + v0.2 64
+python -m pytest backend/tests -q   # 204 项：v0.1 38 + v0.2 64 + v0.3 102（含评估门禁）
 cd frontend && npm run build        # 类型检查 + 构建
 ```
 
-## 文档
+## 文档索引（docs/）
 
-- [数据源覆盖矩阵与验证证据](docs/data-sources.md)
-- [Shopme 审查记录](docs/shopme-review.md) · [公开源探针](docs/v02-sources-probe.md) · [国内价格探针](docs/v02-domestic-price-probe.md) · [知识来源探针](docs/v02-knowledge-probe.md)
-- [ai-agent-book 十章对照](docs/agent-book-mapping.md)
-- [面试讲述稿](docs/interview.md) · [演示脚本](docs/demo-script.md)
-- OpenSpec 规格：`openspec/specs/`（规格先行，v0.2 变更 add-v02-real-data-pipeline）
+| 文档 | 用途 |
+|---|---|
+| [capability-plan.md](docs/capability-plan.md) | 能力补齐方案：189 JD 频次驱动的 P0/P1/P2 优先级与验收证据 |
+| [capability-matrix.md](docs/capability-matrix.md) | 岗位能力矩阵：JD 频次 → 项目证据 → 状态（定稿） |
+| [agent-book-mapping.md](docs/agent-book-mapping.md) | ai-agent-book 十章 → 实现位置 → 验证证据 |
+| [interview.md](docs/interview.md) | 面试讲述稿（四件套主线+投递策略） |
+| [data-sources.md](docs/data-sources.md) | 数据源覆盖矩阵与验证证据 |
+| [shopme-review.md](docs/shopme-review.md) | Shopme 包审查与 401 结论 |
+| [v02-sources-probe.md](docs/v02-sources-probe.md) | Sorftime+公开源探针 |
+| [v02-domestic-price-probe.md](docs/v02-domestic-price-probe.md) | 国内商品价格路线探针 |
+| [v02-knowledge-probe.md](docs/v02-knowledge-probe.md) | 知识来源探针与种子说明 |
+| [harness-design.md](docs/harness-design.md) | Harness 设计（状态/工具注册/执行器边界） |
+| [tool-design-spec.md](docs/tool-design-spec.md) | 工具设计规范（分类/描述质量/健壮性） |
+| [observability.md](docs/observability.md) | Langfuse 观测与本地 trace 回放 |
+| [ai-assisted-dev-workflow.md](docs/ai-assisted-dev-workflow.md) | AI 辅助开发流程证据（OpenSpec+门禁） |
+| [eval/eval-report.md](docs/eval/eval-report.md) | 评估报告：黄金集/多路 Judge/归因/A/B/检索指标 |
+| [eval/perf-report.md](docs/eval/perf-report.md) | 压测报告（并发/P50/P95/成本） |
+| [fde/deploy-manual.md](docs/fde/deploy-manual.md) | 私有化部署手册（含推理服务口径） |
+| [fde/fde-delivery-kit.md](docs/fde/fde-delivery-kit.md) | 需求翻译/场景识别/培训/合规工具包 |
+| [fde/acceptance-template.md](docs/fde/acceptance-template.md) | 验收口径模板 |
+| [fde/one-pager.md](docs/fde/one-pager.md) | 方案一页纸 |
+| [fde/demo-script.md](docs/fde/demo-script.md) | 3 分钟演示脚本 |
 
-## 路线图（v0.3）
+OpenSpec 规格：`openspec/specs/`（规格先行；v0.2/v0.3 变更已归档）。
 
-对照《深入理解 AI Agent》十章补齐：Langfuse 全链路观测、四类黄金评估集
-与 CI 回归门禁、模型微调闭环（轨迹沉淀 SFT → LoRA 小模型 → 前后评估 →
-可选执行器）、自动化（定时热点扫描、评估回归、失败案例自动入集、进化
-提案人工批准合并）。用户侧待办：申请 Shopme Key、注册 Sorftime 免费
-Account-SK 以解锁真实价格带与跨境数据。
+## v0.3：评测、健壮性、观测、微调与自动化（实测数字）
+
+按 189 个 Boss JD 频次补齐（[能力补齐方案](docs/capability-plan.md)、
+[能力矩阵](docs/capability-matrix.md)）：
+
+- **评测体系**：四类黄金集+对抗集 79/79 命中，Spearman 1.0、违规率 0、
+  引用覆盖率 1.0、校准误差 0.108；规则 Judge 与人工 Gold 一致率 0.929
+  （κ 0.857），LLM Judge 无 key 缺席明示；Badcase 五分类归因；baseline
+  门禁+精准回归+A/B 同口径对比（bootstrap 置信区间）。见
+  [docs/eval/eval-report.md](docs/eval/eval-report.md)。
+- **RAG 质量**：关键词+TF-IDF 向量多路检索+重排序+Query Rewrite，
+  Recall@5 0.9286→1.000（改进前后同口径），平均 Token 成本 487.2/查询。
+- **工具健壮性**：超时/退避重试/幂等键/权限域/审计，故障注入五场景全绿；
+  结构化输出校验重试；异步队列+背压，压测并发 5 成功率 100%
+  （P50 4.14s/P95 7.83s，[docs/eval/perf-report.md](docs/eval/perf-report.md)）。
+- **观测**：Langfuse env 门控上报+本地 trace 回放；每次运行五指标
+  （成功率/幻觉率近似/延迟/成本/校验失败率）前端可见。
+- **Skill 注册表**：4 个电商 Skill 版本化加载，迷你评估 3/3，trace 记录版本。
+- **自动化**：热点日报、夜间评估趋势、源健康巡检、失败入集、进化提案
+  双门禁，均有真实运行日志。
+- **FDE 交付**：docker-compose 私有化、ERP webhook 集成、需求翻译工具包、
+  验收/培训模板（[docs/fde/](docs/fde/fde-delivery-kit.md)）。
+- **微调闭环**：SFT 数据管线（166 候选→156 过质量门）→ LoRA
+  Qwen2.5-0.5B CPU 真跑（64 条/30 步，loss 2.71→0.021，adapter 17MB）→
+  前后对比：准确率 0.571（基座 0.200、规则基线 0.600）、格式合规
+  0→0.80、难子集 0.40 胜规则 0.30 → Ollama 可选执行器+版本回滚
+  （本机无 Ollama，mock 实测）。见
+  [docs/eval/finetune-report.md](docs/eval/finetune-report.md)。
+
+![评估中心](docs/screenshots/v03-eval.png)
+
+![运行指标](docs/screenshots/v03-analysis-metrics.png)
+
+## 路线图
+
+- 用户侧待办：申请 Shopme Key、注册 Sorftime 免费 Account-SK 解锁真实
+  价格带与跨境数据；Langfuse 真上报待 key。
+- 向量检索升级：TF-IDF 轻量向量 → embedding 模型向量（接口已留）。
+- 客服接真实渠道（审批状态机已留好）。
 
 ## English Summary
 

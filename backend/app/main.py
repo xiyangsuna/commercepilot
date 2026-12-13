@@ -41,15 +41,49 @@ def startup():
     db.init_db(); seed_tickets()
     from .services.knowledge import load_seed_playbooks
     load_seed_playbooks()
+    from .observability import ensure_observability_schema
+    ensure_observability_schema()
+    if os.environ.get("AUTOMATION_ENABLED") == "1":
+        from .automation import AutomationScheduler
+        AutomationScheduler().start()
 
 # 确保 TestClient 无 startup 事件时也初始化
 db.init_db()
 
+# v0.3 路由接线（评估/Skill/自动化/SSE/异步分析/ERP 集成）
+from .eval.router import router as _eval_router
+from .skills_registry import router as _skills_router
+from .automation_router import router as _automation_router
+from .sse import router as _sse_router
+from .analysis_async import router as _analysis_async_router
+from .integrations import router as _erp_router
+app.include_router(_eval_router)
+app.include_router(_skills_router)
+app.include_router(_automation_router)
+app.include_router(_sse_router)
+app.include_router(_analysis_async_router)
+app.include_router(_erp_router)
+
 @app.get("/api/health")
 def health():
     from .services.knowledge import SEED_PATH
+    import json as _json
+    from pathlib import Path as _P
+    finetune = None
+    _vp = _P(__file__).resolve().parents[1] / "finetune" / "versions.json"
+    if _vp.exists():
+        try: finetune = _json.loads(_vp.read_text(encoding="utf-8"))
+        except Exception: finetune = None
     return {"status":"ok","engine_mode":engine_mode(),"executor":executor_name(),"version":VERSION,"demo_data":True,
-            "knowledge":{"seed_present":SEED_PATH.exists(),"playbook_count":db.playbook_count()}}
+            "knowledge":{"seed_present":SEED_PATH.exists(),"playbook_count":db.playbook_count()},
+            "executor_detail":{"executor":executor_name(),"model":os.environ.get("OLLAMA_MODEL") or os.environ.get("OPENAI_MODEL") or "rule-engine"},
+            "finetune":finetune,
+            "automation":{"enabled":os.environ.get("AUTOMATION_ENABLED")=="1",
+                          "hotspot_scan":os.environ.get("AUTOMATION_HOTSPOT_SCAN","1")=="1",
+                          "nightly_eval":os.environ.get("AUTOMATION_NIGHTLY_EVAL","1")=="1",
+                          "source_health":os.environ.get("AUTOMATION_SOURCE_HEALTH","1")=="1",
+                          "evolution":os.environ.get("AUTOMATION_EVOLUTION","1")=="1"},
+            "langfuse":{"configured":bool(os.environ.get("LANGFUSE_PUBLIC_KEY"))}}
 
 @app.get("/api/dashboard/summary")
 def dashboard(market: str = "all"):
@@ -109,6 +143,24 @@ def tickets(status: str = "", category: str = ""):
 
 @app.post("/api/support/triage")
 def triage(req: TriageRequest):
+    # 可选微调执行器（env SUPPORT_EXECUTOR=ollama）：不可达/不合规时降级规则并标注
+    executor_note = None
+    if os.environ.get("SUPPORT_EXECUTOR") == "ollama":
+        try:
+            from .agents.ollama_executor import get_support_executor
+            ex = get_support_executor()
+            r = ex.triage(req.text)
+            if r.get("executor") == "ollama" and r.get("category"):
+                cat = r["category"]; pols = r.get("policy_ids") or []
+                t = make_ticket(req.text, req.order_hint, draft_override=r.get("draft") or DRAFTS.get(cat, ""))
+                return {"ticket_id": t["id"], "category": cat, "priority": t["priority"],
+                        "matched_rules": [], "policy_ids": pols, "draft": t["draft"],
+                        "status": "pending_approval", "handoff_path": ["ollama"],
+                        "guardrail_tripped": False, "executor": "ollama",
+                        "model_version": r.get("model")}
+            executor_note = r.get("degrade_reason") or "ollama 降级规则引擎"
+        except Exception as e:
+            executor_note = f"ollama 不可用降级规则引擎: {type(e).__name__}"
     cat, hits, pols, path = classify(req.text)
     rule_draft=DRAFTS[cat]
     # 护栏演示：若文本要求超政策承诺，候选草稿会被护栏拦截降级
@@ -118,7 +170,8 @@ def triage(req: TriageRequest):
     final, tripped, reasons = apply_guardrail(candidate, rule_draft)
     t=make_ticket(req.text, req.order_hint, draft_override=final)
     return {"ticket_id":t["id"],"category":cat,"priority":t["priority"],"matched_rules":hits,"policy_ids":pols,
-            "draft":final,"status":"pending_approval","handoff_path":path,"guardrail_tripped":tripped}
+            "draft":final,"status":"pending_approval","handoff_path":path,"guardrail_tripped":tripped,
+            "executor":"rule","executor_note":executor_note}
 
 @app.post("/api/support/tickets/{tid}/approve")
 def approve(tid: str, req: ApproveRequest):
@@ -189,7 +242,13 @@ def analysis_start(req: AnalysisStartRequest):
     if market not in ("cross_border","domestic","both"):
         return err("validation_error","market 必须是 cross_border/domestic/both",422)
     from .agents.analysis_graph import run_analysis
-    return run_analysis(req.question.strip(), market)
+    result = run_analysis(req.question.strip(), market)
+    try:
+        from .services.metrics import compute_run_metrics
+        result["metrics"] = compute_run_metrics("analysis", result.get("id"))
+    except Exception:
+        result["metrics"] = None
+    return result
 
 @app.get("/api/analysis/{aid}")
 def analysis_one(aid: str):
@@ -256,6 +315,12 @@ def pipeline_advance(pid: str):
     from .agents.pipeline_graph import advance_pipeline
     payload, error = advance_pipeline(pid)
     if error=="not_found": return err("not_found","Pipeline 不存在",404)
+    if payload.get("status") == "completed":
+        try:
+            from .delivery_sediment import sediment_pipeline
+            payload["sediment"] = sediment_pipeline(pid)
+        except Exception:
+            pass
     return payload
 
 @app.post("/api/pipeline/{pid}/approve")

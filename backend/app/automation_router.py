@@ -1,0 +1,56 @@
+"""自动化 API router（由协调者在 main.py 接线 include_router）。"""
+from datetime import datetime, timezone
+
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from . import automation, db
+
+router = APIRouter(tags=["automation"])
+
+
+def _err(code, message, status):
+    return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
+
+
+@router.get("/api/automation/logs")
+def automation_logs(limit: int = 100, task: str = ""):
+    items = db.list_automation_logs(limit=limit, task=task)
+    return {"items": items, "total": len(items),
+            "enabled": automation.automation_enabled(),
+            "tasks": list(automation.TASKS),
+            "intervals": {t: automation.task_interval(t) for t in automation.TASKS}}
+
+
+@router.get("/api/automation/proposals")
+def automation_proposals(status: str = ""):
+    items = db.list_proposals(status=status)
+    return {"items": items, "total": len(items)}
+
+
+class DecideRequest(BaseModel):
+    decision: str            # approved | rejected
+    decided_by: str = "human"
+
+
+@router.post("/api/automation/proposals/{pid}/decide")
+def decide_proposal(pid: str, req: DecideRequest):
+    if req.decision not in ("approved", "rejected"):
+        return _err("validation_error", "decision 必须是 approved 或 rejected", 422)
+    p = db.get_proposal(pid)
+    if not p:
+        return _err("not_found", "提案不存在", 404)
+    if p["status"] != "pending":
+        return _err("conflict", f"提案已{ p['status'] }，不可重复决策", 409)
+    now = datetime.now(timezone.utc).isoformat()
+    if not db.decide_proposal(pid, req.decision, req.decided_by, now):
+        return _err("conflict", "提案状态已变更", 409)
+    return db.get_proposal(pid)
+
+
+@router.post("/api/automation/run/{task}")
+def run_automation_task(task: str):
+    if task not in automation.TASKS:
+        return _err("validation_error", f"task 必须是 {list(automation.TASKS)} 之一", 422)
+    return automation.run_once(task)
