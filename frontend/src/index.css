@@ -54,6 +54,14 @@
     @apply bg-background text-foreground antialiased;
     font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
     text-rendering: optimizeLegibility;
+    /* 窄屏下长词/固定宽元素不撑破视口（内部容器各自横向滚动） */
+    overflow-x: clip;
+  }
+
+  img,
+  svg,
+  video {
+    max-width: 100%;
   }
 
   ::selection {
@@ -85,8 +93,33 @@
     @apply mx-auto w-full max-w-[1600px] animate-fade-in;
   }
 
+  /* 移动端防溢出：无显式列数的 grid 默认单列 minmax(0,1fr)，子项 min-w-0，
+     避免隐式 auto 列被宽表格/长文本撑宽导致整页缩放挤压（375px 实测）。
+     Tailwind grid-cols-* 工具类在 utilities 层，优先级高于此处组件层规则。 */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid > * {
+    min-width: 0;
+  }
+
   .enterprise-table-wrap {
     @apply overflow-hidden rounded-lg border bg-card shadow-xs;
+  }
+
+  /* 移动端（375px）防护：宽表在容器内横向滚动，页面本身不横向溢出 */
+  .enterprise-table-wrap > div {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .recharts-responsive-container {
+    min-width: 0 !important;
+  }
+
+  .recharts-wrapper {
+    max-width: 100%;
   }
 
   .truncate-2 {
@@ -127,6 +160,18 @@
   }
 }
 
+@media (max-width: 639px) {
+  /* 375px：页头流程条与分段控件允许换行/横滑，不溢出 */
+  .page-shell h1 {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+  }
+
+  .markdown-report {
+    font-size: 0.8125rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -136,4 +181,61 @@
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ===== deep2-dynamic（R 线）动态层：仅 transform/opacity，克制服务于信息 ===== */
+@keyframes live-breath {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+.live-breath { animation: live-breath 1.8s ease-in-out infinite; }
+
+@keyframes live-row-in {
+  from { opacity: 0; transform: translateY(-4px); background-color: hsl(217 84% 94%); }
+  to { opacity: 1; transform: translateY(0); background-color: transparent; }
+}
+.live-row-new { animation: live-row-in 0.9s ease-out both; }
+
+@keyframes live-badge-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+.live-badge-pop { animation: live-badge-pop 0.45s ease-out; display: inline-block; }
+
+@keyframes live-bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.live-bar-grow { transform-origin: bottom; animation: live-bar-grow 0.6s ease-out both; }
+
+@keyframes live-round-in {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.live-round-in { animation: live-round-in 0.45s ease-out both; }
+
+@keyframes live-node-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.agent-node-active circle { animation: live-node-pulse 1.4s ease-in-out infinite; }
+
+.live-fade-swap { transition: opacity 0.25s ease-out; }
+.live-dragging { opacity: 0.55; }
+.live-drop-target { outline: 2px dashed hsl(217 84% 60%); outline-offset: -2px; }
+
+/* 页面切换渐入（AppShell 内容区 key 变化时重挂载触发） */
+@keyframes live-page-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.live-page-in { animation: live-page-in 0.28s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .live-breath, .live-row-new, .live-badge-pop, .live-bar-grow,
+  .live-round-in, .live-page-in, .agent-node-active circle, .edge-flow {
+    animation: none !important;
+  }
+  .live-fade-swap { transition: none !important; }
 }

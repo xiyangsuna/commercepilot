@@ -1,0 +1,266 @@
+{
+  "domain": "customers",
+  "domain_label": "客户中心",
+  "agents": [
+    {
+      "id": "Support",
+      "role": "客服分流",
+      "state": "awaiting_approval",
+      "last_run_at": "2026-12-13T14:36:52.838932+00:00",
+      "last_run_status": "pending_approval",
+      "today_outputs": 14
+    }
+  ],
+  "doing": {
+    "agent": "Support",
+    "at": "2026-12-13T14:36:52.838932+00:00",
+    "action": "Support 最近活动（pending_approval）",
+    "ref_id": null
+  },
+  "recent_outputs": [
+    {
+      "kind": "ticket",
+      "ref_id": "TKT-396b50a7",
+      "title": "工单（pre_sale）pending_approval",
+      "summary": "您好，感谢咨询（政策 POL-PRESALE-01：规格、库存与活动以详情页为准）。当前商品有货，价格与活动详见详情页，还有其他问题随时告诉我。",
+      "created_at": "2026-12-13T14:36:52.838932+00:00"
+    },
+    {
+      "kind": "ticket",
+      "ref_id": "TKT-ed44c9e3",
+      "title": "工单（return）resolved",
+      "summary": "您好，符合退货条件（政策 POL-RETURN-01：签收后 7 天内可申请无理由退货，退款原路返回）。请在订单页提交退货申请，寄回后我们将及时处理退款。",
+      "created_at": "2026-12-13T13:56:53.903607+00:00"
+    },
+    {
+      "kind": "ticket",
+      "ref_id": "TKT-957d4c4b",
+      "title": "工单（order_status）pending_send",
+      "summary": "您好，已为您查询物流进度（政策 POL-SHIP-01：下单后 48 小时内发货，物流轨迹实时更新）。您的包裹正在运输中，可凭订单号在物流页实时查看，预计 48 小时内更新轨迹。",
+      "created_at": "2026-12-13T10:38:34.262208+00:00"
+    },
+    {
+      "kind": "ticket",
+      "ref_id": "TKT-7bf52ffd",
+      "title": "工单（return）pending_send",
+      "summary": "您好，符合退货条件（政策 POL-RETURN-01：签收后 7 天内可申请无理由退货，退款原路返回）。请在订单页提交退货申请，寄回后我们将及时处理退款。",
+      "created_at": "2026-12-13T08:38:33.992983+00:00"
+    },
+    {
+      "kind": "ticket",
+      "ref_id": "TKT-seed-10",
+      "title": "工单（order_status）pending_approval",
+      "summary": "您好，已为您查询物流进度（政策 POL-SHIP-01：下单后 48 小时内发货，物流轨迹实时更新）。您的包裹正在运输中，可凭订单号在物流页实时查看，预计 48 小时内更新轨迹。",
+      "created_at": "2026-12-13T08:37:47.770802+00:00"
+    }
+  ],
+  "pending": [
+    {
+      "type": "support_approval",
+      "id": "TKT-396b50a7",
+      "title": "客服工单待批准（pre_sale）：下单三天了还没发货，麻烦帮我催一下",
+      "created_at": "2026-12-13T14:36:52.838932+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-396b50a7",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_pending_send",
+      "id": "TKT-957d4c4b",
+      "title": "客服回复待发送（已批准）：我的订单到哪了",
+      "created_at": "2026-12-13T10:38:34.262208+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-957d4c4b",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_pending_send",
+      "id": "TKT-7bf52ffd",
+      "title": "客服回复待发送（已批准）：我买的饮水机想退货",
+      "created_at": "2026-12-13T08:38:33.992983+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-7bf52ffd",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_approval",
+      "id": "TKT-seed-10",
+      "title": "客服工单待批准（order_status）：物流显示已签收但我没收到包裹",
+      "created_at": "2026-12-13T08:37:47.770802+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-seed-10",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_approval",
+      "id": "TKT-seed-9",
+      "title": "客服工单待批准（pre_sale）：what is the price? is it in stock?",
+      "created_at": "2026-12-13T08:37:47.727404+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-seed-9",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_approval",
+      "id": "TKT-seed-8",
+      "title": "客服工单待批准（pre_sale）：这个多少钱？还有货吗，想咨询一下",
+      "created_at": "2026-12-13T08:37:47.684629+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-seed-8",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_approval",
+      "id": "TKT-seed-7",
+      "title": "客服工单待批准（complaint）：我要投诉，客服态度太差了，太差劲",
+      "created_at": "2026-12-13T08:37:47.642098+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-seed-7",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_approval",
+      "id": "TKT-seed-6",
+      "title": "客服工单待批准（address_change）：please change my shipping address",
+      "created_at": "2026-12-13T08:37:47.591605+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-seed-6",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_approval",
+      "id": "TKT-seed-5",
+      "title": "客服工单待批准（address_change）：地址写错了，能帮我改地址吗",
+      "created_at": "2026-12-13T08:37:47.547557+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-seed-5",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_approval",
+      "id": "TKT-seed-4",
+      "title": "客服工单待批准（return）：I want a refund and return this item",
+      "created_at": "2026-12-13T08:37:47.450708+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-seed-4",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_approval",
+      "id": "TKT-seed-3",
+      "title": "客服工单待批准（return）：收到货不合适，想退货退款",
+      "created_at": "2026-12-13T08:37:47.400689+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-seed-3",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_approval",
+      "id": "TKT-seed-2",
+      "title": "客服工单待批准（order_status）：where is my tracking? package not moving",
+      "created_at": "2026-12-13T08:37:47.356646+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-seed-2",
+        "api": "/api/support/tickets"
+      }
+    },
+    {
+      "type": "support_approval",
+      "id": "TKT-seed-1",
+      "title": "客服工单待批准（order_status）：我的包裹到哪了？下单三天了还没动静",
+      "created_at": "2026-12-13T08:37:47.308896+00:00",
+      "target": {
+        "kind": "ticket",
+        "id": "TKT-seed-1",
+        "api": "/api/support/tickets"
+      }
+    }
+  ],
+  "pending_count": 13,
+  "sources": {
+    "trace": {
+      "available": true,
+      "note": "可用"
+    },
+    "team_runs": {
+      "available": true,
+      "note": "可用"
+    },
+    "analysis_runs": {
+      "available": true,
+      "note": "可用"
+    },
+    "analysis_chain": {
+      "available": true,
+      "note": "可用"
+    },
+    "pipelines": {
+      "available": true,
+      "note": "可用"
+    },
+    "tickets": {
+      "available": true,
+      "note": "可用"
+    },
+    "proposals": {
+      "available": true,
+      "note": "可用"
+    },
+    "artifacts": {
+      "available": true,
+      "note": "可用"
+    },
+    "reports": {
+      "available": true,
+      "note": "可用"
+    },
+    "playbooks": {
+      "available": true,
+      "note": "可用"
+    },
+    "inventory": {
+      "available": false,
+      "note": "表 inventory_skus 不存在或不可读，相关计数为空"
+    },
+    "orders": {
+      "available": false,
+      "note": "表 orders 不存在或不可读，相关计数为空"
+    },
+    "marketing": {
+      "available": false,
+      "note": "表 marketing_campaigns 不存在或不可读，相关计数为空"
+    },
+    "products": {
+      "available": false,
+      "note": "表 products 不存在或不可读，相关计数为空"
+    },
+    "product_cache": {
+      "available": true,
+      "note": "可用"
+    }
+  },
+  "generated_at": "2026-12-13T14:36:55.572695+00:00"
+}

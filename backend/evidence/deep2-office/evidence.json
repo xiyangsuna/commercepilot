@@ -1,0 +1,306 @@
+{
+  "seed": {
+    "sales_import": {
+      "source": "evidence",
+      "fields_mapped": {
+        "date": "日期",
+        "product": "商品名称",
+        "category": "品类",
+        "quantity": "销量",
+        "amount": "金额",
+        "refund": "退款金额"
+      },
+      "total_rows": 3,
+      "imported": 3,
+      "deduped": 0,
+      "failed": []
+    },
+    "order": {
+      "id": 1,
+      "platform": "taobao",
+      "order_no": "EV-001",
+      "product_name": "宠物饮水机",
+      "sku": "",
+      "quantity": 1.0,
+      "amount": 199.0,
+      "buyer_nick": "证***",
+      "buyer_masked": true,
+      "buyer_key": "bk-b3e155fb096cd326",
+      "ordered_at": "2026-12-14T02:30:57.915753+00:00",
+      "status": "pending_ship",
+      "province": "",
+      "city": "",
+      "source": "manual",
+      "import_batch_id": "",
+      "raw_json": "{\"platform\": \"taobao\", \"order_no\": \"EV-001\", \"product_name\": \"宠物饮水机\", \"amount\": 199, \"buyer_nick\": \"证据买家\", \"quantity\": 1}",
+      "created_at": "2026-12-14T02:30:57.916767+00:00",
+      "updated_at": "2026-12-14T02:30:57.916778+00:00",
+      "settlement_amount": null,
+      "settlement_status": "unsettled",
+      "reason_code": "",
+      "goods_amount": null,
+      "freight_amount": null,
+      "discount_amount": null,
+      "archived": false,
+      "platform_label": "淘宝",
+      "status_label": "待发货",
+      "allowed_transitions": [
+        "cancelled",
+        "refunding",
+        "shipped"
+      ],
+      "settlement_status_label": "未结算",
+      "payment_status": "paid",
+      "payment_status_label": "已付款",
+      "fulfillment_status": "pending",
+      "fulfillment_status_label": "待发货",
+      "ship_deadline_hours": 48,
+      "ship_due_at": "2026-12-16T02:30:57.915753+00:00",
+      "ship_hours_left": 48.0,
+      "ship_overdue": false,
+      "sales_bridge": {
+        "inserted": true,
+        "order_no": "EV-001",
+        "platform": "taobao"
+      }
+    }
+  },
+  "report": {
+    "id": "off-db8b8bb3ce19",
+    "metrics": {
+      "sales_total_amount": 2099.0,
+      "sales_record_count": 4,
+      "sales_refund_rate": 0.0333,
+      "order_count": 1,
+      "order_total_amount": 199.0,
+      "product_total": 0,
+      "inventory_skus": 0,
+      "low_stock_count": 0
+    },
+    "mode": "rule_template",
+    "expected_sales_total": 2099.0,
+    "numbers_match": true
+  },
+  "docx_paragraphs": 25,
+  "pdf_header": "%PDF",
+  "pdf_bytes": 4552,
+  "pptx_slides": 8,
+  "pptx_outline_match": true,
+  "sheet": {
+    "kind": "",
+    "anomalies": 2,
+    "pivots": 5,
+    "charts": [],
+    "backfill": {
+      "target": "sales",
+      "import_path": "销售记录 import_sales_csv",
+      "result": {
+        "source": "office_backfill",
+        "fields_mapped": {
+          "date": "日期",
+          "product": "商品名称",
+          "category": "品类",
+          "quantity": "销量",
+          "amount": "金额",
+          "refund": "退款金额"
+        },
+        "total_rows": 3,
+        "imported": 2,
+        "deduped": 1,
+        "failed": []
+      },
+      "at": "2026-12-14T02:33:18.491480+00:00"
+    },
+    "records_before": 4,
+    "records_after": 6
+  },
+  "minutes": {
+    "mode": "rule",
+    "decisions": [
+      "会议决定：下周一上新宠物饮水机"
+    ],
+    "actions": [
+      {
+        "title": "张三负责整理商品素材，周四前完成",
+        "owner": "张三",
+        "due": "周四前"
+      },
+      {
+        "title": "李四跟进供应商报价，12月20日前提交",
+        "owner": "李四",
+        "due": "12月20日"
+      }
+    ],
+    "confirmed": 2,
+    "confirmed_note": "confirm_actions 返回 count=2，行动队列 pending 实测 2 条"
+  },
+  "actions_pending": 2,
+  "qa": {
+    "grounded": true,
+    "citations": [
+      "用 Prompt 做情绪感知客服：先识别情绪再组织回复",
+      "上线前先自测支付闭环：真实付款再退款验全链路",
+      "站内数据快照"
+    ]
+  },
+  "qa_honest_empty": {
+    "grounded": false
+  },
+  "task": {
+    "run": {
+      "run_id": "loop-5c2ce4947cc0",
+      "status": "completed",
+      "mode": "rule",
+      "steps": 2,
+      "evidence_count": 7
+    },
+    "output_status": "pending",
+    "content": "【数据核对】\n核对问题：核对销售金额\n站内口径：近 7 天销售金额 ¥2299.0（记录 6 条），订单 1 单。请提供待核对数字后可逐项比对。\n\n口径：站内 sales_records/orders，窗口近 7 天。",
+    "decided_status": "approved"
+  },
+  "publish_payload_format": "markdown",
+  "registry": {
+    "office_tools_in_registry": [
+      "office_generate_report",
+      "office_qa",
+      "office_extract_minutes",
+      "office_analyze_sheet",
+      "office_data_snapshot"
+    ],
+    "total_tools_in_registry": 12,
+    "office_skills": [
+      "office-meeting-minutes",
+      "office-qa",
+      "office-sheet-analysis",
+      "office-weekly-report"
+    ],
+    "tool_schemas": {
+      "office_generate_report": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "selection",
+              "review"
+            ],
+            "description": "报告类型"
+          },
+          "keyword": {
+            "type": "string",
+            "description": "选品关键词（选品报告用）"
+          },
+          "market": {
+            "type": "string",
+            "enum": [
+              "both",
+              "domestic",
+              "cross_border"
+            ]
+          },
+          "budget_cny": {
+            "type": "number",
+            "description": "选品预算（元）"
+          },
+          "days": {
+            "type": "integer",
+            "description": "数据窗口天数"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "office_qa": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "办公问题"
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "office_extract_minutes": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "会议文本"
+          },
+          "title": {
+            "type": "string",
+            "description": "纪要标题"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "office_analyze_sheet": {
+        "type": "object",
+        "properties": {
+          "csv_text": {
+            "type": "string",
+            "description": "CSV 文本"
+          }
+        },
+        "required": [
+          "csv_text"
+        ]
+      },
+      "office_data_snapshot": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "description": "窗口天数"
+          }
+        },
+        "required": []
+      }
+    },
+    "extension_point": "协调者在 main.py 启动时调用 app.services.office_registry.register_all()；办公路由导入时已幂等调用。新增办公工具只需往 OFFICE_TOOLS/OFFICE_SKILLS 追加声明。"
+  },
+  "connectors": {
+    "connectors": [
+      {
+        "id": "qwen_bailian",
+        "platform": "千问（阿里云百炼模型 API）",
+        "channel": "official_api",
+        "status": "needs_config",
+        "missing_env": [
+          "DASHSCOPE_API_KEY"
+        ],
+        "note": "千问办公（QwenWork）本体未核实到面向第三方的任务 API；模型能力经百炼 OpenAI 兼容接口接入，配置密钥后可用探活验证。",
+        "office_alignment": "文档/表格/PPT/纪要/知识库问答已在站内对齐实现（办公能力包）"
+      },
+      {
+        "id": "doubao_ark",
+        "platform": "豆包（火山方舟模型 API）",
+        "channel": "official_api",
+        "status": "needs_config",
+        "missing_env": [
+          "ARK_API_KEY"
+        ],
+        "note": "豆包工作本体未核实到面向第三方的任务 API；豆包大模型经火山方舟按量 API 接入，配置密钥后可用探活验证。",
+        "office_alignment": "办公任务模式（拆任务/调工具/交付成品）已对齐站内循环引擎+待批准集合"
+      },
+      {
+        "id": "workbuddy_open",
+        "platform": "WorkBuddy（腾讯开放平台）",
+        "channel": "official_open_api_mcp",
+        "status": "needs_config",
+        "missing_env": [
+          "WORKBUDDY_API_KEY"
+        ],
+        "note": "WorkBuddy 开放平台提供 Open API 与 MCP 连接器通道；配置密钥后可按官方文档联调，未配置前仅提供 MCP 配置模板与能力对齐。",
+        "office_alignment": "专家/Skills/连接器/自动化已对齐站内工具注册表+Skill 注册表+循环引擎"
+      }
+    ],
+    "checked_at": "2026-12-14T02:33:22.703425+00:00"
+  }
+}

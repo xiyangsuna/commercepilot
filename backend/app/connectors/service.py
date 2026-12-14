@@ -22,10 +22,57 @@ def _notify_direct() -> bool:
 
 
 def _broadcast(msg: NotifyMessage, platforms: list = None) -> dict:
-    targets = [get_connector(p) for p in platforms] if platforms else all_connectors()
+    """广播发送：既有四家走原路径，新平台经事件总线（deep2-notify）。
+
+    platforms 显式指定时尊重指定清单；未指定时按推送规则过滤
+    （默认规则为全部，行为与旧版一致）。新平台结果映射为既有
+    SendResult 形状合并返回，并写入投递运行记录。
+    """
+    legacy_ids = ("dingtalk", "feishu", "wecom", "generic_webhook")
+    event_kind = msg.kind if msg.kind in (
+        "hotspot_daily", "alert", "analysis_report", "approval_request",
+        "task_done", "test") else "alert"
+    if platforms:
+        legacy_targets = [get_connector(p) for p in platforms if p in legacy_ids]
+        new_targets = [p for p in platforms if p not in legacy_ids]
+    else:
+        try:
+            from .notify_dispatch import target_platforms
+            allowed = target_platforms(event_kind)
+        except Exception:
+            allowed = list(legacy_ids)
+        legacy_targets = [c for c in all_connectors() if c.id in allowed]
+        new_targets = [p for p in allowed if p not in legacy_ids]
+        try:
+            from . import notify_store
+            from .notify_dispatch import get_adapter
+            for conn in legacy_targets:
+                cfg, _en, _src = notify_store.resolve_config(
+                    conn.id, get_adapter(conn.id).config_fields())
+                conn.apply_config(cfg)
+        except Exception:
+            pass
     results = {}
-    for conn in targets:
+    for conn in legacy_targets:
         results[conn.id] = conn.notify(msg).to_dict()
+    if new_targets:
+        try:
+            from .connector_base import OutboundMessage
+            from .notify_dispatch import publish_event
+            out = publish_event(event_kind, OutboundMessage(
+                title=msg.title, body=msg.body, fields=list(msg.fields),
+                link_url=msg.link_url, kind=event_kind),
+                platforms=new_targets)
+            for pid, r in (out.get("results") or {}).items():
+                results[pid] = {
+                    "ok": bool(r.get("ok")), "connector": pid,
+                    "status": r.get("status", "error"),
+                    "detail": r.get("detail_zh", ""),
+                    "platform_code": r.get("platform_code"),
+                    "attempts": r.get("attempts", 0),
+                    "target": r.get("target", "")}
+        except Exception:
+            pass  # 新平台失败不阻断既有广播
     sent = [cid for cid, r in results.items() if r["ok"]]
     return {"sent_to": sent, "results": results,
             "any_sent": bool(sent)}

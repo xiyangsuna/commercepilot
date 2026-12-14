@@ -40,11 +40,15 @@ def _providers():
     from .affiliate_taobao import TaobaoAffiliateProvider
     from .affiliate_jd import JdUnionProvider
     from .affiliate_pdd import PddDdkProvider
+    from .gh_suning_price import GhSuningPriceProvider
     from .suning import SuningProvider
+    from .gh_smzdm import GhSmzdmProvider
     from .shopme import ShopmeProvider
+    from .gh_openprices import GhOpenPricesProvider
     from .affiliate_1688 import Alibaba1688Provider
     return [TaobaoAffiliateProvider(), JdUnionProvider(), PddDdkProvider(),
-            SuningProvider(), ShopmeProvider(), Alibaba1688Provider()]
+            GhSuningPriceProvider(), GhSmzdmProvider(), SuningProvider(),
+            ShopmeProvider(), GhOpenPricesProvider(), Alibaba1688Provider()]
 
 PROVIDERS = None  # 测试可 monkeypatch 注入假 provider 列表
 
@@ -97,6 +101,30 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) ->
         except Exception as e:  # 源实现异常按不可达处理，不冒充真实
             errors.append(f"{p.name}: {type(e).__name__}: {e}")
     if merged:
+        # 同商品去重（deep2-datasources 对齐）：归一标题相同视为同一商品，
+        # 优先保留带价条目（无价条目仅在无带价同名时保留），避免价格带被
+        # 同一商品的无价重复条目稀释、data_status 误判 real_partial。
+        import re as _re
+
+        def _norm_title(t):
+            return _re.sub(r"[\s\-_/【】\[\]（）()·,.，。:：;；|｜]+", "",
+                           str(t or "")).lower()
+
+        by_title = {}
+        order = []
+        for it in merged:
+            key = _norm_title(it.get("title") or it.get("name"))
+            if not key:
+                order.append(it)
+                continue
+            prev = by_title.get(key)
+            if prev is None:
+                by_title[key] = it
+                order.append(it)
+            elif prev.get("price_cny") is None and it.get("price_cny") is not None:
+                order[order.index(prev)] = it
+                by_title[key] = it
+        merged = order
         priced = [i for i in merged if i.get("price_cny") is not None]
         unpriced = len(merged) - len(priced)
         if unpriced:

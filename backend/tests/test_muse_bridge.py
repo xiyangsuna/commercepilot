@@ -101,7 +101,8 @@ def test_bridge_owner_only_guard(bridge_env, monkeypatch):
         with pytest.raises(muse_bridge.BridgeForbidden) as e:
             muse_bridge.submit([{"role": "user", "content": "hi"}],
                                timeout_s=0.5, poll_s=0.05)
-        assert "仅限所有者本人" in str(e.value)
+        assert "仅限所有者账号" in str(e.value)
+        assert "需配置自己的模型密钥" in str(e.value)
         assert muse_bridge.pending_requests() == []
     finally:
         set_current_actor(None)
@@ -144,3 +145,99 @@ def test_operator_listing_blocked_by_bridge_guard(client, operator_client,
     d = r.json()
     assert d["status"] == "needs_llm"
     assert muse_bridge.pending_requests() == []
+
+
+# ---- 所有者守卫三方验收（2026-12-14 澄清：桥接唯一授权 = owner 特殊账号） ----
+
+def _set_actor(monkeypatch, username, role):
+    from app.config import current_actor
+    monkeypatch.setenv("OWNER_USERNAME", "sang")
+    monkeypatch.setenv("MUSE_BRIDGE_OWNER", "sang")
+    token = current_actor.set({"username": username, "role": role})
+    return token
+
+
+def test_bridge_owner_account_allowed(bridge_env, monkeypatch):
+    """owner 特殊账号登录 → 桥接调用入队并完成。"""
+    from app.config import current_actor
+    token = _set_actor(monkeypatch, "sang", "owner")
+    try:
+        _auto_respond(content="所有者桥接回复")
+        raw = muse_bridge.submit([{"role": "user", "content": "你好"}],
+                                 timeout_s=10)
+        assert raw["choices"][0]["message"]["content"] == "所有者桥接回复"
+        assert muse_bridge.pending_requests() == []
+    finally:
+        current_actor.reset(token)
+
+
+def test_bridge_operator_refused_no_enqueue(bridge_env, monkeypatch):
+    """普通注册用户（operator）→ 拒绝、不入队、明示需自备密钥。"""
+    from app.config import current_actor
+    token = _set_actor(monkeypatch, "newuser01", "operator")
+    try:
+        with pytest.raises(muse_bridge.BridgeForbidden) as exc:
+            muse_bridge.submit([{"role": "user", "content": "你好"}],
+                               timeout_s=2)
+        assert "需配置自己的模型密钥" in str(exc.value)
+        assert muse_bridge.pending_requests() == []
+        assert not list((bridge_env / "req").glob("*.json"))
+    finally:
+        current_actor.reset(token)
+
+
+def test_loop_background_thread_inherits_actor(bridge_env, monkeypatch):
+    """循环后台线程须继承发起者 actor：operator 发起的循环调用桥接被拒。
+
+    回归背景：start_loop_task 以裸线程执行，contextvar 未传播时 actor
+    为空 → 守卫按 system 放行，非 owner 循环会绕过所有者守卫入队。
+    """
+    import time as _time
+
+    from app.agents import loop_engine
+    from app.config import current_actor
+
+    seen = {}
+
+    def fake_submit(messages, tools=None, max_tokens=None, model=None,
+                    timeout_s=None):
+        actor = current_actor.get() or {}
+        seen["username"] = actor.get("username")
+        raise muse_bridge.BridgeForbidden("需配置自己的模型密钥（测试）")
+
+    monkeypatch.setattr(muse_bridge, "submit", fake_submit)
+    token = _set_actor(monkeypatch, "op-loop", "operator")
+    try:
+        started = loop_engine.start_loop_task(
+            "analysis", {"question": "宠物用品能做吗", "market": "domestic",
+                         "budget_cny": 10000},
+            loop_engine.LoopConfig(mode="llm"))
+        run_id = started["run_id"]
+        deadline = _time.time() + 30
+        run = None
+        while _time.time() < deadline:
+            run = loop_engine.get_loop_run(run_id)
+            if run and run["status"] != "running":
+                break
+            _time.sleep(0.5)
+        assert seen.get("username") == "op-loop", \
+            f"后台线程未继承 actor：{seen}"
+        # 桥接被拒后循环降级规则版继续取证（可能仍在 running），
+        # 本回归只锁定 actor 传播这一守卫前提
+    finally:
+        current_actor.reset(token)
+
+
+def test_bridge_admin_non_owner_refused(bridge_env, monkeypatch):
+    """普通 admin（非 owner）→ 同样拒绝（旧 ADMIN 兼容口径已移除）。"""
+    from app.config import current_actor
+    monkeypatch.setenv("ADMIN_USERNAME", "admin")
+    token = _set_actor(monkeypatch, "admin", "admin")
+    try:
+        with pytest.raises(muse_bridge.BridgeForbidden) as exc:
+            muse_bridge.submit([{"role": "user", "content": "你好"}],
+                               timeout_s=2)
+        assert "需配置自己的模型密钥" in str(exc.value)
+        assert muse_bridge.pending_requests() == []
+    finally:
+        current_actor.reset(token)

@@ -107,14 +107,40 @@ def list_approvals(status: str = "") -> list:
 
 def send_approval_cards(req: ApprovalRequest, platforms: list = None,
                         callback_base_url: str = "") -> ApprovalRequest:
-    """向已配置平台发送审批卡片；URL 型平台需 callback_base_url+签名密钥。"""
+    """向已配置平台发送审批卡片；URL 型平台需 callback_base_url+签名密钥。
+
+    deep2-notify：既有四家走原路径（配置中心注入 + 推送规则过滤，
+    默认规则为全部时行为不变）；新平台经 notify_dispatch.send_approval_tasks
+    钩子发送，结果合并进 sent_to/send_errors。
+    """
     from .registry import all_connectors, get_connector
-    targets = [get_connector(p) for p in platforms] if platforms else all_connectors()
+    legacy_ids = ("dingtalk", "feishu", "wecom", "generic_webhook")
+    if platforms:
+        legacy_targets = [get_connector(p) for p in platforms if p in legacy_ids]
+    else:
+        allowed = None
+        try:
+            from .notify_dispatch import target_platforms
+            allowed = set(target_platforms("approval_request"))
+        except Exception:
+            allowed = None
+        legacy_targets = [c for c in all_connectors()
+                          if allowed is None or c.id in allowed]
+        # 配置中心注入（页面配置优先于 env）
+        try:
+            from . import notify_store
+            from .notify_dispatch import get_adapter
+            for conn in legacy_targets:
+                cfg, _en, _src = notify_store.resolve_config(
+                    conn.id, get_adapter(conn.id).config_fields())
+                conn.apply_config(cfg)
+        except Exception:
+            pass
     approve_u = reject_u = ""
     if callback_base_url and url_approval_enabled():
         approve_u = approval_url(callback_base_url, req.id, "approve")
         reject_u = approval_url(callback_base_url, req.id, "reject")
-    for conn in targets:
+    for conn in legacy_targets:
         if not conn.is_configured():
             req.send_errors[conn.id] = f"未配置（缺 {', '.join(conn.missing_env())}）"
             continue
@@ -123,6 +149,17 @@ def send_approval_cards(req: ApprovalRequest, platforms: list = None,
             req.sent_to.append(conn.id)
         else:
             req.send_errors[conn.id] = result.detail
+    try:
+        from .notify_dispatch import send_approval_tasks
+        extra = send_approval_tasks(req, platforms, callback_base_url)
+        for pid in extra.get("sent_to", []):
+            if pid not in req.sent_to:
+                req.sent_to.append(pid)
+        for pid, r in (extra.get("results") or {}).items():
+            if not r.get("ok"):
+                req.send_errors[pid] = r.get("detail_zh") or "发送失败"
+    except Exception:
+        pass  # 新平台钩子失败不阻断既有审批路径
     _audit(req, "approval_cards_sent",
            {"sent_to": req.sent_to, "send_errors": req.send_errors})
     return req

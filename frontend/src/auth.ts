@@ -1,6 +1,11 @@
-import { API_BASE } from './api';
+import { API_BASE, isUserFacingMessage, statusFriendlyMessage } from './api';
 
-export type Role = 'admin' | 'operator';
+export type Role = 'owner' | 'admin' | 'operator';
+
+/** admin 全部权限的角色集合：admin 与 owner（所有者）。 */
+export function isAdminLike(role: Role | string | undefined): boolean {
+  return role === 'admin' || role === 'owner';
+}
 
 export interface SessionUser {
   id: string;
@@ -37,7 +42,7 @@ export const MOCK_ACCOUNTS = [
 ];
 
 export function frontendsFor(role: Role): string[] {
-  return role === 'admin' ? ['ops', 'admin'] : ['ops'];
+  return isAdminLike(role) ? ['ops', 'admin'] : ['ops'];
 }
 
 export function loadSession(): Session | null {
@@ -45,7 +50,7 @@ export function loadSession(): Session | null {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Session;
-    if (!parsed?.user?.username || !['admin', 'operator'].includes(parsed.user.role)) return null;
+    if (!parsed?.user?.username || !['owner', 'admin', 'operator'].includes(parsed.user.role)) return null;
     if (!Array.isArray(parsed.frontends) || !parsed.frontends.length) parsed.frontends = frontendsFor(parsed.user.role);
     return parsed;
   } catch {
@@ -77,7 +82,8 @@ interface AuthPayload {
 }
 
 function sessionFromPayload(data: AuthPayload, fallbackName: string): Session {
-  const role: Role = (data.role ?? data.user?.role) === 'admin' ? 'admin' : 'operator';
+  const rawRole = data.role ?? data.user?.role;
+  const role: Role = rawRole === 'owner' ? 'owner' : rawRole === 'admin' ? 'admin' : 'operator';
   const username = data.username ?? data.user?.username ?? fallbackName;
   return {
     token: data.token ?? data.access_token ?? '',
@@ -94,14 +100,24 @@ function sessionFromPayload(data: AuthPayload, fallbackName: string): Session {
 }
 
 async function backendErrorMessage(response: Response): Promise<string> {
+  // 登录错误与全站同一口径：后端中文业务文案直显，其余按状态映射，状态码只进控制台。
+  let candidate = '';
   try {
     const data = (await response.clone().json()) as { error?: { message?: string } | string; detail?: string; message?: string };
-    if (data.error && typeof data.error === 'object' && data.error.message) return data.error.message;
-    if (typeof data.error === 'string') return data.error;
-    return data.detail ?? data.message ?? `HTTP ${response.status}`;
+    if (data.error && typeof data.error === 'object' && data.error.message) candidate = data.error.message;
+    else if (typeof data.error === 'string') candidate = data.error;
+    else candidate = data.detail ?? data.message ?? '';
   } catch {
-    return `HTTP ${response.status}`;
+    // 非 JSON 错误走状态映射。
   }
+  if (candidate && isUserFacingMessage(candidate)) return candidate.trim();
+  console.warn('[auth] login error detail suppressed for user:', response.status, candidate);
+  if (response.status === 401) return '用户名或密码错误';
+  if (response.status === 403) return '该操作暂不可用，请联系管理员';
+  if (response.status === 409) return '该用户名已被使用，请换一个';
+  if (response.status === 422) return '输入不符合要求，请检查后重试';
+  if (response.status === 429) return '操作太频繁，请稍后再试';
+  return statusFriendlyMessage(response.status);
 }
 
 export async function login(username: string, password: string): Promise<Session> {
@@ -120,7 +136,7 @@ export async function login(username: string, password: string): Promise<Session
     }
     if (response.status === 401 || response.status === 403) throw new Error(await backendErrorMessage(response));
     if (response.status === 429) throw new Error(await backendErrorMessage(response));
-    if (response.status !== 404) throw new Error(`登录接口返回 HTTP ${response.status}：${await backendErrorMessage(response)}`);
+    if (response.status !== 404) throw new Error(await backendErrorMessage(response));
   } catch (err) {
     if (err instanceof Error && !err.message.startsWith('Failed to fetch') && err.name !== 'TypeError') throw err;
     // 网络不可达或接口 404：进入契约 Mock（界面会明示）。
@@ -151,6 +167,43 @@ export async function verifySession(session: Session): Promise<Session | null> {
     return session;
   } catch {
     return session;
+  }
+}
+
+/**
+ * 注册契约：POST /api/auth/register { username, password, confirm_password }
+ * -> 201 { id, username, role: 'operator' }（不自动登录）；403 注册已关闭、
+ * 409 用户名已存在、422 强度/格式、429 过于频繁。错误一律友好中文。
+ */
+export async function register(username: string, password: string, confirmPassword: string): Promise<{ username: string }> {
+  const name = username.trim();
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/api/auth/register`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: name, password, confirm_password: confirmPassword }),
+    });
+  } catch {
+    throw new Error('注册服务暂时连不上，请检查网络后重试');
+  }
+  if (response.ok) {
+    const data = (await response.json().catch(() => ({}))) as { username?: string };
+    return { username: data.username ?? name };
+  }
+  throw new Error(await backendErrorMessage(response));
+}
+
+/** 注册开关状态：true 开放、false 已关闭、null 后端不可达（入口照常展示，提交时再报错）。 */
+export async function registerStatus(): Promise<boolean | null> {
+  try {
+    const response = await fetch(`${API_BASE}/api/auth/register/status`, { credentials: 'include' });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { enabled?: boolean };
+    return data.enabled !== false;
+  } catch {
+    return null;
   }
 }
 

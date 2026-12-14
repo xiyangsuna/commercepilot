@@ -58,7 +58,7 @@ class WeComConnector(Connector):
     def _send(self, payload: dict) -> SendResult:
         if not self.is_configured():
             return self._not_configured_result()
-        url = env("WECOM_WEBHOOK_URL")
+        url = self.cfg("WECOM_WEBHOOK_URL")
         r = post_json(url, payload, client=self._http_client)
         body = r.get("body") if isinstance(r.get("body"), dict) else {}
         errcode = body.get("errcode")

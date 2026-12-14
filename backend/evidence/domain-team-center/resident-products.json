@@ -1,0 +1,298 @@
+{
+  "domain": "products",
+  "domain_label": "商品中心",
+  "agents": [
+    {
+      "id": "Selector",
+      "role": "选品决策",
+      "state": "awaiting_approval",
+      "last_run_at": "2026-12-13T14:36:47.642245+00:00",
+      "last_run_status": "completed",
+      "today_outputs": 103
+    },
+    {
+      "id": "Scout",
+      "role": "证据侦察",
+      "state": "active",
+      "last_run_at": "2026-12-13T14:36:47.252477+00:00",
+      "last_run_status": "completed",
+      "today_outputs": 214
+    },
+    {
+      "id": "Critic",
+      "role": "质疑审查",
+      "state": "active",
+      "last_run_at": "2026-12-13T14:36:52.473091+00:00",
+      "last_run_status": "completed",
+      "today_outputs": 109
+    },
+    {
+      "id": "Listing",
+      "role": "上架物料",
+      "state": "active",
+      "last_run_at": "2026-12-13T13:57:56.708483+00:00",
+      "last_run_status": null,
+      "today_outputs": 5
+    },
+    {
+      "id": "Launch",
+      "role": "开店可行性",
+      "state": "active",
+      "last_run_at": "2026-12-13T13:57:40.464569+00:00",
+      "last_run_status": "awaiting_approval",
+      "today_outputs": 1
+    }
+  ],
+  "doing": {
+    "agent": "Critic",
+    "at": "2026-12-13T14:36:52.473091+00:00",
+    "action": "Critic 最近活动（completed）",
+    "ref_id": null
+  },
+  "recent_outputs": [
+    {
+      "kind": "listing_material",
+      "ref_id": "mat-2c9ad702f1",
+      "title": "listing_material（draft）",
+      "summary": "",
+      "created_at": "2026-12-13T13:57:56.573223+00:00"
+    },
+    {
+      "kind": "pipeline",
+      "ref_id": "pipe-7c1fe640f1",
+      "title": "选品链：「宠物智能喂食器」awaiting_approval",
+      "summary": "候选 自动喂食器鱼缸投食器鱼缸自动喂鱼器定时喂食器大容（insufficient_data）",
+      "created_at": "2026-12-13T13:57:40.464569+00:00"
+    },
+    {
+      "kind": "listing_material",
+      "ref_id": "mat-a846ae522b",
+      "title": "listing_material（needs_review）",
+      "summary": "",
+      "created_at": "2026-12-13T13:30:55.000615+00:00"
+    },
+    {
+      "kind": "listing_material",
+      "ref_id": "mat-471d207e93",
+      "title": "listing_material（draft）",
+      "summary": "",
+      "created_at": "2026-12-13T13:24:49.415381+00:00"
+    },
+    {
+      "kind": "listing_material",
+      "ref_id": "mat-19a1a310e5",
+      "title": "listing_material（needs_review）",
+      "summary": "",
+      "created_at": "2026-12-13T12:17:14.428509+00:00"
+    }
+  ],
+  "pending": [
+    {
+      "type": "pipeline_gate:selection_go",
+      "id": "pipe-7c1fe640f1",
+      "title": "选品 Go/No-Go 审批：「宠物智能喂食器」选品链",
+      "created_at": "2026-12-13T13:57:40.464569+00:00",
+      "target": {
+        "kind": "pipeline",
+        "id": "pipe-7c1fe640f1",
+        "api": "/api/pipeline/pipe-7c1fe640f1"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:40:26.645462+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-6f4d926516",
+        "api": "/api/team/runs/run-6f4d926516"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:40:26.645462+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-6f4d926516",
+        "api": "/api/team/runs/run-6f4d926516"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:36:04.254095+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-193a2db4e8",
+        "api": "/api/team/runs/run-193a2db4e8"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:36:04.254095+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-193a2db4e8",
+        "api": "/api/team/runs/run-193a2db4e8"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:35:17.894229+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-aed6acd9b5",
+        "api": "/api/team/runs/run-aed6acd9b5"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:35:17.894229+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-aed6acd9b5",
+        "api": "/api/team/runs/run-aed6acd9b5"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:33:09.058702+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-4247767280",
+        "api": "/api/team/runs/run-4247767280"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:33:09.058702+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-4247767280",
+        "api": "/api/team/runs/run-4247767280"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:31:00.560903+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-c612c1d0bf",
+        "api": "/api/team/runs/run-c612c1d0bf"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:31:00.560903+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-c612c1d0bf",
+        "api": "/api/team/runs/run-c612c1d0bf"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：帮我看看宠物用品选品，跨境和国内哪个更值得做",
+      "created_at": "2026-12-13T08:37:56.572870+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-d2c7ae3619",
+        "api": "/api/team/runs/run-d2c7ae3619"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：帮我看看宠物用品选品，跨境和国内哪个更值得做",
+      "created_at": "2026-12-13T08:37:56.572870+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-d2c7ae3619",
+        "api": "/api/team/runs/run-d2c7ae3619"
+      }
+    }
+  ],
+  "pending_count": 13,
+  "sources": {
+    "trace": {
+      "available": true,
+      "note": "可用"
+    },
+    "team_runs": {
+      "available": true,
+      "note": "可用"
+    },
+    "analysis_runs": {
+      "available": true,
+      "note": "可用"
+    },
+    "analysis_chain": {
+      "available": true,
+      "note": "可用"
+    },
+    "pipelines": {
+      "available": true,
+      "note": "可用"
+    },
+    "tickets": {
+      "available": true,
+      "note": "可用"
+    },
+    "proposals": {
+      "available": true,
+      "note": "可用"
+    },
+    "artifacts": {
+      "available": true,
+      "note": "可用"
+    },
+    "reports": {
+      "available": true,
+      "note": "可用"
+    },
+    "playbooks": {
+      "available": true,
+      "note": "可用"
+    },
+    "inventory": {
+      "available": false,
+      "note": "表 inventory_skus 不存在或不可读，相关计数为空"
+    },
+    "orders": {
+      "available": false,
+      "note": "表 orders 不存在或不可读，相关计数为空"
+    },
+    "marketing": {
+      "available": false,
+      "note": "表 marketing_campaigns 不存在或不可读，相关计数为空"
+    },
+    "products": {
+      "available": false,
+      "note": "表 products 不存在或不可读，相关计数为空"
+    },
+    "product_cache": {
+      "available": true,
+      "note": "可用"
+    }
+  },
+  "generated_at": "2026-12-13T14:36:55.253738+00:00"
+}

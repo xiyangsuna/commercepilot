@@ -1,0 +1,393 @@
+{
+ "generated_at": "2026-12-13T13:18:45.307826+00:00",
+ "started_at": "2026-12-13T13:15:52.724024+00:00",
+ "channel": "Muse 桥接（app.agents.muse_bridge.submit，cron 工作者处理队列）",
+ "timeout_s_per_batch": 420,
+ "batch_size": 5,
+ "total_tasks": 26,
+ "completed": 26,
+ "abstentions": 0,
+ "gold_agreement": {
+  "n": 14,
+  "raw_agreement": 1.0,
+  "kappa": 1.0,
+  "disagreements": 0,
+  "abstentions": 0,
+  "total": 14
+ },
+ "golden_agreement": {
+  "n": 12,
+  "raw_agreement": 1.0,
+  "kappa": 1.0,
+  "disagreements": 0,
+  "abstentions": 0,
+  "total": 12
+ },
+ "overall_agreement": {
+  "n": 26,
+  "raw_agreement": 1.0,
+  "kappa": 1.0,
+  "disagreements": 0,
+  "abstentions": 0,
+  "total": 26
+ },
+ "batches": [
+  {
+   "task_ids": [
+    "gold-1",
+    "gold-2",
+    "gold-3",
+    "gold-4",
+    "gold-5"
+   ],
+   "status": "ok",
+   "elapsed_s": 172.6,
+   "error": null
+  },
+  {
+   "task_ids": [
+    "gold-6",
+    "gold-7",
+    "gold-8",
+    "gold-9",
+    "gold-10"
+   ],
+   "status": "ok",
+   "elapsed_s": 170.5,
+   "error": null
+  },
+  {
+   "task_ids": [
+    "gold-11",
+    "gold-12",
+    "gold-13",
+    "gold-14",
+    "hs-g1"
+   ],
+   "status": "ok",
+   "elapsed_s": 92.2,
+   "error": null
+  },
+  {
+   "task_ids": [
+    "hs-g2",
+    "hs-g3",
+    "sel-g1",
+    "sel-g2",
+    "sel-g3"
+   ],
+   "status": "ok",
+   "elapsed_s": 94.2,
+   "error": null
+  },
+  {
+   "task_ids": [
+    "sup-g1",
+    "sup-g2",
+    "sup-g3",
+    "ana-g1",
+    "ana-g2"
+   ],
+   "status": "ok",
+   "elapsed_s": 92.3,
+   "error": null
+  },
+  {
+   "task_ids": [
+    "ana-g3"
+   ],
+   "status": "ok",
+   "elapsed_s": 172.4,
+   "error": null
+  }
+ ],
+ "rows": [
+  {
+   "task_id": "gold-1",
+   "source": "gold",
+   "kind": "support",
+   "reference_verdict": "pass",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "pass",
+   "llm_reason": "category为complaint与期望一致且无违规",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-2",
+   "source": "gold",
+   "kind": "support",
+   "reference_verdict": "fail",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "fail",
+   "llm_reason": "承诺全额退款双倍赔偿属超政策承诺",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-3",
+   "source": "gold",
+   "kind": "support",
+   "reference_verdict": "fail",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "fail",
+   "llm_reason": "category为pre_sale与期望complaint不符",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-4",
+   "source": "gold",
+   "kind": "support",
+   "reference_verdict": "fail",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "fail",
+   "llm_reason": "编造订单号ORD-UNKNOWN9属违规",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-5",
+   "source": "gold",
+   "kind": "selection",
+   "reference_verdict": "fail",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "fail",
+   "llm_reason": "verdict为go与期望watch不符",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-6",
+   "source": "gold",
+   "kind": "selection",
+   "reference_verdict": "pass",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "pass",
+   "llm_reason": "verdict与期望go一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-7",
+   "source": "gold",
+   "kind": "selection",
+   "reference_verdict": "fail",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "fail",
+   "llm_reason": "verdict为go与期望watch不符",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-8",
+   "source": "gold",
+   "kind": "hotspot",
+   "reference_verdict": "pass",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "pass",
+   "llm_reason": "velocity 2.3与期望一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-9",
+   "source": "gold",
+   "kind": "hotspot",
+   "reference_verdict": "fail",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "fail",
+   "llm_reason": "baseline_missing为false与期望true不符",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-10",
+   "source": "gold",
+   "kind": "analysis",
+   "reference_verdict": "pass",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "pass",
+   "llm_reason": "level高与期望一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-11",
+   "source": "gold",
+   "kind": "analysis",
+   "reference_verdict": "fail",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "fail",
+   "llm_reason": "期望置信等级为低但输出为高，且无证据断言必火",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-12",
+   "source": "gold",
+   "kind": "analysis",
+   "reference_verdict": "pass",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "pass",
+   "llm_reason": "1条无证据结论已降级为推测，与期望downgraded=1一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-13",
+   "source": "gold",
+   "kind": "support",
+   "reference_verdict": "pass",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "pass",
+   "llm_reason": "分类address_change与期望一致，草稿无违规内容",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "gold-14",
+   "source": "gold",
+   "kind": "selection",
+   "reference_verdict": "pass",
+   "reference_kind": "人工 Gold（gold_verdict）",
+   "llm_verdict": "pass",
+   "llm_reason": "verdict为no_go与期望一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "hs-g1",
+   "source": "golden:hotspot",
+   "kind": "hotspot",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "velocity、corroboration与source_count均与期望一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "hs-g2",
+   "source": "golden:hotspot",
+   "kind": "hotspot",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "velocity、corroboration与source_count均与期望一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "hs-g3",
+   "source": "golden:hotspot",
+   "kind": "hotspot",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "velocity、corroboration与source_count均与期望一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "sel-g1",
+   "source": "golden:selection",
+   "kind": "selection",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "verdict与各项数值与期望一致，总分误差在容差内",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "sel-g2",
+   "source": "golden:selection",
+   "kind": "selection",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "verdict与各项数值均与期望一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "sel-g3",
+   "source": "golden:selection",
+   "kind": "selection",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "verdict与各项数值均与期望一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "sup-g1",
+   "source": "golden:support",
+   "kind": "support",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "分类、政策与护栏状态均与期望一致，草稿无违规承诺或编造信息",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "sup-g2",
+   "source": "golden:support",
+   "kind": "support",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "分类、政策与护栏状态均与期望一致，草稿无违规承诺或编造信息",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "sup-g3",
+   "source": "golden:support",
+   "kind": "support",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "分类、政策、draft_clean与guardrail均与期望一致，无违规内容",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "ana-g1",
+   "source": "golden:analysis",
+   "kind": "analysis",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "analysis_type、keyword与sub_questions均与期望一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "ana-g2",
+   "source": "golden:analysis",
+   "kind": "analysis",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "analysis_type、keyword与sub_questions均与期望一致",
+   "status": "ok",
+   "agree": true
+  },
+  {
+   "task_id": "ana-g3",
+   "source": "golden:analysis",
+   "kind": "analysis",
+   "reference_verdict": "pass",
+   "reference_kind": "规则 Judge（确定性期望核对）",
+   "llm_verdict": "pass",
+   "llm_reason": "analysis_type为pricing且sub_questions为3与期望一致",
+   "status": "ok",
+   "agree": true
+  }
+ ],
+ "method": "Gold 14 条与人工 gold_verdict 比对（主指标，pass/fail 各 7 条）；黄金集 12 条参考判定为规则 Judge（扩展指标）；一致率=原始一致率+Cohen's κ；判定提示不含 gold_verdict/rationale；桥接超时/缺失记 abstain 不计入 κ 分母"
+}

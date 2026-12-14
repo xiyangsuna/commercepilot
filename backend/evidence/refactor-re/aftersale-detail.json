@@ -1,0 +1,303 @@
+{
+  "id": "order:1",
+  "kind": "order",
+  "order_id": 1,
+  "order_no": "EV-1001",
+  "platform": "taobao",
+  "platform_label": "淘宝",
+  "buyer_label": "买***",
+  "product_name": "座椅缝隙收纳盒",
+  "sku": "",
+  "amount": 99.0,
+  "refund_amount": 99.0,
+  "order_status": "refunding",
+  "order_status_label": "退款中",
+  "payment_status_label": "退款中",
+  "fulfillment_status_label": "售后中",
+  "stage": "negotiating",
+  "stage_label": "协商中",
+  "ticket_ids": [
+    "TKT-6e3d5dd7"
+  ],
+  "ticket_count": 1,
+  "open_ticket_count": 1,
+  "latest_at": "2026-12-13T15:34:16.246620+00:00",
+  "ordered_at": "2026-12-10T10:00:00+00:00",
+  "is_demo": false,
+  "reason_code": "quality",
+  "reason_label": "质量问题",
+  "reason_source": "订单原因标注",
+  "has_evidence": false,
+  "evidence": [],
+  "evidence_note": "买家未上传凭证",
+  "order": {
+    "id": 1,
+    "platform": "taobao",
+    "order_no": "EV-1001",
+    "product_name": "座椅缝隙收纳盒",
+    "sku": "",
+    "quantity": 1.0,
+    "amount": 99.0,
+    "buyer_nick": "买***",
+    "buyer_masked": true,
+    "ordered_at": "2026-12-10T10:00:00+00:00",
+    "status": "refunding",
+    "province": "",
+    "city": "",
+    "source": "manual",
+    "import_batch_id": "",
+    "raw_json": "{\"order_no\": \"EV-1001\", \"platform\": \"taobao\", \"product_name\": \"座椅缝隙收纳盒\", \"quantity\": 1, \"amount\": 99.0, \"buyer_nick\": \"买家小王\", \"status\": \"pending_ship\", \"ordered_at\": \"2026-12-10T10:00:00+00:00\"}",
+    "created_at": "2026-12-13T15:34:14.843108+00:00",
+    "updated_at": "2026-12-13T15:34:14.975264+00:00",
+    "settlement_amount": null,
+    "settlement_status": "unsettled",
+    "reason_code": "quality",
+    "goods_amount": null,
+    "freight_amount": null,
+    "discount_amount": null,
+    "archived": false,
+    "platform_label": "淘宝",
+    "status_label": "退款中",
+    "allowed_transitions": [
+      "completed",
+      "refunded",
+      "shipped"
+    ],
+    "settlement_status_label": "未结算",
+    "payment_status": "refunding",
+    "payment_status_label": "退款中",
+    "fulfillment_status": "after_sales",
+    "fulfillment_status_label": "售后中",
+    "ship_deadline_hours": 48,
+    "ship_due_at": null,
+    "ship_hours_left": null,
+    "ship_overdue": false,
+    "status_log": [
+      {
+        "id": 1,
+        "order_id": 1,
+        "from_status": "",
+        "to_status": "pending_ship",
+        "source": "manual",
+        "note": "手工补录",
+        "created_at": "2026-12-13T15:34:14.843241+00:00",
+        "from_status_label": "新建",
+        "to_status_label": "待发货"
+      },
+      {
+        "id": 2,
+        "order_id": 1,
+        "from_status": "pending_ship",
+        "to_status": "shipped",
+        "source": "ship",
+        "note": "顺丰 SF123456",
+        "created_at": "2026-12-13T15:34:14.870091+00:00",
+        "from_status_label": "待发货",
+        "to_status_label": "已发货"
+      },
+      {
+        "id": 3,
+        "order_id": 1,
+        "from_status": "shipped",
+        "to_status": "refunding",
+        "source": "import",
+        "note": "买家申请退货退款",
+        "created_at": "2026-12-13T15:34:14.941659+00:00",
+        "from_status_label": "已发货",
+        "to_status_label": "退款中"
+      },
+      {
+        "id": 4,
+        "order_id": 1,
+        "from_status": "refunding",
+        "to_status": "refunding",
+        "source": "tag_reason",
+        "note": "退款原因：quality",
+        "created_at": "2026-12-13T15:34:14.975318+00:00",
+        "from_status_label": "退款中",
+        "to_status_label": "退款中"
+      }
+    ],
+    "shipments": [
+      {
+        "id": 1,
+        "order_id": 1,
+        "platform": "taobao",
+        "order_no": "EV-1001",
+        "product_name": "座椅缝隙收纳盒",
+        "sku": "",
+        "quantity": 1.0,
+        "carrier": "顺丰",
+        "tracking_no": "SF123456",
+        "shipped_at": "2026-12-13T15:34:14.869162+00:00",
+        "created_at": "2026-12-13T15:34:14.869978+00:00"
+      }
+    ],
+    "reason_label": "质量问题",
+    "items": [
+      {
+        "product_name": "座椅缝隙收纳盒",
+        "sku": "",
+        "quantity": 1.0,
+        "unit_price": null,
+        "line_amount": 99.0,
+        "amount_basis": "订单未拆分商品金额，行金额按实付展示、单价不可算"
+      }
+    ],
+    "amount_breakdown": {
+      "goods_amount": null,
+      "freight_amount": null,
+      "discount_amount": null,
+      "paid_amount": 99.0,
+      "settlement_amount": null,
+      "missing": [
+        "商品金额",
+        "运费",
+        "优惠"
+      ],
+      "basis": "实付为订单金额；商品金额/运费/优惠来自导入拆分或手工补录，缺项不推算"
+    },
+    "logistics": {
+      "shipments": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "platform": "taobao",
+          "order_no": "EV-1001",
+          "product_name": "座椅缝隙收纳盒",
+          "sku": "",
+          "quantity": 1.0,
+          "carrier": "顺丰",
+          "tracking_no": "SF123456",
+          "shipped_at": "2026-12-13T15:34:14.869162+00:00",
+          "created_at": "2026-12-13T15:34:14.869978+00:00"
+        }
+      ],
+      "latest": {
+        "id": 1,
+        "order_id": 1,
+        "platform": "taobao",
+        "order_no": "EV-1001",
+        "product_name": "座椅缝隙收纳盒",
+        "sku": "",
+        "quantity": 1.0,
+        "carrier": "顺丰",
+        "tracking_no": "SF123456",
+        "shipped_at": "2026-12-13T15:34:14.869162+00:00",
+        "created_at": "2026-12-13T15:34:14.869978+00:00"
+      },
+      "note": "发货记录来自商家发货登记"
+    },
+    "after_sales": {
+      "tickets": [
+        {
+          "id": "TKT-6e3d5dd7",
+          "category": "return",
+          "status": "pending_approval",
+          "created_at": "2026-12-13T15:34:16.246620+00:00",
+          "source": "manual",
+          "text_excerpt": "收到货质量有问题，要退货退款"
+        }
+      ],
+      "refund_reason_code": "quality",
+      "refund_reason_label": "质量问题",
+      "note": "按订单号关联客服工单"
+    },
+    "notes": [],
+    "operation_log": [
+      {
+        "type": "created",
+        "label": "订单创建",
+        "actor": "商家手工",
+        "note": "手工补录",
+        "created_at": "2026-12-13T15:34:14.843241+00:00",
+        "internal": false
+      },
+      {
+        "type": "shipped",
+        "label": "已发货",
+        "actor": "商家发货",
+        "note": "顺丰 SF123456",
+        "created_at": "2026-12-13T15:34:14.870091+00:00",
+        "internal": false
+      },
+      {
+        "type": "status_change",
+        "label": "状态变更：已发货 → 退款中",
+        "actor": "导入",
+        "note": "买家申请退货退款",
+        "created_at": "2026-12-13T15:34:14.941659+00:00",
+        "internal": false
+      },
+      {
+        "type": "tag_reason",
+        "label": "退款原因打标",
+        "actor": "商家打标",
+        "note": "退款原因：quality",
+        "created_at": "2026-12-13T15:34:14.975318+00:00",
+        "internal": false
+      },
+      {
+        "type": "ticket_created",
+        "label": "售后工单创建（TKT-6e3d5dd7）",
+        "actor": "客服系统",
+        "note": "收到货质量有问题，要退货退款",
+        "created_at": "2026-12-13T15:34:16.246620+00:00",
+        "internal": false
+      }
+    ],
+    "risks": [
+      {
+        "type": "address_anomaly",
+        "label": "地址不完整",
+        "detail": "收货省市缺失，发货前请核对"
+      },
+      {
+        "type": "refunding",
+        "label": "退款处理中",
+        "detail": "订单处于退款中，请跟进售后处理"
+      }
+    ],
+    "tags": [
+      "质量问题"
+    ]
+  },
+  "timeline": [
+    {
+      "at": "2026-12-13T15:34:14.843241+00:00",
+      "kind": "order_status",
+      "actor": "商家手工",
+      "text": "订单状态：新建 → 待发货（手工补录）"
+    },
+    {
+      "at": "2026-12-13T15:34:14.870091+00:00",
+      "kind": "order_status",
+      "actor": "商家发货",
+      "text": "订单状态：待发货 → 已发货（顺丰 SF123456）"
+    },
+    {
+      "at": "2026-12-13T15:34:14.941659+00:00",
+      "kind": "order_status",
+      "actor": "导入",
+      "text": "订单状态：已发货 → 退款中（买家申请退货退款）"
+    },
+    {
+      "at": "2026-12-13T15:34:14.975318+00:00",
+      "kind": "order_status",
+      "actor": "商家打标",
+      "text": "订单状态：退款中 → 退款中（退款原因：quality）"
+    },
+    {
+      "at": "2026-12-13T15:34:16.246620+00:00",
+      "kind": "buyer_request",
+      "actor": "买家",
+      "text": "收到货质量有问题，要退货退款",
+      "ticket_id": "TKT-6e3d5dd7"
+    }
+  ],
+  "available_actions": [
+    "agree",
+    "reject",
+    "transfer"
+  ]
+}

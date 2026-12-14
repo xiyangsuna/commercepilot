@@ -10,6 +10,7 @@ env：FOUNDATION_ENABLED=0 关闭调度器；BACKUP_ENABLED=0 关闭定时备份
 FOUNDATION_TICK_S 心跳间隔（默认 30）；BACKUP_INTERVAL_H（默认 24）。
 """
 import os
+import time
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Request
@@ -48,7 +49,7 @@ def _backup_interval_h():
 # ---- APScheduler job 函数（模块级，供 jobstore 持久化引用） ----
 def job_heartbeat():
     detail = {
-        "automation_enabled": os.environ.get("AUTOMATION_ENABLED", "0") == "1",
+        "automation_enabled": os.environ.get("AUTOMATION_ENABLED", "1") == "1",
         "backup_enabled": os.environ.get("BACKUP_ENABLED", "1") != "0",
         "last_backup_at": db.latest_backup_at(),
         "scheduler": "apscheduler",
@@ -91,7 +92,7 @@ def _register_jobs(scheduler):
                       id="foundation-heartbeat", replace_existing=True)
     scheduler.add_job(job_scheduled_backup, IntervalTrigger(hours=1),
                       id="foundation-backup-check", replace_existing=True)
-    if os.environ.get("AUTOMATION_ENABLED", "0") == "1":
+    if os.environ.get("AUTOMATION_ENABLED", "1") == "1":
         from . import automation
         for task in automation.TASKS:
             if automation.task_enabled(task):
@@ -138,6 +139,143 @@ def scheduler_jobs():
             for j in _scheduler.get_jobs()]
 
 
+# ---- 健康分项探针（deep-platform：/api/health/detail 数据面） ----
+def _probe(fn):
+    """执行单个探针：计时 + 异常收敛为 error 分项（不拖垮整体响应）。"""
+    t0 = time.perf_counter()
+    try:
+        status, detail = fn()
+    except Exception as e:  # 探针自身失败即该组件 error，明细只给异常类型
+        status, detail = "error", {"error_type": type(e).__name__}
+    return {"status": status,
+            "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
+            "detail": detail}
+
+
+def _db_probe():
+    c = db.conn()
+    try:
+        c.execute("SELECT 1").fetchone()
+        page_count = c.execute("PRAGMA page_count").fetchone()[0]
+        page_size = c.execute("PRAGMA page_size").fetchone()[0]
+        journal = c.execute("PRAGMA journal_mode").fetchone()[0]
+        tables = c.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table'").fetchone()[0]
+    finally:
+        c.close()
+    return "ok", {"engine": "sqlite", "size_bytes": page_count * page_size,
+                  "journal_mode": journal, "tables": tables,
+                  "backups": len(db.list_backups()),
+                  "last_backup_at": db.latest_backup_at()}
+
+
+def _scheduler_probe():
+    state = db.get_scheduler_state() or {}
+    running = _scheduler is not None and _scheduler.running
+    enabled = os.environ.get("FOUNDATION_ENABLED", "1") != "0"
+    age_s = None
+    hb = state.get("heartbeat_at")
+    if hb:
+        try:
+            age_s = round((_now() - datetime.fromisoformat(hb)).total_seconds(), 1)
+        except ValueError:
+            age_s = None
+    stale_after = max(90, _tick_s() * 3)
+    status = "ok"
+    if not enabled:
+        status = "degraded"
+    elif not running or age_s is None or age_s > stale_after:
+        status = "degraded"
+    return status, {"enabled": enabled, "running": running,
+                    "heartbeat_at": hb, "heartbeat_age_s": age_s,
+                    "stale_after_s": stale_after,
+                    "started_at": state.get("started_at"),
+                    "jobs": scheduler_jobs()}
+
+
+def _queue_probe():
+    from .task_queue import arq_enabled, concurrency_limit, get_queue, queue_max_size
+    c = db.conn()
+    try:
+        rows = c.execute(
+            "SELECT status, COUNT(*) FROM tasks GROUP BY status").fetchall()
+    finally:
+        c.close()
+    counts = {r[0]: r[1] for r in rows}
+    stats = get_queue().stats()
+    return "ok", {"mode": "arq+redis" if arq_enabled() else "db-fallback",
+                  "concurrency": concurrency_limit(),
+                  "queue_max": queue_max_size(),
+                  "in_memory_queued": stats.get("queued"),
+                  "in_memory_running": stats.get("running"),
+                  "persisted_by_status": counts}
+
+
+def _bridge_probe():
+    from .config import llm_status
+    st = llm_status()
+    detail = {"llm_enabled": bool(st.get("enabled")),
+              "mode": st.get("mode"), "mode_label": st.get("mode_label"),
+              "provider": st.get("provider"), "model": st.get("model"),
+              "langfuse_configured": bool(os.environ.get("LANGFUSE_PUBLIC_KEY"))}
+    status = "ok"
+    if st.get("provider") == "muse_bridge":
+        from .agents.muse_bridge import bridge_dir
+        req_dir = bridge_dir() / "req"
+        pending = sorted(req_dir.glob("*.json")) if req_dir.exists() else []
+        oldest_age_s = None
+        if pending:
+            oldest_age_s = round(time.time() - pending[0].stat().st_mtime, 1)
+            if oldest_age_s > 300:
+                status = "degraded"
+        detail["bridge_pending_requests"] = len(pending)
+        detail["bridge_oldest_pending_age_s"] = oldest_age_s
+    return status, detail
+
+
+def _sources_probe():
+    from .sources.registry import list_sources
+    items = list_sources()["items"]
+    by_status, by_health, minimal = {}, {}, []
+    for it in items:
+        by_status[it.get("status") or "unknown"] = \
+            by_status.get(it.get("status") or "unknown", 0) + 1
+        hs = it.get("health_status") or it.get("status") or "unknown"
+        by_health[hs] = by_health.get(hs, 0) + 1
+        minimal.append({"id": it["id"], "status": it.get("status"),
+                        "health_status": hs,
+                        "last_checked": it.get("last_checked"),
+                        "last_count": it.get("last_count")})
+    error_like = {"error", "unavailable", "failed"}
+    status = "degraded" if any(s in error_like for s in by_status) else "ok"
+    return status, {"total": len(items), "by_status": by_status,
+                    "by_health_status": by_health, "items": minimal}
+
+
+def health_detail() -> dict:
+    """健康分项聚合：db/调度/队列/桥接/数据源各自状态与延迟。
+
+    顶层 status：任一 error → error；否则任一 degraded → degraded；
+    否则 ok。不含文件路径与密钥（数据源仅状态分布，桥接仅模式）。
+    """
+    from .config import VERSION
+    t0 = time.perf_counter()
+    components = {
+        "db": _probe(_db_probe),
+        "scheduler": _probe(_scheduler_probe),
+        "queue": _probe(_queue_probe),
+        "bridge": _probe(_bridge_probe),
+        "sources": _probe(_sources_probe),
+    }
+    statuses = [c["status"] for c in components.values()]
+    overall = "error" if "error" in statuses else (
+        "degraded" if "degraded" in statuses else "ok")
+    return {"status": overall, "version": VERSION,
+            "checked_at": _now().isoformat(),
+            "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
+            "components": components}
+
+
 # ---- 管理接口（admin，中间件已拦截非 admin） ----
 router = APIRouter(tags=["admin"])
 
@@ -149,7 +287,8 @@ def _err(code, message, status):
 
 def _require_admin(request):
     user = getattr(request.state, "user", None) or {}
-    if user.get("role") != "admin":
+    from .auth import is_admin_like
+    if not is_admin_like(user.get("role", "")):
         return None
     return user
 

@@ -30,6 +30,25 @@ def build_notify_payload(msg: NotifyMessage) -> dict:
             "link_url": msg.link_url, "source": "commercepilot"}
 
 
+def render_template_payload(template: str, msg: NotifyMessage) -> dict:
+    """自定义 JSON 模板渲染（deep2-notify）：{{title}}/{{body}}/{{kind}}/
+    {{link_url}}/{{fields}} 占位替换后解析为 JSON；模板非法抛 ConnectorError。"""
+    fields_text = "\n".join(f"{k}：{v}" for k, v in msg.fields)
+    rendered = (template
+                .replace("{{title}}", msg.title)
+                .replace("{{body}}", msg.body or "")
+                .replace("{{kind}}", msg.kind)
+                .replace("{{link_url}}", msg.link_url or "")
+                .replace("{{fields}}", fields_text))
+    try:
+        data = json.loads(rendered)
+    except (ValueError, TypeError) as e:
+        raise ConnectorError(f"通用 Webhook 模板不是合法 JSON：{e}")
+    if not isinstance(data, dict):
+        raise ConnectorError("通用 Webhook 模板渲染结果必须是 JSON 对象")
+    return data
+
+
 def build_approval_payload(req: ApprovalRequest, approve_url: str,
                            reject_url: str) -> dict:
     return {"kind": "approval_request", "title": f"待审批：{req.title}",
@@ -70,16 +89,16 @@ class GenericWebhookConnector(Connector):
     id = "generic_webhook"
     platform_label = "通用 Webhook"
     required_env = ("GENERIC_WEBHOOK_URL",)
-    optional_env = ("GENERIC_WEBHOOK_SECRET",)
+    optional_env = ("GENERIC_WEBHOOK_SECRET", "GENERIC_WEBHOOK_TEMPLATE")
     supports_approval_card = True
     supports_callback = True
 
     def _send(self, payload: dict) -> SendResult:
         if not self.is_configured():
             return self._not_configured_result()
-        url = env("GENERIC_WEBHOOK_URL")
+        url = self.cfg("GENERIC_WEBHOOK_URL")
         headers = {}
-        secret = env("GENERIC_WEBHOOK_SECRET")
+        secret = self.cfg("GENERIC_WEBHOOK_SECRET")
         if secret:
             ts = int(time.time())
             body_bytes = json.dumps(payload, ensure_ascii=False,
@@ -96,6 +115,14 @@ class GenericWebhookConnector(Connector):
             target=target_kind(url)))
 
     def notify(self, msg: NotifyMessage) -> SendResult:
+        template = self.cfg("GENERIC_WEBHOOK_TEMPLATE")
+        if template:
+            try:
+                return self._send(render_template_payload(template, msg))
+            except ConnectorError as e:
+                return self._record(SendResult(
+                    ok=False, connector=self.id, status=STATUS_ERROR,
+                    detail=str(e)))
         return self._send(build_notify_payload(msg))
 
     def send_approval_card(self, req: ApprovalRequest, approve_url: str = "",
@@ -104,4 +131,4 @@ class GenericWebhookConnector(Connector):
 
     def parse_callback(self, headers: dict, body: Any) -> Optional[ApprovalDecision]:
         lower = {str(k).lower(): v for k, v in (headers or {}).items()}
-        return parse_decision_callback(lower, body, env("GENERIC_WEBHOOK_SECRET"))
+        return parse_decision_callback(lower, body, self.cfg("GENERIC_WEBHOOK_SECRET"))

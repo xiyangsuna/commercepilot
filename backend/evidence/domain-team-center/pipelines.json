@@ -1,0 +1,252 @@
+{
+  "items": [
+    {
+      "id": "selection_chain",
+      "name": "选品链",
+      "steps": [
+        {
+          "key": "scout",
+          "label": "证据侦察",
+          "agent": "Scout",
+          "status": "completed",
+          "detail": "已盘点 27 个数据源，证据池含 5 条热点候选。",
+          "ref_id": "run-98f9d12985",
+          "last_at": "2026-12-13T14:36:46.068743+00:00"
+        },
+        {
+          "key": "selector",
+          "label": "选品评分",
+          "agent": "Selector",
+          "status": "completed",
+          "detail": "候选：自动喂食器鱼缸投食器鱼缸自动喂鱼器定时喂食器大容（insufficient_data）",
+          "ref_id": "pipe-7c1fe640f1",
+          "last_at": "2026-12-13T13:57:36.936368+00:00"
+        },
+        {
+          "key": "critic",
+          "label": "Critic 质疑",
+          "agent": "Critic",
+          "status": "completed",
+          "detail": "4 条质疑：带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健；真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足；该发现引用的证据全部为演示口径，不能支撑真实结论",
+          "ref_id": "chain-ede1b3ad1a83",
+          "last_at": "2026-12-13T14:36:51.650760+00:00"
+        },
+        {
+          "key": "conclusion",
+          "label": "结论（Go/No-Go）",
+          "agent": "Selector",
+          "status": "waiting_approval",
+          "detail": "等待选品审批门决策",
+          "ref_id": "pipe-7c1fe640f1",
+          "last_at": "2026-12-13T13:57:40.464569+00:00"
+        }
+      ],
+      "last_run_id": "pipe-7c1fe640f1",
+      "basis": "最近一次选品链运行（pipeline_runs）与深度分析链的阶段状态"
+    },
+    {
+      "id": "support_chain",
+      "name": "客服链",
+      "steps": [
+        {
+          "key": "triage",
+          "label": "分流与草稿",
+          "agent": "Support",
+          "status": "completed",
+          "detail": "最近工单分类 pre_sale，草稿已生成",
+          "ref_id": "TKT-396b50a7",
+          "last_at": "2026-12-13T14:36:52.838932+00:00"
+        },
+        {
+          "key": "approval",
+          "label": "人工审批",
+          "agent": "Supervisor",
+          "status": "waiting_approval",
+          "detail": "11 张工单等待批准",
+          "ref_id": "TKT-396b50a7",
+          "last_at": "2026-12-13T14:36:52.838932+00:00"
+        },
+        {
+          "key": "send",
+          "label": "发送",
+          "agent": "Support",
+          "status": "waiting",
+          "detail": "2 条回复待发送",
+          "ref_id": "TKT-957d4c4b",
+          "last_at": "2026-12-13T10:38:34.262208+00:00"
+        }
+      ],
+      "last_run_id": "TKT-396b50a7",
+      "basis": "最近工单状态（tickets）；批准前不自动发送"
+    },
+    {
+      "id": "analysis_chain",
+      "name": "深度分析链（六阶段）",
+      "steps": [
+        {
+          "key": "understand",
+          "label": "任务理解",
+          "agent": "Supervisor",
+          "status": "completed",
+          "detail": "",
+          "ref_id": "chain-ede1b3ad1a83",
+          "last_at": "2026-12-13T14:36:48.741731+00:00"
+        },
+        {
+          "key": "plan",
+          "label": "调查计划",
+          "agent": "Supervisor",
+          "status": "completed",
+          "detail": "",
+          "ref_id": "chain-ede1b3ad1a83",
+          "last_at": "2026-12-13T14:36:49.367081+00:00"
+        },
+        {
+          "key": "gather",
+          "label": "取证",
+          "agent": "Scout",
+          "status": "completed",
+          "detail": "",
+          "ref_id": "chain-ede1b3ad1a83",
+          "last_at": "2026-12-13T14:36:50.856232+00:00"
+        },
+        {
+          "key": "experts",
+          "label": "多专家分析",
+          "agent": "Selector",
+          "status": "completed",
+          "detail": "",
+          "ref_id": "chain-ede1b3ad1a83",
+          "last_at": "2026-12-13T14:36:51.282863+00:00"
+        },
+        {
+          "key": "critic",
+          "label": "Critic 质疑",
+          "agent": "Critic",
+          "status": "completed",
+          "detail": "4 条质疑：带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健；真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足；该发现引用的证据全部为演示口径，不能支撑真实结论",
+          "ref_id": "chain-ede1b3ad1a83",
+          "last_at": "2026-12-13T14:36:51.650760+00:00"
+        },
+        {
+          "key": "synthesize",
+          "label": "结论合成",
+          "agent": "Reporter",
+          "status": "completed",
+          "detail": "「车载香氛」证据不足，暂不下入场结论：带价真实样本 0 个 < 3。补齐缺失项后重跑深度链条。",
+          "ref_id": "chain-ede1b3ad1a83",
+          "last_at": "2026-12-13T14:36:52.172965+00:00"
+        }
+      ],
+      "last_run_id": "chain-ede1b3ad1a83",
+      "basis": "最近一次深度分析链运行的 analysis_stages 状态"
+    },
+    {
+      "id": "listing_chain",
+      "name": "上架链",
+      "steps": [
+        {
+          "key": "selector",
+          "label": "选品结论",
+          "agent": "Selector",
+          "status": "completed",
+          "detail": "选品报告已产出",
+          "ref_id": "pipe-7c1fe640f1",
+          "last_at": "2026-12-13T13:57:36.936368+00:00"
+        },
+        {
+          "key": "listing",
+          "label": "物料生成",
+          "agent": "Listing",
+          "status": "completed",
+          "detail": "物料状态：finalized",
+          "ref_id": "pipe-7191e96f8f",
+          "last_at": "2026-12-13T09:13:22.907721+00:00"
+        },
+        {
+          "key": "guardrail",
+          "label": "护栏校验",
+          "agent": "Listing",
+          "status": "completed",
+          "detail": "护栏随物料生成执行（产物未单列护栏结果）",
+          "ref_id": "pipe-7191e96f8f",
+          "last_at": "2026-12-13T09:13:22.907721+00:00"
+        },
+        {
+          "key": "export",
+          "label": "导出",
+          "agent": "Listing",
+          "status": "completed",
+          "detail": "选品链已完成，物料可导出",
+          "ref_id": "pipe-7191e96f8f",
+          "last_at": "2026-12-13T09:13:22.907721+00:00"
+        }
+      ],
+      "last_run_id": "pipe-7191e96f8f",
+      "basis": "物料步取最近一次含 listing 产物的选品链运行；导出步按其定稿/审批门状态"
+    }
+  ],
+  "sources": {
+    "trace": {
+      "available": true,
+      "note": "可用"
+    },
+    "team_runs": {
+      "available": true,
+      "note": "可用"
+    },
+    "analysis_runs": {
+      "available": true,
+      "note": "可用"
+    },
+    "analysis_chain": {
+      "available": true,
+      "note": "可用"
+    },
+    "pipelines": {
+      "available": true,
+      "note": "可用"
+    },
+    "tickets": {
+      "available": true,
+      "note": "可用"
+    },
+    "proposals": {
+      "available": true,
+      "note": "可用"
+    },
+    "artifacts": {
+      "available": true,
+      "note": "可用"
+    },
+    "reports": {
+      "available": true,
+      "note": "可用"
+    },
+    "playbooks": {
+      "available": true,
+      "note": "可用"
+    },
+    "inventory": {
+      "available": false,
+      "note": "表 inventory_skus 不存在或不可读，相关计数为空"
+    },
+    "orders": {
+      "available": false,
+      "note": "表 orders 不存在或不可读，相关计数为空"
+    },
+    "marketing": {
+      "available": false,
+      "note": "表 marketing_campaigns 不存在或不可读，相关计数为空"
+    },
+    "products": {
+      "available": false,
+      "note": "表 products 不存在或不可读，相关计数为空"
+    },
+    "product_cache": {
+      "available": true,
+      "note": "可用"
+    }
+  },
+  "generated_at": "2026-12-13T14:36:53.737940+00:00"
+}

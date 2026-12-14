@@ -82,3 +82,45 @@ def run_automation_task(task: str):
     if task not in automation.TASKS:
         return _err("validation_error", f"task 必须是 {list(automation.TASKS)} 之一", 422)
     return automation.run_once(task)
+
+
+@router.get("/api/automation/drift")
+def automation_drift():
+    """漂移告警面：逐指标阈值表 + 最近一轮夜间评估的告警与分布漂移。"""
+    latest_nightly = automation._latest_metrics_by_source("nightly") or {}
+    latest_retrieval = automation._latest_metrics_by_source("retrieval") or {}
+    alerts = latest_nightly.get("drift_alerts", [])
+    return {
+        "thresholds": automation.DRIFT_RULES,
+        "selection_tvd_thresholds": {"warn": automation.SELECTION_TVD_WARN,
+                                     "critical": automation.SELECTION_TVD_CRITICAL},
+        "latest_alerts": alerts,
+        "alert_summary": {
+            "total": len(alerts),
+            "critical": sum(1 for a in alerts if a.get("severity") == "critical"),
+            "warn": sum(1 for a in alerts if a.get("severity") == "warn")},
+        "canonical_metrics": latest_nightly.get("canonical", {}),
+        "selection_distribution": latest_nightly.get("selection_distribution"),
+        "latest_retrieval": latest_retrieval,
+        "has_nightly_history": bool(latest_nightly),
+    }
+
+
+@router.get("/api/automation/proposals/gate-stats")
+def proposal_gate_stats():
+    """提案门禁统计：pending/approved/rejected/gate_blocked 计数与拦截规则分布。"""
+    from collections import Counter
+    by_status = Counter()
+    rule_blocks = Counter()
+    for status in ("pending", "approved", "rejected", "gate_blocked"):
+        items = db.list_proposals(status=status)
+        by_status[status] = len(items)
+        if status == "gate_blocked":
+            for p in items:
+                gate = (p.get("detail") or {}).get("gate") or {}
+                for c in gate.get("checks", []):
+                    if not c.get("passed"):
+                        rule_blocks[c["rule"]] += 1
+    return {"by_status": dict(by_status),
+            "gate_block_rule_distribution": dict(rule_blocks),
+            "auto_eval_floors": automation.AUTO_EVAL_FLOORS}

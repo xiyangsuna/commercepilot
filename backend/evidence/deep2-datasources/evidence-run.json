@@ -1,0 +1,180 @@
+{
+  "ran_at": "2026-12-14T02:10:59+0000",
+  "sources": {
+    "gh-newsnow": {
+      "ok": true,
+      "seconds": 4.58,
+      "count": 120,
+      "by_platform": {
+        "toutiao": 20,
+        "baidu": 20,
+        "douyin": 20,
+        "wallstreetcn": 20,
+        "cls": 20,
+        "zhihu": 20
+      },
+      "routes_configured": [
+        "toutiao",
+        "baidu",
+        "douyin",
+        "wallstreetcn",
+        "cls",
+        "zhihu",
+        "36kr"
+      ],
+      "sample": [
+        {
+          "platform": "toutiao",
+          "title": "中美元首将历史性实现年内四次会晤"
+        },
+        {
+          "platform": "toutiao",
+          "title": "特朗普发文欢迎后补充专机抵达画面"
+        },
+        {
+          "platform": "toutiao",
+          "title": "从APEC到G20，中国方案汇聚发展合力"
+        },
+        {
+          "platform": "toutiao",
+          "title": "甘肃会宁地震已致甘肃14人遇难"
+        },
+        {
+          "platform": "toutiao",
+          "title": "央视曝光后苏州连夜核查处置"
+        }
+      ]
+    },
+    "gh-dailyhot": {
+      "ok": false,
+      "seconds": 0.0,
+      "error": "NeedsConfigError: DailyHotApi（imsyy/DailyHotApi，MIT）未配置实例：官方公共演示实例 api-hot.imsyy.top 自本机出口不可达（2026-12-14 实测连接断开）；自托管官方镜像 imsyy/dailyhot-api 后设 DAILYHOT_BASE_URL 启用"
+    },
+    "gh-suning-price": {
+      "ok": true,
+      "seconds": 12.19,
+      "count": 20,
+      "priced_count": 20,
+      "price_range_cny": [
+        10.7,
+        1099.0
+      ],
+      "sample": [
+        {
+          "title": "小米 米家智能宠物喂食器2 精准称重 LED高清大屏防潮锁鲜猫咪狗狗可用",
+          "price_cny": 489.0,
+          "shop": "小米旗舰店"
+        },
+        {
+          "title": "松下(Panasonic)宠物喂食器二代自动猫喂食器智能定时定量猫粮狗 ",
+          "price_cny": 799.0,
+          "shop": "松下小家电苏宁旗舰店"
+        },
+        {
+          "title": "松下(Panasonic)宠物喂食器自动猫喂食器三代智能定时可视猫粮狗 ",
+          "price_cny": 1099.0,
+          "shop": "松下小家电苏宁旗舰店"
+        },
+        {
+          "title": "宠物自动饮水机喂食器猫咪水盆挂式喂水泰迪喝水狗碗狗狗用品 正品保障",
+          "price_cny": 19.9,
+          "shop": "玖信宠物用品专营店"
+        },
+        {
+          "title": "猫咪喝水饮水机猫碗二合一自动喂食器狗狗食盆宠物饮水器用品 正品保障",
+          "price_cny": 49.9,
+          "shop": "玖信宠物用品专营店"
+        }
+      ]
+    },
+    "gh-smzdm": {
+      "ok": true,
+      "seconds": 8.8,
+      "count": 15,
+      "priced_count": 15,
+      "sample": [
+        {
+          "title": "霍曼 PF20 Real 宠物智能喂食器 白色 4L 配不锈钢碗 - 2",
+          "price_cny": 279.3
+        },
+        {
+          "title": "猫碗狗碗猫食盆自动喂食器猫咪狗狗饮水一体机狗饭盆食盆小猫用品 - 15.",
+          "price_cny": 15.12
+        },
+        {
+          "title": "艾格辰 仓鼠金丝熊二合一饮水喂食器 - 10.5元",
+          "price_cny": 10.5
+        },
+        {
+          "title": "艾格辰 自动喂食饮水一体机 - 15元",
+          "price_cny": 15.0
+        },
+        {
+          "title": "小佩 猫脸识别 宠物自动喂食器 - 过期 | 416.1元（需用券）",
+          "price_cny": 416.1
+        }
+      ]
+    },
+    "gh-openprices": {
+      "ok": true,
+      "seconds": 21.17,
+      "count": 1,
+      "sample": [
+        {
+          "title": "Nutella",
+          "price_amount": 3.99,
+          "currency": "USD",
+          "note": "Open Prices 众包零售价 3.99 USD（采集于 2025-12-24，数据 © Open Prices /"
+        }
+      ]
+    },
+    "selection-verification-宠物喂食器": {
+      "ok": true,
+      "seconds": 20.4,
+      "data_status": "real_partial",
+      "provider": "gh-suning-price+gh-smzdm+suning",
+      "items": 20,
+      "priced_count": 35,
+      "price_median_cny": 49.7,
+      "price_range_cny": [
+        10.7,
+        1099.0
+      ],
+      "data_notes": [
+        "taobao-affiliate 需配置 API Key，暂无该源数据",
+        "jd-union 需配置 API Key，暂无该源数据",
+        "pdd-ddk 需配置 API Key，暂无该源数据",
+        "shopme 需配置 API Key，暂无该源数据",
+        "alibaba-1688-api 需企业认证（needs_license），暂无该源数据",
+        "20/55 条真实商品无价格（价格异步加载未取到），价格带仅基于 35 条带价样本"
+      ],
+      "sample": [
+        {
+          "title": "小米 米家智能宠物喂食器2 精准称重 LED高清大屏防潮锁鲜猫咪狗狗可用",
+          "price_cny": 489.0,
+          "source": "gh-suning-price"
+        },
+        {
+          "title": "松下(Panasonic)宠物喂食器二代自动猫喂食器智能定时定量猫粮狗 ",
+          "price_cny": 799.0,
+          "source": "gh-suning-price"
+        },
+        {
+          "title": "松下(Panasonic)宠物喂食器自动猫喂食器三代智能定时可视猫粮狗 ",
+          "price_cny": 1099.0,
+          "source": "gh-suning-price"
+        },
+        {
+          "title": "宠物自动饮水机喂食器猫咪水盆挂式喂水泰迪喝水狗碗狗狗用品 正品保障",
+          "price_cny": 19.9,
+          "source": "gh-suning-price"
+        },
+        {
+          "title": "猫咪喝水饮水机猫碗二合一自动喂食器狗狗食盆宠物饮水器用品 正品保障",
+          "price_cny": 49.9,
+          "source": "gh-suning-price"
+        }
+      ]
+    }
+  }
+}

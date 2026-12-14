@@ -1,0 +1,208 @@
+{
+  "items": [
+    {
+      "key": "llm",
+      "name": "LLM 模型服务",
+      "category": "模型",
+      "status": "needs_config",
+      "env_names": [
+        "LLM_API_KEY",
+        "DEEPSEEK_API_KEY",
+        "DASHSCOPE_API_KEY",
+        "OPENAI_API_KEY"
+      ],
+      "impact": "未配置→专家节点走规则引擎，深度分析无 LLM 推理，Prompt 试运行仅渲染预览",
+      "entry": {
+        "kind": "admin_route",
+        "target": "llm",
+        "label": "去 LLM 配置"
+      },
+      "detail": "规则模式（未配置 LLM）"
+    },
+    {
+      "key": "sorftime",
+      "name": "Sorftime 跨境电商数据",
+      "category": "数据源",
+      "status": "needs_config",
+      "env_names": [
+        "SORFTIME_KEY"
+      ],
+      "impact": "未配置→跨境选品无 Sorftime 带价样本，价格带结论样本量下降",
+      "entry": {
+        "kind": "admin_route",
+        "target": "sources",
+        "label": "去数据源配置"
+      },
+      "detail": "未配置 SORFTIME_KEY：握手可达但工具目录被鉴权闸门隐藏（NotAuthorization）；open.sorftime.com 免费领取 Account-SK"
+    },
+    {
+      "key": "amap",
+      "name": "高德地图 MCP",
+      "category": "数据源",
+      "status": "needs_config",
+      "env_names": [
+        "AMAP_MAPS_API_KEY"
+      ],
+      "impact": "未配置→地图 POI/地理编码/天气工具不可用，本地生活类证据缺失",
+      "entry": {
+        "kind": "platform_tab",
+        "target": "mcp",
+        "label": "去 MCP 管理"
+      },
+      "detail": ""
+    },
+    {
+      "key": "taobao-affiliate",
+      "name": "淘宝联盟 API",
+      "category": "数据源",
+      "status": "needs_config",
+      "env_names": [
+        "TAOBAO_APP_KEY",
+        "TAOBAO_APP_SECRET",
+        "TAOBAO_ADZONE_ID"
+      ],
+      "impact": "未配置→国内选品无淘宝联盟带价/佣金样本，利润测算缺真实售价依据",
+      "entry": {
+        "kind": "admin_route",
+        "target": "sources",
+        "label": "去数据源配置"
+      },
+      "detail": ""
+    },
+    {
+      "key": "jd-affiliate",
+      "name": "京东联盟 API",
+      "category": "数据源",
+      "status": "needs_config",
+      "env_names": [
+        "JD_APP_KEY",
+        "JD_APP_SECRET"
+      ],
+      "impact": "未配置→国内选品无京东联盟样本，品牌价格带覆盖变窄",
+      "entry": {
+        "kind": "admin_route",
+        "target": "sources",
+        "label": "去数据源配置"
+      },
+      "detail": ""
+    },
+    {
+      "key": "pdd-affiliate",
+      "name": "多多进宝 API",
+      "category": "数据源",
+      "status": "needs_config",
+      "env_names": [
+        "PDD_CLIENT_ID",
+        "PDD_CLIENT_SECRET",
+        "PDD_PID"
+      ],
+      "impact": "未配置→国内选品无拼多多样本，低价带证据缺失",
+      "entry": {
+        "kind": "admin_route",
+        "target": "sources",
+        "label": "去数据源配置"
+      },
+      "detail": ""
+    },
+    {
+      "key": "shopme",
+      "name": "Shopme 补充数据源",
+      "category": "数据源",
+      "status": "needs_config",
+      "env_names": [
+        "SHOPME_API_KEY"
+      ],
+      "impact": "未配置→补充价格源不可用，选品样本以联盟与公开源为主",
+      "entry": {
+        "kind": "admin_route",
+        "target": "sources",
+        "label": "去数据源配置"
+      },
+      "detail": ""
+    },
+    {
+      "key": "cn-ecommerce-mcp",
+      "name": "国内电商搜索 MCP",
+      "category": "MCP",
+      "status": "needs_config",
+      "env_names": [
+        "CN_ECOMMERCE_MCP_URL"
+      ],
+      "impact": "未配置→国内电商搜索 MCP 工具不可用，Agent 证据采集少一个渠道",
+      "entry": {
+        "kind": "platform_tab",
+        "target": "mcp",
+        "label": "去 MCP 管理"
+      },
+      "detail": ""
+    },
+    {
+      "key": "zoodata-mcp",
+      "name": "ZooData MCP",
+      "category": "MCP",
+      "status": "needs_config",
+      "env_names": [
+        "ZOODATA_MCP_URL"
+      ],
+      "impact": "未配置→ZooData MCP 工具不可用",
+      "entry": {
+        "kind": "platform_tab",
+        "target": "mcp",
+        "label": "去 MCP 管理"
+      },
+      "detail": ""
+    },
+    {
+      "key": "dingtalk-webhook",
+      "name": "钉钉推送渠道",
+      "category": "渠道",
+      "status": "needs_config",
+      "env_names": [
+        "DINGTALK_WEBHOOK_URL",
+        "DINGTALK_SECRET"
+      ],
+      "impact": "未配置→日报/告警/审批提醒无法推送到钉钉，只能在站内查看",
+      "entry": {
+        "kind": "admin_route",
+        "target": "channels",
+        "label": "去渠道配置"
+      },
+      "detail": ""
+    },
+    {
+      "key": "feishu-webhook",
+      "name": "飞书推送渠道",
+      "category": "渠道",
+      "status": "needs_config",
+      "env_names": [
+        "FEISHU_WEBHOOK_URL"
+      ],
+      "impact": "未配置→日报/告警/审批提醒无法推送到飞书，只能在站内查看",
+      "entry": {
+        "kind": "admin_route",
+        "target": "channels",
+        "label": "去渠道配置"
+      },
+      "detail": ""
+    },
+    {
+      "key": "wecom-webhook",
+      "name": "企业微信推送渠道",
+      "category": "渠道",
+      "status": "needs_config",
+      "env_names": [
+        "WECOM_WEBHOOK_URL"
+      ],
+      "impact": "未配置→日报/告警/审批提醒无法推送到企业微信，只能在站内查看",
+      "entry": {
+        "kind": "admin_route",
+        "target": "channels",
+        "label": "去渠道配置"
+      },
+      "detail": ""
+    }
+  ],
+  "total": 12,
+  "needs_config_count": 12,
+  "note": "只暴露 env 变量名与配置状态，不暴露密钥值；影响说明为该配置缺失时对应能力的真实降级后果"
+}

@@ -1,0 +1,307 @@
+{
+  "mcp_servers": [
+    {
+      "id": "builtin-tools",
+      "status": "connected",
+      "tool_count": 7
+    },
+    {
+      "id": "connector-tools",
+      "status": "connected",
+      "tool_count": 9
+    },
+    {
+      "id": "sorftime",
+      "status": "needs_key",
+      "tool_count": 0
+    },
+    {
+      "id": "open-meteo-weather",
+      "status": "connected",
+      "tool_count": 1
+    },
+    {
+      "id": "amap-maps-mcp",
+      "status": "needs_key",
+      "tool_count": 6
+    },
+    {
+      "id": "kuaidi100-mcp",
+      "status": "needs_key",
+      "tool_count": 3
+    },
+    {
+      "id": "qweather",
+      "status": "needs_key",
+      "tool_count": 1
+    },
+    {
+      "id": "cn-ecommerce-search",
+      "status": "needs_config",
+      "tool_count": 0
+    },
+    {
+      "id": "zoodata",
+      "status": "needs_config",
+      "tool_count": 0
+    }
+  ],
+  "mcp_consistency": {
+    "builtin": {
+      "endpoint_tools": [
+        "analyze_selection",
+        "calc_profit",
+        "get_brand",
+        "list_brands",
+        "list_data_sources",
+        "search_hotspots",
+        "triage_ticket"
+      ],
+      "registry_tools": [
+        "analyze_selection",
+        "calc_profit",
+        "get_brand",
+        "list_brands",
+        "list_data_sources",
+        "search_hotspots",
+        "triage_ticket"
+      ],
+      "match": true
+    },
+    "connector": {
+      "endpoint_tools": [
+        "query_amap_poi",
+        "query_connector_status",
+        "query_express",
+        "query_weather",
+        "request_approval",
+        "send_dingtalk_card",
+        "send_feishu_card",
+        "send_webhook_message",
+        "send_wecom_message"
+      ],
+      "registry_tools": [
+        "query_amap_poi",
+        "query_connector_status",
+        "query_express",
+        "query_weather",
+        "request_approval",
+        "send_dingtalk_card",
+        "send_feishu_card",
+        "send_webhook_message",
+        "send_wecom_message"
+      ],
+      "match": true
+    },
+    "domestic": {
+      "open-meteo-weather": {
+        "endpoint_tools": [
+          "query_weather"
+        ],
+        "registry_tools": [
+          "query_weather"
+        ],
+        "match": true
+      },
+      "amap-maps-mcp": {
+        "endpoint_tools": [
+          "maps_around_search",
+          "maps_direction_driving",
+          "maps_geo",
+          "maps_regeocode",
+          "maps_text_search",
+          "maps_weather"
+        ],
+        "registry_tools": [
+          "maps_around_search",
+          "maps_direction_driving",
+          "maps_geo",
+          "maps_regeocode",
+          "maps_text_search",
+          "maps_weather"
+        ],
+        "match": true
+      },
+      "kuaidi100-mcp": {
+        "endpoint_tools": [
+          "estimate_price",
+          "estimate_time",
+          "query_trace"
+        ],
+        "registry_tools": [
+          "estimate_price",
+          "estimate_time",
+          "query_trace"
+        ],
+        "match": true
+      },
+      "qweather": {
+        "endpoint_tools": [
+          "query_weather_qweather"
+        ],
+        "registry_tools": [
+          "query_weather_qweather"
+        ],
+        "match": true
+      }
+    }
+  },
+  "tool_tries": {
+    "calc_profit_margin_rate": 0.32,
+    "triage_category": "return",
+    "hotspots_returned": 3,
+    "connector_status_ok": true,
+    "amap_try_status": "needs_config",
+    "amap_executor_status": "needs_key"
+  },
+  "skill_tries": {
+    "support-returns": {
+      "passed": 3,
+      "total": 3,
+      "pass_rate": 1.0,
+      "details": [
+        {
+          "case": "sr-1",
+          "status": "passed",
+          "note": "category=return"
+        },
+        {
+          "case": "sr-2",
+          "status": "passed",
+          "note": "category=order_status"
+        },
+        {
+          "case": "sr-3",
+          "status": "passed",
+          "note": "category=address_change"
+        }
+      ]
+    },
+    "selection-scoring-single": {
+      "margin_rate": 0.33,
+      "unit_profit": 33.0
+    }
+  },
+  "skill_logs": {
+    "total": 2,
+    "event_types": [
+      "skill_run",
+      "tool_audit"
+    ]
+  },
+  "tool_catalog": {
+    "total_tools": 26,
+    "with_calls": {
+      "search_hotspots": {
+        "call_count": 1,
+        "error_rate": 0.0,
+        "avg_latency_ms": 5.0,
+        "health": "healthy"
+      },
+      "calc_profit": {
+        "call_count": 2,
+        "error_rate": 0.0,
+        "avg_latency_ms": 2.5,
+        "health": "healthy"
+      },
+      "triage_ticket": {
+        "call_count": 1,
+        "error_rate": 0.0,
+        "avg_latency_ms": 2.0,
+        "health": "healthy"
+      },
+      "query_connector_status": {
+        "call_count": 1,
+        "error_rate": 0.0,
+        "avg_latency_ms": 3.0,
+        "health": "healthy"
+      },
+      "query_amap_poi": {
+        "call_count": 1,
+        "error_rate": 0.0,
+        "avg_latency_ms": 4.0,
+        "health": "healthy"
+      }
+    },
+    "zero_call_tools": [
+      "get_brand",
+      "analyze_selection",
+      "list_data_sources",
+      "list_brands",
+      "send_dingtalk_card",
+      "send_feishu_card",
+      "send_wecom_message",
+      "send_webhook_message",
+      "request_approval",
+      "query_weather",
+      "query_express",
+      "maps_geo",
+      "maps_regeocode",
+      "maps_weather",
+      "maps_text_search",
+      "maps_around_search",
+      "maps_direction_driving",
+      "query_trace",
+      "estimate_time",
+      "estimate_price",
+      "query_weather_qweather"
+    ]
+  },
+  "calc_profit_calls": {
+    "total": 2,
+    "outcomes": [
+      "ok",
+      "ok"
+    ]
+  },
+  "agents": {
+    "roster": [
+      "Supervisor",
+      "Scout",
+      "Trend",
+      "Brand",
+      "Selector",
+      "Support",
+      "Reporter",
+      "Listing",
+      "Launch",
+      "Critic",
+      "Knowledge"
+    ],
+    "selector_tools_after_config": [
+      "calc_profit",
+      "analyze_selection"
+    ],
+    "supervisor_run_count": 8,
+    "model_routing": {
+      "mode": "rule",
+      "provider": null,
+      "model": "rule-engine",
+      "mode_label": "规则引擎",
+      "note": "LLM 未配置：专家节点走确定性规则引擎；配置 LLM_API_KEY 等后自动切换"
+    }
+  },
+  "prompt_preview": {
+    "rendered_excerpt": "你是选品分析专家。针对关键词「宠物用品」（市场：both，预算 ¥10000），基于五维评分（需求/竞争/利润/趋势/风险）给出 Go/Watch/No-Go 结论：利润必须用确定性模型计算，样本不足时下调置信度并明示缺口，不许口头估算毛利",
+    "missing_variables": [],
+    "llm_run": false,
+    "llm_note": "LLM 未配置：仅渲染预览，未试运行（配置 LLM 后可试运行）"
+  },
+  "workflow_triggers": {
+    "support-loop": {
+      "status": "success",
+      "pending_approval": 10
+    },
+    "hotspot-daily": {
+      "status": "success",
+      "log_id": 2
+    }
+  },
+  "custom_and_import": {
+    "custom_server_id": "evidence-custom-mcp",
+    "custom_secret_policy": "密钥字段只保存 env 变量名（env_names），密钥值由部署环境注入，不落库、不回显",
+    "imported_skill": "evidence-skill",
+    "imported_try_passed": 3,
+    "imported_try_total": 3
+  }
+}

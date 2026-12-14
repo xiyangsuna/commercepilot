@@ -79,7 +79,7 @@ export default function AppShell({
                   <Icon className="h-4 w-4 shrink-0" />
                   {!compact && <span className="flex-1 text-left">{item.label}</span>}
                   {!compact && !!item.badge && item.badge > 0 && (
-                    <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary-foreground">{item.badge}</span>
+                    <span key={item.badge} className="live-badge-pop rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary-foreground">{item.badge}</span>
                   )}
                 </button>
               );
@@ -115,7 +115,7 @@ export default function AppShell({
                 {session.user.displayName}
                 <Badge variant={session.user.role === 'admin' ? 'warning' : 'info'}>{session.user.role}</Badge>
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">{session.user.username} · {session.source === 'contract-mock' ? '契约 Mock 登录' : '后端登录'} · {live ? '后端已连接' : '后端未连接'}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{session.user.username}{live ? '' : ' · 连接已断开'}{session.source === 'contract-mock' ? ' · 演示数据（Mock）' : ''}</p>
               {sidebarFooter}
             </div>
           ) : (
@@ -144,12 +144,14 @@ export default function AppShell({
           </Button>
           {headerExtra}
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Badge variant={live ? 'success' : 'danger'} className="whitespace-nowrap">{live ? '后端已连接' : '后端未连接'}</Badge>
+            {!live && <Badge variant="danger" className="whitespace-nowrap">连接已断开</Badge>}
             <Badge variant={session.user.role === 'admin' ? 'warning' : 'info'} className="whitespace-nowrap"><span className="hidden sm:inline">{session.user.displayName} · </span>{session.user.role}</Badge>
-            {session.source === 'contract-mock' && <Badge variant="muted" className="hidden whitespace-nowrap sm:inline-flex">Mock 登录</Badge>}
-            <Button variant="outline" size="sm" onClick={onRefreshConnection}>
-              <RefreshCw /> <span className="hidden sm:inline">刷新连接</span>
-            </Button>
+            {session.source === 'contract-mock' && <Badge variant="warning" className="whitespace-nowrap">演示数据（Mock）</Badge>}
+            {!live && (
+              <Button variant="outline" size="sm" onClick={onRefreshConnection}>
+                <RefreshCw /> <span className="hidden sm:inline">重新连接</span>
+              </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={onLogout}>
               <LogOut /> <span className="hidden sm:inline">退出</span>
             </Button>
@@ -157,10 +159,15 @@ export default function AppShell({
         </header>
 
         <main className="min-w-0 p-4 lg:p-6">
+          {session.source === 'contract-mock' && (
+            <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+              演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。
+            </div>
+          )}
           {children}
           <Separator className="mt-8" />
           <footer className="py-4 text-center text-xs text-muted-foreground">
-            CommercePilot · 运营端与管理后台双入口 · 数据来源、审批状态与结论边界以页面标注为准
+            CommercePilot · 运营端与管理后台双入口 · 数据来源、审批状态与结论边界以页面标注为准{session.source === 'contract-mock' ? ' · 演示数据（Mock）：Pages 展示模式，写操作仅本地模拟' : ''}
           </footer>
         </main>
       </div>

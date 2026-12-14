@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Check, Eye, FlaskConical, RefreshCw, X } from 'lucide-react';
 import type { RunListItem, TeamRun } from '../types';
-import { api } from '../api';
+import { api, friendlyError } from '../api';
 import AgentGraph from './AgentGraph';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,7 @@ export default function RunsPanel({ refreshKey, onAnalysis }: { refreshKey: numb
       const result = await api.runs();
       setItems(result.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '运行记录加载失败');
+      setError(friendlyError(err, '运行记录加载失败'));
     } finally {
       setLoading(false);
     }
@@ -44,7 +44,7 @@ export default function RunsPanel({ refreshKey, onAnalysis }: { refreshKey: numb
     try {
       setDetail(await api.runDetail(id));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '运行详情加载失败');
+      toast.error(friendlyError(err, '运行详情加载失败'));
     } finally {
       setBusy('');
     }
@@ -58,7 +58,7 @@ export default function RunsPanel({ refreshKey, onAnalysis }: { refreshKey: numb
       setDetail(null);
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '审批失败');
+      toast.error(friendlyError(err, '审批失败'));
     } finally {
       setBusy('');
     }
@@ -69,7 +69,7 @@ export default function RunsPanel({ refreshKey, onAnalysis }: { refreshKey: numb
     try {
       setReport(await api.dailyReport());
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '简报加载失败');
+      toast.error(friendlyError(err, '简报加载失败'));
     } finally {
       setReportLoading(false);
     }
@@ -121,7 +121,7 @@ export default function RunsPanel({ refreshKey, onAnalysis }: { refreshKey: numb
       workflow="筛选运行（1 步）→ 回放步骤与结论 → 批准或再次分析"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新记录</Button>}
     >
-      {loading ? <LoadingState label="正在加载运行记录…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
+      {loading ? <LoadingState label="正在加载运行记录…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
             <MetricCard title="运行总数" value={items.length} hint="后端持久化记录" />
@@ -132,16 +132,16 @@ export default function RunsPanel({ refreshKey, onAnalysis }: { refreshKey: numb
           <SectionCard title="运行列表" description="支持搜索、排序、分页与详情回放" className="mt-4">
             {items.length ? (
               <DataTable columns={columns} data={items} getRowId={(row) => row.run_id} searchPlaceholder="搜索运行目标/ID…" pageSize={10} totalLabel="次运行" onRowClick={(row) => void openDetail(row.run_id)} />
-            ) : <EmptyState text="暂无运行记录；可先在今日行动页发起一次 Agent Team 运行" />}
+            ) : <EmptyState title="暂无运行记录" description="先在运营端今日行动页发起一次 Agent Team 运行，完成后这里可回看步骤与结论。" />}
           </SectionCard>
 
-          <SectionCard title="每日简报" description="后端日报原文已过滤敏感话题行；经营结论请以经营复盘页为准" className="mt-4" extra={<Button variant="outline" size="sm" disabled={reportLoading} onClick={() => void loadReport()}><RefreshCw /> 拉取简报</Button>}>
+          <SectionCard title="每日简报" description="日报原文已过滤敏感话题行；经营结论请以经营复盘页为准" className="mt-4" extra={<Button variant="outline" size="sm" disabled={reportLoading} onClick={() => void loadReport()}><RefreshCw /> 拉取简报</Button>}>
             {report ? (
               <>
                 <Badge variant="secondary" className="mb-3">{report.date}</Badge>
                 <pre className="markdown-report max-h-[520px] overflow-auto rounded-lg border bg-muted/40 p-4 text-sm">{filterReport(report.markdown)}</pre>
               </>
-            ) : <EmptyState text="尚未拉取简报，点击右上角按钮加载后端日报" />}
+            ) : <EmptyState title="尚未拉取简报" description="点击右上角「拉取简报」加载今日经营简报。" action={{ label: '拉取简报', onClick: () => void loadReport() }} />}
           </SectionCard>
         </>
       )}

@@ -253,7 +253,7 @@ def test_draft_template_fallback_without_llm(loop_client):
 
     t = make_ticket("包裹到哪了", now=T0)
     assert t["draft_source"] == "template"
-    assert "POL-SHIP-01" in t["draft"]
+    assert "物流时效" in t["draft"]
 
 
 def test_draft_llm_used_when_available(loop_client):

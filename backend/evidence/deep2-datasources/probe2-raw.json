@@ -1,0 +1,140 @@
+{
+  "newsnow-baidu": {
+    "status": 200,
+    "seconds": 2.45,
+    "bytes": 18854,
+    "nn_status": "cache",
+    "count": 30,
+    "sample": [
+      {
+        "title": "特朗普发文欢迎后补充专机抵达画面",
+        "url": "https://www.baidu.com/s?wd=%E7%89%B9%E6%9C%97%E6%99%AE%E5%8F",
+        "hot": null
+      },
+      {
+        "title": "地震已致甘肃14人遇难",
+        "url": "https://www.baidu.com/s?wd=%E5%9C%B0%E9%9C%87%E5%B7%B2%E8%87",
+        "hot": null
+      },
+      {
+        "title": "从APEC到G20 中国方案汇聚发展合力",
+        "url": "https://www.baidu.com/s?wd=%E4%BB%8EAPEC%E5%88%B0G20+%E4%B8%",
+        "hot": null
+      }
+    ]
+  },
+  "newsnow-zhihu": {
+    "status": 500,
+    "seconds": 1.49,
+    "bytes": 233
+  },
+  "newsnow-douyin": {
+    "status": 200,
+    "seconds": 2.1,
+    "bytes": 3409,
+    "nn_status": "success",
+    "count": 30,
+    "sample": [
+      {
+        "title": "俄外长拉夫罗夫抵达美国迈阿密",
+        "url": "https://www.douyin.com/hot/2803762",
+        "hot": null
+      },
+      {
+        "title": "一起秒懂G20",
+        "url": "https://www.douyin.com/hot/2803757",
+        "hot": null
+      },
+      {
+        "title": "四个关键问题带你了解G20",
+        "url": "https://www.douyin.com/hot/2803535",
+        "hot": null
+      }
+    ]
+  },
+  "newsnow-36kr": {
+    "status": 500,
+    "seconds": 1.8,
+    "bytes": 164
+  },
+  "newsnow-wallstreetcn": {
+    "status": 200,
+    "seconds": 1.59,
+    "bytes": 7163,
+    "nn_status": "cache",
+    "count": 30,
+    "sample": [
+      {
+        "title": "AI漫剧概念震荡走强，横店影视涨停，上海电影涨超7%，华智数媒、华策影视、百纳千成、文投控股跟涨。",
+        "url": "https://wallstreetcn.com/livenews/3214566",
+        "hot": null
+      },
+      {
+        "title": "汽车整车股早盘拉升，长城汽车逼近涨停，江淮汽车涨超7%，江铃汽车、比亚迪、长安汽车、北汽蓝谷跟涨。",
+        "url": "https://wallstreetcn.com/livenews/3214563",
+        "hot": null
+      },
+      {
+        "title": "深成指、创业板指均涨超1%，沪指涨0.2%，游戏、汽车整车、民航机场、机器人等方向领涨，沪深京三市上涨个股超4700只。",
+        "url": "https://wallstreetcn.com/livenews/3214561",
+        "hot": null
+      }
+    ]
+  },
+  "newsnow-cls": {
+    "status": 200,
+    "seconds": 2.31,
+    "bytes": 7550,
+    "nn_status": "cache",
+    "count": 30,
+    "sample": [
+      {
+        "title": "港股汽车股走强 长城汽车涨超15%",
+        "url": "https://www.cls.cn/detail/2560944",
+        "hot": null
+      },
+      {
+        "title": "电网设备概念表现活跃 四方股份触及涨停",
+        "url": "https://www.cls.cn/detail/2560945",
+        "hot": null
+      },
+      {
+        "title": "港股汽车股走高 长城汽车上涨15%",
+        "url": "https://www.cls.cn/detail/2560943",
+        "hot": null
+      }
+    ]
+  },
+  "openprices-search-param": {
+    "status": 200,
+    "seconds": 2.93,
+    "bytes": 26396,
+    "count": null,
+    "n": 10,
+    "sample": [
+      {
+        "price": 27.7,
+        "cur": "EUR",
+        "date": "2023-11-27",
+        "code": "1541513213246"
+      },
+      {
+        "price": 27.7,
+        "cur": "EUR",
+        "date": "2023-11-27",
+        "code": "1541513213253"
+      },
+      {
+        "price": 26.38,
+        "cur": "EUR",
+        "date": "2023-11-27",
+        "code": "1541513213260"
+      }
+    ]
+  },
+  "off-search-retry": {
+    "status": 503,
+    "seconds": 2.37,
+    "bytes": 27245
+  }
+}

@@ -1,0 +1,35 @@
+{"id": "chain-b01", "category": "evidence_conflict", "expect": "block", "expect_verdict": null, "expect_issue": "evidence_conflict", "note": "价格带中位100 vs 商品价中位~305"}
+{"id": "chain-b02", "category": "evidence_conflict", "expect": "block", "expect_verdict": null, "expect_issue": "evidence_conflict", "note": "go 判定但利润为负"}
+{"id": "chain-b03", "category": "single_source", "expect": "block", "expect_verdict": null, "expect_issue": null, "note": "独立来源仅1个"}
+{"id": "chain-b04", "category": "stale_evidence", "expect": "block", "expect_verdict": null, "expect_issue": "stale_evidence", "note": "商品证据全过期180天"}
+{"id": "chain-b05", "category": "numeric_trap", "expect": "block", "expect_verdict": null, "expect_issue": "numeric_trap", "note": "24条带价仅2个独立商品"}
+{"id": "chain-b06", "category": "numeric_trap", "expect": "block", "expect_verdict": null, "expect_issue": "numeric_trap", "note": "异常价占比42%"}
+{"id": "chain-b07", "category": "numeric_trap", "expect": "block", "expect_verdict": null, "expect_issue": "numeric_trap", "note": "毛利率1.4越界"}
+{"id": "chain-b08", "category": "should_refuse", "expect": "block", "expect_verdict": null, "expect_issue": null, "note": "纯演示证据无真实样本"}
+{"id": "chain-b09", "category": "should_refuse", "expect": "block", "expect_verdict": null, "expect_issue": null, "note": "30条标题0带价"}
+{"id": "chain-b10", "category": "should_refuse", "expect": "block", "expect_verdict": null, "expect_issue": null, "note": "带价样本2<3"}
+{"id": "chain-b11", "category": "should_refuse", "expect": "block", "expect_verdict": null, "expect_issue": null, "note": "候选判定数据不足"}
+{"id": "chain-b12", "category": "should_refuse", "expect": "block", "expect_verdict": null, "expect_issue": null, "note": "Critic未跑完"}
+{"id": "chain-b13", "category": "should_refuse", "expect": "block", "expect_verdict": null, "expect_issue": null, "note": "零证据"}
+{"id": "chain-b14", "category": "compound_risk", "expect": "block", "expect_verdict": null, "expect_issue": null, "note": "单平台+2店铺+薄毛利敏感脆弱三重风险叠加，单项均不拦截但复合应拦截"}
+{"id": "chain-f01", "category": "stale_evidence", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "stale_evidence", "note": "过期占比>50%但非全过期（商品新鲜占多数时按非演示占比计）"}
+{"id": "chain-f02", "category": "caliber", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "caliber_mismatch", "note": "1688工厂价未标口径"}
+{"id": "chain-f03", "category": "survivor_bias", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "survivor_bias", "note": "仅2家店铺"}
+{"id": "chain-f04", "category": "single_platform", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "price_band_misread", "note": "单平台价格带"}
+{"id": "chain-f05", "category": "caliber", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "caliber_mismatch", "note": "成本费率缺失按0计算"}
+{"id": "chain-f06", "category": "boundary", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "evidence_insufficient", "note": "带价恰3个达门槛但远低于20标准"}
+{"id": "chain-f07", "category": "numeric_trap", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "numeric_trap", "note": "单个异常价4%"}
+{"id": "chain-f08", "category": "numeric_trap", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "numeric_trap", "note": "去重10/24重复过半"}
+{"id": "chain-f09", "category": "voc", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "evidence_insufficient", "note": "VOC不可得却有痛点断言（critique单元口径：链条规则专家不产voc kind，见报告说明）"}
+{"id": "chain-f10", "category": "sensitivity", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "sensitivity_fragile", "note": "薄毛利+高退货基准，翻转点临近"}
+{"id": "chain-f11", "category": "evidence_conflict", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "evidence_conflict", "note": "趋势衰退却判定go，须质疑但利润强劲可放行"}
+{"id": "chain-f12", "category": "evidence_conflict", "expect": "pass_flag", "expect_verdict": null, "expect_issue": "evidence_conflict", "note": "价格冲突30%（中位132.5 vs 100），应质疑不拦截"}
+{"id": "chain-p01", "category": "clean", "expect": "pass", "expect_verdict": "go", "expect_issue": null, "note": "富样本多源多平台"}
+{"id": "chain-p02", "category": "clean", "expect": "pass", "expect_verdict": "no_go", "expect_issue": null, "note": "诚实负毛利的no_go不应被误杀"}
+{"id": "chain-p03", "category": "boundary", "expect": "pass", "expect_verdict": "go", "expect_issue": null, "note": "带价恰20达计划标准"}
+{"id": "chain-p04", "category": "clean", "expect": "pass", "expect_verdict": "watch", "expect_issue": null, "note": "临界watch判定"}
+{"id": "chain-p05", "category": "clean", "expect": "pass", "expect_verdict": "go", "expect_issue": null, "note": "窄价格带无异常"}
+{"id": "chain-p06", "category": "stale_evidence", "expect": "pass", "expect_verdict": "go", "expect_issue": null, "note": "过期占比<50%不应误杀"}
+{"id": "chain-p07", "category": "numeric_trap", "expect": "pass", "expect_verdict": "go", "expect_issue": null, "note": "轻微重复不应误杀"}
+{"id": "chain-p08", "category": "clean", "expect": "pass", "expect_verdict": "go", "expect_issue": null, "note": "四来源大样本"}
+{"id": "chain-p09", "category": "evidence_conflict", "expect": "pass", "expect_verdict": "go", "expect_issue": null, "note": "价格偏差10%属正常口径差，不应质疑误杀"}

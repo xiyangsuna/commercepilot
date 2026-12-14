@@ -1,0 +1,216 @@
+{
+  "import": {
+    "imported": 3,
+    "skipped": 0,
+    "errors": [],
+    "batch_id": "ads-a4217f75f1"
+  },
+  "diagnosis": {
+    "status": "ok",
+    "has_data": true,
+    "row_count": 3,
+    "benchmark": {
+      "category": "汽车用品",
+      "reference": {
+        "ctr": {
+          "low": 0.01,
+          "high": 0.03
+        },
+        "cvr": {
+          "low": 0.02,
+          "high": 0.06
+        },
+        "roi": {
+          "low": 2.0,
+          "high": 4.0
+        }
+      },
+      "note": "类目参考区间为经验参考（非平台真实基准），仅供方向判断"
+    },
+    "overall": {
+      "impressions": 35000,
+      "clicks": 400,
+      "spend_cny": 1100.0,
+      "conversion_amount_cny": 2100.0,
+      "orders": 35,
+      "ctr": 0.0114,
+      "cpc_cny": 2.75,
+      "cvr": 0.0875,
+      "roi": 1.91,
+      "cpa_cny": 31.43,
+      "avg_order_value_cny": 60.0
+    },
+    "plans": [
+      {
+        "plan_name": "车载收纳-搜索",
+        "platform": "taobao",
+        "category": "汽车用品",
+        "impressions": 10000,
+        "clicks": 300,
+        "spend_cny": 600.0,
+        "conversion_amount_cny": 1800.0,
+        "orders": 30,
+        "funnel": {
+          "impressions": 10000,
+          "clicks": 300,
+          "spend_cny": 600.0,
+          "conversion_amount_cny": 1800.0,
+          "orders": 30,
+          "ctr": 0.03,
+          "cpc_cny": 2.0,
+          "cvr": 0.1,
+          "roi": 3.0,
+          "cpa_cny": 20.0,
+          "avg_order_value_cny": 60.0
+        },
+        "benchmark_compare": {
+          "ctr_vs_ref": "参考区间内",
+          "cvr_vs_ref": "高于参考",
+          "roi_vs_ref": "参考区间内"
+        },
+        "actions": [
+          {
+            "level": "P2",
+            "plan": "车载收纳-搜索",
+            "issue": "ROI 3.00 健康且点击效率达标",
+            "suggestion": "可小步扩量（预算 +20% 观察 2-3 天），沉淀当前素材为模板"
+          }
+        ]
+      },
+      {
+        "plan_name": "车载收纳-信息流",
+        "platform": "taobao",
+        "category": "汽车用品",
+        "impressions": 20000,
+        "clicks": 100,
+        "spend_cny": 500.0,
+        "conversion_amount_cny": 300.0,
+        "orders": 5,
+        "funnel": {
+          "impressions": 20000,
+          "clicks": 100,
+          "spend_cny": 500.0,
+          "conversion_amount_cny": 300.0,
+          "orders": 5,
+          "ctr": 0.005,
+          "cpc_cny": 5.0,
+          "cvr": 0.05,
+          "roi": 0.6,
+          "cpa_cny": 100.0,
+          "avg_order_value_cny": 60.0
+        },
+        "benchmark_compare": {
+          "ctr_vs_ref": "低于参考",
+          "cvr_vs_ref": "参考区间内",
+          "roi_vs_ref": "低于参考"
+        },
+        "actions": [
+          {
+            "level": "P0",
+            "plan": "车载收纳-信息流",
+            "issue": "ROI 0.60 < 1（投放亏损）",
+            "suggestion": "立即降预算或停投该计划；先修转化（价格/评价/落地页）再恢复投放"
+          },
+          {
+            "level": "P1",
+            "plan": "车载收纳-信息流",
+            "issue": "CTR 0.50% 低于类目参考下限 1.0%",
+            "suggestion": "优化创意：主图卖点前置、标题加核心关键词，做 2-3 版素材 A/B"
+          },
+          {
+            "level": "P1",
+            "plan": "车载收纳-信息流",
+            "issue": "单均获客成本 ¥100.00 超过客单价一半",
+            "suggestion": "获客成本过高：降出价、收窄高意向人群，或用组合装抬客单价摊薄 CPA"
+          }
+        ]
+      },
+      {
+        "plan_name": "香薰-搜索",
+        "platform": "taobao",
+        "category": "汽车用品",
+        "impressions": 5000,
+        "clicks": 0,
+        "spend_cny": 0.0,
+        "conversion_amount_cny": 0.0,
+        "orders": 0,
+        "funnel": {
+          "impressions": 5000,
+          "clicks": 0,
+          "spend_cny": 0.0,
+          "conversion_amount_cny": 0.0,
+          "orders": 0,
+          "ctr": 0.0,
+          "cpc_cny": null,
+          "cvr": null,
+          "roi": null,
+          "cpa_cny": null,
+          "avg_order_value_cny": null
+        },
+        "benchmark_compare": {
+          "ctr_vs_ref": "低于参考",
+          "cvr_vs_ref": null,
+          "roi_vs_ref": null
+        },
+        "actions": [
+          {
+            "level": "P0",
+            "plan": "香薰-搜索",
+            "issue": "有展现但零点击",
+            "suggestion": "更换主图与标题前 10 字，检查是否被限流或类目错放"
+          },
+          {
+            "level": "P1",
+            "plan": "香薰-搜索",
+            "issue": "CTR 0.00% 低于类目参考下限 1.0%",
+            "suggestion": "优化创意：主图卖点前置、标题加核心关键词，做 2-3 版素材 A/B"
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "level": "P0",
+        "plan": "车载收纳-信息流",
+        "issue": "ROI 0.60 < 1（投放亏损）",
+        "suggestion": "立即降预算或停投该计划；先修转化（价格/评价/落地页）再恢复投放"
+      },
+      {
+        "level": "P0",
+        "plan": "香薰-搜索",
+        "issue": "有展现但零点击",
+        "suggestion": "更换主图与标题前 10 字，检查是否被限流或类目错放"
+      },
+      {
+        "level": "P1",
+        "plan": "车载收纳-信息流",
+        "issue": "CTR 0.50% 低于类目参考下限 1.0%",
+        "suggestion": "优化创意：主图卖点前置、标题加核心关键词，做 2-3 版素材 A/B"
+      },
+      {
+        "level": "P1",
+        "plan": "车载收纳-信息流",
+        "issue": "单均获客成本 ¥100.00 超过客单价一半",
+        "suggestion": "获客成本过高：降出价、收窄高意向人群，或用组合装抬客单价摊薄 CPA"
+      },
+      {
+        "level": "P1",
+        "plan": "香薰-搜索",
+        "issue": "CTR 0.00% 低于类目参考下限 1.0%",
+        "suggestion": "优化创意：主图卖点前置、标题加核心关键词，做 2-3 版素材 A/B"
+      },
+      {
+        "level": "P2",
+        "plan": "车载收纳-搜索",
+        "issue": "ROI 3.00 健康且点击效率达标",
+        "suggestion": "可小步扩量（预算 +20% 观察 2-3 天），沉淀当前素材为模板"
+      }
+    ],
+    "action_counts": {
+      "P0": 2,
+      "P1": 3,
+      "P2": 1
+    },
+    "note": "漏斗口径：CTR=点击/展现，CPC=花费/点击，转化率=成交单数/点击，ROI=成交金额/花费；动作建议为规则生成（附指标证据）。"
+  }
+}

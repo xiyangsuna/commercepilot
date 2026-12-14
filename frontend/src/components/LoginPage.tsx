@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { LogIn, ShieldCheck, TriangleAlert } from 'lucide-react';
-import { login, MOCK_ACCOUNTS, type Session } from '../auth';
+import { friendlyError } from '../api';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, LogIn, ShieldCheck, TriangleAlert, UserPlus } from 'lucide-react';
+import { login, MOCK_ACCOUNTS, registerStatus, type Session } from '../auth';
+import RegisterPage from './RegisterPage';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,6 +22,33 @@ export default function LoginPage({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [registerOpen, setRegisterOpen] = useState<boolean | null>(null);
+  const [registeredName, setRegisteredName] = useState('');
+
+  useEffect(() => {
+    if (variant !== 'operator') return;
+    let cancelled = false;
+    void registerStatus().then((enabled) => {
+      if (!cancelled) setRegisterOpen(enabled);
+    });
+    return () => { cancelled = true; };
+  }, [variant]);
+
+  if (mode === 'register') {
+    return (
+      <RegisterPage
+        onBackToLogin={() => setMode('login')}
+        onRegistered={(name) => {
+          setUsername(name);
+          setPassword('');
+          setRegisteredName(name);
+          setSubmitError('');
+          setMode('login');
+        }}
+      />
+    );
+  }
 
   const submit = async () => {
     const nextErrors: Record<string, string> = {};
@@ -33,7 +62,7 @@ export default function LoginPage({
       const session = await login(username, password);
       onLogin(session);
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : '登录失败');
+      setSubmitError(friendlyError(err, '登录失败'));
     } finally {
       setBusy(false);
     }
@@ -51,11 +80,18 @@ export default function LoginPage({
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant={variant === 'admin' ? 'warning' : 'info'}>{variant === 'admin' ? 'Admin 入口' : 'Operator 入口'}</Badge>
-            <Badge variant="muted">角色守卫已启用</Badge>
+            <Badge variant={variant === 'admin' ? 'warning' : 'info'}>{variant === 'admin' ? '管理后台' : '运营端'}</Badge>
+            <Badge variant="muted">按账号权限进入</Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {registeredName && (
+            <Alert variant="success">
+              <CheckCircle2 className="h-4 w-4" />
+              <AlertTitle>注册成功</AlertTitle>
+              <AlertDescription>账号 {registeredName} 已开通，请输入密码登录。</AlertDescription>
+            </Alert>
+          )}
           {submitError && (
             <Alert variant="destructive">
               <TriangleAlert className="h-4 w-4" />
@@ -72,12 +108,20 @@ export default function LoginPage({
           <Button className="w-full" disabled={busy} onClick={() => void submit()}>
             <LogIn /> {busy ? '登录中…' : '登录'}
           </Button>
+          {variant === 'operator' && registerOpen !== false && (
+            <Button variant="outline" className="w-full" disabled={busy} onClick={() => setMode('register')}>
+              <UserPlus /> 还没有账号？立即注册
+            </Button>
+          )}
+          {variant === 'operator' && registerOpen === false && (
+            <p className="text-center text-xs text-muted-foreground">注册已关闭，请联系管理员开通账号。</p>
+          )}
           <Alert variant="info">
             <ShieldCheck className="h-4 w-4" />
-            <AlertTitle>真实后端登录</AlertTitle>
+            <AlertTitle>账号说明</AlertTitle>
             <AlertDescription>
-              登录走后端 <code>POST /api/auth/login</code>（Cookie 会话，角色由后端返回）。初始管理员由后端环境变量 ADMIN_USERNAME / ADMIN_PASSWORD 引导创建。
-              仅当登录接口 404 或后端不可达时才回退本地契约 Mock 联调（界面会标注 Mock 来源），离线联调账号：
+              使用你的账号登录：新用户可在运营端自助注册，管理员账号可以进入管理后台做配置，运营账号只使用日常运营功能。
+              如果服务暂时连不上，可以先用下面的演示账号看看界面（演示模式下的数据不会保存）：
               <span className="mt-2 flex flex-wrap gap-2">
                 {MOCK_ACCOUNTS.map((account) => (
                   <Button key={account.username} variant="outline" size="sm" className="bg-background" onClick={() => { setUsername(account.username); setPassword(account.password); }}>

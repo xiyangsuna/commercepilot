@@ -1,0 +1,102 @@
+{
+  "topic": "车载香氛固体香薰走红",
+  "feishu": {
+    "msg_type": "interactive",
+    "card": {
+      "config": {
+        "wide_screen_mode": true
+      },
+      "header": {
+        "template": "blue",
+        "title": {
+          "tag": "plain_text",
+          "content": "热点日报 · 可操作"
+        }
+      },
+      "elements": [
+        {
+          "tag": "markdown",
+          "content": "**车载香氛固体香薰走红**\n热度 88｜速度 6.5｜类目 汽车用品\n为什么推给你：命中关注类目「汽车用品」；命中关键词「车载香氛」；速度异常（z=1.73，速度 6.5）"
+        },
+        {
+          "tag": "action",
+          "actions": [
+            {
+              "tag": "button",
+              "text": {
+                "tag": "plain_text",
+                "content": "去选品"
+              },
+              "type": "primary",
+              "value": {
+                "action": "to_selection",
+                "topic": "车载香氛固体香薰走红",
+                "keyword": "汽车用品",
+                "market": "domestic",
+                "source": "hotspot_card"
+              }
+            },
+            {
+              "tag": "button",
+              "text": {
+                "tag": "plain_text",
+                "content": "忽略"
+              },
+              "type": "default",
+              "value": {
+                "action": "ignore",
+                "topic": "车载香氛固体香薰走红",
+                "keyword": "汽车用品",
+                "market": "domestic",
+                "source": "hotspot_card"
+              }
+            },
+            {
+              "tag": "button",
+              "text": {
+                "tag": "plain_text",
+                "content": "加 watchlist"
+              },
+              "type": "default",
+              "value": {
+                "action": "add_watchlist",
+                "topic": "车载香氛固体香薰走红",
+                "keyword": "汽车用品",
+                "market": "domestic",
+                "source": "hotspot_card"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "dingtalk": {
+    "msgtype": "actionCard",
+    "actionCard": {
+      "title": "热点日报：车载香氛固体香薰走红",
+      "text": "### 热点：车载香氛固体香薰走红\n\n热度 88｜速度 6.5｜类目 汽车用品\n\n为什么推给你：命中关注类目「汽车用品」；命中关键词「车载香氛」；速度异常（z=1.73，速度 6.5）",
+      "btnOrientation": "1",
+      "btns": [
+        {
+          "title": "去选品",
+          "actionURL": "http://localhost:8000/api/hotspots/deep/card-action?action=to_selection&topic=%E8%BD%A6%E8%BD%BD%E9%A6%99%E6%B0%9B%E5%9B%BA%E4%BD%93%E9%A6%99%E8%96%B0%E8%B5%B0%E7%BA%A2&keyword=%E6%B1%BD%E8%BD%A6%E7%94%A8%E5%93%81&market=domestic"
+        },
+        {
+          "title": "忽略",
+          "actionURL": "http://localhost:8000/api/hotspots/deep/card-action?action=ignore&topic=%E8%BD%A6%E8%BD%BD%E9%A6%99%E6%B0%9B%E5%9B%BA%E4%BD%93%E9%A6%99%E8%96%B0%E8%B5%B0%E7%BA%A2&keyword=%E6%B1%BD%E8%BD%A6%E7%94%A8%E5%93%81&market=domestic"
+        },
+        {
+          "title": "加 watchlist",
+          "actionURL": "http://localhost:8000/api/hotspots/deep/card-action?action=add_watchlist&topic=%E8%BD%A6%E8%BD%BD%E9%A6%99%E6%B0%9B%E5%9B%BA%E4%BD%93%E9%A6%99%E8%96%B0%E8%B5%B0%E7%BA%A2&keyword=%E6%B1%BD%E8%BD%A6%E7%94%A8%E5%93%81&market=domestic"
+        }
+      ]
+    }
+  },
+  "actions": [
+    "to_selection",
+    "ignore",
+    "add_watchlist"
+  ],
+  "note": "payload 按 connectors 既有卡片格式构造；真实发送需配置 webhook"
+}

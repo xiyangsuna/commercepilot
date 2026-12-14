@@ -1,0 +1,177 @@
+{
+  "input_title": "★全网第一收纳盒收纳收纳收纳 最高级独家 拼多多同款加微信13800138000清仓甩卖",
+  "platform": "taobao",
+  "platform_label": "淘宝",
+  "rule_hits": [
+    {
+      "field": "title_cn",
+      "word": "138000清仓甩卖",
+      "type": "title_too_long",
+      "rule": "title_too_long",
+      "severity": "error",
+      "suggestion": "淘宝标题上限 30 汉字/60 权重字符，当前权重 74，请精简（优先保留核心词+核心卖点，删重复修饰）",
+      "position": [
+        34,
+        44
+      ],
+      "occurrences": 1
+    },
+    {
+      "field": "title_cn",
+      "word": "★",
+      "type": "forbidden_symbol",
+      "rule": "forbidden_symbol",
+      "severity": "warning",
+      "suggestion": "「★」为淘宝标题禁用符号，请删除",
+      "position": [
+        0,
+        1
+      ],
+      "occurrences": 1
+    },
+    {
+      "field": "title_cn",
+      "word": "拼多多",
+      "type": "other_platform_word",
+      "rule": "other_platform_word",
+      "severity": "error",
+      "suggestion": "标题含其他平台名「拼多多」，淘宝禁止跨平台导流，请移除",
+      "position": [
+        21,
+        24
+      ],
+      "occurrences": 1
+    },
+    {
+      "field": "title_cn",
+      "word": "13800138000",
+      "type": "contact_info",
+      "rule": "contact_info",
+      "severity": "error",
+      "suggestion": "标题含手机号，属站外导流违规，请移除",
+      "position": [
+        29,
+        40
+      ],
+      "occurrences": 1
+    },
+    {
+      "field": "title_cn",
+      "word": "收纳",
+      "type": "keyword_stuffing",
+      "rule": "keyword_stuffing",
+      "severity": "warning",
+      "suggestion": "关键词「收纳」重复 4 次，属堆砌，保留 1-2 次即可",
+      "position": [
+        5,
+        7
+      ],
+      "occurrences": 4
+    },
+    {
+      "field": "title_cn",
+      "word": "收纳",
+      "type": "keyword_density",
+      "rule": "keyword_density",
+      "severity": "warning",
+      "suggestion": "关键词「收纳」出现 4 次（密度 18%）过高，保留 1-2 次并换用同义/长尾词",
+      "position": [
+        5,
+        7
+      ],
+      "occurrences": 4
+    },
+    {
+      "field": "title_cn",
+      "word": "全网第一",
+      "type": "absolute_claim",
+      "rule": "ad_law_absolute",
+      "severity": "error",
+      "suggestion": "「全网第一」为绝对化用语（广告法风险），建议改写为「热销款」",
+      "position": [
+        1,
+        5
+      ],
+      "occurrences": 1
+    },
+    {
+      "field": "title_cn",
+      "word": "清仓甩卖",
+      "type": "forbidden_word",
+      "rule": "merchant_forbidden",
+      "severity": "error",
+      "suggestion": "「清仓甩卖」为商家禁忌词，已移除",
+      "position": [
+        40,
+        44
+      ],
+      "occurrences": 1
+    },
+    {
+      "field": "title_cn",
+      "word": "最高级",
+      "type": "extreme_word",
+      "rule": "ad_law_extreme",
+      "severity": "error",
+      "suggestion": "「最高级」为广告法极限词，建议改写为「高级」",
+      "position": [
+        15,
+        18
+      ],
+      "occurrences": 1
+    },
+    {
+      "field": "title_cn",
+      "word": "独家",
+      "type": "extreme_word",
+      "rule": "ad_law_extreme",
+      "severity": "error",
+      "suggestion": "「独家」为广告法极限词，建议改写为「特色」",
+      "position": [
+        18,
+        20
+      ],
+      "occurrences": 1
+    },
+    {
+      "field": "title_cn",
+      "word": "加微信",
+      "type": "platform_forbidden",
+      "rule": "platform_forbidden",
+      "severity": "error",
+      "suggestion": "「加微信」为平台违禁词（导流/虚假交易风险），已移除",
+      "position": [
+        26,
+        29
+      ],
+      "occurrences": 1
+    }
+  ],
+  "title_metrics": {
+    "char_count": 44,
+    "hanzi_count": 30,
+    "weight": 74,
+    "weight_limit": 60,
+    "limit_desc": "30 汉字/60 权重字符",
+    "platform": "taobao",
+    "platform_label": "淘宝",
+    "keyword_density": {
+      "收纳": 0.182
+    },
+    "repeated_keywords": [
+      {
+        "word": "收纳",
+        "count": 4,
+        "position": [
+          5,
+          7
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "error": 8,
+    "warning": 3,
+    "info": 0
+  }
+}

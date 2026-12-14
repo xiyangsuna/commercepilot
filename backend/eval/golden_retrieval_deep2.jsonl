@@ -1,0 +1,43 @@
+{"id": "gr-01", "query": "1688 选店 筛供应商", "expected_ids": ["pb-001"], "subset": "legacy", "category": "选品", "qtype": "直述"}
+{"id": "gr-02", "query": "淘宝评论 挖需求 情感痛点", "expected_ids": ["pb-002"], "subset": "legacy", "category": "选品", "qtype": "直述"}
+{"id": "gr-03", "query": "亚马逊选品 三维打分 利润", "expected_ids": ["pb-003"], "subset": "legacy", "category": "选品", "qtype": "直述"}
+{"id": "gr-04", "query": "跨境选品 广告选品法 趋势品", "expected_ids": ["pb-004"], "subset": "legacy", "category": "选品", "qtype": "直述"}
+{"id": "gr-05", "query": "竞品价格监控 降幅报警", "expected_ids": ["pb-008"], "subset": "legacy", "category": "定价", "qtype": "直述"}
+{"id": "gr-06", "query": "亚马逊 Listing 标题五点 埋词", "expected_ids": ["pb-010"], "subset": "legacy", "category": "物料", "qtype": "直述"}
+{"id": "gr-07", "query": "智能客服 意图理解 人工兜底", "expected_ids": ["pb-014"], "subset": "legacy", "category": "客服政策", "qtype": "直述"}
+{"id": "gr-08", "query": "客服话术 退货 共情", "expected_ids": ["pb-016"], "subset": "legacy", "category": "客服政策", "qtype": "直述"}
+{"id": "gr-09", "query": "抖音小店 开通 执照", "expected_ids": ["pb-018"], "subset": "legacy", "category": "开店", "qtype": "直述"}
+{"id": "gr-10", "query": "评论情感监控 负向报警", "expected_ids": ["pb-024"], "subset": "legacy", "category": "热点运营", "qtype": "直述"}
+{"id": "gr-11", "query": "小红书选品监控 情感打分 周报", "expected_ids": ["pb-023"], "subset": "legacy", "category": "热点运营", "qtype": "直述"}
+{"id": "gr-12", "query": "定价 广告退货税费算全", "expected_ids": ["pb-007"], "subset": "legacy", "category": "定价", "qtype": "直述"}
+{"id": "gr-13", "query": "退款售后怎么回复", "expected_ids": ["pb-016"], "subset": "legacy", "category": "客服政策", "qtype": "直述"}
+{"id": "gr-14", "query": "独立站 SEO 关键词优化", "expected_ids": ["pb-013"], "subset": "legacy", "category": "物料", "qtype": "直述"}
+{"id": "gr-15", "query": "在1688上找货源，先挑靠谱的店再看产品", "expected_ids": ["pb-001"], "subset": "deep2", "category": "选品", "qtype": "改写"}
+{"id": "gr-16", "query": "小红书卖虚拟资料怎么选品，先建样本库再过滤", "expected_ids": ["pb-005"], "subset": "deep2", "category": "选品", "qtype": "直述"}
+{"id": "gr-17", "query": "我想在亚马逊卖东西，月销和评分要达到多少才值得做", "expected_ids": ["pb-003"], "subset": "deep2", "category": "选品", "qtype": "难查询"}
+{"id": "gr-18", "query": "客服机器人答不了的问题转人工，还要能查订单状态", "expected_ids": ["pb-014", "pb-028"], "subset": "deep2", "category": "客服政策", "qtype": "多期望"}
+{"id": "gr-19", "query": "同行把价格降了，我想马上收到提醒", "expected_ids": ["pb-008"], "subset": "deep2", "category": "定价", "qtype": "改写"}
+{"id": "gr-20", "query": "1688阶梯价和起订量怎么算真实落地成本", "expected_ids": ["pb-009"], "subset": "deep2", "category": "定价", "qtype": "直述"}
+{"id": "gr-21", "query": "拿货价看着便宜，但加上运费和起订量之后到底划不划算", "expected_ids": ["pb-009"], "subset": "deep2", "category": "定价", "qtype": "难查询"}
+{"id": "gr-22", "query": "客户情绪很激动，客服回复先安抚还是先给方案", "expected_ids": ["pb-015", "pb-016"], "subset": "deep2", "category": "客服政策", "qtype": "多期望"}
+{"id": "gr-23", "query": "在微信群里回答客户问题，答不上来就转给真人客服", "expected_ids": ["pb-017"], "subset": "deep2", "category": "客服政策", "qtype": "改写"}
+{"id": "gr-24", "query": "用Dify搭客服机器人，问题先分类再走知识检索", "expected_ids": ["pb-028"], "subset": "deep2", "category": "客服政策", "qtype": "直述"}
+{"id": "gr-25", "query": "客服回复时涉及赔钱的承诺能不能直接答应客户", "expected_ids": ["pb-015"], "subset": "deep2", "category": "客服政策", "qtype": "难查询"}
+{"id": "gr-26", "query": "每天看小红书新帖做情感打分出周报", "expected_ids": ["pb-023"], "subset": "deep2", "category": "热点运营", "qtype": "直述"}
+{"id": "gr-27", "query": "差评占比突然升高了要赶紧通知我处理", "expected_ids": ["pb-024"], "subset": "deep2", "category": "热点运营", "qtype": "改写"}
+{"id": "gr-28", "query": "账号发了很多视频没人买东西，先查内容问题还是账号问题", "expected_ids": ["pb-025"], "subset": "deep2", "category": "热点运营", "qtype": "直述"}
+{"id": "gr-29", "query": "视频号卖给中老年人的品怎么选，内容怎么做", "expected_ids": ["pb-026"], "subset": "deep2", "category": "热点运营", "qtype": "直述"}
+{"id": "gr-30", "query": "做社交媒体运营先定策略和内容计划再谈增长", "expected_ids": ["pb-027"], "subset": "deep2", "category": "热点运营", "qtype": "改写"}
+{"id": "gr-31", "query": "商品主图和描述批量生成，人工只做审核", "expected_ids": ["pb-012"], "subset": "deep2", "category": "物料", "qtype": "直述"}
+{"id": "gr-32", "query": "商品页面让买家快速找到对的规格，参数能筛选对比", "expected_ids": ["pb-011"], "subset": "deep2", "category": "物料", "qtype": "改写"}
+{"id": "gr-33", "query": "详情页白底图场景图对比图分别起什么作用", "expected_ids": ["pb-012"], "subset": "deep2", "category": "物料", "qtype": "难查询"}
+{"id": "gr-34", "query": "抖店新店开业先做哪些基础设置再上架卖货", "expected_ids": ["pb-019"], "subset": "deep2", "category": "开店", "qtype": "直述"}
+{"id": "gr-35", "query": "自己建独立站卖货，流量从哪里来", "expected_ids": ["pb-020"], "subset": "deep2", "category": "开店", "qtype": "改写"}
+{"id": "gr-36", "query": "店铺上线前自己下单付款再退款测试全流程", "expected_ids": ["pb-021"], "subset": "deep2", "category": "开店", "qtype": "直述"}
+{"id": "gr-37", "query": "先用低代码快速验证想法，跑通了再决定要不要自己开发", "expected_ids": ["pb-030"], "subset": "deep2", "category": "开店", "qtype": "难查询"}
+{"id": "gr-38", "query": "看看买家评论里都在吐槽什么，找到没人满足的需求", "expected_ids": ["pb-002"], "subset": "deep2", "category": "选品", "qtype": "改写"}
+{"id": "gr-39", "query": "竞品降价和差评变多都要及时报警", "expected_ids": ["pb-008", "pb-024"], "subset": "deep2", "category": "热点运营", "qtype": "多期望"}
+{"id": "gr-40", "query": "算利润时把广告费退货损耗和税费都算进去", "expected_ids": ["pb-007", "pb-006"], "subset": "deep2", "category": "定价", "qtype": "多期望"}
+{"id": "gr-41", "query": "开店前要准备什么材料，保证金要交多少", "expected_ids": ["pb-018", "pb-022"], "subset": "deep2", "category": "开店", "qtype": "多期望"}
+{"id": "gr-42", "query": "写商品标题和五点描述，关键词怎么埋才有效", "expected_ids": ["pb-010", "pb-013"], "subset": "deep2", "category": "物料", "qtype": "多期望"}
+{"id": "gr-43", "query": "用Coze做选品助手，插件拉价格模型打分代码算利润", "expected_ids": ["pb-029"], "subset": "deep2", "category": "选品", "qtype": "直述"}

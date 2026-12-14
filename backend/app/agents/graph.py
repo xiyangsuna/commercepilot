@@ -2,9 +2,16 @@
 import time, uuid, sqlite3
 from datetime import datetime, timezone
 from typing import TypedDict, Optional
-from langgraph.graph import StateGraph, START, END
-from langgraph.types import interrupt, Command
-from langgraph.checkpoint.sqlite import SqliteSaver
+# LangGraph 延迟导入：启动不得被重型框架导入阻塞，首次建图时加载
+def _lg():
+    from langgraph.graph import StateGraph, START, END
+    return StateGraph, START, END
+def _lg_types():
+    from langgraph.types import interrupt, Command
+    return interrupt, Command
+def _lg_saver():
+    from langgraph.checkpoint.sqlite import SqliteSaver
+    return SqliteSaver
 from ..config import checkpoint_path, engine_mode, executor_name
 from .. import db
 from .runtime import get_executor
@@ -29,6 +36,18 @@ def route_goal(goal: str) -> list:
 def _make_node(agent_name):
     def node(state: TeamState):
         t0=time.time()
+        # 数字员工停用执行侧强制（deep2-governance）：停用即跳过并明示
+        try:
+            from ..services.governance_assets import employee_enabled
+            if not employee_enabled(agent_name):
+                step={"agent":agent_name,"action":f"{agent_name} 已停用，跳过",
+                      "duration_ms":0,"evidence":[],
+                      "conclusion":"该数字员工已被管理员停用，本步未执行",
+                      "executor":"governance","degraded":True,
+                      "degrade_reason":"数字员工停用（管理后台 > 数字员工）"}
+                return {"steps":list(state.get("steps",[]))+[step]}
+        except Exception:
+            pass
         executor=get_executor()
         task={"goal":state.get("goal",""),"market":state.get("market","all"),"keyword":state.get("keyword") or state.get("goal",""),"support_text":state.get("support_text",""),"run_id":state.get("run_id")}
         if agent_name=="Reporter":
@@ -64,6 +83,7 @@ def approval_node(state: TeamState):
     pending=[a for a in state.get("approvals",[]) if a["status"]=="pending"]
     if not pending:
         return {"status":"completed"}
+    interrupt, _Command = _lg_types()
     decision=interrupt({"approvals":pending,"message":"等待人工审批"})
     dec = decision.get("decision") if isinstance(decision, dict) else str(decision)
     approvals=[]
@@ -82,6 +102,7 @@ def _next_after(state: TeamState, current: str):
     return "approval"
 
 def build_graph(checkpointer=None):
+    StateGraph, START, END = _lg()
     g=StateGraph(TeamState)
     agents=["Scout","Trend","Brand","Selector","Support","Reporter"]
     for a in agents: g.add_node(a, _make_node(a))
@@ -96,7 +117,7 @@ def build_graph(checkpointer=None):
     g.add_edge("approval", END)
     if checkpointer is None:
         conn=sqlite3.connect(str(checkpoint_path()), check_same_thread=False)
-        checkpointer=SqliteSaver(conn)
+        checkpointer=_lg_saver()(conn)
     return g.compile(checkpointer=checkpointer)
 
 _graph=None
@@ -130,10 +151,25 @@ def _trace_steps(run_id, steps, already=0):
                 "handoff_path": s.get("handoff_path", [])},
                node=s["agent"], duration_ms=s.get("duration_ms"))
 
+def _pin_versions(run_id):
+    """版本中心（deep2-versioning）：运行启动时钉住各资产当前发布版本。
+
+    版本快照失败不阻断业务运行（返回空映射，轨迹回放将明示未记录）。
+    """
+    try:
+        from ..services.versioning import current_versions_snapshot
+        versions = current_versions_snapshot()
+    except Exception:
+        return {}
+    _trace(run_id, "versions_pinned", "Supervisor",
+           {"versions": versions}, node="versioning")
+    return versions
+
 def run_team(goal: str, market="all"):
     graph=get_graph()
     run_id=f"run-{uuid.uuid4().hex[:10]}"; thread_id=f"thread-{uuid.uuid4().hex[:10]}"
     created=datetime.now(timezone.utc).isoformat()
+    versions=_pin_versions(run_id)
     route=route_goal(goal)
     init={"run_id":run_id,"thread_id":thread_id,"goal":goal,"market":market,"route":route,"steps":[],"conclusions":{},"approvals":[],"status":"running","keyword":goal}
     config={"configurable":{"thread_id":thread_id}}
@@ -155,6 +191,7 @@ def run_team(goal: str, market="all"):
         _trace(run_id, "run_completed", "Supervisor", {"status":status}, node="approval")
     payload={"run_id":run_id,"goal":goal,"market":market,"status":status,"engine_mode":engine_mode(),"executor":executor_name(),
              "steps":state.get("steps",[]),"conclusions":conclusions,"approvals":approvals,
+             "versions":versions,
              "trace_id":run_id,"thread_id":thread_id,"created_at":created}
     db.save_run(run_id, thread_id, goal, status, payload, created)
     return payload
@@ -164,6 +201,7 @@ def resume_team(run_id: str, decision: str):
     if not payload: return None
     graph=get_graph()
     config={"configurable":{"thread_id":payload["thread_id"]}}
+    _interrupt, Command = _lg_types()
     result=graph.invoke(Command(resume={"decision":decision}), config)
     snap=graph.get_state(config)
     state=dict(snap.values) if snap.values else result
@@ -175,6 +213,9 @@ def resume_team(run_id: str, decision: str):
     _trace(run_id, "approval_decided", "Supervisor",
            {"decision":decision,"approvals":approvals}, node="approval")
     _trace(run_id, "run_completed", "Supervisor", {"status":"completed"}, node="approval")
+    # 版本钉住（deep2-versioning）：恢复运行沿用启动时版本；历史运行无版本时补钉当前版本
+    if not payload.get("versions"):
+        payload["versions"]=_pin_versions(run_id)
     payload.update({"status":"completed","approvals":approvals,"conclusions":conclusions,"steps":state.get("steps",payload["steps"])})
     db.save_run(run_id, payload["thread_id"], payload["goal"], "completed", payload, payload["created_at"])
     return payload

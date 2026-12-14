@@ -1,0 +1,652 @@
+{
+ "label": "optimized-final",
+ "base": "http://127.0.0.1:8001",
+ "rows": [
+  {
+   "domain": "今日运营",
+   "path": "/api/overview/bootstrap",
+   "status": 200,
+   "cold_ms": 193.1,
+   "bytes": 394093,
+   "hot_median_ms": 115.1,
+   "hot_p95_ms": 192.4,
+   "hot_samples_ms": [
+    111.7,
+    165.6,
+    112.8,
+    115.1,
+    109.0,
+    192.4,
+    188.2
+   ]
+  },
+  {
+   "domain": "今日运营",
+   "path": "/api/overview/status",
+   "status": 200,
+   "cold_ms": 87.1,
+   "bytes": 12903,
+   "hot_median_ms": 32.1,
+   "hot_p95_ms": 81.7,
+   "hot_samples_ms": [
+    81.7,
+    17.0,
+    12.8,
+    68.1,
+    32.1,
+    71.9,
+    18.5
+   ]
+  },
+  {
+   "domain": "今日运营",
+   "path": "/api/dashboard/summary",
+   "status": 200,
+   "cold_ms": 19.8,
+   "bytes": 5375,
+   "hot_median_ms": 57.5,
+   "hot_p95_ms": 96.9,
+   "hot_samples_ms": [
+    96.9,
+    32.5,
+    57.5,
+    23.2,
+    81.8,
+    85.4,
+    26.7
+   ]
+  },
+  {
+   "domain": "今日运营",
+   "path": "/api/reports/daily",
+   "status": 200,
+   "cold_ms": 304.2,
+   "bytes": 1628,
+   "hot_median_ms": 80.9,
+   "hot_p95_ms": 103.2,
+   "hot_samples_ms": [
+    71.9,
+    103.2,
+    93.7,
+    36.3,
+    84.4,
+    80.9,
+    27.9
+   ]
+  },
+  {
+   "domain": "商品中心",
+   "path": "/api/products",
+   "status": 200,
+   "cold_ms": 84.7,
+   "bytes": 165350,
+   "hot_median_ms": 96.4,
+   "hot_p95_ms": 172.7,
+   "hot_samples_ms": [
+    172.7,
+    101.4,
+    127.0,
+    96.4,
+    86.4,
+    94.2,
+    92.6
+   ]
+  },
+  {
+   "domain": "商品中心",
+   "path": "/api/products/adapters",
+   "status": 200,
+   "cold_ms": 7.7,
+   "bytes": 1658,
+   "hot_median_ms": 17.5,
+   "hot_p95_ms": 76.8,
+   "hot_samples_ms": [
+    12.5,
+    12.9,
+    21.8,
+    76.8,
+    17.5,
+    12.7,
+    66.8
+   ]
+  },
+  {
+   "domain": "交易中心",
+   "path": "/api/orders",
+   "status": 200,
+   "cold_ms": 181.0,
+   "bytes": 192203,
+   "hot_median_ms": 233.2,
+   "hot_p95_ms": 397.0,
+   "hot_samples_ms": [
+    306.1,
+    276.5,
+    233.2,
+    114.1,
+    177.0,
+    397.0,
+    178.5
+   ]
+  },
+  {
+   "domain": "交易中心",
+   "path": "/api/aftersale",
+   "status": 200,
+   "cold_ms": 213.2,
+   "bytes": 251369,
+   "hot_median_ms": 196.5,
+   "hot_p95_ms": 300.3,
+   "hot_samples_ms": [
+    123.6,
+    192.6,
+    201.9,
+    197.0,
+    300.3,
+    196.5,
+    187.5
+   ]
+  },
+  {
+   "domain": "交易中心",
+   "path": "/api/orders/reason-stats",
+   "status": 200,
+   "cold_ms": 13.1,
+   "bytes": 155,
+   "hot_median_ms": 8.3,
+   "hot_p95_ms": 59.2,
+   "hot_samples_ms": [
+    8.9,
+    7.3,
+    7.1,
+    9.1,
+    7.9,
+    59.2,
+    8.3
+   ]
+  },
+  {
+   "domain": "库存履约",
+   "path": "/api/inventory",
+   "status": 200,
+   "cold_ms": 177.5,
+   "bytes": 11122,
+   "hot_median_ms": 107.7,
+   "hot_p95_ms": 173.5,
+   "hot_samples_ms": [
+    89.4,
+    107.7,
+    111.3,
+    112.3,
+    97.1,
+    104.1,
+    173.5
+   ]
+  },
+  {
+   "domain": "库存履约",
+   "path": "/api/inventory/alerts",
+   "status": 200,
+   "cold_ms": 127.4,
+   "bytes": 679,
+   "hot_median_ms": 111.7,
+   "hot_p95_ms": 178.9,
+   "hot_samples_ms": [
+    104.2,
+    110.2,
+    178.9,
+    127.2,
+    111.7,
+    172.7,
+    103.3
+   ]
+  },
+  {
+   "domain": "库存履约",
+   "path": "/api/inventory/forecast",
+   "status": 200,
+   "cold_ms": 181.0,
+   "bytes": 99385,
+   "hot_median_ms": 157.2,
+   "hot_p95_ms": 510.2,
+   "hot_samples_ms": [
+    120.1,
+    198.6,
+    108.7,
+    157.2,
+    510.2,
+    115.6,
+    173.1
+   ]
+  },
+  {
+   "domain": "客户中心",
+   "path": "/api/customers",
+   "status": 200,
+   "cold_ms": 179.5,
+   "bytes": 9408,
+   "hot_median_ms": 115.1,
+   "hot_p95_ms": 285.5,
+   "hot_samples_ms": [
+    140.6,
+    179.9,
+    105.7,
+    115.1,
+    101.9,
+    106.4,
+    285.5
+   ]
+  },
+  {
+   "domain": "客户中心",
+   "path": "/api/support/tickets",
+   "status": 200,
+   "cold_ms": 115.0,
+   "bytes": 359857,
+   "hot_median_ms": 179.3,
+   "hot_p95_ms": 223.7,
+   "hot_samples_ms": [
+    202.4,
+    172.5,
+    110.9,
+    182.7,
+    223.7,
+    179.3,
+    108.3
+   ]
+  },
+  {
+   "domain": "客户中心",
+   "path": "/api/support/deep/overview",
+   "status": 200,
+   "cold_ms": 103.3,
+   "bytes": 27424,
+   "hot_median_ms": 93.7,
+   "hot_p95_ms": 402.1,
+   "hot_samples_ms": [
+    110.1,
+    99.0,
+    88.3,
+    93.7,
+    22.8,
+    402.1,
+    87.2
+   ]
+  },
+  {
+   "domain": "客户中心",
+   "path": "/api/support/deep/category-stats",
+   "status": 200,
+   "cold_ms": 8.0,
+   "bytes": 774,
+   "hot_median_ms": 6.8,
+   "hot_p95_ms": 62.5,
+   "hot_samples_ms": [
+    9.2,
+    8.9,
+    6.8,
+    62.5,
+    6.0,
+    6.4,
+    6.4
+   ]
+  },
+  {
+   "domain": "营销中心",
+   "path": "/api/marketing/campaigns",
+   "status": 200,
+   "cold_ms": 83.3,
+   "bytes": 13212,
+   "hot_median_ms": 23.3,
+   "hot_p95_ms": 88.2,
+   "hot_samples_ms": [
+    15.8,
+    65.2,
+    16.8,
+    88.2,
+    23.3,
+    82.2,
+    18.1
+   ]
+  },
+  {
+   "domain": "营销中心",
+   "path": "/api/marketing/reference-calendar",
+   "status": 200,
+   "cold_ms": 13.5,
+   "bytes": 1757,
+   "hot_median_ms": 13.8,
+   "hot_p95_ms": 75.3,
+   "hot_samples_ms": [
+    75.3,
+    8.8,
+    9.4,
+    13.8,
+    65.1,
+    15.9,
+    9.7
+   ]
+  },
+  {
+   "domain": "营销中心",
+   "path": "/api/marketing/ads/diagnosis",
+   "status": 200,
+   "cold_ms": 18.5,
+   "bytes": 200,
+   "hot_median_ms": 13.0,
+   "hot_p95_ms": 74.7,
+   "hot_samples_ms": [
+    71.9,
+    11.4,
+    10.6,
+    11.4,
+    74.7,
+    14.3,
+    13.0
+   ]
+  },
+  {
+   "domain": "市场洞察",
+   "path": "/api/hotspots",
+   "status": 200,
+   "cold_ms": 58.4,
+   "bytes": 12783,
+   "hot_median_ms": 17.5,
+   "hot_p95_ms": 78.8,
+   "hot_samples_ms": [
+    71.5,
+    10.4,
+    12.7,
+    78.8,
+    17.5,
+    75.0,
+    16.0
+   ]
+  },
+  {
+   "domain": "市场洞察",
+   "path": "/api/brands",
+   "status": 200,
+   "cold_ms": 18.8,
+   "bytes": 3005,
+   "hot_median_ms": 22.3,
+   "hot_p95_ms": 80.3,
+   "hot_samples_ms": [
+    12.0,
+    78.0,
+    17.6,
+    80.3,
+    22.3,
+    11.9,
+    65.7
+   ]
+  },
+  {
+   "domain": "市场洞察",
+   "path": "/api/hotspots/deep/explained",
+   "status": 200,
+   "cold_ms": 85.6,
+   "bytes": 15472,
+   "hot_median_ms": 15.7,
+   "hot_p95_ms": 86.6,
+   "hot_samples_ms": [
+    15.2,
+    14.2,
+    79.2,
+    86.6,
+    15.7,
+    14.1,
+    86.2
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/sales/summary",
+   "status": 200,
+   "cold_ms": 43.1,
+   "bytes": 1717,
+   "hot_median_ms": 26.0,
+   "hot_p95_ms": 98.8,
+   "hot_samples_ms": [
+    98.8,
+    26.0,
+    65.2,
+    15.4,
+    19.5,
+    75.2,
+    16.3
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/review/report",
+   "status": 200,
+   "cold_ms": 152.5,
+   "bytes": 3391,
+   "hot_median_ms": 114.6,
+   "hot_p95_ms": 169.9,
+   "hot_samples_ms": [
+    99.2,
+    93.5,
+    169.9,
+    110.5,
+    126.7,
+    168.0,
+    114.6
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/review/hit-rate",
+   "status": 200,
+   "cold_ms": 18.0,
+   "bytes": 153,
+   "hot_median_ms": 77.4,
+   "hot_p95_ms": 95.1,
+   "hot_samples_ms": [
+    79.8,
+    30.4,
+    77.4,
+    13.2,
+    13.5,
+    95.1,
+    82.2
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/reviews",
+   "status": 200,
+   "cold_ms": 112.8,
+   "bytes": 107532,
+   "hot_median_ms": 96.7,
+   "hot_p95_ms": 169.9,
+   "hot_samples_ms": [
+    101.4,
+    90.1,
+    33.0,
+    96.7,
+    169.9,
+    136.1,
+    87.0
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/alerts",
+   "status": 200,
+   "cold_ms": 71.8,
+   "bytes": 778,
+   "hot_median_ms": 22.4,
+   "hot_p95_ms": 72.3,
+   "hot_samples_ms": [
+    13.2,
+    72.3,
+    20.9,
+    17.0,
+    66.0,
+    22.4,
+    71.7
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/review/deep/weekly",
+   "status": 200,
+   "cold_ms": 100.2,
+   "bytes": 2068,
+   "hot_median_ms": 108.9,
+   "hot_p95_ms": 196.2,
+   "hot_samples_ms": [
+    196.2,
+    134.2,
+    167.9,
+    99.9,
+    93.1,
+    103.2,
+    108.9
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/overview",
+   "status": 200,
+   "cold_ms": 131.2,
+   "bytes": 10304,
+   "hot_median_ms": 92.1,
+   "hot_p95_ms": 103.0,
+   "hot_samples_ms": [
+    22.8,
+    82.1,
+    92.1,
+    30.2,
+    103.0,
+    95.1,
+    95.1
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/runs",
+   "status": 200,
+   "cold_ms": 76.3,
+   "bytes": 16035,
+   "hot_median_ms": 72.8,
+   "hot_p95_ms": 86.2,
+   "hot_samples_ms": [
+    72.8,
+    14.2,
+    19.8,
+    86.2,
+    83.0,
+    19.1,
+    82.9
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/approvals",
+   "status": 200,
+   "cold_ms": 101.2,
+   "bytes": 51255,
+   "hot_median_ms": 95.4,
+   "hot_p95_ms": 161.3,
+   "hot_samples_ms": [
+    99.8,
+    33.5,
+    95.4,
+    161.3,
+    122.1,
+    94.4,
+    82.4
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/running",
+   "status": 200,
+   "cold_ms": 18.6,
+   "bytes": 22,
+   "hot_median_ms": 12.5,
+   "hot_p95_ms": 67.3,
+   "hot_samples_ms": [
+    13.3,
+    10.4,
+    12.5,
+    12.1,
+    67.3,
+    12.8,
+    12.1
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/pipelines",
+   "status": 200,
+   "cold_ms": 94.0,
+   "bytes": 3853,
+   "hot_median_ms": 87.0,
+   "hot_p95_ms": 181.8,
+   "hot_samples_ms": [
+    77.1,
+    83.0,
+    45.2,
+    87.0,
+    95.3,
+    181.8,
+    89.6
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/graph",
+   "status": 200,
+   "cold_ms": 96.9,
+   "bytes": 7326,
+   "hot_median_ms": 93.8,
+   "hot_p95_ms": 102.9,
+   "hot_samples_ms": [
+    37.0,
+    93.8,
+    98.3,
+    87.1,
+    87.5,
+    102.9,
+    100.3
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/channels",
+   "status": 200,
+   "cold_ms": 10.8,
+   "bytes": 3332,
+   "hot_median_ms": 8.6,
+   "hot_p95_ms": 76.6,
+   "hot_samples_ms": [
+    13.1,
+    12.7,
+    76.6,
+    8.6,
+    7.5,
+    8.3,
+    7.2
+   ]
+  }
+ ],
+ "load": {
+  "5": {
+   "n": 50,
+   "success_rate": 1.0,
+   "p50_ms": 523.3,
+   "p95_ms": 1206.2,
+   "max_ms": 1780.2
+  },
+  "10": {
+   "n": 50,
+   "success_rate": 1.0,
+   "p50_ms": 1583.0,
+   "p95_ms": 2177.5,
+   "max_ms": 2323.1
+  }
+ }
+}

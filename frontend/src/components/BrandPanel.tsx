@@ -3,7 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Eye, TriangleAlert } from 'lucide-react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Brand, BrandDetail } from '../types';
-import { api } from '../api';
+import { api, friendlyError } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,7 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
     try {
       setDetail(await api.brandDetail(name));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '品牌详情加载失败');
+      toast.error(friendlyError(err, '品牌详情加载失败'));
     } finally {
       setLoadingName('');
     }
@@ -78,7 +78,7 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
     },
   ], [loadingName, maxSov]);
 
-  if (!brands.length) return <EmptyState text="暂无品牌数据，切换市场或等待数据源刷新" />;
+  if (!brands.length) return <EmptyState title="暂无品牌数据" description="切换市场，或等待品牌数据源刷新后这里会展示声量与情感。" />;
 
   return (
     <div className="space-y-4">
@@ -86,7 +86,7 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
         <Alert variant="warning">
           <TriangleAlert className="h-4 w-4" />
           <AlertTitle>品牌真实数据未接入</AlertTitle>
-          <AlertDescription>当前品牌 SOV、情感与价格带来自后端种子品牌库，只能用于验证页面流程，不能作为定价、投放或竞品结论依据。接通真实品牌数据源后将自动切换为真实数据。</AlertDescription>
+          <AlertDescription>当前品牌 SOV、情感与价格带来自后端演示品牌库，只能用于验证页面流程，不能作为定价、投放或竞品结论依据。接通真实品牌数据源后将自动切换为真实数据。</AlertDescription>
         </Alert>
       )}
       <DataTable columns={columns} data={brands} getRowId={(row) => row.name} searchPlaceholder="搜索品牌/类目…" pageSize={10} totalLabel="个品牌" />
@@ -95,7 +95,7 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
         <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
           <SheetHeader>
             <SheetTitle>{detail ? `${detail.name} 品牌详情` : '品牌详情'}</SheetTitle>
-            <SheetDescription>查看情感趋势、相关热点与竞品矩阵；种子数据已在页内明确标注。</SheetDescription>
+            <SheetDescription>查看情感趋势、相关热点与竞品矩阵；演示数据已在页内明确标注。</SheetDescription>
           </SheetHeader>
           {detail ? (
             <div className="mt-5 space-y-5">
@@ -123,7 +123,7 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
                       <Line type="monotone" dataKey="negative" name="负面" stroke="#b42318" strokeWidth={2} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
-                ) : <EmptyState text="暂无情感趋势数据" />}
+                ) : <EmptyState compact title="暂无情感趋势" description="该品牌暂无情感趋势序列，数据源刷新后查看。" />}
               </div>
               <div>
                 <p className="mb-2 text-sm font-medium">相关热点</p>
@@ -131,7 +131,7 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
                   <div className="flex flex-wrap gap-2">
                     {detail.related_hotspots.map((hotspot) => <Badge key={hotspot.topic} variant="secondary">{hotspot.topic} · 共现 {hotspot.cooccurrence}</Badge>)}
                   </div>
-                ) : <p className="text-sm text-muted-foreground">暂无相关热点</p>}
+                ) : <EmptyState compact title="暂无相关热点" description="该品牌暂无关联热点，热点日报更新后查看。" />}
               </div>
               <div>
                 <p className="mb-2 text-sm font-medium">竞品矩阵</p>
@@ -149,10 +149,10 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
                       { accessorKey: 'price_band', header: '价格带' },
                     ]}
                   />
-                ) : <EmptyState text="暂无竞品矩阵数据" />}
+                ) : <EmptyState compact title="暂无竞品矩阵" description="该品牌暂无竞品对比数据，数据源刷新后查看。" />}
               </div>
             </div>
-          ) : <LoadingState label="正在加载品牌详情…" />}
+          ) : <LoadingState label="正在加载品牌详情…" variant="list" />}
         </SheetContent>
       </Sheet>
     </div>

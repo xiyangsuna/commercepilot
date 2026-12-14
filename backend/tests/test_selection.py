@@ -47,6 +47,9 @@ def test_go_requires_cost_and_confidence(client, monkeypatch):
 
 
 def test_no_cost_refuses_go(client, monkeypatch):
+    # 默认配置包会播种默认成本；本用例验证「完全无成本」口径，先清空成本配置。
+    for cfg in merchant_config.list_configs():
+        merchant_config.delete_config(cfg["id"])
     install_fake(monkeypatch, FakeProvider(mode="rich"))
     r = client.post("/api/selection/analyze", json={"keyword": "宠物用品", "market": "domestic", "budget_cny": 10000})
     d = r.json()

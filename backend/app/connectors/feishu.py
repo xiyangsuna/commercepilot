@@ -152,8 +152,8 @@ class FeishuConnector(Connector):
     def _send(self, payload: dict) -> SendResult:
         if not self.is_configured():
             return self._not_configured_result()
-        url = env("FEISHU_WEBHOOK_URL")
-        secret = env("FEISHU_SECRET")
+        url = self.cfg("FEISHU_WEBHOOK_URL")
+        secret = self.cfg("FEISHU_SECRET")
         if secret:
             ts = int(time.time())
             payload = {**payload, "timestamp": str(ts), "sign": feishu_sign(secret, ts)}
@@ -178,13 +178,13 @@ class FeishuConnector(Connector):
         return self._send(build_approval_card_payload(req))
 
     def parse_callback(self, headers: dict, body: Any) -> Optional[ApprovalDecision]:
-        return parse_card_callback(body, env("FEISHU_VERIFICATION_TOKEN"),
-                                   env("FEISHU_ENCRYPT_KEY"))
+        return parse_card_callback(body, self.cfg("FEISHU_VERIFICATION_TOKEN"),
+                                   self.cfg("FEISHU_ENCRYPT_KEY"))
 
     def challenge_response(self, body: Any) -> Optional[dict]:
         """url_verification 时返回 {"challenge": ...}，否则 None。"""
         if isinstance(body, dict) and body.get("type") == "url_verification":
-            token = env("FEISHU_VERIFICATION_TOKEN")
+            token = self.cfg("FEISHU_VERIFICATION_TOKEN")
             if token and body.get("token") != token:
                 raise ConnectorError("飞书 url_verification token 校验失败")
             return {"challenge": body.get("challenge", "")}

@@ -44,10 +44,18 @@ def _guard_owner_only() -> str:
     from ..config import bridge_owner, current_actor
     actor = current_actor.get()
     if actor and actor.get("username"):
-        if actor["username"] != bridge_owner():
+        # 所有者识别（2026-12-14 澄清）：role=owner 的特殊账号，或账号名
+        # == MUSE_BRIDGE_OWNER/OWNER_USERNAME。普通注册用户与普通 admin
+        # （非 owner）一律拒绝且不入队，须配置自己的模型密钥。
+        designated = bridge_owner()
+        is_owner = (
+            actor.get("role") == "owner"
+            or (bool(designated) and actor["username"] == designated))
+        if not is_owner:
             raise BridgeForbidden(
-                f"Muse 桥接仅限所有者本人使用（当前账号 {actor['username']} "
-                "非所有者）；请配置 DeepSeek/百炼等 API key")
+                f"Muse 桥接仅限所有者账号使用（当前账号 {actor['username']} "
+                "非所有者）；需配置自己的模型密钥（如 DeepSeek/百炼 API key）"
+                "后重试")
         return actor["username"]
     return "system"
 

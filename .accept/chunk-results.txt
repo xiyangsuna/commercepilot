@@ -1,0 +1,43 @@
+=== chunk 1: tests/test_ab.py tests/test_affiliate_sources.py tests/test_agent_platform.py tests/test_analysis.py tests/test_analysis_chain.py tests/test_analysis_deep.py tests/test_app_shell.py tests/test_automation.py tests/test_borrowed_hotspots.py tests/test_brands.py tests/test_cases.py tests/test_connectors.py 
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+108 passed, 2 warnings in 356.20s (0:05:56)
+=== chunk 2: tests/test_connectors_approval.py tests/test_connectors_mcp.py tests/test_context.py tests/test_contract.py tests/test_defaults.py tests/test_enterprise_llm_listing.py tests/test_eval.py tests/test_eval_gate.py tests/test_evidence_gate.py tests/test_finetune.py tests/test_foundation.py tests/test_hotspots.py 
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'summary' on TypedDict class 'ChatCompletionReasoningItem' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+116 passed, 1 skipped, 15 warnings in 427.36s (0:07:07)
+=== chunk 3: tests/test_integrations.py tests/test_inventory_customers.py tests/test_knowledge.py tests/test_listing_deep.py tests/test_listing_launch.py tests/test_marketing.py tests/test_merchant_config.py tests/test_muse_bridge.py tests/test_observability.py tests/test_orders.py tests/test_overview_bootstrap.py 
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+141 passed, 2 warnings in 240.70s (0:04:00)
+=== chunk 4: tests/test_p1_domains.py tests/test_perf.py tests/test_pipeline.py tests/test_platform_deep.py tests/test_products.py tests/test_profit.py tests/test_rag.py tests/test_rag_embedding.py tests/test_rag_vector.py tests/test_refactor_framework.py tests/test_refactor_ra.py tests/test_refactor_rb.py tests/test_refactor_rc.py 
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+138 passed, 2 warnings in 434.57s (0:07:14)
+=== chunk 5: tests/test_refactor_rd.py tests/test_refactor_re.py tests/test_reports.py tests/test_review_deep.py tests/test_review_watchlist.py tests/test_routers_b.py tests/test_runtime.py tests/test_sediment.py tests/test_selection.py tests/test_selection_deep.py tests/test_shopme.py tests/test_skills.py 
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+114 passed, 2 warnings in 281.96s (0:04:41)
+=== chunk 6: tests/test_sorftime.py tests/test_sources.py tests/test_sources_ttl.py tests/test_sse.py tests/test_structured.py tests/test_suning_demand.py tests/test_support.py tests/test_support_deep.py tests/test_support_loop.py tests/test_task_queue.py tests/test_team.py tests/test_tools_robust.py 
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+103 passed, 2 warnings in 352.72s (0:05:52)
+ALL CHUNKS DONE

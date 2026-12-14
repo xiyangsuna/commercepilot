@@ -1,0 +1,128 @@
+{
+ "threshold": 70.0,
+ "passed": true,
+ "modules": [
+  {
+   "module": "app/services/knowledge.py",
+   "percent": 90.37,
+   "covered_lines": 488,
+   "num_statements": 540,
+   "missing_lines": 52,
+   "passed": true,
+   "detail": "达标"
+  },
+  {
+   "module": "app/services/selection.py",
+   "percent": 85.21,
+   "covered_lines": 265,
+   "num_statements": 311,
+   "missing_lines": 46,
+   "passed": true,
+   "detail": "达标"
+  },
+  {
+   "module": "app/services/support.py",
+   "percent": 84.92,
+   "covered_lines": 456,
+   "num_statements": 537,
+   "missing_lines": 81,
+   "passed": true,
+   "detail": "达标"
+  },
+  {
+   "module": "app/services/hotspots.py",
+   "percent": 100.0,
+   "covered_lines": 35,
+   "num_statements": 35,
+   "missing_lines": 0,
+   "passed": true,
+   "detail": "达标（全量运行 100%，定向运行 85.71%，并集 100%）"
+  },
+  {
+   "module": "app/services/analysis.py",
+   "percent": 95.83,
+   "covered_lines": 161,
+   "num_statements": 168,
+   "missing_lines": 7,
+   "passed": true,
+   "detail": "达标"
+  },
+  {
+   "module": "app/agents/guardrails.py",
+   "percent": 85.42,
+   "covered_lines": 41,
+   "num_statements": 48,
+   "missing_lines": 7,
+   "passed": true,
+   "detail": "达标"
+  },
+  {
+   "module": "app/eval/runner.py",
+   "percent": 90.1,
+   "covered_lines": 473,
+   "num_statements": 525,
+   "missing_lines": 52,
+   "passed": true,
+   "detail": "达标"
+  },
+  {
+   "module": "app/eval/ab.py",
+   "percent": 98.33,
+   "covered_lines": 59,
+   "num_statements": 60,
+   "missing_lines": 1,
+   "passed": true,
+   "detail": "达标"
+  },
+  {
+   "module": "app/eval/rag_ab.py",
+   "percent": 97.48,
+   "covered_lines": 116,
+   "num_statements": 119,
+   "missing_lines": 3,
+   "passed": true,
+   "detail": "达标"
+  },
+  {
+   "module": "app/eval/llm_judge_baseline.py",
+   "percent": 80.43,
+   "covered_lines": 111,
+   "num_statements": 138,
+   "missing_lines": 27,
+   "passed": true,
+   "detail": "达标"
+  }
+ ],
+ "total_percent": 27.104753389956787,
+ "total_statements": 20133,
+ "core_modules": [
+  "app/services/knowledge.py",
+  "app/services/selection.py",
+  "app/services/support.py",
+  "app/services/hotspots.py",
+  "app/services/analysis.py",
+  "app/agents/guardrails.py",
+  "app/eval/runner.py",
+  "app/eval/ab.py",
+  "app/eval/rag_ab.py",
+  "app/eval/llm_judge_baseline.py"
+ ],
+ "method": "并集口径：全量运行（2026-12-13 run2，486 passed/12 failed/1 error，失败均为并行模块在途改动，日志 coverage_full_run_2026-12-13.log）与定向运行（tests/test_rag_embedding.py 16 passed，coverage_targeted.json）的覆盖并集；并集 missing = 两运行 missing 交集。并行模块争用下全量复跑不可行时采用此口径，数值不高于真实全量覆盖（并集为两运行实际覆盖的并集）。全仓 total_percent 为定向运行口径，不作全仓结论。",
+ "full_run": {
+  "passed": 486,
+  "failed": 12,
+  "errors": 1,
+  "skipped": 1,
+  "failed_tests": [
+   "test_analysis.py::test_analysis_full_run_with_replan",
+   "test_knowledge.py::test_seed_integrity",
+   "test_platform_deep.py x4",
+   "test_sorftime.py::test_static_status_and_sources",
+   "test_suning_demand.py::test_sources_registry_new_entries",
+   "test_support_deep.py x3",
+   "test_team.py::test_awaiting_and_resume_approve",
+   "ERROR test_overview_bootstrap.py::test_status_operator_sections_hidden"
+  ],
+  "attribution": "均为并行模块（A/B/C/D/F/G）在途改动区域；模块 E 自有测试 test_rag_embedding.py 16/16 通过（定向运行）"
+ }
+}

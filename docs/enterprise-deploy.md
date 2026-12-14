@@ -5,7 +5,9 @@ CommercePilot 企业级底座（enterprise-foundation）：登录权限、审计
 
 ## 1. 启动与绑定
 
-后端默认由 uvicorn 监听，**生产环境只绑定本机回环，由反向代理对外**：
+日常启动请用统一入口 `deploy/start.sh`（全栈一起启动、就绪门禁，
+见第 9 节）；以下为手动分步启动的参考。后端默认由 uvicorn 监听，
+**生产环境只绑定本机回环，由反向代理对外**：
 
 ```bash
 cd backend
@@ -166,7 +168,75 @@ asyncpg，向量检索同步从 TF-IDF 切 pgvector。迁移前请先做一次�
 配置真实 API key（DeepSeek/百炼/OpenAI）后桥接自动让位为 fallback，
 生产环境应使用真实 key 获得实时响应。
 
-## 9. 安全清单（上线前逐项确认）
+## 9. 统一启动与就绪门禁
+
+启动时全栈一起启动：后端完全就绪前不给前端页面，不存在「只起了
+前端」的半启动状态。
+
+### 就绪语义
+
+`GET /api/health` 是存活探针（进程活着即 ok）；`GET /api/health/ready`
+是就绪探针，逐项检查并返回中文状态名与 ok 布尔，全部通过才
+`ready=true`（HTTP 200），任一项失败 HTTP 503：
+
+| 分项 | 口径 |
+|---|---|
+| 数据库连通 | 数据库文件可只读连接并执行查询 |
+| 数据迁移与默认配置 | 必需表与增量迁移列齐备、种子剧本已播种（只读直查，不触发自动建表，能反映迁移未完成） |
+| 后台调度 | APScheduler 运行且心跳新鲜（按配置停用时视为就绪） |
+| 任务队列 | 队列可用（Arq 模式另查 Redis） |
+| 关键配置 | 启用中的管理员账号、登录密钥可用、前端页面文件齐备（LLM key 不阻塞就绪，规则模式是合法形态） |
+
+迁移与默认播种在后端 startup 内完成、uvicorn 对外服务前执行完毕；
+就绪探针实时复查真实状态，运行中 DB 被损坏/播种丢失也会如实翻为
+未就绪。失败分项记后端日志（`commercepilot.health`，状态变化时
+记录），管理侧经本端点分项与日志排查；响应体不含异常原文、路径
+与密钥，未登录探活可达（占位页轮询依赖）。
+
+### 未就绪时用户看到什么
+
+Caddy 门禁双保险：`reverse_proxy` 主动健康检查
+（`health_uri=/api/health/ready`，2 秒间隔）+ ready 标记文件
+（`deploy/ready-watcher.sh` 每 2 秒探活维护）。未就绪时所有页面
+请求只返回 `deploy/placeholder.html`「系统启动中」占位页（友好
+文案、每 3 秒探活、就绪后自动进入应用，零异常原文/状态码/技术
+细节）；API 请求返回友好中文提示。后端运行中崩溃时站点在探活
+周期内回到占位页，不继续 serve 旧应用页面。
+
+### 统一启动
+
+本地形态（开发/自用单机）：
+
+```bash
+deploy/start.sh start          # 后端→等就绪→探活守护→Caddy，一条命令起全栈
+deploy/start.sh status         # 就绪分项 + 站点状态
+deploy/start.sh stop           # 停止全栈
+deploy/start.sh start --build  # 先构建前端再启动
+```
+
+后端未就绪时 `start` 以非零退出、打印失败分项与后端日志尾部，
+且不起前端。端口等可用 `CP_BACKEND_PORT`/`CP_CADDY_PORT`/
+`CP_READY_TIMEOUT` 覆盖。未设 `ADMIN_PASSWORD` 时本地形态使用
+开发默认管理员并打印警告（仅限本地）。
+
+systemd 形态（试用/常驻）：四单元依赖链
+`tunnel → frontend → (backend + ready-watcher)`，frontend 单元
+`Requires+After` backend 与探活守护，且 `ExecStartPre` 执行
+`deploy/wait-ready.sh` 等就绪探针通过后才启动 Caddy（超时则单元
+失败并按 Restart 策略重试）。一条命令统一启动：
+
+```bash
+deploy/start.sh start --systemd   # 等价 systemctl start commercepilot-tunnel.service + 等就绪验证
+deploy/start.sh status --systemd
+deploy/start.sh stop --systemd
+```
+
+单元文件在 `deploy/commercepilot-*.service`（backend /
+ready-watcher / frontend / tunnel）。不用 `BindsTo` 绑死前端：
+后端崩溃时 Caddy 保持运行 serve 占位页，用户看到「系统启动中」
+而非连接拒绝；就绪恢复后自动切回应用。
+
+## 10. 安全清单（上线前逐项确认）
 
 - [ ] `ADMIN_PASSWORD` 为强密码，默认 admin 密码已通过改密接口更换
 - [ ] `JWT_SECRET` 已 env 注入（不依赖自动生成文件）

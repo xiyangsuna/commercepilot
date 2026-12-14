@@ -1,0 +1,292 @@
+{
+  "input": {
+    "price_cny": 100.0,
+    "quantity": 1,
+    "purchase_cost_cny": 40.0,
+    "shipping_cny": 6.0,
+    "platform_fee_rate": 0.05,
+    "ad_rate": 0.08,
+    "return_rate": 0.08,
+    "return_loss_rate": 0.5,
+    "fixed_cost_cny": 10000,
+    "schemes": [
+      {
+        "type": "full_reduction",
+        "threshold_cny": 100,
+        "amount_cny": 20,
+        "stackable": true
+      },
+      {
+        "type": "discount",
+        "rate": 0.8,
+        "stackable": true
+      },
+      {
+        "type": "coupon",
+        "face_cny": 15,
+        "threshold_cny": 100,
+        "stackable": true
+      }
+    ]
+  },
+  "result": {
+    "price_cny": 100.0,
+    "quantity": 1,
+    "order_total_cny": 100.0,
+    "costs_used": {
+      "purchase_cost_cny": 40.0,
+      "shipping_cny": 6.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.08,
+      "return_rate": 0.08,
+      "return_loss_rate": 0.5
+    },
+    "cost_detail": {
+      "basis": "explicit",
+      "matched_by": null,
+      "config_id": null,
+      "config_source": null,
+      "config_platform": null,
+      "config_category": null
+    },
+    "cost_note": null,
+    "assumptions_missing": [],
+    "margin_floor_rate": 0.15,
+    "fixed_cost_cny": 10000.0,
+    "engine": "deterministic",
+    "status": "ok",
+    "missing_items": [],
+    "baseline": {
+      "received_cny": 100.0,
+      "unit_profit": 37.0,
+      "margin_rate": 0.37,
+      "breakeven_units": 271,
+      "breakdown": {
+        "received": 100.0,
+        "purchase_cost": 40.0,
+        "shipping": 6.0,
+        "platform_fee": 5.0,
+        "ad_cost": 8.0,
+        "return_loss": 4.0
+      },
+      "key": "baseline",
+      "label": "不促销",
+      "triggered": true,
+      "notes": [],
+      "warnings": []
+    },
+    "schemes": [
+      {
+        "key": "scheme-1",
+        "label": "满100减20",
+        "scheme": {
+          "type": "full_reduction",
+          "threshold_cny": 100,
+          "amount_cny": 20,
+          "stackable": true
+        },
+        "stackable": true,
+        "triggered": true,
+        "order_received_cny": 80.0,
+        "discount_depth": 0.2,
+        "received_cny": 80.0,
+        "unit_profit": 20.4,
+        "margin_rate": 0.255,
+        "breakeven_units": 491,
+        "breakdown": {
+          "received": 80.0,
+          "purchase_cost": 40.0,
+          "shipping": 6.0,
+          "platform_fee": 4.0,
+          "ad_cost": 6.4,
+          "return_loss": 3.2
+        },
+        "unit_profit_delta": -16.6,
+        "margin_rate_delta": -0.115,
+        "received_delta": -20.0,
+        "breakeven_units_delta": 220,
+        "sales_uplift_to_hold_profit": 0.8137,
+        "warnings": [
+          "保总毛利需销量提升 81.4%，请确认活动流量能覆盖"
+        ],
+        "notes": []
+      },
+      {
+        "key": "scheme-2",
+        "label": "8折",
+        "scheme": {
+          "type": "discount",
+          "rate": 0.8,
+          "stackable": true
+        },
+        "stackable": true,
+        "triggered": true,
+        "order_received_cny": 80.0,
+        "discount_depth": 0.2,
+        "received_cny": 80.0,
+        "unit_profit": 20.4,
+        "margin_rate": 0.255,
+        "breakeven_units": 491,
+        "breakdown": {
+          "received": 80.0,
+          "purchase_cost": 40.0,
+          "shipping": 6.0,
+          "platform_fee": 4.0,
+          "ad_cost": 6.4,
+          "return_loss": 3.2
+        },
+        "unit_profit_delta": -16.6,
+        "margin_rate_delta": -0.115,
+        "received_delta": -20.0,
+        "breakeven_units_delta": 220,
+        "sales_uplift_to_hold_profit": 0.8137,
+        "warnings": [
+          "保总毛利需销量提升 81.4%，请确认活动流量能覆盖"
+        ],
+        "notes": []
+      },
+      {
+        "key": "scheme-3",
+        "label": "满100减15券",
+        "scheme": {
+          "type": "coupon",
+          "face_cny": 15,
+          "threshold_cny": 100,
+          "stackable": true
+        },
+        "stackable": true,
+        "triggered": true,
+        "order_received_cny": 85.0,
+        "discount_depth": 0.15,
+        "received_cny": 85.0,
+        "unit_profit": 24.55,
+        "margin_rate": 0.2888,
+        "breakeven_units": 408,
+        "breakdown": {
+          "received": 85.0,
+          "purchase_cost": 40.0,
+          "shipping": 6.0,
+          "platform_fee": 4.25,
+          "ad_cost": 6.8,
+          "return_loss": 3.4
+        },
+        "unit_profit_delta": -12.45,
+        "margin_rate_delta": -0.0812,
+        "received_delta": -15.0,
+        "breakeven_units_delta": 137,
+        "sales_uplift_to_hold_profit": 0.5071,
+        "warnings": [
+          "保总毛利需销量提升 50.7%，请确认活动流量能覆盖"
+        ],
+        "notes": []
+      }
+    ],
+    "combined": {
+      "key": "combined",
+      "label": "叠加组合",
+      "triggered": true,
+      "order_received_cny": 80.0,
+      "discount_depth": 0.2,
+      "applied_schemes": [
+        "满100减20",
+        "8折",
+        "满100减15券"
+      ],
+      "received_cny": 80.0,
+      "unit_profit": 20.4,
+      "margin_rate": 0.255,
+      "breakeven_units": 491,
+      "breakdown": {
+        "received": 80.0,
+        "purchase_cost": 40.0,
+        "shipping": 6.0,
+        "platform_fee": 4.0,
+        "ad_cost": 6.4,
+        "return_loss": 3.2
+      },
+      "unit_profit_delta": -16.6,
+      "margin_rate_delta": -0.115,
+      "received_delta": -20.0,
+      "breakeven_units_delta": 220,
+      "sales_uplift_to_hold_profit": 0.8137,
+      "warnings": [
+        "保总毛利需销量提升 81.4%，请确认活动流量能覆盖"
+      ],
+      "notes": [
+        "8折：已触发",
+        "满100减20：未触发（未达满减门槛（订单 ¥80.00 < 满 ¥100），本方案未触发）",
+        "满100减15券：未触发（未达优惠券使用门槛（订单 ¥80.00 < 满 ¥100），本方案未触发）"
+      ]
+    },
+    "warnings": [
+      "满100减20：保总毛利需销量提升 81.4%，请确认活动流量能覆盖",
+      "8折：保总毛利需销量提升 81.4%，请确认活动流量能覆盖",
+      "满100减15券：保总毛利需销量提升 50.7%，请确认活动流量能覆盖",
+      "叠加组合：保总毛利需销量提升 81.4%，请确认活动流量能覆盖"
+    ],
+    "note": "测算口径：平台扣点/广告/退货损耗按让利后实收价计提；满减与优惠券按订单总额判门槛；叠加顺序为折扣→满减→优惠券。",
+    "agent_advice": {
+      "basis": "rule",
+      "basis_label": "规则生成（Campaign Agent，数字来自确定性测算）",
+      "summary": "推荐执行「满100减15券」：毛利率 28.9%、单件毛利 ¥24.55，为可执行方案中毛利最优；其余方案见排序。",
+      "recommended": "满100减15券",
+      "margin_impact": [
+        "满100减20：单件实收 ¥80.00，毛利率 37.0% → 25.5%（-11.5%），单件毛利变化 ¥-16.60",
+        "8折：单件实收 ¥80.00，毛利率 37.0% → 25.5%（-11.5%），单件毛利变化 ¥-16.60",
+        "满100减15券：单件实收 ¥85.00，毛利率 37.0% → 28.9%（-8.1%），单件毛利变化 ¥-12.45",
+        "叠加组合：单件实收 ¥80.00，毛利率 37.0% → 25.5%（-11.5%），单件毛利变化 ¥-16.60"
+      ],
+      "risks": [
+        "满100减20：保总毛利需销量提升 81%，对活动流量要求高",
+        "8折：保总毛利需销量提升 81%，对活动流量要求高",
+        "满100减15券：保总毛利需销量提升 51%，对活动流量要求高",
+        "叠加组合：保总毛利需销量提升 81%，对活动流量要求高"
+      ],
+      "ranking": [
+        {
+          "label": "满100减15券",
+          "margin_rate": 0.2888,
+          "unit_profit": 24.55,
+          "received_cny": 85.0,
+          "triggered": true,
+          "verdict": "可执行",
+          "sales_uplift_to_hold_profit": 0.5071
+        },
+        {
+          "label": "满100减20",
+          "margin_rate": 0.255,
+          "unit_profit": 20.4,
+          "received_cny": 80.0,
+          "triggered": true,
+          "verdict": "可执行",
+          "sales_uplift_to_hold_profit": 0.8137
+        },
+        {
+          "label": "8折",
+          "margin_rate": 0.255,
+          "unit_profit": 20.4,
+          "received_cny": 80.0,
+          "triggered": true,
+          "verdict": "可执行",
+          "sales_uplift_to_hold_profit": 0.8137
+        },
+        {
+          "label": "叠加组合",
+          "margin_rate": 0.255,
+          "unit_profit": 20.4,
+          "received_cny": 80.0,
+          "triggered": true,
+          "verdict": "可执行",
+          "sales_uplift_to_hold_profit": 0.8137
+        }
+      ],
+      "actions": [
+        "按「满100减15券」执行时，活动销量目标至少按保毛利增幅 51% 设定并监控",
+        "满100减20：确认活动流量位与推广预算能支撑 81% 销量增幅，否则缩小让利",
+        "8折：确认活动流量位与推广预算能支撑 81% 销量增幅，否则缩小让利",
+        "满100减15券：确认活动流量位与推广预算能支撑 51% 销量增幅，否则缩小让利",
+        "叠加组合：确认活动流量位与推广预算能支撑 81% 销量增幅，否则缩小让利"
+      ]
+    }
+  }
+}

@@ -3,7 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Import, RefreshCw, TriangleAlert } from 'lucide-react';
 import type { SourceItem } from '../types';
 import { normalizeSourceHealth } from '../types';
-import { api } from '../api';
+import { api, friendlyError } from '../api';
 import ConnectorStatusCard from './ConnectorStatusCard';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { DataTable, EmptyState, ErrorState, FormField, LoadingState, MetricCard, PageShell, ProvenanceBadge, SectionCard, StatusBadge, fmtTime, toast } from './shared';
 
 const UNLOCK_HINT: Record<string, string> = {
-  shopme: '解锁：邮件申请 navi@shopmeagent.com 获取官方 Key，配置环境变量后自动启用淘宝/天猫/小红书商品数据。',
+  shopme: '解锁：邮件申请 navi@shopmeagent.com 获取官方密钥，在系统配置中填入后自动启用淘宝/天猫/小红书商品数据。',
   sorftime: '解锁：注册获取免费 Account-SK，配置 SORFTIME_KEY 环境变量后启用跨境商品数据。',
 };
 
@@ -44,7 +44,7 @@ export default function SourcesPanel() {
       const result = await api.sources();
       setItems(result.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '数据源加载失败');
+      setError(friendlyError(err, '数据源加载失败'));
     } finally {
       setLoading(false);
     }
@@ -71,7 +71,7 @@ export default function SourcesPanel() {
       toast[result.ok ? 'success' : 'warning'](result.ok ? `${source.name} 刷新成功，新增 ${result.count} 条` : `${source.name} 刷新失败：${result.error ?? '未知错误'}`);
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '刷新失败');
+      toast.error(friendlyError(err, '刷新失败'));
     } finally {
       setRefreshing('');
     }
@@ -110,7 +110,7 @@ export default function SourcesPanel() {
       await load();
       setRefreshKey((key) => key + 1);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '全量刷新失败');
+      toast.error(friendlyError(err, '全量刷新失败'));
     } finally {
       setRefreshing('');
     }
@@ -137,7 +137,7 @@ export default function SourcesPanel() {
       toast.success(`已导入 ${result.imported} 条记录`);
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '导入失败');
+      toast.error(friendlyError(err, '导入失败'));
     } finally {
       setImporting(false);
     }
@@ -175,16 +175,16 @@ export default function SourcesPanel() {
   return (
     <PageShell
       title="数据源与连接器"
-      description="治理真实数据入口与通知通道：公开源健康、商品源 Key、手动导入、钉钉/飞书连接器与国内 MCP 状态。"
+      description="治理真实数据入口与通知通道：公开源健康、商品源密钥、手动导入、钉钉/飞书连接器与国内 MCP 状态。"
       breadcrumb={['CommercePilot', '系统治理', '数据源与连接器']}
-      workflow="查看健康状态（0 步）→ 刷新异常源或补 Key（1 步）→ 回到选品/热点验证真实数据"
+      workflow="查看健康状态（0 步）→ 刷新异常源或补密钥（1 步）→ 回到选品/热点验证真实数据"
       extra={<Button disabled={refreshing === 'all'} onClick={() => void refreshAll()}><RefreshCw /> 全量刷新</Button>}
     >
-      {loading ? <LoadingState label="正在加载数据源…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
+      {loading ? <LoadingState label="正在加载数据源…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="已连接真实源" value={connected.length} hint={`共 ${items.length} 个数据源`} tone="success" />
-            <MetricCard title="待 Key 数据源" value={needsKey.length} hint="商品真实结论依赖补齐 Key" tone={needsKey.length ? 'warning' : 'success'} />
+            <MetricCard title="待配置密钥数据源" value={needsKey.length} hint="商品真实结论依赖补齐密钥" tone={needsKey.length ? 'warning' : 'success'} />
             <MetricCard title="失败数据源" value={failed.length} hint="失败源不会静默回退为样本结论" tone={failed.length ? 'danger' : 'success'} />
             <MetricCard title="最近抓取总条数" value={totalRecords.toLocaleString('zh-CN')} hint="按各源最近一次成功计数汇总" />
           </div>
@@ -202,7 +202,7 @@ export default function SourcesPanel() {
                 <SelectContent>
                   <SelectItem value="all">全部健康状态</SelectItem>
                   <SelectItem value="connected">已连接</SelectItem>
-                  <SelectItem value="needs_key">待 Key</SelectItem>
+                  <SelectItem value="needs_key">待配置密钥</SelectItem>
                   <SelectItem value="failed">请求失败</SelectItem>
                   <SelectItem value="not_configured">未配置</SelectItem>
                 </SelectContent>
@@ -229,7 +229,7 @@ export default function SourcesPanel() {
                 pageSize={10}
                 totalLabel="个数据源"
               />
-            ) : <EmptyState text="当前筛选下没有数据源" />}
+            ) : items.length ? <EmptyState title="没有符合筛选条件的数据源" description="试试放宽健康状态或层级筛选。" action={{ label: '清除筛选', onClick: () => { setHealthFilter('all'); setTierFilter('all'); } }} /> : <EmptyState title="暂无数据源" description="当前没有可展示的数据源，刷新后重试。" action={{ label: '全量刷新', onClick: () => void refreshAll() }} />}
           </SectionCard>
 
           <div className="mt-4 grid gap-4 xl:grid-cols-3">

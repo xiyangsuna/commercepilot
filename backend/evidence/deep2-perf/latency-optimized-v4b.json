@@ -1,0 +1,652 @@
+{
+ "label": "optimized-v4b",
+ "base": "http://127.0.0.1:8001",
+ "rows": [
+  {
+   "domain": "今日运营",
+   "path": "/api/overview/bootstrap",
+   "status": 200,
+   "cold_ms": 61.0,
+   "bytes": 394093,
+   "hot_median_ms": 40.7,
+   "hot_p95_ms": 126.0,
+   "hot_samples_ms": [
+    39.6,
+    40.9,
+    126.0,
+    41.3,
+    40.7,
+    40.5,
+    40.1
+   ]
+  },
+  {
+   "domain": "今日运营",
+   "path": "/api/overview/status",
+   "status": 200,
+   "cold_ms": 11.7,
+   "bytes": 12903,
+   "hot_median_ms": 9.9,
+   "hot_p95_ms": 11.2,
+   "hot_samples_ms": [
+    11.2,
+    9.9,
+    9.9,
+    10.0,
+    9.8,
+    9.8,
+    9.7
+   ]
+  },
+  {
+   "domain": "今日运营",
+   "path": "/api/dashboard/summary",
+   "status": 200,
+   "cold_ms": 17.0,
+   "bytes": 5375,
+   "hot_median_ms": 14.9,
+   "hot_p95_ms": 17.1,
+   "hot_samples_ms": [
+    17.1,
+    15.9,
+    14.6,
+    14.5,
+    16.0,
+    14.9,
+    14.8
+   ]
+  },
+  {
+   "domain": "今日运营",
+   "path": "/api/reports/daily",
+   "status": 200,
+   "cold_ms": 15.4,
+   "bytes": 1628,
+   "hot_median_ms": 14.7,
+   "hot_p95_ms": 15.3,
+   "hot_samples_ms": [
+    14.7,
+    15.3,
+    14.6,
+    14.6,
+    14.7,
+    14.4,
+    14.8
+   ]
+  },
+  {
+   "domain": "商品中心",
+   "path": "/api/products",
+   "status": 200,
+   "cold_ms": 31.0,
+   "bytes": 165350,
+   "hot_median_ms": 31.8,
+   "hot_p95_ms": 32.8,
+   "hot_samples_ms": [
+    32.8,
+    32.1,
+    31.3,
+    31.2,
+    31.8,
+    31.0,
+    32.3
+   ]
+  },
+  {
+   "domain": "商品中心",
+   "path": "/api/products/adapters",
+   "status": 200,
+   "cold_ms": 6.1,
+   "bytes": 1658,
+   "hot_median_ms": 5.7,
+   "hot_p95_ms": 6.2,
+   "hot_samples_ms": [
+    6.2,
+    5.7,
+    5.7,
+    5.6,
+    5.5,
+    5.8,
+    5.7
+   ]
+  },
+  {
+   "domain": "交易中心",
+   "path": "/api/orders",
+   "status": 200,
+   "cold_ms": 59.5,
+   "bytes": 192203,
+   "hot_median_ms": 86.5,
+   "hot_p95_ms": 107.4,
+   "hot_samples_ms": [
+    71.1,
+    107.4,
+    96.1,
+    106.0,
+    82.6,
+    86.5,
+    81.9
+   ]
+  },
+  {
+   "domain": "交易中心",
+   "path": "/api/aftersale",
+   "status": 200,
+   "cold_ms": 69.0,
+   "bytes": 251369,
+   "hot_median_ms": 71.2,
+   "hot_p95_ms": 132.3,
+   "hot_samples_ms": [
+    132.3,
+    83.4,
+    73.4,
+    71.2,
+    69.7,
+    69.4,
+    70.2
+   ]
+  },
+  {
+   "domain": "交易中心",
+   "path": "/api/orders/reason-stats",
+   "status": 200,
+   "cold_ms": 7.1,
+   "bytes": 155,
+   "hot_median_ms": 6.1,
+   "hot_p95_ms": 7.5,
+   "hot_samples_ms": [
+    7.5,
+    6.4,
+    6.2,
+    6.1,
+    5.8,
+    5.7,
+    5.9
+   ]
+  },
+  {
+   "domain": "库存履约",
+   "path": "/api/inventory",
+   "status": 200,
+   "cold_ms": 33.6,
+   "bytes": 11122,
+   "hot_median_ms": 31.9,
+   "hot_p95_ms": 123.0,
+   "hot_samples_ms": [
+    33.0,
+    123.0,
+    34.4,
+    31.9,
+    30.7,
+    31.1,
+    30.6
+   ]
+  },
+  {
+   "domain": "库存履约",
+   "path": "/api/inventory/alerts",
+   "status": 200,
+   "cold_ms": 30.3,
+   "bytes": 679,
+   "hot_median_ms": 33.6,
+   "hot_p95_ms": 37.0,
+   "hot_samples_ms": [
+    29.5,
+    29.1,
+    37.0,
+    33.9,
+    31.2,
+    34.6,
+    33.6
+   ]
+  },
+  {
+   "domain": "库存履约",
+   "path": "/api/inventory/forecast",
+   "status": 200,
+   "cold_ms": 36.5,
+   "bytes": 99385,
+   "hot_median_ms": 41.5,
+   "hot_p95_ms": 57.6,
+   "hot_samples_ms": [
+    41.5,
+    45.1,
+    57.6,
+    42.5,
+    39.3,
+    38.5,
+    37.3
+   ]
+  },
+  {
+   "domain": "客户中心",
+   "path": "/api/customers",
+   "status": 200,
+   "cold_ms": 34.6,
+   "bytes": 9408,
+   "hot_median_ms": 34.7,
+   "hot_p95_ms": 122.6,
+   "hot_samples_ms": [
+    35.4,
+    35.6,
+    34.7,
+    34.1,
+    33.3,
+    122.6,
+    34.6
+   ]
+  },
+  {
+   "domain": "客户中心",
+   "path": "/api/support/tickets",
+   "status": 200,
+   "cold_ms": 44.4,
+   "bytes": 359857,
+   "hot_median_ms": 51.4,
+   "hot_p95_ms": 65.4,
+   "hot_samples_ms": [
+    46.3,
+    47.4,
+    65.4,
+    51.4,
+    53.2,
+    57.0,
+    48.5
+   ]
+  },
+  {
+   "domain": "客户中心",
+   "path": "/api/support/deep/overview",
+   "status": 200,
+   "cold_ms": 19.9,
+   "bytes": 27417,
+   "hot_median_ms": 24.4,
+   "hot_p95_ms": 70.3,
+   "hot_samples_ms": [
+    21.6,
+    24.4,
+    30.0,
+    25.0,
+    21.2,
+    20.5,
+    70.3
+   ]
+  },
+  {
+   "domain": "客户中心",
+   "path": "/api/support/deep/category-stats",
+   "status": 200,
+   "cold_ms": 6.2,
+   "bytes": 774,
+   "hot_median_ms": 8.5,
+   "hot_p95_ms": 15.8,
+   "hot_samples_ms": [
+    10.8,
+    15.8,
+    10.0,
+    6.2,
+    7.3,
+    5.8,
+    8.5
+   ]
+  },
+  {
+   "domain": "营销中心",
+   "path": "/api/marketing/campaigns",
+   "status": 200,
+   "cold_ms": 14.7,
+   "bytes": 13212,
+   "hot_median_ms": 17.2,
+   "hot_p95_ms": 22.3,
+   "hot_samples_ms": [
+    14.7,
+    17.3,
+    16.2,
+    14.6,
+    22.3,
+    17.2,
+    17.3
+   ]
+  },
+  {
+   "domain": "营销中心",
+   "path": "/api/marketing/reference-calendar",
+   "status": 200,
+   "cold_ms": 6.6,
+   "bytes": 1757,
+   "hot_median_ms": 6.7,
+   "hot_p95_ms": 7.2,
+   "hot_samples_ms": [
+    7.2,
+    6.3,
+    7.2,
+    6.7,
+    6.0,
+    6.6,
+    6.8
+   ]
+  },
+  {
+   "domain": "营销中心",
+   "path": "/api/marketing/ads/diagnosis",
+   "status": 200,
+   "cold_ms": 8.4,
+   "bytes": 200,
+   "hot_median_ms": 11.4,
+   "hot_p95_ms": 15.4,
+   "hot_samples_ms": [
+    9.5,
+    15.4,
+    11.5,
+    13.8,
+    11.4,
+    10.8,
+    10.3
+   ]
+  },
+  {
+   "domain": "市场洞察",
+   "path": "/api/hotspots",
+   "status": 200,
+   "cold_ms": 7.7,
+   "bytes": 12783,
+   "hot_median_ms": 9.6,
+   "hot_p95_ms": 14.5,
+   "hot_samples_ms": [
+    7.9,
+    9.6,
+    14.0,
+    14.5,
+    8.4,
+    10.2,
+    8.5
+   ]
+  },
+  {
+   "domain": "市场洞察",
+   "path": "/api/brands",
+   "status": 200,
+   "cold_ms": 7.3,
+   "bytes": 3005,
+   "hot_median_ms": 8.0,
+   "hot_p95_ms": 8.3,
+   "hot_samples_ms": [
+    8.2,
+    7.8,
+    8.3,
+    8.1,
+    7.7,
+    8.0,
+    7.1
+   ]
+  },
+  {
+   "domain": "市场洞察",
+   "path": "/api/hotspots/deep/explained",
+   "status": 200,
+   "cold_ms": 10.3,
+   "bytes": 15472,
+   "hot_median_ms": 10.6,
+   "hot_p95_ms": 15.3,
+   "hot_samples_ms": [
+    10.4,
+    11.0,
+    10.1,
+    10.6,
+    15.3,
+    13.7,
+    10.5
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/sales/summary",
+   "status": 200,
+   "cold_ms": 14.4,
+   "bytes": 1717,
+   "hot_median_ms": 14.2,
+   "hot_p95_ms": 20.9,
+   "hot_samples_ms": [
+    14.2,
+    13.5,
+    13.2,
+    12.9,
+    20.9,
+    14.3,
+    16.1
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/review/report",
+   "status": 200,
+   "cold_ms": 31.6,
+   "bytes": 3391,
+   "hot_median_ms": 54.4,
+   "hot_p95_ms": 80.2,
+   "hot_samples_ms": [
+    53.1,
+    54.4,
+    36.3,
+    66.3,
+    32.7,
+    64.1,
+    80.2
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/review/hit-rate",
+   "status": 200,
+   "cold_ms": 8.6,
+   "bytes": 153,
+   "hot_median_ms": 9.3,
+   "hot_p95_ms": 10.6,
+   "hot_samples_ms": [
+    10.6,
+    9.5,
+    9.3,
+    9.0,
+    9.4,
+    8.9,
+    8.8
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/reviews",
+   "status": 200,
+   "cold_ms": 23.1,
+   "bytes": 107532,
+   "hot_median_ms": 39.4,
+   "hot_p95_ms": 58.9,
+   "hot_samples_ms": [
+    58.2,
+    35.8,
+    58.9,
+    26.6,
+    56.7,
+    25.7,
+    39.4
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/alerts",
+   "status": 200,
+   "cold_ms": 7.7,
+   "bytes": 778,
+   "hot_median_ms": 8.5,
+   "hot_p95_ms": 38.5,
+   "hot_samples_ms": [
+    38.5,
+    13.8,
+    8.5,
+    8.0,
+    7.9,
+    8.0,
+    10.9
+   ]
+  },
+  {
+   "domain": "数据分析",
+   "path": "/api/review/deep/weekly",
+   "status": 200,
+   "cold_ms": 29.5,
+   "bytes": 2068,
+   "hot_median_ms": 70.0,
+   "hot_p95_ms": 80.8,
+   "hot_samples_ms": [
+    70.0,
+    31.2,
+    80.8,
+    73.0,
+    34.3,
+    71.3,
+    31.2
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/overview",
+   "status": 200,
+   "cold_ms": 19.8,
+   "bytes": 10304,
+   "hot_median_ms": 21.4,
+   "hot_p95_ms": 53.6,
+   "hot_samples_ms": [
+    48.0,
+    20.1,
+    22.0,
+    21.4,
+    53.6,
+    20.6,
+    20.0
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/runs",
+   "status": 200,
+   "cold_ms": 9.8,
+   "bytes": 16035,
+   "hot_median_ms": 11.1,
+   "hot_p95_ms": 183.1,
+   "hot_samples_ms": [
+    45.2,
+    11.1,
+    10.6,
+    11.1,
+    10.5,
+    10.5,
+    183.1
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/approvals",
+   "status": 200,
+   "cold_ms": 20.8,
+   "bytes": 51255,
+   "hot_median_ms": 24.2,
+   "hot_p95_ms": 55.2,
+   "hot_samples_ms": [
+    55.2,
+    23.9,
+    24.2,
+    51.9,
+    24.1,
+    23.9,
+    53.0
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/running",
+   "status": 200,
+   "cold_ms": 8.3,
+   "bytes": 22,
+   "hot_median_ms": 8.1,
+   "hot_p95_ms": 9.6,
+   "hot_samples_ms": [
+    9.6,
+    8.5,
+    8.1,
+    7.8,
+    8.0,
+    8.4,
+    7.7
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/pipelines",
+   "status": 200,
+   "cold_ms": 17.2,
+   "bytes": 3853,
+   "hot_median_ms": 19.8,
+   "hot_p95_ms": 51.5,
+   "hot_samples_ms": [
+    47.4,
+    21.3,
+    19.0,
+    19.8,
+    51.5,
+    18.4,
+    18.3
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/graph",
+   "status": 200,
+   "cold_ms": 18.5,
+   "bytes": 7326,
+   "hot_median_ms": 23.8,
+   "hot_p95_ms": 53.4,
+   "hot_samples_ms": [
+    51.9,
+    23.8,
+    23.7,
+    53.4,
+    23.5,
+    21.8,
+    51.7
+   ]
+  },
+  {
+   "domain": "Agent团队",
+   "path": "/api/team/channels",
+   "status": 200,
+   "cold_ms": 7.0,
+   "bytes": 3332,
+   "hot_median_ms": 6.6,
+   "hot_p95_ms": 7.9,
+   "hot_samples_ms": [
+    7.9,
+    7.0,
+    6.7,
+    6.6,
+    6.5,
+    6.4,
+    6.5
+   ]
+  }
+ ],
+ "load": {
+  "5": {
+   "n": 50,
+   "success_rate": 1.0,
+   "p50_ms": 301.9,
+   "p95_ms": 931.7,
+   "max_ms": 1496.5
+  },
+  "10": {
+   "n": 50,
+   "success_rate": 1.0,
+   "p50_ms": 1408.3,
+   "p95_ms": 2605.4,
+   "max_ms": 3009.8
+  }
+ }
+}

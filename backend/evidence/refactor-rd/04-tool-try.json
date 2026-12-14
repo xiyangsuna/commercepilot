@@ -1,0 +1,136 @@
+{
+  "server_id": "builtin-tools",
+  "tool": "search_hotspots",
+  "tool_enabled": true,
+  "authorized": true,
+  "policy_note": "试运行与正式运行同策略：同一工具权限域校验、同一 tools_robust 健壮层（超时/重试/幂等/降级）与同一 tool_audit 审计留痕路径，不走演示捷径",
+  "status": "ok",
+  "executed": true,
+  "run_id": "platform-try-1eb8fdfc",
+  "result": {
+    "ok": true,
+    "tool": "search_hotspots",
+    "agent": "Supervisor",
+    "value": [
+      {
+        "id": "hs-14",
+        "topic": "跨境 TikTok 宠物用品爆单",
+        "market": "cross_border",
+        "category": "宠物用品",
+        "heat": 95.0,
+        "velocity": 1.5574,
+        "baseline_missing": false,
+        "corroboration_score": 0.2667,
+        "source_count": 2,
+        "brands": [
+          "PawJoy Global",
+          "宠乐派 PawJoy"
+        ],
+        "evidence": [
+          {
+            "source": "演示源·电商观察",
+            "title": "跨境 TikTok 宠物用品爆单 相关报道1",
+            "url": "https://example.com/demo/hotspot/14/1",
+            "excerpt": "演示摘录：跨境 TikTok 宠物用品爆单 热度上升，多平台提及量增长。",
+            "ts": "2026-12-13T00:00:00",
+            "is_demo": true
+          },
+          {
+            "source": "演示源·社媒热榜",
+            "title": "跨境 TikTok 宠物用品爆单 相关报道2",
+            "url": "https://example.com/demo/hotspot/14/2",
+            "excerpt": "演示摘录：跨境 TikTok 宠物用品爆单 热度上升，多平台提及量增长。",
+            "ts": "2026-12-13T00:00:00",
+            "is_demo": true
+          }
+        ],
+        "is_demo": true
+      },
+      {
+        "id": "hs-1",
+        "topic": "宠物智能喂食器走红",
+        "market": "cross_border",
+        "category": "宠物用品",
+        "heat": 92.0,
+        "velocity": 2.3,
+        "baseline_missing": false,
+        "corroboration_score": 0.4,
+        "source_count": 3,
+        "brands": [
+          "宠乐派 PawJoy",
+          "汪喵工坊"
+        ],
+        "evidence": [
+          {
+            "source": "演示源·电商观察",
+            "title": "宠物智能喂食器走红 相关报道1",
+            "url": "https://example.com/demo/hotspot/1/1",
+            "excerpt": "演示摘录：宠物智能喂食器走红 热度上升，多平台提及量增长。",
+            "ts": "2026-12-13T00:00:00",
+            "is_demo": true
+          },
+          {
+            "source": "演示源·社媒热榜",
+            "title": "宠物智能喂食器走红 相关报道2",
+            "url": "https://example.com/demo/hotspot/1/2",
+            "excerpt": "演示摘录：宠物智能喂食器走红 热度上升，多平台提及量增长。",
+            "ts": "2026-12-13T00:00:00",
+            "is_demo": true
+          },
+          {
+            "source": "演示源·行业周报",
+            "title": "宠物智能喂食器走红 相关报道3",
+            "url": "https://example.com/demo/hotspot/1/3",
+            "excerpt": "演示摘录：宠物智能喂食器走红 热度上升，多平台提及量增长。",
+            "ts": "2026-12-13T00:00:00",
+            "is_demo": true
+          }
+        ],
+        "is_demo": true
+      },
+      {
+        "id": "hs-9",
+        "topic": "防晒喷雾夏日刚需",
+        "market": "cross_border",
+        "category": "美妆个护",
+        "heat": 88.0,
+        "velocity": 1.8723,
+        "baseline_missing": false,
+        "corroboration_score": 0.2667,
+        "source_count": 2,
+        "brands": [
+          "晴肤研究所",
+          "GlowLab"
+        ],
+        "evidence": [
+          {
+            "source": "演示源·电商观察",
+            "title": "防晒喷雾夏日刚需 相关报道1",
+            "url": "https://example.com/demo/hotspot/9/1",
+            "excerpt": "演示摘录：防晒喷雾夏日刚需 热度上升，多平台提及量增长。",
+            "ts": "2026-12-13T00:00:00",
+            "is_demo": true
+          },
+          {
+            "source": "演示源·社媒热榜",
+            "title": "防晒喷雾夏日刚需 相关报道2",
+            "url": "https://example.com/demo/hotspot/9/2",
+            "excerpt": "演示摘录：防晒喷雾夏日刚需 热度上升，多平台提及量增长。",
+            "ts": "2026-12-13T00:00:00",
+            "is_demo": true
+          }
+        ],
+        "is_demo": true
+      }
+    ],
+    "degraded": false,
+    "degradation": "",
+    "degradation_reason": "",
+    "retries": 0,
+    "duration_ms": 7,
+    "deduped": false,
+    "error": ""
+  },
+  "tool_id": "search_hotspots",
+  "metrics_basis": "统计窗口：trace_events 中全部 tool_audit 记录累计（自审计启用起，无滚动窗口）；错误率 = 非 ok/deduped 结果数 ÷ 调用总数；平均延迟为有耗时记录的算术平均；无记录的工具标 0 并注明，非估算"
+}

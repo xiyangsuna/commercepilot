@@ -12,6 +12,7 @@ import uuid
 from datetime import datetime, timezone
 
 from .. import db
+from . import perf_cache
 
 RATE_FIELDS = ("platform_fee_rate", "ad_rate", "return_rate", "return_loss_rate")
 COST_FIELDS = ("purchase_cost_cny", "shipping_cny", "shipping_rate") + RATE_FIELDS
@@ -53,11 +54,17 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def ensure_schema():
+def _create_schema():
     c = db.conn()
     c.executescript(_SCHEMA)
     c.commit()
     c.close()
+    perf_cache.invalidate_table_set()
+
+
+def ensure_schema():
+    # deep2-perf：DDL 每库只跑一次（此前 resolve 每单调用都 executescript）
+    perf_cache.schema_once("merchant_config", _create_schema)
 
 
 def _row(r):
@@ -119,17 +126,31 @@ def upsert_config(platform, category, product_key="", purchase_cost_cny=None,
     c.commit()
     r = c.execute("SELECT * FROM merchant_cost_configs WHERE id=?", (cid,)).fetchone()
     c.close()
+    _configs_cache.invalidate("all")
     return _row(r)
 
 
-def list_configs(platform="", category=""):
+_configs_cache = perf_cache.TTLCache(ttl=30.0)
+
+
+def _all_configs():
+    """全量成本配置（TTL 缓存；upsert/delete 时失效）。resolve 高频调用走此路。"""
+    hit = _configs_cache.get("all")
+    if hit is not None:
+        return hit
     ensure_schema()
-    c = db.conn()
-    rows = c.execute(
-        "SELECT * FROM merchant_cost_configs WHERE (?='' OR platform=?) AND (?='' OR category=?) "
-        "ORDER BY platform, category, product_key", (platform, platform, category, category)).fetchall()
-    c.close()
-    return [_row(r) for r in rows]
+    rows = perf_cache.thread_conn().execute(
+        "SELECT * FROM merchant_cost_configs ORDER BY platform, category, product_key").fetchall()
+    return _configs_cache.set("all", [_row(r) for r in rows])
+
+
+def list_configs(platform="", category=""):
+    rows = _all_configs()
+    if platform:
+        rows = [r for r in rows if r["platform"] == platform]
+    if category:
+        rows = [r for r in rows if r["category"] == category]
+    return list(rows)
 
 
 def delete_config(config_id):
@@ -139,6 +160,7 @@ def delete_config(config_id):
     c.commit()
     n = cur.rowcount
     c.close()
+    _configs_cache.invalidate("all")
     return n > 0
 
 
@@ -148,6 +170,13 @@ def _match(product_key_cfg, product_name):
     if not product_name:
         return False
     return product_key_cfg in product_name or product_name in product_key_cfg
+
+
+CATEGORY_ALIASES = {
+    "汽车用品": ("车载", "汽车", "座椅", "后备箱", "车内", "车用"),
+    "宠物用品": ("宠物", "猫", "狗", "喂食器", "猫砂", "狗粮", "猫粮"),
+    "家居日用": ("家居", "厨房", "浴室", "卧室", "桌面收纳", "日用"),
+}
 
 
 def resolve(platform, category, product_name=""):
@@ -177,6 +206,17 @@ def resolve(platform, category, product_name=""):
             if contains:
                 contains.sort(key=lambda r: len(r["category"]), reverse=True)
                 chosen, matched_by = contains[0], "category_contains"
+    if chosen is None and category:
+        # 类目别名兜底：选品关键词（如「车载收纳」）映射到商家类目（「汽车用品」）。
+        alias_target = None
+        for alias_cat, keys in CATEGORY_ALIASES.items():
+            if any(k in category or k in (product_name or "") for k in keys):
+                alias_target = alias_cat
+                break
+        if alias_target:
+            aliased = [r for r in rows if not r["product_key"] and r["category"] == alias_target]
+            if aliased:
+                chosen, matched_by = aliased[0], "category_alias"
     if chosen is None:
         for r in rows:
             if not r["product_key"] and r["category"] == "*":

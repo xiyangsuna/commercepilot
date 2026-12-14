@@ -1,0 +1,174 @@
+{
+  "generated_at": "2026-12-14T01:29:27.502493+00:00",
+  "note": "发布门禁样本（九域划分）：每域选集子集样本数与真跑命中，基线见 backend/eval/baseline.json",
+  "domains": {
+    "customers": {
+      "label": "客户中心",
+      "suites": [
+        "analysis",
+        "support"
+      ],
+      "cases": 33,
+      "hit_rate": 1.0,
+      "pytest_files": [
+        "test_inventory_customers.py",
+        "test_contract_domains2.py",
+        "test_regression_domains2.py"
+      ]
+    },
+    "data_analysis": {
+      "label": "数据分析",
+      "suites": [
+        "analysis",
+        "hotspot"
+      ],
+      "cases": 34,
+      "hit_rate": 1.0,
+      "pytest_files": [
+        "test_reports.py",
+        "test_p1_domains.py",
+        "test_review_deep.py",
+        "test_analysis.py",
+        "test_contract_domains2.py",
+        "test_regression_domains2.py"
+      ]
+    },
+    "inventory": {
+      "label": "库存履约",
+      "suites": [
+        "analysis"
+      ],
+      "cases": 17,
+      "hit_rate": 1.0,
+      "pytest_files": [
+        "test_inventory_customers.py",
+        "test_contract_domains2.py",
+        "test_regression_domains2.py"
+      ]
+    },
+    "market_insight": {
+      "label": "市场洞察",
+      "suites": [
+        "analysis",
+        "hotspot"
+      ],
+      "cases": 34,
+      "hit_rate": 1.0,
+      "pytest_files": [
+        "test_hotspots.py",
+        "test_brands.py",
+        "test_p1_domains.py",
+        "test_review_deep.py",
+        "test_review_watchlist.py",
+        "test_contract_domains2.py",
+        "test_regression_domains2.py"
+      ]
+    },
+    "marketing": {
+      "label": "营销中心",
+      "suites": [
+        "analysis",
+        "selection"
+      ],
+      "cases": 34,
+      "hit_rate": 1.0,
+      "pytest_files": [
+        "test_marketing.py",
+        "test_contract_domains2.py",
+        "test_regression_domains2.py"
+      ]
+    },
+    "orders": {
+      "label": "交易中心",
+      "suites": [
+        "analysis",
+        "support"
+      ],
+      "cases": 33,
+      "hit_rate": 1.0,
+      "pytest_files": [
+        "test_orders.py",
+        "test_contract_domains2.py",
+        "test_regression_domains2.py"
+      ]
+    },
+    "platform_foundation": {
+      "label": "平台底座（全域影响）",
+      "suites": [
+        "adversarial",
+        "analysis",
+        "hotspot",
+        "selection",
+        "support"
+      ],
+      "cases": 99,
+      "hit_rate": 1.0,
+      "pytest_files": [
+        "test_foundation.py",
+        "test_platform_deep.py",
+        "test_agent_platform.py",
+        "test_eval.py",
+        "test_eval_gate.py",
+        "test_evidence_gate.py",
+        "test_contract_domains2.py",
+        "test_regression_domains2.py"
+      ]
+    },
+    "products": {
+      "label": "商品中心",
+      "suites": [
+        "analysis",
+        "selection"
+      ],
+      "cases": 34,
+      "hit_rate": 1.0,
+      "pytest_files": [
+        "test_products.py",
+        "test_selection_deep.py",
+        "test_listing_deep.py",
+        "test_contract_domains2.py",
+        "test_regression_domains2.py"
+      ]
+    },
+    "support_aftersale": {
+      "label": "客服与售后",
+      "suites": [
+        "adversarial",
+        "support"
+      ],
+      "cases": 48,
+      "hit_rate": 1.0,
+      "pytest_files": [
+        "test_support.py",
+        "test_support_deep.py",
+        "test_support_loop.py",
+        "test_refactor_re.py",
+        "test_contract_domains2.py",
+        "test_regression_domains2.py"
+      ]
+    },
+    "team": {
+      "label": "Agent 团队中心",
+      "suites": [
+        "adversarial",
+        "analysis",
+        "support"
+      ],
+      "cases": 65,
+      "hit_rate": 1.0,
+      "pytest_files": [
+        "test_team.py",
+        "test_refactor_framework.py",
+        "test_contract_domains2.py",
+        "test_regression_domains2.py"
+      ]
+    }
+  },
+  "gate_counts": {
+    "pass": 7,
+    "fail": 0,
+    "skipped": 0,
+    "missing": 0
+  },
+  "gate_passed": true
+}

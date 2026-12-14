@@ -1,0 +1,171 @@
+{
+  "agent": {
+    "id": "Scout",
+    "role": "证据侦察",
+    "responsibilities": "盘点数据源、采集价格带/商品/热点证据并标注来源与演示占比",
+    "service_capabilities": [
+      "evidence_gather"
+    ],
+    "default_tools": [
+      "analyze_selection",
+      "estimate_price",
+      "estimate_time",
+      "list_data_sources",
+      "maps_around_search",
+      "maps_direction_driving",
+      "maps_geo",
+      "maps_regeocode",
+      "maps_text_search",
+      "maps_weather",
+      "query_amap_poi",
+      "query_connector_status",
+      "query_express",
+      "query_trace",
+      "query_weather",
+      "query_weather_qweather",
+      "search_hotspots"
+    ],
+    "tools": [
+      "search_hotspots",
+      "list_data_sources"
+    ],
+    "tools_configured": true,
+    "model_pref": "",
+    "model_routing": {
+      "mode": "rule",
+      "provider": null,
+      "model": "rule-engine",
+      "mode_label": "规则引擎",
+      "note": "LLM 未配置：专家节点走确定性规则引擎；配置 LLM_API_KEY 等后自动切换"
+    },
+    "config_updated_at": "2026-12-13T15:31:19.045986+00:00",
+    "config_updated_by": "admin",
+    "current_version": 1
+  },
+  "tool_details": [
+    {
+      "name": "search_hotspots",
+      "description": "按市场检索热点话题与证据",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "enum": [
+              "all",
+              "domestic",
+              "cross_border"
+            ],
+            "description": "市场范围"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "返回条数，默认 5"
+          }
+        },
+        "required": []
+      },
+      "permission_scope": [
+        "Supervisor",
+        "Scout",
+        "Trend"
+      ],
+      "idempotent": false,
+      "category": "perception",
+      "audit": true,
+      "timeout_s": 10.0,
+      "max_retries": 2,
+      "executable": true,
+      "server_id": "builtin-tools",
+      "source": "builtin_api",
+      "server_name": "内置工具服务（CommercePilot 本地工具）",
+      "server_status": "connected",
+      "server_enabled": true,
+      "enabled": true,
+      "authorized": true,
+      "health": "healthy",
+      "call_count": 1,
+      "error_count": 0,
+      "error_rate": 0.0,
+      "avg_latency_ms": 56.0,
+      "last_called_at": "2026-12-13T15:31:19.654485+00:00",
+      "stats_note": "统计来自 trace_events tool_audit 真实记录"
+    },
+    {
+      "name": "list_data_sources",
+      "description": "盘点全部数据源及连接状态",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "permission_scope": [
+        "Supervisor",
+        "Scout"
+      ],
+      "idempotent": false,
+      "category": "perception",
+      "audit": true,
+      "timeout_s": 10.0,
+      "max_retries": 1,
+      "executable": true,
+      "server_id": "builtin-tools",
+      "source": "builtin_api",
+      "server_name": "内置工具服务（CommercePilot 本地工具）",
+      "server_status": "connected",
+      "server_enabled": true,
+      "enabled": true,
+      "authorized": true,
+      "health": "no_data",
+      "call_count": 0,
+      "error_count": 0,
+      "error_rate": 0.0,
+      "avg_latency_ms": null,
+      "last_called_at": null,
+      "stats_note": "暂无调用记录（统计为 0，非估算）"
+    }
+  ],
+  "triable_tools": [
+    {
+      "name": "search_hotspots",
+      "description": "按市场检索热点话题与证据",
+      "category": "perception",
+      "sample_args": {
+        "market": "all",
+        "limit": 5
+      }
+    },
+    {
+      "name": "list_data_sources",
+      "description": "盘点全部数据源及连接状态",
+      "category": "perception",
+      "sample_args": {}
+    }
+  ],
+  "recent_runs": [
+    {
+      "run_id": "platform-try-4465616d",
+      "kind": "trace",
+      "events": 2,
+      "first_at": "2026-12-13T15:31:19.654485+00:00",
+      "last_at": "2026-12-13T15:31:19.666913+00:00",
+      "status": null,
+      "agent_version": 1
+    }
+  ],
+  "versions": [
+    {
+      "version": 1,
+      "summary": "首次保存配置（基线为权限域默认工具）；移除工具：analyze_selection、estimate_price、estimate_time、maps_around_search、maps_direction_driving、maps_geo、maps_regeocode、maps_text_search、maps_weather、query_amap_poi、query_connector_status、query_express、query_trace、query_weather、query_weather_qweather",
+      "actor": "admin",
+      "created_at": "2026-12-13T15:31:19.061101+00:00",
+      "model_pref": "",
+      "tool_allowlist": [
+        "search_hotspots",
+        "list_data_sources"
+      ]
+    }
+  ],
+  "metrics_basis": "统计窗口：trace_events 中全部 tool_audit 记录累计（自审计启用起，无滚动窗口）；错误率 = 非 ok/deduped 结果数 ÷ 调用总数；平均延迟为有耗时记录的算术平均；无记录的工具标 0 并注明，非估算",
+  "policy_note": "试运行与正式运行同策略：同一工具权限域校验、同一 tools_robust 健壮层（超时/重试/幂等/降级）与同一 tool_audit 审计留痕路径，不走演示捷径"
+}

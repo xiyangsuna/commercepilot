@@ -1,0 +1,73 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/hatch/workspace/commercepilot/backend
+plugins: anyio-4.16.0, langsmith-0.16.12, cov-7.1.0, platformdirs-4.14.10
+collected 20 items
+
+tests/test_agent_platform.py ..................F.                        [100%]
+
+=================================== FAILURES ===================================
+________________________ test_prompts_crud_and_preview _________________________
+
+client = <starlette.testclient.TestClient object at 0x7e7b202fe9c0>
+
+    def test_prompts_crud_and_preview(client):
+        r = client.get("/api/platform/prompts")
+>       assert r.status_code == 200
+E       assert 401 == 200
+E        +  where 401 = <Response [401 Unauthorized]>.status_code
+
+tests/test_agent_platform.py:309: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"ts": "2026-12-13T18:30:31.317200+00:00", "level": "INFO", "logger": "commercepilot.auth", "msg": "初始管理员已创建 username=admin", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.319344+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Scheduler has been shut down", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.323758+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Adding job tentatively -- it will be properly scheduled when the scheduler starts", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.324016+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Adding job tentatively -- it will be properly scheduled when the scheduler starts", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.324195+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Adding job tentatively -- it will be properly scheduled when the scheduler starts", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.324328+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Adding job tentatively -- it will be properly scheduled when the scheduler starts", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.324446+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Adding job tentatively -- it will be properly scheduled when the scheduler starts", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.324558+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Adding job tentatively -- it will be properly scheduled when the scheduler starts", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.324692+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Adding job tentatively -- it will be properly scheduled when the scheduler starts", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.324809+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Adding job tentatively -- it will be properly scheduled when the scheduler starts", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.405219+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Added job \"job_heartbeat\" to job store \"default\"", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.421059+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Added job \"job_scheduled_backup\" to job store \"default\"", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.438522+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Added job \"job_automation_task\" to job store \"default\"", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.454729+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Added job \"job_automation_task\" to job store \"default\"", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.470320+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Added job \"job_automation_task\" to job store \"default\"", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.485901+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Added job \"job_automation_task\" to job store \"default\"", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.501723+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Added job \"job_automation_task\" to job store \"default\"", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.562279+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Added job \"job_automation_task\" to job store \"default\"", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.562522+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Scheduler started", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.582998+00:00", "level": "INFO", "logger": "commercepilot.foundation", "msg": "APScheduler 已启动 jobs=['foundation-heartbeat', 'foundation-backup-check', 'automation-source_health', 'automation-failure_intake', 'automation-analysis_reports', 'automation-hotspot_scan', 'automation-nightly_eval', 'automation-evolution_proposals'] recovered={'interrupted_tasks': 0, 'interrupted_analyses': 0}", "request_id": "-"}
+{"ts": "2026-12-13T18:30:31.832007+00:00", "level": "INFO", "logger": "commercepilot.defaults", "msg": "default seeding: {'merchant_costs': {'seeded': 3, 'skipped': 0}, 'watchlist': {'seeded': 8, 'skipped': 0}, 'policies': {'seeded': 2, 'total': 7}}", "request_id": "-"}
+{"ts": "2026-12-13T18:30:32.030312+00:00", "level": "INFO", "logger": "commercepilot.auth", "msg": "request", "request_id": "req-0a12f6833101", "event": "http_request", "status_code": 200, "duration_ms": 195.5, "path": "/api/auth/login", "method": "POST"}
+{"ts": "2026-12-13T18:30:32.031379+00:00", "level": "INFO", "logger": "httpx2", "msg": "HTTP Request: POST http://testserver/api/auth/login \"HTTP/1.1 200 OK\"", "request_id": "-"}
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-12-13T18:30:32.036557+00:00", "level": "INFO", "logger": "commercepilot.auth", "msg": "request", "request_id": "req-d56fd52ed989", "event": "http_request", "status_code": 401, "duration_ms": 1.2, "path": "/api/platform/prompts", "method": "GET"}
+{"ts": "2026-12-13T18:30:32.037029+00:00", "level": "INFO", "logger": "httpx2", "msg": "HTTP Request: GET http://testserver/api/platform/prompts \"HTTP/1.1 401 Unauthorized\"", "request_id": "-"}
+------------------------------ Captured log call -------------------------------
+INFO     commercepilot.auth:auth.py:451 request
+INFO     httpx2:_client.py:1085 HTTP Request: GET http://testserver/api/platform/prompts "HTTP/1.1 401 Unauthorized"
+=============================== warnings summary ===============================
+app/main.py:57
+  /home/hatch/workspace/commercepilot/backend/app/main.py:57: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_agent_platform.py::test_prompts_crud_and_preview - assert 4...
+============= 1 failed, 19 passed, 2 warnings in 165.77s (0:02:45) =============

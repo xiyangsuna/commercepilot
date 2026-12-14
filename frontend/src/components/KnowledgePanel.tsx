@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ExternalLink, Eye, Import, RefreshCw } from 'lucide-react';
+import { BookOpen, ExternalLink, Eye, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { Playbook } from '../types';
 import { PLAYBOOK_SCENES } from '../types';
-import { api } from '../api';
+import { api, friendlyError } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Textarea } from '@/components/ui/textarea';
-import { DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingState, MarketBadge, PageShell, ProvenanceBadge, SectionCard, toast } from './shared';
+import { DataTable, DescriptionList, EmptyState, ErrorState, LoadingState, MarketBadge, PageShell, ProvenanceBadge, SectionCard } from './shared';
 
 const ORIGIN_META: Record<string, { label: string; variant: 'info' | 'success' | 'warning' | 'muted' }> = {
   fetched: { label: '抓取摄入', variant: 'info' },
-  curated: { label: '精选种子', variant: 'success' },
+  curated: { label: '精选经验', variant: 'success' },
   imported: { label: '用户导入', variant: 'warning' },
 };
 
@@ -32,13 +31,7 @@ export default function KnowledgePanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<Playbook | null>(null);
-  const [importUrl, setImportUrl] = useState('');
-  const [importText, setImportText] = useState('');
-  const [importTitle, setImportTitle] = useState('');
-  const [importScene, setImportScene] = useState('选品');
-  const [importMarket, setImportMarket] = useState('both');
-  const [importErrors, setImportErrors] = useState<Record<string, string>>({});
-  const [importing, setImporting] = useState(false);
+  // deep-placement：运营端知识库只读检索；导入与沉淀审批在管理后台知识库管理。
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -48,43 +41,13 @@ export default function KnowledgePanel() {
       setItems(result.items);
       setTotal(result.total);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '知识库加载失败');
+      setError(friendlyError(err, '知识库加载失败'));
     } finally {
       setLoading(false);
     }
   }, [market, q, scene]);
 
   useEffect(() => { void load(); }, [load]);
-
-  const importPlaybook = async () => {
-    const errors: Record<string, string> = {};
-    if (!importUrl.trim() && !importText.trim()) errors.source = '链接与文本至少填写一项';
-    if (importUrl.trim()) {
-      try { new URL(importUrl.trim()); } catch { errors.url = '请输入有效链接'; }
-    }
-    if (!importScene) errors.scene = '请选择场景';
-    setImportErrors(errors);
-    if (Object.keys(errors).length) return;
-    setImporting(true);
-    try {
-      const created = await api.importPlaybook({
-        url: importUrl.trim() || undefined,
-        text: importText.trim() || undefined,
-        title: importTitle.trim() || undefined,
-        scene: importScene,
-        market: importMarket,
-      });
-      toast.success(`已导入 playbook：${created.title}`);
-      setImportUrl('');
-      setImportText('');
-      setImportTitle('');
-      await load();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : '导入失败');
-    } finally {
-      setImporting(false);
-    }
-  };
 
   const columns: ColumnDef<Playbook, unknown>[] = [
     {
@@ -121,15 +84,15 @@ export default function KnowledgePanel() {
   return (
     <PageShell
       title="知识库"
-      description="Agent 的 playbook 经验记忆：选品、定价、Listing、客服、广告、合规、物流与复购方法沉淀，供分析与客服引用。"
-      breadcrumb={['CommercePilot', '智能支撑', '知识库']}
-      workflow="搜索场景经验（1 步）→ 查看步骤详情 → 导入新经验供后续分析引用"
+      description="Agent 的 playbook 经验记忆：选品、定价、Listing、客服、广告、合规、物流与复购方法沉淀，供分析与客服引用。本页只读检索；导入与沉淀审批在管理后台知识库管理。"
+      breadcrumb={['Agent 团队中心', '知识库']}
+      workflow="搜索场景经验（1 步）→ 查看步骤详情 → 分析与客服自动引用"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新知识库</Button>}
     >
       <div className="grid gap-4 xl:grid-cols-3">
         <SectionCard title="Playbook 列表" description={`共 ${total} 条经验；支持场景、市场与关键词筛选`} className="xl:col-span-2">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Input placeholder="搜索经验关键词…" value={q} onChange={(event) => setQ(event.target.value)} className="w-[240px]" />
+            <Input placeholder="搜索经验关键词…" value={q} onChange={(event) => setQ(event.target.value)} className="w-full max-w-[240px]" />
             <Select value={scene} onValueChange={setScene}>
               <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -147,7 +110,7 @@ export default function KnowledgePanel() {
             </Select>
             <Button variant="outline" onClick={() => void load()}>查询</Button>
           </div>
-          {loading ? <LoadingState label="正在加载知识库…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : items.length ? (
+          {loading ? <LoadingState label="正在加载知识库…" variant="list" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : items.length ? (
             <DataTable
               columns={columns}
               data={items}
@@ -161,44 +124,43 @@ export default function KnowledgePanel() {
                   <ol className="list-decimal space-y-2 pl-5 text-sm leading-6">
                     {playbook.steps.map((step, index) => <li key={`${step}-${index}`}>{step}</li>)}
                   </ol>
-                  {playbook.evidence && <p className="rounded-md bg-card p-3 text-sm text-muted-foreground">证据：{playbook.evidence}</p>}
+                  {playbook.evidence && <p className="rounded-md bg-card p-3 text-sm text-muted-foreground">{{ strong: '证据强度：强', medium: '证据强度：中', weak: '证据强度：弱' }[playbook.evidence] ?? `证据：${playbook.evidence}`}</p>}
                 </div>
               )}
             />
-          ) : <EmptyState text="当前筛选下没有 playbook，请调整关键词或导入新经验" />}
+          ) : (
+            (q || scene !== '全部' || market !== 'both') ? (
+              <EmptyState
+                title="没有符合筛选条件的经验"
+                description="试试放宽关键词、场景或市场筛选。"
+                action={{ label: '清除筛选', onClick: () => { setQ(''); setScene('全部'); setMarket('both'); } }}
+              />
+            ) : (
+              <EmptyState
+                title="还没有经验条目"
+                description="新经验导入在管理后台知识库管理，导入后下次选品与分析会自动引用。"
+                action={{ label: '重新加载知识库', onClick: () => void load() }}
+              />
+            )
+          )}
         </SectionCard>
 
-        <SectionCard title="导入经验" description="粘贴文章链接或经验文本，系统抽取要点生成 playbook">
-          <div className="space-y-4">
-            <FormField label="文章链接" error={importErrors.url}>
-              <Input value={importUrl} onChange={(event) => setImportUrl(event.target.value)} placeholder="https://…" />
-            </FormField>
-            <FormField label="经验文本" error={importErrors.source} hint="链接与文本至少填写一项">
-              <Textarea value={importText} rows={6} onChange={(event) => setImportText(event.target.value)} placeholder="粘贴可复用的选品、定价、客服或投放经验…" />
-            </FormField>
-            <FormField label="标题（可选）">
-              <Input value={importTitle} onChange={(event) => setImportTitle(event.target.value)} placeholder="不填则由系统生成" />
-            </FormField>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="场景" error={importErrors.scene}>
-                <Select value={importScene} onValueChange={setImportScene}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{PLAYBOOK_SCENES.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
-                </Select>
-              </FormField>
-              <FormField label="市场">
-                <Select value={importMarket} onValueChange={setImportMarket}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="both">双市场</SelectItem>
-                    <SelectItem value="domestic">国内</SelectItem>
-                    <SelectItem value="cross_border">跨境</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
+        <SectionCard title="知识治理说明" description="本页只读检索；写动作在管理后台">
+          <div className="space-y-4 text-sm leading-6">
+            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-blue-800">
+              <p className="flex items-center gap-2 font-medium"><ShieldCheck className="h-4 w-4" /> 导入与沉淀审批在管理后台</p>
+              <p className="mt-1">经验导入、复盘结论沉淀审批属于知识治理，在管理后台「知识库管理」完成；运营端只检索查看，分析与客服会自动引用已沉淀条目。</p>
             </div>
-            <Button className="w-full" disabled={importing} onClick={() => void importPlaybook()}><Import /> 导入并生成 Playbook</Button>
-            <p className="text-xs leading-5 text-muted-foreground">导入后条目会进入知识库，后续深度分析与客服草稿可引用。外部链接内容以来源页面为准，请勿导入无权使用的受版权保护全文。</p>
+            <div>
+              <p className="mb-2 flex items-center gap-2 font-medium"><BookOpen className="h-4 w-4" /> 条目来源</p>
+              <DescriptionList columns={1} items={[
+                { label: '抓取摄入', value: '公开源真抓取的经验帖' },
+                { label: '精选经验', value: '策展的经验条目（带真实来源链接）' },
+                { label: '用户导入', value: '管理员在管理后台导入的经验' },
+                { label: '复盘沉淀', value: '经营复盘结论经管理后台批准后写入' },
+              ]} />
+            </div>
+            <p className="text-xs leading-5 text-muted-foreground">外部链接内容以来源页面为准；条目详情中的原文链接可打开核对。发现条目过期或错误时，请在管理后台知识库管理处理。</p>
           </div>
         </SectionCard>
       </div>

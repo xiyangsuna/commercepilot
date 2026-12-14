@@ -1,0 +1,455 @@
+{
+  "date": "2026-12-13",
+  "date_basis": "今日按 UTC 日期前缀统计（created_at 存储口径）",
+  "agents": [
+    {
+      "id": "Supervisor",
+      "role": "编排主管",
+      "responsibilities": "制定调查计划、调度专家、审批门与重规划决策、汇总置信度结论",
+      "service_capabilities": [
+        "plan",
+        "replan",
+        "approval_gate"
+      ],
+      "domain": "today",
+      "domain_label": "今日运营",
+      "today_runs": 41,
+      "today_outputs": 40,
+      "output_basis": "今日调查计划事件（plan）+ 编排待办 + 审批门事件",
+      "output_detail": {
+        "plan": 35,
+        "approval_requested": 5,
+        "approval_decided": 0,
+        "todos_today": 0
+      },
+      "pending_approvals": 2,
+      "pending_detail": {
+        "automation_proposal": 2
+      },
+      "status": {
+        "state": "awaiting_approval",
+        "last_run_at": "2026-12-13T14:36:52.473091+00:00",
+        "last_run_status": "completed",
+        "total_events": 160
+      },
+      "cost_today": {
+        "calls": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    },
+    {
+      "id": "Scout",
+      "role": "证据侦察",
+      "responsibilities": "盘点数据源、采集价格带/商品/热点证据并标注来源与演示占比",
+      "service_capabilities": [
+        "evidence_gather"
+      ],
+      "domain": "products",
+      "domain_label": "商品中心",
+      "today_runs": 41,
+      "today_outputs": 214,
+      "output_basis": "今日证据采集产出事件（tool_call/judgment/step）",
+      "output_detail": {
+        "tool_call": 173,
+        "judgment": 35,
+        "step": 6
+      },
+      "pending_approvals": 0,
+      "pending_detail": {},
+      "status": {
+        "state": "active",
+        "last_run_at": "2026-12-13T14:36:47.252477+00:00",
+        "last_run_status": "completed",
+        "total_events": 242
+      },
+      "cost_today": {
+        "calls": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    },
+    {
+      "id": "Trend",
+      "role": "趋势分析",
+      "responsibilities": "热点 velocity/佐证分解读，区分内容热度与销量信号",
+      "service_capabilities": [
+        "hotspot_interpretation"
+      ],
+      "domain": "insight",
+      "domain_label": "市场洞察",
+      "today_runs": 41,
+      "today_outputs": 80,
+      "output_basis": "今日趋势判断产出事件（judgment/structured_output/step）",
+      "output_detail": {
+        "judgment": 35,
+        "structured_output": 39,
+        "step": 6
+      },
+      "pending_approvals": 0,
+      "pending_detail": {},
+      "status": {
+        "state": "active",
+        "last_run_at": "2026-12-13T14:36:47.462091+00:00",
+        "last_run_status": "completed",
+        "total_events": 80
+      },
+      "cost_today": {
+        "calls": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    },
+    {
+      "id": "Brand",
+      "role": "品牌与竞品",
+      "responsibilities": "价格带/集中度/卖点词频/VOC 痛点竞品拆解",
+      "service_capabilities": [
+        "competitor_teardown"
+      ],
+      "domain": "insight",
+      "domain_label": "市场洞察",
+      "today_runs": 35,
+      "today_outputs": 55,
+      "output_basis": "今日竞品判断产出事件（judgment/structured_output/step）",
+      "output_detail": {
+        "judgment": 35,
+        "structured_output": 20,
+        "step": 0
+      },
+      "pending_approvals": 0,
+      "pending_detail": {},
+      "status": {
+        "state": "active",
+        "last_run_at": "2026-12-13T13:58:26.705908+00:00",
+        "last_run_status": null,
+        "total_events": 55
+      },
+      "cost_today": {
+        "calls": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    },
+    {
+      "id": "Selector",
+      "role": "选品决策",
+      "responsibilities": "五维选品评分、利润测算与 Go/No-Go 判定",
+      "service_capabilities": [
+        "selection_scoring"
+      ],
+      "domain": "products",
+      "domain_label": "商品中心",
+      "today_runs": 41,
+      "today_outputs": 103,
+      "output_basis": "今日选品判断产出事件（judgment/structured_output/step）+ 今日新建选品链运行数",
+      "output_detail": {
+        "judgment": 35,
+        "structured_output": 60,
+        "step": 6,
+        "pipelines_created": 2
+      },
+      "pending_approvals": 13,
+      "pending_detail": {
+        "pipeline_gate:selection_go": 1,
+        "team_run_approval:selection_order": 12
+      },
+      "status": {
+        "state": "awaiting_approval",
+        "last_run_at": "2026-12-13T14:36:47.642245+00:00",
+        "last_run_status": "completed",
+        "total_events": 101
+      },
+      "cost_today": {
+        "calls": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    },
+    {
+      "id": "Support",
+      "role": "客服分流",
+      "responsibilities": "工单五类分流、政策引用草稿、人工审批后发送",
+      "service_capabilities": [
+        "support_triage"
+      ],
+      "domain": "customers",
+      "domain_label": "客户中心",
+      "today_runs": 0,
+      "today_outputs": 14,
+      "output_basis": "今日新建客服工单数（含草稿产出）",
+      "output_detail": {
+        "tickets_created": 14
+      },
+      "pending_approvals": 11,
+      "pending_detail": {
+        "support_approval": 11,
+        "support_pending_send": 2
+      },
+      "status": {
+        "state": "awaiting_approval",
+        "last_run_at": "2026-12-13T14:36:52.838932+00:00",
+        "last_run_status": "pending_approval",
+        "total_events": 0
+      },
+      "cost_today": {
+        "calls": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    },
+    {
+      "id": "Reporter",
+      "role": "报告汇总",
+      "responsibilities": "汇总专家结论与证据链，生成日报/分析报告并推送",
+      "service_capabilities": [
+        "report_generate",
+        "report_push"
+      ],
+      "domain": "analysis",
+      "domain_label": "数据分析",
+      "today_runs": 41,
+      "today_outputs": 61,
+      "output_basis": "今日结论合成事件（decision/step）+ 今日报告数",
+      "output_detail": {
+        "decision": 35,
+        "step": 6,
+        "reports": 20
+      },
+      "pending_approvals": 0,
+      "pending_detail": {},
+      "status": {
+        "state": "active",
+        "last_run_at": "2026-12-13T14:36:52.473091+00:00",
+        "last_run_status": "completed",
+        "total_events": 66
+      },
+      "cost_today": {
+        "calls": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    },
+    {
+      "id": "Listing",
+      "role": "上架物料",
+      "responsibilities": "生成标题/卖点/详情文案等上架物料并做合规校验",
+      "service_capabilities": [
+        "listing_generate"
+      ],
+      "domain": "products",
+      "domain_label": "商品中心",
+      "today_runs": 4,
+      "today_outputs": 5,
+      "output_basis": "今日上架物料产物数（artifacts listing_material/listing_strategy）",
+      "output_detail": {
+        "listing_artifacts": 5
+      },
+      "pending_approvals": 0,
+      "pending_detail": {},
+      "status": {
+        "state": "active",
+        "last_run_at": "2026-12-13T13:57:56.708483+00:00",
+        "last_run_status": null,
+        "total_events": 4
+      },
+      "cost_today": {
+        "calls": 4,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    },
+    {
+      "id": "Launch",
+      "role": "开店可行性",
+      "responsibilities": "平台对比、资质与成本可行性分析、开店计划",
+      "service_capabilities": [
+        "launch_feasibility"
+      ],
+      "domain": "products",
+      "domain_label": "商品中心",
+      "today_runs": 0,
+      "today_outputs": 1,
+      "output_basis": "今日开店计划产物数（artifacts launch_plan）",
+      "output_detail": {
+        "launch_artifacts": 1
+      },
+      "pending_approvals": 0,
+      "pending_detail": {},
+      "status": {
+        "state": "active",
+        "last_run_at": "2026-12-13T13:57:40.464569+00:00",
+        "last_run_status": "awaiting_approval",
+        "total_events": 0
+      },
+      "cost_today": {
+        "calls": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    },
+    {
+      "id": "Critic",
+      "role": "质疑审查",
+      "responsibilities": "对专家结论提出结构化质疑（证据不足/口径不一致/幸存者偏差等），触发补查",
+      "service_capabilities": [
+        "critic_challenge"
+      ],
+      "domain": "products",
+      "domain_label": "商品中心",
+      "today_runs": 35,
+      "today_outputs": 109,
+      "output_basis": "今日质疑产出事件（critic_challenge/judgment）+ 今日完成的分析链 critic 阶段数",
+      "output_detail": {
+        "critic_challenge": 70,
+        "judgment": 35,
+        "step": 0,
+        "critic_stages_completed": 4
+      },
+      "pending_approvals": 0,
+      "pending_detail": {},
+      "status": {
+        "state": "active",
+        "last_run_at": "2026-12-13T14:36:52.473091+00:00",
+        "last_run_status": "completed",
+        "total_events": 105
+      },
+      "cost_today": {
+        "calls": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    },
+    {
+      "id": "Knowledge",
+      "role": "知识库",
+      "responsibilities": "playbook 检索与引用、案例沉淀与先例召回",
+      "service_capabilities": [
+        "knowledge_search",
+        "case_precedents"
+      ],
+      "domain": "knowledge",
+      "domain_label": "知识库",
+      "today_runs": 0,
+      "today_outputs": 32,
+      "output_basis": "今日新增 playbook 数 + 今日知识步骤数",
+      "output_detail": {
+        "playbooks_added": 32,
+        "step_events": 0
+      },
+      "pending_approvals": 0,
+      "pending_detail": {},
+      "status": {
+        "state": "active",
+        "last_run_at": "2026-12-13T14:14:36.059357+00:00",
+        "last_run_status": "completed",
+        "total_events": 0
+      },
+      "cost_today": {
+        "calls": 0,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0
+      }
+    }
+  ],
+  "summary": {
+    "total_agents": 11,
+    "on_duty": 11,
+    "today_completed_runs": 7,
+    "pending_total": 26,
+    "today_outputs_total": 714,
+    "cost_today": {
+      "calls": 4,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "cost_cny": 0.0
+    },
+    "cost_basis": "成本台账 trace_events.llm_usage 按 agent 字段归集（与 /api/llm/costs 同口径）；规则引擎模式 cost=0（rule_zero）如实呈现"
+  },
+  "sources": {
+    "trace": {
+      "available": true,
+      "note": "可用"
+    },
+    "team_runs": {
+      "available": true,
+      "note": "可用"
+    },
+    "analysis_runs": {
+      "available": true,
+      "note": "可用"
+    },
+    "analysis_chain": {
+      "available": true,
+      "note": "可用"
+    },
+    "pipelines": {
+      "available": true,
+      "note": "可用"
+    },
+    "tickets": {
+      "available": true,
+      "note": "可用"
+    },
+    "proposals": {
+      "available": true,
+      "note": "可用"
+    },
+    "artifacts": {
+      "available": true,
+      "note": "可用"
+    },
+    "reports": {
+      "available": true,
+      "note": "可用"
+    },
+    "playbooks": {
+      "available": true,
+      "note": "可用"
+    },
+    "inventory": {
+      "available": false,
+      "note": "表 inventory_skus 不存在或不可读，相关计数为空"
+    },
+    "orders": {
+      "available": false,
+      "note": "表 orders 不存在或不可读，相关计数为空"
+    },
+    "marketing": {
+      "available": false,
+      "note": "表 marketing_campaigns 不存在或不可读，相关计数为空"
+    },
+    "products": {
+      "available": false,
+      "note": "表 products 不存在或不可读，相关计数为空"
+    },
+    "product_cache": {
+      "available": true,
+      "note": "可用"
+    }
+  },
+  "generated_at": "2026-12-13T14:36:53.262922+00:00"
+}

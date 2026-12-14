@@ -11,7 +11,8 @@ def test_seed_integrity():
     items = data if isinstance(data, list) else data["playbooks"]
     assert len(items) >= 20
     for pb in items:
-        assert pb["source_url"].startswith("http"), pb["title"]
+        # 外部 playbook 须有真实 http 来源；内部沉淀（默认配置播种）用 internal:// 明示，不冒充外部来源
+        assert pb["source_url"].startswith("http") or pb["source_url"].startswith("internal://commercepilot/"), pb["title"]
         assert pb["steps"], pb["title"]
         assert pb["origin"] in ("fetched", "curated")
 

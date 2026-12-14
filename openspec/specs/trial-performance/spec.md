@@ -56,3 +56,39 @@ the background, so route switches render from cache without a network round trip
 #### Scenario: Route switch uses cache
 - **WHEN** a user revisits a page within 30 seconds
 - **THEN** data renders from cache immediately and refreshes silently
+
+### Requirement: HTML-embedded bootstrap for signed-in users
+The backend SHALL serve GET /app-shell returning index.html with the overview
+bootstrap payload embedded as window.__CP_BOOTSTRAP__ when the request carries a
+valid session cookie, and plain index.html otherwise. Embedded JSON MUST be
+escaped so payload content cannot break out of the script element.
+
+#### Scenario: Signed-in request gets embedded data
+- **WHEN** a request with a valid session cookie hits /app-shell
+- **THEN** the HTML contains window.__CP_BOOTSTRAP__ with summary/tickets/runs/hotspots
+
+#### Scenario: Anonymous request gets plain shell
+- **WHEN** a request without a session cookie hits /app-shell
+- **THEN** the HTML contains no embedded bootstrap payload
+
+#### Scenario: Frontend consumes embedded data without a bootstrap request
+- **WHEN** the frontend starts with window.__CP_BOOTSTRAP__ present
+- **THEN** the first overview bootstrap call resolves from cache with no network request
+
+### Requirement: Nine-domain endpoint latency budget
+The backend SHALL keep hot (repeat) GET responses for the nine-domain page data endpoints under 50ms median on a warm local instance, measured on an isolated port with a temporary database, so repeat page opens are millisecond-level and first-open latency is bounded only by transport.
+
+#### Scenario: Hot repeat request is fast
+- **WHEN** the same nine-domain GET endpoint is requested repeatedly on a warm instance
+- **THEN** the median latency is under 50ms
+
+#### Scenario: Slow endpoint root-caused and optimized
+- **WHEN** an endpoint median exceeds 200ms in baseline measurement
+- **THEN** its root cause is identified, an optimization is applied within the service layer, and before/after medians are recorded
+
+### Requirement: Concurrency re-run
+Core endpoints SHALL sustain concurrency 5 and 10 load runs with success rate and p95 reported, compared against the previous round (concurrency 5 at 100% success).
+
+#### Scenario: Concurrency 5 and 10 reported
+- **WHEN** the load re-run executes at concurrency 5 and 10
+- **THEN** success rate and p95 are recorded for each tier

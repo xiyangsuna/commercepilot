@@ -1,6 +1,7 @@
 
 from ..seed import build_hotspots
 from .. import db
+from . import perf_cache
 
 EPSILON = 1e-6
 TIER_WEIGHTS = {"A": 1.0, "B": 0.8, "MCP": 0.8, "C": 0.6, "demo": 0.4}
@@ -32,11 +33,26 @@ def _heat(rec):
     import math
     return round(math.log10((rec.get('likes') or 10)+1)*20, 1)
 
+def _imports_and_evidence():
+    """导入/证据池记录（deep2-perf：线程复用连接替代 db.list_* 双连接）。"""
+    import json as _json
+    c = perf_cache.thread_conn()
+    out = []
+    for table in ("imports", "evidence"):
+        try:
+            rows = c.execute(
+                f"SELECT record_json FROM {table} ORDER BY id DESC").fetchall()
+            out.extend(_json.loads(r[0]) for r in rows)
+        except Exception:
+            continue
+    return out
+
+
 def list_hotspots(market="all", page=1, page_size=20):
     items = [enrich(h) for h in build_hotspots()]
     # 合并导入/真实证据池为热点条目
     extra = []
-    for rec in db.list_imports() + db.list_evidence():
+    for rec in _imports_and_evidence():
         extra.append({"id": f"imp-{len(extra)+1}", "topic": rec.get("title",""), "market": rec.get("market","domestic"),
             "category": rec.get("category","导入"), "heat": _heat(rec), "velocity": _heat(rec),
             "baseline_missing": True, "corroboration_score": 0.33, "source_count": 1, "brands": [],

@@ -1,9 +1,29 @@
-# 国内平台连接器层（钉钉 / 飞书 / 企业微信 / 通用 Webhook）
+# 连接器平面（13 家协作/通知平台，deep2-notify 扩展）
 
-CommercePilot 的分析结论与审批动作可直达国内企业协作平台：深度分析
-报告推送到群、客服草稿与开店动作在卡片上批准/驳回、热点日报定时
+CommercePilot 的分析结论与审批动作可直达协作平台：深度分析报告
+推送到群、客服草稿与开店动作在卡片上批准/驳回、热点日报定时
 推送。连接器同时以 MCP 工具形式注册，受工具健壮性层（超时/退避
 重试/幂等/权限域/审计）管辖。
+
+**统一连接器平面**（Q 线 IM 频道层、P 线集成管理按此对接）：每个
+平台一个适配器，统一接口 `connect_test / send_message /
+create_task / sync_status / handle_callback`（定义见
+`backend/app/connectors/connector_base.py`）；配置与密钥统一进
+连接器配置中心（管理后台「连接器」页，Fernet 加密存储、脱敏
+展示）；事件总线驱动：站内事件（日报就绪、待审批、告警、任务
+完成）→ 推送规则 → 各平台推送；入站回调（审批按钮、任务状态）
+→ 事件总线 → 站内状态机；失败统一进重试队列 + 运行记录（中文
+原因，退避 30 秒→2 分→10 分→30 分→1 小时，最多 5 次）。
+
+平台覆盖：国内——钉钉、飞书、企业微信（群机器人）、企业微信应用
+消息、微信服务号、QQ 频道/群机器人；国际——Slack、Discord、
+Telegram、Microsoft Teams、WhatsApp Business；通用——Email
+（SMTP）、通用 Webhook（HMAC 签名 + JSON 模板）。借用决策逐项见
+[borrow-decisions.md](borrow-decisions.md)。
+
+管理端点（`/api/notify`）：平台目录/配置保存/一键测试/推送规则/
+投递记录/手动重试/重试队列驱动/事件发布/入站日志；回调端点
+`/api/notify/callback/{platform}`（签名在适配器内校验）。
 
 ## 架构
 
@@ -72,8 +92,14 @@ backend/app/connectors/
 
 ## 接入文档
 
-- [钉钉接入](dingtalk.md) · [飞书接入](feishu.md) ·
-  [企业微信接入](wecom.md) · [通用 Webhook](generic-webhook.md)
+- [借用决策表](borrow-decisions.md)（采用项目/许可证/集成方式，自研项候选核查）
+- 国内：[钉钉](dingtalk.md) · [飞书](feishu.md) ·
+  [企业微信群机器人](wecom.md) · [企业微信应用消息](wecom-app.md) ·
+  [微信服务号](wechat-mp.md) · [QQ 频道/群机器人](qq.md)
+- 国际：[Slack](slack.md) · [Discord](discord.md) ·
+  [Telegram](telegram.md) · [Microsoft Teams](teams.md) ·
+  [WhatsApp Business](whatsapp.md)
+- 通用：[Email](email.md) · [通用 Webhook](generic-webhook.md)
 - [MCP 工具与国内 MCP 清单](mcp-tools.md)
 - [Mock 全链路证据](evidence-mock-chain.md)
 

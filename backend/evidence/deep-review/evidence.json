@@ -1,0 +1,437 @@
+{
+  "口径": "构造的两周样本销售数据（2026-12-01~12-11 共 10 行），非真实经营数据；仅验证归因/类目/沉淀/周报/卡片链路可运行",
+  "import_report": {
+    "source": "sample-2weeks-evidence",
+    "fields_mapped": {
+      "date": "订单创建时间",
+      "product": "宝贝标题",
+      "category": "类目",
+      "quantity": "购买数量",
+      "amount": "实付金额",
+      "refund": "退款金额",
+      "cost": "成本",
+      "order_id": "订单号"
+    },
+    "total_rows": 10,
+    "imported": 10,
+    "deduped": 0,
+    "failed": []
+  },
+  "attribution_car_fragrance": {
+    "computable": true,
+    "predicted_profit": 712.5,
+    "actual_profit": 636.91,
+    "variance": -75.59,
+    "variance_rate": -0.1061,
+    "factors": {
+      "price": -35.0,
+      "volume": 0.0,
+      "return": -11.53,
+      "ad": -29.05,
+      "other_residual": -0.01
+    },
+    "factor_labels": {
+      "price": "价格",
+      "volume": "销量",
+      "return": "退货",
+      "ad": "广告",
+      "other_residual": "成本/运费/扣点等其他"
+    },
+    "identity_check": 0.0,
+    "dominant_factor": "price",
+    "dominant_label": "价格",
+    "method": "链式替代法（价格→销量→退货→广告），四因素+其他残差=总偏差",
+    "predicted": {
+      "price": 50.0,
+      "units": 30.0,
+      "return_rate": 0.05,
+      "ad_rate": 0.1,
+      "unit_cost": 20.0,
+      "shipping": 0,
+      "fee_rate": 0,
+      "return_loss_rate": 0.5
+    },
+    "actual": {
+      "price": 48.6667,
+      "units": 30.0,
+      "return_rate": 0.0658,
+      "ad_rate": 0.1199,
+      "unit_cost": 20.0,
+      "shipping": 0,
+      "fee_rate": 0,
+      "return_loss_rate": 0.5
+    },
+    "product": "车载香氛固体香薰",
+    "prediction_id": 1,
+    "category": "汽车用品",
+    "actuals_detail": {
+      "product_query": "车载香氛固体香薰",
+      "matched_records": 3,
+      "categories": [
+        "汽车用品"
+      ],
+      "units": 30.0,
+      "revenue": 1460.0,
+      "avg_price": 48.6667,
+      "refund_amount": 96.0,
+      "return_rate": 0.0658,
+      "return_rate_basis": "金额口径（退款金额/成交金额）",
+      "unit_cost": 20.0,
+      "cost_coverage": 1.0,
+      "ad_spend": 175.0,
+      "ad_rate": 0.1199,
+      "first_sale_date": "2026-12-01",
+      "last_sale_date": "2026-12-11",
+      "missing": []
+    }
+  },
+  "attribution_pet_feeder": {
+    "computable": true,
+    "predicted_profit": 732.0,
+    "actual_profit": 612.0,
+    "variance": -120.0,
+    "variance_rate": -0.1639,
+    "factors": {
+      "price": -20.69,
+      "volume": -88.91,
+      "return": 31.2,
+      "ad": -41.6,
+      "other_residual": 0.0
+    },
+    "factor_labels": {
+      "price": "价格",
+      "volume": "销量",
+      "return": "退货",
+      "ad": "广告",
+      "other_residual": "成本/运费/扣点等其他"
+    },
+    "identity_check": 0.0,
+    "dominant_factor": "volume",
+    "dominant_label": "销量",
+    "method": "链式替代法（价格→销量→退货→广告），四因素+其他残差=总偏差",
+    "predicted": {
+      "price": 300.0,
+      "units": 8.0,
+      "return_rate": 0.03,
+      "ad_rate": 0.08,
+      "unit_cost": 180.0,
+      "shipping": 0,
+      "fee_rate": 0,
+      "return_loss_rate": 0.5
+    },
+    "actual": {
+      "price": 297.1429,
+      "units": 7.0,
+      "return_rate": 0.0,
+      "ad_rate": 0.1,
+      "unit_cost": 180.0,
+      "shipping": 0,
+      "fee_rate": 0,
+      "return_loss_rate": 0.5
+    },
+    "product": "宠物智能喂食器",
+    "prediction_id": 2,
+    "category": "宠物用品",
+    "actuals_detail": {
+      "product_query": "宠物智能喂食器",
+      "matched_records": 3,
+      "categories": [
+        "宠物用品"
+      ],
+      "units": 7.0,
+      "revenue": 2080.0,
+      "avg_price": 297.1429,
+      "refund_amount": 0,
+      "return_rate": 0.0,
+      "return_rate_basis": "金额口径（退款金额/成交金额）",
+      "unit_cost": 180.0,
+      "cost_coverage": 1.0,
+      "ad_spend": 208.0,
+      "ad_rate": 0.1,
+      "first_sale_date": "2026-12-01",
+      "last_sale_date": "2026-12-11",
+      "missing": []
+    }
+  },
+  "category_review": {
+    "categories": [
+      {
+        "category": "宠物用品",
+        "quantity": 45.0,
+        "amount": 2518.0,
+        "refund_amount": 54.0,
+        "refund_rate": 0.0214,
+        "gross_profit": 976.0,
+        "gross_margin_rate": 0.3876,
+        "profit_computable": true,
+        "cost_coverage": 1.0,
+        "note": null,
+        "hit_rate": 0.5,
+        "hit_sample_size": 2,
+        "hits": 1,
+        "deviation": {
+          "predicted_profit": 732.0,
+          "actual_profit": 976.0,
+          "variance": 244.0,
+          "variance_rate": 0.3333,
+          "prediction_count": 1,
+          "basis": "类目毛利（销售聚合）vs 该类目预测登记利润之和"
+        },
+        "strength": "强类目"
+      },
+      {
+        "category": "汽车用品",
+        "quantity": 55.0,
+        "amount": 1950.0,
+        "refund_amount": 130.0,
+        "refund_rate": 0.0667,
+        "gross_profit": 970.0,
+        "gross_margin_rate": 0.4974,
+        "profit_computable": true,
+        "cost_coverage": 1.0,
+        "note": null,
+        "hit_rate": 1.0,
+        "hit_sample_size": 1,
+        "hits": 1,
+        "deviation": {
+          "predicted_profit": 712.5,
+          "actual_profit": 970.0,
+          "variance": 257.5,
+          "variance_rate": 0.3614,
+          "prediction_count": 1,
+          "basis": "类目毛利（销售聚合）vs 该类目预测登记利润之和"
+        },
+        "strength": "强类目"
+      }
+    ],
+    "unmapped_cases": 0,
+    "sampled_go_cases": 3,
+    "strength_rule": "强类目=毛利率≥25% 且命中率≥50%（命中率缺失时仅按毛利率）；弱类目=毛利率<10% 或命中率<50%；无成本数据不可判定",
+    "note": "命中率按 outcome 商品映射销售类目，映射不到计入 unmapped_cases"
+  },
+  "conclusion_drafts": [
+    {
+      "title": "类目「宠物用品」为强类目，可加码选品",
+      "category": "宠物用品",
+      "body": "类目 宠物用品 毛利率 38.8%、命中率 0.5（样本 2）、退款率 2.1%。后续同类目选品可优先，但仍需逐个过样本门槛。",
+      "evidence": {
+        "gross_margin_rate": 0.3876,
+        "hit_rate": 0.5,
+        "refund_rate": 0.0214,
+        "gross_profit": 976.0
+      }
+    },
+    {
+      "title": "类目「汽车用品」为强类目，可加码选品",
+      "category": "汽车用品",
+      "body": "类目 汽车用品 毛利率 49.7%、命中率 1.0（样本 1）、退款率 6.7%。后续同类目选品可优先，但仍需逐个过样本门槛。",
+      "evidence": {
+        "gross_margin_rate": 0.4974,
+        "hit_rate": 1.0,
+        "refund_rate": 0.0667,
+        "gross_profit": 970.0
+      }
+    }
+  ],
+  "conclusions_written": [
+    {
+      "id": 1,
+      "status": "written",
+      "written": true,
+      "playbook_id": 1,
+      "playbook_title": "类目「宠物用品」为强类目，可加码选品",
+      "note": "已写入 knowledge playbook，选品侧可经引用检索命中"
+    },
+    {
+      "id": 2,
+      "status": "written",
+      "written": true,
+      "playbook_id": 2,
+      "playbook_title": "类目「汽车用品」为强类目，可加码选品",
+      "note": "已写入 knowledge playbook，选品侧可经引用检索命中"
+    }
+  ],
+  "playbook_refs_for_selection": {
+    "keyword": "汽车用品 退货",
+    "references": [
+      {
+        "playbook_id": 2,
+        "title": "类目「汽车用品」为强类目，可加码选品",
+        "scene": "review",
+        "source_type": "text_import",
+        "score": 3.4671
+      },
+      {
+        "playbook_id": 1,
+        "title": "类目「宠物用品」为强类目，可加码选品",
+        "scene": "review",
+        "source_type": "text_import",
+        "score": 1.3884
+      }
+    ],
+    "note": "引用通路：选品结论页可展示这些 playbook 作为历史复盘依据"
+  },
+  "weekly_push_attempt": {
+    "pushed": false,
+    "status": "needs_config",
+    "missing_env": {
+      "dingtalk": [
+        "DINGTALK_WEBHOOK_URL"
+      ],
+      "feishu": [
+        "FEISHU_WEBHOOK_URL"
+      ],
+      "wecom": [
+        "WECOM_WEBHOOK_URL"
+      ],
+      "generic_webhook": [
+        "GENERIC_WEBHOOK_URL"
+      ]
+    },
+    "note": "无连接器配置，周报已生成但未推送（不伪造送达）"
+  },
+  "hotspot_explained_top": {
+    "topic": "车载香氛固体香薰走红",
+    "explanation": {
+      "reasons": [
+        {
+          "type": "watchlist_hit",
+          "label": "命中关注类目「汽车用品」",
+          "detail": {
+            "term": "汽车用品",
+            "kind": "category"
+          }
+        },
+        {
+          "type": "watchlist_hit",
+          "label": "命中关键词「车载香氛」",
+          "detail": {
+            "term": "车载香氛",
+            "kind": "keyword"
+          }
+        },
+        {
+          "type": "velocity_anomaly",
+          "label": "速度异常（z=1.73，速度 6.5）",
+          "detail": {
+            "z_score": 1.73,
+            "velocity": 6.5,
+            "batch_mean": 2.425,
+            "batch_std": 2.3573
+          }
+        }
+      ],
+      "summary": "命中关注类目「汽车用品」；命中关键词「车载香氛」；速度异常（z=1.73，速度 6.5）",
+      "velocity_z": 1.73,
+      "matched": true,
+      "matched_terms": [
+        {
+          "term": "汽车用品",
+          "kind": "category",
+          "kind_label": "关注类目"
+        },
+        {
+          "term": "车载香氛",
+          "kind": "keyword",
+          "kind_label": "关键词"
+        }
+      ],
+      "relevance": 1.1
+    }
+  },
+  "content_topics_mode": "template",
+  "card_mock_dispatch": [
+    {
+      "action": "add_watchlist",
+      "ok": true,
+      "watchlist": {
+        "id": 3,
+        "kind": "keyword",
+        "term": "固体香薰",
+        "created": true,
+        "created_at": "2026-12-13T13:13:44.098263+00:00"
+      },
+      "action_event": {
+        "event_id": 1,
+        "action": "add_watchlist",
+        "topic": "车载香氛固体香薰走红"
+      }
+    },
+    {
+      "action": "to_selection",
+      "ok": true,
+      "seed": {
+        "event_id": 1,
+        "topic": "车载香氛固体香薰走红",
+        "selection_params": {
+          "keyword": "车载香氛",
+          "market": "domestic",
+          "question": "车载香氛 现在入场做选品晚不晚"
+        },
+        "source": "card",
+        "created_at": "2026-12-13T13:13:44.106156+00:00"
+      },
+      "action_event": {
+        "event_id": 2,
+        "action": "to_selection",
+        "topic": "车载香氛固体香薰走红"
+      }
+    },
+    {
+      "action": "ignore",
+      "ok": true,
+      "action_event": {
+        "event_id": 3,
+        "action": "ignore",
+        "topic": "普通娱乐话题"
+      },
+      "note": "已记录忽略，后续日报可据此降权"
+    }
+  ],
+  "seed_events": [
+    {
+      "id": 1,
+      "topic": "车载香氛固体香薰走红",
+      "keyword": "车载香氛",
+      "market": "domestic",
+      "source": "card",
+      "explanation": "",
+      "created_at": "2026-12-13T13:13:44.105574+00:00"
+    }
+  ],
+  "action_events": [
+    {
+      "id": 3,
+      "action": "ignore",
+      "topic": "普通娱乐话题",
+      "created_at": "2026-12-13T13:13:44.111338+00:00",
+      "detail": {
+        "note": "商家忽略该热点"
+      }
+    },
+    {
+      "id": 2,
+      "action": "to_selection",
+      "topic": "车载香氛固体香薰走红",
+      "created_at": "2026-12-13T13:13:44.108403+00:00",
+      "detail": {
+        "keyword": "车载香氛"
+      }
+    },
+    {
+      "id": 1,
+      "action": "add_watchlist",
+      "topic": "车载香氛固体香薰走红",
+      "created_at": "2026-12-13T13:13:44.102857+00:00",
+      "detail": {
+        "watchlist": {
+          "id": 3,
+          "kind": "keyword",
+          "term": "固体香薰",
+          "created": true,
+          "created_at": "2026-12-13T13:13:44.098263+00:00"
+        }
+      }
+    }
+  ]
+}

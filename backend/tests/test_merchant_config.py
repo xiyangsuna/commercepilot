@@ -20,7 +20,10 @@ def test_crud_and_resolve(client):
     assert len(mc.list_configs(platform="淘宝")) == 1
     assert mc.resolve("淘宝", "宠物用品")["config"]["purchase_cost_cny"] == 55
     assert mc.delete_config(cfg["id"]) is True
-    assert mc.resolve("淘宝", "宠物用品")["config"] is None
+    # 默认配置包：用户配置删除后回退到默认成本（source=default），不再是空缺。
+    after = mc.resolve("淘宝", "宠物用品")["config"]
+    assert after is not None and after["source"] == "default"
+    assert after["purchase_cost_cny"] == 45
 
 
 def test_resolve_fallback_chain(client):

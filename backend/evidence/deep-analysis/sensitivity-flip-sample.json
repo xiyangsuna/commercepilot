@@ -1,0 +1,424 @@
+{
+  "note": "参数样本：售价100/成本60薄利润垫，演示三变量翻转点与翻转区计算（非本次分析的候选参数）",
+  "sensitivity_chart": {
+    "base": {
+      "price": 100.0,
+      "cost": 60.0,
+      "return_rate": 0.08,
+      "fee_rate": 0.08,
+      "ad_rate": 0.1,
+      "return_loss_rate": 0.5,
+      "shipping_basis": "售价×6%",
+      "unit_profit": 12.0,
+      "margin_rate": 0.12,
+      "verdict": "watch"
+    },
+    "breakeven_price": 84.62,
+    "base_confidence": 0.8,
+    "variables": {
+      "price": {
+        "label": "售价（元）",
+        "points": [
+          {
+            "x": 70.0,
+            "unit_profit": -9.6,
+            "margin_rate": -0.1371,
+            "verdict": "no_go",
+            "robustness": 0.4
+          },
+          {
+            "x": 75.0,
+            "unit_profit": -6.0,
+            "margin_rate": -0.08,
+            "verdict": "no_go",
+            "robustness": 0.4
+          },
+          {
+            "x": 80.0,
+            "unit_profit": -2.4,
+            "margin_rate": -0.03,
+            "verdict": "no_go",
+            "robustness": 0.4
+          },
+          {
+            "x": 85.0,
+            "unit_profit": 1.2,
+            "margin_rate": 0.0141,
+            "verdict": "watch",
+            "robustness": 0.419
+          },
+          {
+            "x": 90.0,
+            "unit_profit": 4.8,
+            "margin_rate": 0.0533,
+            "verdict": "watch",
+            "robustness": 0.471
+          },
+          {
+            "x": 95.0,
+            "unit_profit": 8.4,
+            "margin_rate": 0.0884,
+            "verdict": "watch",
+            "robustness": 0.518
+          },
+          {
+            "x": 100.0,
+            "unit_profit": 12.0,
+            "margin_rate": 0.12,
+            "verdict": "watch",
+            "robustness": 0.56
+          },
+          {
+            "x": 105.0,
+            "unit_profit": 15.6,
+            "margin_rate": 0.1486,
+            "verdict": "watch",
+            "robustness": 0.598
+          },
+          {
+            "x": 110.0,
+            "unit_profit": 19.2,
+            "margin_rate": 0.1745,
+            "verdict": "go",
+            "robustness": 0.633
+          },
+          {
+            "x": 115.0,
+            "unit_profit": 22.8,
+            "margin_rate": 0.1983,
+            "verdict": "go",
+            "robustness": 0.664
+          },
+          {
+            "x": 120.0,
+            "unit_profit": 26.4,
+            "margin_rate": 0.22,
+            "verdict": "go",
+            "robustness": 0.693
+          },
+          {
+            "x": 125.0,
+            "unit_profit": 30.0,
+            "margin_rate": 0.24,
+            "verdict": "go",
+            "robustness": 0.72
+          },
+          {
+            "x": 130.0,
+            "unit_profit": 33.6,
+            "margin_rate": 0.2585,
+            "verdict": "go",
+            "robustness": 0.745
+          },
+          {
+            "x": 135.0,
+            "unit_profit": 37.2,
+            "margin_rate": 0.2756,
+            "verdict": "go",
+            "robustness": 0.767
+          },
+          {
+            "x": 140.0,
+            "unit_profit": 40.8,
+            "margin_rate": 0.2914,
+            "verdict": "go",
+            "robustness": 0.789
+          }
+        ],
+        "flip_points": [
+          {
+            "from_x": 80.0,
+            "to_x": 85.0,
+            "from_verdict": "no_go",
+            "to_verdict": "watch"
+          },
+          {
+            "from_x": 105.0,
+            "to_x": 110.0,
+            "from_verdict": "watch",
+            "to_verdict": "go"
+          }
+        ],
+        "flip_zone": {
+          "x_min": 70.0,
+          "x_max": 80.0
+        },
+        "flip_summary": "售价越过 110.0 后判定由 watch 翻转为 go"
+      },
+      "cost": {
+        "label": "拿货成本（元）",
+        "points": [
+          {
+            "x": 48.0,
+            "unit_profit": 24.0,
+            "margin_rate": 0.24,
+            "verdict": "go",
+            "robustness": 0.72
+          },
+          {
+            "x": 51.0,
+            "unit_profit": 21.0,
+            "margin_rate": 0.21,
+            "verdict": "go",
+            "robustness": 0.68
+          },
+          {
+            "x": 54.0,
+            "unit_profit": 18.0,
+            "margin_rate": 0.18,
+            "verdict": "go",
+            "robustness": 0.64
+          },
+          {
+            "x": 57.0,
+            "unit_profit": 15.0,
+            "margin_rate": 0.15,
+            "verdict": "go",
+            "robustness": 0.6
+          },
+          {
+            "x": 60.0,
+            "unit_profit": 12.0,
+            "margin_rate": 0.12,
+            "verdict": "watch",
+            "robustness": 0.56
+          },
+          {
+            "x": 63.0,
+            "unit_profit": 9.0,
+            "margin_rate": 0.09,
+            "verdict": "watch",
+            "robustness": 0.52
+          },
+          {
+            "x": 66.0,
+            "unit_profit": 6.0,
+            "margin_rate": 0.06,
+            "verdict": "watch",
+            "robustness": 0.48
+          },
+          {
+            "x": 69.0,
+            "unit_profit": 3.0,
+            "margin_rate": 0.03,
+            "verdict": "watch",
+            "robustness": 0.44
+          },
+          {
+            "x": 72.0,
+            "unit_profit": 0.0,
+            "margin_rate": 0.0,
+            "verdict": "no_go",
+            "robustness": 0.4
+          },
+          {
+            "x": 75.0,
+            "unit_profit": -3.0,
+            "margin_rate": -0.03,
+            "verdict": "no_go",
+            "robustness": 0.4
+          },
+          {
+            "x": 78.0,
+            "unit_profit": -6.0,
+            "margin_rate": -0.06,
+            "verdict": "no_go",
+            "robustness": 0.4
+          }
+        ],
+        "flip_points": [
+          {
+            "from_x": 57.0,
+            "to_x": 60.0,
+            "from_verdict": "go",
+            "to_verdict": "watch"
+          },
+          {
+            "from_x": 69.0,
+            "to_x": 72.0,
+            "from_verdict": "watch",
+            "to_verdict": "no_go"
+          }
+        ],
+        "flip_zone": {
+          "x_min": 72.0,
+          "x_max": 78.0
+        },
+        "flip_summary": "成本越过 72.0 后判定由 watch 翻转为 no_go"
+      },
+      "return_rate": {
+        "label": "退货率",
+        "points": [
+          {
+            "x": 0.0,
+            "unit_profit": 16.0,
+            "margin_rate": 0.16,
+            "verdict": "go",
+            "robustness": 0.613
+          },
+          {
+            "x": 0.02,
+            "unit_profit": 15.0,
+            "margin_rate": 0.15,
+            "verdict": "go",
+            "robustness": 0.6
+          },
+          {
+            "x": 0.04,
+            "unit_profit": 14.0,
+            "margin_rate": 0.14,
+            "verdict": "watch",
+            "robustness": 0.587
+          },
+          {
+            "x": 0.06,
+            "unit_profit": 13.0,
+            "margin_rate": 0.13,
+            "verdict": "watch",
+            "robustness": 0.573
+          },
+          {
+            "x": 0.08,
+            "unit_profit": 12.0,
+            "margin_rate": 0.12,
+            "verdict": "watch",
+            "robustness": 0.56
+          },
+          {
+            "x": 0.1,
+            "unit_profit": 11.0,
+            "margin_rate": 0.11,
+            "verdict": "watch",
+            "robustness": 0.547
+          },
+          {
+            "x": 0.12,
+            "unit_profit": 10.0,
+            "margin_rate": 0.1,
+            "verdict": "watch",
+            "robustness": 0.533
+          },
+          {
+            "x": 0.14,
+            "unit_profit": 9.0,
+            "margin_rate": 0.09,
+            "verdict": "watch",
+            "robustness": 0.52
+          },
+          {
+            "x": 0.16,
+            "unit_profit": 8.0,
+            "margin_rate": 0.08,
+            "verdict": "watch",
+            "robustness": 0.507
+          },
+          {
+            "x": 0.18,
+            "unit_profit": 7.0,
+            "margin_rate": 0.07,
+            "verdict": "watch",
+            "robustness": 0.493
+          },
+          {
+            "x": 0.2,
+            "unit_profit": 6.0,
+            "margin_rate": 0.06,
+            "verdict": "watch",
+            "robustness": 0.48
+          },
+          {
+            "x": 0.22,
+            "unit_profit": 5.0,
+            "margin_rate": 0.05,
+            "verdict": "watch",
+            "robustness": 0.467
+          },
+          {
+            "x": 0.24,
+            "unit_profit": 4.0,
+            "margin_rate": 0.04,
+            "verdict": "watch",
+            "robustness": 0.453
+          },
+          {
+            "x": 0.26,
+            "unit_profit": 3.0,
+            "margin_rate": 0.03,
+            "verdict": "watch",
+            "robustness": 0.44
+          },
+          {
+            "x": 0.28,
+            "unit_profit": 2.0,
+            "margin_rate": 0.02,
+            "verdict": "watch",
+            "robustness": 0.427
+          },
+          {
+            "x": 0.3,
+            "unit_profit": 1.0,
+            "margin_rate": 0.01,
+            "verdict": "watch",
+            "robustness": 0.413
+          },
+          {
+            "x": 0.32,
+            "unit_profit": 0.0,
+            "margin_rate": 0.0,
+            "verdict": "no_go",
+            "robustness": 0.4
+          },
+          {
+            "x": 0.34,
+            "unit_profit": -1.0,
+            "margin_rate": -0.01,
+            "verdict": "no_go",
+            "robustness": 0.4
+          },
+          {
+            "x": 0.36,
+            "unit_profit": -2.0,
+            "margin_rate": -0.02,
+            "verdict": "no_go",
+            "robustness": 0.4
+          },
+          {
+            "x": 0.38,
+            "unit_profit": -3.0,
+            "margin_rate": -0.03,
+            "verdict": "no_go",
+            "robustness": 0.4
+          },
+          {
+            "x": 0.4,
+            "unit_profit": -4.0,
+            "margin_rate": -0.04,
+            "verdict": "no_go",
+            "robustness": 0.4
+          }
+        ],
+        "flip_points": [
+          {
+            "from_x": 0.02,
+            "to_x": 0.04,
+            "from_verdict": "go",
+            "to_verdict": "watch"
+          },
+          {
+            "from_x": 0.3,
+            "to_x": 0.32,
+            "from_verdict": "watch",
+            "to_verdict": "no_go"
+          }
+        ],
+        "flip_zone": {
+          "x_min": 0.32,
+          "x_max": 0.4
+        },
+        "flip_summary": "退货率越过 0.32 后判定由 watch 翻转为 no_go"
+      }
+    },
+    "verdict_basis": "利润口径代理：go=利润>0且毛利率≥15%，watch=利润>0，no_go=利润≤0（非完整选品判定）",
+    "robustness_note": "稳健度 = 基础置信度 × (0.5 + 0.5×min(1, max(毛利率,0)/0.30))，利润垫越厚结论越稳健"
+  }
+}

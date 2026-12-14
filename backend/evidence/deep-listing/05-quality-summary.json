@@ -1,0 +1,305 @@
+{
+  "material_id": "mat-a846ae522b",
+  "status": "needs_review",
+  "generation_mode": "llm",
+  "note": "草稿状态：须经人工定稿后才进入开店包；标注「推测」的卖点无证据支撑，建议补充实测后再用。",
+  "versions": [
+    {
+      "angle": "functional",
+      "angle_label": "功能型",
+      "title_cn": "车载座椅缝隙收纳盒 防滑双格大容量植绒内衬",
+      "status": "needs_review",
+      "quality_score": {
+        "completeness": 100,
+        "compliance": 100,
+        "evidence_coverage": 100,
+        "overall": 100,
+        "issues": [],
+        "method": "确定性评分：完整度 35% + 合规 35% + 卖点证据覆盖 30%"
+      },
+      "rule_hits": [
+        {
+          "field": "title_en",
+          "word": " Flocked Lining",
+          "type": "title_too_long",
+          "rule": "title_too_long",
+          "severity": "error",
+          "suggestion": "英文标题超过 淘宝上限 60 字符，请精简",
+          "position": [
+            60,
+            75
+          ],
+          "occurrences": 1,
+          "action": "truncated"
+        }
+      ],
+      "title_metrics": {
+        "char_count": 21,
+        "hanzi_count": 20,
+        "weight": 41,
+        "weight_limit": 60,
+        "limit_desc": "30 汉字/60 权重字符",
+        "platform": "taobao",
+        "platform_label": "淘宝",
+        "keyword_density": {
+          "车载座椅缝隙收纳盒": 0.429,
+          "座椅缝隙收纳": 0.286
+        },
+        "repeated_keywords": []
+      },
+      "main_image_suggestion": {
+        "main_title": {
+          "text": "车载座椅缝隙收纳盒",
+          "evidence_ids": [
+            "product-params"
+          ]
+        },
+        "subtitle": {
+          "text": "缝隙填充设计，置于座椅缝隙处使用",
+          "evidence_ids": [
+            "product-params",
+            "ev-gap-pain"
+          ]
+        },
+        "badge": {
+          "text": "到手价 ¥49.9",
+          "evidence_ids": [
+            "product-params"
+          ]
+        },
+        "selling_point_strip": [
+          {
+            "text": "缝隙填充设计",
+            "evidence_ids": [
+              "product-params",
+              "ev-gap-pain"
+            ]
+          },
+          {
+            "text": "防滑底座设计",
+            "evidence_ids": [
+              "product-params"
+            ]
+          },
+          {
+            "text": "双格大容量布局",
+            "evidence_ids": [
+              "product-params"
+            ]
+          }
+        ],
+        "layout": {
+          "main_title": "主标：画面上方居中大字，约占画面宽 60%",
+          "subtitle": "副标：主标下方一行小字，点明首要卖点",
+          "badge": "角标：右上角色块，突出价格或规格亮点",
+          "selling_point_strip": "卖点条：画面底部横条，至多 3 项，图标+短文案"
+        },
+        "evidence_ids": [
+          "ev-gap-pain",
+          "product-params"
+        ],
+        "source": "selling_points",
+        "notes": []
+      }
+    },
+    {
+      "angle": "scenario",
+      "angle_label": "场景型",
+      "title_cn": "座椅缝隙总掉手机钥匙 缝隙收纳盒随手取放",
+      "status": "needs_review",
+      "quality_score": {
+        "completeness": 100,
+        "compliance": 100,
+        "evidence_coverage": 100,
+        "overall": 100,
+        "issues": [],
+        "method": "确定性评分：完整度 35% + 合规 35% + 卖点证据覆盖 30%"
+      },
+      "rule_hits": [
+        {
+          "field": "title_en",
+          "word": "ch",
+          "type": "title_too_long",
+          "rule": "title_too_long",
+          "severity": "error",
+          "suggestion": "英文标题超过 淘宝上限 60 字符，请精简",
+          "position": [
+            60,
+            62
+          ],
+          "occurrences": 1,
+          "action": "truncated"
+        }
+      ],
+      "title_metrics": {
+        "char_count": 20,
+        "hanzi_count": 19,
+        "weight": 39,
+        "weight_limit": 60,
+        "limit_desc": "30 汉字/60 权重字符",
+        "platform": "taobao",
+        "platform_label": "淘宝",
+        "keyword_density": {},
+        "repeated_keywords": []
+      },
+      "main_image_suggestion": {
+        "main_title": {
+          "text": "车载座椅缝隙收纳盒",
+          "evidence_ids": [
+            "product-params"
+          ]
+        },
+        "subtitle": {
+          "text": "针对座椅缝隙掉物痛点设计",
+          "evidence_ids": [
+            "ev-gap-pain",
+            "product-params"
+          ]
+        },
+        "badge": {
+          "text": "到手价 ¥49.9",
+          "evidence_ids": [
+            "product-params"
+          ]
+        },
+        "selling_point_strip": [
+          {
+            "text": "针对座椅缝隙掉物痛点",
+            "evidence_ids": [
+              "ev-gap-pain",
+              "product-params"
+            ]
+          },
+          {
+            "text": "主驾随手取放",
+            "evidence_ids": [
+              "product-params"
+            ]
+          },
+          {
+            "text": "副驾收纳场景",
+            "evidence_ids": [
+              "product-params"
+            ]
+          }
+        ],
+        "layout": {
+          "main_title": "主标：画面上方居中大字，约占画面宽 60%",
+          "subtitle": "副标：主标下方一行小字，点明首要卖点",
+          "badge": "角标：右上角色块，突出价格或规格亮点",
+          "selling_point_strip": "卖点条：画面底部横条，至多 3 项，图标+短文案"
+        },
+        "evidence_ids": [
+          "ev-gap-pain",
+          "product-params"
+        ],
+        "source": "selling_points",
+        "notes": []
+      }
+    },
+    {
+      "angle": "value",
+      "angle_label": "性价比型",
+      "title_cn": "49.9元车载缝隙收纳盒 ABS植绒双格大容量",
+      "status": "needs_review",
+      "quality_score": {
+        "completeness": 100,
+        "compliance": 100,
+        "evidence_coverage": 100,
+        "overall": 100,
+        "issues": [],
+        "method": "确定性评分：完整度 35% + 合规 35% + 卖点证据覆盖 30%"
+      },
+      "rule_hits": [
+        {
+          "field": "title_en",
+          "word": " Lining",
+          "type": "title_too_long",
+          "rule": "title_too_long",
+          "severity": "error",
+          "suggestion": "英文标题超过 淘宝上限 60 字符，请精简",
+          "position": [
+            60,
+            67
+          ],
+          "occurrences": 1,
+          "action": "truncated"
+        }
+      ],
+      "title_metrics": {
+        "char_count": 23,
+        "hanzi_count": 15,
+        "weight": 38,
+        "weight_limit": 60,
+        "limit_desc": "30 汉字/60 权重字符",
+        "platform": "taobao",
+        "platform_label": "淘宝",
+        "keyword_density": {},
+        "repeated_keywords": []
+      },
+      "main_image_suggestion": {
+        "main_title": {
+          "text": "车载座椅缝隙收纳盒",
+          "evidence_ids": [
+            "product-params"
+          ]
+        },
+        "subtitle": {
+          "text": "定价49.9元，处于竞品价格带2",
+          "evidence_ids": [
+            "price-band",
+            "product-params"
+          ]
+        },
+        "badge": {
+          "text": "到手价 ¥49.9",
+          "evidence_ids": [
+            "product-params"
+          ]
+        },
+        "selling_point_strip": [
+          {
+            "text": "定价49.9元",
+            "evidence_ids": [
+              "price-band",
+              "product-params"
+            ]
+          },
+          {
+            "text": "ABS材质配合植绒内",
+            "evidence_ids": [
+              "product-params"
+            ]
+          },
+          {
+            "text": "双格大容量配置",
+            "evidence_ids": [
+              "product-params"
+            ]
+          }
+        ],
+        "layout": {
+          "main_title": "主标：画面上方居中大字，约占画面宽 60%",
+          "subtitle": "副标：主标下方一行小字，点明首要卖点",
+          "badge": "角标：右上角色块，突出价格或规格亮点",
+          "selling_point_strip": "卖点条：画面底部横条，至多 3 项，图标+短文案"
+        },
+        "evidence_ids": [
+          "price-band",
+          "product-params"
+        ],
+        "source": "selling_points",
+        "notes": []
+      }
+    }
+  ],
+  "top_quality_score": {
+    "completeness": 100,
+    "compliance": 100,
+    "evidence_coverage": 100,
+    "overall": 100,
+    "issues": [],
+    "method": "确定性评分：完整度 35% + 合规 35% + 卖点证据覆盖 30%"
+  },
+  "finished_at": "2026-12-13T13:30:55.321939+00:00"
+}

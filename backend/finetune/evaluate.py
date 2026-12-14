@@ -21,7 +21,8 @@ from app.services.support import classify  # noqa: E402
 from build_sft import CATEGORIES, DRAFT_POINTS, SYSTEM_PROMPT  # noqa: E402
 
 EVAL_FILE = HERE / "data" / "sft_eval.jsonl"
-ADAPTER = HERE / "adapters" / "v1"
+import os
+ADAPTER = HERE / "adapters" / os.environ.get("ADAPTER_VERSION", "v1")
 BASE_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 
 

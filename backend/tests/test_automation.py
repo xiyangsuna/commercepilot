@@ -50,6 +50,13 @@ def test_failure_intake_and_proposals(client, monkeypatch, tmp_path):
     out2 = automation.run_once("failure_intake")
     assert out2["detail"]["added"] == 0
 
+    # 提案质量门禁（deep2-automation）：单次证据（count=1 且无 high）先被拦截
+    prop_out = automation.run_once("evolution_proposals")
+    assert prop_out["status"] == "success"
+    assert prop_out["detail"]["blocked_proposals"], "单次证据提案应被门禁拦截"
+    assert db.list_proposals(status="gate_blocked")
+    # 证据累积到 2 次后过门禁进 pending
+    run_analysis("宠物喂食器能做吗", "both")
     prop_out = automation.run_once("evolution_proposals")
     assert prop_out["status"] == "success"
     props = db.list_proposals(status="pending")
@@ -97,7 +104,10 @@ def test_analysis_reports_auto_generate_and_export(client, monkeypatch):
 
 def test_task_switches_gate_scheduler(client, monkeypatch):
     import asyncio
+    # 默认配置包：AUTOMATION_ENABLED 未设置时默认开启；显式 0 才关闭。
     monkeypatch.delenv("AUTOMATION_ENABLED", raising=False)
+    assert automation.automation_enabled() is True
+    monkeypatch.setenv("AUTOMATION_ENABLED", "0")
     assert automation.start_scheduler_sync()["started"] is False
     monkeypatch.setenv("AUTOMATION_ENABLED", "1")
     monkeypatch.setenv("AUTOMATION_HOTSPOT_SCAN", "0")

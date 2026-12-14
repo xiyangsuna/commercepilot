@@ -20,7 +20,25 @@ def _base_env(tmp_path, monkeypatch):
     monkeypatch.setenv("ADMIN_PASSWORD", ADMIN_PASS)
     # 定时备份在测试中关闭（手动/演练路径显式触发，避免守护线程干扰断言）
     monkeypatch.setenv("BACKUP_ENABLED", "0")
+    # 限流在测试中关闭（登录限流会误伤夹具批量登录；限流专项测试显式开启）
+    monkeypatch.setenv("RATE_LIMIT_ENABLED", "0")
+    # 测试期禁用自动化调度任务（后台重写 DB 与请求并发争用会引发间歇 401/锁竞争）；
+    # 自动化逻辑本身由 test_automation 直调 run_once 覆盖，foundation 心跳/备份任务不受影响。
+    monkeypatch.setenv("AUTOMATION_ENABLED", "0")
+    try:
+        from app.platform_router import reset_rate_limits
+        reset_rate_limits()
+    except Exception:
+        pass
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    # 配置类 env 全量清场：防个别测试用 os.environ 直写泄漏到后续测试（配置状态中心类断言）
+    for _k in ("SORFTIME_KEY", "SORFTIME_ACCOUNT_SK", "SHOPME_API_KEY", "TAOBAO_APP_KEY",
+               "TAOBAO_APP_SECRET", "TAOBAO_ADZONE_ID", "JD_APP_KEY", "JD_APP_SECRET",
+               "PDD_CLIENT_ID", "PDD_CLIENT_SECRET", "PDD_PID", "DINGTALK_WEBHOOK_URL",
+               "DINGTALK_SECRET", "FEISHU_WEBHOOK_URL", "WECOM_WEBHOOK_URL", "AMAP_MAPS_API_KEY",
+               "CN_ECOMMERCE_MCP_URL", "ZOODATA_MCP_URL", "DEEPSEEK_API_KEY", "DASHSCOPE_API_KEY",
+               "LLM_API_KEY", "MUSE_BRIDGE"):
+        monkeypatch.delenv(_k, raising=False)
     # v0.2：测试全离线——真实源默认禁用（回退演示），真实路径由各测试 monkeypatch 注入假源
     monkeypatch.setenv("SHOPME_OFFLINE", "1")
     monkeypatch.delenv("SHOPME_API_KEY", raising=False)
@@ -35,6 +53,19 @@ def _base_env(tmp_path, monkeypatch):
     load_seed_playbooks()
     from app.services.support import seed_tickets
     seed_tickets()
+
+
+@pytest.fixture(autouse=True)
+def _skills_dir_isolation():
+    """技能注册表落盘于 backend/skills（非 tmp DB）：测试新增技能后还原，防跨测试污染。"""
+    import shutil
+    skills_dir = BACKEND / "skills"
+    before = {p.name for p in skills_dir.iterdir()} if skills_dir.exists() else set()
+    yield
+    if skills_dir.exists():
+        for p in skills_dir.iterdir():
+            if p.name not in before:
+                shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
 
 
 def _login(c, username, password):

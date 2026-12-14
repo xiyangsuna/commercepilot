@@ -141,14 +141,28 @@ class Connector:
     supports_approval_card: bool = False
     supports_callback: bool = False
 
-    def __init__(self, http_client=None):
+    def __init__(self, http_client=None, config: dict = None):
         # http_client 可注入（测试用 MockTransport/ASGITransport）
+        # config：连接器配置中心注入的配置（键为 env 名，优先于环境变量；
+        # deep2-notify 最小扩展，默认 None 时行为与纯 env 完全一致）
         self._http_client = http_client
+        self._config = dict(config or {})
         self.last_result: Optional[SendResult] = None
+
+    def apply_config(self, config: dict = None) -> None:
+        """注入配置中心配置（键为 env 名）；None/空表示回退纯 env。"""
+        self._config = dict(config or {})
+
+    def cfg(self, name: str) -> str:
+        """配置读取：配置中心注入值优先，其次环境变量。"""
+        v = self._config.get(name)
+        if v is not None and str(v).strip() != "":
+            return str(v).strip()
+        return env(name)
 
     # ---- 配置与状态 ----
     def missing_env(self) -> list:
-        return [e for e in self.required_env if not env(e)]
+        return [e for e in self.required_env if not self.cfg(e)]
 
     def is_configured(self) -> bool:
         return not self.missing_env()
@@ -167,7 +181,7 @@ class Connector:
             "status": st,
             "configured": not missing,
             "missing_env": missing,
-            "optional_env_set": {e: bool(env(e)) for e in self.optional_env},
+            "optional_env_set": {e: bool(self.cfg(e)) for e in self.optional_env},
             "supports_approval_card": self.supports_approval_card,
             "supports_callback": self.supports_callback,
             "last_result": self.last_result.to_dict() if self.last_result else None,

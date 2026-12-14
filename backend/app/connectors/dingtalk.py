@@ -105,7 +105,7 @@ class DingTalkConnector(Connector):
     def _send(self, payload: dict) -> SendResult:
         if not self.is_configured():
             return self._not_configured_result()
-        url = build_signed_url(env("DINGTALK_WEBHOOK_URL"), env("DINGTALK_SECRET"))
+        url = build_signed_url(self.cfg("DINGTALK_WEBHOOK_URL"), self.cfg("DINGTALK_SECRET"))
         r = post_json(url, payload, client=self._http_client)
         body = r.get("body") if isinstance(r.get("body"), dict) else {}
         errcode = body.get("errcode")
@@ -131,7 +131,7 @@ class DingTalkConnector(Connector):
         return self._send(build_action_card_payload(req, approve_url, reject_url))
 
     def parse_callback(self, headers: dict, body: Any) -> Optional[ApprovalDecision]:
-        expected = env("DINGTALK_OUTGOING_TOKEN")
+        expected = self.cfg("DINGTALK_OUTGOING_TOKEN")
         if expected:
             got = (headers or {}).get("token") or (headers or {}).get("Token") or ""
             if got != expected:

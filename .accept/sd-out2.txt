@@ -1,0 +1,64 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/hatch/workspace/commercepilot/backend
+plugins: anyio-4.16.0, langsmith-0.16.12, cov-7.1.0, platformdirs-4.14.10
+collected 15 items
+
+tests/test_support_deep.py .....F.........                               [100%]
+
+=================================== FAILURES ===================================
+________________ test_similar_below_threshold_no_recommendation ________________
+
+client = <starlette.testclient.TestClient object at 0x7aad20e82ea0>
+
+    def test_similar_below_threshold_no_recommendation(client):
+        _ensure_router()
+        _make_sent("我的包裹到哪了？下单三天了还没动静，物流一直不更新")
+        r = client.post("/api/support/deep/similar", json={
+            "text": "这个多少钱？还有货吗，想咨询一下规格和优惠"})
+>       assert r.status_code == 200
+E       assert 401 == 200
+E        +  where 401 = <Response [401 Unauthorized]>.status_code
+
+tests/test_support_deep.py:152: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"ts": "2026-12-13T19:04:31.544785+00:00", "level": "INFO", "logger": "commercepilot.auth", "msg": "初始管理员已创建 username=admin", "request_id": "-"}
+{"ts": "2026-12-13T19:04:31.547005+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Scheduler has been shut down", "request_id": "-"}
+{"ts": "2026-12-13T19:04:31.551022+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Adding job tentatively -- it will be properly scheduled when the scheduler starts", "request_id": "-"}
+{"ts": "2026-12-13T19:04:31.551257+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Adding job tentatively -- it will be properly scheduled when the scheduler starts", "request_id": "-"}
+{"ts": "2026-12-13T19:04:31.607209+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Added job \"job_heartbeat\" to job store \"default\"", "request_id": "-"}
+{"ts": "2026-12-13T19:04:31.619565+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Added job \"job_scheduled_backup\" to job store \"default\"", "request_id": "-"}
+{"ts": "2026-12-13T19:04:31.619812+00:00", "level": "INFO", "logger": "apscheduler.scheduler", "msg": "Scheduler started", "request_id": "-"}
+{"ts": "2026-12-13T19:04:31.635482+00:00", "level": "INFO", "logger": "commercepilot.foundation", "msg": "APScheduler 已启动 jobs=['foundation-heartbeat', 'foundation-backup-check'] recovered={'interrupted_tasks': 0, 'interrupted_analyses': 0}", "request_id": "-"}
+{"ts": "2026-12-13T19:04:31.843321+00:00", "level": "INFO", "logger": "commercepilot.defaults", "msg": "default seeding: {'merchant_costs': {'seeded': 3, 'skipped': 0}, 'watchlist': {'seeded': 8, 'skipped': 0}, 'policies': {'seeded': 2, 'total': 7}}", "request_id": "-"}
+{"ts": "2026-12-13T19:04:32.028239+00:00", "level": "INFO", "logger": "commercepilot.auth", "msg": "request", "request_id": "req-29e95081e549", "event": "http_request", "status_code": 200, "duration_ms": 182.3, "path": "/api/auth/login", "method": "POST"}
+{"ts": "2026-12-13T19:04:32.029470+00:00", "level": "INFO", "logger": "httpx2", "msg": "HTTP Request: POST http://testserver/api/auth/login \"HTTP/1.1 200 OK\"", "request_id": "-"}
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-12-13T19:04:32.079551+00:00", "level": "INFO", "logger": "commercepilot.auth", "msg": "request", "request_id": "req-4b0aea864547", "event": "http_request", "status_code": 401, "duration_ms": 1.5, "path": "/api/support/deep/similar", "method": "POST"}
+{"ts": "2026-12-13T19:04:32.080172+00:00", "level": "INFO", "logger": "httpx2", "msg": "HTTP Request: POST http://testserver/api/support/deep/similar \"HTTP/1.1 401 Unauthorized\"", "request_id": "-"}
+------------------------------ Captured log call -------------------------------
+INFO     commercepilot.auth:auth.py:451 request
+INFO     httpx2:_client.py:1085 HTTP Request: POST http://testserver/api/support/deep/similar "HTTP/1.1 401 Unauthorized"
+=============================== warnings summary ===============================
+tests/test_support_deep.py::test_policy_seed_v1_and_ticket_version
+  /home/hatch/workspace/commercepilot/backend/app/main.py:57: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+tests/test_support_deep.py::test_policy_seed_v1_and_ticket_version
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_support_deep.py::test_similar_below_threshold_no_recommendation
+============= 1 failed, 14 passed, 2 warnings in 77.53s (0:01:17) ==============

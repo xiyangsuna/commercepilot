@@ -118,7 +118,8 @@ router = APIRouter(tags=["audit"])
 @router.get("/api/audit/logs")
 def audit_logs(request: Request, action: str = "", actor: str = "", limit: int = 100):
     user = getattr(request.state, "user", None) or {}
-    if user.get("role") != "admin":
+    from .auth import is_admin_like
+    if not is_admin_like(user.get("role", "")):
         return JSONResponse(status_code=403, content={
             "error": {"code": "forbidden", "message": "审计查询限 admin"}})
     items = db.list_audit(action=action, actor=actor, limit=min(limit, 500))

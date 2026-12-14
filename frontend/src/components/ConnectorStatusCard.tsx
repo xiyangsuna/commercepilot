@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { RefreshCw } from 'lucide-react';
 import type { ConnectorItem, ConnectorStatus, DomesticMcpItem } from '../types';
-import { api } from '../api';
+import { api, friendlyError } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, SectionCard, StatusBadge } from './shared';
@@ -25,7 +25,7 @@ export default function ConnectorStatusCard({ refreshKey = 0 }: { refreshKey?: n
     try {
       setStatus(await api.connectorsStatus());
     } catch (err) {
-      setError(err instanceof Error ? err.message : '连接器状态加载失败');
+      setError(friendlyError(err, '连接器状态加载失败'));
     } finally {
       setLoading(false);
     }
@@ -58,19 +58,19 @@ export default function ConnectorStatusCard({ refreshKey = 0 }: { refreshKey?: n
       description="钉钉、飞书、企业微信、通用 Webhook 与国内 MCP 服务"
       extra={<Button variant="outline" size="sm" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
     >
-      {loading ? <LoadingState label="正在加载连接器状态…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : !status ? <EmptyState text="后端未返回连接器状态" /> : (
+      {loading ? <LoadingState label="正在加载连接器状态…" variant="list" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : !status ? <EmptyState title="暂无连接器状态" description="当前没有可展示的连接器状态，刷新后重试。" action={{ label: '刷新', onClick: () => void load() }} /> : (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-3">
-            <MetricCard title="已配置连接器" value={`${status.configured_count}/${status.total}`} hint="未配置项会明示缺失 env" tone={status.configured_count ? 'success' : 'warning'} />
+            <MetricCard title="已配置连接器" value={`${status.configured_count}/${status.total}`} hint="未配置项会明示缺失配置" tone={status.configured_count ? 'success' : 'warning'} />
             <MetricCard title="连接器待审批" value={status.pending_approvals} hint="审批卡回调待处理数量" tone={status.pending_approvals ? 'warning' : 'success'} />
             <MetricCard title="URL 审批" value={status.url_approval_enabled ? '已启用' : '未启用'} hint="签名 URL 审批通道" />
           </div>
           <DataTable columns={connectorColumns} data={status.connectors} getRowId={(row) => row.id} enableSearch={false} pageSize={10} totalLabel="个连接器" />
           <div>
             <p className="mb-2 text-sm font-medium">国内 MCP 服务</p>
-            {status.domestic_mcp.length ? <DataTable columns={mcpColumns} data={status.domestic_mcp} getRowId={(row) => row.id} searchPlaceholder="搜索 MCP 服务…" pageSize={8} totalLabel="个服务" /> : <EmptyState text="后端未返回国内 MCP 服务" />}
+            {status.domestic_mcp.length ? <DataTable columns={mcpColumns} data={status.domestic_mcp} getRowId={(row) => row.id} searchPlaceholder="搜索 MCP 服务…" pageSize={8} totalLabel="个服务" /> : <EmptyState compact title="暂无国内 MCP 服务" description="当前没有可展示的国内 MCP 服务，配置后会显示在这里。" />}
           </div>
-          <p className="text-xs leading-5 text-muted-foreground">真实群机器人 webhook 与第三方 Key 需由你在对应平台创建并写入后端环境变量；页面只展示配置状态，不保存或回显密钥。</p>
+          <p className="text-xs leading-5 text-muted-foreground">真实群机器人 webhook 与第三方密钥需由你在对应平台创建并填入系统配置；页面只展示配置状态，不保存或回显密钥。</p>
         </div>
       )}
     </SectionCard>

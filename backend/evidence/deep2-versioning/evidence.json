@@ -1,0 +1,215 @@
+{
+  "generated_at": "2026-12-14T02:32:51.127245+00:00",
+  "steps": {
+    "coverage": {
+      "total": 83,
+      "kinds": {
+        "Prompt 模板": 6,
+        "Skill": 4,
+        "Agent 配置": 11,
+        "知识库条目": 32,
+        "评测黄金集": 6,
+        "客服政策": 5,
+        "连接器配置": 9,
+        "模型路由配置": 1,
+        "微调模型版本": 2,
+        "上架物料模板": 1,
+        "自动化规则": 6
+      },
+      "types": [
+        "prompt",
+        "skill",
+        "agent_config",
+        "expert_suite",
+        "knowledge",
+        "evalset",
+        "support_policy",
+        "merchant_cost",
+        "connector_config",
+        "model_routing",
+        "finetune",
+        "listing_template",
+        "automation_rule"
+      ]
+    },
+    "prompt_chain": {
+      "draft_version": 2,
+      "diff_fields": [
+        "template"
+      ],
+      "gate_checks": [
+        [
+          "候选内容校验",
+          true
+        ],
+        [
+          "黄金集回归门禁",
+          true
+        ]
+      ],
+      "published_version": 2,
+      "apply": {
+        "applied": true,
+        "native_version": 2
+      },
+      "rollback_new_version": 3,
+      "timeline": {
+        "3": "published",
+        "2": "rolled_back",
+        "1": "superseded"
+      },
+      "drift_after_rollback": false,
+      "source_after_rollback": {
+        "native_version": 3,
+        "appendix_present": false
+      }
+    },
+    "skill_chain": {
+      "draft_version": 2,
+      "diff_fields": [
+        "prompt_points",
+        "version"
+      ],
+      "gate_checks": [
+        [
+          "候选内容校验",
+          true
+        ],
+        [
+          "Skill 迷你评估",
+          true
+        ],
+        [
+          "黄金集回归门禁",
+          true
+        ]
+      ],
+      "published_version": 2,
+      "apply": {
+        "applied": true,
+        "manifest_version": "9.9.9-evidence"
+      },
+      "rollback_new_version": 3,
+      "timeline": {
+        "3": "published",
+        "2": "rolled_back",
+        "1": "superseded"
+      },
+      "drift_after_rollback": false,
+      "manifest_version_after_rollback": "1.0.0"
+    },
+    "policy_chain": {
+      "draft_version": 2,
+      "diff_fields": [
+        "text"
+      ],
+      "gate_checks": [
+        [
+          "候选内容校验",
+          true
+        ],
+        [
+          "黄金集回归门禁",
+          true
+        ]
+      ],
+      "published_version": 2,
+      "apply": {
+        "applied": true,
+        "native_version": 2
+      },
+      "rollback_new_version": 3,
+      "timeline": {
+        "3": "published",
+        "2": "rolled_back",
+        "1": "superseded"
+      },
+      "drift_after_rollback": false,
+      "policy_native_version": 3
+    },
+    "cost_chain": {
+      "draft_version": 2,
+      "diff_fields": [
+        "purchase_cost_cny"
+      ],
+      "gate_checks": [
+        [
+          "候选内容校验",
+          true
+        ],
+        [
+          "黄金集回归门禁",
+          true
+        ]
+      ],
+      "published_version": 2,
+      "apply": {
+        "applied": true,
+        "config_id": "mcfg-251a6ca84c"
+      },
+      "rollback_new_version": 3,
+      "timeline": {
+        "3": "published",
+        "2": "rolled_back",
+        "1": "superseded"
+      },
+      "drift_after_rollback": false,
+      "resolved_cost_after_rollback": 12.5
+    },
+    "gate_block_validation": {
+      "blocked": true,
+      "message": "评测门禁未通过，已拦截发布：内容校验未通过：category 必须是 ['order_status', 'return', 'address_change', 'complaint', 'pre_sale', 'warranty', 'invoice'] 之一",
+      "blocked_reasons": [
+        "内容校验未通过：category 必须是 ['order_status', 'return', 'address_change', 'complaint', 'pre_sale', 'warranty', 'invoice'] 之一"
+      ]
+    },
+    "gate_block_regression": {
+      "blocked": true,
+      "message": "评测门禁未通过，已拦截发布：指标低于基线门槛：hit_rate 当前 0.5 vs 基线 1.0（下限 0.95）"
+    },
+    "run_versions": {
+      "run_id": "run-66068059c5",
+      "found": true,
+      "source": "run_payload",
+      "pinned_types": [
+        "agent_config",
+        "automation_rule",
+        "connector_config",
+        "evalset",
+        "finetune",
+        "knowledge",
+        "listing_template",
+        "merchant_cost",
+        "model_routing",
+        "prompt",
+        "skill",
+        "support_policy"
+      ],
+      "prompt_versions": {
+        "deep-analysis-conclusion": 3,
+        "competitor-teardown": 1,
+        "hotspot-interpretation": 1,
+        "listing-copy": 1,
+        "selection-analysis": 1,
+        "support-draft": 1
+      },
+      "skill_versions": {
+        "competitor-teardown": 1,
+        "hotspot-interpretation": 1,
+        "selection-scoring": 1,
+        "support-returns": 3
+      },
+      "model_routing": {
+        "global": 1
+      }
+    },
+    "audit": {
+      "versioning.create": 6,
+      "versioning.gate_blocked": 2,
+      "versioning.publish": 4,
+      "versioning.rollback": 4,
+      "versioning.submit": 4,
+      "versioning.sync": 2
+    }
+  }
+}

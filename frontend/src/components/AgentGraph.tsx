@@ -47,7 +47,8 @@ export default function AgentGraph({ steps, activeIndex, running }: { steps: Run
           const isDone = doneAgents.has(name) || (!running && steps.length > 0 && activeIndex >= steps.length && !!stepOf(name));
           const step = stepOf(name);
           return (
-            <g key={name} className={isActive ? 'agent-node-active' : ''}>
+            <g key={name} className={isActive ? 'agent-node-active' : ''} style={{ transition: 'opacity 0.3s ease-out' }}>
+              {isActive && <circle cx={point.x} cy={point.y} r={(name === 'Supervisor' ? 34 : 30) + 7} fill="none" stroke="#175cd3" strokeWidth={1.5} opacity={0.35} className="live-breath" />}
               <circle
                 cx={point.x}
                 cy={point.y}

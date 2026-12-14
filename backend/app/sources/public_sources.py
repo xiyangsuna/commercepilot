@@ -137,6 +137,14 @@ def fetch_douyin():
     from .borrowed_hotspots import fetch_douyin as _f
     return _f()
 
+def fetch_gh_newsnow():
+    from .gh_newsnow import fetch_newsnow as _f
+    return _f()
+
+def fetch_gh_dailyhot():
+    from .gh_dailyhot import fetch_dailyhot as _f
+    return _f()
+
 # (source_id, fetcher, ttl_seconds)——TTL 依据探针报告
 FETCHERS = [
     ("bilibili-popular", fetch_bilibili, 600),
@@ -151,6 +159,9 @@ FETCHERS = [
     ("rsshub", fetch_rsshub, 600),
     ("trendradar", fetch_trendradar, 600),
     ("douyin-evil0ctal", fetch_douyin, 600),
+    # S 线 GitHub 借用热点（deep2-datasources）
+    ("gh-newsnow", fetch_gh_newsnow, 600),
+    ("gh-dailyhot", fetch_gh_dailyhot, 600),
 ]
 
 TTL_MAP = {sid: ttl for sid, _, ttl in FETCHERS}

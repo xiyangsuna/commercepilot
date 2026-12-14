@@ -4,7 +4,7 @@ import { CheckCircle2, RefreshCw, TriangleAlert } from 'lucide-react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { EvalReport, EvalTrendPoint, JudgeResult } from '../types';
 import { EVAL_SUITES } from '../types';
-import { api } from '../api';
+import { api, friendlyError } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,7 @@ export default function EvalPanel() {
       setReport(reportResult);
       setTrends(trendResult);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '评估报告加载失败');
+      setError(friendlyError(err, '评估报告加载失败'));
     } finally {
       setLoading(false);
     }
@@ -50,7 +50,7 @@ export default function EvalPanel() {
     { accessorKey: 'agreement', header: '与 Gold 一致率', size: 140, cell: ({ row }) => percent(row.original.agreement) },
     { accessorKey: 'kappa', header: 'Kappa', size: 100, cell: ({ row }) => row.original.kappa == null ? '—' : row.original.kappa.toFixed(3) },
     { accessorKey: 'n', header: '样本量', size: 100 },
-    { accessorKey: 'note', header: '说明', cell: ({ row }) => <span className="text-xs leading-5 text-muted-foreground">{row.original.note ?? '—'}</span> },
+    { accessorKey: 'note', header: '说明', cell: ({ row }) => <span className="text-xs leading-5 text-muted-foreground">{(row.original.note ?? '—').replace(/[A-Z][A-Z0-9_]*(_KEY|_SECRET|_TOKEN|_SK)\b/g, '模型密钥')}</span> },
   ];
 
   return (
@@ -61,7 +61,7 @@ export default function EvalPanel() {
       workflow="查看门禁状态（0 步）→ 定位低分套件与归因 → 回到对应工作流修复并重跑评估"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新评估</Button>}
     >
-      {loading ? <LoadingState label="正在加载评估报告…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : !report ? <EmptyState text="后端未返回评估报告" /> : (
+      {loading ? <LoadingState label="正在加载评估报告…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : !report ? <EmptyState title="暂无评估报告" description="当前没有可展示的评估报告，运行评估后刷新查看。" action={{ label: '刷新评估', onClick: () => void load() }} /> : (
         <>
           <Alert variant={report.baseline_pass ? 'success' : 'destructive'}>
             {report.baseline_pass ? <CheckCircle2 className="h-4 w-4" /> : <TriangleAlert className="h-4 w-4" />}
@@ -137,7 +137,7 @@ export default function EvalPanel() {
 
           <div className="mt-4 grid gap-4 xl:grid-cols-3">
             <SectionCard title="Judge 一致率" description="规则、Trace 与 LLM Judge 与 Gold 的一致性" className="xl:col-span-2">
-              {report.judges.length ? <DataTable columns={judgeColumns} data={report.judges} getRowId={(row) => row.name} enableSearch={false} pageSize={10} totalLabel="个 Judge" /> : <EmptyState text="后端未返回 Judge 结果" />}
+              {report.judges.length ? <DataTable columns={judgeColumns} data={report.judges} getRowId={(row) => row.name} enableSearch={false} pageSize={10} totalLabel="个 Judge" /> : <EmptyState compact title="暂无 Judge 结果" description="本次评估未产生 Judge 一致率结果，重跑评估后查看。" />}
             </SectionCard>
             <SectionCard title="失败归因" description="按失败类别排序，优先修复最高频问题">
               {report.attribution.length ? (
@@ -152,7 +152,7 @@ export default function EvalPanel() {
                     );
                   })}
                 </div>
-              ) : <EmptyState text="暂无失败归因" />}
+              ) : <EmptyState compact title="暂无失败归因" description="本次评估没有失败样本需要归因。" />}
             </SectionCard>
           </div>
 
@@ -168,7 +168,7 @@ export default function EvalPanel() {
                   {EVAL_SUITES.map((suite) => <Line key={suite.key} type="monotone" dataKey={suite.key} name={suite.label} stroke={SUITE_COLORS[suite.key]} strokeWidth={2} dot={false} />)}
                 </LineChart>
               </ResponsiveContainer>
-            ) : <EmptyState text="暂无评估趋势数据" />}
+            ) : <EmptyState compact title="暂无评估趋势" description="积累多次评估后，这里会展示四类套件指标的走势。" />}
           </SectionCard>
         </>
       )}
