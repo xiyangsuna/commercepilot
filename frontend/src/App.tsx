@@ -5,7 +5,6 @@ import { PENDING_CHANGED_EVENT, UNAUTHORIZED_EVENT, api, hasCachedGet, probeHeal
 import { isAdminLike, loadSession, logout, openAdmin, verifySession, type Session } from './auth';
 import { normalizeSourceHealth } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import GlobalSearch from './components/GlobalSearch';
@@ -15,8 +14,8 @@ import AgentEntry from './components/AgentEntry';
 import LoginPage from './components/LoginPage';
 import { LoadingState } from './components/shared';
 import AppShell, { type ShellNavGroup } from './shells/AppShell';
-import { LiveStatusPill, liveClient, useLiveSnapshot } from './live';
-import { isMockSession } from './mock';
+import { LiveStatusPill, useLiveSnapshot } from './live';
+import ConnectionSettings from './components/ConnectionSettings';
 
 const Overview = lazy(() => import('./components/Overview'));
 const SelectionLab = lazy(() => import('./components/SelectionLab'));
@@ -146,12 +145,7 @@ export default function App() {
   }, [live, session?.user.username, session?.user.role]);
 
   const connect = useCallback(async () => {
-    if (isMockSession()) {
-      liveClient.stop();
-      setLive(true);
-      setReady(true);
-      return true;
-    }
+    // 去 Mock：只连接真实后端；未连通时进入真实空状态 + 连接指引。
     // 有本地真实数据缓存时先渲染工作台（毫秒级），探针并行校正连接状态；
     // 无缓存时保持原连接等待态。探针失败且无缓存才进入未连接页。
     const hasCache = hasCachedGet('/api/overview/bootstrap?market=') || hasCachedGet('/api/overview/bootstrap?market=all');
@@ -388,7 +382,7 @@ export default function App() {
       onRefreshConnection={() => void connect()}
       headerExtra={(
         <>
-          {session.source === 'contract-mock' ? <Badge variant="warning" className="whitespace-nowrap">演示数据（Mock）· 实时静态</Badge> : <LiveStatusPill className="hidden md:inline-flex" />}
+          <LiveStatusPill className="hidden md:inline-flex" />
           <ChannelSwitcher />
           <GlobalSearch onNavigate={navigate} onSelection={goSelection} onAnalysis={goAnalysis} market={market} />
           <NotificationBell onNavigate={(key) => navigate(key as RouteKey)} />
@@ -406,16 +400,19 @@ export default function App() {
         <div className="page-shell">
           <Card className="mx-auto max-w-3xl">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl"><TriangleAlert className="h-5 w-5 text-destructive" /> 服务未连接</CardTitle>
-              <CardDescription>企业运营台不会展示本地样本数据。服务恢复后将自动加载真实业务数据；如长时间未恢复，请联系管理员检查服务状态。</CardDescription>
+              <CardTitle className="flex items-center gap-2 text-xl"><TriangleAlert className="h-5 w-5 text-destructive" /> 后端未连接：真实空状态</CardTitle>
+              <CardDescription>尚未连通真实后端，选品、上架、客服、热点、复盘各页均为空状态，不展示任何模拟数据。连接后端后将自动加载真实业务数据。</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Alert variant="destructive">
                 <TriangleAlert className="h-4 w-4" />
                 <AlertTitle>当前无法进入业务工作流</AlertTitle>
-                <AlertDescription>未连接时不生成选品结论、不处理工单、不展示热点排行，避免把样本误当经营数据。</AlertDescription>
+                <AlertDescription>未连接时不生成选品结论、不处理工单、不展示热点排行，避免把任何样本误当经营数据。已保存的真实数据都在后端，不会丢失。</AlertDescription>
               </Alert>
-              <p className="text-sm text-muted-foreground">服务暂时连不上，系统会每 10 秒自动重试。你的数据都保存在服务器上，不会丢失；也可以先检查一下网络，再点重新连接。</p>
+              <div className="rounded-lg border p-4">
+                <ConnectionSettings />
+              </div>
+              <p className="text-sm text-muted-foreground">系统会每 10 秒自动重试连接；也可以检查网络与后端地址后点重新连接。</p>
               <Button onClick={() => void connect()}>重新连接</Button>
             </CardContent>
           </Card>

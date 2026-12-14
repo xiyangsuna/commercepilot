@@ -18,11 +18,11 @@ import os
 import re
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from urllib.parse import quote
 
-from .. import db
 from .borrowed_hotspots import parse_rsshub_feed, rsshub_base_url
+from .cache_layer import cache_lookup, cache_store, key_lock, negcache_check, stamp_from_cache
 from .domestic_price import DomesticPriceProvider, ProviderUnavailable
 from .public_sources import make_client
 
@@ -122,19 +122,32 @@ class GhSmzdmProvider(DomesticPriceProvider):
             if wait > 0:
                 self._sleeper(wait)
             _last_call["at"] = time.time()
-            with make_client(20) as c:
+            # 单实例 8s 上限：挂死实例不吃满探活/回退预算（4 实例轮试 ≤32s）
+            with make_client(8) as c:
                 r = c.get(url)
                 if r.status_code != 200:
                     raise ProviderUnavailable("unreachable", f"RSSHub 实例 HTTP {r.status_code}")
                 return r.text
 
-    def search(self, keyword: str, platform: str = None, limit: int = 20) -> list:
+    def search(self, keyword: str, platform: str = None, limit: int = 20, force_refresh: bool = False) -> list:
         if platform == "1688":
             raise ProviderUnavailable("unsupported_platform", "什么值得买为零售好价，不提供 1688 工厂价")
         cache_key = f"gh-smzdm|{keyword}|all"
-        cached = db.cache_get(cache_key)
-        if cached and cached["expires_at"] > _now().isoformat():
-            return cached["payload"][:limit]
+        if not force_refresh:
+            hit = cache_lookup(cache_key)
+            if hit is not None:
+                payload, data_time = hit
+                return stamp_from_cache(payload, data_time)[:limit]
+        with key_lock(cache_key):  # 单飞：同词并发只拉一次
+            if not force_refresh:
+                hit = cache_lookup(cache_key)
+                if hit is not None:
+                    payload, data_time = hit
+                    return stamp_from_cache(payload, data_time)[:limit]
+                negcache_check(self.name, keyword, platform)  # 正缓存优先于负缓存
+            return self._search_live(keyword, cache_key, limit)
+
+    def _search_live(self, keyword, cache_key, limit):
         errors = []
         for base in (self._bases or candidate_bases()):
             try:
@@ -152,8 +165,7 @@ class GhSmzdmProvider(DomesticPriceProvider):
             if not samples:
                 errors.append(f"{base}: 解析 0 条")
                 continue
-            expires = (_now() + timedelta(seconds=CACHE_TTL_SECONDS)).isoformat()
-            db.cache_set(cache_key, keyword, "gh-smzdm", samples, _now().isoformat(), expires)
+            cache_store(cache_key, keyword, "gh-smzdm", samples, CACHE_TTL_SECONDS)
             return samples[:limit]
         raise ProviderUnavailable(
             "unreachable",
@@ -166,4 +178,5 @@ class GhSmzdmProvider(DomesticPriceProvider):
     def health(self) -> dict:
         if os.environ.get("SHOPME_OFFLINE") == "1":
             return {"status": "unreachable", "detail": "离线模式（SHOPME_OFFLINE=1）"}
-        return {"status": "ok", "detail": "RSSHub SMZDM 关键词路由（自托管优先，公共实例兜底）；以实际搜索为准"}
+        from .affiliate_common import probe_health
+        return probe_health("gh-smzdm", "RSSHub SMZDM 关键词路由（自托管优先，公共实例兜底）")

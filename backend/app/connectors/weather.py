@@ -72,8 +72,75 @@ def geocode(city: str, client: Optional[httpx.Client] = None) -> Optional[dict]:
             "country": r.get("country"), "timezone": r.get("timezone")}
 
 
-def query_weather(city: str = "杭州", client: Optional[httpx.Client] = None) -> dict:
-    """按城市名查当前天气 + 3 日预报；查不到城市返回 ok=False 明示。"""
+CACHE_TTL_SECONDS = 1800  # 天气 30min 缓存：二次查询秒回并明示 data_time
+
+
+def _record_weather_probe(ok, latency_ms, error=None, count=None):
+    """真实查询即探活：结果写入数据源状态（open-meteo-weather）。"""
+    try:
+        from datetime import datetime, timezone
+
+        from .. import db
+        from ..sources.cache_layer import record_probe
+        now = datetime.now(timezone.utc).isoformat()
+        if ok:
+            db.set_source_status("open-meteo-weather", "connected", now,
+                                 f"真请求成功，延迟 {latency_ms}ms",
+                                 last_ok_at=now, last_count=count)
+            record_probe("open-meteo-weather", ok=True, latency_ms=latency_ms,
+                         count=count, status="connected")
+        else:
+            db.set_source_status("open-meteo-weather", "failed", now,
+                                 str(error)[:200])
+            record_probe("open-meteo-weather", ok=False, latency_ms=latency_ms,
+                         count=0, error=str(error), status="failed")
+    except Exception:
+        pass
+
+
+def query_weather(city: str = "杭州", client: Optional[httpx.Client] = None,
+                  force_refresh: bool = False) -> dict:
+    """按城市名查当前天气 + 3 日预报；查不到城市返回 ok=False 明示。
+
+    真实路径（client=None）走 30min 落库缓存：TTL 内秒回并带
+    cached=True 与 data_time；force_refresh 绕过缓存真请求。
+    注入 client（测试）时直连不缓存。
+    """
+    import time as _time
+    from datetime import datetime, timezone
+
+    cache_key = f"weather|{city}"
+    if client is None and not force_refresh:
+        from ..sources.cache_layer import cache_lookup
+        hit = cache_lookup(cache_key)
+        if hit is not None:
+            payload, data_time = hit
+            return {**payload, "cached": True, "data_time": data_time}
+    t0 = _time.monotonic()
+    try:
+        result = _query_weather_live(city, client=client)
+    except WeatherUpstreamError as e:
+        if client is None:
+            _record_weather_probe(False, round((_time.monotonic() - t0) * 1000, 1),
+                                  error=e)
+        raise
+    latency = round((_time.monotonic() - t0) * 1000, 1)
+    data_time = datetime.now(timezone.utc).isoformat()
+    result = {**result, "cached": False, "data_time": data_time,
+              "latency_ms": latency}
+    if client is None:
+        _record_weather_probe(bool(result.get("ok")), latency,
+                              error=result.get("detail"), count=1)
+        if result.get("ok"):
+            from ..sources.cache_layer import cache_store
+            cache_store(cache_key, city, "weather",
+                        {k: v for k, v in result.items()
+                         if k not in ("cached", "latency_ms")},
+                        CACHE_TTL_SECONDS, fetched_at=data_time)
+    return result
+
+
+def _query_weather_live(city: str = "杭州", client: Optional[httpx.Client] = None) -> dict:
     loc = geocode(city, client=client)
     if loc is None:
         return {"ok": False, "status": "not_found", "city": city,

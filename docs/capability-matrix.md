@@ -27,7 +27,7 @@
 | LangChain/LangGraph | 47/34 | LangGraph 外层编排全量使用；收敛后定位：LangGraph 只管编排骨架（流水线阶段流转、审批门 interrupt、checkpoint 断点续跑、状态持久化），开放推理归自主循环引擎，循环以服务/节点形式被骨架调用（docs/architecture-loop-decision.md） | 已具备 |
 | 上下文管理 | 39（21%） | 组装层/压缩/注入防御/长上下文测试 | 已具备 |
 | 系统集成 | 39（21%） | ERP webhook 示例+契约测试 | 已具备 |
-| 企业系统集成/国内连接器 | 系统集成 39（21%）、MCP 48（25%） | 钉钉/飞书/企业微信/通用 Webhook 连接器层（加签/验签/卡片审批全链路）+9 个 MCP 工具经健壮层执行+国内 MCP 注册表（Open-Meteo 实测接通，高德/快递100 needs_key 明示）；mock 全链路证据 docs/connectors/evidence-mock-chain.md | 已具备（真实租户连通待用户群机器人 webhook） |
+| 企业系统集成/国内连接器 | 系统集成 39（21%）、MCP 48（25%） | 钉钉/飞书/企业微信/通用 Webhook 连接器层（加签/验签/卡片审批全链路）+9 个 MCP 工具经健壮层执行+国内 MCP 注册表（Open-Meteo 实测接通，高德/快递100 needs_key 明示）；本地契约测试全链路证据 docs/connectors/evidence-mock-chain.md（真实租户连通待 webhook） | 已具备（真实租户连通待用户群机器人 webhook） |
 | 部署/交付 | 37（20%） | docker-compose+部署手册（docker 本机未实测，替代验证） | 部分 |
 | 记忆机制 | 31（16%） | playbook 结构化记忆+案例记忆检索 | 已具备 |
 | 向量数据库 | 30（16%） | TF-IDF 轻量向量多路检索已落地（Recall@5=1.0）；fastembed+bge-small-zh embedding 路已接入并完成 A/B（Recall@5/MRR 与 TF-IDF 持平，引用精度 0.200 < 0.2095 未达标，默认保留 TF-IDF、EMBEDDING_ENABLED=1 可切换；docs/eval/rag-ab-report.md）；未引入独立向量数据库服务（pgvector 为 P1 路径）；第二轮复测（43 条黄金集）：TF-IDF Recall@5 1.0、MRR 0.9884、引用精确率 0.4058、token 810.7/查询；embedding 精度 0.2376 仍未达标，继续保留 TF-IDF（docs/eval/rag-deep2-report.md） | 部分（embedding 已接入 A/B，未达标不切换） |
@@ -61,7 +61,7 @@
 | Docker | 13/51 | docker-compose（替代验证） | 部分 |
 | 高并发/分布式 | 13/51 | 异步队列+背压+压测报告 | 已具备 |
 | Skill 机制 | 13/51 | 注册表+4 Skill+版本 trace | 已具备 |
-| 微调 | 12/51 | LoRA v2 真跑 0.9429 超规则 0.600（backend/evidence/deep-finetune/）+Ollama 执行器（主链路 env 切换已接入，mock 实测） | 已具备（Ollama 真实推理待环境，needs_env） |
+| 微调 | 12/51 | LoRA v2 真跑 0.9429 超规则 0.600（backend/evidence/deep-finetune/）+Ollama 执行器（主链路 env 切换已接入，本地契约测试实测） | 已具备（Ollama 真实推理待环境，needs_env） |
 | 可观测性 | 9/51 | Langfuse 全链路集成（trace 树/generation/scores/Dataset/审批）+本地兜底回放+五指标；证据 docs/langfuse-integration.md | 已具备（真实服务端验收待 key） |
 | 结构化输出 | JD 明示 | 校验重试修正+失败率指标 | 已具备 |
 | CI/CD | 5/51 | Actions 双工作流+评估门禁 | 已具备 |
@@ -113,7 +113,7 @@
 | 成本优化 | 7/50 | 运行成本指标+Token 成本报告 | 已具备 |
 | 结构化输出 | 7/50 | 校验重试+失败率 | 已具备 |
 | 推理部署 | 7/50 | Ollama 执行器+推理服务部署说明（武珞例证 vLLM 口径） | 部分 |
-| Demo/PoC | 5/50 | 演示模式+3 分钟脚本+一页纸 | 已具备 |
+| Demo/PoC | 5/50 | 真实后端联调（空状态起步、导入真实数据走通五闭环）+3 分钟脚本+一页纸 | 已具备 |
 | Harness | 4/50 | docs/harness-design.md | 已具备 |
 
 ## 第 4 类 FDE/解决方案（38 样本，定稿）
@@ -134,7 +134,7 @@
 | RAG | 17/38 | RAG 全链路+指标 | 已具备 |
 | 沉淀/模板/反哺 | 16/38 | 交付沉淀回流：pipeline 完成→案例+playbook 候选（实测见终报） | 已具备 |
 | Prompt 工程 | 16/38 | 提示分层 | 已具备 |
-| POC/Demo | 14/38 | 演示模式+脚本 | 已具备 |
+| POC/Demo | 14/38 | 真实后端联调+脚本 | 已具备 |
 | 培训赋能/手册 | 12/38 | 培训手册模板（德勤例证：成功标准→培训手册全流程） | 已具备 |
 | 效果评估/调优/监控 | 11/38 | 生产监控（成本-延迟-质量）+调优闭环（评估→归因→提案） | 已具备 |
 | 验收/成功标准 | 10/38 | 验收模板（四类验收项+证据栏） | 已具备 |
@@ -151,14 +151,14 @@
 | Sorftime 跨境数据 | 数据工具需 Account-SK，工具目录被鉴权闸门隐藏 | 握手已实测，注册免费 Account-SK 配 `SORFTIME_KEY` 后启用 |
 | Langfuse 真实服务端验收 | 集成已完成（官方 SDK 全链路+载荷核查）；本机无 Docker 未拉起自托管服务端 | 用户注册云端免费版配 key，或在有 Docker 主机跑 docker-compose.langfuse.yml（已预置项目/key），步骤见 docs/langfuse-integration.md |
 | LLM Judge 一致率 | 直连 LLM API 无 key | 桥接真跑基线已建立（26/26，一致率 1.0/κ 1.0，llm-judge-baseline.md）；直连路径 needs_key：配 DEEPSEEK/OPENAI key 后自动启用并复测基线 |
-| 苏宁商品价格 | 价格异步加载，SSR 内嵌 JSON 提取不到 | 企业级改造后：价格主源已切换三家官方联盟 API（待用户注册 key）；苏宁仅作标题补充，带价样本不足时选品拒绝结论并列缺失，不再回退演示 |
+| 苏宁商品价格 | 价格异步加载，SSR 内嵌 JSON 提取不到 | 企业级改造后：价格主源已切换三家官方联盟 API（待用户注册 key）；苏宁仅作标题补充，带价样本不足时选品拒绝结论并列缺失，不再回退模拟数据 |
 | 联盟 API 真实价格/销量 | 需用户注册开发者账号 | 三家薄客户端+签名测试已落地；配 TAOBAO/JD/PDD env 后启用，空结果作信号 |
 | 1688 批发价 | 官方 API 核心接口需企业认证（营业执照） | 接口骨架 needs_license；办个体户执照后启用，执照前用商家成本手动录入/CSV 导入 |
-| LLM 真实生成 | 无 LLM key | LiteLLM 执行层+物料生成 mock 全链路已实测；配 DEEPSEEK_API_KEY 等任一组后真跑 |
+| LLM 真实生成 | 无 LLM key | LiteLLM 执行层+物料生成本地契约测试全链路已实测；配 DEEPSEEK_API_KEY 等任一组后真跑 |
 | 账号权限/备份/审计 | 企业级改造前缺失 | 已落地：fastapi-users 两角色+权限矩阵、SQLite 每日备份+恢复演练、审计日志（test_foundation 23 项） |
 | embedding 向量检索 | bge 路已接入但 A/B 未达标（引用精度 0.200 < TF-IDF 0.2095） | 默认保留 TF-IDF，EMBEDDING_ENABLED=1 可切换；扩充黄金集后按同一达标门复测（rag-ab-report.md），不事后改口径放行 |
 | Docker 真跑 | 交付机无 Docker | 等价命令替代验证（uvicorn+preview+compose YAML 解析）；装有 Docker 的机器上 `docker compose up` 复核 |
-| Ollama 真实推理 | 本机未装 Ollama | 执行器主链路已接入（SUPPORT_EXECUTOR=ollama），mock 三路径实测；装 Ollama 后按 finetune-report 命令注册模型 |
+| Ollama 真实推理 | 本机未装 Ollama | 执行器主链路已接入（SUPPORT_EXECUTOR=ollama），本地契约测试三路径实测；装 Ollama 后按 finetune-report 命令注册模型 |
 | 微调总准确率 | 121 条+hard×2、2 epoch（step190/242 检查点） | v2 0.9429 超规则 0.600（难子集 0.30→0.90）；CPU 推理 16.8s/条，生产需 GPU/量化 |
 | MySQL/PostgreSQL、K8s | 单机交付口径 | Postgres 迁移实测 26 表 all_match（migration-postgres-real.json），生产切换路径已验证；MySQL 未验证；K8s 未做，单机 compose 为当前交付形态 |
 | 英文投诉词表 | 规则词表缺英文投诉词（gold-3 分歧） | 已按 judge_mistake 归因记录；扩充词表或引入 LLM 分类修复 |
@@ -225,7 +225,7 @@ backend/evidence/ 各目录：
 | Agent 团队中心 | 团队总览/工作台/协作流水线/LangGraph 协作图/运行回放（trace 工具调用+耗时+成本）、各域驻场 Agent 卡、Supervisor 今日待办编排（来源 Agent+依据，批准后执行） |
 | Agent 平台（后台） | MCP 管理（工具清单/试调用）、Skill 管理（试运行/导入审查）、Agent 团队配置、工具目录（真实调用统计）、Prompt 模板库、工作流 |
 | 渠道作用域 | 淘宝/拼多多/抖音/京东横切作用域，商品/订单/库存带渠道维度，渠道适配器 needs_config+接入路径 |
-| 真实感重构（2026-12-14） | 对照 Medusa/Saleor/Shopify/千牛抖店逐页校正 28 条：列表页五件套（保存视图页签带计数/筛选/列选择持久化/批量栏/URL 同步）、订单 Shopify 队列（状态页签/付款×履约双轴徽章/批量发货/48h 倒计时/净毛分离/异常视图）、四类详情时间线+内部备注；驻场 Agent 校正映射（订单=Order/库存=Inventory）+无事不显形；常驻 Agent 入口带页上下文；待批准集合队列（四类聚合+批量发布+过期处理）；售后（交易域）与客服三栏（客户域）拆分；定价提升商品中心价格管理；物料预填式（生成结果预填商品表单并高亮）；管理后台三段式（列表-详情-试运行）+Agent 版本历史+MCP 工具级启停+用量/配置状态中心；首页生意数字+Alerts 流；顶栏去技术信息（店铺渠道切换/通知中心/Agent 入口）；黑话清场（政策名替代编号、示例工单标注演示数据）。证据 backend/evidence/refactor-*/；测试 refactor 71 项新增全绿 |
+| 真实感重构（2026-12-14） | 对照 Medusa/Saleor/Shopify/千牛抖店逐页校正 28 条：列表页五件套（保存视图页签带计数/筛选/列选择持久化/批量栏/URL 同步）、订单 Shopify 队列（状态页签/付款×履约双轴徽章/批量发货/48h 倒计时/净毛分离/异常视图）、四类详情时间线+内部备注；驻场 Agent 校正映射（订单=Order/库存=Inventory）+无事不显形；常驻 Agent 入口带页上下文；待批准集合队列（四类聚合+批量发布+过期处理）；售后（交易域）与客服三栏（客户域）拆分；定价提升商品中心价格管理；物料预填式（生成结果预填商品表单并高亮）；管理后台三段式（列表-详情-试运行）+Agent 版本历史+MCP 工具级启停+用量/配置状态中心；首页生意数字+Alerts 流；顶栏去技术信息（店铺渠道切换/通知中心/Agent 入口）；黑话清场（政策名替代编号、示例工单仅开发环境播种且明示标注）。证据 backend/evidence/refactor-*/；测试 refactor 71 项新增全绿 |
 | 登录竞态修复 | 登录会话落库改为以 Cookie 实际 token 为准（消除两次 write_token 跨秒 exp 不同导致的间歇 401；backend/app/auth.py:209）；sqlite busy_timeout 30s（backend/app/db.py:13） |
 
 ## 第二轮深度优化状态汇总（2026-12-14，deep2-docs 核对）
@@ -239,7 +239,7 @@ backend/evidence/ 各目录：
 | 测试规模 | pytest 1137 项（collect 实测 2026-12-14，第二轮深度优化后分片全量全绿）；refactor 新增 71 项（test_refactor_* 六文件 4+15+17+8+14+13） | backend/tests/；check-record.md |
 | 企业级五件闭环 | 选品（真实源 0 带价时 insufficient_data 拒绝结论）/物料（标题规则+广告法词库+3 角度+质量评分）/客服（政策版本化+相似复用+批量审批+SLA）/热点日报/经营复盘（利润偏差四因素归因，恒等式校验 0）；第二轮：九域接口性能根治（campaigns 20.8s→14ms 等 35 接口热中位 5.6–76ms，压测并发 5/10 成功率 100%，backend/evidence/deep2-perf/）；通知/导出/导入向导/店铺设置/备份/操作日志/API 令牌补齐（docs/gap-vs-big-projects.md）；开放注册+owner 账号+会话管理+登录锁定（backend/evidence/deep2-accounts/）；统一启动与就绪门禁（/api/health/ready 五分项，未就绪只给启动中占位页，backend/evidence/deep2-ready/） | backend/evidence/deep-selection/、deep-listing/、deep-support/、deep-review/ |
 | 九域+团队中心 | 运营端九域（今日运营/商品中心/交易中心/库存履约/客户中心/营销中心/市场洞察/数据分析/Agent 团队中心）+渠道横切作用域（淘宝/拼多多/抖音/京东）；团队中心含总览/工作台/协作流水线/LangGraph 协作图/运行回放，各域驻场 Agent 卡，Supervisor 今日待办编排；第二轮：九域 162 端点契约覆盖 162/162（backend/evidence/deep2-gates/），前端逐页巡检修复（空/错/加载/移动端，v13 截图 40 张+差距补齐 6 张+注册/用户管理 2 张+就绪 2 张） | openspec/specs/（agent-team-center、team-center-ui、domain-products 等）；backend/evidence/domain-*/ |
-| 分析链六阶段 | 任务理解→调查计划→取证→多专家分析→Critic 质疑→结论合成；真跑：39 条证据（非演示 38）、8 专家发现、4 对质疑-回应、置信度 0.689、带价样本 0 被门槛拦截为 insufficient_evidence；第二轮：黄金集 35 条（拦截 14/须质疑 12/干净放行 9），Critic 拦截率 100%、误杀率 0%，ECE 0.176→0.137，证据链覆盖端到端均值 0.964（docs/eval/chain-eval-report.md）；带价样本充足场景仍待联盟 key（needs_key） | backend/evidence/deep-analysis-chain/summary.md |
+| 分析链六阶段 | 任务理解→调查计划→取证→多专家分析→Critic 质疑→结论合成；真跑：39 条证据（真实源 38）、8 专家发现、4 对质疑-回应、置信度 0.689、带价样本 0 被门槛拦截为 insufficient_evidence；第二轮：黄金集 35 条（拦截 14/须质疑 12/干净放行 9），Critic 拦截率 100%、误杀率 0%，ECE 0.176→0.137，证据链覆盖端到端均值 0.964（docs/eval/chain-eval-report.md）；带价样本充足场景仍待联盟 key（needs_key） | backend/evidence/deep-analysis-chain/summary.md |
 | 评测体系 | 黄金集 79/79、规则 Judge Gold 一致率 0.929（κ 0.857）、LLM Judge 桥接基线 26/26（1.0/κ 1.0）、对抗集 32 例、覆盖率门禁 70% 达标；第二轮：链黄金集 35 条、Critic 拦截率 100%/误杀率 0%、校准误差 0.033；精准回归映射 10 域、发布门禁真跑 PASSED 7/7；自动化漂移告警误报 0%/触发 100%、失败入集去重 P/R 1.0、进化提案门禁拦截 100%（backend/evidence/deep2-automation/） | docs/eval/eval-report.md、llm-judge-baseline.md；deep-rag-eval/ |
 | RAG | Recall@5 1.0、MRR 0.9643；bge A/B 未达标保留 TF-IDF（精度 0.2095 vs 0.200）；第二轮（43 条）：Recall@1 0.907/Recall@3 1.0/Recall@5 1.0、MRR 0.9884、TF-IDF 引用精确率 0.4058（token 810.7/查询，相对截断修剪弱尾 −26%），embedding 0.2376 未达标保留 TF-IDF；证据卡英文字段名全中文化（docs/eval/rag-deep2-report.md） | docs/eval/rag-ab-report.md |
 | 微调 | v2 0.9429（规则 0.600/基座 0.200/v1 0.571），难子集 0.30→0.90，格式合规 0.9714，CPU 16.8s/条 | backend/evidence/deep-finetune/ |
@@ -262,6 +262,6 @@ backend/evidence/ 各目录：
 | Langfuse 真实服务端验收 | 集成完成：全链路 trace/generation/scores/Dataset/审批+离线补传，官方 SDK 载荷核查通过（docs/langfuse-integration.md） | 云端免费版配 key 或 Docker 主机跑 docker-compose.langfuse.yml 后做 UI 验收 |
 | Sorftime 跨境数据 / Shopme 搜索 | needs_key：握手/客户端已实测 | 注册 Account-SK / 邮件申请配 env |
 | 高德/快递100 官方 MCP | needs_key：注册表已明示 | 配对应 key 后启用；Open-Meteo 已实测接通 |
-| 钉钉/飞书/企微真实租户推送 | needs_webhook：mock 全链路已实测 | 配群机器人 webhook |
-| Ollama 真实推理 | needs_env：执行器 mock 三路径已实测 | 装 Ollama 后按 finetune 报告注册模型 |
+| 钉钉/飞书/企微真实租户推送 | needs_webhook：本地契约测试全链路已实测 | 配群机器人 webhook |
+| Ollama 真实推理 | needs_env：执行器本地契约测试三路径已实测 | 装 Ollama 后按 finetune 报告注册模型 |
 | Docker 真跑 | 未验证：交付机无 Docker，等价命令替代验证 | 装有 Docker 的机器 `docker compose up` 复核 |

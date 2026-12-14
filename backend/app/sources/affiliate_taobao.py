@@ -16,7 +16,8 @@ needs_key。联盟库无结果返回空列表并由回退链呈现为信号。
 import os
 from datetime import datetime, timedelta, timezone
 
-from .affiliate_common import AffiliateTransport, cache_get, cache_set, md5_sign, now_iso, parse_price, parse_sales
+from .affiliate_common import AffiliateTransport, cache_get, cache_set, md5_sign, now_iso, parse_price, parse_sales, probe_health
+from .cache_layer import key_lock, negcache_check, stamp_from_cache
 from .domestic_price import DomesticPriceProvider, ProviderUnavailable
 
 GATEWAY = "https://eco.taobao.com/router/rest"
@@ -97,17 +98,31 @@ class TaobaoAffiliateProvider(DomesticPriceProvider):
             raise ProviderUnavailable("unreachable", msg)
         return payload
 
-    def search(self, keyword, platform=None, limit=20):
+    def search(self, keyword, platform=None, limit=20, force_refresh=False):
         if platform and platform not in SUPPORTED_PLATFORMS:
             raise ProviderUnavailable("unsupported_platform", f"淘宝联盟不支持平台 {platform}")
         _, _, adzone = self._require_keys()
         cache_key = f"tbk-material:{keyword}:{platform or 'all'}:{limit}"
-        cached = cache_get(cache_key)
-        if cached is not None:
-            return cached
+        if not force_refresh:
+            hit = cache_get(cache_key)
+            if hit is not None:
+                payload, data_time = hit
+                return stamp_from_cache(payload, data_time)
+        with key_lock(cache_key):  # 单飞：同词并发只拉一次
+            if not force_refresh:
+                hit = cache_get(cache_key)
+                if hit is not None:
+                    payload, data_time = hit
+                    return stamp_from_cache(payload, data_time)
+                negcache_check(self.name, keyword, platform)  # 正缓存优先于负缓存
+            return self._search_live(keyword, platform, adzone, cache_key, limit)
+
+    def _search_live(self, keyword, platform, adzone, cache_key, limit):
+        # 不强制 has_coupon：券后价口径由 price_note 逐条明示，强制有券
+        # 会系统性缩小样本（无券商品被排除），价格带失真。
         payload = self._call("taobao.tbk.dg.material.optional", {
             "adzone_id": adzone, "q": keyword, "page_no": 1,
-            "page_size": min(max(limit, 1), 100), "platform": 2, "has_coupon": "true"})
+            "page_size": min(max(limit, 1), 100), "platform": 2})
         resp = (payload or {}).get("tbk_dg_material_optional_response") or {}
         items_raw = ((resp.get("result_list") or {}).get("map_data")) or []
         fetched = now_iso()
@@ -136,4 +151,4 @@ class TaobaoAffiliateProvider(DomesticPriceProvider):
         if not app_key or not secret or not adzone:
             return {"status": "needs_key",
                     "detail": "未配置 TAOBAO_APP_KEY/TAOBAO_APP_SECRET/TAOBAO_ADZONE_ID（淘宝联盟后台注册）"}
-        return {"status": "ok", "detail": "已配置淘宝联盟密钥，以实际搜索调用为准"}
+        return probe_health("taobao-affiliate", "已配置淘宝联盟密钥")

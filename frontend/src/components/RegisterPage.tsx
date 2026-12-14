@@ -1,7 +1,8 @@
-import { friendlyError } from '../api';
-import { useState } from 'react';
+import { friendlyError, probeHealth } from '../api';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, TriangleAlert, UserPlus } from 'lucide-react';
 import { register } from '../auth';
+import ConnectionSettings, { ConnectionBanner } from './ConnectionSettings';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { FormField } from './shared';
 
 const WEAK_PASSWORDS = new Set([
   'password', 'password123', '12345678', '123456789', 'qwerty123',
-  'abc123456', 'admin123', 'letmein123', '11111111', '00000000',
+  'abc123456', 'administrator', 'letmein123', '11111111', '00000000',
 ]);
 
 function passwordChecks(password: string, username: string) {
@@ -35,7 +36,15 @@ export default function RegisterPage({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [backendLive, setBackendLive] = useState<boolean | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
   const checks = passwordChecks(password, username);
+
+  useEffect(() => {
+    let cancelled = false;
+    void probeHealth().then((ok) => { if (!cancelled) setBackendLive(ok); });
+    return () => { cancelled = true; };
+  }, []);
 
   const submit = async () => {
     const nextErrors: Record<string, string> = {};
@@ -68,15 +77,26 @@ export default function RegisterPage({
             <span className="grid h-10 w-10 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">CP</span>
             <div>
               <CardTitle className="text-xl">注册 CommercePilot 账号</CardTitle>
-              <CardDescription>注册后为运营账号，可使用选品、上架、客服、热点与复盘功能</CardDescription>
+              <CardDescription>账号由真实后端开通：注册后为运营账号，可使用选品、上架、客服、热点与复盘功能</CardDescription>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Badge variant="info">运营端</Badge>
             <Badge variant="muted">注册后自动开通</Badge>
+            {backendLive === null
+              ? <Badge variant="muted">正在检测后端…</Badge>
+              : backendLive
+                ? <Badge variant="success">后端已连接</Badge>
+                : <Badge variant="danger">后端未连接</Badge>}
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {backendLive === false && <ConnectionBanner onOpenSettings={() => setShowSettings(true)} />}
+          {(showSettings || backendLive === false) && (
+            <div className="rounded-lg border p-3">
+              <ConnectionSettings compact />
+            </div>
+          )}
           {submitError && (
             <Alert variant="destructive">
               <TriangleAlert className="h-4 w-4" />

@@ -37,8 +37,9 @@ DELIVERY_SKIPPED = "skipped"
 
 
 def _ensure_schema() -> None:
-    from ..config import db_path
-    path = str(db_path())
+    from ..config import db_path, db_identity
+    # 缓存键含 schema 代次：核心 schema 重建后通知表自动补建
+    path = (db_identity(), db.schema_generation())
     if path in _schema_ready_paths:
         return
     with _lock:

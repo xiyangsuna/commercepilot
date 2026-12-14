@@ -19,6 +19,29 @@ def _lg_saver():
     from langgraph.checkpoint.sqlite import SqliteSaver
     return SqliteSaver
 
+_saver_cache = {}
+
+def _make_checkpointer():
+    """PG 模式借用 langgraph-checkpoint-postgres 官方 PostgresSaver；否则 SqliteSaver。
+
+    PostgresSaver 按 DATABASE_URL 缓存复用（其内部连接池不可反复创建，
+    否则连接泄漏耗尽 PG 连接数）。
+    """
+    from ..config import database_url, is_postgres
+    if is_postgres():
+        url = database_url()
+        if url not in _saver_cache:
+            from langgraph.checkpoint.postgres import PostgresSaver
+            from psycopg_pool import ConnectionPool
+            pool = ConnectionPool(url, min_size=1, max_size=5, open=True,
+                                  kwargs={"autocommit": True})
+            saver = PostgresSaver(pool)
+            saver.setup()
+            _saver_cache[url] = saver
+        return _saver_cache[url]
+    conn = sqlite3.connect(str(checkpoint_path()), check_same_thread=False)
+    return _lg_saver()(conn)
+
 from ..config import checkpoint_path, engine_mode
 from .. import db
 from ..services.selection import analyze as selection_analyze
@@ -122,8 +145,9 @@ def listing_stage(state):
     products_ev = [{"id": f"ev-prod-{i+1}", "kind": "product"} for i in range(min(5, sel_art.get("real_product_count", 0)))]
     playbooks = knowledge.search(q=state["category"], scene="listing", market=state.get("market", "both"), limit=3)
     pb_ev = [knowledge.playbook_to_evidence(pb) for pb in playbooks]
-    from ..seed import BRANDS_RAW
-    brand_names = [b[0] for b in BRANDS_RAW]
+    # 去 Mock 门控：经 build_brands 取品牌名（生产 profile 返回空，不注入演示品牌）。
+    from ..seed import build_brands
+    brand_names = [b["name"] for b in build_brands()]
     # 企业级物料生成：候选组装产品参数 + 选品上下文（竞品词/价格带）；
     # 无 LLM 配置时工件明示 needs_llm，审批门照常（人工可见需配置指引）
     from .listing import ProductParams
@@ -221,8 +245,7 @@ def build_pipeline_graph(checkpointer=None):
     g.add_edge("finalize", END)
     g.add_edge("finalize_rejected", END)
     if checkpointer is None:
-        conn = sqlite3.connect(str(checkpoint_path()), check_same_thread=False)
-        checkpointer = _lg_saver()(conn)
+        checkpointer = _make_checkpointer()
     return g.compile(checkpointer=checkpointer)
 
 _graph = None

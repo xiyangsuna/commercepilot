@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import LoginPage from './components/LoginPage';
 import { DescriptionList, LoadingState } from './components/shared';
 import AppShell, { type ShellNavGroup } from './shells/AppShell';
-import { isMockSession } from './mock';
+import ConnectionSettings from './components/ConnectionSettings';
 
 const SourcesPanel = lazy(() => import('./components/SourcesPanel'));
 const ShopSettings = lazy(() => import('./components/gap/ShopSettings'));
@@ -76,11 +76,7 @@ export default function AdminApp() {
   }, [live, session?.user.username, session?.user.role]);
 
   const connect = useCallback(async () => {
-    if (isMockSession()) {
-      setLive(true);
-      setReady(true);
-      return true;
-    }
+    // 去 Mock：只连接真实后端；未连通时进入真实空状态 + 连接指引。
     setReady(false);
     const ok = await probeHealth();
     setLive(ok);
@@ -239,7 +235,6 @@ export default function AdminApp() {
       headerExtra={(
         <>
           <Badge variant="warning" className="whitespace-nowrap">Admin</Badge>
-          {session.source === 'contract-mock' && <Badge variant="warning" className="whitespace-nowrap">演示数据（Mock）</Badge>}
           {llmStatus && (
             <Badge variant={llmStatus.enabled ? 'success' : 'warning'} className="hidden whitespace-nowrap md:inline-flex">
               {llmStatus.mode_label}{llmStatus.enabled ? ` · ${llmStatus.provider ?? ''} / ${llmStatus.model ?? ''}` : ''}
@@ -256,11 +251,14 @@ export default function AdminApp() {
         <div className="page-shell">
           <Card className="mx-auto max-w-3xl">
             <CardHeader>
-              <CardTitle className="text-xl">服务未连接</CardTitle>
-              <CardDescription>管理后台不会展示本地样本配置状态。服务恢复后重新连接；如长时间未恢复，请联系管理员检查服务状态。</CardDescription>
+              <CardTitle className="text-xl">后端未连接：真实空状态</CardTitle>
+              <CardDescription>尚未连通真实后端，管理后台不展示任何模拟配置状态。连接后端后将自动加载真实配置与治理数据。</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">服务暂时连不上，系统会每 10 秒自动重试，恢复后自动进入管理后台。</p>
+              <div className="rounded-lg border p-4">
+                <ConnectionSettings />
+              </div>
+              <p className="text-sm text-muted-foreground">系统会每 10 秒自动重试连接，恢复后自动进入管理后台。</p>
               <Button onClick={() => void connect()}>重新连接</Button>
             </CardContent>
           </Card>

@@ -97,7 +97,7 @@ def test_selection_cache_hit_stale_and_force(monkeypatch):
 
     calls = {"n": 0}
 
-    def fake_real(keyword, market, budget_cny, w):
+    def fake_real(keyword, market, budget_cny, w, **kw):
         calls["n"] += 1
         return {"keyword": keyword, "candidates": [], "n": calls["n"]}
 
@@ -139,7 +139,7 @@ def test_selection_cold_compute_single_flight(monkeypatch):
 
     calls = {"n": 0}
 
-    def slow_real(keyword, market, budget_cny, w):
+    def slow_real(keyword, market, budget_cny, w, **kw):
         calls["n"] += 1
         time.sleep(0.6)
         return {"keyword": keyword, "candidates": [], "n": calls["n"]}

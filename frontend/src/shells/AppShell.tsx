@@ -1,6 +1,7 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { LogOut, Menu, PanelLeft, RefreshCw } from 'lucide-react';
+import { Cable, LogOut, Menu, PanelLeft, RefreshCw } from 'lucide-react';
 import type { Session } from '../auth';
+import ConnectionSettings, { ConnectionBanner } from '../components/ConnectionSettings';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -49,6 +50,7 @@ export default function AppShell({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [showConnection, setShowConnection] = useState(false);
 
   const navigate = (key: string) => {
     onNavigate(key);
@@ -115,7 +117,7 @@ export default function AppShell({
                 {session.user.displayName}
                 <Badge variant={session.user.role === 'admin' ? 'warning' : 'info'}>{session.user.role}</Badge>
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">{session.user.username}{live ? '' : ' · 连接已断开'}{session.source === 'contract-mock' ? ' · 演示数据（Mock）' : ''}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{session.user.username}{live ? '' : ' · 后端未连接'}</p>
               {sidebarFooter}
             </div>
           ) : (
@@ -144,9 +146,11 @@ export default function AppShell({
           </Button>
           {headerExtra}
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            {!live && <Badge variant="danger" className="whitespace-nowrap">连接已断开</Badge>}
+            {!live && <Badge variant="danger" className="whitespace-nowrap">后端未连接</Badge>}
             <Badge variant={session.user.role === 'admin' ? 'warning' : 'info'} className="whitespace-nowrap"><span className="hidden sm:inline">{session.user.displayName} · </span>{session.user.role}</Badge>
-            {session.source === 'contract-mock' && <Badge variant="warning" className="whitespace-nowrap">演示数据（Mock）</Badge>}
+            <Button variant="outline" size="sm" onClick={() => setShowConnection((v) => !v)} aria-label="连接设置">
+              <Cable /> <span className="hidden sm:inline">连接设置</span>
+            </Button>
             {!live && (
               <Button variant="outline" size="sm" onClick={onRefreshConnection}>
                 <RefreshCw /> <span className="hidden sm:inline">重新连接</span>
@@ -159,15 +163,16 @@ export default function AppShell({
         </header>
 
         <main className="min-w-0 p-4 lg:p-6">
-          {session.source === 'contract-mock' && (
-            <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
-              演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。
+          {!live && <ConnectionBanner onOpenSettings={() => setShowConnection(true)} />}
+          {showConnection && (
+            <div className="mb-4 rounded-lg border p-4">
+              <ConnectionSettings />
             </div>
           )}
           {children}
           <Separator className="mt-8" />
           <footer className="py-4 text-center text-xs text-muted-foreground">
-            CommercePilot · 运营端与管理后台双入口 · 数据来源、审批状态与结论边界以页面标注为准{session.source === 'contract-mock' ? ' · 演示数据（Mock）：Pages 展示模式，写操作仅本地模拟' : ''}
+            CommercePilot · 运营端与管理后台双入口 · 数据来源、审批状态与结论边界以页面标注为准
           </footer>
         </main>
       </div>

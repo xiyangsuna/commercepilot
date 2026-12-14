@@ -17,10 +17,10 @@ import re
 import threading
 import time
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from urllib.parse import quote
 
-from .. import db
+from .cache_layer import cache_lookup, cache_store, key_lock, negcache_check, stamp_from_cache
 from .domestic_price import DomesticPriceProvider, ProviderUnavailable
 from .public_sources import make_client
 from .suning import parse_search_html
@@ -129,13 +129,26 @@ class GhSuningPriceProvider(DomesticPriceProvider):
                     raise ProviderUnavailable("unreachable", f"苏宁 HTTP {r.status_code}")
                 return r.text
 
-    def search(self, keyword: str, platform: str = None, limit: int = 20) -> list:
+    def search(self, keyword: str, platform: str = None, limit: int = 20, force_refresh: bool = False) -> list:
         if platform == "1688":
             raise ProviderUnavailable("unsupported_platform", "苏宁为零售平台，不提供 1688 工厂价")
         cache_key = f"gh-suning-price|{keyword}|all"
-        cached = db.cache_get(cache_key)
-        if cached and cached["expires_at"] > _now().isoformat():
-            return cached["payload"][:limit]
+        if not force_refresh:
+            hit = cache_lookup(cache_key)
+            if hit is not None:
+                payload, data_time = hit
+                return stamp_from_cache(payload, data_time)[:limit]
+        # 单飞：同词并发只拉一次，其余等锁后走缓存（慢源防竞争拖慢）
+        with key_lock(cache_key):
+            if not force_refresh:
+                hit = cache_lookup(cache_key)
+                if hit is not None:
+                    payload, data_time = hit
+                    return stamp_from_cache(payload, data_time)[:limit]
+                negcache_check(self.name, keyword, platform)  # 正缓存优先于负缓存
+            return self._search_live(keyword, cache_key, limit)
+
+    def _search_live(self, keyword, cache_key, limit):
         html = self._fetch(f"https://search.suning.com/{quote(keyword)}/")
         items = parse_search_html(html, keyword)
         if not items:
@@ -168,8 +181,7 @@ class GhSuningPriceProvider(DomesticPriceProvider):
             it["price_note"] = PRICE_NOTE if price is not None else PRICE_MISSING_NOTE
             it["source"] = "gh-suning-price"
             it["fetched_at"] = fetched_at
-        expires = (_now() + timedelta(seconds=CACHE_TTL_SECONDS)).isoformat()
-        db.cache_set(cache_key, keyword, "gh-suning-price", items, fetched_at, expires)
+        cache_store(cache_key, keyword, "gh-suning-price", items, CACHE_TTL_SECONDS)
         return items[:limit]
 
     def detail(self, product_id: str = None, url: str = None, platform: str = None) -> dict:
@@ -194,4 +206,5 @@ class GhSuningPriceProvider(DomesticPriceProvider):
     def health(self) -> dict:
         if os.environ.get("SHOPME_OFFLINE") == "1":
             return {"status": "unreachable", "detail": "离线模式（SHOPME_OFFLINE=1）"}
-        return {"status": "ok", "detail": "苏宁 DS 公开价格接口（ds.suning.com generalForTile）；以实际搜索为准"}
+        from .affiliate_common import probe_health
+        return probe_health("gh-suning-price", "苏宁 DS 公开价格接口（ds.suning.com generalForTile）")

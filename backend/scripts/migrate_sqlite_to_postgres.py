@@ -316,7 +316,7 @@ def migrate_to_postgres(src_path, dsn, only_tables=None, batch_size=500,
     with psycopg.connect(dsn) as conn:
         with conn.cursor() as cur:
             existing = {r[0] for r in cur.execute(
-                "SELECT tablename FROM pg_tables WHERE schemaname='public'")}
+                "SELECT tablename FROM pg_tables WHERE schemaname=current_schema()")}
             for t in ordered:
                 if t["name"] in existing:
                     if not replace:

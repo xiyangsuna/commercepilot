@@ -67,6 +67,103 @@ def _base_env(tmp_path, monkeypatch):
     seed_tickets()
 
 
+_PG_TEST_SCHEMA = "cp_test_main"
+_pg_admin_conn = None
+
+
+def _pg_base_url():
+    return (os.environ.get("CP_TEST_DATABASE_URL", "").strip()
+            or os.environ.get("DATABASE_URL", "").strip())
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _pg_session_schema():
+    """PG 测试模式：会话级建一次测试 schema（结构全量），每测只清数据。
+
+    per-test 独立 schema 需重跑全部 DDL（实测慢一个量级）；改为单 schema
+    + 每测 TRUNCATE，与 SQLite「每测空库」语义等价（表结构常驻、数据隔离）。
+    """
+    base = _pg_base_url()
+    if not base:
+        yield
+        return
+    import psycopg
+    global _pg_admin_conn
+    _pg_admin_conn = psycopg.connect(base, autocommit=True)
+    _pg_admin_conn.execute(f'DROP SCHEMA IF EXISTS "{_PG_TEST_SCHEMA}" CASCADE')
+    _pg_admin_conn.execute(f'CREATE SCHEMA "{_PG_TEST_SCHEMA}"')
+    sep = "&" if "?" in base else "?"
+    url = base + sep + f"options=-c%20search_path%3D{_PG_TEST_SCHEMA}"
+    old = os.environ.get("DATABASE_URL")
+    os.environ["DATABASE_URL"] = url
+    from app import db as _db
+    _db.init_db()
+    yield
+    try:
+        _db.close_pools()
+    except Exception:
+        pass
+    if old is None:
+        os.environ.pop("DATABASE_URL", None)
+    else:
+        os.environ["DATABASE_URL"] = old
+    try:
+        _pg_admin_conn.execute(f'DROP SCHEMA "{_PG_TEST_SCHEMA}" CASCADE')
+        _pg_admin_conn.close()
+    except Exception:
+        pass
+
+
+@pytest.fixture(autouse=True)
+def _pg_isolation():
+    """PG 测试模式：每测前 TRUNCATE 全部表（RESTART IDENTITY），数据隔离。"""
+    if not _pg_base_url():
+        yield
+        return
+    admin = _pg_admin_conn
+    rows = admin.execute(
+        "SELECT tablename FROM pg_tables WHERE schemaname = %s",
+        (_PG_TEST_SCHEMA,)).fetchall()
+    # apscheduler_jobs 是进程级调度基础设施（调度器进程内单例），不清
+    tables = [r[0] for r in rows if r[0] != "apscheduler_jobs"]
+    # 非核心表（模块懒建表）直接 DROP：与 SQLite「每测空库」语义等价——
+    # 模块就绪态（orders 表不存在→未就绪）等依赖表存在性的逻辑须从零开始；
+    # 代次递增后 schema_once/ensure 会按需重建。核心表只清数据保结构。
+    from app import db as _dbmod
+    keep = set(_dbmod._CORE_TABLES) | {
+        "apscheduler_jobs", "checkpoints", "checkpoint_writes",
+        "checkpoint_blobs", "checkpoint_migrations", "knowledge_vectors"}
+    drop = [t for t in tables if t not in keep]
+    keep_tables = [t for t in tables if t in keep]
+    if drop:
+        admin.execute(
+            "DROP TABLE IF EXISTS " + ", ".join(
+                f'"{_PG_TEST_SCHEMA}"."{t}"' for t in drop) + " CASCADE")
+    if keep_tables:
+        admin.execute(
+            "TRUNCATE TABLE " + ", ".join(
+                f'"{_PG_TEST_SCHEMA}"."{t}"' for t in keep_tables)
+            + " RESTART IDENTITY CASCADE")
+    # 清空后递增 schema 代次：模块懒建表/种子（schema_once）与内存缓存按
+    # 代次失效重跑，与 SQLite 换库语义一致
+    try:
+        from app import db as _db
+        _db.bump_schema_generation()
+    except Exception:
+        pass
+    yield
+    # 仅回收主线程 thread_conn；连接池与 saver 池跨测复用（每测关池会与
+    # 后台线程竞态）。未 close 的 conn 由 _PgConn.__del__ 兜底归还。
+    try:
+        from app.services import perf_cache as _pc
+        _c = getattr(_pc._local, "conn", None)
+        if _c is not None:
+            _c.close()
+            _pc._local.conn = None
+    except Exception:
+        pass
+
+
 @pytest.fixture(autouse=True)
 def _connector_state_isolation():
     """连接器注册表/调度适配器为进程级缓存：每测前后重置注入的 http

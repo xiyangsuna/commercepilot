@@ -20,12 +20,17 @@ _local = threading.local()
 
 
 def _path_key():
-    return str(db_path())
+    from ..config import db_identity
+    return db_identity()
 
 
 def schema_once(key, fn):
-    """fn 为无参建表函数；同一 DB 路径下每个 key 只执行一次。"""
-    k = (_path_key(), key)
+    """fn 为无参建表函数；同一 DB 路径下每个 key 只执行一次。
+
+    缓存键含 db.schema_generation()：核心 schema 重建（换库/删表恢复）
+    后代次递增，模块建表自动重跑，避免缓存命中但表不存在。
+    """
+    k = (_path_key(), db.schema_generation(), key)
     if k in _schema_done:
         return
     with _lock:
@@ -33,6 +38,17 @@ def schema_once(key, fn):
             return
         fn()
         _schema_done.add(k)
+        # 模块懒建表后补建其查询索引（PG 模式；IF NOT EXISTS 幂等）
+        try:
+            from ..config import is_postgres
+            if is_postgres():
+                c = db.conn()
+                try:
+                    db._create_indexes(c)
+                finally:
+                    c.close()
+        except Exception:
+            pass
 
 
 def thread_conn():
@@ -45,7 +61,8 @@ def thread_conn():
                 conn.close()
             except Exception:
                 pass
-        conn = db.conn()
+        # PG 模式只读连接走 autocommit，避免长事务快照；SQLite 忽略该参数语义
+        conn = db.conn(autocommit=True)
         _local.conn = conn
         _local.path = path
     return conn
@@ -53,7 +70,11 @@ def thread_conn():
 
 def table_set(ttl=30.0):
     """全部表名集合（缓存 ttl 秒）。建表后可调 invalidate_table_set()。"""
-    path = _path_key()
+    try:
+        from .. import db as _db
+        path = (_path_key(), _db.schema_generation())
+    except Exception:
+        path = (_path_key(), 0)
     now = time.monotonic()
     hit = _table_sets.get(path)
     if hit and hit[0] > now:
@@ -71,7 +92,9 @@ def table_set(ttl=30.0):
 
 def invalidate_table_set():
     with _lock:
-        _table_sets.pop(_path_key(), None)
+        p = _path_key()
+        for k in [k for k in _table_sets if k[0] == p]:
+            _table_sets.pop(k, None)
 
 
 class TTLCache:
@@ -81,15 +104,24 @@ class TTLCache:
         self.ttl = ttl
         self._data = {}  # (path, key) -> (expires_at, value)
 
+    def _scoped(self, key):
+        # 按库身份 + schema 代次隔离：换库/恢复/测试隔离后旧缓存不串扰
+        try:
+            from .. import db as _db
+            gen = _db.schema_generation()
+        except Exception:
+            gen = 0
+        return (_path_key(), gen, key)
+
     def get(self, key):
-        hit = self._data.get((_path_key(), key))
+        hit = self._data.get(self._scoped(key))
         if hit and hit[0] > time.monotonic():
             return hit[1]
         return None
 
     def set(self, key, value):
         with _lock:
-            self._data[(_path_key(), key)] = (time.monotonic() + self.ttl, value)
+            self._data[self._scoped(key)] = (time.monotonic() + self.ttl, value)
         return value
 
     def invalidate(self, key=None):
@@ -98,4 +130,4 @@ class TTLCache:
             if key is None:
                 self._data = {k: v for k, v in self._data.items() if k[0] != path}
             else:
-                self._data.pop((path, key), None)
+                self._data.pop(self._scoped(key), None)

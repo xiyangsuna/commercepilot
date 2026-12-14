@@ -1,5 +1,4 @@
 import type { Hotspot } from '../types';
-import { isMockSession } from '../mock/session';
 
 const SENSITIVE_TERMS = [
   '公祭日',
@@ -79,7 +78,8 @@ export function hotspotAction(hotspot: Hotspot): { label: string; action: 'selec
   return { label: '持续观察', action: 'watch', reason: '商业相关性不足，暂不投入选品动作。' };
 }
 
-export function actionableHotspots(items: Hotspot[], includeDemo = isMockSession()): Hotspot[] {
+// 去 Mock：可行动热点默认只取真实源条目；后端标注的离线种子条目不进入行动清单。
+export function actionableHotspots(items: Hotspot[], includeDemo = false): Hotspot[] {
   const byTopic = new Map<string, Hotspot>();
   for (const item of items) {
     if ((!includeDemo && item.is_demo) || isSensitiveTopic(item.topic)) continue;

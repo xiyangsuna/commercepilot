@@ -1,0 +1,619 @@
+{
+  "mode": "postgres",
+  "source": "/tmp/trial-copy.db",
+  "generated_at": "2026-12-14T12:15:55.170299+00:00",
+  "fk_cycle_fallback": false,
+  "tables": {
+    "account_settings": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "alert_scans": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "alerts": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "analysis_chain_runs": {
+      "source_rows": 6,
+      "target_rows": 6,
+      "match": true
+    },
+    "analysis_runs": {
+      "source_rows": 35,
+      "target_rows": 35,
+      "match": true
+    },
+    "analysis_stages": {
+      "source_rows": 36,
+      "target_rows": 36,
+      "match": true
+    },
+    "apscheduler_jobs": {
+      "source_rows": 8,
+      "target_rows": 8,
+      "match": true
+    },
+    "artifacts": {
+      "source_rows": 46,
+      "target_rows": 46,
+      "match": true
+    },
+    "asset_current": {
+      "source_rows": 94,
+      "target_rows": 94,
+      "match": true
+    },
+    "asset_versions": {
+      "source_rows": 94,
+      "target_rows": 94,
+      "match": true
+    },
+    "audit_log": {
+      "source_rows": 176,
+      "target_rows": 176,
+      "match": true
+    },
+    "automation_logs": {
+      "source_rows": 37,
+      "target_rows": 37,
+      "match": true
+    },
+    "backups": {
+      "source_rows": 1,
+      "target_rows": 1,
+      "match": true
+    },
+    "case_outcomes": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "cases": {
+      "source_rows": 28,
+      "target_rows": 28,
+      "match": true
+    },
+    "customer_notes": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "customer_tags": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "eval_metrics_history": {
+      "source_rows": 2,
+      "target_rows": 2,
+      "match": true
+    },
+    "eval_runs": {
+      "source_rows": 7,
+      "target_rows": 7,
+      "match": true
+    },
+    "evidence": {
+      "source_rows": 170,
+      "target_rows": 170,
+      "match": true
+    },
+    "export_history": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gap_notifications": {
+      "source_rows": 15,
+      "target_rows": 15,
+      "match": true
+    },
+    "gov_asset_state": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gov_custom_roles": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gov_departments": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gov_employee_state": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gov_kv": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gov_memberships": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gov_publications": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gov_quotas": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gov_terminal_flags": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gov_user_prefs": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "gov_webhooks": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "hypotheses": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "imports": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "inventory_deductions": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "inventory_import_hashes": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "inventory_logs": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "inventory_purchases": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "inventory_skus": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "inventory_stocktake_items": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "inventory_stocktakes": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "inventory_suppliers": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "inventory_transfers": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "login_lockouts": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "loop_runs": {
+      "source_rows": 32,
+      "target_rows": 32,
+      "match": true
+    },
+    "marketing_campaigns": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "marketing_promo_plans": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "merchant_cost_configs": {
+      "source_rows": 5,
+      "target_rows": 5,
+      "match": true
+    },
+    "notify_deliveries": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "notify_inbound_log": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "notify_platform_config": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "notify_rules": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "order_exports": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "order_import_batches": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "order_notes": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "order_reason_dictionary": {
+      "source_rows": 7,
+      "target_rows": 7,
+      "match": true
+    },
+    "order_status_log": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "orders": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "pipeline_runs": {
+      "source_rows": 2,
+      "target_rows": 2,
+      "match": true
+    },
+    "platform_agent_config": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "platform_agent_versions": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "platform_imported_skills": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "platform_mcp_servers": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "platform_mcp_tool_state": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "platform_prompt_history": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "platform_prompts": {
+      "source_rows": 6,
+      "target_rows": 6,
+      "match": true
+    },
+    "platform_skill_state": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "playbooks": {
+      "source_rows": 32,
+      "target_rows": 32,
+      "match": true
+    },
+    "pm_configs": {
+      "source_rows": 1,
+      "target_rows": 1,
+      "match": true
+    },
+    "pm_links": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "pm_sync_logs": {
+      "source_rows": 1,
+      "target_rows": 1,
+      "match": true
+    },
+    "price_proposals": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "product_cache": {
+      "source_rows": 45,
+      "target_rows": 45,
+      "match": true
+    },
+    "product_exports": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "product_operation_log": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "product_price_history": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "product_skus": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "products": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "proposal_ignores": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "proposals": {
+      "source_rows": 2,
+      "target_rows": 2,
+      "match": true
+    },
+    "purchase_drafts": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "reports": {
+      "source_rows": 36,
+      "target_rows": 36,
+      "match": true
+    },
+    "review_conclusions": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "review_improvements": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "review_predictions": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "reviews": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "runs": {
+      "source_rows": 7,
+      "target_rows": 7,
+      "match": true
+    },
+    "sales_records": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "scheduler_state": {
+      "source_rows": 1,
+      "target_rows": 1,
+      "match": true
+    },
+    "selection_investigations": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "sessions": {
+      "source_rows": 92,
+      "target_rows": 92,
+      "match": true
+    },
+    "shipments": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "source_status": {
+      "source_rows": 22,
+      "target_rows": 22,
+      "match": true
+    },
+    "structured_counters": {
+      "source_rows": 2,
+      "target_rows": 2,
+      "match": true
+    },
+    "supervisor_todos": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "support_category_corrections": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "support_escalations": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "support_policies": {
+      "source_rows": 7,
+      "target_rows": 7,
+      "match": true
+    },
+    "support_policy_versions": {
+      "source_rows": 7,
+      "target_rows": 7,
+      "match": true
+    },
+    "tasks": {
+      "source_rows": 337,
+      "target_rows": 337,
+      "match": true
+    },
+    "tc_attachments": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tc_event_log": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tc_im_bindings": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tc_im_events": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tc_im_outbox": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tc_schedule_runs": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tc_schedules": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tc_skill_imports": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tc_skill_state": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tc_suites": {
+      "source_rows": 5,
+      "target_rows": 5,
+      "match": true
+    },
+    "tc_tasks": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tickets": {
+      "source_rows": 13,
+      "target_rows": 13,
+      "match": true
+    },
+    "tool_idempotency": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tool_result_cache": {
+      "source_rows": 55,
+      "target_rows": 55,
+      "match": true
+    },
+    "trace_events": {
+      "source_rows": 1454,
+      "target_rows": 1454,
+      "match": true
+    },
+    "trace_scores": {
+      "source_rows": 37,
+      "target_rows": 37,
+      "match": true
+    },
+    "users": {
+      "source_rows": 3,
+      "target_rows": 3,
+      "match": true
+    },
+    "users_legacy_v0": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "version_approvals": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "versioning_automation_override": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "watchlist_items": {
+      "source_rows": 7,
+      "target_rows": 7,
+      "match": true
+    }
+  },
+  "all_match": true
+}

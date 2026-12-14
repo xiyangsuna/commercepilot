@@ -18,13 +18,16 @@ from .services.selection import calc_profit, analyze
 from .services.support import make_ticket, seed_tickets, sla, classify, DRAFTS
 from .services.reports import daily_report
 from .services import perf_cache  # deep2-perf 缓存段落：bootstrap TTL 缓存
-from .seed import TREND_SERIES
+from .seed import trend_series  # B 线去 Mock：演示趋势序列按 profile 门控（生产返回空）
 from .sources.registry import list_sources
 from .sources.importer import import_records
 from .sources.public_sources import refresh_all
 from .agents.guardrails import apply_guardrail
 
-app = FastAPI(title="CommercePilot", version=VERSION)
+app = FastAPI(title="CommercePilot", version=VERSION,
+              description="CommercePilot 企业级电商 Agent 运营平台 API。"
+                          "对外开放 API 见 /api/open/*（API Key 鉴权，X-API-Key 头）；"
+                          "数据源状态只呈现真实探活结果，价格/热点/天气端点带 data_time 快拉语义。")
 
 # ---- 企业级底座接线（enterprise-foundation）：结构化日志/鉴权/审计/CORS ----
 from .logging_config import setup_logging
@@ -46,7 +49,7 @@ app.add_middleware(
     allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "X-Request-ID"],
+    allow_headers=["Content-Type", "Authorization", "X-Request-ID", "X-API-Key"],
 )
 
 def err(code, message, status):
@@ -332,6 +335,9 @@ app.include_router(_office_router)
 # 任务中心（deep2-taskcenter）：新任务/专家套件/技能/连接器目录/定时任务/IM 频道
 from .task_center_router import router as _task_center_router
 app.include_router(_task_center_router)
+# 对外开放 API（enterprise-pg-demock C 线）：API Key 鉴权 + 快拉数据端点
+from .open_api import router as _open_api_router
+app.include_router(_open_api_router)
 
 @app.get("/api/health")
 def health():
@@ -343,7 +349,9 @@ def health():
     if _vp.exists():
         try: finetune = _json.loads(_vp.read_text(encoding="utf-8"))
         except Exception: finetune = None
-    return {"status":"ok","engine_mode":engine_mode(),"executor":executor_name(),"version":VERSION,"demo_data":True,
+    # B 线去 Mock：demo_data 如实反映演示种子开关（生产 profile 默认 False）。
+    from .config import seed_demo_enabled as _seed_demo_enabled
+    return {"status":"ok","engine_mode":engine_mode(),"executor":executor_name(),"version":VERSION,"demo_data":_seed_demo_enabled(),
             "knowledge":{"seed_present":SEED_PATH.exists(),"playbook_count":db.playbook_count()},
             "executor_detail":(lambda st: {"executor":executor_name(),"model":st.get("model") or "rule-engine","provider":st.get("provider"),"mode_label":st.get("mode_label"),"llm_enabled":st.get("enabled",False)})(__import__("app.config",fromlist=["llm_status"]).llm_status()),
             "finetune":finetune,
@@ -407,8 +415,9 @@ def dashboard(market: str = "all"):
             "pending_tickets":sum(1 for t in tickets if t["status"]=="pending_approval"),
             "pending_send":sum(1 for t in tickets if t["status"]=="pending_send"),
             "go_candidates":sum(1 for c in sel if c["verdict"]=="go")},
-            "trend_series":TREND_SERIES,"top_hotspots":top_hotspots(market,5),
-            "engine_mode":engine_mode(),"is_demo":True}
+            "trend_series":trend_series(),"top_hotspots":top_hotspots(market,5),
+            # B 线去 Mock：is_demo 如实反映演示种子开关（生产 profile 默认 False）。
+            "engine_mode":engine_mode(),"is_demo":__import__("app.config",fromlist=["seed_demo_enabled"]).seed_demo_enabled()}
 
 @app.get("/api/hotspots")
 def hotspots(market: str = "all", page: int = Query(1, ge=1),
@@ -569,16 +578,19 @@ def reject(tid: str, req: ApproveRequest, request: Request):
         return err("conflict",str(e),409)
     return _public_ticket(t)
 
-@app.get("/api/sources")
+@app.get("/api/sources", summary="数据源状态清单（真实探活结果）",
+         description="全部数据源状态：最近检查/成功时间、最近延迟、最近错误。状态只来自真实探活与刷新，禁止造假 connected（admin）。")
 def sources():
     return list_sources()
 
-@app.post("/api/sources/import")
+@app.post("/api/sources/import", summary="手动导入数据源记录（C 层）",
+          description="导入合规导出 JSON 记录（单次上限 500 条，逐条校验），进入证据池参与热点佐证（admin）。")
 def sources_import(req: ImportRequest):
     if len(req.records)>500: return err("validation_error","单次导入上限 500 条",422)
     return import_records(req.source_name, req.records)
 
-@app.post("/api/sources/refresh")
+@app.post("/api/sources/refresh", summary="刷新数据源（并行真请求 + 价格源探活）",
+          description="按源 TTL 并行真请求热点源（单源超时降级）并探活价格源；force=true 绕过 TTL 强制刷新。返回逐源结果、延迟与 data_time（admin）。")
 def sources_refresh(force: bool = False):
     return refresh_all(force=force)
 
@@ -849,3 +861,8 @@ def pipeline_export(pid: str):
 # 托管时不启用。须在全部 API 路由之后注册（SPA 回退最后匹配）。
 from .local_frontend import register_local_frontend
 register_local_frontend(app, app_shell)
+
+# OpenAPI 完整性（enterprise-pg-demock C 线）：全部路由注册后为缺失
+# summary 的端点以 docstring 首行补齐，/docs 与 /openapi.json 可读。
+from .open_api import ensure_openapi_summaries
+ensure_openapi_summaries(app)

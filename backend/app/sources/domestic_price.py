@@ -23,8 +23,13 @@ class DomesticPriceProvider(ABC):
     supported_platforms: list = []
 
     @abstractmethod
-    def search(self, keyword: str, platform: str = None, limit: int = 20) -> list:
-        """返回标准化商品条目列表；不可用时抛 ProviderUnavailable。"""
+    def search(self, keyword: str, platform: str = None, limit: int = 20,
+               force_refresh: bool = False) -> list:
+        """返回标准化商品条目列表；不可用时抛 ProviderUnavailable。
+
+        force_refresh=True 时绕过落库缓存真请求（探活/强制刷新路径）；
+        缓存命中的条目带 from_cache=True 且 fetched_at 为缓存数据时间。
+        """
 
     @abstractmethod
     def detail(self, product_id: str = None, url: str = None, platform: str = None) -> dict:
@@ -66,11 +71,51 @@ def _provider_timeout_s() -> float:
         return 6.0
 
 
-def _search_all_providers(keyword: str, platform, limit: int):
+def _call_search(provider, keyword, platform, limit, force_refresh):
+    """兼容旧签名 provider（测试假源）：支持 force_refresh 才透传。"""
+    import inspect
+    try:
+        params = inspect.signature(provider.search).parameters
+        accepts = "force_refresh" in params or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+    except (TypeError, ValueError):
+        accepts = False
+    if accepts:
+        return provider.search(keyword, platform=platform, limit=limit,
+                               force_refresh=force_refresh)
+    return provider.search(keyword, platform=platform, limit=limit)
+
+
+def _timed_search(provider, keyword, platform, limit, force_refresh):
+    """线程内计时（收集序不污染逐源延迟）+ 失败负缓存记录。
+
+    负缓存短路在 provider 内部（正缓存优先，见 cache_layer.negcache_check）；
+    此处只记录新失败（from_negcache 的短路异常不重复记录以免续期）。
+    """
+    import time as _time
+    from .cache_layer import negcache_record
+    t0 = _time.monotonic()
+    try:
+        items = _call_search(provider, keyword, platform, limit, force_refresh)
+        return items, None, round((_time.monotonic() - t0) * 1000, 1)
+    except ProviderUnavailable as e:
+        latency = round((_time.monotonic() - t0) * 1000, 1)
+        if e.reason_code == "unreachable" and not getattr(e, "from_negcache", False):
+            negcache_record(provider.name, keyword, platform, e.message)
+        return None, e, latency
+    except Exception as e:
+        latency = round((_time.monotonic() - t0) * 1000, 1)
+        negcache_record(provider.name, keyword, platform,
+                        f"{type(e).__name__}: {e}")
+        return None, e, latency
+
+
+def _search_all_providers(keyword: str, platform, limit: int, force_refresh: bool = False):
     """全部真实源并行拉取（perf-2026-12-14）：单源超时降级为该源不可达，
     其余源结果照常合并；按 PROVIDERS 顺序回收保证结果确定性。
-    返回 [(provider, items|None, exception|None)]。"""
+    返回 [(provider, items|None, exception|None, latency_ms)]。"""
     from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
+    import time as _time
     providers = get_providers()
     timeout_s = _provider_timeout_s()
     outcomes = [None] * len(providers)
@@ -79,28 +124,43 @@ def _search_all_providers(keyword: str, platform, limit: int):
     pool = ThreadPoolExecutor(max_workers=min(8, len(providers)),
                               thread_name_prefix="cp-price-src")
     try:
-        import time as _time
         deadline = _time.monotonic() + timeout_s  # 全局截止：逐个 result 的超时不得串行叠加
-        futures = {pool.submit(p.search, keyword, platform=platform, limit=limit): i
-                   for i, p in enumerate(providers)}
+        futures = {}
+        for i, p in enumerate(providers):
+            futures[pool.submit(_timed_search, p, keyword, platform, limit,
+                                force_refresh)] = i
         for fut, i in futures.items():
             try:
-                outcomes[i] = (providers[i],
-                               fut.result(timeout=max(0.0, deadline - _time.monotonic())),
-                               None)
+                items, exc, latency = fut.result(
+                    timeout=max(0.0, deadline - _time.monotonic()))
+                outcomes[i] = (providers[i], items, exc, latency)
             except FuturesTimeout:
+                # 超时负缓存 300s：正缓存由 provider 先行检查（优先于负缓存），
+                # 后台线程补写的正缓存不会被遮蔽，故可与普通失败同 TTL
+                from .cache_layer import negcache_record
+                negcache_record(providers[i].name, keyword, platform,
+                                f"源响应超时（>{timeout_s:.0f}s）")
                 outcomes[i] = (providers[i], None,
                                ProviderUnavailable("unreachable",
-                                                   f"源响应超时（>{timeout_s:.0f}s，已降级跳过）"))
-            except Exception as e:  # ProviderUnavailable 与源实现异常统一在上层分类
-                outcomes[i] = (providers[i], None, e)
+                                                   f"源响应超时（>{timeout_s:.0f}s，已降级跳过）"),
+                               round(timeout_s * 1000, 1))
+            except Exception as e:  # _timed_search 已兜底，此为最后防线
+                outcomes[i] = (providers[i], None, e, None)
     finally:
         # 不等卡死的源线程：超时源已降级，残余线程自行结束（daemon 语义由进程退出兜底）。
         pool.shutdown(wait=False, cancel_futures=True)
     return outcomes
 
 
-def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) -> dict:
+def _source_data_time(items):
+    """一组条目的数据时间：取最旧 fetched_at（诚实下限，不冒充实时）。"""
+    times = [str(it.get("fetched_at")) for it in (items or [])
+             if isinstance(it, dict) and it.get("fetched_at")]
+    return min(times) if times else None
+
+
+def search_with_fallback(keyword: str, platform: str = None, limit: int = 20,
+                         force_refresh: bool = False) -> dict:
     """合并全部真实源结果；返回 {items, data_status, provider, error, data_notes}。
 
     data_status:
@@ -108,6 +168,10 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) ->
     - real_partial：有真实标题/条目但价格不全（如苏宁价格异步加载未取到）
     - needs_key_fallback / unreachable_fallback：无真实条目，调用方回退演示并明示
     不在此处伪造演示条目。
+
+    快拉语义（enterprise-pg-demock C 线）：逐源 source_status 带
+    latency_ms/cached/data_time；顶层 data_time 为全部条目最旧
+    fetched_at，cache 汇总命中/实时源；force_refresh 绕过落库缓存。
     """
     errors = []
     notes = []
@@ -116,14 +180,22 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) ->
     seen = set()
     providers_used = []
     source_status = []  # 每源状态（前端/证据展示「先出部分结果+来源状态」）
-    for p, items, exc in _search_all_providers(keyword, platform, limit):
+    cache_hit_sources = []
+    live_sources = []
+    for p, items, exc, latency_ms in _search_all_providers(keyword, platform, limit, force_refresh):
         try:
             if exc is not None:
                 raise exc
+            cached = bool(items) and all(
+                isinstance(it, dict) and it.get("from_cache") for it in items)
             source_status.append({"source": p.name,
                                   "status": "ok" if items else "empty",
-                                  "items": len(items or [])})
+                                  "items": len(items or []),
+                                  "latency_ms": latency_ms,
+                                  "cached": cached,
+                                  "data_time": _source_data_time(items)})
             if items:
+                (cache_hit_sources if cached else live_sources).append(p.name)
                 providers_used.append(p.name)
                 for it in items:
                     key = (it.get("source"), it.get("product_id"), it.get("url"))
@@ -138,7 +210,9 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) ->
                 errors.append(f"{p.name}: 返回 0 条")
         except ProviderUnavailable as e:
             source_status.append({"source": p.name, "status": e.reason_code,
-                                  "items": 0, "detail": e.message})
+                                  "items": 0, "detail": e.message,
+                                  "latency_ms": latency_ms,
+                                  "cached": False, "data_time": None})
             errors.append(f"{p.name}: {e.message}")
             if e.reason_code == "needs_key":
                 saw_needs_key = True
@@ -148,6 +222,10 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) ->
             elif e.reason_code == "unsupported_platform":
                 notes.append(f"{p.name} 不支持平台 {platform}")
         except Exception as e:  # 源实现异常按不可达处理，不冒充真实
+            source_status.append({"source": p.name, "status": "unreachable",
+                                  "items": 0, "detail": f"{type(e).__name__}: {e}",
+                                  "latency_ms": latency_ms,
+                                  "cached": False, "data_time": None})
             errors.append(f"{p.name}: {type(e).__name__}: {e}")
     if merged:
         # 同商品去重（deep2-datasources 对齐）：归一标题相同视为同一商品，
@@ -182,11 +260,18 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) ->
         return {"items": merged[:limit] if limit else merged, "data_status": status,
                 "provider": "+".join(providers_used), "error": None,
                 "data_notes": notes, "priced_count": len(priced),
-                "source_status": source_status}
+                "source_status": source_status,
+                "data_time": _source_data_time(merged),
+                "cache": {"hit_sources": cache_hit_sources,
+                          "live_sources": live_sources,
+                          "all_cached": bool(cache_hit_sources) and not live_sources}}
     status = "needs_key_fallback" if saw_needs_key else "unreachable_fallback"
     return {"items": [], "data_status": status, "provider": None,
             "error": "; ".join(errors) if errors else "无可用真实源",
-            "data_notes": notes, "priced_count": 0, "source_status": source_status}
+            "data_notes": notes, "priced_count": 0, "source_status": source_status,
+            "data_time": None,
+            "cache": {"hit_sources": cache_hit_sources,
+                      "live_sources": live_sources, "all_cached": False}}
 
 def detail_with_fallback(product_id: str = None, url: str = None, platform: str = None) -> dict:
     errors = []

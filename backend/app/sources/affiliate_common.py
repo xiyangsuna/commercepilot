@@ -10,9 +10,8 @@ import os
 import re
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
-from .. import db
 from .domestic_price import ProviderUnavailable
 from .public_sources import make_client
 
@@ -73,30 +72,40 @@ def parse_sales(v):
 
 
 def cache_get(cache_key):
-    try:
-        hit = db.cache_get(cache_key)
-    except Exception:
-        return None
-    if not hit:
-        return None
-    try:
-        exp = datetime.fromisoformat(hit["expires_at"])
-        if exp.tzinfo is None:
-            exp = exp.replace(tzinfo=timezone.utc)
-        if exp < datetime.now(timezone.utc):
-            return None
-    except Exception:
-        return None
-    return hit["payload"]
+    """TTL 内命中返回 (payload, data_time)；未命中返回 None（快拉缓存层）。"""
+    from .cache_layer import cache_lookup
+    return cache_lookup(cache_key)
 
 
 def cache_set(cache_key, keyword, platform, payload):
-    try:
-        now = datetime.now(timezone.utc)
-        db.cache_set(cache_key, keyword, platform, payload, now.isoformat(),
-                     (now + timedelta(seconds=CACHE_TTL_SECONDS)).isoformat())
-    except Exception:
-        pass
+    from .cache_layer import cache_store
+    return cache_store(cache_key, keyword, platform, payload, CACHE_TTL_SECONDS)
+
+
+def probe_health(source_id, configured_detail):
+    """诚实健康状态：密钥已配置≠已验证连通。
+
+    - 有新鲜探活成功记录 → ok（附延迟与探活时间）
+    - 有探活失败记录 → unreachable（附错误摘要）
+    - 从未探活 → configured（已配置未验证，明示需刷新探活）
+    """
+    from .cache_layer import get_probe, probe_age_seconds
+    probe = get_probe(source_id)
+    if probe is None:
+        return {"status": "configured",
+                "detail": configured_detail + "；尚未探活验证（数据源刷新时真请求验证）"}
+    age = probe_age_seconds(probe)
+    if probe.get("ok"):
+        return {"status": "ok",
+                "detail": f"探活成功（{probe.get('checked_at')}，延迟 {probe.get('latency_ms')}ms）",
+                "last_probe_at": probe.get("checked_at"),
+                "last_latency_ms": probe.get("latency_ms"),
+                "probe_age_s": round(age, 1) if age is not None else None}
+    return {"status": "unreachable",
+            "detail": f"最近探活失败（{probe.get('checked_at')}）：{probe.get('error') or probe.get('detail') or ''}",
+            "last_probe_at": probe.get("checked_at"),
+            "last_latency_ms": probe.get("latency_ms"),
+            "probe_age_s": round(age, 1) if age is not None else None}
 
 
 class AffiliateTransport:

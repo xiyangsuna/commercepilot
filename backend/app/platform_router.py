@@ -172,6 +172,7 @@ def _rate_config():
         "write_per_min": _int("RATE_LIMIT_WRITE_PER_MIN", 180),
         "bulk_write_per_min": _int("RATE_LIMIT_BULK_WRITE_PER_MIN", 600),
         "login_per_min": _int("RATE_LIMIT_LOGIN_PER_MIN", 20),
+        "open_per_min": _int("OPEN_API_RATE_PER_MIN", 120),
     }
 
 
@@ -243,6 +244,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         username = user.get("username") or "anon"
         if path == "/api/auth/login" and request.method == "POST":
             tier, per_min, key = "login", cfg["login_per_min"], f"login:{ip}"
+        elif path.startswith("/api/open/"):
+            # 开放 API 独立档：维度=令牌名+IP（username 为 api:{name}）
+            tier, per_min = "open", cfg["open_per_min"]
+            key = f"open:{ip}:{username}"
         elif request.method in _WRITE_METHODS:
             if any(marker in path for marker in ("/batch", "/import", "/bulk")):
                 tier, per_min = "bulk_write", cfg["bulk_write_per_min"]
@@ -363,7 +368,8 @@ def platform_limits(request: Request):
             "tiers_per_min": {"general": cfg["general_per_min"],
                               "write": cfg["write_per_min"],
                               "bulk_write": cfg["bulk_write_per_min"],
-                              "login": cfg["login_per_min"]},
+                              "login": cfg["login_per_min"],
+                              "open": cfg["open_per_min"]},
             "dimension": "IP+用户（登录为 IP）",
             "exempt_paths": list(_RATE_EXEMPT),
             "login_failure_lockout": "同 IP+用户名连续失败达阈值后错误密码指数退避（封顶 15 分钟）；正确密码可立即解锁",

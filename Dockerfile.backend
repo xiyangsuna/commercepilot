@@ -1,10 +1,15 @@
 # CommercePilot 后端镜像（FDE 私有化交付）
 # 构建上下文为项目根目录：docker build -f Dockerfile.backend .
+# 企业级数据面：业务数据走 PostgreSQL（DATABASE_URL 注入，compose 内
+# 指向 postgres 服务；psycopg3 驱动随 requirements.txt 安装，binary
+# wheel 自带 libpq，无需系统包）。DATABASE_URL 未设时后端回退 SQLite
+# 兜底（COMMERCEPILOT_DB_PATH），仅供本地快速开发，生产勿依赖。
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
+    CP_PROFILE=production \
     COMMERCEPILOT_DB_PATH=/data/commercepilot.db \
     COMMERCEPILOT_CHECKPOINT_PATH=/data/checkpoints.db
 
@@ -17,7 +22,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY backend/run.py ./run.py
 
-# 非 root 运行；/data 为数据卷挂载点（SQLite + checkpoint）
+# 非 root 运行；/data 为文件型数据卷（checkpoint/备份/日志 + SQLite 兜底库）
 RUN useradd --create-home --uid 10001 appuser \
     && mkdir -p /data \
     && chown -R appuser:appuser /app /data

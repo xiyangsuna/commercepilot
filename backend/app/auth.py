@@ -173,11 +173,20 @@ _engines = {}
 
 
 def _session_maker():
-    path = str(db_path())
-    if path not in _engines:
-        engine = create_async_engine(f"sqlite+aiosqlite:///{path}", connect_args={"timeout": 30})
-        _engines[path] = async_sessionmaker(engine, expire_on_commit=False)
-    return _engines[path]
+    from .config import database_url, db_identity, is_postgres
+    key = db_identity()
+    if key not in _engines:
+        if is_postgres():
+            url = database_url()
+            if url.startswith("postgresql://"):
+                url = "postgresql+psycopg://" + url[len("postgresql://"):]
+            elif url.startswith("postgres://"):
+                url = "postgresql+psycopg://" + url[len("postgres://"):]
+            engine = create_async_engine(url, pool_pre_ping=True)
+        else:
+            engine = create_async_engine(f"sqlite+aiosqlite:///{db_path()}", connect_args={"timeout": 30})
+        _engines[key] = async_sessionmaker(engine, expire_on_commit=False)
+    return _engines[key]
 
 
 async def get_user_db():
@@ -743,6 +752,26 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if request.method == "OPTIONS" or not path.startswith("/api/") or _is_public(path):
             request.state.user = await _user_from_cookie(request)
             _set_actor(request.state.user)
+            return await call_next(request)
+        # 开放 API（/api/open/*）：API Key 鉴权分支（enterprise-pg-demock C 线）。
+        # 令牌只读且路径受限：伪用户 role=operator，ADMIN_ONLY 仍生效；
+        # 无有效 Key 时回退 Cookie 会话（管理端可自测开放端点）。
+        if path.startswith("/api/open/"):
+            from .open_api import user_from_api_key
+            api_user = user_from_api_key(request)
+            if api_user:
+                request.state.user = api_user
+                _set_actor(api_user)
+                return await call_next(request)
+            user = await _user_from_cookie(request)
+            if not user:
+                audit.record("anonymous", "", "access.denied", "api", path,
+                             {"method": request.method, "reason": "api_key_invalid"},
+                             ip=request.client.host if request.client else "")
+                return _err("unauthorized",
+                            "API Key 无效或未提供（X-API-Key 头），且未登录", 401)
+            request.state.user = user
+            _set_actor(user)
             return await call_next(request)
         user = await _user_from_cookie(request)
         if not user:

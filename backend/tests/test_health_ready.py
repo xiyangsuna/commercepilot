@@ -6,6 +6,7 @@
 端点测试用独立 mini-app 挂 health_router（main.py 注册由协调者合并，
 此处另有一例把 router 挂到主 app 验证登录态集成）。
 """
+import os
 import sqlite3
 
 import pytest
@@ -13,6 +14,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import health_router as hr
+
+# SQLite 文件语义专项（缺文件/目录路径/手工建表）：PG 模式下探针走 PG，
+# 文件语义不适用，改由文末 PG 探针用例覆盖。
+sqlite_only = pytest.mark.skipif(
+    bool(os.environ.get("CP_TEST_DATABASE_URL") or os.environ.get("DATABASE_URL")),
+    reason="SQLite 文件语义专项，PG 模式跳过")
 
 
 def _mini_client():
@@ -41,18 +48,21 @@ def _full_schema_db(tmp_path, monkeypatch):
 
 # ---- 数据库连通探针 ----
 
+@sqlite_only
 def test_probe_database_missing_file(tmp_path, monkeypatch):
     monkeypatch.setenv("COMMERCEPILOT_DB_PATH", str(tmp_path / "nope.db"))
     ok, _detail = hr.probe_database()
     assert ok is False
 
 
+@sqlite_only
 def test_probe_database_directory_path(tmp_path, monkeypatch):
     monkeypatch.setenv("COMMERCEPILOT_DB_PATH", str(tmp_path))
     ok, _detail = hr.probe_database()
     assert ok is False
 
 
+@sqlite_only
 def test_probe_database_ok(tmp_path, monkeypatch):
     _full_schema_db(tmp_path, monkeypatch)
     ok, _detail = hr.probe_database()
@@ -61,6 +71,7 @@ def test_probe_database_ok(tmp_path, monkeypatch):
 
 # ---- 迁移与播种探针 ----
 
+@sqlite_only
 def test_probe_migration_no_tables(tmp_path, monkeypatch):
     db_file = tmp_path / "empty.db"
     _make_db(db_file)
@@ -70,6 +81,7 @@ def test_probe_migration_no_tables(tmp_path, monkeypatch):
     assert "缺少" in detail
 
 
+@sqlite_only
 def test_probe_migration_partial_tables(tmp_path, monkeypatch):
     db_file = tmp_path / "partial.db"
     _make_db(db_file, tables=("imports", "users"))
@@ -78,6 +90,7 @@ def test_probe_migration_partial_tables(tmp_path, monkeypatch):
     assert ok is False
 
 
+@sqlite_only
 def test_probe_migration_unseeded(tmp_path, monkeypatch):
     """schema 齐备但种子剧本未播种（playbooks=0）→ 迁移分项未就绪。"""
     _full_schema_db(tmp_path, monkeypatch)
@@ -86,6 +99,7 @@ def test_probe_migration_unseeded(tmp_path, monkeypatch):
     assert "默认内容" in detail
 
 
+@sqlite_only
 def test_probe_migration_seeded_ok(tmp_path, monkeypatch):
     db_file = _full_schema_db(tmp_path, monkeypatch)
     c = sqlite3.connect(str(db_file))
@@ -99,6 +113,7 @@ def test_probe_migration_seeded_ok(tmp_path, monkeypatch):
     assert ok is True
 
 
+@sqlite_only
 def test_probe_migration_missing_column(tmp_path, monkeypatch):
     """旧库缺增量迁移列（users.hashed_password）→ 未就绪。"""
     db_file = _full_schema_db(tmp_path, monkeypatch)
@@ -215,6 +230,7 @@ def _seed_admin(db_file):
     c.close()
 
 
+@sqlite_only
 def test_probe_config_no_admin(tmp_path, monkeypatch):
     _full_schema_db(tmp_path, monkeypatch)
     _frontend_dist(tmp_path, monkeypatch)
@@ -224,6 +240,7 @@ def test_probe_config_no_admin(tmp_path, monkeypatch):
     assert "管理员" in detail
 
 
+@sqlite_only
 def test_probe_config_ok(tmp_path, monkeypatch):
     db_file = _full_schema_db(tmp_path, monkeypatch)
     _seed_admin(db_file)
@@ -233,6 +250,7 @@ def test_probe_config_ok(tmp_path, monkeypatch):
     assert ok is True
 
 
+@sqlite_only
 def test_probe_config_missing_frontend(tmp_path, monkeypatch):
     db_file = _full_schema_db(tmp_path, monkeypatch)
     _seed_admin(db_file)
@@ -243,6 +261,7 @@ def test_probe_config_missing_frontend(tmp_path, monkeypatch):
     assert "前端" in detail
 
 
+@sqlite_only
 def test_probe_config_auth_disabled_skips_admin(tmp_path, monkeypatch):
     _full_schema_db(tmp_path, monkeypatch)
     _frontend_dist(tmp_path, monkeypatch)
@@ -290,6 +309,7 @@ def test_endpoint_not_ready_503(monkeypatch):
     assert by_key["scheduler"]["ok"] is True  # 本例探针被 patch 为恒 ok
 
 
+@sqlite_only
 def test_endpoint_db_down_skips_scheduler_queue(tmp_path, monkeypatch):
     """真实探针链：DB 文件缺失 → database/migration/config 失败，
     调度/队列标等待 DB，整体 503 且响应无异常原文/路径。"""
@@ -310,6 +330,7 @@ def test_endpoint_db_down_skips_scheduler_queue(tmp_path, monkeypatch):
     assert "sqlite" not in r.text.lower()
 
 
+@sqlite_only
 def test_endpoint_real_probes_ready(tmp_path, monkeypatch):
     """真实探针全链：完整 schema+播种+管理员，调度/队列 patch 为 ok
     （mini-app 无 startup 调度器）→ 200。"""
@@ -342,3 +363,15 @@ def test_main_app_integration_logged_in(client):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["ready"] is True, body
+
+
+# ---- PG 模式探针（enterprise-pg-demock） ----
+
+@pytest.mark.skipif(
+    not (os.environ.get("CP_TEST_DATABASE_URL") or os.environ.get("DATABASE_URL")),
+    reason="仅 PG 模式")
+def test_pg_probes_ok(client):
+    ok, detail = hr.probe_database()
+    assert ok, detail
+    ok, detail = hr.probe_migration()
+    assert ok, detail

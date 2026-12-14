@@ -16,9 +16,9 @@
 搜索词会发往 api.shopmeagent.com（数据出境，见 docs/data-sources.md）。
 """
 import os, re, threading, time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 
-from .. import db
+from .cache_layer import cache_lookup, cache_store, key_lock, negcache_check, stamp_from_cache
 from .domestic_price import DomesticPriceProvider, ProviderUnavailable
 from .public_sources import make_client
 
@@ -113,6 +113,11 @@ class ShopmeProvider(DomesticPriceProvider):
     def _post(self, path, body):
         if os.environ.get("SHOPME_OFFLINE") == "1":
             raise ProviderUnavailable("offline", "SHOPME_OFFLINE=1，真实源已禁用（离线模式）")
+        if self._transport is None and not os.environ.get("SHOPME_API_KEY"):
+            # 服务端已关闭免 Key（实测 401）：无 Key 不发无效请求，快拉不烧往返
+            # （注入 transport 的契约测试不受此预检影响）
+            raise ProviderUnavailable("needs_key",
+                "Shopme 未配置 SHOPME_API_KEY（服务端已关闭免 Key，商品接口 401；申请: navi@shopmeagent.com）")
         last_err = None
         for attempt in range(MAX_RETRIES + 1):
             try:
@@ -140,15 +145,27 @@ class ShopmeProvider(DomesticPriceProvider):
             return payload
         raise last_err or ProviderUnavailable("unreachable", "Shopme 不可用")
 
-    def search(self, keyword: str, platform: str = None, limit: int = 20) -> list:
+    def search(self, keyword: str, platform: str = None, limit: int = 20, force_refresh: bool = False) -> list:
         if platform and platform not in SUPPORTED_PLATFORMS:
             raise ProviderUnavailable("unsupported_platform",
                 f"Shopme 不支持平台 {platform}（仅支持 taobao/tmall/xhs，无 1688 工厂价）")
         limit = max(1, min(int(limit), 50))
         cache_key = f"shopme|{keyword}|{platform or 'all'}"
-        cached = db.cache_get(cache_key)
-        if cached and cached["expires_at"] > _now().isoformat():
-            return cached["payload"][:limit]
+        if not force_refresh:
+            hit = cache_lookup(cache_key)
+            if hit is not None:
+                payload, data_time = hit
+                return stamp_from_cache(payload, data_time)[:limit]
+        with key_lock(cache_key):  # 单飞：同词并发只拉一次
+            if not force_refresh:
+                hit = cache_lookup(cache_key)
+                if hit is not None:
+                    payload, data_time = hit
+                    return stamp_from_cache(payload, data_time)[:limit]
+                negcache_check(self.name, keyword, platform)  # 正缓存优先于负缓存
+            return self._search_live(keyword, platform, cache_key, limit)
+
+    def _search_live(self, keyword, platform, cache_key, limit):
         body = {"keyword": keyword, "sort_by": "relevance", "page": 1, "limit": limit}
         if platform: body["platform"] = platform
         with _lock:  # 串行限流
@@ -156,8 +173,7 @@ class ShopmeProvider(DomesticPriceProvider):
         fetched = _now().isoformat()
         items = [normalize_product(p, fetched) for p in payload.get("products", [])]
         items = [i for i in items if i["title"] and i["price_cny"] is not None]
-        expires = (_now() + timedelta(seconds=CACHE_TTL_SECONDS)).isoformat()
-        db.cache_set(cache_key, keyword, platform or "all", items, fetched, expires)
+        cache_store(cache_key, keyword, platform or "all", items, CACHE_TTL_SECONDS)
         return items[:limit]
 
     def detail(self, product_id: str = None, url: str = None, platform: str = None) -> dict:

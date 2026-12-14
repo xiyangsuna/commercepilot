@@ -3,7 +3,6 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Copy, Download, FlaskConical, Plus, Search, ShoppingCart, TriangleAlert } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 import { api, isRealCandidate, type SelectionSearchResult, friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
-import { isMockSession } from '../mock';
 import { loadSession } from '../auth';
 import type { Candidate, CandidateScores, ProfitInput, ProfitResult, Scores } from '../types';
 import RadarView, { SCORE_LABELS } from './RadarView';
@@ -37,7 +36,7 @@ const COST_BASIS_LABELS: Record<string, string> = {
   merchant_csv: '供应商 CSV 成本',
   factory_1688: '1688 工厂价',
   missing: '成本缺失',
-  demo_estimate: '演示估算',
+  demo_estimate: '离线估算',
   supplier_quote: '供应商报价',
 };
 
@@ -97,7 +96,7 @@ const COST_BASIS_META: Record<string, { label: string; variant: 'success' | 'war
   factory_1688: { label: '1688 工厂价', variant: 'info', implication: '成本来自 1688 工厂价样本；未叠加商家实际运费与费率时，利润为估算值。' },
   supplier_quote: { label: '供应商报价', variant: 'info', implication: '手工录入的供应商报价，按录入值测算；请核对报价有效期。' },
   missing: { label: '成本缺失', variant: 'danger', implication: '缺少成本数据，系统已拒绝或降级结论；补齐商家成本后再下结论。' },
-  demo_estimate: { label: '演示估算', variant: 'muted', implication: '离线演示估算，只能验证测算流程，不可作为下单依据。' },
+  demo_estimate: { label: '离线估算', variant: 'muted', implication: '离线种子估算，只能验证测算流程，不可作为下单依据。' },
 };
 
 function costBasisMeta(candidate: Candidate): { basis: string; label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'muted'; implication: string } {
@@ -128,7 +127,7 @@ function provenanceBadge(candidate: Candidate) {
   const kind = provenanceKind(candidate);
   if (kind === 'real') return <Badge variant="success">真实数据</Badge>;
   if (kind === 'manual') return <Badge variant="info">手工报价</Badge>;
-  return <Badge variant="muted">离线演示</Badge>;
+  return <Badge variant="muted">离线种子</Badge>;
 }
 
 function clampScore(value: number): number {
@@ -590,7 +589,8 @@ export default function SelectionLab({
     if (selectedKind === 'manual') return verdictFrom(effectiveTotal ?? 0, profit);
     return selected.verdict;
   }, [effectiveTotal, profit, selected, selectedKind]);
-  const canCreateListing = !!selected && (selectedKind !== 'seed' || isMockSession()) && (effectiveVerdict === 'go' || effectiveVerdict === 'watch');
+  // 去 Mock：离线种子候选（仅开发环境后端可能返回）一律不得生成上架结论。
+  const canCreateListing = !!selected && selectedKind !== 'seed' && (effectiveVerdict === 'go' || effectiveVerdict === 'watch');
 
   const filteredCandidates = useMemo(() => candidates.filter((candidate) => {
     if (verdictFilter !== 'all' && candidate.verdict !== verdictFilter) return false;
@@ -615,7 +615,7 @@ export default function SelectionLab({
       risk: selected?.scores.risk ?? 75,
       url: selected?.url ?? '',
       note: selectedKind === 'seed'
-        ? '由离线演示候选转入，请替换为真实供应商报价后再下结论'
+        ? '由离线种子候选转入，请替换为真实供应商报价后再下结论'
         : selected?.verdict === 'insufficient_data'
           ? `由数据不足候选转入（缺失：${(selected.missing_signals ?? []).join('、') || '关键信号'}），请补真实报价`
           : '',
@@ -686,7 +686,7 @@ export default function SelectionLab({
     const verdictText = effectiveVerdict === 'insufficient_data' ? '数据不足（拒绝结论）' : effectiveVerdict.toUpperCase();
     const text = [
       `选品结论：${selected.name}（${selected.category}）`,
-      `数据来源：${selectedKind === 'real' ? '真实数据' : selectedKind === 'manual' ? '手工报价' : '离线演示，不可下单'}；成本口径：${costBasisLabel(selected)}`,
+      `数据来源：${selectedKind === 'real' ? '真实数据' : selectedKind === 'manual' ? '手工报价' : '离线种子，不可下单'}；成本口径：${costBasisLabel(selected)}`,
       `总分：${effectiveTotal == null ? '无信号' : effectiveTotal.toFixed(1)}；置信度：${selected.confidence == null ? '—' : selected.confidence.toFixed(2)}；结论：${verdictText}`,
       `样本 ${selected.sample_count ?? '—'} 条（带价 ${selected.priced_count ?? '—'} 条，店铺 ${selected.shop_count ?? '—'} 家）`,
       `售价 ${money(profitInput.price_cny)}，货源价 ${money(profitInput.cost_cny)}，单件利润 ${money(profit.unit_profit)}，毛利率 ${percent(profit.margin_rate)}，回本 ${profit.breakeven_units} 单`,
@@ -880,7 +880,7 @@ export default function SelectionLab({
             {result.selection_status === 'ok'
               ? '真实数据可支撑选品结论'
               : result.selection_status === 'offline_seed'
-                ? '离线演示模式（非真实结论）'
+                ? '离线种子模式（非真实结论）'
                 : '数据不足：已拒绝选品结论'}
           </AlertTitle>
           <AlertDescription>
@@ -965,7 +965,7 @@ export default function SelectionLab({
                 <SelectItem value="all">全部来源</SelectItem>
                 <SelectItem value="real">真实数据</SelectItem>
                 <SelectItem value="manual">手工报价</SelectItem>
-                <SelectItem value="seed">离线演示</SelectItem>
+                <SelectItem value="seed">离线种子</SelectItem>
               </SelectContent>
             </Select>
             <span className="text-sm text-muted-foreground">已选 {checkedIds.length} 条用于对比/导出</span>
@@ -1136,14 +1136,14 @@ export default function SelectionLab({
                     <TriangleAlert className="h-4 w-4" />
                     <AlertTitle>
                       {selectedKind === 'seed'
-                        ? (isMockSession() ? '演示候选：可走上架演示' : '离线演示：不能直接下单')
+                        ? '离线种子候选：不能直接下单'
                         : effectiveVerdict === 'insufficient_data'
                           ? '数据不足：已拒绝出结论'
                           : `选品结论：${effectiveVerdict.toUpperCase()}`}
                     </AlertTitle>
                     <AlertDescription>
                       {selectedKind === 'seed' ? (
-                        isMockSession() ? '当前为展示版演示候选，可继续走上架物料演示；真实经营结论仍需录入真实供应商报价或接通商品数据源。' : '当前候选来自离线演示模式，只能验证测算流程。请录入真实供应商报价或接通商品数据源后，再生成上架结论。'
+                        '当前候选来自离线种子模式（仅开发环境），只能验证测算流程。请录入真实供应商报价或接通商品数据源后，再生成上架结论。'
                       ) : effectiveVerdict === 'insufficient_data' ? (
                         <span className="space-y-2">
                           <span className="block">{selected.verdict_reason}</span>
@@ -1160,7 +1160,7 @@ export default function SelectionLab({
                   </Alert>
 
                   <div className="flex flex-wrap gap-2">
-                    <Button disabled={!canCreateListing} title={selectedKind === 'seed' && !isMockSession() ? '离线演示数据不能生成上架结论' : effectiveVerdict === 'insufficient_data' ? '数据不足，补齐成本与带价样本后再上架' : effectiveVerdict === 'no_go' ? '当前结论为 NO-GO，不建议进入上架' : ''} onClick={() => onCreateListing(selected.category || selected.name, selected.market, profitInput.fixed_cost_cny, true, {
+                    <Button disabled={!canCreateListing} title={selectedKind === 'seed' ? '离线种子候选不能生成上架结论' : effectiveVerdict === 'insufficient_data' ? '数据不足，补齐成本与带价样本后再上架' : effectiveVerdict === 'no_go' ? '当前结论为 NO-GO，不建议进入上架' : ''} onClick={() => onCreateListing(selected.category || selected.name, selected.market, profitInput.fixed_cost_cny, true, {
                       name: selected.name, category: selected.category, price_cny: selected.price_cny,
                       cost_cny: selected.cost_cny, verdict: selected.verdict, total_score: selected.total_score,
                       confidence: selected.confidence, platforms: selected.platforms,
@@ -1180,7 +1180,7 @@ export default function SelectionLab({
 
       <SectionCard
         title="深度选品"
-        description="价格分布与空白带、多关键词对比、结论敏感度翻转点、历史结论联动。样本不足时明示拒绝，不回退演示数据。"
+        description="价格分布与空白带、多关键词对比、结论敏感度翻转点、历史结论联动。样本不足时明示拒绝，不回退模拟数据。"
         className="mt-4"
       >
         <div className="grid gap-6 xl:grid-cols-2">

@@ -162,7 +162,7 @@ export default function HotspotBrand({
       }),
       '',
       '## 品牌数据说明',
-      realBrands ? `真实品牌 ${realBrands} 个。` : '品牌真实数据未接入，当前品牌库为演示数据，不作为经营结论。',
+      realBrands ? `真实品牌 ${realBrands} 个。` : '品牌真实数据未接入，当前无真实品牌数据，不作为经营结论。',
     ];
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }));
     const link = document.createElement('a');
@@ -191,7 +191,7 @@ export default function HotspotBrand({
             <MetricCard title="可行动热点" value={actionable.length} suffix="条" hint={`原始热点 ${hotspots.length} 条，已过滤敏感/重复`} tone="success" icon={<Flame />} />
             <MetricCard title="可直接选品" value={selectionReady.length} suffix="条" hint="相关性与速度达到行动阈值" tone="primary" icon={<Search />} />
             <MetricCard title="需深度分析" value={analysisReady.length} suffix="条" hint="信号值得核实后再投入" icon={<Target />} />
-            <MetricCard title="真实品牌" value={realBrands} suffix="个" hint={realBrands ? '可用于竞品观察' : '品牌库仍为演示数据'} tone={realBrands ? 'success' : 'warning'} />
+            <MetricCard title="真实品牌" value={realBrands} suffix="个" hint={realBrands ? '可用于竞品观察' : '品牌真实数据未接入'} tone={realBrands ? 'success' : 'warning'} />
           </div>
 
           <SectionCard

@@ -1,4 +1,3 @@
-import { isMockSession } from '../../mock/session';
 import { useCallback, useEffect, useState } from 'react';
 import { Download, FileDown, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -141,7 +140,7 @@ export default function ExportCenter() {
           </Table>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          {isMockSession() ? '演示模式：导出为演示台账数据（展示口径，不代表真实经营数据）；导出完成会进入通知中心。' : '导出为真实台账数据（无数据时生成仅表头文件并明示 0 行）；导出完成会进入通知中心。'}
+          {'导出为真实台账数据（无数据时生成仅表头文件并明示 0 行）；导出完成会进入通知中心。'}
         </p>
       </CardContent>
     </Card>

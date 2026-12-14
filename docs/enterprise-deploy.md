@@ -3,13 +3,51 @@
 CommercePilot 企业级底座（enterprise-foundation）：登录权限、审计、
 备份恢复、任务持久化、结构化日志。本文是单商家自用部署的操作手册。
 
+企业级数据面（enterprise-pg-demock）：**PostgreSQL 16 + pgvector 为
+主存储**（`pgvector/pgvector:pg16` 镜像），后端经 `DATABASE_URL`
+连接池访问；SQLite 仅保留为本地快速开发兜底（`DATABASE_URL` 未设
+时），生产与 CI 一律走 PostgreSQL。部署口径、备份恢复、迁移与扩容
+见第 7 节；本地 Mac 两种 PG 备法见 [local-run.md](local-run.md)。
+
 ## 1. 启动与绑定
 
-日常启动请用统一入口 `deploy/start.sh`（全栈一起启动、就绪门禁，
-见第 9 节）；以下为手动分步启动的参考。后端默认由 uvicorn 监听，
-**生产环境只绑定本机回环，由反向代理对外**：
+### 全栈一条命令（Docker Compose，含 PostgreSQL）
 
 ```bash
+cp .env.example .env   # 至少填 ADMIN_PASSWORD / JWT_SECRET / OWNER_PASSWORD / POSTGRES_PASSWORD
+docker compose up -d --build
+# 前端 http://localhost:4173 ，后端健康 http://localhost:8000/api/health
+docker compose ps      # postgres/backend/frontend 均为 healthy 后再访问
+docker compose down    # 停止（postgres-data 与 commercepilot-data 卷保留）
+```
+
+启动顺序由健康检查门禁：`postgres`（`pg_isready`）→ `backend`
+（`depends_on: service_healthy`，注入 `DATABASE_URL` 指向
+`postgres:5432`）→ `frontend`（等 backend 健康）。业务数据全部落
+PostgreSQL 命名卷 `commercepilot-postgres-data`；`/data` 卷只承载
+LangGraph checkpoint、备份与日志等文件型数据。
+
+```mermaid
+flowchart LR
+    U["浏览器<br/>运营端 / 管理后台"] --> FE["frontend<br/>Nginx 静态 + /api 反代<br/>:4173"]
+    FE --> BE["backend<br/>FastAPI + Agent 运行时<br/>:8000"]
+    BE -->|"DATABASE_URL<br/>psycopg_pool 连接池"| PG[("PostgreSQL 16 + pgvector<br/>postgres:5432<br/>卷 postgres-data")]
+    BE --> DATA[("/data 卷<br/>checkpoint / 备份 / 日志")]
+    BE -.->|"可选"| RD[("Redis<br/>Arq 队列/缓存")]
+    BE -.-> EXT["真实数据源<br/>联盟 API / 公开源 / 连接器"]
+```
+
+### 手动分步启动（参考）
+
+日常启动也可用统一入口 `deploy/start.sh`（全栈一起启动、就绪门禁，
+见第 9 节）；以下为手动分步启动的参考。后端默认由 uvicorn 监听，
+**生产环境只绑定本机回环，由反向代理对外**。手动启动前须先备好
+PostgreSQL 并导出 `DATABASE_URL`（未设时回退 SQLite 兜底，仅限
+本地开发）：
+
+```bash
+export DATABASE_URL='postgresql://commercepilot:<强密码>@127.0.0.1:5432/commercepilot'
+export CP_PROFILE=production
 cd backend
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
@@ -82,6 +120,12 @@ export ADMIN_PASSWORD='改成强密码（至少 8 位，建议 16 位以上）'
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
+| `DATABASE_URL` | （compose 内自动拼装） | PostgreSQL 连接串（约定口径）：`postgresql://user:pass@host:5432/db`；未设时回退 SQLite 兜底（仅本地开发），生产/CI 必设 |
+| `CP_PROFILE` | production（compose）/ development（本地） | 运行口径：`production` 生产（演示种子默认关）/ `development` 本地开发 / `test` CI |
+| `CP_DB_POOL_MIN` / `CP_DB_POOL_MAX` / `CP_DB_POOL_TIMEOUT_S` | 2 / 10 / 30 | psycopg_pool 连接池参数（见第 7 节连接池口径） |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | commercepilot / commercepilot / （生产必设强密码） | compose `postgres` 服务初始化参数；`DATABASE_URL` 按同一组变量拼装 |
+| `POSTGRES_PORT` | 5432 | PG 宿主机映射端口（仅绑 127.0.0.1） |
+| `POSTGRES_MAX_CONNECTIONS` / `POSTGRES_SHARED_BUFFERS` / `POSTGRES_EFFECTIVE_CACHE_SIZE` | 100 / 256MB / 1GB | PG 服务端调优（见第 7 节扩容口径） |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | admin / （无） | 初始管理员引导 |
 | `AUTH_ENABLED` | 1 | 设 0 关闭鉴权（**仅本地开发，生产禁止**） |
 | `SESSION_TTL_HOURS` | 168 | 登录会话有效期（小时） |
@@ -90,7 +134,7 @@ export ADMIN_PASSWORD='改成强密码（至少 8 位，建议 16 位以上）'
 | `BACKUP_KEEP` | 7 | 备份保留份数 |
 | `BACKUP_INTERVAL_H` | 24 | 定时备份间隔（小时） |
 | `BACKUP_ENABLED` | 1 | 设 0 关闭定时备份 |
-| `COMMERCEPILOT_BACKUP_DIR` | 数据库同目录/backups | 备份目录 |
+| `COMMERCEPILOT_BACKUP_DIR` | backend/data/backups（compose 内 /data/backups） | 备份目录（PG 模式存 pg_dump 文件） |
 | `LOG_DIR` | backend/data/logs | 日志目录（JSON 轮转，5MB×5） |
 | `LOG_LEVEL` | INFO | 日志级别 |
 | `FOUNDATION_ENABLED` | 1 | 设 0 关闭 APScheduler 调度（心跳/备份/自动化） |
@@ -99,10 +143,39 @@ export ADMIN_PASSWORD='改成强密码（至少 8 位，建议 16 位以上）'
 
 ## 4. 备份与恢复
 
-- 定时备份：守护线程每 24 小时自动快照（`scheduled`），保留最近 7 份；
+企业级口径：**PostgreSQL 备份用 `pg_dump`（custom 格式 `-Fc`），
+恢复用 `pg_restore`**；应用层定时/手动备份接口保留同一入口，PG
+模式下产物为 pg_dump 文件。SQLite 时代的在线快照恢复脚本
+（`restore_backup.py`）仅用于兜底库与迁移前副本。
+
+- 定时备份：守护线程每 24 小时自动备份（`scheduled`），保留最近 7 份
+  （`BACKUP_KEEP`/`BACKUP_INTERVAL_H`/`BACKUP_ENABLED` 见第 3 节）；
 - 手动备份：`POST /api/admin/backups`（admin），清单 `GET /api/admin/backups`；
 - 恢复（接口）：`POST /api/admin/backups/restore {"filename": "..."}`；
-- 恢复（脚本，停机时推荐）：
+- 备份（命令行，compose 部署推荐）：
+
+```bash
+# 在 postgres 容器内 pg_dump（-Fc 自带压缩与并行恢复能力），产物落宿主机
+docker compose exec -T postgres pg_dump -U commercepilot -d commercepilot -Fc \
+  > backups/commercepilot-$(date +%Y%m%d-%H%M%S).dump
+# 宿主机直连（需本机装 postgresql-client 16）：
+pg_dump "$DATABASE_URL" -Fc -f backups/commercepilot-$(date +%Y%m%d-%H%M%S).dump
+```
+
+- 恢复（命令行，停机窗口内执行）：
+
+```bash
+# 1) 先留存当前库（恢复前保险）
+docker compose exec -T postgres pg_dump -U commercepilot -d commercepilot -Fc \
+  > backups/pre-restore-$(date +%Y%m%d-%H%M%S).dump
+# 2) 停后端（保留 postgres 运行），恢复后 schema 迁移在后端启动时幂等重跑
+docker compose stop backend
+docker compose exec -T postgres pg_restore -U commercepilot -d commercepilot \
+  --clean --if-exists < backups/commercepilot-YYYYMMDD-HHMMSS.dump
+docker compose start backend   # 等 /api/health/ready 全过再放行流量
+```
+
+- SQLite 兜底库恢复（仅本地开发/迁移前副本）：
 
 ```bash
 cd backend
@@ -113,10 +186,12 @@ python scripts/restore_backup.py --restore commercepilot-20261213-120000-manual.
 恢复前系统自动留存当前库副本（`pre_restore` 备份），恢复后 schema
 迁移自动重跑。建议每月做一次恢复演练：备份 → 改一条数据 → 恢复 →
 校验数据回到备份时刻（自动化测试 `test_backup_restore_drill` 已覆盖
-该流程）。
+该流程；PG 口径演练同流程，产物换 pg_dump 文件）。
 
-异地备份：将 `backups/` 目录同步到对象存储/另一台机器（rsync/云盘），
-单机备份防不了磁盘损坏。
+异地备份：将备份目录同步到对象存储/另一台机器（rsync/云盘），
+单机备份防不了磁盘损坏。需要更细的恢复点（分钟级）时再开启 PG
+WAL 归档做 PITR（`archive_mode=on` + 归档目录异地同步），单商家
+自用默认每日 pg_dump + 恢复演练已够。
 
 ## 5. 审计与日志
 
@@ -137,20 +212,105 @@ python scripts/restore_backup.py --restore commercepilot-20261213-120000-manual.
   并设 `REDIS_URL=redis://127.0.0.1:6379/0`。未配置时自动回落
   DB 持久化的进程内队列，接口不变。
 - 定时任务：**APScheduler + SQLAlchemyJobStore** 落库调度（心跳、
-  每日备份、自动化任务），重启后计划不丢；`GET /api/admin/scheduler`
-  可查每个 job 的 next_run_time。
+  每日备份、自动化任务），jobstore 随主存储走（PG 模式下经
+  `DATABASE_URL` 落 PostgreSQL，SQLite 兜底时落本地文件），重启后
+  计划不丢；`GET /api/admin/scheduler` 可查每个 job 的 next_run_time。
 - 任务恢复语义：进程重启后运行中任务标记 `interrupted`（明示可
   重跑）；Arq 模式下 Redis 中排队任务重启后仍会被 worker 执行，
   不标记。已完成任务结果落库保留，重启后仍可查询。
 
-## 7. 数据库终态与迁移路径
+## 7. 企业级数据面：PostgreSQL 主存储
 
-本期 SQLite+每日备份对单商家够用。DB 层已按可迁移设计：业务 SQL
-集中在 `backend/app/db.py`，SQLAlchemy 仅用于 fastapi-users 用户表
-与 APScheduler jobstore。终态 **Postgres+pgvector** 迁移排 P1：
-届时以 Alembic 管理迁移、db.py 函数逐个切换到 SQLAlchemy Core/
-asyncpg，向量检索同步从 TF-IDF 切 pgvector。迁移前请先做一次完整
-备份并保留 SQLite 副本可回退。
+### 7.1 口径与架构
+
+- **主存储 PostgreSQL 16 + pgvector**：compose 服务 `postgres`
+  使用 `pgvector/pgvector:pg16` 镜像（官方 PG16 + pgvector 扩展
+  预装），命名卷 `commercepilot-postgres-data` 持久化，健康检查
+  `pg_isready`；backend `depends_on: service_healthy` 后才启动。
+- **连接约定**：后端读 `DATABASE_URL`
+  （`postgresql://user:pass@postgres:5432/commercepilot`）走
+  psycopg3 + psycopg_pool 连接池；`db.conn()` 业务接口不变，方言
+  差异（`?`→`%s`、AUTOINCREMENT、INSERT OR REPLACE、PRAGMA 等）
+  在适配层翻译。schema 初始化幂等（启动时建表+增量迁移+索引）。
+- **pgvector**：知识库 embedding 落 pgvector 向量列+索引；扩展
+  不可用时诚实降级（文档明示的回退路），不伪装向量检索已生效。
+- **SQLite 定位**：仅本地快速开发兜底——`DATABASE_URL` 未设时
+  后端回退 `COMMERCEPILOT_DB_PATH` 的 SQLite 文件（本地
+  `run-local.sh` 默认路径，见 [local-run.md](local-run.md)）。
+  生产、CI、私有化交付一律设 `DATABASE_URL` 走 PG；快拉缓存
+  （数据源拉取结果带时间戳落 PG 缓存表）同样在 PG 内。
+- **快拉预算**：核心读端点 P95 ≤200ms（本机口径）、选品首屏
+  ≤1s；连接池、列表分页+字段瘦身、按端点访问模式建索引、外部
+  拉取并行+单源超时降级共同保障（实测入集成汇报）。
+
+### 7.2 连接池参数
+
+| 参数 | 默认 | 口径 |
+|---|---|---|
+| `CP_DB_POOL_MIN` | 2 | 池最小连接（常驻，避免冷启动建连抖动） |
+| `CP_DB_POOL_MAX` | 10 | 池最大连接（单 backend 实例上限） |
+| `CP_DB_POOL_TIMEOUT_S` | 30 | 取连接等待超时（秒），超时明示失败不无限等 |
+| `POSTGRES_MAX_CONNECTIONS` | 100 | PG 服务端上限；须 ≥ 实例数 × `CP_DB_POOL_MAX` + 运维预留（pg_dump/psql/迁移各占连接） |
+| `POSTGRES_SHARED_BUFFERS` | 256MB | PG 共享缓冲；经验值约为可用内存的 25%，按机器内存调 |
+| `POSTGRES_EFFECTIVE_CACHE_SIZE` | 1GB | 优化器缓存估算；经验值约为可用内存的 50–75% |
+
+单商家自用单实例：池 2/10 + PG `max_connections=100` 足够，
+瓶颈先出现在外部数据源延迟而非连接数。`DATABASE_URL` 可带
+libpq 查询参数（如 `?connect_timeout=5&application_name=commercepilot`）
+做细粒度控制；密码只走 env，不进代码与日志。
+
+### 7.3 SQLite → PostgreSQL 迁移步骤
+
+存量 SQLite 数据迁到 PG 用仓库脚本
+`backend/scripts/migrate_sqlite_to_postgres.py`（内省全部用户表、
+生成 PG DDL、按外键顺序分批拷贝、逐表行数校验出 JSON 报告）：
+
+```bash
+# 0) 停写源库：停后端（或用备份副本作源），保留 SQLite 原文件可回退
+docker compose stop backend        # 或 scripts/run-local.sh stop
+# 1) 起 PG（compose 只起 postgres 服务即可）
+docker compose up -d postgres      # 等 pg_isready 健康
+# 2) 先 dry-run 看迁移计划与 DDL（不连目标库）
+cd backend
+python scripts/migrate_sqlite_to_postgres.py --dry-run --report plan.json
+# 3) 实迁（--pg-dsn 也可经 env PG_DSN / DATABASE_URL 传入）
+python scripts/migrate_sqlite_to_postgres.py \
+  --sqlite data/commercepilot.db \
+  --pg-dsn "postgresql://commercepilot:<强密码>@127.0.0.1:5432/commercepilot" \
+  --report migration-report.json
+# 报告 all_match=true 才算过：逐表行数一致；目标表已存在时默认拒绝覆盖，
+# 确认重迁加 --replace（先 DROP 再重建）
+# 4) 切流量：.env 设 DATABASE_URL 指向该 PG、CP_PROFILE=production，启动后端
+docker compose up -d backend       # 或 CP_USE_PG=1 scripts/run-local.sh
+curl -s http://127.0.0.1:8000/api/health/ready   # 五分项全过再放行
+# 5) 回退预案：切回 SQLite 只需摘掉 DATABASE_URL 重启（源文件未动）；
+#    确认 PG 稳定后把 SQLite 文件归档留存，不直接删除
+```
+
+迁移窗口内源库停写，单商家数据量级分钟内完成；迁移后 LangGraph
+checkpoint 文件（`checkpoints.db`）不随业务库迁移，历史运行
+checkpoint 保留在 `/data` 卷继续可查。
+
+### 7.4 扩容说明
+
+按单商家自用规模分三档，逐档启用、不要一步到位：
+
+1. **垂直扩容（默认档）**：调 PG `shared_buffers`/
+   `effective_cache_size` 与连接池（7.2 表），backend 单实例；
+   热点/选品等读路径靠 PG 缓存表+索引满足 P95 预算。
+2. **backend 多实例**：后端无状态化（会话与任务状态在 PG/Redis），
+   可横向加实例经 Caddy 负载；总连接数 = 实例数 ×
+   `CP_DB_POOL_MAX`，同步上调 `POSTGRES_MAX_CONNECTIONS` 并预留
+   运维连接；连接数逼近上限时在 PG 前加 PgBouncer（transaction
+   模式）收敛连接，池参数改为对 PgBouncer 计数。
+3. **PG 高可用**：单机 PG + 每日 pg_dump 异地同步为自用默认；
+   需要分钟级 RPO 时开 WAL 归档 PITR；需要故障自动切换时再上
+   流复制只读副本（读路径可分流报表/复盘查询），本仓库不预置
+   集群编排，避免自用场景过度运维。
+
+存储增长主要来自证据/轨迹/缓存表：靠 TTL 清理（缓存表过期行）、
+日志轮转与备份保留份数（`BACKUP_KEEP`）控制；pgvector 索引随
+知识库规模线性增长，单商家量级无需分片。
 
 ## 8. Muse 临时桥接（无真实 LLM key 时的过渡）
 
@@ -181,7 +341,7 @@ asyncpg，向量检索同步从 TF-IDF 切 pgvector。迁移前请先做一次�
 
 | 分项 | 口径 |
 |---|---|
-| 数据库连通 | 数据库文件可只读连接并执行查询 |
+| 数据库连通 | PG 模式：连接池可取连接并执行查询（`SELECT 1`）；SQLite 兜底时：数据库文件可只读连接并执行查询 |
 | 数据迁移与默认配置 | 必需表与增量迁移列齐备、种子剧本已播种（只读直查，不触发自动建表，能反映迁移未完成） |
 | 后台调度 | APScheduler 运行且心跳新鲜（按配置停用时视为就绪） |
 | 任务队列 | 队列可用（Arq 模式另查 Redis） |
@@ -245,5 +405,8 @@ ready-watcher / frontend / tunnel）。不用 `BindsTo` 绑死前端：
 - [ ] 后端只绑定 127.0.0.1，公网只走 Caddy 443；公网暴露时考虑 Authelia
 - [ ] `AUTH_ENABLED` 未设 0
 - [ ] Redis 只绑定 127.0.0.1（或设密码），未裸奔公网
-- [ ] 备份目录已异地同步，恢复演练做过一次
+- [ ] `POSTGRES_PASSWORD` 为强密码（非 compose 缺省值），`DATABASE_URL` 只走 env 未进代码/日志
+- [ ] PostgreSQL 只绑 127.0.0.1 或内网（compose 默认回环映射），未裸奔公网
+- [ ] `CP_PROFILE=production`（演示种子默认关），生产未开 `CP_SEED_DEMO=1`
+- [ ] 备份目录已异地同步，pg_dump 恢复演练做过一次
 - [ ] 连接器 webhook 密钥只走 env，未进代码与日志

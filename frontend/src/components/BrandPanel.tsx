@@ -78,7 +78,7 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
     },
   ], [loadingName, maxSov]);
 
-  if (!brands.length) return <EmptyState title="暂无品牌数据" description="切换市场，或等待品牌数据源刷新后这里会展示声量与情感。" />;
+  if (!brands.length) return <EmptyState title="暂无品牌数据" description="品牌真实数据源未接入或当前市场暂无数据：接通数据源并刷新后这里会展示声量与情感；未接入时不展示模拟品牌。" />;
 
   return (
     <div className="space-y-4">
@@ -86,7 +86,7 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
         <Alert variant="warning">
           <TriangleAlert className="h-4 w-4" />
           <AlertTitle>品牌真实数据未接入</AlertTitle>
-          <AlertDescription>当前品牌 SOV、情感与价格带来自后端演示品牌库，只能用于验证页面流程，不能作为定价、投放或竞品结论依据。接通真实品牌数据源后将自动切换为真实数据。</AlertDescription>
+          <AlertDescription>当前品牌 SOV、情感与价格带为后端标记的离线种子品牌（仅开发环境），只能用于验证页面流程，不能作为定价、投放或竞品结论依据。接通真实品牌数据源后将自动切换为真实数据。</AlertDescription>
         </Alert>
       )}
       <DataTable columns={columns} data={brands} getRowId={(row) => row.name} searchPlaceholder="搜索品牌/类目…" pageSize={10} totalLabel="个品牌" />
@@ -95,7 +95,7 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
         <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
           <SheetHeader>
             <SheetTitle>{detail ? `${detail.name} 品牌详情` : '品牌详情'}</SheetTitle>
-            <SheetDescription>查看情感趋势、相关热点与竞品矩阵；演示数据已在页内明确标注。</SheetDescription>
+            <SheetDescription>查看情感趋势、相关热点与竞品矩阵；数据来源已在页内明确标注。</SheetDescription>
           </SheetHeader>
           {detail ? (
             <div className="mt-5 space-y-5">

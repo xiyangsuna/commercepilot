@@ -18,7 +18,8 @@ import json
 import os
 import time
 
-from .affiliate_common import AffiliateTransport, cache_get, cache_set, md5_sign, now_iso, parse_sales
+from .affiliate_common import AffiliateTransport, cache_get, cache_set, md5_sign, now_iso, parse_sales, probe_health
+from .cache_layer import key_lock, negcache_check, stamp_from_cache
 from .domestic_price import DomesticPriceProvider, ProviderUnavailable
 
 GATEWAY = "https://gw-api.pinduoduo.com/api/router"
@@ -84,20 +85,33 @@ class PddDdkProvider(DomesticPriceProvider):
         if isinstance(payload, dict) and payload.get("error_response"):
             err = payload["error_response"]
             msg = f"多多进宝错误 {err.get('error_code')}: {err.get('error_msg') or ''}"
-            if str(err.get("error_code")) in ("10019", "10002", "10004"):
+            if str(err.get("error_code")) in ("10019", "10002", "10004", "10016"):
+                # 10016=client下线或者clientId不正确（2026-12-14 网关探活实测）
                 raise ProviderUnavailable("needs_key", msg)
             raise ProviderUnavailable("unreachable", msg)
         return payload
 
-    def search(self, keyword, platform=None, limit=20):
+    def search(self, keyword, platform=None, limit=20, force_refresh=False):
         if platform and platform not in SUPPORTED_PLATFORMS:
             raise ProviderUnavailable("unsupported_platform", f"多多进宝不支持平台 {platform}")
         self._require_keys()
         _, _, pid = self._keys()
         cache_key = f"pdd-ddk:{keyword}:{limit}"
-        cached = cache_get(cache_key)
-        if cached is not None:
-            return cached
+        if not force_refresh:
+            hit = cache_get(cache_key)
+            if hit is not None:
+                payload, data_time = hit
+                return stamp_from_cache(payload, data_time)
+        with key_lock(cache_key):  # 单飞：同词并发只拉一次
+            if not force_refresh:
+                hit = cache_get(cache_key)
+                if hit is not None:
+                    payload, data_time = hit
+                    return stamp_from_cache(payload, data_time)
+                negcache_check(self.name, keyword, platform)  # 正缓存优先于负缓存
+            return self._search_live(keyword, pid, cache_key, limit)
+
+    def _search_live(self, keyword, pid, cache_key, limit):
         biz = {"keyword": keyword, "page": 1, "page_size": min(max(limit, 1), 100), "sort_type": 6}
         if pid:
             biz["pid"] = pid
@@ -124,4 +138,4 @@ class PddDdkProvider(DomesticPriceProvider):
         client_id, secret, _ = self._keys()
         if not client_id or not secret:
             return {"status": "needs_key", "detail": "未配置 PDD_CLIENT_ID/PDD_CLIENT_SECRET（多多进宝注册）"}
-        return {"status": "ok", "detail": "已配置多多进宝密钥，以实际搜索调用为准（3C 大件覆盖弱）"}
+        return probe_health("pdd-ddk", "已配置多多进宝密钥（3C 大件覆盖弱）")

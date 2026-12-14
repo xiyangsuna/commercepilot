@@ -5,6 +5,11 @@
 `停止CommercePilot.command`）与命令行 `scripts/run-local.sh`
 行为一致：同一端口、同一份 `backend/.env`、同样的首次密码生成。
 
+数据面两种口径（8790 单端口不变）：**默认 SQLite 快速路径**
+（零前置、二次启动最快，本地开发兜底）；**PostgreSQL 模式**
+（企业级主存储，与生产/CI 同口径，`CP_USE_PG=1` 启用，见下
+「PostgreSQL 模式」）。日常自用想与企业级部署完全一致时切 PG。
+
 ## 快速开始（5 分钟）
 
 前置：macOS（Apple Silicon 优先），需要 Python 3.11+ 与 Node 20+。
@@ -47,6 +52,77 @@ scripts/run-local.sh --no-open  # 启动但不自动开浏览器
 ```
 
 二次启动会跳过依赖安装与前端构建（增量判定），几秒到可打开页面。
+
+## PostgreSQL 模式（企业级主存储，`CP_USE_PG=1`）
+
+与生产/CI 同一数据面：PostgreSQL 16 + pgvector，后端经
+`DATABASE_URL` 连接池访问。8790 单端口、账号与启动流程不变，
+只是数据落点从 SQLite 文件换成 PG。脚本在 `CP_USE_PG=1` 时会
+先校验 `DATABASE_URL` 连通性（端口+实连+pgvector 扩展在场与否），
+校验不过会打印备法指引并停下，不会带病启动。PG 二选一备好：
+
+### 方式 A：Docker 容器 PG（推荐，自带 pgvector）
+
+需 Docker Desktop。用仓库 compose 只起 `postgres` 服务
+（`pgvector/pgvector:pg16`，数据卷 `commercepilot-postgres-data`）：
+
+```bash
+cp .env.example .env   # 填 POSTGRES_PASSWORD=<自设强密码>（根目录 .env，compose 读）
+docker compose up -d postgres
+docker compose ps      # postgres healthy 后继续
+```
+
+或不用 compose、单容器（效果等价）：
+
+```bash
+docker run -d --name commercepilot-pg \
+  -e POSTGRES_DB=commercepilot -e POSTGRES_USER=commercepilot \
+  -e POSTGRES_PASSWORD=<自设强密码> \
+  -p 127.0.0.1:5432:5432 \
+  -v commercepilot-pgdata:/var/lib/postgresql/data \
+  pgvector/pgvector:pg16
+```
+
+### 方式 B：本地 brew PostgreSQL 16
+
+不用 Docker 时装 Homebrew 版（pgvector 需另装公式）：
+
+```bash
+brew install postgresql@16 pgvector
+brew services start postgresql@16
+createdb commercepilot
+# 可选预启用向量扩展（后端启动时也会幂等尝试启用，无扩展时诚实降级）：
+psql commercepilot -c "CREATE EXTENSION IF NOT EXISTS vector;"
+```
+
+brew 版默认信任本机用户连接；`DATABASE_URL` 里的用户用你的
+macOS 用户名、密码可空（`postgresql://<mac用户名>@127.0.0.1:5432/commercepilot`），
+或 `createuser` 建专用用户后设密码，与方式 A 同格式。
+
+### 切到 PG 启动
+
+在 `backend/.env` 写入连接串（密码与上面一致），然后带
+`CP_USE_PG=1` 启动（也可在启动命令前临时传 `DATABASE_URL`）：
+
+```bash
+# backend/.env 追加一行：
+DATABASE_URL=postgresql://commercepilot:<密码>@127.0.0.1:5432/commercepilot
+
+CP_USE_PG=1 scripts/run-local.sh
+scripts/run-local.sh status   # 会显示「数据面：PostgreSQL」
+```
+
+首次 PG 启动后端自动建表+播种默认配置（商家成本/watchlist 等
+「默认·待确认」照常）。已有 SQLite 数据想带过去：停服后跑迁移
+脚本（逐表行数校验），步骤见
+[enterprise-deploy.md](enterprise-deploy.md) 第 7.3 节；不迁移
+则 PG 从空库开始，SQLite 文件原样保留。回 SQLite：注释掉
+`backend/.env` 的 `DATABASE_URL` 行后普通启动即可（脚本检测到
+`DATABASE_URL` 存在会自动按 PG 模式校验）。
+
+连接池默认 min 2 / max 10（`CP_DB_POOL_MIN/MAX` 可调），本地
+单实例无需改。PG 数据备份：`pg_dump "$DATABASE_URL" -Fc`，
+见部署文档第 4 节。
 
 ## 模型连接三选一
 
@@ -121,41 +197,48 @@ Apple Silicon Mac 本地 CPU 更强，页面与接口延迟预期更低。
 骨架屏带取消/重试兜底不会无限转圈；关注词在启动预热中预拉
 进缓存（`CP_WARMUP=1`），常用词首查直接命中缓存。
 
-本地速度保障机制：SQLite WAL 并发模式、启动预热（热点/关注词
-排名/选品候选池）、首屏 bootstrap 注入（登录态零额外请求）、
-构建产物 immutable 强缓存、后端单端口同源托管（无跨域/代理
-跳数）。数据默认播种商家成本/关注词/客服政策并标注
-「默认·待确认」，在管理后台改成你的真实参数即可。
+本地速度保障机制：默认 SQLite WAL 并发模式（PG 模式下换连接池
++ PG 缓存表+索引，快拉预算核心读 P95 ≤200ms 本机口径）、启动
+预热（热点/关注词排名/选品候选池）、首屏 bootstrap 注入
+（登录态零额外请求）、构建产物 immutable 强缓存、后端单端口
+同源托管（无跨域/代理跳数）。数据默认播种商家成本/关注词/
+客服政策并标注「默认·待确认」，在管理后台改成你的真实参数即可。
 
 ## Docker 备选路径
 
 不想装 Python/Node 时可用 Docker（需 Docker Desktop）：
 
 ```bash
-cp .env.example .env   # 至少填 ADMIN_PASSWORD / JWT_SECRET / OWNER_PASSWORD
+cp .env.example .env   # 至少填 ADMIN_PASSWORD / JWT_SECRET / OWNER_PASSWORD / POSTGRES_PASSWORD
 docker compose up -d --build
+# 全栈：postgres（pgvector/pgvector:pg16）→ backend → frontend，健康检查门禁启动
 # 前端 http://localhost:4173 ，后端健康 http://localhost:8000/api/health
-docker compose down    # 停止（数据卷保留）
+docker compose down    # 停止（postgres-data 与 commercepilot-data 卷保留）
 ```
 
 | 对比 | scripts/run-local.sh | Docker |
 |---|---|---|
-| 前置 | Python 3.11+、Node 20+ | Docker Desktop |
-| 端口 | 单端口 8790 | 前端 4173 + 后端 8000 |
+| 前置 | Python 3.11+、Node 20+（PG 模式另需 Docker 或 brew PG） | Docker Desktop |
+| 端口 | 单端口 8790 | 前端 4173 + 后端 8000 + PG 5432（仅回环） |
 | 二次启动 | ~5s（增量跳过） | 容器已构建时秒级，镜像重建较慢 |
-| 数据位置 | `backend/data/`（直观可备份） | Docker 卷 `commercepilot-data` |
+| 数据位置 | SQLite：`backend/data/`；PG 模式：本机 PG（容器卷或 brew 数据目录） | Docker 卷 `commercepilot-postgres-data`（业务数据）+ `commercepilot-data`（checkpoint/备份） |
+| 数据面口径 | 默认 SQLite 快速路径，`CP_USE_PG=1` 切 PG | 恒 PostgreSQL（`CP_PROFILE=production`，演示种子默认关） |
 | 适用 | 自己 Mac 日常使用（推荐） | 干净环境试用/私有化交付 |
 
 ## 数据与文件位置
 
-- 配置：`backend/.env`（账号/模型/开关；勿提交仓库，已被
-  .gitignore 覆盖）
-- 数据库：`backend/data/commercepilot.db`（SQLite WAL）
-- 分析 checkpoint：`backend/data/checkpoints.db`
+- 配置：`backend/.env`（账号/模型/开关/`DATABASE_URL`；勿提交
+  仓库，已被 .gitignore 覆盖）
+- 数据库：默认 `backend/data/commercepilot.db`（SQLite WAL）；
+  PG 模式下在 PostgreSQL 内（容器卷 `commercepilot-postgres-data`
+  或 brew 数据目录），`DATABASE_URL` 指向它
+- 分析 checkpoint：`backend/data/checkpoints.db`（两种模式都在此）
 - 日志：`backend/data/logs/` 与 `backend/data/local-server.log`
-- 自动备份：每日一份保留 7 份（`backend/data/backups/`）
-- 演示数据开关：`backend/.env` 设 `CP_SEED_DEMO=0` 后重启，
-  不再播种演示工单（已有数据不受影响，删库重来见下）
+- 自动备份：每日一份保留 7 份（`backend/data/backups/`；PG
+  模式为 pg_dump 文件）
+- 演示数据开关：本地 `CP_PROFILE=development` 默认播种演示
+  工单；`backend/.env` 设 `CP_SEED_DEMO=0` 后重启不再播种
+  （已有数据不受影响，删库重来见下）
 
 更新代码：`git pull` 后重新运行 `scripts/run-local.sh`，
 依赖/前端构建按增量自动补齐。
@@ -177,8 +260,11 @@ docker compose down    # 停止（数据卷保留）
 
 ```bash
 scripts/run-local.sh stop
+# SQLite 快速路径：
 sqlite3 backend/data/commercepilot.db "DELETE FROM users WHERE role='owner';"
-scripts/run-local.sh   # 按 .env 的 OWNER_PASSWORD 重新创建
+# PG 模式：
+psql "$DATABASE_URL" -c "DELETE FROM users WHERE role='owner';"
+scripts/run-local.sh   # 按 .env 的 OWNER_PASSWORD 重新创建（PG 模式加 CP_USE_PG=1）
 ```
 
 **页面显示「系统启动中」**：后端就绪探针未全过，占位页会
@@ -190,9 +276,19 @@ scripts/run-local.sh   # 按 .env 的 OWNER_PASSWORD 重新创建
 DeepSeek/百炼 key（推荐长期方案）。期间分析以规则模式运行
 并明示降级，不影响取证与数值结论。
 
-**想从零重来**：停服后删除 `backend/data/commercepilot.db*`
-与 `checkpoints.db*`，下次启动重新建库播种（`backend/.env`
-保留则账号不变）。
+**PG 模式连不上**：脚本会打印校验结果与备法指引。常见三因：
+PG 没起（`docker compose ps` 或 `brew services list` 确认）；
+`DATABASE_URL` 密码与 PG 不一致；端口被别的 PG 占（改
+`POSTGRES_PORT` 并同步连接串端口）。先手动验证：
+`psql "$DATABASE_URL" -c "SELECT 1"`（无 psql 时看脚本输出的
+`PG: reachable …` 行）。
+
+**想从零重来**：SQLite 路径：停服后删除
+`backend/data/commercepilot.db*` 与 `checkpoints.db*`，下次启动
+重新建库播种（`backend/.env` 保留则账号不变）。PG 模式：停服
+后重建库（`dropdb commercepilot && createdb commercepilot`，
+容器版 `docker compose down -v` 会删卷，慎用），再
+`CP_USE_PG=1` 启动重新建表播种。
 
 **局域网打不开**：确认启动监听 0.0.0.0（默认即是），Mac
 防火墙允许 Python 入站；用 `ipconfig getifaddr en0` 查局域网

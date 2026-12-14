@@ -36,6 +36,7 @@ SOURCES = [
     {"id":"gh-suning-price","name":"苏宁带价样本（DS 公开价接口）","platform":"suning","tier":"A","method":"搜索页 SSR + ds.suning.com 公开价格接口","default_status":"available","detail":"苏宁搜索页自带公开价格接口 generalForTile 批量取价（免登录无签名，城市码025口径）：真实标题+零售价带价样本；缓存 6h 低频","ttl_seconds":21600},
     {"id":"gh-smzdm","name":"什么值得买好价（RSSHub 路由借用）","platform":"multi","tier":"EXT","method":"RSSHub 独立服务路由调用","default_status":"available","detail":"DIYgod/RSSHub（AGPL-3.0）/smzdm/keyword 路由：好价标题明示到手价解析为带价样本。自托管 RSSHub 优先、官方公共实例兜底；2026-12-14 实测公共实例自本机出口不可用，失败如实降级。排行榜路由需登录 Cookie 不借用","ttl_seconds":21600},
     {"id":"gh-openprices","name":"Open Prices 跨境带价（借用）","platform":"openprices","tier":"A","method":"公开 API 真请求","default_status":"available","detail":"openfoodfacts/open-prices（数据 ODbL）众包真实零售价：OFF 检索+价格查询，样本带采集日期与署名；食品杂货类跨境带价样本，不做汇率换算","ttl_seconds":21600},
+    {"id":"open-meteo-weather","name":"Open-Meteo 天气（公开 API）","platform":"weather","tier":"A","method":"公开 API 真请求（免密钥）","default_status":"available","detail":"Open-Meteo 地理编码+预报（CC BY 4.0）：选品季节性/物流时效/大促天气风险；每次真实查询更新探活状态与延迟，响应带 data_time，缓存 30min","ttl_seconds":1800},
 ]
 
 _AFFILIATE_ENV = {
@@ -49,7 +50,8 @@ def _dynamic_status(s):
     if s["id"] in _AFFILIATE_ENV:
         envs, label = _AFFILIATE_ENV[s["id"]]
         if all(os.environ.get(e) for e in envs):
-            return "available", f"已配置{label}密钥（{'/'.join(envs)}）；以实际搜索调用为准"
+            # 已配置≠已验证：无探活记录时明示未验证，禁止造假 connected
+            return "available", f"已配置{label}密钥（{'/'.join(envs)}）；连通性尚未探活验证，数据源刷新时真请求验证"
         return "needs_key", s["detail"]
     if s["id"] == "alibaba-1688-api":
         return "needs_license", s["detail"]
@@ -79,18 +81,32 @@ def _dynamic_status(s):
     return None, None
 
 def list_sources():
+    """数据源状态：只呈现真实探活/刷新结果，禁止造假 connected。
+
+    状态优先级：持久化真探活状态（source_status）> 探活元数据 >
+    密钥配置静态状态 > 注册表默认。逐源附最近检查时间、最近成功
+    时间（data_time）、最近延迟、最近错误与最近条数。
+    """
+    from .cache_layer import get_all_probes
     status=db.get_source_status()
+    probes=get_all_probes()
     out=[]
     for s in SOURCES:
         st=status.get(s["id"])
+        probe=probes.get(s["id"]) or {}
         dyn_status, dyn_detail = _dynamic_status(s)
         entry={"id":s["id"],"name":s["name"],"platform":s["platform"],"tier":s["tier"],"method":s["method"],
-            "status": (st["status"] if st else None) or dyn_status or s["default_status"],
-            "last_checked": st["last_checked"] if st else None,
+            "status": (st["status"] if st else None) or probe.get("status") or dyn_status or s["default_status"],
+            "last_checked": (st["last_checked"] if st else None) or probe.get("checked_at"),
             "last_ok_at": st.get("last_ok_at") if st else None,
-            "last_count": st.get("last_count") if st else None,
+            "data_time": st.get("last_ok_at") if st else None,
+            "last_count": st.get("last_count") if st else probe.get("count"),
+            "last_latency_ms": probe.get("latency_ms"),
+            "last_error": probe.get("error"),
+            "probe_checked_at": probe.get("checked_at"),
+            "probe_ok": probe.get("ok"),
             "ttl_seconds": s.get("ttl_seconds"),
-            "detail": (st["detail"] if st else None) or dyn_detail or s["detail"]}
+            "detail": (st["detail"] if st else None) or probe.get("detail") or dyn_detail or s["detail"]}
         if s["id"] == "sorftime":
             from .sorftime import static_status
             entry["health_status"] = static_status()["status"]

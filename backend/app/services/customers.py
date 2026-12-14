@@ -205,8 +205,9 @@ _order_plans = {}
 
 
 def _cached_order_plan(c, table):
-    from ..config import db_path
-    key = (str(db_path()), table)
+    from ..config import db_path, db_identity
+    from .. import db as _db
+    key = (db_identity(), _db.schema_generation(), table)
     hit = _order_plans.get(key)
     if hit is not None:
         return hit

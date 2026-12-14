@@ -147,7 +147,7 @@ def register(req: RegisterRequest, request: Request):
     try:
         uid = db.create_user(username, password_helper.hash(req.password),
                              "operator", _now())
-    except sqlite3.IntegrityError:
+    except db.IntegrityError:
         return _err("conflict", "用户名已存在，请换一个或直接登录", 409)
     audit.record(username, "operator", "user.register", "user", username,
                  {}, ip=ip)

@@ -3,6 +3,10 @@ uvicorn[standard]
 pydantic>=2
 langgraph
 langgraph-checkpoint-sqlite
+# 企业级数据层（enterprise-pg-demock）：PostgreSQL 主存储
+# psycopg3 官方驱动+连接池；langgraph-checkpoint-postgres 官方 PG 检查点
+psycopg[pool,binary]>=3.2
+langgraph-checkpoint-postgres>=2.0
 openai-agents
 httpx
 # v0.3 可观测：Langfuse SDK（审查后锁定 3.15.0；无 key 时 observability 惰性导入，

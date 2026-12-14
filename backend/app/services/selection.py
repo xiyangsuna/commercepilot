@@ -277,7 +277,7 @@ def _confidence(stats, scores, cost_basis, rate_missing):
     return round(conf, 3)
 
 
-def _fetch_real(keyword, market):
+def _fetch_real(keyword, market, force_refresh=False):
     """经 DomesticPriceProvider 回退链取真实商品（perf-2026-12-14 三路并行）。
     返回 (retail_products, data_status, error, factory, data_notes, demand, provider, source_status)。
     零售源/1688 工厂源/B站需求证据互不依赖，并行拉取；单路失败降级为该路缺失。"""
@@ -303,8 +303,8 @@ def _fetch_real(keyword, market):
     from concurrent.futures import TimeoutError as _FuturesTimeout
     pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="cp-sel-fetch")
     try:
-        f_retail = pool.submit(domestic_price.search_with_fallback, keyword, platform=None, limit=50)
-        f_factory = pool.submit(domestic_price.search_with_fallback, keyword, platform="1688", limit=20)
+        f_retail = pool.submit(domestic_price.search_with_fallback, keyword, platform=None, limit=50, force_refresh=force_refresh)
+        f_factory = pool.submit(domestic_price.search_with_fallback, keyword, platform="1688", limit=20, force_refresh=force_refresh)
         f_demand = pool.submit(_demand)
         res = f_retail.result()
         fac = f_factory.result()
@@ -324,8 +324,8 @@ def _fetch_real(keyword, market):
         demand, res.get("provider"), res.get("source_status", [])
 
 
-def _analyze_real(keyword, market, budget_cny, w):
-    products, data_status, real_error, factory, data_notes, demand_ev, provider, source_status = _fetch_real(keyword, market)
+def _analyze_real(keyword, market, budget_cny, w, force_refresh=False):
+    products, data_status, real_error, factory, data_notes, demand_ev, provider, source_status = _fetch_real(keyword, market, force_refresh=force_refresh)
     band = price_band(products) if products else None
     fetched_at = products[0]["fetched_at"] if products else None
     clusters = cluster_products(products) if products else []
@@ -438,6 +438,14 @@ def _analyze_real(keyword, market, budget_cny, w):
                                    "total_play_top": demand_ev["total_play_top"],
                                    "top_videos": demand_ev["videos"][:3],
                                    "note": demand_ev["note"]} if demand_ev else None)}
+    # 快拉数据时间：全部真实样本最旧 fetched_at（诚实下限）+ 逐源缓存命中汇总
+    _times = [str(p.get("fetched_at")) for p in products if p.get("fetched_at")]
+    result["data_time"] = min(_times) if _times else None
+    result["source_cache"] = {
+        "hit_sources": [s["source"] for s in source_status if s.get("cached")],
+        "live_sources": [s["source"] for s in source_status
+                         if s.get("status") == "ok" and not s.get("cached")],
+    }
     if real_error:
         result["real_error"] = real_error
     if selection_status == "insufficient_data":
@@ -447,7 +455,21 @@ def _analyze_real(keyword, market, budget_cny, w):
 
 
 def _analyze_seed(keyword, market, budget_cny, w):
-    """use_real=False 显式离线模式：种子候选仅供评估确定性，标注非真实结论。"""
+    """use_real=False 显式离线模式：种子候选仅供评估确定性，标注非真实结论。
+
+    去 Mock 门控（enterprise-pg-demock B 线）：生产 profile（演示种子关）下
+    离线种子模式直接拒绝出候选，返回 insufficient_data 并明示缺失真实样本，
+    产品路径不出现任何种子候选。
+    """
+    from ..config import seed_demo_enabled
+    if not seed_demo_enabled():
+        return {"keyword": keyword, "market": market, "weights_used": w, "candidates": [],
+                "use_real": False, "data_status": "insufficient_data", "fallback_demo": False,
+                "selection_status": "insufficient_data", "missing_items": ["真实商品样本"],
+                "insufficient_note": "生产环境已禁用离线种子模式：真实数据不足以支撑选品结论，缺失 真实商品样本。补齐后重跑分析。",
+                "real_products": [], "price_band": None, "factory_price": None,
+                "data_notes": ["生产 profile 下离线种子模式已禁用（CP_SEED_DEMO 关），请接通真实商品数据源或录入供应商报价"],
+                "demand_evidence": None}
     cats, matched = [], False
     for kw, cs in KEYWORD_MAP.items():
         if kw in keyword:
@@ -538,8 +560,10 @@ def _cache_stale_s():
 def _cache_key(keyword, market, budget_cny, w):
     # 按 DB 路径隔离（与 perf_cache 同口径）：商家成本配置随库变化，
     # 不同库的同词结果不可混用；测试 tmp 库互不污染。
-    from ..config import db_path
-    return _json.dumps({"db": str(db_path()), "k": keyword, "m": market,
+    from ..config import db_path, db_identity
+    from .. import db as _db
+    return _json.dumps({"db": db_identity(), "g": _db.schema_generation(),
+                        "k": keyword, "m": market,
                         "b": budget_cny, "w": w},
                        ensure_ascii=False, sort_keys=True)
 
@@ -554,8 +578,8 @@ def _with_cache_meta(result, computed_at, hit, stale, refreshing):
     return out
 
 
-def _compute_and_store(key, keyword, market, budget_cny, w):
-    result = _analyze_real(keyword, market, budget_cny, w)
+def _compute_and_store(key, keyword, market, budget_cny, w, force_refresh=False):
+    result = _analyze_real(keyword, market, budget_cny, w, force_refresh=force_refresh)
     computed_at = _time.time()
     with _cache_lock:
         _result_cache[key] = (computed_at, result)
@@ -582,7 +606,7 @@ def _background_refresh(key, keyword, market, budget_cny, w):
 _inflight = {}  # key -> threading.Event（冷计算单飞：并发同词共享一次拉源）
 
 
-def _compute_single_flight(key, keyword, market, budget_cny, w):
+def _compute_single_flight(key, keyword, market, budget_cny, w, force_refresh=False):
     with _cache_lock:
         event = _inflight.get(key)
         if event is None:
@@ -602,7 +626,7 @@ def _compute_single_flight(key, keyword, market, budget_cny, w):
                                     _time.time() - computed_at > _cache_fresh_s(),
                                     False)
     try:
-        computed_at, result = _compute_and_store(key, keyword, market, budget_cny, w)
+        computed_at, result = _compute_and_store(key, keyword, market, budget_cny, w, force_refresh=force_refresh)
         return _with_cache_meta(result, computed_at, False, False, False)
     finally:
         with _cache_lock:
@@ -627,7 +651,7 @@ def analyze(keyword, market="both", budget_cny=10000, weights=None, use_real=Tru
             if age <= _cache_stale_s():
                 _background_refresh(key, keyword, market, budget_cny, w)
                 return _with_cache_meta(result, computed_at, True, True, True)
-    return _compute_single_flight(key, keyword, market, budget_cny, w)
+    return _compute_single_flight(key, keyword, market, budget_cny, w, force_refresh=force_refresh)
 
 
 def prewarm_selection(keywords, market="both", budget_cny=10000):

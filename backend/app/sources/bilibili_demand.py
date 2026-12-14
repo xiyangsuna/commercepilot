@@ -5,10 +5,10 @@
 产出 kind=demand 证据（内容热度非销量，标注口径）。
 """
 import os, re, threading, time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from urllib.parse import quote
 
-from .. import db
+from .cache_layer import cache_lookup, cache_store, key_lock
 from .domestic_price import ProviderUnavailable
 from .public_sources import make_client
 
@@ -64,12 +64,30 @@ class BilibiliDemandProvider:
                     payload = {}
                 return r.status_code, payload
 
-    def search_demand(self, keyword: str, limit: int = 10) -> dict:
+    def search_demand(self, keyword: str, limit: int = 10, force_refresh: bool = False) -> dict:
         cache_key = f"bili-demand|{keyword}|all"
-        cached = db.cache_get(cache_key)
-        if cached and cached["expires_at"] > _now().isoformat():
-            out = dict(cached["payload"]); out["cached"] = True
-            return out
+        if not force_refresh:
+            hit = cache_lookup(cache_key)
+            if hit is not None:
+                payload, data_time = hit
+                out = dict(payload)
+                out["cached"] = True
+                out["data_time"] = data_time
+                out["videos"] = (out.get("videos") or [])[:limit]
+                return out
+        with key_lock(cache_key):  # 单飞：同词并发只拉一次
+            if not force_refresh:
+                hit = cache_lookup(cache_key)
+                if hit is not None:
+                    payload, data_time = hit
+                    out = dict(payload)
+                    out["cached"] = True
+                    out["data_time"] = data_time
+                    out["videos"] = (out.get("videos") or [])[:limit]
+                    return out
+            return self._search_live(keyword, cache_key, limit)
+
+    def _search_live(self, keyword, cache_key, limit):
         url = f"https://api.bilibili.com/x/web-interface/search/all/v2?keyword={quote(keyword)}&page=1"
         status, payload = self._fetch(url)
         if status == 412:
@@ -90,8 +108,8 @@ class BilibiliDemandProvider:
                   "fetched_at": _now().isoformat(), "is_demo": False,
                   "source": "bilibili-demand", "cached": False,
                   "note": "内容热度证据（播放量非销量）；numResults 1000 封顶为量级信号"}
-        expires = (_now() + timedelta(seconds=CACHE_TTL_SECONDS)).isoformat()
-        db.cache_set(cache_key, keyword, "bilibili", result, result["fetched_at"], expires)
+        result["data_time"] = result["fetched_at"]
+        cache_store(cache_key, keyword, "bilibili", result, CACHE_TTL_SECONDS)
         return result
 
 _provider = None

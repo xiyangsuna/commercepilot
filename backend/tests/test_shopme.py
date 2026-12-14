@@ -33,9 +33,12 @@ def test_search_parse_and_cache(client, monkeypatch):
     items = provider.search("宠物喂食器", platform="taobao", limit=10)
     assert len(items) == 1 and items[0]["price_cny"] == 259.0
     assert calls["n"] == 1
-    # 缓存命中：第二次不再发请求
+    # 缓存命中：第二次不再发请求，条目带 from_cache 标记且数据时间不变
     items2 = provider.search("宠物喂食器", platform="taobao", limit=10)
-    assert items2 == items and calls["n"] == 1
+    assert calls["n"] == 1
+    assert items2[0]["from_cache"] is True
+    assert items2[0]["fetched_at"] == items[0]["fetched_at"]
+    assert {k: v for k, v in items2[0].items() if k != "from_cache"} == items[0]
 
 def test_401_needs_key_no_retry(client, monkeypatch):
     monkeypatch.delenv("SHOPME_OFFLINE", raising=False)

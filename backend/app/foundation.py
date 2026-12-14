@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from . import audit, db
-from .config import db_path
+from .config import db_path, db_identity
 from .logging_config import get_logger
 
 logger = get_logger("commercepilot.foundation")
@@ -79,7 +79,18 @@ def job_automation_task(task: str):
 def _build_scheduler():
     from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
     from apscheduler.schedulers.background import BackgroundScheduler
-    jobstore = SQLAlchemyJobStore(url=f"sqlite:///{db_path()}")
+    from .config import database_url, is_postgres
+    if is_postgres():
+        # PG 模式：jobstore 落同一 PG（search_path 随 DATABASE_URL options）
+        from sqlalchemy import create_engine
+        url = database_url()
+        if url.startswith("postgresql://"):
+            url = "postgresql+psycopg://" + url[len("postgresql://"):]
+        engine = create_engine(url, pool_pre_ping=True, pool_size=2,
+                               max_overflow=2)
+        jobstore = SQLAlchemyJobStore(engine=engine)
+    else:
+        jobstore = SQLAlchemyJobStore(url=f"sqlite:///{db_path()}")
     return BackgroundScheduler(
         jobstores={"default": jobstore},
         job_defaults={"coalesce": True, "max_instances": 1,
@@ -111,7 +122,7 @@ def start_foundation() -> dict:
     if os.environ.get("FOUNDATION_ENABLED", "1") == "0":
         return {"started": False, "reason": "FOUNDATION_ENABLED=0",
                 "recovered": recovered, "arq": arq}
-    path = str(db_path())
+    path = db_identity()
     if _scheduler is not None and _scheduler_path == path and _scheduler.running:
         job_heartbeat()
         return {"started": True, "already": True, "recovered": recovered, "arq": arq}

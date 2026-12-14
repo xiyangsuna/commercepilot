@@ -1,5 +1,6 @@
 # CommercePilot 前端镜像（多阶段：Node 构建 → Nginx 静态服务 + /api 反代）
 # 构建上下文为项目根目录：docker build -f Dockerfile.frontend .
+# 前端不直连数据库：数据面（PostgreSQL）只在 backend 之后，本镜像口径不变。
 FROM node:20-alpine AS build
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./

@@ -1,11 +1,589 @@
 
-import sqlite3, json, threading
-from .config import db_path
+import sqlite3, json, re, threading
+from .config import db_path, database_url, is_postgres, db_identity
 
 _schema_lock = threading.Lock()
 _schema_ready_paths = set()
 
-def conn():
+# ---------------------------------------------------------------------------
+# 企业级数据层（enterprise-pg-demock）：PostgreSQL 为主存储，SQLite 本地兜底。
+#
+# 业务代码统一走 conn() + 原生 SQL（sqlite 方言书写）。PG 模式下由本适配层
+# 翻译方言，业务 SQL 语义不改：
+#   ? → %s（先转义字面 %）；INTEGER PRIMARY KEY [AUTOINCREMENT] → identity；
+#   BOOLEAN DEFAULT 1/0 → TRUE/FALSE；REAL → DOUBLE PRECISION；
+#   INSERT OR REPLACE → ON CONFLICT DO UPDATE（按注册表主键）；
+#   INSERT OR IGNORE → ON CONFLICT DO NOTHING；
+#   PRAGMA table_info → information_schema；其余 PRAGMA → 无操作；
+#   sqlite_master → 同名视图（information_schema.tables 投影）；
+#   json_extract(x,'$.a.b') → x::jsonb #>> '{a,b}'；
+#   布尔列的 1/0 字面量与 int 参数 → TRUE/FALSE（注册表驱动）；
+#   lastrowid → INSERT ... RETURNING id（identity 表）。
+# 连接池：psycopg_pool.ConnectionPool（借用 psycopg3 官方池实现）。
+# ---------------------------------------------------------------------------
+
+try:
+    import psycopg as _psycopg
+    from psycopg_pool import ConnectionPool as _PgPool
+    IntegrityError = _psycopg.errors.UniqueViolation
+except Exception:  # pragma: no cover - psycopg 缺失时仅 SQLite 路径可用
+    _psycopg = None
+    _PgPool = None
+    IntegrityError = sqlite3.IntegrityError
+
+if not is_postgres():
+    IntegrityError = sqlite3.IntegrityError
+
+_pools = {}
+_pools_lock = threading.Lock()
+_registry = {}          # (identity, table) -> {"cols": [...], "pk": [...], "identity": col|None, "bool_cols": set}
+_registry_lock = threading.Lock()
+
+
+def _pool():
+    url = database_url()
+    cache_key = url
+    with _pools_lock:
+        p = _pools.get(cache_key)
+        if p is None:
+            if _PgPool is None:
+                raise RuntimeError("已配置 DATABASE_URL 但 psycopg 不可用，请安装 psycopg[pool]")
+            import os as _os
+            def _int_env(name, default):
+                try:
+                    return max(1, int(_os.environ.get(name, default)))
+                except (TypeError, ValueError):
+                    return default
+            # search_path 规范化：保证 public 在路径中（pgvector 类型/算子在
+            # 扩展 schema，通常 public；仅业务 schema 时 vector 类型不可见）
+            kwargs = {"autocommit": False}
+            try:
+                from psycopg.conninfo import conninfo_to_dict, make_conninfo
+                d = conninfo_to_dict(url)
+                opts = d.get("options", "")
+                m = re.search(r"search_path=([^\s]+)", opts)
+                if m and "public" not in m.group(1).split(","):
+                    d["options"] = opts.replace(
+                        f"search_path={m.group(1)}",
+                        f"search_path={m.group(1)},public")
+                    url = make_conninfo(**d)
+            except Exception:
+                pass
+            p = _PgPool(url, min_size=_int_env("CP_DB_POOL_MIN", 2),
+                        max_size=_int_env("CP_DB_POOL_MAX", 20),
+                        timeout=float(_os.environ.get("CP_DB_POOL_TIMEOUT_S", 30) or 30),
+                        open=True, kwargs=kwargs)
+            _pools[cache_key] = p
+        return p
+
+
+def close_pools():
+    """关闭全部 PG 连接池（测试隔离/进程退出用）。"""
+    with _pools_lock:
+        for p in _pools.values():
+            try:
+                p.close()
+            except Exception:
+                pass
+        _pools.clear()
+
+
+class _Row(tuple):
+    """sqlite3.Row 兼容行：支持下标与列名访问、keys()。"""
+
+    def __new__(cls, values, cols):
+        obj = super().__new__(cls, values)
+        obj._cols = cols
+        return obj
+
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            return super().__getitem__(self._cols.index(key))
+        return super().__getitem__(key)
+
+    def keys(self):
+        return list(self._cols)
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except (ValueError, IndexError):
+            return default
+
+
+class _PgCursor:
+    def __init__(self, raw):
+        self._raw = raw
+        self._pending = None
+        self.lastrowid = None
+        self._cols = None
+
+    @property
+    def rowcount(self):
+        return self._raw.rowcount
+
+    @property
+    def description(self):
+        return self._raw.description
+
+    def _wrap(self, row):
+        if row is None:
+            return None
+        if self._cols is None:
+            self._cols = [d.name for d in self._raw.description] if self._raw.description else []
+        return _Row(row, self._cols)
+
+    def fetchone(self):
+        if self._pending is not None:
+            row, self._pending = self._pending, None
+            return self._wrap(row)
+        return self._wrap(self._raw.fetchone())
+
+    def fetchall(self):
+        rows = self._raw.fetchall()
+        if self._pending is not None:
+            rows = [self._pending] + list(rows)
+            self._pending = None
+        return [self._wrap(r) for r in rows]
+
+    def fetchmany(self, size=None):
+        rows = self._raw.fetchmany(size) if size else self._raw.fetchmany()
+        return [self._wrap(r) for r in rows]
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+    def close(self):
+        try:
+            self._raw.close()
+        except Exception:
+            pass
+
+
+class _PgConn:
+    """sqlite3.Connection 兼容包装（execute/executescript/commit/close/cursor）。"""
+
+    def __init__(self, raw, pool, autocommit=False):
+        self._raw = raw
+        self._pool = pool
+        self._closed = False
+        if autocommit:
+            raw.autocommit = True
+
+    def cursor(self):
+        return _PgCursor(self._raw.cursor())
+
+    def execute(self, sql, params=()):
+        cur = _PgCursor(self._raw.cursor())
+        _pg_execute(cur, sql, tuple(params) if params else ())
+        return cur
+
+    def executescript(self, script):
+        cur = _PgCursor(self._raw.cursor())
+        for stmt in _split_script(script):
+            _pg_execute(cur, stmt, ())
+        return cur
+
+    def executemany(self, sql, seq):
+        cur = _PgCursor(self._raw.cursor())
+        for params in seq:
+            _pg_execute(cur, sql, tuple(params))
+        return cur
+
+    def commit(self):
+        self._raw.commit()
+
+    def rollback(self):
+        self._raw.rollback()
+
+    def close(self):
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            if not self._raw.autocommit:
+                self._raw.rollback()
+        except Exception:
+            pass
+        self._pool.putconn(self._raw)
+
+    def __del__(self):
+        # 业务代码异常路径未 close 时兜底归还连接，防连接池耗尽
+        try:
+            self.close()
+        except Exception:
+            pass
+
+
+# ---- 方言翻译 ----
+
+_CREATE_RE = re.compile(
+    r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[\"']?(\w+)[\"']?\s*\((.*)\)\s*;?\s*$",
+    re.IGNORECASE | re.DOTALL)
+_INSERT_RE = re.compile(
+    r"^\s*INSERT\s+(OR\s+(REPLACE|IGNORE)\s+)?INTO\s+[\"']?(\w+)[\"']?\s*(\(([^)]*)\))?\s*VALUES\s*(.*)$",
+    re.IGNORECASE | re.DOTALL)
+_UPDATE_SET_RE = re.compile(r"^\s*UPDATE\s+[\"']?(\w+)[\"']?\s+SET\s+(.*?)(?:\s+WHERE\s+.*)?$",
+                            re.IGNORECASE | re.DOTALL)
+
+
+def _split_top(text, sep=","):
+    parts, depth, cur, in_str = [], 0, "", False
+    for ch in text:
+        if ch == "'":
+            in_str = not in_str
+        if not in_str:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+            elif ch == sep and depth == 0:
+                parts.append(cur)
+                cur = ""
+                continue
+        cur += ch
+    if cur.strip():
+        parts.append(cur)
+    return [p.strip() for p in parts]
+
+
+def _split_script(script):
+    stmts, buf = [], ""
+    for line in script.splitlines():
+        buf += line + "\n"
+        if sqlite3.complete_statement(buf):
+            if buf.strip().strip(";"):
+                stmts.append(buf.strip())
+            buf = ""
+    if buf.strip().strip(";"):
+        stmts.append(buf.strip())
+    return stmts
+
+
+def _register_table(table, body):
+    cols, pk, identity, bool_cols, uniques = [], [], None, set(), []
+    for part in _split_top(body):
+        up = part.upper()
+        m = re.match(r"^[\"']?(\w+)[\"']?[\s(]+(.*)$", part, re.DOTALL)
+        if not m:
+            continue
+        name, rest = m.group(1), m.group(2)
+        if name.upper() in ("PRIMARY", "UNIQUE", "CHECK", "FOREIGN", "CONSTRAINT"):
+            pm = re.search(r"\(([^)]*)\)", part)
+            ucols = [c.strip().strip("\"'") for c in pm.group(1).split(",")] if pm else []
+            if name.upper() == "PRIMARY":
+                pk = ucols
+            elif name.upper() == "UNIQUE" and ucols:
+                uniques.append(ucols)
+            continue
+        cols.append(name)
+        if "PRIMARY KEY" in up:
+            pk = [name]
+            if "INTEGER" in up or "INT" in up:
+                identity = name
+        elif re.search(r"\bUNIQUE\b", up):
+            uniques.append([name])
+        if up.startswith("BOOLEAN") or " BOOLEAN" in up:
+            bool_cols.add(name)
+    with _registry_lock:
+        _registry[(db_identity(), schema_generation(), table)] = {
+            "cols": cols, "pk": pk, "identity": identity,
+            "bool_cols": bool_cols, "uniques": uniques}
+
+
+def _registry_for(table, raw_cursor=None):
+    key = (db_identity(), schema_generation(), table)
+    with _registry_lock:
+        hit = _registry.get(key)
+    if hit:
+        return hit
+    if raw_cursor is None:
+        return None
+    raw_cursor.execute(
+        "SELECT column_name, data_type, is_identity FROM information_schema.columns "
+        "WHERE table_schema = current_schema() AND table_name = %s ORDER BY ordinal_position",
+        (table,))
+    rows = raw_cursor.fetchall()
+    if not rows:
+        return None
+    cols = [r[0] for r in rows]
+    bool_cols = {r[0] for r in rows if r[1] == "boolean"}
+    identity = next((r[0] for r in rows if r[2] == "YES"), None)
+    raw_cursor.execute(
+        "SELECT kcu.column_name FROM information_schema.table_constraints tc "
+        "JOIN information_schema.key_column_usage kcu ON tc.constraint_name = kcu.constraint_name "
+        "AND tc.table_schema = kcu.table_schema "
+        "WHERE tc.constraint_type = 'PRIMARY KEY' AND tc.table_schema = current_schema() "
+        "AND tc.table_name = %s ORDER BY kcu.ordinal_position", (table,))
+    pk = [r[0] for r in raw_cursor.fetchall()]
+    raw_cursor.execute(
+        "SELECT tc.constraint_name, kcu.column_name FROM information_schema.table_constraints tc "
+        "JOIN information_schema.key_column_usage kcu ON tc.constraint_name = kcu.constraint_name "
+        "AND tc.table_schema = kcu.table_schema "
+        "WHERE tc.constraint_type = 'UNIQUE' AND tc.table_schema = current_schema() "
+        "AND tc.table_name = %s ORDER BY tc.constraint_name, kcu.ordinal_position", (table,))
+    uniques_map = {}
+    for cname, col in raw_cursor.fetchall():
+        uniques_map.setdefault(cname, []).append(col)
+    info = {"cols": cols, "pk": pk, "identity": identity, "bool_cols": bool_cols,
+            "uniques": list(uniques_map.values())}
+    with _registry_lock:
+        _registry[key] = info
+    return info
+
+
+def _translate_ddl(sql):
+    m = _CREATE_RE.match(sql.strip())
+    if m:
+        _register_table(m.group(1), m.group(2))
+    sql = re.sub(r"INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT",
+                 "BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY", sql, flags=re.I)
+    sql = re.sub(r"INTEGER\s+PRIMARY\s+KEY(?!\s+AUTOINCREMENT)",
+                 "BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY", sql, flags=re.I)
+    sql = re.sub(r"BOOLEAN\s+DEFAULT\s+1\b", "BOOLEAN DEFAULT TRUE", sql, flags=re.I)
+    sql = re.sub(r"BOOLEAN\s+DEFAULT\s+0\b", "BOOLEAN DEFAULT FALSE", sql, flags=re.I)
+    sql = re.sub(r"\bREAL\b", "DOUBLE PRECISION", sql, flags=re.I)
+    return sql
+
+
+def _bool_fix(sql, params, raw_cursor):
+    """布尔列 1/0 字面量与 int 参数 → TRUE/FALSE（users 等布尔表）。"""
+    bool_names = set()
+    # 先按语句涉及的表懒加载注册表（代次切换后注册表为空时也能命中）
+    for _t in re.findall(r"\b(?:FROM|UPDATE|INTO|JOIN)\s+\"?(\w+)\"?", sql, re.I):
+        _info = _registry_for(_t.lower(), raw_cursor)
+        if _info:
+            bool_names |= _info["bool_cols"]
+    with _registry_lock:
+        for (ident, _g, _t), info in _registry.items():
+            if ident == db_identity() and _g == schema_generation():
+                bool_names |= info["bool_cols"]
+    if not bool_names:
+        # 注册表未覆盖时按 users 表兜底探测
+        info = _registry_for("users", raw_cursor)
+        if info:
+            bool_names = set(info["bool_cols"])
+    if not bool_names:
+        return sql, params
+    params = list(params)
+    # INSERT 位置映射
+    m = _INSERT_RE.match(sql)
+    if m:
+        table = m.group(3)
+        info = _registry_for(table, raw_cursor)
+        if info and info["bool_cols"]:
+            cols = ([c.strip().strip("\"'") for c in m.group(5).split(",")]
+                    if m.group(5) else list(info["cols"]))
+            values_part = m.group(6)
+            vm = re.match(r"^\s*\((.*)\)\s*(.*)$", values_part, re.DOTALL)
+            if vm:
+                tokens = _split_top(vm.group(1))
+                qpos = [i for i, t in enumerate(tokens) if t.strip() == "?"]
+                # 参数全局序号：VALUES 前的 ? 不存在，序号即 qpos 顺序
+                for idx, tok in enumerate(tokens):
+                    if idx < len(cols) and cols[idx] in info["bool_cols"]:
+                        t = tok.strip()
+                        if t == "1":
+                            tokens[idx] = "TRUE"
+                        elif t == "0":
+                            tokens[idx] = "FALSE"
+                        elif t == "?":
+                            pi = qpos.index(idx)
+                            if pi < len(params) and isinstance(params[pi], int) \
+                                    and not isinstance(params[pi], bool):
+                                params[pi] = bool(params[pi])
+                sql = sql[:m.start(6)] + "(" + ",".join(tokens) + ")" + vm.group(2)
+                return sql, tuple(params)
+    # UPDATE SET col=1/0/? 与 WHERE col=1/0
+    for name in bool_names:
+        sql = re.sub(rf"\b{name}\s*=\s*1\b", f"{name}=TRUE", sql)
+        sql = re.sub(rf"\b{name}\s*=\s*0\b", f"{name}=FALSE", sql)
+        sql = re.sub(rf"\b{name}\s*<>\s*1\b", f"{name}<>TRUE", sql)
+        sql = re.sub(rf"\b{name}\s*<>\s*0\b", f"{name}<>FALSE", sql)
+        sql = re.sub(rf"\b{name}\s*!=\s*1\b", f"{name}<>TRUE", sql)
+        sql = re.sub(rf"\b{name}\s*!=\s*0\b", f"{name}<>FALSE", sql)
+    um = _UPDATE_SET_RE.match(sql)
+    if um:
+        info = _registry_for(um.group(1), raw_cursor)
+        if info and info["bool_cols"]:
+            assigns = _split_top(um.group(2))
+            qcount = 0
+            for a in assigns:
+                am = re.match(r"^[\"']?(\w+)[\"']?\s*=\s*(.+)$", a, re.DOTALL)
+                if not am:
+                    continue
+                if am.group(2).strip() == "?":
+                    if am.group(1) in info["bool_cols"] and qcount < len(params) \
+                            and isinstance(params[qcount], int) \
+                            and not isinstance(params[qcount], bool):
+                        params[qcount] = bool(params[qcount])
+                    qcount += 1
+                else:
+                    qcount += a.count("?")
+    return sql, tuple(params)
+
+
+def _translate_insert(sql, raw_cursor):
+    m = _INSERT_RE.match(sql)
+    if not m:
+        return sql
+    mode, table = m.group(2), m.group(3)
+    cols_part, values_part = m.group(4), m.group(6)
+    info = _registry_for(table, raw_cursor)
+    if mode and mode.upper() == "IGNORE":
+        sql = re.sub(r"INSERT\s+OR\s+IGNORE\s+INTO", "INSERT INTO", sql, flags=re.I)
+        if "ON CONFLICT" not in sql.upper():
+            sql = sql.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+        return sql
+    if mode and mode.upper() == "REPLACE":
+        sql = re.sub(r"INSERT\s+OR\s+REPLACE\s+INTO", "INSERT INTO", sql, flags=re.I)
+        if info and (info["pk"] or info.get("uniques")):
+            cols = ([c.strip().strip("\"'") for c in m.group(5).split(",")]
+                    if m.group(5) else list(info["cols"]))
+            # SQLite REPLACE 对任一唯一约束冲突都替换；PG 需指定仲裁约束：
+            # 优先选被 INSERT 列完整覆盖的非主键唯一集，其次主键。
+            arbiter = None
+            for uq in info.get("uniques", []):
+                if uq and all(c in cols for c in uq):
+                    arbiter = uq
+                    break
+            if arbiter is None and info["pk"]:
+                arbiter = info["pk"]
+            if arbiter:
+                non_arb = [c for c in cols if c not in arbiter]
+                target = ",".join(arbiter)
+                if non_arb:
+                    sets = ",".join(f"{c}=EXCLUDED.{c}" for c in non_arb)
+                    sql = sql.rstrip().rstrip(";") + f" ON CONFLICT ({target}) DO UPDATE SET {sets}"
+                else:
+                    sql = sql.rstrip().rstrip(";") + f" ON CONFLICT ({target}) DO NOTHING"
+        return sql
+    return sql
+
+
+def _pg_execute(cur, sql, params):
+    raw = cur._raw
+    s = sql.strip()
+    up = s.upper()
+    if up.startswith("PRAGMA"):
+        pm = re.match(r"PRAGMA\s+table_info\(\s*['\"]?(\w+)['\"]?\s*\)", s, re.I)
+        if pm:
+            raw.execute(
+                "SELECT ordinal_position-1 AS cid, column_name AS name, data_type AS type, "
+                "0 AS \"notnull\", NULL AS dflt_value, 0 AS pk FROM information_schema.columns "
+                "WHERE table_schema = current_schema() AND table_name = %s "
+                "ORDER BY ordinal_position", (pm.group(1),))
+            return
+        if "PAGE_COUNT" in up:
+            raw.execute("SELECT pg_database_size(current_database())/8192 AS page_count")
+            return
+        if "PAGE_SIZE" in up:
+            raw.execute("SELECT 8192 AS page_size")
+            return
+        raw.execute("SELECT 1")
+        return
+    # SQLite 日期函数翻译：date(datetime(x,'+8 hours')) → 上海时区日期文本；
+    # date(x) → UTC 日期文本（与 SQLite date() 对 ISO 文本的口径一致）
+    s = re.sub(r"date\(\s*datetime\(\s*([\w.]+)\s*,\s*'([+-]?\d+)\s+(hours?|days?|minutes?)'\s*\)\s*\)",
+               r"to_char((\1::timestamptz + interval '\2 \3') AT TIME ZONE 'UTC', 'YYYY-MM-DD')",
+               s, flags=re.I)
+    s = re.sub(r"datetime\(\s*([\w.]+)\s*,\s*'([+-]?\d+)\s+(hours?|days?|minutes?)'\s*\)",
+               r"(\1::timestamptz + interval '\2 \3')", s, flags=re.I)
+    s = re.sub(r"\bdate\(\s*([\w.]+)\s*\)",
+               r"to_char(\1::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD')",
+               s, flags=re.I)
+    s = re.sub(r"datetime\(\s*'now'\s*\)",
+               "to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')", s, flags=re.I)
+    s = re.sub(r"\bdate\(\s*'now'\s*\)",
+               "to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD')", s, flags=re.I)
+    # ON CONFLICT DO UPDATE 自引用列须限定表名（PG 歧义列；SQLite 宽容）
+    if "ON CONFLICT" in up and "DO UPDATE" in up:
+        _tm = re.match(r"\s*INSERT\s+(?:OR\s+\w+\s+)?INTO\s+\"?(\w+)\"?", s, re.I)
+        if _tm:
+            _t = _tm.group(1)
+            def _qual(m):
+                col, rhs = m.group(1), m.group(2)
+                if rhs.upper() == "EXCLUDED":
+                    return m.group(0)
+                return f"{col}={_t}.{rhs}{m.group(3)}"
+            s = re.sub(r"\b(\w+)\s*=\s*(\w+)(\s*[-+*/])", _qual, s)
+    if up.startswith("CREATE TABLE"):
+        s = _translate_ddl(s)
+    elif up.startswith("ALTER TABLE"):
+        s = re.sub(r"BOOLEAN\s+DEFAULT\s+1\b", "BOOLEAN DEFAULT TRUE", s, flags=re.I)
+        s = re.sub(r"BOOLEAN\s+DEFAULT\s+0\b", "BOOLEAN DEFAULT FALSE", s, flags=re.I)
+        s = re.sub(r"\bREAL\b", "DOUBLE PRECISION", s, flags=re.I)
+    # json_extract → jsonb 路径
+    def _je(m):
+        expr, path = m.group(1).strip(), m.group(2)
+        keys = [k for k in path.lstrip("$.").split(".") if k]
+        if len(keys) == 1:
+            return f"(({expr})::jsonb ->> '{keys[0]}')"
+        return f"(({expr})::jsonb #>> '{{{','.join(keys)}}}')"
+    s = re.sub(r"json_extract\(\s*([^,()]+(?:\([^)]*\))?)\s*,\s*'(\$[^']*)'\s*\)", _je, s)
+    s, params = _bool_fix(s, params, raw)
+    s = _translate_insert(s, raw)
+    # lastrowid 支持：identity 表 INSERT 追加 RETURNING
+    returning = False
+    im = _INSERT_RE.match(s)
+    if im and "RETURNING" not in s.upper():
+        info = _registry_for(im.group(3), raw)
+        if info and info["identity"]:
+            s = s.rstrip().rstrip(";") + f" RETURNING {info['identity']}"
+            returning = True
+    # 占位符：先转义字面 %，再 ? → %s
+    s = s.replace("%", "%%").replace("?", "%s")
+    raw.execute(s, params if params else None)
+    cur._cols = None
+    if returning:
+        row = raw.fetchone()
+        cur._pending = row
+        cur.lastrowid = row[0] if row else None
+
+
+_INDEXES = [
+    ("trace_events", "run_id, seq"), ("evidence", "created_at"),
+    ("imports", "created_at"), ("analysis_runs", "status, created_at"),
+    ("runs", "created_at"), ("tickets", "created_at"),
+    ("audit_log", "created_at"), ("sessions", "user_id"),
+    ("product_cache", "expires_at"), ("tasks", "status"),
+    ("automation_logs", "started_at"), ("backups", "created_at"),
+    ("orders", "created_at"), ("orders", "status"),
+    ("loop_runs", "status, created_at"), ("pipeline_runs", "status"),
+    ("playbooks", "scene, market"), ("cases", "created_at"),
+    ("reports", "report_date"), ("proposals", "status"),
+    ("trace_scores", "run_id"), ("eval_runs", "created_at"),
+    ("users", "username"), ("users", "email"),
+    ("inventory_logs", "created_at"), ("reviews", "created_at"),
+    ("sales_records", "created_at"), ("watchlist_items", "created_at"),
+    ("tc_tasks", "status"), ("gap_notifications", "created_at"),
+    ("asset_versions", "asset_type, asset_id"), ("support_policies", "created_at"),
+]
+
+
+def _create_indexes(c):
+    """按端点访问模式建索引（幂等；表不存在时跳过，模块懒建表后由
+    ensure_indexes_for 在建表点补建——此处覆盖核心表与已存在表）。"""
+    for table, cols in _INDEXES:
+        name = "idx_" + table + "_" + re.sub(r"\W+", "_", cols).strip("_")
+        try:
+            c.execute(f"CREATE INDEX IF NOT EXISTS {name} ON {table}({cols})")
+            # 逐个提交：懒建表模块的索引失败 rollback 不得连带回滚已建索引
+            c.commit()
+        except Exception:
+            try:
+                c.rollback()
+            except Exception:
+                pass
+
+
+def conn(autocommit=False):
+    if is_postgres():
+        pool = _pool()
+        raw = pool.getconn()
+        c = _PgConn(raw, pool, autocommit=autocommit)
+        _ensure_schema(c)
+        return c
     c = sqlite3.connect(str(db_path()), check_same_thread=False, timeout=10)
     c.row_factory = sqlite3.Row
     # WAL：并发写调优（压测实测默认日志模式会出现 database is locked）
@@ -14,23 +592,112 @@ def conn():
     _ensure_schema(c)
     return c
 
+_CORE_TABLES = frozenset({
+    "runs", "tickets", "imports", "source_status", "evidence",
+    "analysis_runs", "trace_events", "artifacts", "playbooks",
+    "product_cache", "pipeline_runs", "tool_idempotency",
+    "tool_result_cache", "structured_counters", "automation_logs",
+    "reports", "proposals", "cases", "eval_metrics_history", "users",
+    "sessions", "audit_log", "tasks", "scheduler_state", "backups",
+})
+
+_schema_generations = {}
+
+
+def bump_schema_generation():
+    """递增当前库 schema 代次（测试 TRUNCATE 隔离后调用，使模块懒建表/
+    种子与内存缓存按代次失效重跑）。"""
+    path = db_identity()
+    _schema_generations[path] = _schema_generations.get(path, 0) + 1
+    return _schema_generations[path]
+
+
+def schema_generation():
+    """当前 DB 的 schema 代次：每次（重）建核心 schema 时递增。
+
+    模块级 schema_once 缓存以此为键的一部分：DB 文件被重建/表被删后
+    代次变化，模块建表自动重跑，杜绝「缓存命中但表不存在」。
+    """
+    return _schema_generations.get(db_identity(), 0)
+
+
+def _existing_tables(c):
+    try:
+        return {r[0] for r in c.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        return set()
+
+
 def _ensure_schema(c):
     """幂等建表：连接即确保 schema 就绪（全新环境/CI 无需先调 init_db）。
 
-    按 DB 路径记忆已初始化状态；每连接仅多一次 sqlite_master 存在性检查，
-    表缺失（如文件被删重建）时自动重跑建表脚本与增量迁移。
+    根治 CI 偶发 setup error（no such table: playbooks）：不再以单表
+    存在性+路径缓存判定就绪，而是校验核心表全集；任一缺失即重跑
+    幂等建表（部分 schema、文件重建、executescript 中途中断均可恢复）。
     """
-    path = str(db_path())
-    if path in _schema_ready_paths:
-        row = c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='imports'").fetchone()
-        if row:
-            return
+    path = db_identity()
+    if path in _schema_ready_paths and _CORE_TABLES <= _existing_tables(c):
+        return
     with _schema_lock:
-        row = c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='imports'").fetchone()
-        if row and path in _schema_ready_paths:
+        if is_postgres():
+            c.execute(
+                "CREATE OR REPLACE VIEW sqlite_master AS "
+                "SELECT table_name AS name, 'table' AS type, NULL::text AS sql "
+                "FROM information_schema.tables WHERE table_schema = current_schema()")
+            c.commit()
+        if _CORE_TABLES <= _existing_tables(c):
+            _schema_ready_paths.add(path)
             return
         _create_schema(c)
+        if is_postgres():
+            _create_indexes(c)
+            _ensure_pgvector(c)
+        missing = _CORE_TABLES - _existing_tables(c)
+        if missing:
+            # 建表脚本幂等：再跑一次仍缺失则诚实报错，不带病返回
+            _create_schema(c)
+            missing = _CORE_TABLES - _existing_tables(c)
+            if missing:
+                raise RuntimeError(
+                    f"核心表建表后仍缺失: {sorted(missing)}")
+        _schema_generations[path] = _schema_generations.get(path, 0) + 1
         _schema_ready_paths.add(path)
+
+def _ensure_pgvector(c):
+    """pgvector 知识向量表（扩展可用时建表+索引；不可用诚实跳过，检索走 numpy 兜底）。"""
+    try:
+        c.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        c.execute(
+            "CREATE TABLE IF NOT EXISTS knowledge_vectors("
+            "doc_id BIGINT PRIMARY KEY, content_hash TEXT, embedding vector(512), updated_at TEXT)")
+        c.execute(
+            "CREATE INDEX IF NOT EXISTS idx_knowledge_vectors_hnsw "
+            "ON knowledge_vectors USING hnsw (embedding vector_cosine_ops)")
+        c.commit()
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+
+def pgvector_available():
+    if not is_postgres():
+        return False
+    try:
+        c = conn()
+        r = c.execute(
+            "SELECT 1 FROM pg_extension WHERE extname='vector'").fetchone()
+        ok = bool(r) and bool(c.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='knowledge_vectors'").fetchone())
+        c.close()
+        return ok
+    except Exception:
+        return False
 
 def init_db():
     c = conn()
@@ -41,7 +708,7 @@ def _create_schema(c):
     CREATE TABLE IF NOT EXISTS runs(run_id TEXT PRIMARY KEY, thread_id TEXT, goal TEXT, status TEXT, payload_json TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS tickets(id TEXT PRIMARY KEY, payload_json TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS imports(id INTEGER PRIMARY KEY AUTOINCREMENT, source_name TEXT, record_json TEXT, created_at TEXT);
-    CREATE TABLE IF NOT EXISTS source_status(id TEXT PRIMARY KEY, status TEXT, last_checked TEXT, detail TEXT);
+    CREATE TABLE IF NOT EXISTS source_status(id TEXT PRIMARY KEY, status TEXT, last_checked TEXT, detail TEXT, last_latency_ms REAL, last_error TEXT);
     CREATE TABLE IF NOT EXISTS evidence(id INTEGER PRIMARY KEY AUTOINCREMENT, record_json TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS analysis_runs(id TEXT PRIMARY KEY, question TEXT, market TEXT, status TEXT, parent_id TEXT, payload_json TEXT, created_at TEXT, updated_at TEXT);
     CREATE TABLE IF NOT EXISTS trace_events(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, seq INTEGER, event_type TEXT, agent TEXT, payload_json TEXT, created_at TEXT);
@@ -70,6 +737,10 @@ def _create_schema(c):
         c.execute("ALTER TABLE source_status ADD COLUMN last_ok_at TEXT")
     if "last_count" not in cols:
         c.execute("ALTER TABLE source_status ADD COLUMN last_count INTEGER")
+    if "last_latency_ms" not in cols:
+        c.execute("ALTER TABLE source_status ADD COLUMN last_latency_ms REAL")
+    if "last_error" not in cols:
+        c.execute("ALTER TABLE source_status ADD COLUMN last_error TEXT")
     # users 表迁移：早期自研 schema（password_hash/disabled）→ fastapi-users 模型。
     # 旧哈希算法不兼容新 PasswordHelper，旧表改名留存、管理员由 env 重新引导。
     ucols = {r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()}
@@ -125,13 +796,17 @@ def list_evidence():
     c=conn(); rows=c.execute("SELECT record_json FROM evidence ORDER BY id DESC").fetchall(); c.close()
     return [json.loads(r[0]) for r in rows]
 
-def set_source_status(sid, status, last_checked, detail, last_ok_at=None, last_count=None):
+def set_source_status(sid, status, last_checked, detail, last_ok_at=None, last_count=None,
+                      last_latency_ms=None, last_error=None):
     c=conn()
-    prev=c.execute("SELECT last_ok_at,last_count FROM source_status WHERE id=?",(sid,)).fetchone()
+    prev=c.execute("SELECT last_ok_at,last_count,last_latency_ms,last_error FROM source_status WHERE id=?",(sid,)).fetchone()
     if last_ok_at is None and prev: last_ok_at=prev[0]
     if last_count is None and prev: last_count=prev[1]
-    c.execute("INSERT OR REPLACE INTO source_status(id,status,last_checked,detail,last_ok_at,last_count) VALUES(?,?,?,?,?,?)",
-              (sid,status,last_checked,detail,last_ok_at,last_count)); c.commit(); c.close()
+    if last_latency_ms is None and prev: last_latency_ms=prev[2]
+    # last_error：成功（connected）清错；失败未显式给错时保留上次错误
+    if last_error is None and status != "connected" and prev: last_error=prev[3]
+    c.execute("INSERT OR REPLACE INTO source_status(id,status,last_checked,detail,last_ok_at,last_count,last_latency_ms,last_error) VALUES(?,?,?,?,?,?,?,?)",
+              (sid,status,last_checked,detail,last_ok_at,last_count,last_latency_ms,last_error)); c.commit(); c.close()
 
 def get_source_status():
     c=conn(); rows=c.execute("SELECT * FROM source_status").fetchall(); c.close()
@@ -502,10 +1177,30 @@ def _backup_keep():
     except ValueError: return 7
 
 def create_backup(kind="manual", note=""):
-    """SQLite 在线备份（backup API，不停服务）；生成后按保留策略清理。返回备份记录 dict。"""
+    """在线备份（SQLite backup API / PG pg_dump，不停服务）；生成后按保留策略清理。"""
     from datetime import datetime, timezone
     now=datetime.now(timezone.utc)
     ts=now.strftime("%Y%m%d-%H%M%S")+f"-{now.microsecond//1000:03d}"
+    if is_postgres():
+        import shutil, subprocess
+        if not shutil.which("pg_dump"):
+            raise RuntimeError("pg_dump 不可用，无法备份 PostgreSQL（请安装 postgresql-client）")
+        filename=f"commercepilot-{ts}-{kind}.dump"
+        dest=backup_dir()/filename
+        # 备份范围限定业务 schema（整库 dump 会带入无关 schema，恢复时冲突）
+        r=subprocess.run(["pg_dump", database_url(), "-Fc",
+                          f"--schema={_business_schema()}",
+                          "--no-owner", "--no-privileges",
+                          "-f", str(dest)],
+                         capture_output=True, text=True, timeout=600)
+        if r.returncode!=0:
+            raise RuntimeError(f"pg_dump 失败: {r.stderr.strip()[:300]}")
+        size=dest.stat().st_size
+        created=now.isoformat()
+        c=conn(); cur=c.execute("INSERT INTO backups(filename,size_bytes,kind,created_at,note) VALUES(?,?,?,?,?)",
+            (filename,size,kind,created,note)); c.commit(); bid=cur.lastrowid; c.close()
+        _prune_backups(protect=filename)
+        return {"id":bid,"filename":filename,"size_bytes":size,"kind":kind,"created_at":created,"note":note}
     filename=f"commercepilot-{ts}-{kind}.db"
     dest=backup_dir()/filename
     src=conn()
@@ -544,12 +1239,63 @@ def latest_backup_at():
     c=conn(); r=c.execute("SELECT MAX(created_at) FROM backups WHERE kind IN ('scheduled','manual')").fetchone(); c.close()
     return r[0] if r else None
 
+def _business_schema():
+    """DATABASE_URL options 中 search_path 首项（业务 schema），缺省 public。"""
+    try:
+        from psycopg.conninfo import conninfo_to_dict
+        d = conninfo_to_dict(database_url())
+        m = re.search(r"search_path=([^\s,]+)", d.get("options", ""))
+        if m:
+            return m.group(1).strip('"')
+    except Exception:
+        pass
+    return "public"
+
+
+def _drop_business_schema_for_restore():
+    """恢复前清理业务 schema：DROP CASCADE（dump 自带重建）；public 需
+    立即重建并授权（PG 约定 public 必须存在）。"""
+    schema = _business_schema()
+    c = conn()
+    try:
+        c.execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
+        if schema == "public":
+            c.execute("CREATE SCHEMA public")
+            c.execute("GRANT ALL ON SCHEMA public TO PUBLIC")
+        c.commit()
+    finally:
+        c.close()
+    _schema_ready_paths.discard(db_identity())
+    bump_schema_generation()
+
+
 def restore_backup(filename):
     """恢复指定备份为当前库：先留存当前库副本（pre_restore），再替换并重跑迁移。"""
     import shutil
     src_file=backup_dir()/filename
     if not src_file.exists():
         raise FileNotFoundError(f"备份不存在: {filename}")
+    if is_postgres():
+        import subprocess
+        if not shutil.which("pg_restore"):
+            raise RuntimeError("pg_restore 不可用，无法恢复 PostgreSQL 备份")
+        pre=create_backup(kind="pre_restore", note=f"恢复 {filename} 前的当前库副本")
+        # pg_restore --clean 对非 public 业务 schema 会尝试 DROP SCHEMA 并因
+        # 依赖失败：改为先自管清理业务 schema（DROP CASCADE+重建），再无
+        # --clean 恢复（备份为整库 dump，业务 schema 外对象由 dump 自带）
+        _drop_business_schema_for_restore()
+        r=subprocess.run(["pg_restore", "--no-owner", "--no-privileges",
+                          "-d", database_url(), str(src_file)],
+                         capture_output=True, text=True, timeout=600)
+        if r.returncode!=0:
+            # 仅容忍 "already exists" 类幂等错误（如 public schema 重复创建）
+            errs = [ln for ln in r.stderr.splitlines()
+                    if "error" in ln.lower() and "already exists" not in ln.lower()]
+            if errs:
+                raise RuntimeError(f"pg_restore 失败: {r.stderr.strip()[:300]}")
+        _schema_ready_paths.discard(db_identity())
+        init_db()
+        return {"restored":filename,"pre_restore_backup":pre["filename"]}
     # 校验备份文件是合法 SQLite 且含核心表
     probe=sqlite3.connect(str(src_file))
     try:

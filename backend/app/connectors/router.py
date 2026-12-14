@@ -39,12 +39,12 @@ class ApprovalCreateRequest(BaseModel):
     callback_base_url: str = ""
 
 
-@router.get("/status")
+@router.get("/status", summary="连接器状态总览", description="全部连接器与国内 MCP 的配置/连通状态及待审批数（admin）。")
 def connectors_status():
     return service.connector_status()
 
 
-@router.post("/{platform}/test")
+@router.post("/{platform}/test", summary="发送连接器测试消息", description="向指定平台（钉钉/飞书/企微等）发送一条测试消息验证配置（admin）。")
 def connector_test(platform: str):
     try:
         get_connector(platform)
@@ -53,7 +53,7 @@ def connector_test(platform: str):
     return service.send_test_message(platform)
 
 
-@router.post("/approvals")
+@router.post("/approvals", summary="创建审批并发送卡片", description="创建审批单并向已配置平台发送审批卡片（admin）。")
 def create_approval(req: ApprovalCreateRequest):
     try:
         result = service.request_pipeline_approval(
@@ -72,12 +72,12 @@ def create_approval(req: ApprovalCreateRequest):
         return _err("connector_error", str(e), 422)
 
 
-@router.get("/approvals")
+@router.get("/approvals", summary="审批单列表", description="按状态过滤的审批单列表（admin）。")
 def list_approvals(status: str = ""):
     return {"items": approvals.list_approvals(status=status)}
 
 
-@router.post("/callback/{platform}")
+@router.post("/callback/{platform}", summary="平台审批回调入口", description="飞书/钉钉/企微等平台的审批回调（自带验签，公开路径）。")
 async def connector_callback(platform: str, request: Request):
     try:
         conn = get_connector(platform)
@@ -110,7 +110,7 @@ async def connector_callback(platform: str, request: Request):
     return result
 
 
-@router.get("/approve/{token}")
+@router.get("/approve/{token}", summary="签名 URL 审批", description="钉钉/企微按钮的 HMAC 签名 URL 审批入口（公开路径，签名校验）。")
 def url_approve(token: str, approver: str = "url-approver"):
     try:
         return service.handle_url_approval(token, approver=approver)
@@ -120,7 +120,7 @@ def url_approve(token: str, approver: str = "url-approver"):
         return _err("connector_error", msg, status)
 
 
-@router.get("/weather")
+@router.get("/weather", summary="城市天气查询", description="Open-Meteo 真实天气（30min 缓存，响应带 data_time）。")
 def weather(city: str = "杭州"):
     city = (city or "").strip()
     if not city:

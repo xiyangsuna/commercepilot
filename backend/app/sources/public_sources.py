@@ -175,36 +175,129 @@ def _within_ttl(st, ttl):
         return False
     return (datetime.now(timezone.utc) - last).total_seconds() < ttl
 
-def refresh_all(force=False):
+def _refresh_one(sid, fn, ttl, force, status_map):
+    """单源刷新：TTL 内跳过真请求；真请求计时并落探活元数据。
+
+    返回 (result_dict, wrote_evidence)。状态写入只来自真请求结果：
+    成功 connected、NeedsConfigError needs_config、其余 failed
+    （保留旧 last_ok_at/last_count）。
+    """
+    import time as _time
+    from .cache_layer import record_probe
+    st = status_map.get(sid)
+    if not force and _within_ttl(st, ttl):
+        return ({"source": sid, "ok": True, "count": st.get("last_count") or 0,
+                 "error": None, "skipped": True, "cached": True,
+                 "last_ok_at": st.get("last_ok_at"), "ttl_seconds": ttl,
+                 "data_time": st.get("last_ok_at")}, False)
+    t0 = _time.monotonic()
+    try:
+        items = fn()
+        latency = round((_time.monotonic() - t0) * 1000, 1)
+        for it in items:
+            db.add_evidence(it, _now())
+        now = _now()
+        detail = f"真请求成功，入库 {len(items)} 条，延迟 {latency}ms"
+        db.set_source_status(sid, "connected", now, detail,
+                             last_ok_at=now, last_count=len(items))
+        record_probe(sid, ok=True, latency_ms=latency, count=len(items),
+                     status="connected", detail=detail)
+        return ({"source": sid, "ok": True, "count": len(items), "error": None,
+                 "skipped": False, "last_ok_at": now, "ttl_seconds": ttl,
+                 "latency_ms": latency, "data_time": now}, bool(items))
+    except Exception as e:
+        latency = round((_time.monotonic() - t0) * 1000, 1)
+        from .borrowed_hotspots import NeedsConfigError
+        if isinstance(e, NeedsConfigError):
+            db.set_source_status(sid, "needs_config", _now(), str(e)[:300])
+            record_probe(sid, ok=False, latency_ms=latency, count=0,
+                         error=str(e), status="needs_config")
+            return ({"source": sid, "ok": False, "count": 0,
+                     "error": str(e)[:300], "skipped": False,
+                     "status": "needs_config", "ttl_seconds": ttl,
+                     "latency_ms": latency}, False)
+        db.set_source_status(sid, "failed", _now(), str(e)[:200])
+        record_probe(sid, ok=False, latency_ms=latency, count=0,
+                     error=str(e), status="failed")
+        return ({"source": sid, "ok": False, "count": 0,
+                 "error": str(e)[:200], "skipped": False,
+                 "ttl_seconds": ttl, "latency_ms": latency}, False)
+
+
+def _source_timeout_s():
+    try:
+        return max(2.0, min(60.0, float(os.environ.get("CP_SOURCE_REFRESH_TIMEOUT_S", "25"))))
+    except ValueError:
+        return 25.0
+
+
+def refresh_all(force=False, include_prices=True):
+    """并行刷新全部热点源（单源超时降级，不拖垮整批），并探活价格源。
+
+    结果保持 FETCHERS 顺序（确定性）；price_results 为价格源探活结果
+    （TTL 节流，见 probe.probe_price_sources）。data_time 为本次刷新
+    完成时间；逐源 data_time 为该源数据时间（缓存跳过时为 last_ok_at）。
+    """
+    from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
+    import time as _time
+    from .cache_layer import record_probe
     status_map = db.get_source_status()
-    results=[]
-    _wrote_evidence = False
-    for sid, fn, ttl in FETCHERS:
-        st = status_map.get(sid)
-        if not force and _within_ttl(st, ttl):
-            results.append({"source":sid,"ok":True,"count":st.get("last_count") or 0,"error":None,
-                            "skipped":True,"cached":True,"last_ok_at":st.get("last_ok_at"),"ttl_seconds":ttl})
-            continue
+    fetchers = list(FETCHERS)
+    results = [None] * len(fetchers)
+    wrote_evidence = False
+    # 价格源探活与热点刷新并行（互不依赖），总时长取两者最大值而非叠加
+    probe_future = None
+    probe_pool = None
+    if include_prices:
+        probe_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="cp-probe-phase")
+        from .probe import probe_price_sources
+        probe_future = probe_pool.submit(probe_price_sources, force=force)
+    if fetchers:
+        timeout_s = _source_timeout_s()
+        pool = ThreadPoolExecutor(max_workers=min(8, len(fetchers)),
+                                  thread_name_prefix="cp-src-refresh")
         try:
-            items=fn()
-            for it in items: db.add_evidence(it, _now())
-            if items: _wrote_evidence = True
-            now=_now()
-            db.set_source_status(sid,"connected",now,f"真请求成功，入库 {len(items)} 条",last_ok_at=now,last_count=len(items))
-            results.append({"source":sid,"ok":True,"count":len(items),"error":None,"skipped":False,"last_ok_at":now,"ttl_seconds":ttl})
-        except Exception as e:
-            from .borrowed_hotspots import NeedsConfigError
-            if isinstance(e, NeedsConfigError):
-                db.set_source_status(sid,"needs_config",_now(),str(e)[:300])
-                results.append({"source":sid,"ok":False,"count":0,"error":str(e)[:300],"skipped":False,"status":"needs_config","ttl_seconds":ttl})
-                continue
-            db.set_source_status(sid,"failed",_now(),str(e)[:200])
-            results.append({"source":sid,"ok":False,"count":0,"error":str(e)[:200],"skipped":False,"ttl_seconds":ttl})
-    if _wrote_evidence:
+            deadline = _time.monotonic() + timeout_s
+            futures = {pool.submit(_refresh_one, sid, fn, ttl, force, status_map): i
+                       for i, (sid, fn, ttl) in enumerate(fetchers)}
+            for fut, i in futures.items():
+                sid, _fn, ttl = fetchers[i]
+                try:
+                    result, wrote = fut.result(
+                        timeout=max(0.0, deadline - _time.monotonic()))
+                    results[i] = result
+                    wrote_evidence = wrote_evidence or wrote
+                except FuturesTimeout:
+                    msg = f"刷新超时（>{timeout_s:.0f}s，已降级）"
+                    db.set_source_status(sid, "failed", _now(), msg)
+                    record_probe(sid, ok=False,
+                                 latency_ms=round(timeout_s * 1000, 1),
+                                 count=0, error=msg, status="failed")
+                    results[i] = {"source": sid, "ok": False, "count": 0,
+                                  "error": msg, "skipped": False,
+                                  "ttl_seconds": ttl,
+                                  "latency_ms": round(timeout_s * 1000, 1)}
+                except Exception as e:  # _refresh_one 已兜底，此为最后防线
+                    results[i] = {"source": sid, "ok": False, "count": 0,
+                                  "error": f"{type(e).__name__}: {e}"[:200],
+                                  "skipped": False, "ttl_seconds": ttl}
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+    if wrote_evidence:
         # 同 importer：证据池写入后失效热点缓存，避免 TTL 窗口内不可见。
         try:
             from ..services.hotspots import invalidate_hotspots_cache
             invalidate_hotspots_cache()
         except Exception:
             pass
-    return {"results": results}
+    out = {"results": results, "data_time": _now()}
+    if include_prices:
+        try:
+            out["price_results"] = probe_future.result(timeout=150)["results"]
+        except Exception as e:
+            out["price_results"] = []
+            out["price_probe_error"] = f"{type(e).__name__}: {e}"[:200]
+        finally:
+            if probe_pool is not None:
+                probe_pool.shutdown(wait=False, cancel_futures=True)
+    return out

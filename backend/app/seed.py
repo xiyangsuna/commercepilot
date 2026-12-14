@@ -1,6 +1,18 @@
 
 # 演示种子数据，全部 is_demo=true。确定性生成，无随机。
+#
+# 去 Mock 门控（enterprise-pg-demock B 线）：演示种子只在开发 profile
+# （CP_PROFILE 非 production）或显式 CP_SEED_DEMO=1 时进入产品路径；
+# 生产 profile 默认关——build_hotspots/build_brands 返回空、trend_series
+# 返回空、演示工单不播种、离线种子选品拒绝出候选（见 services/selection）。
+# POLICIES / KEYWORD_MAP 是真实路径共用的参考数据（政策模板与类目映射），
+# 不属于演示数据，不受门控。
 from datetime import date, timedelta
+
+
+def _demo_enabled() -> bool:
+    from .config import seed_demo_enabled
+    return seed_demo_enabled()
 
 def _trend(base_cb, base_dom):
     today = date.today()
@@ -11,6 +23,11 @@ def _trend(base_cb, base_dom):
     return out
 
 TREND_SERIES = _trend(42.0, 55.0)
+
+
+def trend_series():
+    """演示趋势序列（门控）：生产 profile 返回空序列，前端呈现真实空状态。"""
+    return TREND_SERIES if _demo_enabled() else []
 
 def _sent_trend(p0):
     today=date.today(); out=[]
@@ -40,6 +57,9 @@ HOTSPOTS_RAW = [
 SOURCES_DEMO = ["演示源·电商观察","演示源·社媒热榜","演示源·行业周报"]
 
 def build_hotspots():
+    # 门控：生产 profile 不产出演示热点，热点页只呈现真实源/导入证据条目。
+    if not _demo_enabled():
+        return []
     out=[]
     for i,(topic,market,cat,heat,base,brands) in enumerate(HOTSPOTS_RAW):
         ev=[]
@@ -67,6 +87,9 @@ BRANDS_RAW = [
 ]
 
 def build_brands():
+    # 门控：生产 profile 不产出演示品牌库，品牌页呈现真实空状态。
+    if not _demo_enabled():
+        return []
     hs = build_hotspots()
     total = sum(b[3] for b in BRANDS_RAW)
     out=[]

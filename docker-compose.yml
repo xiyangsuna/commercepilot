@@ -6,9 +6,55 @@
 # Docker 路径适合不想装 Python/Node 的环境，见 docs/local-run.md 对比。
 # 首次启动请在 .env 设置 ADMIN_PASSWORD/JWT_SECRET/OWNER_PASSWORD，
 # 未设置时后端按开发默认值运行并打印警告（仅限本机试用）。
+#
+# 企业级数据面（enterprise-pg-demock）：PostgreSQL 16 + pgvector 为主存储。
+#   - postgres 服务使用 pgvector/pgvector:pg16 镜像（自带 pgvector 扩展），
+#     命名卷 postgres-data 持久化，健康检查 pg_isready；
+#   - backend depends_on postgres（condition: service_healthy），
+#     经 DATABASE_URL 连接（约定口径：backend 读 DATABASE_URL，
+#     未设时 SQLite 兜底——compose 内默认注入 PG 连接串）；
+#   - 生产请在 .env 改 POSTGRES_PASSWORD 为强密码（DATABASE_URL 按同一组
+#     POSTGRES_* 变量拼装，改一处即可；显式设 DATABASE_URL 时以显式值为准）；
+#   - CP_PROFILE=production：生产口径，演示种子默认关（CP_SEED_DEMO=0）；
+#   - /data 卷只承载 LangGraph checkpoint、备份与日志等文件型数据，
+#     业务数据全部落 PostgreSQL。
+# 需要 Docker Compose v2（DATABASE_URL 用嵌套变量插值与 POSTGRES_* 同源拼装）。
 name: commercepilot
 
 services:
+  # PostgreSQL 16 + pgvector（企业级主存储）
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: commercepilot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-commercepilot}
+      POSTGRES_USER: ${POSTGRES_USER:-commercepilot}
+      # 生产必填强密码：在根目录 .env 设置 POSTGRES_PASSWORD 后再启动
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-commercepilot}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    # 单商家自用规模调优（可按 docs/enterprise-deploy.md 第 7 节扩容口径调整）：
+    # max_connections 与后端连接池（CP_DB_POOL_MAX）配套，勿单边放大
+    command:
+      - postgres
+      - -c
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-100}
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-256MB}
+      - -c
+      - effective_cache_size=${POSTGRES_EFFECTIVE_CACHE_SIZE:-1GB}
+    ports:
+      # 默认只绑本机回环：PG 不直接暴露公网；跨机部署改走内网/隧道
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-commercepilot} -d ${POSTGRES_DB:-commercepilot}"]
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 20
+
   backend:
     build:
       context: .
@@ -16,18 +62,32 @@ services:
     image: commercepilot-backend:latest
     container_name: commercepilot-backend
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     environment:
+      # 运行口径：production = 企业级生产（演示种子默认关）
+      CP_PROFILE: ${CP_PROFILE:-production}
+      # 数据面（约定口径）：DATABASE_URL 指向 compose 内 postgres 服务；
+      # 与 POSTGRES_* 同源拼装，改密码只改 .env 一处即可；
+      # 显式设置 DATABASE_URL 时以显式值为准（外接托管 PG 时用）
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-commercepilot}:${POSTGRES_PASSWORD:-commercepilot}@postgres:5432/${POSTGRES_DB:-commercepilot}}
+      # 连接池（psycopg_pool，后端适配层读取）：单实例默认 min 2 / max 10；
+      # 多实例扩容时总连接数 = 实例数 × CP_DB_POOL_MAX，须 ≤ PG max_connections 预留余量
+      CP_DB_POOL_MIN: ${CP_DB_POOL_MIN:-2}
+      CP_DB_POOL_MAX: ${CP_DB_POOL_MAX:-10}
+      CP_DB_POOL_TIMEOUT_S: ${CP_DB_POOL_TIMEOUT_S:-30}
       # 账号与安全（首次启动在根目录 .env 设置；owner 为所有者特殊账号）
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       JWT_SECRET: ${JWT_SECRET:-}
       OWNER_USERNAME: ${OWNER_USERNAME:-}
       OWNER_PASSWORD: ${OWNER_PASSWORD:-}
-      # 本地运行口径：启动预热 + 演示数据开关
+      # 本地运行口径：启动预热 + 演示数据开关（生产默认关演示种子）
       CP_WARMUP: ${CP_WARMUP:-1}
-      CP_SEED_DEMO: ${CP_SEED_DEMO:-1}
+      CP_SEED_DEMO: ${CP_SEED_DEMO:-0}
       # Muse 桥接源头（可选，仅所有者本人；远端源头填隧道地址，
       # MUSE_BRIDGE_BASE_URL 与 MUSE_BRIDGE_SOURCE_URL 互为别名）
       MUSE_BRIDGE: ${MUSE_BRIDGE:-}
@@ -42,7 +102,7 @@ services:
       # 数据源（可选；未配置时诚实标注 needs_key 并回退演示数据）
       SHOPME_API_KEY: ${SHOPME_API_KEY:-}
       SORFTIME_ACCOUNT_SK: ${SORFTIME_ACCOUNT_SK:-}
-      # 可观测性（可选；未配置时 trace 落本地 SQLite 同 schema）
+      # 可观测性（可选；未配置时 trace 落本地存储同 schema）
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_HOST: ${LANGFUSE_HOST:-}
@@ -55,7 +115,9 @@ services:
       RSSHUB_ROUTES: ${RSSHUB_ROUTES:-}
       TRENDRADAR_FEED_URL: ${TRENDRADAR_FEED_URL:-}
       DOUYIN_API_BASE_URL: ${DOUYIN_API_BASE_URL:-}
-      # 数据落点（与 Dockerfile 默认一致，卷持久化）
+      # 文件型数据落点（checkpoint/备份/日志；业务数据在 PostgreSQL）。
+      # COMMERCEPILOT_DB_PATH 仅作 SQLite 兜底路径（DATABASE_URL 未设时用），
+      # compose 内 DATABASE_URL 恒有值，正常运行不走 SQLite
       COMMERCEPILOT_DB_PATH: /data/commercepilot.db
       COMMERCEPILOT_CHECKPOINT_PATH: /data/checkpoints.db
     volumes:
@@ -126,6 +188,8 @@ services:
       retries: 5
 
 volumes:
+  postgres-data:
+    name: commercepilot-postgres-data
   commercepilot-data:
     name: commercepilot-data
   trendradar-config:

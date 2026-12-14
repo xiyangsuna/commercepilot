@@ -46,9 +46,8 @@ import {
   normalizeTrace,
   normalizeTraceEvent,
 } from './types';
-import { installMockTransport, isMockSession, mockDispatchJson, mockDispatchText, mockHealth } from './mock';
-
-installMockTransport();
+// 去 Mock（enterprise-pg-demock B 线）：生产构建不注入任何模拟数据层，
+// 全部请求走真实后端；后端不可达时由连接指引与真实空状态承接。
 
 /** 后端选品结论状态：ok 可下结论；insufficient_data 拒绝结论；offline_seed 显式离线种子模式。 */
 export type SelectionStatus = 'ok' | 'insufficient_data' | 'offline_seed';
@@ -97,11 +96,62 @@ export interface SelectionSearchResult {
   source_status?: SelectionSourceStatus[];
 }
 
-// 生产构建默认同源相对路径（经反代访问 /api）；仅本地 dev 才直连 8000。
+// API 基址运行时可配（enterprise-pg-demock B 线）：展示版（GitHub Pages 等
+// 静态托管）由此连接真实后端，不再注入模拟数据。解析顺序：
+//   1. 运行时注入 window.__CP_API_BASE__（部署方在页面脚本中设置）
+//   2. 连接设置保存的 localStorage 项 cp_api_base（UI「连接设置」写入）
+//   3. 构建期 VITE_API_BASE 兜底
+//   4. 本地 dev 直连 http://localhost:8000；生产默认同源相对路径（经反代 /api）
 // 禁止把 localhost:8000 烘进生产包：用户设备上的 localhost 指向其自身，会导致全站连不上后端。
-const BASE: string = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE
-  ?? (import.meta.env.DEV ? 'http://localhost:8000' : '');
-export const API_BASE = BASE;
+export const API_BASE_STORAGE_KEY = 'cp_api_base';
+
+function normalizeApiBase(value: string): string {
+  return value.trim().replace(/\/+$/, '');
+}
+
+export function resolveApiBase(): string {
+  try {
+    const injected = (window as unknown as { __CP_API_BASE__?: unknown }).__CP_API_BASE__;
+    if (typeof injected === 'string' && injected.trim()) return normalizeApiBase(injected);
+  } catch { /* 非浏览器环境忽略 */ }
+  try {
+    const saved = localStorage.getItem(API_BASE_STORAGE_KEY);
+    if (saved && saved.trim()) return normalizeApiBase(saved);
+  } catch { /* 存储不可用时继续兜底 */ }
+  const buildBase = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE;
+  if (buildBase && buildBase.trim()) return normalizeApiBase(buildBase);
+  return import.meta.env.DEV ? 'http://localhost:8000' : '';
+}
+
+/** 当前生效的 API 基址（每次调用重新解析，连接设置保存后即时生效于本模块请求）。 */
+export function getApiBase(): string {
+  return resolveApiBase();
+}
+
+/** 保存连接设置中的后端地址（空串清除、恢复同源/构建期兜底）。保存后建议刷新页面使全站模块统一生效。 */
+export function setApiBase(value: string): void {
+  try {
+    if (value.trim()) localStorage.setItem(API_BASE_STORAGE_KEY, normalizeApiBase(value));
+    else localStorage.removeItem(API_BASE_STORAGE_KEY);
+  } catch { /* 存储不可用时忽略 */ }
+}
+
+/** 基址来源说明（连接设置 UI 展示）：运行时注入 / 本机设置 / 构建期配置 / 同源。 */
+export function apiBaseSource(): 'runtime' | 'saved' | 'build' | 'same-origin' {
+  try {
+    const injected = (window as unknown as { __CP_API_BASE__?: unknown }).__CP_API_BASE__;
+    if (typeof injected === 'string' && injected.trim()) return 'runtime';
+  } catch { /* 忽略 */ }
+  try {
+    const saved = localStorage.getItem(API_BASE_STORAGE_KEY);
+    if (saved && saved.trim()) return 'saved';
+  } catch { /* 忽略 */ }
+  const buildBase = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE;
+  if (buildBase && buildBase.trim()) return 'build';
+  return 'same-origin';
+}
+
+export const API_BASE = resolveApiBase();
 export let liveMode = false;
 export let healthInfo: Health | null = null;
 
@@ -116,9 +166,8 @@ export class ApiError extends Error {
 }
 
 function requireLive() {
-  if (isMockSession()) return;
   if (!liveMode) {
-    throw new ApiError('服务暂时连不上，请稍后重试');
+    throw new ApiError('后端未连接：请先在连接设置中填写后端地址，并确认服务已启动');
   }
 }
 
@@ -267,7 +316,6 @@ export function hasCachedGet(path: string): boolean {
 }
 
 async function req<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promise<T> {
-  if (isMockSession()) return mockDispatchJson<T>(path, init);
   const isGet = !init?.method || init.method.toUpperCase() === 'GET';
   if (isGet) {
     const hit = getCache.get(path);
@@ -320,7 +368,7 @@ async function reqRaw<T>(path: string, init?: RequestInit, timeoutMs = 8000): Pr
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const response = await fetch(`${BASE}${path}`, {
+    const response = await fetch(`${getApiBase()}${path}`, {
       ...init,
       signal: ctrl.signal,
       credentials: 'include',
@@ -347,11 +395,10 @@ async function reqRaw<T>(path: string, init?: RequestInit, timeoutMs = 8000): Pr
 }
 
 async function reqText(path: string, timeoutMs = 15000): Promise<string> {
-  if (isMockSession()) return mockDispatchText(path);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const response = await fetch(`${BASE}${path}`, { signal: ctrl.signal, credentials: 'include' });
+    const response = await fetch(`${getApiBase()}${path}`, { signal: ctrl.signal, credentials: 'include' });
     if (!response.ok) {
       if (response.status === 401) notifyUnauthorized();
       throw new ApiError(await readError(response), response.status);
@@ -371,11 +418,6 @@ async function reqText(path: string, timeoutMs = 15000): Promise<string> {
 }
 
 export async function probeHealth(): Promise<boolean> {
-  if (isMockSession()) {
-    healthInfo = mockHealth() as Health;
-    liveMode = true;
-    return true;
-  }
   try {
     healthInfo = await req<Health>('/api/health', undefined, 2500);
     liveMode = true;
@@ -384,6 +426,27 @@ export async function probeHealth(): Promise<boolean> {
     healthInfo = null;
   }
   return liveMode;
+}
+
+/** 连接状态快照（连接指引横幅 / 连接设置 UI 展示）：基址、来源、是否连通、健康信息。 */
+export function connectionSnapshot(): { base: string; source: ReturnType<typeof apiBaseSource>; live: boolean; health: Health | null } {
+  return { base: getApiBase(), source: apiBaseSource(), live: liveMode, health: healthInfo };
+}
+
+/** 对指定基址做一次健康探活（连接设置「测试连接」用，不改动全局 live 状态）。 */
+export async function testApiBase(base: string): Promise<{ ok: boolean; message: string }> {
+  const target = normalizeApiBase(base);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const response = await fetch(`${target}/api/health`, { signal: ctrl.signal, credentials: 'include' });
+    if (response.ok) return { ok: true, message: '连接成功：后端健康接口正常响应' };
+    return { ok: false, message: `后端返回异常（${response.status}），请确认地址指向 CommercePilot 后端` };
+  } catch {
+    return { ok: false, message: '连不上该地址：请确认后端已启动、地址可达，且跨域来源已被后端放行' };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const marketParam = (market: string) => (market === 'both' ? '' : market);
@@ -453,7 +516,7 @@ function selectionResult(raw: Record<string, unknown>): SelectionSearchResult {
     selectionStatus === 'ok'
       ? `真实商品聚类 ${candidates.length} 个候选（样本 ${sampleTotal} 条、带价 ${pricedTotal} 条），可进入利润测算与选品结论。`
       : selectionStatus === 'offline_seed'
-        ? '离线种子模式（use_real=false）：候选来自演示品类库，仅供评估确定性，不能作为下单结论。'
+        ? '离线种子模式（use_real=false，仅开发环境）：候选来自离线种子品类库，仅供评估确定性，不能作为下单结论。'
         : (typeof raw.insufficient_note === 'string' && raw.insufficient_note)
           || `真实数据不足以支撑选品结论，缺失：${missingItems.join('、') || '关键信号'}。补齐后重跑分析。`;
   return {
@@ -1116,10 +1179,6 @@ export function subscribeAnalysisEvents(
   id: string,
   handlers: { onEvent: (event: TraceEvent) => void; onOpen?: () => void; onFallback: (reason: string) => void },
 ): () => void {
-  if (isMockSession()) {
-    const timer = setTimeout(() => handlers.onFallback('演示模式：实时事件已降级为静态数据'), 0);
-    return () => clearTimeout(timer);
-  }
   let closed = false;
   let errors = 0;
   let gotEvent = false;
@@ -1132,7 +1191,7 @@ export function subscribeAnalysisEvents(
   };
   let source: EventSource | null = null;
   try {
-    source = new EventSource(`${BASE}/api/analysis/${encodeURIComponent(id)}/events`, { withCredentials: true });
+    source = new EventSource(`${getApiBase()}/api/analysis/${encodeURIComponent(id)}/events`, { withCredentials: true });
   } catch {
     fireFallback('浏览器不支持 EventSource');
     return () => undefined;

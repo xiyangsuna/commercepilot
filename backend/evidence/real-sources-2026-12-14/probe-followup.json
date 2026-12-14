@@ -1,0 +1,57 @@
+{
+  "probed_at": "2026-12-14T10:13:06.182906+00:00",
+  "results": [
+    {
+      "source": "taobao-affiliate-gateway-post",
+      "checked_at": "2026-12-14T10:12:33.874817+00:00",
+      "latency_ms": 4162.4,
+      "status": "gateway_reached",
+      "http_status": 200,
+      "gateway_error": "{\"code\": 29, \"msg\": \"Invalid app Key\", \"sub_code\": \"isv.appkey-not-exists\", \"request_id\": \"15s378s4piwtn\"}",
+      "note": "假密钥签名 POST：网关回密钥/签名类错误即证明请求形状与签名算法被受理（填真 key 即通的路径证据）"
+    },
+    {
+      "source": "jd-union-gateway-post",
+      "checked_at": "2026-12-14T10:12:38.037409+00:00",
+      "latency_ms": 2210.1,
+      "status": "gateway_reached",
+      "http_status": 200,
+      "gateway_error": "{\"code\": \"21\", \"zh_desc\": \"key=00000000000000000000000000000000 信息无效（解决方案参考: https://open.jd.com/v2/#/doc/guide?listId=533）\", \"en_desc\": \"Invalid app_key(Solution reference: https://open.jd.com/v2/#/doc/guide?listId=533)\", \"request_id\": \"13048737.39587.17972431609939750\"}",
+      "note": "假密钥签名 POST：网关回密钥/签名类错误即证明请求形状与签名算法被受理（填真 key 即通的路径证据）"
+    },
+    {
+      "source": "pdd-ddk-gateway-post",
+      "checked_at": "2026-12-14T10:12:40.251519+00:00",
+      "latency_ms": 2205.5,
+      "status": "gateway_reached",
+      "http_status": 200,
+      "gateway_error": "{\"error_msg\": \"client下线或者clientId不正确\", \"sub_msg\": \"client下线或者clientId不正确\", \"sub_code\": \"10016\", \"error_code\": 10016, \"request_id\": \"17972431631447700\"}",
+      "note": "假密钥签名 POST：网关回密钥/签名类错误即证明请求形状与签名算法被受理（填真 key 即通的路径证据）"
+    },
+    {
+      "source": "open-meteo-weather-retry",
+      "checked_at": "2026-12-14T10:12:42.458427+00:00",
+      "latency_ms": 5220.0,
+      "status": "connected",
+      "sample": [
+        {
+          "time": "2026-12-14T18:00",
+          "temperature_c": 5.1,
+          "humidity_pct": 75,
+          "weather_code": 3,
+          "label": "阴",
+          "wind_speed_kmh": 13.6
+        }
+      ],
+      "detail": null,
+      "data_time": "2026-12-14T10:12:47.650047+00:00"
+    },
+    {
+      "source": "gh-openprices-nutella",
+      "checked_at": "2026-12-14T10:12:47.678531+00:00",
+      "latency_ms": 18504.3,
+      "status": "failed",
+      "error": "ReadTimeout: The read operation timed out"
+    }
+  ]
+}

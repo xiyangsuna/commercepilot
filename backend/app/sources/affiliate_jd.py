@@ -16,7 +16,8 @@ import json
 import os
 from datetime import datetime, timedelta, timezone
 
-from .affiliate_common import AffiliateTransport, cache_get, cache_set, md5_sign, now_iso, parse_price, parse_sales
+from .affiliate_common import AffiliateTransport, cache_get, cache_set, md5_sign, now_iso, parse_price, parse_sales, probe_health
+from .cache_layer import key_lock, negcache_check, stamp_from_cache
 from .domestic_price import DomesticPriceProvider, ProviderUnavailable
 
 GATEWAY = "https://api.jd.com/routerjson"
@@ -115,14 +116,26 @@ class JdUnionProvider(DomesticPriceProvider):
             raise ProviderUnavailable("unreachable", f"京东联盟错误 {code}: {msg}")
         return result.get("data") or []
 
-    def search(self, keyword, platform=None, limit=20):
+    def search(self, keyword, platform=None, limit=20, force_refresh=False):
         if platform and platform not in SUPPORTED_PLATFORMS:
             raise ProviderUnavailable("unsupported_platform", f"京东联盟不支持平台 {platform}")
         self._require_keys()
         cache_key = f"jd-union:{keyword}:{limit}"
-        cached = cache_get(cache_key)
-        if cached is not None:
-            return cached
+        if not force_refresh:
+            hit = cache_get(cache_key)
+            if hit is not None:
+                payload, data_time = hit
+                return stamp_from_cache(payload, data_time)
+        with key_lock(cache_key):  # 单飞：同词并发只拉一次
+            if not force_refresh:
+                hit = cache_get(cache_key)
+                if hit is not None:
+                    payload, data_time = hit
+                    return stamp_from_cache(payload, data_time)
+                negcache_check(self.name, keyword, platform)  # 正缓存优先于负缓存
+            return self._search_live(keyword, cache_key, limit)
+
+    def _search_live(self, keyword, cache_key, limit):
         via = "goods.query"
         try:
             data = self._call("jd.union.open.goods.query", {
@@ -157,4 +170,4 @@ class JdUnionProvider(DomesticPriceProvider):
         app_key, secret = self._keys()
         if not app_key or not secret:
             return {"status": "needs_key", "detail": "未配置 JD_APP_KEY/JD_APP_SECRET（京东联盟注册）"}
-        return {"status": "ok", "detail": "已配置京东联盟密钥，以实际搜索调用为准（关键词接口需单独申请权限）"}
+        return probe_health("jd-union", "已配置京东联盟密钥（关键词接口需单独申请权限）")

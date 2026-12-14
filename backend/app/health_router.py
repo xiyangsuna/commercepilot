@@ -67,7 +67,15 @@ def _warn_once(key: str, msg: str, *args) -> None:
 
 
 def _ro_conn():
-    """只读连接：文件缺失/不可读直接抛错，不创建文件、不建表。"""
+    """只读连接：文件缺失/不可读直接抛错，不创建文件、不建表。
+
+    PG 模式走 db.conn() 适配层（sqlite_master/PRAGMA 查询由适配层翻译；
+    PG 部署启动时已 init_db，探针语义为连通性+必需表列核查）。
+    """
+    from .config import is_postgres
+    if is_postgres():
+        from . import db
+        return db.conn()
     path = db_path()
     return sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
 

@@ -491,7 +491,8 @@ def _pgvector_scores(items, qv, vecs):
             marks = ",".join(["?"] * len(ids))
             rows = c.execute(
                 f"SELECT doc_id, 1 - (embedding <=> ?::vector) AS cos "
-                f"FROM knowledge_vectors WHERE doc_id IN ({marks})",
+                f"FROM knowledge_vectors WHERE doc_id IN ({marks}) "
+                f"ORDER BY cos DESC, doc_id ASC",
                 (qlit, *ids)).fetchall()
             scores = {}
             for r in rows:

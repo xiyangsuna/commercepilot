@@ -66,7 +66,7 @@ def test_selection_candidate_carries_default_note(client, monkeypatch):
         for i in range(6)
     ]
 
-    def fake_fetch(keyword, market):
+    def fake_fetch(keyword, market, **kw):
         # _fetch_real 现返回 8 元组（perf 三路并行新增 source_status）
         return products, "ok", None, {"available": False}, [], None, "test", []
 

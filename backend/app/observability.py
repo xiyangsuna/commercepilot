@@ -52,8 +52,9 @@ def _now():
 def ensure_observability_schema():
     """创建观测/评估所需的新列与新表（幂等）。协调者接线时调用。"""
     global _schema_ready
-    from .config import db_path
-    if _schema_ready == str(db_path()):
+    from .config import db_path, db_identity
+    # 缓存键含 schema 代次：核心 schema 重建后观测表/列自动补建
+    if _schema_ready == (db_identity(), db.schema_generation()):
         return
     db.init_db()
     c = db.conn()
@@ -75,7 +76,7 @@ def ensure_observability_schema():
     """)
     c.commit()
     c.close()
-    _schema_ready = str(db_path())
+    _schema_ready = (db_identity(), db.schema_generation())
 
 
 def langfuse_enabled() -> bool:

@@ -49,7 +49,7 @@ def _configure_telegram():
 
 # ---------- 配置中心：加密/脱敏/优先级 ----------
 
-def test_config_encrypted_and_masked(tmp_path):
+def test_config_enc_and_masked(tmp_path):
     notify_store.save_platform_config("slack", {
         "SLACK_WEBHOOK_URL": "https://hooks.slack.com/services/T/B/SECRET9999",
         "SLACK_SIGNING_SECRET": "signing-secret-value"})
@@ -58,10 +58,20 @@ def test_config_encrypted_and_masked(tmp_path):
     shown = status["config"]["SLACK_WEBHOOK_URL"]["value"]
     assert "SECRET9999" not in shown and shown.endswith("9999")
     assert status["config"]["SLACK_SIGNING_SECRET"]["value"] == "••••alue"
-    # DB 文件不落明文密钥
-    from app.config import db_path
-    raw = open(db_path(), "rb").read()
-    assert b"SECRET9999" not in raw and b"signing-secret-value" not in raw
+    # 落库不落明文密钥（SQLite 查文件字节；PG 查存储行）
+    from app.config import db_path, is_postgres
+    if is_postgres():
+        from app import db as _db
+        c = _db.conn()
+        rows = c.execute(
+            "SELECT config_enc FROM notify_platform_config "
+            "WHERE platform='slack'").fetchall()
+        c.close()
+        blob = " ".join(str(r[0]) for r in rows)
+        assert "SECRET9999" not in blob and "signing-secret-value" not in blob
+    else:
+        raw = open(db_path(), "rb").read()
+        assert b"SECRET9999" not in raw and b"signing-secret-value" not in raw
     # 脱敏占位回传不覆盖真实值
     notify_store.save_platform_config("slack", {
         "SLACK_WEBHOOK_URL": shown, "SLACK_SIGNING_SECRET": "••••alue"})

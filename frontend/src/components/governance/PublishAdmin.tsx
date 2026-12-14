@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable, EmptyState, ErrorState, FormField, LoadingState, PageShell, SectionCard, fmtTime, toast } from '../shared';
 import { API_BASE } from '../../api';
-import { isMockSession } from '../../mock/session';
 import { friendlyError, govApi, withConfirm, type PublicationItem } from './govApi';
 
 const KIND_OPTIONS = [
@@ -25,7 +24,6 @@ export default function PublishAdmin() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [publishing, setPublishing] = useState(false);
-  const [preview, setPreview] = useState<PublicationItem | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -73,12 +71,10 @@ export default function PublishAdmin() {
   };
 
   const openPreview = (p: PublicationItem) => {
-    if (isMockSession()) { setPreview(p); return; }
     window.open(`${API_BASE}${p.share_path}`, '_blank');
   };
 
   const copyLink = async (p: PublicationItem) => {
-    if (isMockSession()) { toast.info('演示模式：分享链接为展示口径，未生成可外访的真实链接'); return; }
     const url = `${window.location.origin}${API_BASE}${p.share_path}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -134,16 +130,6 @@ export default function PublishAdmin() {
           ) : <EmptyState title="暂无发布页面" description="在左侧选择内容类型，一键发布生成分享链接。" />}
         </SectionCard>
       </div>
-      {preview && (
-        <SectionCard title={`预览：${preview.title}`} description="演示模式页内预览（静态展示版无真实分享服务，不打开死链）" className="mt-4">
-          <div className="space-y-2 text-sm leading-6">
-            <p><span className="text-muted-foreground">类型：</span>{preview.kind_label} · {preview.slug}</p>
-            <p><span className="text-muted-foreground">状态：</span>{preview.expired ? '已过期' : preview.status === 'published' ? '已发布' : '已下线'} · 访问量 {preview.views ?? 0} · 发布人 {preview.created_by}</p>
-            <p className="rounded-md bg-muted/60 p-3">这是展示版的页内预览：真实模式下此处打开脱敏后的分享页（经营日报/选品结论/活动页正文），链接可外访且下线即失效。演示数据不生成真实外链，避免静态托管 404。</p>
-            <Button variant="outline" onClick={() => setPreview(null)}>关闭预览</Button>
-          </div>
-        </SectionCard>
-      )}
     </PageShell>
   );
 }

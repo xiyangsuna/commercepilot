@@ -35,6 +35,8 @@ def record(actor, role, action, target_type="", target_id="", detail=None,
 
 def semantic_action(method, path):
     """把变更类请求映射为语义化审计动作。"""
+    if path.startswith("/api/open/"):
+        return "open." + (path[len("/api/open/"):].split("/")[0] or "call")
     if path.endswith("/approve") or "/approve/" in path:
         return "approval.approve"
     if path.endswith("/reject"):
@@ -92,9 +94,11 @@ class AuditMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         try:
             method, path = request.method, request.url.path
-            if (method in ("POST", "PUT", "PATCH", "DELETE")
+            # 开放 API 全方法审计（外部调用可追溯）；其余仅变更类方法
+            is_open = path.startswith("/api/open/")
+            if (((method in ("POST", "PUT", "PATCH", "DELETE") or is_open)
                     and path.startswith("/api/")
-                    and path not in _EXPLICIT):
+                    and path not in _EXPLICIT)):
                 user = getattr(request.state, "user", None) or {}
                 actor = user.get("username") or "anonymous"
                 role = user.get("role") or ""
@@ -104,7 +108,8 @@ class AuditMiddleware(BaseHTTPMiddleware):
                 ttype, tid = _target_from_path(path)
                 record(actor, role, action, ttype, tid,
                        {"method": method, "path": path,
-                        "status_code": response.status_code},
+                        "status_code": response.status_code,
+                        "via": "api_key" if user.get("api_key") else "session"},
                        ip=request.client.host if request.client else "",
                        request_id=request_id_var.get())
         except Exception:

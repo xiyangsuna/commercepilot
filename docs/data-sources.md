@@ -37,6 +37,11 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
 | 苏宁 DS 带价样本 | 苏宁 | A | 搜索页 SSR + ds.suning.com 公开价格接口 | 已接入（真跑 20/20 带价） | 6h | 2026-12-14 |
 | SMZDM 好价（RSSHub 路由） | 多商城 | EXT | RSSHub `/smzdm/keyword` 路由（借用） | 已接入（真跑 15/15 带价；公共实例可用性波动） | 6h | 2026-12-14 |
 | Open Prices 跨境带价 | 全球零售（食品杂货） | A | 公开 API（OFF 检索 + 价格查询） | 已接入（真跑 1 条带价，ODbL） | 6h | 2026-12-14 |
+| 淘宝联盟 TOP | 淘宝/天猫 | A | 官方联盟 API（MD5 签名） | **needs_key**：网关探活受理签名请求（假密钥 code 29），填 `TAOBAO_APP_KEY/SECRET/ADZONE_ID` 即通 | 6h | 2026-12-14 |
+| 京东联盟 | 京东 | A | 官方联盟 API（MD5 签名） | **needs_key**：网关探活受理（假密钥 code 21），填 `JD_APP_KEY/SECRET` 即通；关键词权限未获批自动降级精选 | 6h | 2026-12-14 |
+| 多多进宝 | 拼多多 | A | 官方联盟 API（MD5 签名） | **needs_key**：网关探活受理（假密钥 10016），填 `PDD_CLIENT_ID/SECRET/PID` 即通 | 6h | 2026-12-14 |
+| 1688 官方 API | 1688 | A | 官方开放平台（HMAC-SHA1 签名） | **needs_license**：适配就绪（契约测试覆盖），AppKey 申请需企业认证（营业执照/个体户执照），认证后填 env 即通 | 6h | 2026-12-14 |
+| Open-Meteo 天气 | 全球 | A | 公开 API（免密钥，CC BY 4.0） | 已接入（真请求 200；首轮 429 限流后重试通，已加 30min 缓存） | 30min | 2026-12-14 |
 
 ## 国内商品真实路线（v0.2 结论）
 
@@ -91,6 +96,42 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
 每源解析后做结构校验（条数>0 且标题非空），不过即标 `failed` 并保留
 旧成功记录（36氪假 200 教训）。知乎/36氪保留 failed 条目与原因，
 可走 B 层用户授权导入。
+
+## 真实数据面（enterprise-pg-demock C 线，2026-12-14）
+
+- **探活证据**：`backend/evidence/real-sources-2026-12-14/`（28 源真
+  请求清单：连通/延迟/样本）。三联盟网关以假密钥签名 POST 验证请求
+  形状被网关受理（淘宝 code 29 / 京东 code 21 / 多多 10016 均为密钥
+  无效类错误）——填真 key 即通；1688 适配就绪待企业认证联调。
+- **快拉缓存**：外部拉取结果落 `product_cache`（fetched_at/expires_at），
+  TTL 内二次拉取走缓存秒回，条目带 `from_cache=true`，响应带
+  `data_time`（最旧样本时间，诚实下限）；`force_refresh=true` 绕缓存
+  真请求。选品/开放价格端点均透传该语义（逐源 latency/cached）。
+- **状态真实化**：`GET /api/sources` 每源附 `last_checked`、
+  `data_time`（最近成功）、`last_latency_ms`、`last_error`、
+  `last_count`，全部来自真实刷新/探活写入（探活元数据暂存
+  `tool_result_cache` 的 `source-probe:*` 键，正式列待 A 线迁移并入）。
+  价格源由探活（真搜索，TTL 1h 节流）写状态：空结果=接口通+联盟库
+  无结果信号；密钥已配置但未探活明示「尚未探活验证」，禁止造假
+  connected。天气每次真实查询更新探活状态（30min 缓存防 429）。
+- **并行与降级**：热点刷新与价格探活均并行（单源超时降级不拖垮
+  整批）；回退链 6s 全局截止语义保留。
+
+## 对外开放 API（/api/open/*）
+
+- 鉴权：`X-API-Key` 头（或 `Authorization: Bearer cp_...`），令牌在
+  管理端「API 令牌」发放（哈希存储/过期/吊销，scopes=read 只读）；
+  令牌仅能访问 `/api/open/*`，管理端点仍需登录会话。
+- 端点：`GET /api/open/health`、`GET /api/open/sources`（真实状态
+  清单）、`GET /api/open/prices?keyword=&platform=&limit=&force_refresh=`
+  （价格快拉）、`GET /api/open/hotspots`、`GET /api/open/weather?city=`。
+- 限流：open 档独立令牌桶（`OPEN_API_RATE_PER_MIN`，默认 120/分，
+  维度=令牌+IP），429 带 `Retry-After`/`X-RateLimit-*` 头；全站限流
+  清单见 `GET /api/platform/limits`。
+- 审计：开放端点全方法入审计日志（`open.*` 语义动作，actor=
+  `api:{令牌名}`，管理端 `GET /api/audit/logs` 可查）。
+- 文档：`/docs`（Swagger UI）与 `/openapi.json` 全端点带 summary；
+  开放端点带中文 description 与参数说明。
 
 ## B 层授权适配器（默认关）
 

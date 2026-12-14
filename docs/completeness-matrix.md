@@ -35,7 +35,7 @@
 | 技能（列表/版本/启停/试运行/导入审查） | 团队中心·任务中心 | 已具备 | 与管理后台 Skill 同源 |
 | 连接器目录（状态/配置入口/连接测试） | 团队中心·任务中心 | 已具备 | 运营端只读+跳转配置 |
 | 定时任务（周期/套件/推送渠道/回放） | 团队中心·任务中心 | 已具备 | 复用既有调度器，真实触发验证 |
-| IM 频道（群内 @机器人下任务/卡片审批） | 团队中心·任务中心 | 部分 | mock 回调全链路已测；真实发送 needs_config（各平台机器人凭据） |
+| IM 频道（群内 @机器人下任务/卡片审批） | 团队中心·任务中心 | 部分 | 本地回调契约测试全链路已测；真实发送 needs_config（各平台机器人凭据） |
 | 办公能力包（报告/表格/PPT/纪要/问答/办公任务） | 团队中心·办公能力包 | 已具备 | 生成文件可打开、数字溯源站内；LLM 增强 needs_key |
 | MCP 管理/工具目录/Prompt 模板/工作流 | 管理后台·Agent 平台 | 已具备 | 工具白名单+模型路由+评测门禁 |
 | 数字员工（档案/启停/绩效） | 管理后台·AI 管理 | 已具备 | 停用执行侧即时生效（团队运行跳过并明示） |
@@ -59,10 +59,10 @@
 
 | 功能 | 状态 | 说明 |
 |---|---|---|
-| 通知平台 13 家（钉钉/飞书/企微/微信服务号/QQ/Slack/Discord/Telegram/Teams/WhatsApp/Email/通用 Webhook/企微应用） | 已具备（适配器） | mock 全链路全测；真实发送 needs_config（webhook/凭据用户自填） |
+| 通知平台 13 家（钉钉/飞书/企微/微信服务号/QQ/Slack/Discord/Telegram/Teams/WhatsApp/Email/通用 Webhook/企微应用） | 已具备（适配器） | 本地契约测试全链路全测；真实发送 needs_config（webhook/凭据用户自填） |
 | 事件总线（日报/待审批/告警/任务完成→路由推送） | 已具备 | 失败进重试队列+运行记录中文原因 |
 | 审批回调（卡片按钮/链接降级明示） | 已具备 | 平台支持回调的做按钮，不支持的链接跳转站内审批 |
-| PM 平台 14 家（Teambition/飞书项目/钉钉任务/企微任务/Notion/Trello/Asana/Jira/ClickUp/Monday/禅道/ONES/Worktile/Tower） | 已具备（适配器） | mock 全链路全测；真实同步 needs_config（token 用户自填） |
+| PM 平台 14 家（Teambition/飞书项目/钉钉任务/企微任务/Notion/Trello/Asana/Jira/ClickUp/Monday/禅道/ONES/Worktile/Tower） | 已具备（适配器） | 本地契约测试全链路全测；真实同步 needs_config（token 用户自填） |
 | 双向同步冲突策略 | 已具备 | 默认外部为准可配+留痕 |
 | 数据源借用（苏宁 DS/RSSHub/NewsNow/Open Prices） | 已具备 | 带价样本 0→35；DailyHotApi needs_config 待自托管 |
 | 淘宝/京东/拼多多联盟价格与销量 | needs_key | 联盟注册用户本人完成，env 一键接入 |
@@ -102,7 +102,8 @@
 | 改密码/会话管理/登录锁定 | 已具备 | 5 次失败锁 300 秒（策略可调） |
 | 权限矩阵后端强制（owner>admin>operator） | 已具备 | operator 访问治理面 403+审计 |
 | 统一启动与就绪门禁（未就绪只给占位页） | 已具备 | 停/起实测 S0–S6 |
-| GitHub Pages 展示版（Mock 完整/双入口/移动端） | 已具备 | Mock 数据自洽+明示；演示动线可点通 |
+| GitHub Pages 展示版（连接真实后端/双入口/移动端） | 已具备 | 运行时配置 API 基址连接真实后端；未连接时真实空状态+连接指引，无模拟数据；连接后五闭环走真实数据 |
+| 产品路径零模拟数据（去 Mock） | 已具备 | 前端生产构建无模拟数据层与演示账号；后端生产 profile 演示种子默认关（CP_PROFILE=production / CP_SEED_DEMO 显式覆盖）；needs_key/needs_config 项保留诚实标注 |
 | 全栈真机版部署（VPS/命名隧道） | 部分 | 代码与部署文档就绪，等用户选部署（docs/enterprise-deploy.md） |
 
 ## 七、不做项（写明理由）

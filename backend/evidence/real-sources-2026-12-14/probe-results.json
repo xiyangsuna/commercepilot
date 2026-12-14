@@ -1,0 +1,389 @@
+{
+  "probed_at": "2026-12-14T10:05:16.379993+00:00",
+  "probe_keyword": "宠物喂食器",
+  "results": [
+    {
+      "source": "bilibili-popular",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:07.810764+00:00",
+      "latency_ms": 1185.8,
+      "status": "connected",
+      "count": 10,
+      "sample": [
+        {
+          "title": "断眉劝你别读博",
+          "url": "https://www.bilibili.com/video/BV13RCCzqEUX"
+        },
+        {
+          "title": "《原神》角色预告-「安娜丝塔夏：破晓」",
+          "url": "https://www.bilibili.com/video/BV1JGCQzMECs"
+        },
+        {
+          "title": "《白银之城》公测PV | 破幕时刻",
+          "url": "https://www.bilibili.com/video/BV1V5CozGEua"
+        }
+      ]
+    },
+    {
+      "source": "hackernews-algolia",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:08.996722+00:00",
+      "latency_ms": 915.9,
+      "status": "connected",
+      "count": 10,
+      "sample": [
+        {
+          "title": "AI agent cracks HDMI's HDCP 2.x encryption with keys from 303 monitors",
+          "url": "https://mlq.ai/news/ai-agent-cracks-hdcp-2x-hdmi-encryption-using-private-keys-from-303-monitor-models/"
+        },
+        {
+          "title": "Linux for M4 Macs with Vulkan 1.4; M5 Launch Imminent; Gravity Linux Release",
+          "url": "https://gravitylinux.org/blog/m4-release/"
+        },
+        {
+          "title": "First steps on a new server",
+          "url": "https://david.alvarezrosa.com/posts/first-steps-on-a-new-server/"
+        }
+      ]
+    },
+    {
+      "source": "weibo-hotsearch",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:09.912674+00:00",
+      "latency_ms": 1533.5,
+      "status": "connected",
+      "count": 20,
+      "sample": [
+        {
+          "title": "消费税",
+          "url": "https://s.weibo.com/weibo?q=%E6%B6%88%E8%B4%B9%E7%A8%8E"
+        },
+        {
+          "title": "明年起部分应税消费品征收环节后移",
+          "url": "https://s.weibo.com/weibo?q=%23%E6%98%8E%E5%B9%B4%E8%B5%B7%E9%83%A8%E5%88%86%E5%BA%94%E7%A8%8E%E6%B6%88%E8%B4%B9%E5%93%81%E5%BE%81%E6%94%B6%E7%8E%AF%E8%8A%82%E5%90%8E%E7%A7%BB%23"
+        },
+        {
+          "title": "紧急拨付1.4亿元支持甘肃宁夏救灾",
+          "url": "https://s.weibo.com/weibo?q=%23%E7%B4%A7%E6%80%A5%E6%8B%A8%E4%BB%981.4%E4%BA%BF%E5%85%83%E6%94%AF%E6%8C%81%E7%94%98%E8%82%83%E5%AE%81%E5%A4%8F%E6%95%91%E7%81%BE%23"
+        }
+      ]
+    },
+    {
+      "source": "v2ex-hot",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:11.446295+00:00",
+      "latency_ms": 1304.1,
+      "status": "connected",
+      "count": 10,
+      "sample": [
+        {
+          "title": "提车了",
+          "url": "https://www.v2ex.com/t/1264402"
+        },
+        {
+          "title": "纳指回撤 17% 后，定投和一次性买入怎么选？｜老倔驴分享",
+          "url": "https://www.v2ex.com/t/1264394"
+        },
+        {
+          "title": "这个月杠杆赚了 32.1W 刀，怎么运回国难住我了，特来请教",
+          "url": "https://www.v2ex.com/t/1264519"
+        }
+      ]
+    },
+    {
+      "source": "sspai-rss",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:12.754100+00:00",
+      "latency_ms": 1829.2,
+      "status": "connected",
+      "count": 10,
+      "sample": [
+        {
+          "title": "从 iPhone Duo 到 Mac，听开发者聊 Apple 游戏体验",
+          "url": "https://sspai.com/post/120661"
+        },
+        {
+          "title": "不靠摆拍留住氛围，vivo S70 旗舰版用「光」重塑人像质感",
+          "url": "https://sspai.com/post/120610"
+        },
+        {
+          "title": "派早报：民航局将充电宝 3C 要求扩大到境内始发国际航班",
+          "url": "https://sspai.com/post/120643"
+        }
+      ]
+    },
+    {
+      "source": "juejin-rank",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:14.583393+00:00",
+      "latency_ms": 3736.1,
+      "status": "connected",
+      "count": 15,
+      "sample": [
+        {
+          "title": "为什么全网都在刷 GPT-6.3 Astra？3 倍额度、成本降九成，我拿 Codex 实测了 4 场硬仗！",
+          "url": "https://juejin.cn/post/7717966830875017266"
+        },
+        {
+          "title": "实时数据同步怎么验新鲜度：看 KFS 目标端的业务水位",
+          "url": "https://juejin.cn/post/7718429092378542122"
+        },
+        {
+          "title": "我把炒股这件事，做成了一套系统",
+          "url": "https://juejin.cn/post/7717938508913410083"
+        }
+      ]
+    },
+    {
+      "source": "36kr-rss",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:18.319530+00:00",
+      "latency_ms": 3858.7,
+      "status": "failed",
+      "error": "ValueError: 36氪返回 WAF 验证挑战页（假 200），免验证公开入口不可用"
+    },
+    {
+      "source": "zhihu-hot",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:22.178389+00:00",
+      "latency_ms": 843.0,
+      "status": "failed",
+      "error": "ValueError: 知乎热榜需登录鉴权（HTTP 401），免登录公开入口不可用，可走用户授权导入"
+    },
+    {
+      "source": "rsshub",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:23.021470+00:00",
+      "latency_ms": 10.3,
+      "status": "failed",
+      "error": "NeedsConfigError: 未配置 RSSHUB_BASE_URL：docker compose 自托管 rsshub 服务（默认 http://rsshub:1200），或设 RSSHUB_USE_PUBLIC=1 使用公共实例 rsshub.app"
+    },
+    {
+      "source": "trendradar",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:23.031798+00:00",
+      "latency_ms": 0.0,
+      "status": "failed",
+      "error": "NeedsConfigError: TrendRadar 未部署：docker compose --profile trendradar up -d 后将 TRENDRADAR_FEED_URL 指向其聚合 feed（JSON/RSS）；未部署时现有公开源照常工作。GPL 独立部署调用，不并入代码"
+    },
+    {
+      "source": "douyin-evil0ctal",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:23.031836+00:00",
+      "latency_ms": 0.0,
+      "status": "failed",
+      "error": "NeedsConfigError: 抖音整服务未启用（默认关）：自部署 Evil0ctal/Douyin_TikTok_Download_API（Apache-2.0）后设置 DOUYIN_API_BASE_URL。注意：公开数据采集存在平台条款灰区，启用者自担合规风险"
+    },
+    {
+      "source": "gh-newsnow",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:23.031863+00:00",
+      "latency_ms": 2328.3,
+      "status": "connected",
+      "count": 120,
+      "sample": [
+        {
+          "title": "迈阿密迎接队伍中台胞激动表心声",
+          "url": "https://www.toutiao.com/trending/7718819640486527012/"
+        },
+        {
+          "title": "贾跃亭为何放弃造车",
+          "url": "https://www.toutiao.com/trending/7719084592476458538/"
+        },
+        {
+          "title": "多方救援力量集结赶往震区开展救援",
+          "url": "https://www.toutiao.com/trending/7719070887970570266/"
+        }
+      ]
+    },
+    {
+      "source": "gh-dailyhot",
+      "kind": "hotspot",
+      "checked_at": "2026-12-14T10:03:25.360292+00:00",
+      "latency_ms": 17.6,
+      "status": "failed",
+      "error": "NeedsConfigError: DailyHotApi（imsyy/DailyHotApi，MIT）未配置实例：官方公共演示实例 api-hot.imsyy.top 自本机出口不可达（2026-12-14 实测连接断开）；自托管官方镜像 imsyy/dailyhot-api 后设 DAILYHOT_BASE_URL 启用"
+    },
+    {
+      "source": "taobao-affiliate",
+      "kind": "price",
+      "checked_at": "2026-12-14T10:03:25.446536+00:00",
+      "latency_ms": 0.1,
+      "status": "needs_key",
+      "error": "ProviderUnavailable: 淘宝联盟未配置 TAOBAO_APP_KEY/TAOBAO_APP_SECRET/TAOBAO_ADZONE_ID（淘宝联盟后台 pub.alimama.com 注册应用与推广位后填入）"
+    },
+    {
+      "source": "jd-union",
+      "kind": "price",
+      "checked_at": "2026-12-14T10:03:25.446664+00:00",
+      "latency_ms": 0.0,
+      "status": "needs_key",
+      "error": "ProviderUnavailable: 京东联盟未配置 JD_APP_KEY/JD_APP_SECRET（京东联盟 union.jd.com 注册应用后填入）"
+    },
+    {
+      "source": "pdd-ddk",
+      "kind": "price",
+      "checked_at": "2026-12-14T10:03:25.446692+00:00",
+      "latency_ms": 0.0,
+      "status": "needs_key",
+      "error": "ProviderUnavailable: 多多进宝未配置 PDD_CLIENT_ID/PDD_CLIENT_SECRET（多多进宝 jinbao.pinduoduo.com 注册应用后填入）"
+    },
+    {
+      "source": "gh-suning-price",
+      "kind": "price",
+      "checked_at": "2026-12-14T10:03:25.446714+00:00",
+      "latency_ms": 11701.3,
+      "status": "connected",
+      "count": 5,
+      "sample": [
+        {
+          "title": "小米 米家智能宠物喂食器2 精准称重 LED高清大屏防潮锁鲜猫咪狗狗可用 5L智能大粮仓 科学喂养每一餐",
+          "price_cny": 489.0,
+          "platform": "suning",
+          "url": "https://product.suning.com/0070977076/12428260154.html",
+          "fetched_at": "2026-12-14T10:03:37.146458+00:00"
+        },
+        {
+          "title": "松下(Panasonic)宠物喂食器二代自动猫喂食器智能定时定量猫粮狗 猫咪自动投食机 CP-JNF02-W 304不锈钢食盆，智能APP操控，三重锁鲜，超宽粮道",
+          "price_cny": 799.0,
+          "platform": "suning",
+          "url": "https://product.suning.com/0010327809/12447027681.html",
+          "fetched_at": "2026-12-14T10:03:37.146458+00:00"
+        },
+        {
+          "title": "松下(Panasonic)宠物喂食器自动猫喂食器三代智能定时可视猫粮狗 猫咪自动投食机 CP-JNF03-W 实时视频语音，2L+3L分仓，304不锈钢食盆，智能APP操控，三重锁鲜，超宽粮道",
+          "price_cny": 1099.0,
+          "platform": "suning",
+          "url": "https://product.suning.com/0010327809/12447027683.html",
+          "fetched_at": "2026-12-14T10:03:37.146458+00:00"
+        }
+      ]
+    },
+    {
+      "source": "gh-smzdm",
+      "kind": "price",
+      "checked_at": "2026-12-14T10:03:37.148076+00:00",
+      "latency_ms": 26991.9,
+      "status": "unreachable",
+      "error": "ProviderUnavailable: RSSHub SMZDM 关键词路由全部实例不可用（自托管 RSSHub 后自动恢复）: https://rsshub.app: RemoteProtocolError: Server disconnected without sending a response.; https://rsshub.rssforever.com: RSSHub 实例 HTTP 503; https://rsshub.umzzz.com: RSSHub 实例 HTTP 503; https://hub.slarker.me: ReadTimeout: The read operati"
+    },
+    {
+      "source": "suning",
+      "kind": "price",
+      "checked_at": "2026-12-14T10:04:04.140056+00:00",
+      "latency_ms": 2584.4,
+      "status": "connected",
+      "count": 5,
+      "sample": [
+        {
+          "title": "小米 米家智能宠物喂食器2 精准称重 LED高清大屏防潮锁鲜猫咪狗狗可用 5L智能大粮仓 科学喂养每一餐",
+          "price_cny": null,
+          "platform": "suning",
+          "url": "https://product.suning.com/0070977076/12428260154.html",
+          "fetched_at": "2026-12-14T10:04:06.710109+00:00"
+        },
+        {
+          "title": "松下(Panasonic)宠物喂食器二代自动猫喂食器智能定时定量猫粮狗 猫咪自动投食机 CP-JNF02-W 304不锈钢食盆，智能APP操控，三重锁鲜，超宽粮道",
+          "price_cny": null,
+          "platform": "suning",
+          "url": "https://product.suning.com/0010327809/12447027681.html",
+          "fetched_at": "2026-12-14T10:04:06.710109+00:00"
+        },
+        {
+          "title": "松下(Panasonic)宠物喂食器自动猫喂食器三代智能定时可视猫粮狗 猫咪自动投食机 CP-JNF03-W 实时视频语音，2L+3L分仓，304不锈钢食盆，智能APP操控，三重锁鲜，超宽粮道",
+          "price_cny": null,
+          "platform": "suning",
+          "url": "https://product.suning.com/0010327809/12447027683.html",
+          "fetched_at": "2026-12-14T10:04:06.710109+00:00"
+        }
+      ]
+    },
+    {
+      "source": "shopme",
+      "kind": "price",
+      "checked_at": "2026-12-14T10:04:06.724495+00:00",
+      "latency_ms": 701.3,
+      "status": "needs_key",
+      "error": "ProviderUnavailable: Shopme 商品接口需要官方 API Key（HTTP 401），请配置 SHOPME_API_KEY（申请: navi@shopmeagent.com）"
+    },
+    {
+      "source": "gh-openprices",
+      "kind": "price",
+      "checked_at": "2026-12-14T10:04:07.425893+00:00",
+      "latency_ms": 13338.8,
+      "status": "unreachable",
+      "error": "ProviderUnavailable: 匹配商品均无 Open Prices 价格记录"
+    },
+    {
+      "source": "alibaba-1688-api",
+      "kind": "price",
+      "checked_at": "2026-12-14T10:04:20.764739+00:00",
+      "latency_ms": 0.0,
+      "status": "needs_license",
+      "error": "ProviderUnavailable: 1688 官方 API 需企业认证（营业执照），当前未认证；批发价请走商家成本配置（手动录入/供应商报价 CSV 导入）"
+    },
+    {
+      "source": "bilibili-demand",
+      "kind": "demand",
+      "checked_at": "2026-12-14T10:04:20.768798+00:00",
+      "latency_ms": 1252.7,
+      "status": "connected",
+      "count": 5,
+      "num_results": 1000,
+      "sample": [
+        {
+          "title": "【2026年双十二自动喂食器推荐】14款喂食器怎么选不踩坑？全价位大推荐 小佩/霍曼/米家/嗨吉",
+          "play": 1260
+        },
+        {
+          "title": "【2026双12·自动喂食器推荐】21款自动喂食器测评｜猫自动喂食器120到868全价位对比｜喂食器怎么选不踩坑【小佩/霍曼/美的/多尼斯/帕奇宠/松下】",
+          "play": 925
+        },
+        {
+          "title": "C4D建模辅助神器--PL宠物自动喂食机建模教程plasticity建模案例",
+          "play": 8111
+        }
+      ]
+    },
+    {
+      "source": "open-meteo-weather",
+      "kind": "weather",
+      "checked_at": "2026-12-14T10:04:22.410218+00:00",
+      "latency_ms": 2973.6,
+      "status": "failed",
+      "error": "WeatherUpstreamError: 天气服务请求过于频繁，请稍后再试"
+    },
+    {
+      "source": "sorftime-mcp",
+      "kind": "mcp",
+      "checked_at": "2026-12-14T10:04:25.388666+00:00",
+      "latency_ms": 4397.8,
+      "status": "failed",
+      "error": "RuntimeError: health=needs_key: 握手成功但工具目录被鉴权闸门隐藏（仅 NotAuthorization）；请在 open.sorftime.com 免费领取 Account-SK 并配置 SORFTIME_KEY"
+    },
+    {
+      "source": "taobao-affiliate-gateway",
+      "kind": "gateway-shape",
+      "checked_at": "2026-12-14T10:04:29.786553+00:00",
+      "latency_ms": 15643.7,
+      "status": "failed",
+      "error": "ReadTimeout: The read operation timed out"
+    },
+    {
+      "source": "jd-union-gateway",
+      "kind": "gateway-shape",
+      "checked_at": "2026-12-14T10:04:45.430415+00:00",
+      "latency_ms": 15406.5,
+      "status": "failed",
+      "error": "ReadTimeout: The read operation timed out"
+    },
+    {
+      "source": "pdd-ddk-gateway",
+      "kind": "gateway-shape",
+      "checked_at": "2026-12-14T10:05:00.837010+00:00",
+      "latency_ms": 15542.9,
+      "status": "failed",
+      "error": "ReadTimeout: The read operation timed out"
+    }
+  ]
+}

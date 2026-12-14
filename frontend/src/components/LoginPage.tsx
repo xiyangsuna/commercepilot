@@ -1,8 +1,9 @@
-import { friendlyError } from '../api';
+import { friendlyError, probeHealth } from '../api';
 import { useEffect, useState } from 'react';
-import { CheckCircle2, LogIn, ShieldCheck, TriangleAlert, UserPlus } from 'lucide-react';
-import { login, MOCK_ACCOUNTS, registerStatus, type Session } from '../auth';
+import { Cable, CheckCircle2, LogIn, ShieldCheck, TriangleAlert, UserPlus } from 'lucide-react';
+import { login, registerStatus, type Session } from '../auth';
 import RegisterPage from './RegisterPage';
+import ConnectionSettings, { ConnectionBanner } from './ConnectionSettings';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,14 @@ export default function LoginPage({
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [registerOpen, setRegisterOpen] = useState<boolean | null>(null);
   const [registeredName, setRegisteredName] = useState('');
+  const [backendLive, setBackendLive] = useState<boolean | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void probeHealth().then((ok) => { if (!cancelled) setBackendLive(ok); });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (variant !== 'operator') return;
@@ -83,9 +92,15 @@ export default function LoginPage({
           <div className="flex flex-wrap gap-2">
             <Badge variant={variant === 'admin' ? 'warning' : 'info'}>{variant === 'admin' ? '管理后台' : '运营端'}</Badge>
             <Badge variant="muted">按账号权限进入</Badge>
+            {backendLive === null
+              ? <Badge variant="muted">正在检测后端…</Badge>
+              : backendLive
+                ? <Badge variant="success">后端已连接</Badge>
+                : <Badge variant="danger">后端未连接</Badge>}
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {backendLive === false && <ConnectionBanner onOpenSettings={() => setShowSettings(true)} />}
           {registeredName && (
             <Alert variant="success">
               <CheckCircle2 className="h-4 w-4" />
@@ -119,21 +134,28 @@ export default function LoginPage({
           {variant === 'operator' && registerOpen === false && (
             <p className="text-center text-xs text-muted-foreground">注册已关闭，请联系管理员开通账号。</p>
           )}
+          {variant === 'operator' && registerOpen === null && backendLive === false && (
+            <p className="text-center text-xs text-muted-foreground">后端未连接时注册不可用：先完成下方连接设置，连接真实后端后再注册。</p>
+          )}
           <Alert variant="info">
             <ShieldCheck className="h-4 w-4" />
-            <AlertTitle>账号说明</AlertTitle>
+            <AlertTitle>账号与注册说明</AlertTitle>
             <AlertDescription>
-              使用你的账号登录：新用户可在运营端自助注册，管理员账号可以进入管理后台做配置，运营账号只使用日常运营功能。
-              如果服务暂时连不上，可以先用下面的演示账号看看界面（演示模式下的数据不会保存）：
-              <span className="mt-2 flex flex-wrap gap-2">
-                {MOCK_ACCOUNTS.map((account) => (
-                  <Button key={account.username} variant="outline" size="sm" className="bg-background" onClick={() => { setUsername(account.username); setPassword(account.password); }}>
-                    {account.label}：{account.username}
-                  </Button>
-                ))}
-              </span>
+              本系统只使用真实账号：新用户在运营端点「立即注册」，填写用户名与密码后由真实后端开通运营账号，
+              注册成功返回登录页输入密码登录；管理员账号由系统管理员开通，可进入管理后台做配置，运营账号只使用日常运营功能。
+              未连接后端时登录与注册均不可用，页面只呈现空状态与连接指引，不提供演示账号、不展示模拟数据。
             </AlertDescription>
           </Alert>
+          <div className="rounded-lg border p-3">
+            <Button type="button" variant="ghost" size="sm" className="w-full justify-start" onClick={() => setShowSettings((v) => !v)}>
+              <Cable /> 连接设置{backendLive === false ? '（后端未连接，请先配置）' : ''}
+            </Button>
+            {(showSettings || backendLive === false) && (
+              <div className="mt-3">
+                <ConnectionSettings />
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

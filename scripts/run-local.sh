@@ -17,6 +17,12 @@
 #   CP_LOCAL_PORT   端口（默认 8790）
 #   CP_LOCAL_HOST   监听地址（默认 0.0.0.0；只想本机访问设 127.0.0.1）
 #   CP_PYTHON       指定 Python 解释器（默认自动探测 python3.12/3.11/python3）
+#   CP_USE_PG       设 1 走 PostgreSQL 模式（企业级主存储）：须先备好 PG 并
+#                   在 backend/.env（或进程 env）设 DATABASE_URL，脚本会
+#                   校验连通性并给出两种备法（Docker 容器 PG / brew PG）；
+#                   不设走 SQLite 快速路径（本地开发兜底，行为不变）
+#   DATABASE_URL    PostgreSQL 连接串（CP_USE_PG=1 时必填），例：
+#                   postgresql://commercepilot:<密码>@127.0.0.1:5432/commercepilot
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -36,7 +42,7 @@ log() { printf '[CommercePilot] %s\n' "$*"; }
 err() { printf '[CommercePilot] %s\n' "$*" >&2; }
 
 usage() {
-  sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 # ---------------------------------------------------------------- 状态/停止
@@ -56,6 +62,11 @@ cmd_status() {
   if pid="$(server_pid)"; then
     log "本地服务运行中（PID $pid）"
     log "运营端：$BASE_URL/  管理后台：$BASE_URL/admin.html"
+    if [ "${CP_USE_PG:-}" = "1" ] || [ -n "$(env_get DATABASE_URL)" ]; then
+      log "数据面：PostgreSQL（DATABASE_URL 已配置）"
+    else
+      log "数据面：SQLite 快速路径"
+    fi
     if curl -s -m 3 "$BASE_URL/api/health/ready" | grep -q '"ready":true'; then
       log "就绪探针：ready"
     else
@@ -224,6 +235,9 @@ ensure_env_file() {
     printf 'CP_SERVE_FRONTEND=1\n'
     printf 'CP_WARMUP=1\n'
     printf 'CP_SEED_DEMO=1\n'
+    printf '# 数据面默认 SQLite 快速路径；切 PostgreSQL（企业级主存储）：备好 PG 后取消下行注释填连接串，并以 CP_USE_PG=1 启动（见 docs/local-run.md）\n'
+    printf '# DATABASE_URL=postgresql://commercepilot:<密码>@127.0.0.1:5432/commercepilot\n'
+    printf '# CP_PROFILE=development\n'
     # 模型三选一：默认无 key 规则兜底；填 DeepSeek/百炼 key 后重启即切换。
     printf '# DEEPSEEK_API_KEY=\n'
     printf '# DASHSCOPE_API_KEY=\n'
@@ -236,6 +250,81 @@ ensure_env_file() {
   chmod 600 "$ENV_FILE"
   log "本地配置已生成（backend/.env，权限 600）"
   log "登录账号：$owner_user（所有者）/ admin（管理员，密码见 backend/.env）"
+}
+
+# ---------------------------------------------------------------- 数据面（PG 模式）
+pg_guidance() {
+  err "PostgreSQL 备法二选一（详见 docs/local-run.md「PostgreSQL 模式」）："
+  err "  方式 A（Docker 容器 PG，推荐）："
+  err "    docker compose up -d postgres   # 用仓库 compose 只起 postgres 服务"
+  err "    # 或单容器：docker run -d --name commercepilot-pg -e POSTGRES_DB=commercepilot -e POSTGRES_USER=commercepilot -e POSTGRES_PASSWORD=<自设强密码> -p 127.0.0.1:5432:5432 -v commercepilot-pgdata:/var/lib/postgresql/data pgvector/pgvector:pg16"
+  err "  方式 B（本地 brew PG）："
+  err "    brew install postgresql@16 pgvector && brew services start postgresql@16"
+  err "    createdb commercepilot   # pgvector 扩展后端启动时幂等启用（无扩展诚实降级）"
+  err "  然后在 backend/.env 写入（密码与上面一致）："
+  err "    DATABASE_URL=postgresql://commercepilot:<密码>@127.0.0.1:5432/commercepilot"
+  err "  再以 CP_USE_PG=1 scripts/run-local.sh 启动。"
+}
+
+check_data_plane() {
+  # 本地运行口径：CP_PROFILE 默认 development（进程 env / backend/.env 可覆盖）
+  if [ -z "${CP_PROFILE:-}" ]; then
+    CP_PROFILE="$(env_get CP_PROFILE)"
+    CP_PROFILE="${CP_PROFILE:-development}"
+  fi
+  export CP_PROFILE
+  local db_url="${DATABASE_URL:-}"
+  [ -n "$db_url" ] || db_url="$(env_get DATABASE_URL)"
+  if [ "${CP_USE_PG:-}" != "1" ] && [ -z "$db_url" ]; then
+    log "数据面：SQLite 快速路径（本地开发兜底；企业级 PG 模式：CP_USE_PG=1，见 docs/local-run.md）"
+    return 0
+  fi
+  if [ "${CP_USE_PG:-}" != "1" ]; then
+    log "检测到 DATABASE_URL 已配置：后端会读 backend/.env 的 DATABASE_URL 走 PostgreSQL，自动按 PG 模式校验（想回 SQLite 请注释掉该行）"
+  fi
+  if [ -z "$db_url" ]; then
+    err "CP_USE_PG=1 但未找到 DATABASE_URL（进程 env 与 backend/.env 均未设）。"
+    pg_guidance
+    exit 1
+  fi
+  export DATABASE_URL="$db_url"
+  log "数据面：PostgreSQL 模式（CP_PROFILE=$CP_PROFILE），校验连通性 …"
+  local pg_out
+  if ! pg_out="$("$VENV_DIR/bin/python" - "$db_url" <<'PY'
+import socket, sys
+from urllib.parse import urlparse
+u = urlparse(sys.argv[1])
+host = u.hostname or "127.0.0.1"
+port = u.port or 5432
+db = (u.path or "/").lstrip("/") or "(default)"
+try:
+    with socket.create_connection((host, port), timeout=3):
+        pass
+except OSError as e:
+    print(f"unreachable {host}:{port} db={db} err={e}", file=sys.stderr)
+    sys.exit(1)
+print(f"reachable {host}:{port} db={db}")
+try:
+    import psycopg
+except ImportError:
+    print("psycopg-not-installed（仅端口校验；后端按 requirements 安装后实连）")
+    sys.exit(0)
+try:
+    with psycopg.connect(sys.argv[1], connect_timeout=3) as c:
+        c.execute("SELECT 1")
+        row = c.execute("SELECT 1 FROM pg_extension WHERE extname='vector'").fetchone()
+        print("pgvector: present" if row else "pgvector: absent（知识库向量路将诚实降级，见部署文档）")
+except Exception as e:
+    print(f"connect-failed {type(e).__name__}: {e}", file=sys.stderr)
+    sys.exit(1)
+PY
+)"; then
+    err "PostgreSQL 连通性校验未通过：请确认 PG 已启动、DATABASE_URL 的主机/端口/库名/密码正确。"
+    pg_guidance
+    exit 1
+  fi
+  printf '%s\n' "$pg_out" | while IFS= read -r line; do log "  PG: $line"; done
+  log "PostgreSQL 连通性校验通过（连接串已注入后端进程 env，密码不打印）"
 }
 
 # ---------------------------------------------------------------- 启动
@@ -276,6 +365,7 @@ cmd_start() {
   ensure_venv
   ensure_frontend
   ensure_env_file
+  check_data_plane
   if port_busy "$PORT"; then
     err "端口 $PORT 已被占用。换端口：CP_LOCAL_PORT=8791 scripts/run-local.sh"
     err "或先停占用进程：lsof -i :$PORT"
