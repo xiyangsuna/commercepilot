@@ -1,0 +1,664 @@
+{
+  "reviews_import": {
+    "total_rows": 8,
+    "created": 8,
+    "deduped": 0,
+    "failed": [],
+    "fields_mapped": {
+      "platform": "平台",
+      "product_name": "商品名称",
+      "rating": "评分",
+      "content": "评价内容",
+      "reviewed_at": "评价时间",
+      "buyer_nick": "买家昵称"
+    },
+    "source": "csv_import"
+  },
+  "reviews_import_repeat_dedupe": {
+    "total_rows": 8,
+    "created": 0,
+    "deduped": 8,
+    "failed": [],
+    "fields_mapped": {
+      "platform": "平台",
+      "product_name": "商品名称",
+      "rating": "评分",
+      "content": "评价内容",
+      "reviewed_at": "评价时间",
+      "buyer_nick": "买家昵称"
+    },
+    "source": "csv_import"
+  },
+  "reviews_distributions": {
+    "total": 8,
+    "avg_rating": 2.57,
+    "sentiment": [
+      {
+        "code": "positive",
+        "label": "好评",
+        "count": 2,
+        "share": 0.25
+      },
+      {
+        "code": "neutral",
+        "label": "中评",
+        "count": 1,
+        "share": 0.125
+      },
+      {
+        "code": "negative",
+        "label": "差评",
+        "count": 5,
+        "share": 0.625
+      }
+    ],
+    "attribution": [
+      {
+        "code": "quality",
+        "label": "质量",
+        "count": 2,
+        "share": 0.25
+      },
+      {
+        "code": "description",
+        "label": "描述不符",
+        "count": 1,
+        "share": 0.125
+      },
+      {
+        "code": "size",
+        "label": "尺码",
+        "count": 1,
+        "share": 0.125
+      },
+      {
+        "code": "logistics",
+        "label": "物流",
+        "count": 2,
+        "share": 0.25
+      },
+      {
+        "code": "packaging",
+        "label": "包装",
+        "count": 1,
+        "share": 0.125
+      },
+      {
+        "code": "other",
+        "label": "其他",
+        "count": 1,
+        "share": 0.125
+      }
+    ],
+    "status": [
+      {
+        "code": "unhandled",
+        "label": "未处理",
+        "count": 8
+      },
+      {
+        "code": "replied",
+        "label": "已回复",
+        "count": 0
+      },
+      {
+        "code": "improved",
+        "label": "已改进",
+        "count": 0
+      }
+    ]
+  },
+  "improve_suggestion_description": {
+    "review_id": 2,
+    "needs_improvement": true,
+    "attribution": "description",
+    "attribution_label": "描述不符",
+    "sentiment_label": "差评",
+    "product_name": "车载香氛固体香薰",
+    "product_id": null,
+    "actions": [
+      {
+        "target": "标题",
+        "action": "修补标题：删除与实物不符的夸大词，标题与实物功能/规格对齐",
+        "basis": "归因「描述不符」，评价摘录：和图片完全不一样色差严重货不对板"
+      },
+      {
+        "target": "详情",
+        "action": "详情页换用实拍图并增加色差/尺寸参照说明，标注「实物拍摄」",
+        "basis": "归因「描述不符」，评价摘录：和图片完全不一样色差严重货不对板"
+      }
+    ],
+    "todo": {
+      "improvement_id": 1,
+      "title": "评价修补：车载香氛固体香薰（描述不符）",
+      "detail": "[标题] 修补标题：删除与实物不符的夸大词，标题与实物功能/规格对齐；[详情] 详情页换用实拍图并增加色差/尺寸参照说明，标注「实物拍摄」",
+      "priority": "高",
+      "written_to": "review_improvements（本地待办记录）",
+      "notice": "supervisor_todos 表不存在，待办已落本地 review_improvements，今日待办聚合接线后自动汇入"
+    },
+    "notice": "修补动作为规则生成（归因→物料修补映射），执行前请人工确认。"
+  },
+  "improve_suggestion_size": {
+    "review_id": 8,
+    "needs_improvement": true,
+    "attribution": "size",
+    "attribution_label": "尺码",
+    "sentiment_label": "差评",
+    "product_name": "座椅缝隙收纳盒",
+    "product_id": null,
+    "actions": [
+      {
+        "target": "规格说明",
+        "action": "规格说明新增尺码对照表（身高体重/实测尺寸）并标注偏大偏小提示",
+        "basis": "归因「尺码」，评价摘录：尺码偏小塞不进去尺寸不合适"
+      },
+      {
+        "target": "详情",
+        "action": "详情页增加选码指引图（模特身高体重与所选尺码）",
+        "basis": "归因「尺码」，评价摘录：尺码偏小塞不进去尺寸不合适"
+      }
+    ],
+    "todo": null,
+    "notice": "修补动作为规则生成（归因→物料修补映射），执行前请人工确认。"
+  },
+  "improvements": {
+    "items": [
+      {
+        "id": 1,
+        "review_id": 2,
+        "attribution": "description",
+        "todo_title": "评价修补：车载香氛固体香薰（描述不符）",
+        "todo_detail": "[标题] 修补标题：删除与实物不符的夸大词，标题与实物功能/规格对齐；[详情] 详情页换用实拍图并增加色差/尺寸参照说明，标注「实物拍摄」",
+        "todo_ref": null,
+        "status": "pending",
+        "created_at": "2026-12-13T14:31:31.666995+00:00",
+        "actions": [
+          {
+            "target": "标题",
+            "action": "修补标题：删除与实物不符的夸大词，标题与实物功能/规格对齐",
+            "basis": "归因「描述不符」，评价摘录：和图片完全不一样色差严重货不对板"
+          },
+          {
+            "target": "详情",
+            "action": "详情页换用实拍图并增加色差/尺寸参照说明，标注「实物拍摄」",
+            "basis": "归因「描述不符」，评价摘录：和图片完全不一样色差严重货不对板"
+          }
+        ]
+      }
+    ],
+    "total": 1
+  },
+  "alerts_scan": {
+    "scanned_at": "2026-12-13T14:31:31.778100+00:00",
+    "rules": [
+      {
+        "rule_code": "low_stock",
+        "rule_label": "库存低水位",
+        "status": "ok",
+        "hits": 1,
+        "created": 1,
+        "refreshed": 0,
+        "note": null
+      },
+      {
+        "rule_code": "refund_spike",
+        "rule_label": "订单退款率突升",
+        "status": "ok",
+        "hits": 1,
+        "created": 1,
+        "refreshed": 0,
+        "note": null
+      },
+      {
+        "rule_code": "price_change",
+        "rule_label": "商品价格异动",
+        "status": "ok",
+        "hits": 1,
+        "created": 1,
+        "refreshed": 0,
+        "note": null
+      },
+      {
+        "rule_code": "hotspot_velocity",
+        "rule_label": "热点速度异常",
+        "status": "ok",
+        "hits": 2,
+        "created": 2,
+        "refreshed": 0,
+        "note": null
+      },
+      {
+        "rule_code": "source_failure",
+        "rule_label": "数据源失效",
+        "status": "ok",
+        "hits": 1,
+        "created": 1,
+        "refreshed": 0,
+        "note": null
+      }
+    ],
+    "created": 6,
+    "refreshed": 0,
+    "new_alert_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "notice": "同规则同实体的未关闭告警重扫时刷新依据不重复新建；依赖缺失的规则明示跳过。",
+    "scan_id": 1
+  },
+  "alerts_scan_repeat_dedupe": {
+    "scanned_at": "2026-12-13T14:31:31.845963+00:00",
+    "rules": [
+      {
+        "rule_code": "low_stock",
+        "rule_label": "库存低水位",
+        "status": "ok",
+        "hits": 1,
+        "created": 0,
+        "refreshed": 1,
+        "note": null
+      },
+      {
+        "rule_code": "refund_spike",
+        "rule_label": "订单退款率突升",
+        "status": "ok",
+        "hits": 1,
+        "created": 0,
+        "refreshed": 1,
+        "note": null
+      },
+      {
+        "rule_code": "price_change",
+        "rule_label": "商品价格异动",
+        "status": "ok",
+        "hits": 1,
+        "created": 0,
+        "refreshed": 1,
+        "note": null
+      },
+      {
+        "rule_code": "hotspot_velocity",
+        "rule_label": "热点速度异常",
+        "status": "ok",
+        "hits": 2,
+        "created": 0,
+        "refreshed": 2,
+        "note": null
+      },
+      {
+        "rule_code": "source_failure",
+        "rule_label": "数据源失效",
+        "status": "ok",
+        "hits": 1,
+        "created": 0,
+        "refreshed": 1,
+        "note": null
+      }
+    ],
+    "created": 0,
+    "refreshed": 6,
+    "new_alert_ids": [],
+    "notice": "同规则同实体的未关闭告警重扫时刷新依据不重复新建；依赖缺失的规则明示跳过。",
+    "scan_id": 2
+  },
+  "alerts_summary": {
+    "total": 6,
+    "by_status": {
+      "open": 6,
+      "acked": 0,
+      "closed": 0
+    },
+    "by_level": {
+      "high": 5,
+      "medium": 1,
+      "low": 0
+    },
+    "by_domain": {
+      "inventory": 1,
+      "orders": 1,
+      "products": 1,
+      "market": 2,
+      "sources": 1
+    },
+    "open_high": 5
+  },
+  "alerts_items": [
+    {
+      "rule": "热点速度异常",
+      "level": "高",
+      "title": "热点速度异常：宠物智能喂食器走红",
+      "evidence": {
+        "topic": "宠物智能喂食器走红",
+        "heat": 92.0,
+        "velocity": 2.3,
+        "baseline_missing": false,
+        "matched_terms": [
+          {
+            "term": "宠物用品",
+            "kind": "category",
+            "kind_label": "关注类目"
+          }
+        ],
+        "is_demo": true,
+        "source_count": 3
+      },
+      "suggested_action": "评估是否跟进选品/内容：先看热点证据佐证数与品类相关性，再决定上架或蹭热点动作"
+    },
+    {
+      "rule": "热点速度异常",
+      "level": "高",
+      "title": "热点速度异常：跨境 TikTok 宠物用品爆单",
+      "evidence": {
+        "topic": "跨境 TikTok 宠物用品爆单",
+        "heat": 95.0,
+        "velocity": 1.5574,
+        "baseline_missing": false,
+        "matched_terms": [
+          {
+            "term": "宠物用品",
+            "kind": "category",
+            "kind_label": "关注类目"
+          }
+        ],
+        "is_demo": true,
+        "source_count": 2
+      },
+      "suggested_action": "评估是否跟进选品/内容：先看热点证据佐证数与品类相关性，再决定上架或蹭热点动作"
+    },
+    {
+      "rule": "商品价格异动",
+      "level": "高",
+      "title": "商品价格异动：车载香氛固体香薰",
+      "evidence": {
+        "product_id": "prod-9f14fc297e",
+        "product_name": "车载香氛固体香薰",
+        "old_price": 39.9,
+        "new_price": 29.9,
+        "change_rate": -0.2506,
+        "changed_at": "2026-12-13T14:31:31.756407+00:00"
+      },
+      "suggested_action": "核对改价意图与毛利影响；降价时同步检查广告与活动价是否冲突"
+    },
+    {
+      "rule": "订单退款率突升",
+      "level": "高",
+      "title": "订单退款率突升",
+      "evidence": {
+        "basis": "orders 订单件数口径（退款中+已退款/订单数）",
+        "recent_7d_orders": 10,
+        "recent_refund_rate": 0.4,
+        "prior_7d_orders": 10,
+        "prior_refund_rate": 0.1
+      },
+      "suggested_action": "排查近期差评与退款原因分布，检查商品描述/质量/物流是否出现系统性问题"
+    },
+    {
+      "rule": "库存低水位",
+      "level": "高",
+      "title": "库存低水位：车载香氛固体香薰（CAR-001）",
+      "evidence": {
+        "sku_code": "CAR-001",
+        "product_name": "车载香氛固体香薰",
+        "spec": "海洋香",
+        "quantity": 0,
+        "alert_threshold": 5,
+        "shortage_to_threshold": 5
+      },
+      "suggested_action": "立即补货或下架暂停推广，避免断货；核对在途订单占用量"
+    },
+    {
+      "rule": "数据源失效",
+      "level": "中",
+      "title": "数据源失效：demo-source",
+      "evidence": {
+        "source_id": "demo-source",
+        "status": "error",
+        "last_checked": "2026-12-13T14:31:31.748548+00:00",
+        "detail": "连接超时（演练播种）"
+      },
+      "suggested_action": "检查数据源配置/密钥/网络，恢复前相关分析结论标注数据缺失"
+    }
+  ],
+  "alert_to_todo": {
+    "alert_id": 5,
+    "todo": {
+      "title": "[告警] 热点速度异常：宠物智能喂食器走红",
+      "detail": "命中关注词（宠物用品），热度 92，velocity 2.3（7 天基线对比）；建议动作：评估是否跟进选品/内容：先看热点证据佐证数与品类相关性，再决定上架或蹭热点动作（规则：热点速度异常，域：市场洞察）",
+      "priority": "高",
+      "domain": "市场洞察"
+    },
+    "written_to": null,
+    "notice": "supervisor_todos 表不存在，已返回待办草稿（未落库），今日待办聚合接线后可一键写入"
+  },
+  "alert_ack": "已确认",
+  "hypothesis_verified_true": {
+    "id": 1,
+    "source_type": "manual",
+    "source_id": "manual-20261213143131878514",
+    "product": "车载香氛固体香薰",
+    "conclusion": "香薰品类可做，预期销量100件、毛利率30%",
+    "expected_margin_rate": 0.3,
+    "expected_units": 100.0,
+    "verify_deadline": "2027-01-12",
+    "status": "verified_true",
+    "actual_margin_rate": 0.3734,
+    "actual_units": 120.0,
+    "actual_amount": 4788.0,
+    "created_at": "2026-12-13T14:31:31.879768+00:00",
+    "verified_at": "2026-12-13T14:31:31.982008+00:00",
+    "status_label": "已验证成立",
+    "source_type_label": "手工登记",
+    "overdue": false,
+    "verification": {
+      "status": "verified_true",
+      "actuals": {
+        "basis": "sales_records 销售记录聚合（商品名模糊匹配）",
+        "matched_records": 1,
+        "units": 120.0,
+        "amount": 4788.0,
+        "refund_amount": 0,
+        "cost_total": 3000.0,
+        "cost_coverage": 1.0,
+        "margin_rate": 0.3734,
+        "margin_basis": "实际毛利率=(金额-退款-成本)/(金额-退款)，成本仅覆盖行计入"
+      },
+      "checks": [
+        {
+          "metric": "销量",
+          "expected": 100.0,
+          "actual": 120.0,
+          "rule": "实际销量 ≥ 预期 80% 视为达标",
+          "passed": true
+        },
+        {
+          "metric": "毛利率",
+          "expected": 0.3,
+          "actual": 0.3734,
+          "rule": "实际毛利率 ≥ 预期-5 个百分点视为达标",
+          "passed": true
+        }
+      ],
+      "missing": [],
+      "verified_at": "2026-12-13T14:31:31.982008+00:00",
+      "deadline": "2027-01-12",
+      "overdue": false
+    }
+  },
+  "hypothesis_verified_false": {
+    "id": 2,
+    "source_type": "manual",
+    "source_id": "manual-20261213143131938525",
+    "product": "座椅缝隙收纳盒",
+    "conclusion": "收纳盒预期销量200件",
+    "expected_margin_rate": null,
+    "expected_units": 200.0,
+    "verify_deadline": "2027-01-12",
+    "status": "verified_false",
+    "actual_margin_rate": 0.3571,
+    "actual_units": 50.0,
+    "actual_amount": 1500.0,
+    "created_at": "2026-12-13T14:31:31.944858+00:00",
+    "verified_at": "2026-12-13T14:31:32.055549+00:00",
+    "status_label": "已验证不成立",
+    "source_type_label": "手工登记",
+    "overdue": false,
+    "verification": {
+      "status": "verified_false",
+      "actuals": {
+        "basis": "sales_records 销售记录聚合（商品名模糊匹配）",
+        "matched_records": 1,
+        "units": 50.0,
+        "amount": 1500.0,
+        "refund_amount": 100.0,
+        "cost_total": 900.0,
+        "cost_coverage": 1.0,
+        "margin_rate": 0.3571,
+        "margin_basis": "实际毛利率=(金额-退款-成本)/(金额-退款)，成本仅覆盖行计入"
+      },
+      "checks": [
+        {
+          "metric": "销量",
+          "expected": 200.0,
+          "actual": 50.0,
+          "rule": "实际销量 ≥ 预期 80% 视为达标",
+          "passed": false
+        }
+      ],
+      "missing": [],
+      "verified_at": "2026-12-13T14:31:32.055549+00:00",
+      "deadline": "2027-01-12",
+      "overdue": false
+    }
+  },
+  "hypothesis_insufficient": {
+    "id": 3,
+    "source_type": "manual",
+    "source_id": "manual-20261213143131952280",
+    "product": "从未销售的商品",
+    "conclusion": "预期销量100件、毛利率30%",
+    "expected_margin_rate": 0.3,
+    "expected_units": 100.0,
+    "verify_deadline": "2027-01-12",
+    "status": "insufficient_data",
+    "actual_margin_rate": null,
+    "actual_units": null,
+    "actual_amount": null,
+    "created_at": "2026-12-13T14:31:31.955497+00:00",
+    "verified_at": "2026-12-13T14:31:32.077940+00:00",
+    "status_label": "数据不足",
+    "source_type_label": "手工登记",
+    "overdue": false,
+    "verification": {
+      "status": "insufficient_data",
+      "actuals": null,
+      "checks": [],
+      "missing": [
+        "销售/订单数据（商品「从未销售的商品」无 sales_records 与 orders 记录）"
+      ],
+      "verified_at": "2026-12-13T14:31:32.077940+00:00",
+      "deadline": "2027-01-12",
+      "overdue": false
+    }
+  },
+  "hypotheses_sync": {
+    "sources": [
+      {
+        "source": "cases",
+        "label": "分析结论（cases）",
+        "available": true,
+        "scanned": 0,
+        "created": 0,
+        "skipped_existing": 0,
+        "skipped_invalid": 0,
+        "note": "分析结论无结构化预期指标，登记后请补充预期毛利率/销量再验证"
+      },
+      {
+        "source": "review_predictions",
+        "label": "选品预测（review_predictions）",
+        "available": false,
+        "scanned": 0,
+        "created": 0,
+        "skipped_existing": 0,
+        "skipped_invalid": 0,
+        "note": "review_predictions 表不存在，跳过"
+      }
+    ],
+    "created": 0,
+    "skipped_existing": 0,
+    "skipped_invalid": 0,
+    "new_ids": []
+  },
+  "report_objects": {
+    "items": [
+      {
+        "object_id": "hypothesis:3",
+        "type": "hypothesis_verification",
+        "type_label": "假设验证",
+        "title": "从未销售的商品：预期销量100件、毛利率30%",
+        "source": "hypotheses",
+        "created_at": "2026-12-13T14:31:32.077940+00:00",
+        "summary": "验证状态 数据不足；实际销量 None，实际毛利率 None"
+      },
+      {
+        "object_id": "hypothesis:2",
+        "type": "hypothesis_verification",
+        "type_label": "假设验证",
+        "title": "座椅缝隙收纳盒：收纳盒预期销量200件",
+        "source": "hypotheses",
+        "created_at": "2026-12-13T14:31:32.055549+00:00",
+        "summary": "验证状态 已验证不成立；实际销量 50.0，实际毛利率 0.3571"
+      },
+      {
+        "object_id": "hypothesis:1",
+        "type": "hypothesis_verification",
+        "type_label": "假设验证",
+        "title": "车载香氛固体香薰：香薰品类可做，预期销量100件、毛利率30%",
+        "source": "hypotheses",
+        "created_at": "2026-12-13T14:31:31.982008+00:00",
+        "summary": "验证状态 已验证成立；实际销量 120.0，实际毛利率 0.3734"
+      },
+      {
+        "object_id": "analysis:ev-run-1",
+        "type": "analysis",
+        "type_label": "分析报告",
+        "title": "车载香薰市场分析（演练）",
+        "source": "analysis_runs",
+        "created_at": "2026-12-10T00:00:00",
+        "summary": "分析运行 ev-run-1，状态 completed"
+      }
+    ],
+    "total": 4,
+    "sources": [
+      {
+        "source": "reports",
+        "label": "经营报告（reports）",
+        "available": true,
+        "count": 0
+      },
+      {
+        "source": "analysis_runs",
+        "label": "分析报告（analysis_runs 已完成）",
+        "available": true,
+        "count": 1
+      },
+      {
+        "source": "review_conclusions",
+        "label": "复盘结论（review_conclusions）",
+        "available": false,
+        "count": 0,
+        "note": "review_conclusions 表不存在"
+      },
+      {
+        "source": "hypotheses",
+        "label": "假设验证（hypotheses）",
+        "available": true,
+        "count": 3
+      }
+    ],
+    "notice": "报表对象库聚合既有报告/分析运行/复盘结论/假设验证，各源可用性见 sources。"
+  }
+}

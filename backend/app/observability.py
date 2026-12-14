@@ -286,6 +286,110 @@ def replay(run_id):
             "langfuse_enabled": langfuse_enabled()}
 
 
+# ---------------- 轨迹回放完整性校验（deep2-automation） ----------------
+TERMINAL_EVENT_TYPES = {"trace_end", "run_completed", "run_failed", "decision"}
+FIVE_METRIC_KEYS = ("success_rate", "hallucination_rate_approx", "latency_ms",
+                    "cost_usd_per_run", "structured_validation_failure_rate")
+
+
+def verify_replay(run_id) -> dict:
+    """回放完整性校验：逐项检查轨迹可回放性，给完整率与问题清单。
+
+    检查：事件非空 / seq 自 1 连续唯一有序 / trace_id 存在 / trace_id
+    全程一致（非空值至多一种）/ 终局事件存在 / 载荷均为可解析 dict /
+    五指标齐备 / 延迟样本>0 / 结构化尝试计数与事件一致。
+    完整率=通过检查数/总检查数；duration_coverage 为信息项（不计入
+    完整率，口径与五指标延迟样本一致）。
+    """
+    checks = []
+
+    def add(name, passed, detail):
+        checks.append({"check": name, "passed": bool(passed), "detail": detail})
+
+    try:
+        rep = replay(run_id)
+    except Exception as e:  # 载荷损坏等：校验本身不抛异常，报失败
+        return {"run_id": run_id, "total": 0, "completeness": 0.0,
+                "checks": [{"check": "replay_readable", "passed": False,
+                            "detail": f"{type(e).__name__}: {e}"}],
+                "issues": [f"回放读取失败：{type(e).__name__}: {e}"],
+                "metrics": None, "duration_coverage": 0.0}
+    events = rep["events"]
+    total = len(events)
+    add("events_nonempty", total > 0, f"事件 {total} 条")
+    seqs = [e["seq"] for e in events]
+    add("seq_contiguous", seqs == list(range(1, total + 1)),
+        f"seq 自 1 连续唯一有序：{seqs == list(range(1, total + 1))}"
+        f"（首 {seqs[0] if seqs else None} 尾 {seqs[-1] if seqs else None}）")
+    add("trace_id_present", bool(rep["trace_id"]), f"trace_id={rep['trace_id']}")
+    distinct_tids = {e["trace_id"] for e in events if e["trace_id"]}
+    add("trace_id_consistent", len(distinct_tids) <= 1,
+        f"非空 trace_id 种类 {len(distinct_tids)}（add_trace 路径为空列，回退 run_id）")
+    types = [e["event_type"] for e in events]
+    terminal_hits = [t for t in types if t in TERMINAL_EVENT_TYPES]
+    add("has_terminal", bool(terminal_hits),
+        f"终局事件 {terminal_hits}（末事件 {types[-1] if types else None}）")
+    bad_payloads = [e["seq"] for e in events if not isinstance(e["payload"], dict)]
+    add("payloads_parseable", not bad_payloads,
+        f"载荷非 dict 的 seq：{bad_payloads}" if bad_payloads else "全部载荷为 dict")
+    metrics = rep["metrics"]
+    five_ok = bool(metrics) and all(k in metrics for k in FIVE_METRIC_KEYS)
+    add("five_metrics_present", five_ok,
+        "五指标齐备" if five_ok else f"五指标缺失：metrics={metrics}")
+    samples = (metrics or {}).get("latency_ms", {}).get("samples", 0)
+    add("latency_samples_positive", samples > 0, f"延迟样本 {samples} 个")
+    structured_ok = False
+    structured_detail = "指标缺失，无法核对"
+    if metrics:
+        try:
+            from .services.metrics import _is_structured_attempt
+            recount = sum(1 for e in events if _is_structured_attempt(e))
+            structured_ok = recount == metrics.get("structured_attempts")
+            structured_detail = (f"结构化尝试：指标 {metrics.get('structured_attempts')} "
+                                 f"vs 事件复算 {recount}")
+        except Exception as e:
+            structured_detail = f"复算失败：{e}"
+    add("structured_attempts_consistent", structured_ok, structured_detail)
+    passed = sum(1 for c in checks if c["passed"])
+    issues = [f"{c['check']}: {c['detail']}" for c in checks if not c["passed"]]
+    durations = sum(1 for e in events if e["duration_ms"] is not None)
+    return {"run_id": run_id, "trace_id": rep["trace_id"], "total": total,
+            "event_types": sorted(set(types)),
+            "nodes": sorted({str(e["node"]) for e in events}),
+            "checks": checks, "completeness": round(passed / len(checks), 4),
+            "issues": issues, "metrics": metrics,
+            "duration_coverage": round(durations / total, 4) if total else 0.0,
+            "scores": rep["scores"]}
+
+
+def replay_integrity_report(run_ids) -> dict:
+    """多运行回放完整性汇总：逐运行校验 + 完整率 + 五指标聚合。"""
+    per_run = [verify_replay(rid) for rid in run_ids]
+    n = len(per_run)
+    complete = sum(1 for r in per_run if r["completeness"] == 1.0)
+    check_names = [c["check"] for c in per_run[0]["checks"]] if per_run else []
+    per_check = {}
+    for name in check_names:
+        ok = sum(1 for r in per_run
+                 for c in r["checks"] if c["check"] == name and c["passed"])
+        per_check[name] = round(ok / n, 4) if n else 0.0
+    aggregate = {"runs": 0}
+    try:
+        from .services.metrics import aggregate_metrics
+        aggregate = aggregate_metrics([r["metrics"] for r in per_run if r["metrics"]])
+    except Exception:
+        pass
+    return {"runs": n, "complete_runs": complete,
+            "complete_rate": round(complete / n, 4) if n else 0.0,
+            "mean_completeness": round(sum(r["completeness"] for r in per_run) / n, 4) if n else 0.0,
+            "per_check_pass_rate": per_check,
+            "five_metrics_aggregate": aggregate,
+            "per_run": [{"run_id": r["run_id"], "total": r["total"],
+                         "completeness": r["completeness"], "issues": r["issues"],
+                         "duration_coverage": r["duration_coverage"],
+                         "metrics": r["metrics"]} for r in per_run]}
+
+
 def save_eval_run(run_id, suites, metrics, report):
     """评估运行历史落库（趋势 API 数据源）。"""
     ensure_observability_schema()

@@ -30,6 +30,12 @@ SOURCES = [
     {"id":"sorftime","name":"Sorftime MCP","platform":"amazon","tier":"MCP","method":"MCP 适配器骨架","default_status":"not_configured","detail":"未配置 SORFTIME_KEY：握手可达但工具目录被鉴权闸门隐藏（needs_key）；open.sorftime.com 免费领取 Account-SK","ttl_seconds":None},
     {"id":"zoodata","name":"ZooData MCP","platform":"multi","tier":"MCP","method":"MCP 适配器骨架","default_status":"not_configured","detail":"未配置 MCP 环境变量，默认关","ttl_seconds":None},
     {"id":"manual-import","name":"手动 JSON 导入","platform":"multi","tier":"C","method":"POST /api/sources/import","default_status":"available","detail":"单次上限 500 条，逐条校验","ttl_seconds":None},
+    # S 线 GitHub 借用接入（deep2-datasources）：借用决策见 docs/data-sources.md
+    {"id":"gh-newsnow","name":"NewsNow 热点聚合（借用）","platform":"multi","tier":"EXT","method":"独立服务 HTTP 调用（公共实例默认）","default_status":"available","detail":"newsnext/newsnow（MIT）公开实例 API：头条/百度/抖音/华尔街见闻/财联社等免登录榜单；NEWSNOW_BASE_URL 可切自托管。上游已宣布 NewsNext 继任、暂停接受贡献","ttl_seconds":600},
+    {"id":"gh-dailyhot","name":"DailyHotApi 热点聚合（借用）","platform":"multi","tier":"EXT","method":"独立服务 HTTP 调用（自托管）","default_status":"needs_config","detail":"imsyy/DailyHotApi（MIT）：官方公共演示实例自本机出口不可达（2026-12-14 实测）；自托管官方镜像 imsyy/dailyhot-api 后设 DAILYHOT_BASE_URL 启用。只启用免登录路由","ttl_seconds":600},
+    {"id":"gh-suning-price","name":"苏宁带价样本（DS 公开价接口）","platform":"suning","tier":"A","method":"搜索页 SSR + ds.suning.com 公开价格接口","default_status":"available","detail":"苏宁搜索页自带公开价格接口 generalForTile 批量取价（免登录无签名，城市码025口径）：真实标题+零售价带价样本；缓存 6h 低频","ttl_seconds":21600},
+    {"id":"gh-smzdm","name":"什么值得买好价（RSSHub 路由借用）","platform":"multi","tier":"EXT","method":"RSSHub 独立服务路由调用","default_status":"available","detail":"DIYgod/RSSHub（AGPL-3.0）/smzdm/keyword 路由：好价标题明示到手价解析为带价样本。自托管 RSSHub 优先、官方公共实例兜底；2026-12-14 实测公共实例自本机出口不可用，失败如实降级。排行榜路由需登录 Cookie 不借用","ttl_seconds":21600},
+    {"id":"gh-openprices","name":"Open Prices 跨境带价（借用）","platform":"openprices","tier":"A","method":"公开 API 真请求","default_status":"available","detail":"openfoodfacts/open-prices（数据 ODbL）众包真实零售价：OFF 检索+价格查询，样本带采集日期与署名；食品杂货类跨境带价样本，不做汇率换算","ttl_seconds":21600},
 ]
 
 _AFFILIATE_ENV = {
@@ -62,6 +68,14 @@ def _dynamic_status(s):
               "douyin-evil0ctal": bh.douyin_status}[s["id"]]
         st = fn()
         return st["status"], st["detail"]
+    if s["id"] == "gh-newsnow":
+        from .gh_newsnow import newsnow_status
+        st = newsnow_status()
+        return st["status"], st["detail"]
+    if s["id"] == "gh-dailyhot":
+        from .gh_dailyhot import dailyhot_status
+        st = dailyhot_status()
+        return st["status"], st["detail"]
     return None, None
 
 def list_sources():
@@ -83,7 +97,7 @@ def list_sources():
         if s["id"] == "shopme":
             entry["health_status"] = "ok" if os.environ.get("SHOPME_API_KEY") else "needs_key"
             entry["data_egress"] = "搜索关键词与商品 ID/URL 以明文 JSON 发往 api.shopmeagent.com（Shopme 服务器）"
-        if s["id"] in ("rsshub", "trendradar", "douyin-evil0ctal"):
+        if s["id"] in ("rsshub", "trendradar", "douyin-evil0ctal", "gh-newsnow", "gh-dailyhot", "gh-smzdm"):
             entry["health_status"] = entry["status"]
             entry["borrowed_service"] = True
         if s["id"] == "spider-xhs":

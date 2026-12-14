@@ -1,0 +1,747 @@
+{
+  "agent": {
+    "id": "Selector",
+    "role": "选品决策",
+    "responsibilities": "五维选品评分、利润测算与 Go/No-Go 判定",
+    "service_capabilities": [
+      "selection_scoring"
+    ],
+    "domain": "products",
+    "domain_label": "商品中心",
+    "today_runs": 41,
+    "today_outputs": 103,
+    "output_basis": "今日选品判断产出事件（judgment/structured_output/step）+ 今日新建选品链运行数",
+    "output_detail": {
+      "judgment": 35,
+      "structured_output": 60,
+      "step": 6,
+      "pipelines_created": 2
+    },
+    "status": {
+      "state": "awaiting_approval",
+      "last_run_at": "2026-12-13T14:36:47.642245+00:00",
+      "last_run_status": "completed"
+    }
+  },
+  "runs": [
+    {
+      "run_id": "run-98f9d12985",
+      "kind": "team_run",
+      "events": 1,
+      "first_at": "2026-12-13T14:36:47.642245+00:00",
+      "last_at": "2026-12-13T14:36:47.642245+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/run-98f9d12985/replay"
+    },
+    {
+      "run_id": "ana-a938b1f673",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T13:58:26.568314+00:00",
+      "last_at": "2026-12-13T13:58:26.741733+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-a938b1f673/replay"
+    },
+    {
+      "run_id": "ana-2f2a4463e9",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T11:30:17.493323+00:00",
+      "last_at": "2026-12-13T11:30:18.366064+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-2f2a4463e9/replay"
+    },
+    {
+      "run_id": "ana-9f4280e8c5",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T11:29:07.544014+00:00",
+      "last_at": "2026-12-13T11:29:08.201277+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-9f4280e8c5/replay"
+    },
+    {
+      "run_id": "ana-dfda46624d",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T11:27:27.400827+00:00",
+      "last_at": "2026-12-13T11:27:28.208523+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-dfda46624d/replay"
+    },
+    {
+      "run_id": "ana-e7f911d2b0",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T11:25:50.474221+00:00",
+      "last_at": "2026-12-13T11:25:51.450683+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-e7f911d2b0/replay"
+    },
+    {
+      "run_id": "ana-acf6bfa54c",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T11:25:15.064079+00:00",
+      "last_at": "2026-12-13T11:25:15.880815+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-acf6bfa54c/replay"
+    },
+    {
+      "run_id": "ana-6e786ae503",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T11:24:38.562585+00:00",
+      "last_at": "2026-12-13T11:24:39.153683+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-6e786ae503/replay"
+    },
+    {
+      "run_id": "ana-4d52c8c738",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T11:22:32.501233+00:00",
+      "last_at": "2026-12-13T11:22:33.002279+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-4d52c8c738/replay"
+    },
+    {
+      "run_id": "ana-466e2a9edb",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T11:21:56.403076+00:00",
+      "last_at": "2026-12-13T11:21:57.181041+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-466e2a9edb/replay"
+    },
+    {
+      "run_id": "ana-de5fe66aef",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T11:16:20.045187+00:00",
+      "last_at": "2026-12-13T11:16:21.048213+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-de5fe66aef/replay"
+    },
+    {
+      "run_id": "ana-6f711448f6",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T11:15:50.870728+00:00",
+      "last_at": "2026-12-13T11:15:51.879979+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-6f711448f6/replay"
+    },
+    {
+      "run_id": "ana-028e15cd24",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T10:43:50.450929+00:00",
+      "last_at": "2026-12-13T10:43:50.900659+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-028e15cd24/replay"
+    },
+    {
+      "run_id": "ana-40367a8ff3",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T10:43:13.398983+00:00",
+      "last_at": "2026-12-13T10:43:13.818742+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-40367a8ff3/replay"
+    },
+    {
+      "run_id": "ana-0ddd981099",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T10:42:30.599658+00:00",
+      "last_at": "2026-12-13T10:42:31.138339+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-0ddd981099/replay"
+    },
+    {
+      "run_id": "ana-a99b0d7e9d",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T10:42:04.874429+00:00",
+      "last_at": "2026-12-13T10:42:05.272719+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-a99b0d7e9d/replay"
+    },
+    {
+      "run_id": "ana-aacf4df00a",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T10:41:32.436013+00:00",
+      "last_at": "2026-12-13T10:41:32.859101+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-aacf4df00a/replay"
+    },
+    {
+      "run_id": "ana-f8e7a1d875",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T10:40:36.981893+00:00",
+      "last_at": "2026-12-13T10:40:37.435693+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-f8e7a1d875/replay"
+    },
+    {
+      "run_id": "ana-7124736f58",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T10:40:31.335839+00:00",
+      "last_at": "2026-12-13T10:40:31.837449+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-7124736f58/replay"
+    },
+    {
+      "run_id": "run-6f4d926516",
+      "kind": "team_run",
+      "events": 1,
+      "first_at": "2026-12-13T10:40:27.679962+00:00",
+      "last_at": "2026-12-13T10:40:27.679962+00:00",
+      "status": "awaiting_approval",
+      "replay_api": "/api/team/runs/run-6f4d926516/replay"
+    },
+    {
+      "run_id": "ana-d851eaf77a",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T10:38:20.127714+00:00",
+      "last_at": "2026-12-13T10:38:20.127714+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-d851eaf77a/replay"
+    },
+    {
+      "run_id": "ana-2794e144b1",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T10:37:59.664644+00:00",
+      "last_at": "2026-12-13T10:37:59.664644+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-2794e144b1/replay"
+    },
+    {
+      "run_id": "ana-9adb26a27c",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T10:37:23.478894+00:00",
+      "last_at": "2026-12-13T10:37:23.478894+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-9adb26a27c/replay"
+    },
+    {
+      "run_id": "ana-e5bcf94c65",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T10:36:14.533814+00:00",
+      "last_at": "2026-12-13T10:36:14.533814+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-e5bcf94c65/replay"
+    },
+    {
+      "run_id": "ana-b4b93b2445",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T10:36:12.544524+00:00",
+      "last_at": "2026-12-13T10:36:12.962807+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-b4b93b2445/replay"
+    },
+    {
+      "run_id": "run-193a2db4e8",
+      "kind": "team_run",
+      "events": 1,
+      "first_at": "2026-12-13T10:36:05.150441+00:00",
+      "last_at": "2026-12-13T10:36:05.150441+00:00",
+      "status": "awaiting_approval",
+      "replay_api": "/api/team/runs/run-193a2db4e8/replay"
+    },
+    {
+      "run_id": "run-aed6acd9b5",
+      "kind": "team_run",
+      "events": 1,
+      "first_at": "2026-12-13T10:35:19.379449+00:00",
+      "last_at": "2026-12-13T10:35:19.379449+00:00",
+      "status": "awaiting_approval",
+      "replay_api": "/api/team/runs/run-aed6acd9b5/replay"
+    },
+    {
+      "run_id": "ana-e526b47315",
+      "kind": "analysis",
+      "events": 4,
+      "first_at": "2026-12-13T10:33:59.298609+00:00",
+      "last_at": "2026-12-13T10:33:59.879943+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-e526b47315/replay"
+    },
+    {
+      "run_id": "run-4247767280",
+      "kind": "team_run",
+      "events": 1,
+      "first_at": "2026-12-13T10:33:10.297718+00:00",
+      "last_at": "2026-12-13T10:33:10.297718+00:00",
+      "status": "awaiting_approval",
+      "replay_api": "/api/team/runs/run-4247767280/replay"
+    },
+    {
+      "run_id": "run-c612c1d0bf",
+      "kind": "team_run",
+      "events": 1,
+      "first_at": "2026-12-13T10:31:06.467252+00:00",
+      "last_at": "2026-12-13T10:31:06.467252+00:00",
+      "status": "awaiting_approval",
+      "replay_api": "/api/team/runs/run-c612c1d0bf/replay"
+    },
+    {
+      "run_id": "ana-1966427b35",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T10:12:58.446202+00:00",
+      "last_at": "2026-12-13T10:12:58.446202+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-1966427b35/replay"
+    },
+    {
+      "run_id": "ana-8929fd1f60",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T10:10:51.579670+00:00",
+      "last_at": "2026-12-13T10:10:51.579670+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-8929fd1f60/replay"
+    },
+    {
+      "run_id": "ana-f3673d1e93",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T10:06:26.188533+00:00",
+      "last_at": "2026-12-13T10:06:26.188533+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-f3673d1e93/replay"
+    },
+    {
+      "run_id": "ana-939a181f8f",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T09:28:02.489057+00:00",
+      "last_at": "2026-12-13T09:28:02.489057+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-939a181f8f/replay"
+    },
+    {
+      "run_id": "ana-78c26e51df",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T09:16:26.452314+00:00",
+      "last_at": "2026-12-13T09:16:26.452314+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-78c26e51df/replay"
+    },
+    {
+      "run_id": "ana-99968a1ad5",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T09:16:00.982874+00:00",
+      "last_at": "2026-12-13T09:16:00.982874+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-99968a1ad5/replay"
+    },
+    {
+      "run_id": "ana-8f7ac3f2ff",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T09:15:53.812082+00:00",
+      "last_at": "2026-12-13T09:15:53.812082+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-8f7ac3f2ff/replay"
+    },
+    {
+      "run_id": "ana-01cdee41f0",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T09:14:37.959268+00:00",
+      "last_at": "2026-12-13T09:14:37.959268+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-01cdee41f0/replay"
+    },
+    {
+      "run_id": "ana-9cbc307419",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T09:14:12.722342+00:00",
+      "last_at": "2026-12-13T09:14:12.722342+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-9cbc307419/replay"
+    },
+    {
+      "run_id": "ana-be655468ea",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T09:14:05.602796+00:00",
+      "last_at": "2026-12-13T09:14:05.602796+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-be655468ea/replay"
+    },
+    {
+      "run_id": "ana-2b72179d45",
+      "kind": "analysis",
+      "events": 1,
+      "first_at": "2026-12-13T09:13:01.910841+00:00",
+      "last_at": "2026-12-13T09:13:01.910841+00:00",
+      "status": "completed",
+      "replay_api": "/api/team/runs/ana-2b72179d45/replay"
+    }
+  ],
+  "outputs": [
+    {
+      "kind": "step_conclusion",
+      "ref_id": "run-98f9d12985",
+      "title": "Selector 执行",
+      "summary": "共 0 个候选，go 0 个；首选  总分 。",
+      "created_at": "2026-12-13T14:36:46.068743+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-98f9d12985",
+        "api": "/api/team/runs/run-98f9d12985"
+      }
+    },
+    {
+      "kind": "selection_report",
+      "ref_id": "art-pipe-7c1fe640f1-selection",
+      "title": "selection_report（selection）",
+      "summary": "候选：自动喂食器鱼缸投食器鱼缸自动喂鱼器定时喂食器大容（insufficient_data）",
+      "status": "completed",
+      "created_at": "2026-12-13T13:57:40.343512+00:00",
+      "target": {
+        "kind": "pipeline",
+        "id": "pipe-7c1fe640f1",
+        "api": "/api/pipeline/pipe-7c1fe640f1"
+      }
+    },
+    {
+      "kind": "step_conclusion",
+      "ref_id": "run-6f4d926516",
+      "title": "Selector 执行",
+      "summary": "共 6 个候选，go 2 个；首选 自动喂食器 总分 76.78。",
+      "created_at": "2026-12-13T10:40:26.645462+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-6f4d926516",
+        "api": "/api/team/runs/run-6f4d926516"
+      }
+    },
+    {
+      "kind": "step_conclusion",
+      "ref_id": "run-193a2db4e8",
+      "title": "Selector 执行",
+      "summary": "共 6 个候选，go 2 个；首选 自动喂食器 总分 76.78。",
+      "created_at": "2026-12-13T10:36:04.254095+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-193a2db4e8",
+        "api": "/api/team/runs/run-193a2db4e8"
+      }
+    },
+    {
+      "kind": "step_conclusion",
+      "ref_id": "run-aed6acd9b5",
+      "title": "Selector 执行",
+      "summary": "共 6 个候选，go 2 个；首选 自动喂食器 总分 76.78。",
+      "created_at": "2026-12-13T10:35:17.894229+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-aed6acd9b5",
+        "api": "/api/team/runs/run-aed6acd9b5"
+      }
+    },
+    {
+      "kind": "step_conclusion",
+      "ref_id": "run-4247767280",
+      "title": "Selector 执行",
+      "summary": "共 6 个候选，go 2 个；首选 自动喂食器 总分 76.78。",
+      "created_at": "2026-12-13T10:33:09.058702+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-4247767280",
+        "api": "/api/team/runs/run-4247767280"
+      }
+    },
+    {
+      "kind": "step_conclusion",
+      "ref_id": "run-c612c1d0bf",
+      "title": "Selector 执行",
+      "summary": "共 6 个候选，go 2 个；首选 自动喂食器 总分 76.78。",
+      "created_at": "2026-12-13T10:31:00.560903+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-c612c1d0bf",
+        "api": "/api/team/runs/run-c612c1d0bf"
+      }
+    },
+    {
+      "kind": "selection_report",
+      "ref_id": "art-pipe-7191e96f8f-selection",
+      "title": "selection_report（selection）",
+      "summary": "候选：宠物饮水机（watch）",
+      "status": "completed",
+      "created_at": "2026-12-13T09:13:09.642281+00:00",
+      "target": {
+        "kind": "pipeline",
+        "id": "pipe-7191e96f8f",
+        "api": "/api/pipeline/pipe-7191e96f8f"
+      }
+    },
+    {
+      "kind": "step_conclusion",
+      "ref_id": "run-ad4e62bba3",
+      "title": "Selector 执行",
+      "summary": "共 6 个候选，go 2 个；首选 自动喂食器 总分 76.78。",
+      "created_at": "2026-12-13T08:38:31.463667+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-ad4e62bba3",
+        "api": "/api/team/runs/run-ad4e62bba3"
+      }
+    },
+    {
+      "kind": "step_conclusion",
+      "ref_id": "run-d2c7ae3619",
+      "title": "Selector 执行",
+      "summary": "共 6 个候选，go 2 个；首选 自动喂食器 总分 76.78。",
+      "created_at": "2026-12-13T08:37:56.572870+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-d2c7ae3619",
+        "api": "/api/team/runs/run-d2c7ae3619"
+      }
+    }
+  ],
+  "pending": [
+    {
+      "type": "pipeline_gate:selection_go",
+      "id": "pipe-7c1fe640f1",
+      "title": "选品 Go/No-Go 审批：「宠物智能喂食器」选品链",
+      "created_at": "2026-12-13T13:57:40.464569+00:00",
+      "target": {
+        "kind": "pipeline",
+        "id": "pipe-7c1fe640f1",
+        "api": "/api/pipeline/pipe-7c1fe640f1"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:40:26.645462+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-6f4d926516",
+        "api": "/api/team/runs/run-6f4d926516"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:40:26.645462+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-6f4d926516",
+        "api": "/api/team/runs/run-6f4d926516"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:36:04.254095+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-193a2db4e8",
+        "api": "/api/team/runs/run-193a2db4e8"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:36:04.254095+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-193a2db4e8",
+        "api": "/api/team/runs/run-193a2db4e8"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:35:17.894229+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-aed6acd9b5",
+        "api": "/api/team/runs/run-aed6acd9b5"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:35:17.894229+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-aed6acd9b5",
+        "api": "/api/team/runs/run-aed6acd9b5"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:33:09.058702+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-4247767280",
+        "api": "/api/team/runs/run-4247767280"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:33:09.058702+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-4247767280",
+        "api": "/api/team/runs/run-4247767280"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:31:00.560903+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-c612c1d0bf",
+        "api": "/api/team/runs/run-c612c1d0bf"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：分析宠物用品跨境选品机会，给出可下单建议",
+      "created_at": "2026-12-13T10:31:00.560903+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-c612c1d0bf",
+        "api": "/api/team/runs/run-c612c1d0bf"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-1",
+      "title": "团队运行待批准（selection_order）：帮我看看宠物用品选品，跨境和国内哪个更值得做",
+      "created_at": "2026-12-13T08:37:56.572870+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-d2c7ae3619",
+        "api": "/api/team/runs/run-d2c7ae3619"
+      }
+    },
+    {
+      "type": "team_run_approval:selection_order",
+      "id": "cand-3",
+      "title": "团队运行待批准（selection_order）：帮我看看宠物用品选品，跨境和国内哪个更值得做",
+      "created_at": "2026-12-13T08:37:56.572870+00:00",
+      "target": {
+        "kind": "team_run",
+        "id": "run-d2c7ae3619",
+        "api": "/api/team/runs/run-d2c7ae3619"
+      }
+    }
+  ],
+  "pending_count": 13,
+  "cost": {
+    "today": {
+      "calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "cost_cny": 0.0
+    },
+    "total": {
+      "calls": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "cost_cny": 0.0
+    },
+    "basis": "成本台账 trace_events.llm_usage 按 agent 字段归集（与 /api/llm/costs 同口径）；规则引擎模式 cost=0（rule_zero）如实呈现"
+  },
+  "sources": {
+    "trace": {
+      "available": true,
+      "note": "可用"
+    },
+    "team_runs": {
+      "available": true,
+      "note": "可用"
+    },
+    "analysis_runs": {
+      "available": true,
+      "note": "可用"
+    },
+    "analysis_chain": {
+      "available": true,
+      "note": "可用"
+    },
+    "pipelines": {
+      "available": true,
+      "note": "可用"
+    },
+    "tickets": {
+      "available": true,
+      "note": "可用"
+    },
+    "proposals": {
+      "available": true,
+      "note": "可用"
+    },
+    "artifacts": {
+      "available": true,
+      "note": "可用"
+    },
+    "reports": {
+      "available": true,
+      "note": "可用"
+    },
+    "playbooks": {
+      "available": true,
+      "note": "可用"
+    },
+    "inventory": {
+      "available": false,
+      "note": "表 inventory_skus 不存在或不可读，相关计数为空"
+    },
+    "orders": {
+      "available": false,
+      "note": "表 orders 不存在或不可读，相关计数为空"
+    },
+    "marketing": {
+      "available": false,
+      "note": "表 marketing_campaigns 不存在或不可读，相关计数为空"
+    },
+    "products": {
+      "available": false,
+      "note": "表 products 不存在或不可读，相关计数为空"
+    },
+    "product_cache": {
+      "available": true,
+      "note": "可用"
+    }
+  },
+  "generated_at": "2026-12-13T14:36:54.675924+00:00"
+}

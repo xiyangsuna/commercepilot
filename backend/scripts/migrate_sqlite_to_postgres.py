@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+"""SQLite → Postgres 全表迁移（deep-platform，数据库终态路径）。
+
+内省源 SQLite 全部用户表（列/类型/主键/唯一索引/外键），生成
+Postgres DDL（类型映射、AUTOINCREMENT→identity、迁移后重置序列），
+按外键依赖顺序分批拷贝，逐表校验行数并输出 JSON 报告。
+
+psycopg 为可选依赖：未安装或 --dry-run 时只输出迁移计划与 DDL，
+不连目标库。--sqlite-target 以 sqlite 为目标走同一迁移路径，
+供无 Postgres 环境单测验证（报告 mode 明示口径）。
+
+用法（backend/ 目录下）：
+  python scripts/migrate_sqlite_to_postgres.py --dry-run --report plan.json
+  python scripts/migrate_sqlite_to_postgres.py \
+      --pg-dsn "postgresql://user:pass@host:5432/commercepilot" \
+      --report migration-report.json
+  python scripts/migrate_sqlite_to_postgres.py \
+      --sqlite-target /tmp/target.db --report sim-report.json
+
+注意：迁移期间应停写源库（停服务或备份副本作源）；目标表已存在
+时默认拒绝覆盖，--replace 时先 DROP 再重建。
+"""
+import argparse
+import json
+import os
+import sqlite3
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _q(ident):
+    return '"' + str(ident).replace('"', '""') + '"'
+
+
+# ---------- 内省 ----------
+def introspect_sqlite(path):
+    """返回源库结构：[{name, sql, autoincrement, columns, fks, indexes, rows}]。"""
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        tables = []
+        names = [r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+        sql_by_name = {r[0]: r[1] or "" for r in conn.execute(
+            "SELECT name, sql FROM sqlite_master WHERE type='table'")}
+        for name in names:
+            cols = []
+            for cid, cname, decl, notnull, dflt, pk in conn.execute(
+                    f"PRAGMA table_info({_q(name)})"):
+                cols.append({"name": cname, "decl_type": (decl or "").upper(),
+                             "notnull": bool(notnull), "default": dflt,
+                             "pk": pk})
+            fks = []
+            for row in conn.execute(f"PRAGMA foreign_key_list({_q(name)})"):
+                # id, seq, table, from, to, on_update, on_delete, match
+                fks.append({"table": row[2], "from": row[3], "to": row[4],
+                            "on_update": row[5], "on_delete": row[6]})
+            indexes = []
+            for row in conn.execute(f"PRAGMA index_list({_q(name)})"):
+                iname, unique, origin = row[1], bool(row[2]), row[3]
+                icols = [r[2] for r in conn.execute(
+                    f"PRAGMA index_info({_q(iname)})")]
+                indexes.append({"name": iname, "unique": unique,
+                                "origin": origin, "columns": icols})
+            rows = conn.execute(f"SELECT COUNT(*) FROM {_q(name)}").fetchone()[0]
+            tables.append({
+                "name": name, "sql": sql_by_name.get(name, ""),
+                "autoincrement": "AUTOINCREMENT" in sql_by_name.get(name, "").upper(),
+                "columns": cols, "fks": fks, "indexes": indexes,
+                "rows": rows})
+        return tables
+    finally:
+        conn.close()
+
+
+def _topo_sort(tables):
+    """按外键依赖排序（被引用表在前）；成环时回落字母序并在报告标注。"""
+    by_name = {t["name"]: t for t in tables}
+    deps = {t["name"]: {fk["table"] for fk in t["fks"]
+                        if fk["table"] in by_name and fk["table"] != t["name"]}
+            for t in tables}
+    ordered, done, pending = [], set(), list(by_name)
+    while pending:
+        ready = [n for n in pending if deps[n] <= done]
+        if not ready:
+            ordered.extend(sorted(pending))
+            return [by_name[n] for n in ordered], True
+        for n in sorted(ready):
+            ordered.append(n)
+            done.add(n)
+            pending.remove(n)
+    return [by_name[n] for n in ordered], False
+
+
+# ---------- 类型映射与 DDL ----------
+def pg_type(decl_type):
+    d = (decl_type or "").upper()
+    if "BOOL" in d:
+        return "BOOLEAN"
+    if "INT" in d:
+        return "BIGINT"
+    if any(k in d for k in ("CHAR", "CLOB", "TEXT")):
+        return "TEXT"
+    if "BLOB" in d:
+        return "BYTEA"
+    if any(k in d for k in ("REAL", "FLOA", "DOUB")):
+        return "DOUBLE PRECISION"
+    if any(k in d for k in ("NUMERIC", "DECIMAL")):
+        return "NUMERIC"
+    return "TEXT"     # 无声明类型/日期时间文本：按 TEXT 落（源库存 ISO 文本）
+
+
+def _pk_columns(table):
+    return [c["name"] for c in sorted(
+        (c for c in table["columns"] if c["pk"] > 0), key=lambda c: c["pk"])]
+
+
+def _is_identity(table, col):
+    pks = _pk_columns(table)
+    return (table["autoincrement"] and pks == [col["name"]]
+            and pg_type(col["decl_type"]) == "BIGINT")
+
+
+def build_pg_ddl(table):
+    """生成单表 Postgres DDL（建表 + 唯一/普通索引语句列表）。"""
+    pks = _pk_columns(table)
+    parts = []
+    for col in table["columns"]:
+        if _is_identity(table, col):
+            parts.append(f"{_q(col['name'])} BIGINT GENERATED BY DEFAULT AS IDENTITY")
+            continue
+        seg = f"{_q(col['name'])} {pg_type(col['decl_type'])}"
+        if col["notnull"] or col["name"] in pks:
+            seg += " NOT NULL"
+        parts.append(seg)
+    if pks:
+        parts.append("PRIMARY KEY (" + ", ".join(_q(c) for c in pks) + ")")
+    for fk in table["fks"]:
+        seg = (f"FOREIGN KEY ({_q(fk['from'])}) REFERENCES "
+               f"{_q(fk['table'])}({_q(fk['to'])})")
+        if fk.get("on_delete") and fk["on_delete"] != "NO ACTION":
+            seg += f" ON DELETE {fk['on_delete']}"
+        if fk.get("on_update") and fk["on_update"] != "NO ACTION":
+            seg += f" ON UPDATE {fk['on_update']}"
+        parts.append(seg)
+    stmts = [f"CREATE TABLE {_q(table['name'])} (\n  "
+             + ",\n  ".join(parts) + "\n)"]
+    for idx in table["indexes"]:
+        if idx["origin"] == "pk":
+            continue
+        unique = "UNIQUE " if idx["unique"] else ""
+        cols = ", ".join(_q(c) for c in idx["columns"])
+        stmts.append(f"CREATE {unique}INDEX {_q(_index_name(table, idx))} "
+                     f"ON {_q(table['name'])} ({cols})")
+    return stmts
+
+
+def _index_name(table, idx):
+    # sqlite_autoindex_* 是源库 UNIQUE 约束的内部名，目标库不可复用，合成新名
+    if idx["name"].startswith("sqlite_autoindex"):
+        prefix = "uq" if idx["unique"] else "idx"
+        return f"{prefix}_{table['name']}_{'_'.join(idx['columns'])}"
+    return idx["name"]
+
+
+def build_sqlite_ddl(table):
+    """生成单表 SQLite DDL（sqlite→sqlite 模拟目标用，保留声明类型）。"""
+    pks = _pk_columns(table)
+    parts = []
+    for col in table["columns"]:
+        if _is_identity(table, col):
+            parts.append(f"{_q(col['name'])} INTEGER PRIMARY KEY AUTOINCREMENT")
+            continue
+        seg = f"{_q(col['name'])} {col['decl_type'] or 'TEXT'}"
+        if col["notnull"]:
+            seg += " NOT NULL"
+        parts.append(seg)
+    if pks and not (len(pks) == 1 and table["autoincrement"]):
+        parts.append("PRIMARY KEY (" + ", ".join(_q(c) for c in pks) + ")")
+    stmts = [f"CREATE TABLE {_q(table['name'])} (\n  "
+             + ",\n  ".join(parts) + "\n)"]
+    for idx in table["indexes"]:
+        if idx["origin"] == "pk":
+            continue
+        unique = "UNIQUE " if idx["unique"] else ""
+        cols = ", ".join(_q(c) for c in idx["columns"])
+        stmts.append(f"CREATE {unique}INDEX {_q(_index_name(table, idx))} "
+                     f"ON {_q(table['name'])} ({cols})")
+    return stmts
+
+
+def convert_value(value, target_type):
+    if value is None:
+        return None
+    if target_type == "BOOLEAN":
+        return bool(value)
+    if target_type == "BIGINT":
+        return int(value)
+    if target_type == "DOUBLE PRECISION":
+        return float(value)
+    if target_type == "BYTEA":
+        return value if isinstance(value, bytes) else str(value).encode()
+    return value if isinstance(value, (str, bytes)) else str(value)
+
+
+# ---------- 计划与迁移 ----------
+def plan_migration(sqlite_path, only_tables=None):
+    tables = introspect_sqlite(sqlite_path)
+    if only_tables:
+        tables = [t for t in tables if t["name"] in set(only_tables)]
+    ordered, cyclic = _topo_sort(tables)
+    return {
+        "mode": "dry-run",
+        "source": str(sqlite_path),
+        "generated_at": _now(),
+        "fk_cycle_fallback": cyclic,
+        "total_rows": sum(t["rows"] for t in ordered),
+        "tables": [{
+            "name": t["name"], "rows": t["rows"],
+            "columns": [{"name": c["name"], "sqlite_type": c["decl_type"],
+                         "pg_type": pg_type(c["decl_type"]),
+                         "pk": c["pk"] > 0,
+                         "identity": _is_identity(t, c)}
+                        for c in t["columns"]],
+            "fks": t["fks"],
+            "pg_ddl": build_pg_ddl(t),
+        } for t in ordered],
+    }
+
+
+def _iter_rows(src_path, table, batch_size):
+    cols = [c["name"] for c in table["columns"]]
+    conn = sqlite3.connect(f"file:{src_path}?mode=ro", uri=True)
+    try:
+        cur = conn.execute(
+            f"SELECT {', '.join(_q(c) for c in cols)} FROM {_q(table['name'])}")
+        while True:
+            batch = cur.fetchmany(batch_size)
+            if not batch:
+                break
+            yield cols, batch
+    finally:
+        conn.close()
+
+
+def _verify_counts(expected, actual):
+    return {name: {"source_rows": expected[name],
+                   "target_rows": actual.get(name),
+                   "match": expected[name] == actual.get(name)}
+            for name in expected}
+
+
+def migrate_sqlite_to_sqlite(src_path, dst_path, only_tables=None,
+                             batch_size=500, replace=False):
+    """sqlite→sqlite 模拟迁移：与 PG 路径共用内省/排序/校验逻辑。"""
+    tables = introspect_sqlite(src_path)
+    if only_tables:
+        tables = [t for t in tables if t["name"] in set(only_tables)]
+    ordered, cyclic = _topo_sort(tables)
+    dst = sqlite3.connect(str(dst_path))
+    try:
+        existing = {r[0] for r in dst.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        for t in ordered:
+            if t["name"] in existing:
+                if not replace:
+                    raise RuntimeError(
+                        f"目标表已存在: {t['name']}（--replace 可覆盖）")
+                dst.execute(f"DROP TABLE {_q(t['name'])}")
+            for stmt in build_sqlite_ddl(t):
+                dst.execute(stmt)
+        for t in ordered:
+            cols = [c["name"] for c in t["columns"]]
+            ph = ", ".join("?" for _ in cols)
+            sql = (f"INSERT INTO {_q(t['name'])} "
+                   f"({', '.join(_q(c) for c in cols)}) VALUES ({ph})")
+            for _, batch in _iter_rows(src_path, t, batch_size):
+                dst.executemany(sql, [tuple(r) for r in batch])
+        dst.commit()
+        actual = {t["name"]: dst.execute(
+            f"SELECT COUNT(*) FROM {_q(t['name'])}").fetchone()[0]
+            for t in ordered}
+    finally:
+        dst.close()
+    expected = {t["name"]: t["rows"] for t in ordered}
+    checks = _verify_counts(expected, actual)
+    return {"mode": "sqlite-simulated", "source": str(src_path),
+            "target": str(dst_path), "generated_at": _now(),
+            "fk_cycle_fallback": cyclic,
+            "tables": checks,
+            "all_match": all(v["match"] for v in checks.values())}
+
+
+def pg_available():
+    try:
+        import psycopg  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def migrate_to_postgres(src_path, dsn, only_tables=None, batch_size=500,
+                        replace=False):
+    import psycopg
+    tables = introspect_sqlite(src_path)
+    if only_tables:
+        tables = [t for t in tables if t["name"] in set(only_tables)]
+    ordered, cyclic = _topo_sort(tables)
+    with psycopg.connect(dsn) as conn:
+        with conn.cursor() as cur:
+            existing = {r[0] for r in cur.execute(
+                "SELECT tablename FROM pg_tables WHERE schemaname='public'")}
+            for t in ordered:
+                if t["name"] in existing:
+                    if not replace:
+                        raise RuntimeError(
+                            f"目标表已存在: {t['name']}（--replace 可覆盖）")
+                    cur.execute(f"DROP TABLE {_q(t['name'])} CASCADE")
+                for stmt in build_pg_ddl(t):
+                    cur.execute(stmt)
+            for t in ordered:
+                cols = t["columns"]
+                col_names = [c["name"] for c in cols]
+                ph = ", ".join(["%s"] * len(cols))
+                sql = (f"INSERT INTO {_q(t['name'])} "
+                       f"({', '.join(_q(c) for c in col_names)}) VALUES ({ph})")
+                for _, batch in _iter_rows(src_path, t, batch_size):
+                    converted = [tuple(
+                        convert_value(v, pg_type(c["decl_type"]))
+                        for v, c in zip(row, cols)) for row in batch]
+                    cur.executemany(sql, converted)
+            # identity 列序列重置到当前最大值，避免后续插入主键冲突
+            for t in ordered:
+                for c in t["columns"]:
+                    if _is_identity(t, c):
+                        cur.execute(
+                            "SELECT setval(pg_get_serial_sequence(%s, %s), "
+                            f"COALESCE((SELECT MAX({_q(c['name'])}) "
+                            f"FROM {_q(t['name'])}), 1))",
+                            (t["name"], c["name"]))
+            actual = {}
+            for t in ordered:
+                actual[t["name"]] = cur.execute(
+                    f"SELECT COUNT(*) FROM {_q(t['name'])}").fetchone()[0]
+        conn.commit()
+    expected = {t["name"]: t["rows"] for t in ordered}
+    checks = _verify_counts(expected, actual)
+    return {"mode": "postgres", "source": str(src_path),
+            "generated_at": _now(), "fk_cycle_fallback": cyclic,
+            "tables": checks,
+            "all_match": all(v["match"] for v in checks.values())}
+
+
+def _default_sqlite():
+    env = os.environ.get("COMMERCEPILOT_DB_PATH")
+    if env:
+        return env
+    return str(Path(__file__).resolve().parent.parent / "data" / "commercepilot.db")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="CommercePilot SQLite→Postgres 迁移")
+    ap.add_argument("--sqlite", default=_default_sqlite(), help="源 SQLite 路径")
+    ap.add_argument("--pg-dsn", default=os.environ.get("PG_DSN")
+                    or os.environ.get("DATABASE_URL", ""),
+                    help="目标 Postgres DSN（或 env PG_DSN/DATABASE_URL）")
+    ap.add_argument("--sqlite-target", default="",
+                    help="sqlite 模拟目标路径（无 PG 时验证迁移路径）")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="只输出迁移计划与 DDL，不写目标库")
+    ap.add_argument("--tables", default="", help="仅迁移指定表（逗号分隔）")
+    ap.add_argument("--batch-size", type=int, default=500)
+    ap.add_argument("--replace", action="store_true", help="目标表已存在时先 DROP")
+    ap.add_argument("--report", default="", help="JSON 报告输出路径")
+    args = ap.parse_args(argv)
+    only = [t.strip() for t in args.tables.split(",") if t.strip()] or None
+
+    if args.dry_run or (not args.sqlite_target and not args.pg_dsn):
+        report = plan_migration(args.sqlite, only)
+        if not args.dry_run:
+            report["note"] = "未提供 --pg-dsn/--sqlite-target，按 dry-run 输出计划"
+        if not pg_available():
+            report["psycopg"] = "未安装（pip install 'psycopg[binary]' 后可实迁）"
+    elif args.sqlite_target:
+        report = migrate_sqlite_to_sqlite(
+            args.sqlite, args.sqlite_target, only,
+            batch_size=args.batch_size, replace=args.replace)
+    else:
+        if not pg_available():
+            print("psycopg 未安装，无法连接 Postgres；"
+                  "请 pip install 'psycopg[binary]' 或先用 --dry-run 查看计划",
+                  file=sys.stderr)
+            return 2
+        report = migrate_to_postgres(
+            args.sqlite, args.pg_dsn, only,
+            batch_size=args.batch_size, replace=args.replace)
+
+    text = json.dumps(report, ensure_ascii=False, indent=2)
+    if args.report:
+        Path(args.report).write_text(text, encoding="utf-8")
+        print(f"报告已写入 {args.report}（mode={report['mode']}）")
+    else:
+        print(text)
+    if report["mode"] != "dry-run" and not report.get("all_match", False):
+        print("行数校验未全部一致，见报告", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

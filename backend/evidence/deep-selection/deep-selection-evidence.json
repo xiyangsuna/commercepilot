@@ -1,0 +1,855 @@
+{
+ "meta": {
+  "module": "deep-selection（选品深化）",
+  "generated_at": "2026-12-13T13:11:47.399860+00:00",
+  "keyword": "车载收纳",
+  "tests": "backend/tests/test_selection_deep.py（23 passed）"
+ },
+ "real_market": {
+  "keyword": "车载收纳",
+  "source_status": {
+   "data_status": "real_partial",
+   "data_notes": [
+    "taobao-affiliate 需配置 API Key，暂无该源数据",
+    "jd-union 需配置 API Key，暂无该源数据",
+    "pdd-ddk 需配置 API Key，暂无该源数据",
+    "shopme 需配置 API Key，暂无该源数据",
+    "alibaba-1688-api 需企业认证（needs_license），暂无该源数据",
+    "30/30 条真实商品无价格（价格异步加载未取到），价格带仅基于 0 条带价样本"
+   ],
+   "real_error": null,
+   "note": "淘宝联盟/京东联盟/多多进宝无 API Key（needs_key），1688 官方 API 需企业认证（needs_license）；当前真实商品来自无价源（价格异步加载未取到），带价样本为 0，分布与敏感度按口径拒绝结论。"
+  },
+  "analysis_summary": {
+   "selection_status": "insufficient_data",
+   "missing_items": [
+    "销量数据",
+    "价格离散度（带价样本<3）",
+    "带价商品样本",
+    "广告占比",
+    "退货率",
+    "退货损耗率",
+    "店铺数据"
+   ],
+   "candidate_count": 10,
+   "real_product_count": 30,
+   "priced_count": 0,
+   "real_product_titles_sample": [
+    "[补贴10%]汽车收纳箱后备箱储物箱车内用品大全折叠尾箱置物盒车载收纳神器 【促销活动进行中，更多优惠咨询客服】全新升级款,双层分区,加大容量,车标定制",
+    "[补贴10%]汽车魔术贴网兜车载后备箱收纳神器储物袋车用置物固定架车内用品 【促销活动进行中，更多优惠咨询客服】强大收纳功能,媲美原装,不占空间,三秒安装",
+    "[补贴10%]汽车后备箱储物尾箱整理收纳神器车载置物盒奔驰宝马车内用品行李 【促销活动进行中，更多优惠咨询客服】金属柳丁装饰,,超纤维皮料,耐磨耐晒,耐老化",
+    "[补贴10%]汽车魔术贴网兜车载后备箱收纳储物车用灭火器固定架网车内用品 【促销活动进行中，更多优惠咨询客服】易装,方便,好用",
+    "[补贴10%]车载储物网兜车内用品后备箱收纳神器汽车灭火器固定架必备魔术贴 【促销活动进行中，更多优惠咨询客服】后备箱收纳网,灭火器固定"
+   ],
+   "demand_evidence": {
+    "num_results": 1000,
+    "num_results_capped": true,
+    "total_play_top": 95269,
+    "top_videos": [
+     {
+      "title": "这9个车载好物，给直男把车内收纳整明白了‼️",
+      "play": 15789,
+      "favorites": 111,
+      "review": 6,
+      "author": "嘿姐Heje",
+      "bvid": "BV1wv4y1775R",
+      "url": "https://www.bilibili.com/video/BV1wv4y1775R",
+      "pubdate": 1678705254
+     },
+     {
+      "title": "车载收纳袋",
+      "play": 1294,
+      "favorites": 14,
+      "review": 0,
+      "author": "妞妞妈手作",
+      "bvid": "BV1xf6oB6EYs",
+      "url": "https://www.bilibili.com/video/BV1xf6oB6EYs",
+      "pubdate": 1768140905
+     },
+     {
+      "title": "车内收纳卷王：不占地方还能折叠",
+      "play": 150,
+      "favorites": 0,
+      "review": 1,
+      "author": "暗黑土豆派",
+      "bvid": "BV1FnkSzwEFM",
+      "url": "https://www.bilibili.com/video/BV1FnkSzwEFM",
+      "pubdate": 1796633963
+     }
+    ],
+    "note": "内容热度证据（播放量非销量）；numResults 1000 封顶为量级信号"
+   }
+  },
+  "bundle": {
+   "selection_status": "insufficient_data",
+   "best_candidate": {
+    "id": "cand-e5ef6ccb",
+    "name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+    "verdict": "insufficient_data",
+    "scores": {
+     "demand": 38.27,
+     "competition": null,
+     "margin": null,
+     "trend": 89.79,
+     "risk": 35.0
+    },
+    "total_score": 51.43,
+    "confidence": 0.287,
+    "price_cny": null,
+    "cost_cny": 22.0,
+    "unit_profit": null,
+    "margin_rate": null,
+    "breakeven_units": null,
+    "sample_count": 1,
+    "priced_count": 0,
+    "price_band": null,
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ]
+   },
+   "distribution": {
+    "status": "insufficient_data",
+    "buckets": [],
+    "blank_bands": [],
+    "sparse_bands": [],
+    "basis": {
+     "sample_total": 30,
+     "priced_count": 0,
+     "priced_ratio": 0.0,
+     "price_band": null,
+     "min_priced_samples": 3,
+     "sparse_share_max": 0.05,
+     "note": "空白/稀疏判定基于当前真实样本的带价子集（样本内未观察到），样本量越小，空白带越可能只是采样未覆盖，不构成市场断言。"
+    },
+    "missing_items": [
+     "带价商品样本",
+     "销量数据",
+     "价格离散度（带价样本<3）",
+     "广告占比",
+     "退货率",
+     "退货损耗率",
+     "店铺数据"
+    ],
+    "insufficient_note": "带价样本 0 个（共 30 个样本），少于 3 个，拒绝价格分布与空白带结论；补齐带价样本后重跑。",
+    "keyword": "车载收纳",
+    "market": "domestic",
+    "selection_status": "insufficient_data",
+    "data_status": "real_partial",
+    "data_notes": [
+     "taobao-affiliate 需配置 API Key，暂无该源数据",
+     "jd-union 需配置 API Key，暂无该源数据",
+     "pdd-ddk 需配置 API Key，暂无该源数据",
+     "shopme 需配置 API Key，暂无该源数据",
+     "alibaba-1688-api 需企业认证（needs_license），暂无该源数据",
+     "30/30 条真实商品无价格（价格异步加载未取到），价格带仅基于 0 条带价样本"
+    ]
+   },
+   "sensitivity": {
+    "status": "insufficient_data",
+    "missing_items": [
+     "售价",
+     "带价商品样本"
+    ],
+    "insufficient_note": "候选数据不足（缺失 售价、带价商品样本），拒绝敏感度结论。",
+    "candidate_id": "cand-e5ef6ccb",
+    "candidate_name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+    "scans": null,
+    "thresholds": null,
+    "summary_lines": []
+   },
+   "history": {
+    "status": "ok",
+    "keyword": "车载收纳",
+    "matched_count": 0,
+    "pending_count": 0,
+    "filled_count": 0,
+    "hit_count": 0,
+    "miss_count": 0,
+    "hit_rate": null,
+    "hit_rate_sample": 0,
+    "hit_rate_note": "样本不足：尚无 go 结论回填实际毛利，命中率不可算",
+    "badge": {
+     "label": "无历史结论",
+     "tone": "muted",
+     "detail": "该关键词尚无历史选品/分析结论沉淀。"
+    },
+    "cases": [],
+    "latest_case": null,
+    "source": "cases + case_outcomes（只读）"
+   }
+  },
+  "compare": {
+   "status": "insufficient_data",
+   "market": "domestic",
+   "budget_cny": 10000,
+   "keywords": [
+    "车载收纳",
+    "车载香薰",
+    "后备箱收纳"
+   ],
+   "rows": [
+    {
+     "keyword": "车载收纳",
+     "selection_status": "insufficient_data",
+     "data_status": "real_partial",
+     "missing_items": [
+      "销量数据",
+      "价格离散度（带价样本<3）",
+      "带价商品样本",
+      "广告占比",
+      "退货率",
+      "退货损耗率",
+      "店铺数据"
+     ],
+     "candidate_count": 10,
+     "sample_total": 30,
+     "priced_total": 0,
+     "best_candidate": {
+      "id": "cand-e5ef6ccb",
+      "name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+      "verdict": "insufficient_data",
+      "scores": {
+       "demand": 38.27,
+       "competition": null,
+       "margin": null,
+       "trend": 89.79,
+       "risk": 35.0
+      },
+      "total_score": 51.43,
+      "confidence": 0.287,
+      "price_cny": null,
+      "cost_cny": 22.0,
+      "unit_profit": null,
+      "margin_rate": null,
+      "breakeven_units": null,
+      "sample_count": 1,
+      "priced_count": 0,
+      "price_band": null,
+      "missing_signals": [
+       "价格离散度（带价样本<3）",
+       "带价商品样本",
+       "店铺数据",
+       "销量数据"
+      ]
+     },
+     "rank": null,
+     "rank_reason": "未参与排序：数据不足（缺失：销量数据、价格离散度（带价样本<3）、带价商品样本、广告占比、退货率、退货损耗率、店铺数据），补齐后重跑对比。"
+    },
+    {
+     "keyword": "车载香薰",
+     "selection_status": "insufficient_data",
+     "data_status": "real_partial",
+     "missing_items": [
+      "销量数据",
+      "店铺数据",
+      "价格离散度（带价样本<3）",
+      "拿货价",
+      "带价商品样本",
+      "运费",
+      "平台扣点",
+      "广告占比",
+      "退货率",
+      "退货损耗率"
+     ],
+     "candidate_count": 12,
+     "sample_total": 30,
+     "priced_total": 0,
+     "best_candidate": {
+      "id": "cand-b6ac6992",
+      "name": "观瑰香氛适用问界香氛替换块含芯片原厂适配车载香薰",
+      "verdict": "insufficient_data",
+      "scores": {
+       "demand": 39.2,
+       "competition": null,
+       "margin": null,
+       "trend": 92.71,
+       "risk": 35.0
+      },
+      "total_score": 52.65,
+      "confidence": 0.15,
+      "price_cny": null,
+      "cost_cny": null,
+      "unit_profit": null,
+      "margin_rate": null,
+      "breakeven_units": null,
+      "sample_count": 1,
+      "priced_count": 0,
+      "price_band": null,
+      "missing_signals": [
+       "价格离散度（带价样本<3）",
+       "带价商品样本",
+       "店铺数据",
+       "拿货价",
+       "销量数据"
+      ]
+     },
+     "rank": null,
+     "rank_reason": "未参与排序：数据不足（缺失：销量数据、店铺数据、价格离散度（带价样本<3）、拿货价、带价商品样本、运费、平台扣点、广告占比、退货率、退货损耗率），补齐后重跑对比。"
+    },
+    {
+     "keyword": "后备箱收纳",
+     "selection_status": "insufficient_data",
+     "data_status": "real_partial",
+     "missing_items": [
+      "销量数据",
+      "价格离散度（带价样本<3）",
+      "拿货价",
+      "带价商品样本",
+      "运费",
+      "平台扣点",
+      "广告占比",
+      "退货率",
+      "退货损耗率"
+     ],
+     "candidate_count": 9,
+     "sample_total": 30,
+     "priced_total": 0,
+     "best_candidate": {
+      "id": "cand-cf32805c",
+      "name": "补贴10汽车后备箱储物箱折叠车载收纳箱多功能车内",
+      "verdict": "insufficient_data",
+      "scores": {
+       "demand": 45.62,
+       "competition": 30.0,
+       "margin": null,
+       "trend": 93.53,
+       "risk": 35.0
+      },
+      "total_score": 48.91,
+      "confidence": 0.2,
+      "price_cny": null,
+      "cost_cny": null,
+      "unit_profit": null,
+      "margin_rate": null,
+      "breakeven_units": null,
+      "sample_count": 3,
+      "priced_count": 0,
+      "price_band": null,
+      "missing_signals": [
+       "价格离散度（带价样本<3）",
+       "带价商品样本",
+       "拿货价",
+       "销量数据"
+      ]
+     },
+     "rank": null,
+     "rank_reason": "未参与排序：数据不足（缺失：销量数据、价格离散度（带价样本<3）、拿货价、带价商品样本、运费、平台扣点、广告占比、退货率、退货损耗率），补齐后重跑对比。"
+    }
+   ],
+   "ranking": [],
+   "dimension_leaders": {},
+   "recommendation": null,
+   "ranking_basis": "结论等级（go>watch>no_go）→总分→毛利率→置信度→关键词字典序；数据不足关键词排除名次并列明缺失项。",
+   "insufficient_note": "全部关键词数据不足，无法排序；补齐带价样本与商家成本后重跑。"
+  }
+ },
+ "logic_verification": {
+  "note": "本节为算法/计算逻辑验证：分布样本为构造价格、敏感度参数为运营手工参数示例、历史案例为注入样本，均不构成市场结论；真实市场结论见 real_market 节。",
+  "distribution_constructed_sample": {
+   "input_prices_cny": [
+    20,
+    22,
+    25,
+    28,
+    30,
+    32,
+    35,
+    38,
+    40,
+    42,
+    160,
+    165,
+    170,
+    175,
+    180,
+    162,
+    168,
+    172,
+    178,
+    169
+   ],
+   "result": {
+    "status": "ok",
+    "buckets": [
+     {
+      "index": 0,
+      "low": 20.0,
+      "high": 40.0,
+      "label": "¥20–¥40",
+      "count": 8,
+      "share": 0.4,
+      "shop_count": 5,
+      "platforms": [
+       "taobao"
+      ],
+      "density_per_100cny": 40.0,
+      "kind": "occupied"
+     },
+     {
+      "index": 1,
+      "low": 40.0,
+      "high": 60.0,
+      "label": "¥40–¥60",
+      "count": 2,
+      "share": 0.1,
+      "shop_count": 2,
+      "platforms": [
+       "taobao"
+      ],
+      "density_per_100cny": 10.0,
+      "kind": "occupied"
+     },
+     {
+      "index": 2,
+      "low": 60.0,
+      "high": 80.0,
+      "label": "¥60–¥80",
+      "count": 0,
+      "share": 0.0,
+      "shop_count": 0,
+      "platforms": [],
+      "density_per_100cny": 0.0,
+      "kind": "blank"
+     },
+     {
+      "index": 3,
+      "low": 80.0,
+      "high": 100.0,
+      "label": "¥80–¥100",
+      "count": 0,
+      "share": 0.0,
+      "shop_count": 0,
+      "platforms": [],
+      "density_per_100cny": 0.0,
+      "kind": "blank"
+     },
+     {
+      "index": 4,
+      "low": 100.0,
+      "high": 120.0,
+      "label": "¥100–¥120",
+      "count": 0,
+      "share": 0.0,
+      "shop_count": 0,
+      "platforms": [],
+      "density_per_100cny": 0.0,
+      "kind": "blank"
+     },
+     {
+      "index": 5,
+      "low": 120.0,
+      "high": 140.0,
+      "label": "¥120–¥140",
+      "count": 0,
+      "share": 0.0,
+      "shop_count": 0,
+      "platforms": [],
+      "density_per_100cny": 0.0,
+      "kind": "blank"
+     },
+     {
+      "index": 6,
+      "low": 140.0,
+      "high": 160.0,
+      "label": "¥140–¥160",
+      "count": 0,
+      "share": 0.0,
+      "shop_count": 0,
+      "platforms": [],
+      "density_per_100cny": 0.0,
+      "kind": "blank"
+     },
+     {
+      "index": 7,
+      "low": 160.0,
+      "high": 180.0,
+      "label": "¥160–¥180",
+      "count": 10,
+      "share": 0.5,
+      "shop_count": 5,
+      "platforms": [
+       "taobao"
+      ],
+      "density_per_100cny": 50.0,
+      "kind": "occupied"
+     }
+    ],
+    "blank_bands": [
+     {
+      "low": 60.0,
+      "high": 160.0,
+      "label": "¥60–¥160",
+      "bucket_indexes": [
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "count": 0,
+      "share": 0.0,
+      "position": "interior",
+      "note": "内部空白：两侧价格段均有竞品样本，该段样本内未观察到竞品，可作定价切入候选（仍需补样本验证）"
+     }
+    ],
+    "sparse_bands": [],
+    "basis": {
+     "sample_total": 20,
+     "priced_count": 20,
+     "priced_ratio": 1.0,
+     "price_band": {
+      "min": 20.0,
+      "p25": 30.0,
+      "median": 42.0,
+      "p75": 169.0,
+      "max": 180.0,
+      "count": 20
+     },
+     "min_priced_samples": 3,
+     "sparse_share_max": 0.05,
+     "note": "空白/稀疏判定基于当前真实样本的带价子集（样本内未观察到），样本量越小，空白带越可能只是采样未覆盖，不构成市场断言。"
+    },
+    "occupied_bucket_count": 3,
+    "summary_lines": [
+     "带价样本 20 个，价格区间 ¥20–¥180，中位 ¥42，分 8 桶。",
+     "竞品最密集段 ¥160–¥180：10 个样本（占比 50.0%）、5 家店铺。",
+     "内部空白段：¥60–¥160（样本内未观察到竞品，可作定价切入候选，需补样本验证）。"
+    ]
+   }
+  },
+  "sensitivity_operator_params": {
+   "params": {
+    "price": 200.0,
+    "cost": 80.0,
+    "shipping": 6.0,
+    "fee_rate": 0.05,
+    "ad_rate": 0.08,
+    "return_rate": 0.05,
+    "return_loss_rate": 0.5,
+    "fixed": 10000.0,
+    "scores": {
+     "demand": 80.0,
+     "competition": 70.0,
+     "margin": 90.0,
+     "trend": 60.0,
+     "risk": 75.0
+    },
+    "confidence": 0.8,
+    "go_eligible": true
+   },
+   "result": {
+    "status": "ok",
+    "base": {
+     "price_cny": 200.0,
+     "cost_cny": 80.0,
+     "shipping_cny": 6.0,
+     "platform_fee_rate": 0.05,
+     "ad_rate": 0.08,
+     "return_rate": 0.05,
+     "return_loss_rate": 0.5,
+     "fixed_cost_cny": 10000.0,
+     "profit": {
+      "unit_profit": 83.0,
+      "margin_rate": 0.415,
+      "breakeven_units": 121,
+      "loss_warning": false,
+      "breakdown": {
+       "price": 200.0,
+       "cost": 80.0,
+       "shipping": 6.0,
+       "platform_fee": 10.0,
+       "ad_cost": 16.0,
+       "return_loss": 5.0
+      }
+     },
+     "total_score": 75.0,
+     "confidence": 0.8,
+     "verdict": "go",
+     "go_eligible": true,
+     "weights_used": {
+      "demand": 0.25,
+      "competition": 0.2,
+      "margin": 0.25,
+      "trend": 0.15,
+      "risk": 0.15
+     }
+    },
+    "scans": {
+     "return_rate": {
+      "axis_label": "退货率",
+      "unit": "rate",
+      "step": 0.01,
+      "range": [
+       0.0,
+       0.6
+      ],
+      "flip": {
+       "value": 0.26,
+       "from_verdict": "go",
+       "to_verdict": "watch",
+       "margin_rate": 0.31,
+       "total_score": 69.75
+      },
+      "margin_gate_flip": {
+       "value": 0.39,
+       "margin_rate": 0.245
+      },
+      "loss_flip": null,
+      "points_count": 61,
+      "points_sample": [
+       {
+        "value": 0.0,
+        "unit_profit": 88.0,
+        "margin_rate": 0.44,
+        "total_score": 76.25,
+        "verdict": "go"
+       },
+       {
+        "value": 0.1,
+        "unit_profit": 78.0,
+        "margin_rate": 0.39,
+        "total_score": 73.75,
+        "verdict": "go"
+       },
+       {
+        "value": 0.2,
+        "unit_profit": 68.0,
+        "margin_rate": 0.34,
+        "total_score": 71.25,
+        "verdict": "go"
+       },
+       {
+        "value": 0.3,
+        "unit_profit": 58.0,
+        "margin_rate": 0.29,
+        "total_score": 68.75,
+        "verdict": "watch"
+       },
+       {
+        "value": 0.4,
+        "unit_profit": 48.0,
+        "margin_rate": 0.24,
+        "total_score": 66.25,
+        "verdict": "watch"
+       },
+       {
+        "value": 0.5,
+        "unit_profit": 38.0,
+        "margin_rate": 0.19,
+        "total_score": 63.75,
+        "verdict": "watch"
+       },
+       {
+        "value": 0.6,
+        "unit_profit": 28.0,
+        "margin_rate": 0.14,
+        "total_score": 61.25,
+        "verdict": "watch"
+       }
+      ]
+     },
+     "price": {
+      "axis_label": "售价",
+      "unit": "cny",
+      "step": "×0.02（自 ×1.30 向下）",
+      "range": [
+       140.0,
+       260.0
+      ],
+      "flip": {
+       "value": 160.0,
+       "from_verdict": "go",
+       "to_verdict": "watch",
+       "margin_rate": 0.3075,
+       "total_score": 69.62
+      },
+      "margin_gate_flip": {
+       "value": 144.0,
+       "margin_rate": 0.2478
+      },
+      "loss_flip": null,
+      "points_count": 31,
+      "points_sample": [
+       {
+        "value": 260.0,
+        "unit_profit": 133.7,
+        "margin_rate": 0.5142,
+        "total_score": 79.25,
+        "verdict": "go"
+       },
+       {
+        "value": 220.0,
+        "unit_profit": 99.9,
+        "margin_rate": 0.4541,
+        "total_score": 76.95,
+        "verdict": "go"
+       },
+       {
+        "value": 180.0,
+        "unit_profit": 66.1,
+        "margin_rate": 0.3672,
+        "total_score": 72.61,
+        "verdict": "go"
+       },
+       {
+        "value": 140.0,
+        "unit_profit": 32.3,
+        "margin_rate": 0.2307,
+        "total_score": 65.78,
+        "verdict": "watch"
+       }
+      ]
+     },
+     "cost": {
+      "axis_label": "拿货价",
+      "unit": "cny",
+      "step": "×0.02（自 ×0.70 向上）",
+      "range": [
+       56.0,
+       120.0
+      ],
+      "flip": {
+       "value": 100.8,
+       "from_verdict": "go",
+       "to_verdict": "watch",
+       "margin_rate": 0.311,
+       "total_score": 69.8
+      },
+      "margin_gate_flip": {
+       "value": 113.6,
+       "margin_rate": 0.247
+      },
+      "loss_flip": null,
+      "points_count": 41,
+      "points_sample": [
+       {
+        "value": 56.0,
+        "unit_profit": 107.0,
+        "margin_rate": 0.535,
+        "total_score": 79.25,
+        "verdict": "go"
+       },
+       {
+        "value": 72.0,
+        "unit_profit": 91.0,
+        "margin_rate": 0.455,
+        "total_score": 77.0,
+        "verdict": "go"
+       },
+       {
+        "value": 88.0,
+        "unit_profit": 75.0,
+        "margin_rate": 0.375,
+        "total_score": 73.0,
+        "verdict": "go"
+       },
+       {
+        "value": 104.0,
+        "unit_profit": 59.0,
+        "margin_rate": 0.295,
+        "total_score": 69.0,
+        "verdict": "watch"
+       },
+       {
+        "value": 120.0,
+        "unit_profit": 43.0,
+        "margin_rate": 0.215,
+        "total_score": 65.0,
+        "verdict": "watch"
+       }
+      ]
+     }
+    },
+    "thresholds": {
+     "effective_go_margin_floor": 0.315,
+     "margin_floor_for_total_gate": 0.315,
+     "return_rate_max_for_go": 0.25,
+     "return_rate_max_for_go_margin": 0.38,
+     "return_rate_breakeven": 0.88,
+     "price_floor_for_go": 162.26,
+     "price_floor_for_go_margin": 144.54,
+     "cost_ceiling_for_go": 100.0,
+     "cost_ceiling_for_go_margin": 113.0,
+     "note": "保 go 阈值取毛利率门槛（≥25%）与总分门槛（≥70，经毛利维分折算）的较大者（effective_go_margin_floor）；置信度<0.5 或成本口径不齐时go 本就不可达，阈值仅作毛利数学参考。退货损失率=0 时退货率阈值不可算（null）。"
+    },
+    "summary_lines": [
+     "基准结论 go：售价 ¥200、拿货价 ¥80、退货率 5%，毛利率 41.5%、总分 75.0。",
+     "退货率超 26% 就别做：结论 go→watch（毛利率 31.0%）。",
+     "售价低于 ¥160 结论翻转 go→watch。",
+     "保 go 的售价下限 ¥162.26（当前 ¥200）。",
+     "拿货价高于 ¥100.8 结论翻转 go→watch。",
+     "保 go 的拿货价上限 ¥100（当前 ¥80）。"
+    ],
+    "verdict_basis": "go 需总分≥70、毛利率≥25%、置信度≥0.5 且成本口径齐全；watch 需总分≥55；与 selection.analyze 口径一致，扰动时毛利维分随毛利率重算、总分按可用维度权重归一化。"
+   }
+  },
+  "history_injected_cases": {
+   "result": {
+    "status": "ok",
+    "keyword": "车载收纳",
+    "matched_count": 2,
+    "pending_count": 1,
+    "filled_count": 1,
+    "hit_count": 1,
+    "miss_count": 0,
+    "hit_rate": 1.0,
+    "hit_rate_sample": 1,
+    "hit_rate_note": "命中=go 结论回填后实际毛利为正（与经营复盘 hit_rate 口径一致）",
+    "badge": {
+     "label": "历史命中率 100%（1/1）",
+     "tone": "success",
+     "detail": "命中=go 结论回填实际毛利为正；另有 1 条待回填。"
+    },
+    "cases": [
+     {
+      "case_id": "logic-c2",
+      "keyword": "车载收纳",
+      "match_tier": 0,
+      "verdict": "go",
+      "confidence": 0.6,
+      "created_at": "2026-12-13T10:00:00+00:00",
+      "conclusion_excerpt": "构造案例：go 未回填",
+      "outcome_status": "pending_outcome",
+      "hit": null,
+      "outcome": null
+     },
+     {
+      "case_id": "logic-c1",
+      "keyword": "车载收纳",
+      "match_tier": 0,
+      "verdict": "go",
+      "confidence": 0.7,
+      "created_at": "2026-12-10T10:00:00+00:00",
+      "conclusion_excerpt": "构造案例：go 已回填正毛利",
+      "outcome_status": "hit",
+      "hit": true,
+      "outcome": {
+       "listed": true,
+       "listed_at": "2026-12-11",
+       "product": "构造商品",
+       "actual_units": 30.0,
+       "actual_gross_profit": 1200.0,
+       "updated_at": "2026-12-12T10:00:00+00:00"
+      }
+     }
+    ],
+    "latest_case": {
+     "case_id": "logic-c2",
+     "keyword": "车载收纳",
+     "match_tier": 0,
+     "verdict": "go",
+     "confidence": 0.6,
+     "created_at": "2026-12-13T10:00:00+00:00",
+     "conclusion_excerpt": "构造案例：go 未回填",
+     "outcome_status": "pending_outcome",
+     "hit": null,
+     "outcome": null
+    },
+    "source": "cases + case_outcomes（只读）"
+   }
+  }
+ }
+}

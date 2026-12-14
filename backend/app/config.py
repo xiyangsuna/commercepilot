@@ -70,10 +70,25 @@ def set_current_actor(user) -> None:
         current_actor.set(None)
 
 
+def owner_username() -> str:
+    """所有者特殊账号用户名（env OWNER_USERNAME，未设置返回空串）。"""
+    return os.environ.get("OWNER_USERNAME", "").strip()
+
+
+def owner_password() -> str:
+    """所有者账号初始密码（仅 env 读取，绝不落盘/入日志明文）。"""
+    return os.environ.get("OWNER_PASSWORD", "")
+
+
 def bridge_owner() -> str:
-    """Muse 桥接的所有者账号（仅此账号本人可触发桥接调用）。"""
-    return (os.environ.get("MUSE_BRIDGE_OWNER")
-            or os.environ.get("ADMIN_USERNAME") or "admin")
+    """Muse 桥接的唯一授权账号名（所有者特殊账号）。
+
+    口径（2026-12-14 用户澄清）：显式 MUSE_BRIDGE_OWNER 优先，其次
+    所有者账号 OWNER_USERNAME。普通 admin（非 owner）不再兼容放行——
+    桥接只服务所有者本人，其他账号须配置自己的模型密钥。
+    两者皆未配置时返回空串（仅 role=owner 的登录账号可触发）。
+    """
+    return (os.environ.get("MUSE_BRIDGE_OWNER") or owner_username() or "")
 
 
 def _env_float(name: str, default: float) -> float:
@@ -109,7 +124,10 @@ class LLMConfig:
     def enabled(self) -> bool:
         if not (self.base_url and self.model):
             return False
-        return bool(self.api_key) or self.provider in ("ollama", "muse_bridge")
+        # deep2-models：本地/云凭证类提供商可无单 key 生效
+        return bool(self.api_key) or self.provider in (
+            "ollama", "muse_bridge", "lmstudio", "vllm", "bedrock", "vertex_ai",
+            "claude_code")
 
     def provider_chain(self) -> list:
         """主 provider + fallback 链（网关按序尝试）。"""
@@ -157,7 +175,48 @@ def _litellm_model(provider: str, model: str) -> str:
     return model if model.startswith(prefix + "/") else f"{prefix}/{model}"
 
 
-def llm_config() -> LLMConfig:
+def _scene_llm_config(scene: str):
+    """场景路由解析（deep2-models 最小扩展）：路由命中且已配置时返回
+    对应 LLMConfig；未命中/未配置返回 None 走既有 env 链（不静默换模型，
+    未配置状态由模型配置页明示）。"""
+    try:
+        from .agents.model_providers import resolve_scene
+        r = resolve_scene(scene)
+    except Exception:
+        return None
+    if not r or not r.get("configured"):
+        return None
+    if r["provider"] == "muse_bridge":
+        return LLMConfig(
+            provider="muse_bridge", base_url="muse-bridge://local", api_key="",
+            model=r["model"], timeout_s=_env_float("LLM_TIMEOUT_S", 30.0),
+            max_retries=_env_int("LLM_MAX_RETRIES", 2),
+            max_cost_cny=_env_float("LLM_MAX_COST_CNY", 1.0),
+            max_tool_rounds=_env_int("LLM_MAX_TOOL_ROUNDS", 4),
+            rpm=_env_int("LLM_RPM", 60),
+            usd_cny_rate=_env_float("LLM_USD_CNY_RATE", 7.2),
+            price_in_per_1k=0.0, price_out_per_1k=0.0,
+            litellm_model=r["litellm_model"], fallbacks=[])
+    return LLMConfig(
+        provider=r["provider"], base_url=r["base_url"], api_key=r["api_key"],
+        model=r["model"], timeout_s=_env_float("LLM_TIMEOUT_S", 30.0),
+        max_retries=_env_int("LLM_MAX_RETRIES", 2),
+        max_cost_cny=_env_float("LLM_MAX_COST_CNY", 1.0),
+        max_tool_rounds=_env_int("LLM_MAX_TOOL_ROUNDS", 4),
+        rpm=_env_int("LLM_RPM", 60),
+        usd_cny_rate=_env_float("LLM_USD_CNY_RATE", 7.2),
+        price_in_per_1k=_env_float("LLM_PRICE_IN_PER_1K", 0.001),
+        price_out_per_1k=_env_float("LLM_PRICE_OUT_PER_1K", 0.002),
+        litellm_model=r["litellm_model"], fallbacks=[])
+
+
+def llm_config(scene: str = None) -> LLMConfig:
+    # deep2-models：scene 非空时先查场景路由（模型配置页保存），
+    # 命中且已配置则按场景取模型；否则回退下方既有 env 解析链。
+    if scene:
+        scene_cfg = _scene_llm_config(scene)
+        if scene_cfg is not None:
+            return scene_cfg
     timeout_s = _env_float("LLM_TIMEOUT_S", 30.0)
     max_retries = _env_int("LLM_MAX_RETRIES", 2)
     max_cost = _env_float("LLM_MAX_COST_CNY", 1.0)

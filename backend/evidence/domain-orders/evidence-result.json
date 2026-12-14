@@ -1,0 +1,676 @@
+{
+  "run_at": "2026-12-13T14:23:02.464332+00:00",
+  "imports": {
+    "taobao": {
+      "batch_id": "ea3f2373827e",
+      "platform": "taobao",
+      "platform_label": "淘宝",
+      "fields_mapped": {
+        "order_no": "订单编号",
+        "product": "宝贝标题",
+        "amount": "买家应付货款",
+        "status": "订单状态",
+        "buyer": "买家会员名",
+        "ordered_at": "订单创建时间",
+        "quantity": "购买数量",
+        "sku": "宝贝规格",
+        "province": "收货省份",
+        "city": "收货城市",
+        "settlement_amount": "结算金额",
+        "settlement_status": "结算状态"
+      },
+      "total_rows": 5,
+      "created": 4,
+      "updated": 0,
+      "unchanged": 0,
+      "conflicts": [],
+      "failed": [
+        {
+          "line": 6,
+          "reason": "金额 不可解析: 'abc'"
+        }
+      ],
+      "sales_bridge": {
+        "inserted": 4,
+        "updated": 0
+      }
+    },
+    "pinduoduo": {
+      "batch_id": "c70dc5040d3e",
+      "platform": "pinduoduo",
+      "platform_label": "拼多多",
+      "fields_mapped": {
+        "order_no": "订单号",
+        "product": "商品",
+        "amount": "订单金额",
+        "status": "订单状态",
+        "buyer": "买家",
+        "ordered_at": "成交时间",
+        "quantity": "商品数量",
+        "sku": "规格",
+        "province": "收货省份",
+        "city": "收货城市"
+      },
+      "total_rows": 3,
+      "created": 3,
+      "updated": 0,
+      "unchanged": 0,
+      "conflicts": [],
+      "failed": [],
+      "sales_bridge": {
+        "inserted": 3,
+        "updated": 0
+      }
+    },
+    "douyin": {
+      "batch_id": "b0d0cd649a36",
+      "platform": "douyin",
+      "platform_label": "抖音",
+      "fields_mapped": {
+        "order_no": "订单号",
+        "product": "商品名称",
+        "amount": "订单金额",
+        "status": "订单状态",
+        "buyer": "买家昵称",
+        "ordered_at": "下单时间",
+        "quantity": "购买数量",
+        "sku": "规格",
+        "province": "收货省份",
+        "city": "收货城市",
+        "settlement_amount": "结算金额",
+        "settlement_status": "结算状态"
+      },
+      "total_rows": 4,
+      "created": 3,
+      "updated": 0,
+      "unchanged": 0,
+      "conflicts": [],
+      "failed": [
+        {
+          "line": 4,
+          "reason": "订单状态文案不可识别: '未知状态文案'"
+        }
+      ],
+      "sales_bridge": {
+        "inserted": 3,
+        "updated": 0
+      }
+    }
+  },
+  "reimport_taobao": {
+    "batch_id": "bd8341a621cf",
+    "platform": "taobao",
+    "platform_label": "淘宝",
+    "fields_mapped": {
+      "order_no": "订单编号",
+      "product": "宝贝标题",
+      "amount": "买家应付货款",
+      "status": "订单状态",
+      "buyer": "买家会员名",
+      "ordered_at": "订单创建时间",
+      "quantity": "购买数量"
+    },
+    "total_rows": 3,
+    "created": 0,
+    "updated": 1,
+    "unchanged": 2,
+    "conflicts": [
+      {
+        "line": 3,
+        "order_no": "TB1002",
+        "type": "amount",
+        "existing_amount": 39.9,
+        "incoming_amount": 45.0,
+        "note": "金额不一致，保留原金额"
+      },
+      {
+        "line": 4,
+        "order_no": "TB1003",
+        "type": "status",
+        "existing_status": "completed",
+        "incoming_status": "pending_ship",
+        "note": "非法状态流转：已完成→待发货，当前状态允许流转到：无（终态）"
+      }
+    ],
+    "failed": [],
+    "sales_bridge": {
+      "inserted": 0,
+      "updated": 1
+    }
+  },
+  "orders_list": {
+    "items": [
+      {
+        "id": 8,
+        "platform": "douyin",
+        "order_no": "DY3001",
+        "product_name": "车载香氛固体香薰",
+        "sku": "海洋味",
+        "quantity": 3.0,
+        "amount": 149.7,
+        "buyer_nick": "抖***",
+        "buyer_masked": true,
+        "ordered_at": "2026-12-12 21:00:00",
+        "status": "pending_ship",
+        "province": "浙江省",
+        "city": "杭州市",
+        "source": "import",
+        "import_batch_id": "b0d0cd649a36",
+        "raw_json": "{\"订单号\": \"DY3001\", \"商品名称\": \"车载香氛固体香薰\", \"规格\": \"海洋味\", \"购买数量\": \"3\", \"订单金额\": \"149.70\", \"订单状态\": \"待发货\", \"买家昵称\": \"抖音买家甲\", \"下单时间\": \"2026-12-12 21:00:00\", \"收货省份\": \"浙江省\", \"收货城市\": \"杭州市\", \"结算金额\": \"\", \"结算状态\": \"未结算\"}",
+        "created_at": "2026-12-13T14:23:02.764463+00:00",
+        "updated_at": "2026-12-13T14:23:02.764472+00:00",
+        "settlement_amount": null,
+        "settlement_status": "unsettled",
+        "reason_code": "",
+        "platform_label": "抖音",
+        "status_label": "待发货",
+        "allowed_transitions": [
+          "cancelled",
+          "refunding",
+          "shipped"
+        ],
+        "settlement_status_label": "未结算"
+      },
+      {
+        "id": 9,
+        "platform": "douyin",
+        "order_no": "DY3002",
+        "product_name": "座椅缝隙收纳盒",
+        "sku": "黑色",
+        "quantity": 1.0,
+        "amount": 39.9,
+        "buyer_nick": "抖***",
+        "buyer_masked": true,
+        "ordered_at": "2026-12-11 19:00:00",
+        "status": "cancelled",
+        "province": "浙江省",
+        "city": "杭州市",
+        "source": "import",
+        "import_batch_id": "b0d0cd649a36",
+        "raw_json": "{\"订单号\": \"DY3002\", \"商品名称\": \"座椅缝隙收纳盒\", \"规格\": \"黑色\", \"购买数量\": \"1\", \"订单金额\": \"39.90\", \"订单状态\": \"已取消\", \"买家昵称\": \"抖音买家乙\", \"下单时间\": \"2026-12-11 19:00:00\", \"收货省份\": \"浙江省\", \"收货城市\": \"杭州市\", \"结算金额\": \"\", \"结算状态\": \"未结算\"}",
+        "created_at": "2026-12-13T14:23:02.764677+00:00",
+        "updated_at": "2026-12-13T14:23:02.764679+00:00",
+        "settlement_amount": null,
+        "settlement_status": "unsettled",
+        "reason_code": "",
+        "platform_label": "抖音",
+        "status_label": "已取消",
+        "allowed_transitions": [],
+        "settlement_status_label": "未结算"
+      },
+      {
+        "id": 5,
+        "platform": "pinduoduo",
+        "order_no": "PDD2001",
+        "product_name": "车内清洁湿巾套装",
+        "sku": "80抽x3",
+        "quantity": 1.0,
+        "amount": 25.9,
+        "buyer_nick": "p***",
+        "buyer_masked": true,
+        "ordered_at": "2026-12-11 08:00:00",
+        "status": "pending_ship",
+        "province": "浙江省",
+        "city": "杭州市",
+        "source": "import",
+        "import_batch_id": "c70dc5040d3e",
+        "raw_json": "{\"订单号\": \"PDD2001\", \"商品\": \"车内清洁湿巾套装\", \"规格\": \"80抽x3\", \"商品数量\": \"1\", \"订单金额\": \"25.90\", \"订单状态\": \"待发货\", \"买家\": \"pdd_user1\", \"成交时间\": \"2026-12-11 08:00:00\", \"收货省份\": \"浙江省\", \"收货城市\": \"杭州市\"}",
+        "created_at": "2026-12-13T14:23:02.747157+00:00",
+        "updated_at": "2026-12-13T14:23:02.747173+00:00",
+        "settlement_amount": null,
+        "settlement_status": "unsettled",
+        "reason_code": "",
+        "platform_label": "拼多多",
+        "status_label": "待发货",
+        "allowed_transitions": [
+          "cancelled",
+          "refunding",
+          "shipped"
+        ],
+        "settlement_status_label": "未结算"
+      },
+      {
+        "id": 6,
+        "platform": "pinduoduo",
+        "order_no": "PDD2002",
+        "product_name": "座椅背收纳袋",
+        "sku": "灰色",
+        "quantity": 2.0,
+        "amount": 59.8,
+        "buyer_nick": "p***",
+        "buyer_masked": true,
+        "ordered_at": "2026-12-10 16:00:00",
+        "status": "shipped",
+        "province": "浙江省",
+        "city": "温州市",
+        "source": "import",
+        "import_batch_id": "c70dc5040d3e",
+        "raw_json": "{\"订单号\": \"PDD2002\", \"商品\": \"座椅背收纳袋\", \"规格\": \"灰色\", \"商品数量\": \"2\", \"订单金额\": \"59.80\", \"订单状态\": \"已发货\", \"买家\": \"pdd_user2\", \"成交时间\": \"2026-12-10 16:00:00\", \"收货省份\": \"浙江省\", \"收货城市\": \"温州市\"}",
+        "created_at": "2026-12-13T14:23:02.747401+00:00",
+        "updated_at": "2026-12-13T14:23:02.747403+00:00",
+        "settlement_amount": null,
+        "settlement_status": "unsettled",
+        "reason_code": "",
+        "platform_label": "拼多多",
+        "status_label": "已发货",
+        "allowed_transitions": [
+          "completed",
+          "refunding"
+        ],
+        "settlement_status_label": "未结算"
+      },
+      {
+        "id": 1,
+        "platform": "taobao",
+        "order_no": "TB1001",
+        "product_name": "车载香氛固体香薰",
+        "sku": "海洋味",
+        "quantity": 2.0,
+        "amount": 99.8,
+        "buyer_nick": "b***",
+        "buyer_masked": true,
+        "ordered_at": "2026-12-10 09:30:00",
+        "status": "shipped",
+        "province": "浙江省",
+        "city": "杭州市",
+        "source": "import",
+        "import_batch_id": "bd8341a621cf",
+        "raw_json": "{\"订单编号\": \"TB1001\", \"宝贝标题\": \"车载香氛固体香薰\", \"宝贝规格\": \"海洋味\", \"购买数量\": \"2\", \"买家应付货款\": \"99.80\", \"订单状态\": \"等待卖家发货\", \"买家会员名\": \"buyer_zhang\", \"订单创建时间\": \"2026-12-10 09:30:00\", \"收货省份\": \"浙江省\", \"收货城市\": \"杭州市\", \"结算金额\": \"\", \"结算状态\": \"未结算\"}",
+        "created_at": "2026-12-13T14:23:02.662587+00:00",
+        "updated_at": "2026-12-13T14:23:02.847066+00:00",
+        "settlement_amount": null,
+        "settlement_status": "unsettled",
+        "reason_code": "",
+        "platform_label": "淘宝",
+        "status_label": "已发货",
+        "allowed_transitions": [
+          "completed",
+          "refunding"
+        ],
+        "settlement_status_label": "未结算"
+      },
+      {
+        "id": 2,
+        "platform": "taobao",
+        "order_no": "TB1002",
+        "product_name": "座椅缝隙收纳盒",
+        "sku": "黑色",
+        "quantity": 1.0,
+        "amount": 39.9,
+        "buyer_nick": "b***",
+        "buyer_masked": true,
+        "ordered_at": "2026-12-09 14:20:00",
+        "status": "shipped",
+        "province": "浙江省",
+        "city": "宁波市",
+        "source": "import",
+        "import_batch_id": "ea3f2373827e",
+        "raw_json": "{\"订单编号\": \"TB1002\", \"宝贝标题\": \"座椅缝隙收纳盒\", \"宝贝规格\": \"黑色\", \"购买数量\": \"1\", \"买家应付货款\": \"39.90\", \"订单状态\": \"卖家已发货\", \"买家会员名\": \"buyer_li\", \"订单创建时间\": \"2026-12-09 14:20:00\", \"收货省份\": \"浙江省\", \"收货城市\": \"宁波市\", \"结算金额\": \"\", \"结算状态\": \"未结算\"}",
+        "created_at": "2026-12-13T14:23:02.662858+00:00",
+        "updated_at": "2026-12-13T14:23:02.662861+00:00",
+        "settlement_amount": null,
+        "settlement_status": "unsettled",
+        "reason_code": "",
+        "platform_label": "淘宝",
+        "status_label": "已发货",
+        "allowed_transitions": [
+          "completed",
+          "refunding"
+        ],
+        "settlement_status_label": "未结算"
+      },
+      {
+        "id": 7,
+        "platform": "pinduoduo",
+        "order_no": "PDD2003",
+        "product_name": "车载香氛固体香薰",
+        "sku": "海洋味",
+        "quantity": 1.0,
+        "amount": 49.9,
+        "buyer_nick": "p***",
+        "buyer_masked": true,
+        "ordered_at": "2026-12-09 12:00:00",
+        "status": "refunding",
+        "province": "浙江省",
+        "city": "杭州市",
+        "source": "import",
+        "import_batch_id": "c70dc5040d3e",
+        "raw_json": "{\"订单号\": \"PDD2003\", \"商品\": \"车载香氛固体香薰\", \"规格\": \"海洋味\", \"商品数量\": \"1\", \"订单金额\": \"49.90\", \"订单状态\": \"退款中\", \"买家\": \"pdd_user3\", \"成交时间\": \"2026-12-09 12:00:00\", \"收货省份\": \"浙江省\", \"收货城市\": \"杭州市\"}",
+        "created_at": "2026-12-13T14:23:02.747495+00:00",
+        "updated_at": "2026-12-13T14:23:02.747497+00:00",
+        "settlement_amount": null,
+        "settlement_status": "unsettled",
+        "reason_code": "",
+        "platform_label": "拼多多",
+        "status_label": "退款中",
+        "allowed_transitions": [
+          "completed",
+          "refunded",
+          "shipped"
+        ],
+        "settlement_status_label": "未结算"
+      },
+      {
+        "id": 4,
+        "platform": "taobao",
+        "order_no": "TB1004",
+        "product_name": "车载香氛固体香薰",
+        "sku": "柠檬味",
+        "quantity": 1.0,
+        "amount": 49.9,
+        "buyer_nick": "b***",
+        "buyer_masked": true,
+        "ordered_at": "2026-12-08 11:00:00",
+        "status": "refunded",
+        "province": "浙江省",
+        "city": "杭州市",
+        "source": "import",
+        "import_batch_id": "ea3f2373827e",
+        "raw_json": "{\"订单编号\": \"TB1004\", \"宝贝标题\": \"车载香氛固体香薰\", \"宝贝规格\": \"柠檬味\", \"购买数量\": \"1\", \"买家应付货款\": \"49.90\", \"订单状态\": \"退款成功\", \"买家会员名\": \"buyer_zhao\", \"订单创建时间\": \"2026-12-08 11:00:00\", \"收货省份\": \"浙江省\", \"收货城市\": \"杭州市\", \"结算金额\": \"\", \"结算状态\": \"未结算\"}",
+        "created_at": "2026-12-13T14:23:02.663086+00:00",
+        "updated_at": "2026-12-13T14:23:02.663088+00:00",
+        "settlement_amount": null,
+        "settlement_status": "unsettled",
+        "reason_code": "",
+        "platform_label": "淘宝",
+        "status_label": "已退款",
+        "allowed_transitions": [],
+        "settlement_status_label": "未结算"
+      },
+      {
+        "id": 10,
+        "platform": "douyin",
+        "order_no": "DY3004",
+        "product_name": "车内清洁湿巾套装",
+        "sku": "80抽x3",
+        "quantity": 1.0,
+        "amount": 25.9,
+        "buyer_nick": "抖***",
+        "buyer_masked": true,
+        "ordered_at": "2026-12-08 10:00:00",
+        "status": "completed",
+        "province": "浙江省",
+        "city": "杭州市",
+        "source": "import",
+        "import_batch_id": "b0d0cd649a36",
+        "raw_json": "{\"订单号\": \"DY3004\", \"商品名称\": \"车内清洁湿巾套装\", \"规格\": \"80抽x3\", \"购买数量\": \"1\", \"订单金额\": \"25.90\", \"订单状态\": \"已完成\", \"买家昵称\": \"抖音买家丁\", \"下单时间\": \"2026-12-08 10:00:00\", \"收货省份\": \"浙江省\", \"收货城市\": \"杭州市\", \"结算金额\": \"24.60\", \"结算状态\": \"已结算\"}",
+        "created_at": "2026-12-13T14:23:02.764828+00:00",
+        "updated_at": "2026-12-13T14:23:02.764830+00:00",
+        "settlement_amount": 24.6,
+        "settlement_status": "settled",
+        "reason_code": "",
+        "platform_label": "抖音",
+        "status_label": "已完成",
+        "allowed_transitions": [],
+        "settlement_status_label": "已结算"
+      },
+      {
+        "id": 3,
+        "platform": "taobao",
+        "order_no": "TB1003",
+        "product_name": "后备箱收纳箱",
+        "sku": "大号",
+        "quantity": 1.0,
+        "amount": 129.0,
+        "buyer_nick": "b***",
+        "buyer_masked": true,
+        "ordered_at": "2026-12-05 20:00:00",
+        "status": "completed",
+        "province": "江苏省",
+        "city": "南京市",
+        "source": "import",
+        "import_batch_id": "ea3f2373827e",
+        "raw_json": "{\"订单编号\": \"TB1003\", \"宝贝标题\": \"后备箱收纳箱\", \"宝贝规格\": \"大号\", \"购买数量\": \"1\", \"买家应付货款\": \"129.00\", \"订单状态\": \"交易成功\", \"买家会员名\": \"buyer_wang\", \"订单创建时间\": \"2026-12-05 20:00:00\", \"收货省份\": \"江苏省\", \"收货城市\": \"南京市\", \"结算金额\": \"124.00\", \"结算状态\": \"已结算\"}",
+        "created_at": "2026-12-13T14:23:02.662978+00:00",
+        "updated_at": "2026-12-13T14:23:02.662981+00:00",
+        "settlement_amount": 124.0,
+        "settlement_status": "settled",
+        "reason_code": "",
+        "platform_label": "淘宝",
+        "status_label": "已完成",
+        "allowed_transitions": [],
+        "settlement_status_label": "已结算"
+      }
+    ],
+    "total": 10,
+    "summary": {
+      "order_count": 10,
+      "total_amount": 669.7,
+      "settlement_amount": 148.6,
+      "by_status": {
+        "pending_ship": 2,
+        "shipped": 3,
+        "completed": 2,
+        "refunding": 1,
+        "refunded": 1,
+        "cancelled": 1
+      },
+      "by_status_label": {
+        "待发货": 2,
+        "已发货": 3,
+        "已完成": 2,
+        "退款中": 1,
+        "已退款": 1,
+        "已取消": 1
+      },
+      "by_platform": [
+        {
+          "platform": "taobao",
+          "platform_label": "淘宝",
+          "order_count": 4,
+          "total_amount": 318.6,
+          "settlement_amount": 124.0
+        },
+        {
+          "platform": "douyin",
+          "platform_label": "抖音",
+          "order_count": 3,
+          "total_amount": 215.5,
+          "settlement_amount": 24.6
+        },
+        {
+          "platform": "pinduoduo",
+          "platform_label": "拼多多",
+          "order_count": 3,
+          "total_amount": 135.6,
+          "settlement_amount": 0.0
+        }
+      ]
+    }
+  },
+  "sales_summary_bridge": {
+    "date_from": null,
+    "date_to": null,
+    "record_count": 10,
+    "total_quantity": 14.0,
+    "total_amount": 669.7,
+    "total_refund": 49.9,
+    "refund_rate": 0.0745,
+    "top_products": [
+      {
+        "product": "车载香氛固体香薰",
+        "quantity": 7.0,
+        "amount": 349.3,
+        "refund_amount": 49.9,
+        "refund_rate": 0.1429
+      },
+      {
+        "product": "后备箱收纳箱",
+        "quantity": 1.0,
+        "amount": 129.0,
+        "refund_amount": 0.0,
+        "refund_rate": 0.0
+      },
+      {
+        "product": "座椅缝隙收纳盒",
+        "quantity": 2.0,
+        "amount": 79.8,
+        "refund_amount": 0.0,
+        "refund_rate": 0.0
+      },
+      {
+        "product": "座椅背收纳袋",
+        "quantity": 2.0,
+        "amount": 59.8,
+        "refund_amount": 0.0,
+        "refund_rate": 0.0
+      },
+      {
+        "product": "车内清洁湿巾套装",
+        "quantity": 2.0,
+        "amount": 51.8,
+        "refund_amount": 0.0,
+        "refund_rate": 0.0
+      }
+    ],
+    "by_category": [
+      {
+        "category": "未分类",
+        "quantity": 14.0,
+        "amount": 669.7,
+        "refund_amount": 49.9,
+        "refund_rate": 0.0745
+      }
+    ]
+  },
+  "review_report_ok": 200,
+  "ship": {
+    "status_code": 200,
+    "order_status": "shipped"
+  },
+  "shipments": {
+    "items": [
+      {
+        "id": 1,
+        "order_id": 5,
+        "platform": "pinduoduo",
+        "order_no": "PDD2001",
+        "product_name": "车内清洁湿巾套装",
+        "sku": "80抽x3",
+        "quantity": 1.0,
+        "carrier": "中通快递",
+        "tracking_no": "ZT20261213001",
+        "shipped_at": "2026-12-13T14:23:03.051269+00:00",
+        "created_at": "2026-12-13T14:23:03.051931+00:00"
+      }
+    ],
+    "total": 1
+  },
+  "tag_reason": {
+    "status_code": 200,
+    "reason_label": "质量问题"
+  },
+  "reason_stats": {
+    "basis": "退款中+已退款订单",
+    "total_refund_orders": 2,
+    "total_refund_amount": 99.8,
+    "distribution": [
+      {
+        "reason_code": "quality",
+        "reason_label": "质量问题",
+        "count": 1,
+        "amount": 49.9,
+        "share": 0.5
+      }
+    ],
+    "untagged": {
+      "count": 1,
+      "amount": 49.9
+    }
+  },
+  "anomaly_scan": {
+    "scanned_at": "2026-12-13T14:23:03.465370+00:00",
+    "params": {
+      "overdue_hours": 48.0,
+      "refund_window_days": 7,
+      "refund_spike_ratio": 1.5
+    },
+    "basis_note": "规则巡检口径：超时未发货=待发货且下单超阈值；退款激增=近N天退款率较前周期突升；地址异常=省市缺失或含异常标记。",
+    "total_orders_scanned": 12,
+    "anomalies": [
+      {
+        "type": "overdue_ship",
+        "type_label": "超时未发货",
+        "severity": "high",
+        "order_id": 11,
+        "order_no": "EV-OLD-1",
+        "platform": "manual",
+        "platform_label": "手工",
+        "product_name": "超时未发货证据单",
+        "evidence": {
+          "ordered_at": "2026-12-08 14:23:03",
+          "age_hours": 120.0,
+          "threshold_hours": 48.0
+        },
+        "basis": "待发货且下单距今 120.0 小时 > 阈值 48.0 小时",
+        "suggestion": "优先安排发货；如缺货，主动联系买家说明并提供等待补偿或退款选项，避免投诉升级。"
+      },
+      {
+        "type": "address_anomaly",
+        "type_label": "地址异常",
+        "severity": "medium",
+        "order_id": 12,
+        "order_no": "EV-ADDR-1",
+        "platform": "manual",
+        "platform_label": "手工",
+        "product_name": "地址缺失证据单",
+        "evidence": {
+          "province": "",
+          "city": "",
+          "marks": []
+        },
+        "basis": "收货省市缺失或含异常标记，物流可能无法派送",
+        "suggestion": "发货前核对收货地址，联系买家确认省市信息后再出库。"
+      }
+    ],
+    "summary": {
+      "total": 2,
+      "by_type": {
+        "overdue_ship": 1,
+        "address_anomaly": 1
+      }
+    }
+  },
+  "anomaly_ticket": {
+    "status_code": 200,
+    "ticket_id": "TKT-9f946103",
+    "order_id": 11,
+    "order_no": "EV-OLD-1",
+    "anomaly_type": "overdue_ship",
+    "ticket_status": "pending_approval",
+    "ticket_category": "return"
+  },
+  "adapters": {
+    "items": [
+      {
+        "platform": "taobao",
+        "platform_label": "淘宝",
+        "status": "needs_config",
+        "access_path": "淘宝开放平台（open.taobao.com）创建应用并完成商家授权（OAuth），开通订单接口权限后配置 AppKey/AppSecret 与商家授权 token。",
+        "current_source": "商家后台导出表导入 / 手工补录"
+      },
+      {
+        "platform": "pinduoduo",
+        "platform_label": "拼多多",
+        "status": "needs_config",
+        "access_path": "拼多多开放平台（open.pinduoduo.com）注册应用并通过审核，商家授权后配置 client_id/client_secret 与 access_token。",
+        "current_source": "商家后台导出表导入 / 手工补录"
+      },
+      {
+        "platform": "douyin",
+        "platform_label": "抖音",
+        "status": "needs_config",
+        "access_path": "抖音开放平台/抖店开放平台（op.jinritemai.com）创建应用，商家授权后配置 app_key/app_secret 与 access_token。",
+        "current_source": "抖店后台导出表导入 / 手工补录"
+      },
+      {
+        "platform": "jd",
+        "platform_label": "京东",
+        "status": "needs_config",
+        "access_path": "京东宙斯开放平台（jos.jd.com）创建应用并完成商家授权（OAuth），配置 app_key/app_secret 与 access_token 后开通订单接口。",
+        "current_source": "商家后台导出表导入 / 手工补录"
+      }
+    ],
+    "note": "平台订单 API 均需商家授权后接入；当前订单数据来源为导出表导入与手工补录。"
+  }
+}

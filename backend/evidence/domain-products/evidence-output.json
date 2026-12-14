@@ -1,0 +1,451 @@
+{
+  "step1_import": {
+    "total_rows": 6,
+    "created": 4,
+    "created_ids": [
+      "prod-f73c9973f3",
+      "prod-ae38ceea66",
+      "prod-506e814702",
+      "prod-44d34eda3f"
+    ],
+    "skipped_duplicates": 1,
+    "price_updated": 0,
+    "skus_upserted": 1,
+    "failed": 1,
+    "failures": [
+      {
+        "row": 7,
+        "reason": "售价不可解析或不大于 0：'面议'"
+      }
+    ],
+    "column_mapping": {
+      "name": "商品名称",
+      "platform": "平台",
+      "url": "宝贝链接",
+      "price_cny": "一口价",
+      "cost_cny": "拿货价",
+      "status": "状态",
+      "category": "类目",
+      "sku_code": "SKU编码",
+      "spec": "规格"
+    },
+    "note": "去重口径：平台+链接+售价哈希重复跳过；同链接售价变化按导入改价更新并写价格历史。"
+  },
+  "step2_channels": [
+    {
+      "value": "taobao",
+      "label": "淘宝",
+      "count": 3
+    },
+    {
+      "value": "pinduoduo",
+      "label": "拼多多",
+      "count": 1
+    },
+    {
+      "value": "douyin",
+      "label": "抖音",
+      "count": 0
+    },
+    {
+      "value": "jd",
+      "label": "京东",
+      "count": 0
+    },
+    {
+      "value": "other",
+      "label": "其他",
+      "count": 0
+    }
+  ],
+  "step2_taobao_total": 3,
+  "step3_price_change_import": {
+    "total_rows": 1,
+    "created": 0,
+    "created_ids": [],
+    "skipped_duplicates": 0,
+    "price_updated": 1,
+    "skus_upserted": 0,
+    "failed": 0,
+    "failures": [],
+    "column_mapping": {
+      "name": "商品名称",
+      "platform": "平台",
+      "url": "宝贝链接",
+      "price_cny": "一口价",
+      "cost_cny": "拿货价",
+      "status": "状态"
+    },
+    "note": "去重口径：平台+链接+售价哈希重复跳过；同链接售价变化按导入改价更新并写价格历史。"
+  },
+  "step3_aroma_price_history": [
+    {
+      "old_price": null,
+      "new_price": 49.9,
+      "source": "create",
+      "source_label": "建档初始价",
+      "sku_id": null,
+      "created_at": "2026-12-13T14:23:13.274100+00:00"
+    },
+    {
+      "old_price": 49.9,
+      "new_price": 44.9,
+      "source": "import",
+      "source_label": "导入改价",
+      "sku_id": null,
+      "created_at": "2026-12-13T14:23:13.482532+00:00"
+    }
+  ],
+  "step4_skus_after_import": [
+    {
+      "id": "sku-7bcfdf932b",
+      "product_id": "prod-f73c9973f3",
+      "sku_code": "BOX-BLK",
+      "spec": "黑色",
+      "price_cny": 199.0,
+      "cost_cny": 80.0,
+      "created_at": "2026-12-13T14:23:13.273817+00:00",
+      "updated_at": "2026-12-13T14:23:13.273817+00:00"
+    }
+  ],
+  "step4_box_price_history": [
+    {
+      "old_price": null,
+      "new_price": 199.0,
+      "source": "create",
+      "source_label": "建档初始价",
+      "sku_id": null,
+      "created_at": "2026-12-13T14:23:13.272949+00:00"
+    },
+    {
+      "old_price": null,
+      "new_price": 199.0,
+      "source": "import",
+      "source_label": "导入改价",
+      "sku_id": "sku-7bcfdf932b",
+      "created_at": "2026-12-13T14:23:13.273817+00:00"
+    },
+    {
+      "old_price": 199.0,
+      "new_price": 189.0,
+      "source": "manual",
+      "source_label": "手工改价",
+      "sku_id": "sku-7bcfdf932b",
+      "created_at": "2026-12-13T14:23:13.862328+00:00"
+    }
+  ],
+  "step5_manual_price_history": [
+    {
+      "old_price": null,
+      "new_price": 49.9,
+      "source": "create",
+      "source_label": "建档初始价",
+      "sku_id": null,
+      "created_at": "2026-12-13T14:23:13.274100+00:00"
+    },
+    {
+      "old_price": 49.9,
+      "new_price": 44.9,
+      "source": "import",
+      "source_label": "导入改价",
+      "sku_id": null,
+      "created_at": "2026-12-13T14:23:13.482532+00:00"
+    },
+    {
+      "old_price": 44.9,
+      "new_price": 42.9,
+      "source": "manual",
+      "source_label": "手工改价",
+      "sku_id": null,
+      "created_at": "2026-12-13T14:23:13.883962+00:00"
+    }
+  ],
+  "step6_price_watch_real_sources": {
+    "scanned": 3,
+    "proposal_count": 0,
+    "skipped": [
+      {
+        "product_id": "prod-f73c9973f3",
+        "name": "车载座椅缝隙收纳盒",
+        "reason": "证据不足：带价竞品样本 0 个（需 ≥3），不提议调价",
+        "priced_count": 0,
+        "sample_source": "selection_real_sources"
+      },
+      {
+        "product_id": "prod-ae38ceea66",
+        "name": "固体香薰套装",
+        "reason": "证据不足：带价竞品样本 0 个（需 ≥3），不提议调价",
+        "priced_count": 0,
+        "sample_source": "selection_real_sources"
+      },
+      {
+        "product_id": "prod-44d34eda3f",
+        "name": "内饰清洁湿巾",
+        "reason": "证据不足：带价竞品样本 0 个（需 ≥3），不提议调价",
+        "priced_count": 0,
+        "sample_source": "selection_real_sources"
+      }
+    ],
+    "tool_calls": [
+      {
+        "tool": "selection.analyze",
+        "product_id": "prod-f73c9973f3",
+        "keyword": "汽车用品",
+        "status": "ok",
+        "selection_status": "insufficient_data",
+        "sample_total": 30,
+        "priced_count": 0,
+        "duration_ms": 14184
+      },
+      {
+        "tool": "selection_deep.price_distribution",
+        "product_id": "prod-f73c9973f3",
+        "status": "insufficient_data",
+        "priced_count": 0,
+        "min_priced_samples": 3,
+        "duration_ms": 0
+      },
+      {
+        "tool": "selection.analyze",
+        "product_id": "prod-ae38ceea66",
+        "keyword": "汽车用品",
+        "status": "ok",
+        "selection_status": "insufficient_data",
+        "sample_total": 30,
+        "priced_count": 0,
+        "duration_ms": 1388
+      },
+      {
+        "tool": "selection_deep.price_distribution",
+        "product_id": "prod-ae38ceea66",
+        "status": "insufficient_data",
+        "priced_count": 0,
+        "min_priced_samples": 3,
+        "duration_ms": 0
+      },
+      {
+        "tool": "selection.analyze",
+        "product_id": "prod-44d34eda3f",
+        "keyword": "汽车用品",
+        "status": "ok",
+        "selection_status": "insufficient_data",
+        "sample_total": 30,
+        "priced_count": 0,
+        "duration_ms": 1522
+      },
+      {
+        "tool": "selection_deep.price_distribution",
+        "product_id": "prod-44d34eda3f",
+        "status": "insufficient_data",
+        "priced_count": 0,
+        "min_priced_samples": 3,
+        "duration_ms": 0
+      }
+    ]
+  },
+  "step7_price_watch_scan": {
+    "scan_id": "scan-990cda1aa9",
+    "scanned": 1,
+    "proposals": [
+      {
+        "id": "prop-7badb21344",
+        "product_id": "prod-f73c9973f3",
+        "sku_id": null,
+        "scan_id": "scan-990cda1aa9",
+        "current_price": 199.0,
+        "suggested_price": 149.0,
+        "basis": "现价 ¥199 高于竞品 p75 ¥149 逾 10%（带价样本 9 个，区间 ¥89–¥169，中位 ¥129），建议回落至 p75 进入主流价格带。",
+        "evidence": {
+          "sample_source": "provided",
+          "sample_total": 9,
+          "priced_count": 9,
+          "price_band": {
+            "min": 89,
+            "p25": 109,
+            "median": 129,
+            "p75": 149,
+            "max": 169,
+            "count": 9
+          },
+          "blank_bands": [],
+          "distribution_summary": [
+            "带价样本 9 个，价格区间 ¥89–¥169，中位 ¥129，分 8 桶。",
+            "竞品最密集段 ¥159–¥169：2 个样本（占比 22.2%）、2 家店铺。",
+            "样本内无空白价格段，各价格段均有竞品样本。"
+          ],
+          "tool_calls": [
+            {
+              "tool": "provided_samples",
+              "product_id": "prod-f73c9973f3",
+              "status": "ok",
+              "sample_total": 9,
+              "priced_count": 9,
+              "note": "调用方提供样本（口径 provided，非实时抓取）"
+            },
+            {
+              "tool": "selection_deep.price_distribution",
+              "product_id": "prod-f73c9973f3",
+              "status": "ok",
+              "priced_count": 9,
+              "min_priced_samples": 3,
+              "duration_ms": 0
+            }
+          ]
+        },
+        "margin_impact": {
+          "status": "ok",
+          "cost_cny": 80.0,
+          "unit_profit_now": 119.0,
+          "unit_profit_suggested": 69.0,
+          "margin_rate_now": 0.598,
+          "margin_rate_suggested": 0.4631,
+          "note": "毛利影响按（售价-拿货价）/售价估算，未含平台费/运费/退货损耗；完整口径请在选品利润测算中复核。"
+        },
+        "status": "pending",
+        "created_at": "2026-12-13T14:23:31.459350+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null,
+        "product_name": "车载座椅缝隙收纳盒",
+        "channel": "taobao",
+        "channel_label": "淘宝"
+      }
+    ],
+    "proposal_count": 1,
+    "skipped": [],
+    "tool_calls": [
+      {
+        "tool": "provided_samples",
+        "product_id": "prod-f73c9973f3",
+        "status": "ok",
+        "sample_total": 9,
+        "priced_count": 9,
+        "note": "调用方提供样本（口径 provided，非实时抓取）"
+      },
+      {
+        "tool": "selection_deep.price_distribution",
+        "product_id": "prod-f73c9973f3",
+        "status": "ok",
+        "priced_count": 9,
+        "min_priced_samples": 3,
+        "duration_ms": 0
+      }
+    ],
+    "basis_note": "价格带与空白带由带价竞品样本确定性计算（selection.price_band + selection_deep.price_distribution）；样本不足不提议，提议须人工批准后才改价。"
+  },
+  "step7_approve": {
+    "proposal_status": "approved",
+    "decided_by": "商家本人（验收）",
+    "applied_price": 149.0
+  },
+  "step7_box_final": {
+    "price_cny": 149.0,
+    "price_history": [
+      {
+        "old_price": null,
+        "new_price": 199.0,
+        "source": "create",
+        "source_label": "建档初始价",
+        "sku_id": null,
+        "created_at": "2026-12-13T14:23:13.272949+00:00"
+      },
+      {
+        "old_price": null,
+        "new_price": 199.0,
+        "source": "import",
+        "source_label": "导入改价",
+        "sku_id": "sku-7bcfdf932b",
+        "created_at": "2026-12-13T14:23:13.273817+00:00"
+      },
+      {
+        "old_price": 199.0,
+        "new_price": 189.0,
+        "source": "manual",
+        "source_label": "手工改价",
+        "sku_id": "sku-7bcfdf932b",
+        "created_at": "2026-12-13T14:23:13.862328+00:00"
+      },
+      {
+        "old_price": 199.0,
+        "new_price": 149.0,
+        "source": "price_watch",
+        "source_label": "PriceWatch 批准改价",
+        "sku_id": null,
+        "created_at": "2026-12-13T14:23:31.564641+00:00"
+      }
+    ]
+  },
+  "step8_adapters": {
+    "items": [
+      {
+        "platform": "taobao",
+        "platform_label": "淘宝",
+        "status": "needs_config",
+        "access_path": "淘宝开放平台（open.taobao.com）创建应用 → 商家店铺授权（OAuth）→ 调用 taobao.items.onsale.get 等商品接口同步在售商品；需商家本人完成应用审核与店铺授权。",
+        "sync_note": "直连未配置前，请从千牛/生意参谋导出商品 CSV 后在本页导入同步。"
+      },
+      {
+        "platform": "pinduoduo",
+        "platform_label": "拼多多",
+        "status": "needs_config",
+        "access_path": "拼多多开放平台（open.pinduoduo.com）创建应用 → 商家授权 → 调用 pdd.goods.list.get 同步商品；需商家本人完成应用与店铺授权。",
+        "sync_note": "直连未配置前，请从拼多多商家后台导出商品 CSV 后在本页导入同步。"
+      },
+      {
+        "platform": "douyin",
+        "platform_label": "抖音",
+        "status": "needs_config",
+        "access_path": "抖音电商开放平台（op.jinritemai.com）创建应用 → 店铺授权 → 调用商品列表接口同步；需商家本人完成应用审核与店铺授权。",
+        "sync_note": "直连未配置前，请从抖音小店后台导出商品 CSV 后在本页导入同步。"
+      },
+      {
+        "platform": "jd",
+        "platform_label": "京东",
+        "status": "needs_config",
+        "access_path": "京东宙斯开放平台（jos.jd.com）创建应用 → 商家授权 → 调用 ware 域商品接口同步；需商家本人完成应用与店铺授权。",
+        "sync_note": "直连未配置前，请从京东商家后台导出商品 CSV 后在本页导入同步。"
+      }
+    ],
+    "total": 4,
+    "note": "平台 API 直连均需商家本人授权，未配置前不展示任何同步数据；当前真实同步路径为各平台后台导出 CSV 后导入本页。"
+  },
+  "acceptance": {
+    "import_total_rows": 6,
+    "import_created": 4,
+    "import_skipped_duplicates": 1,
+    "import_failed": 1,
+    "price_updated_via_import": 1,
+    "products_total": 4,
+    "channels": [
+      {
+        "value": "taobao",
+        "label": "淘宝",
+        "count": 3
+      },
+      {
+        "value": "pinduoduo",
+        "label": "拼多多",
+        "count": 1
+      },
+      {
+        "value": "douyin",
+        "label": "抖音",
+        "count": 0
+      },
+      {
+        "value": "jd",
+        "label": "京东",
+        "count": 0
+      },
+      {
+        "value": "other",
+        "label": "其他",
+        "count": 0
+      }
+    ],
+    "price_history_total": 9,
+    "price_watch_proposals": 1,
+    "price_watch_suggested_price": 149.0,
+    "price_watch_final_price": 149.0
+  }
+}

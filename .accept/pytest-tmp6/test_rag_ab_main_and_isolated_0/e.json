@@ -1,0 +1,741 @@
+{
+ "generated_at": "2026-12-13T17:55:08.546336+00:00",
+ "k": 5,
+ "cases": 14,
+ "embedding_status": {
+  "available": true,
+  "model": "injected-encoder(测试)",
+  "reason": null,
+  "index_dir": "/home/hatch/workspace/commercepilot/.accept/pytest-tmp6/test_rag_ab_main_and_isolated_0/emb_index"
+ },
+ "tfidf": {
+  "recall_at_5": 1.0,
+  "mrr": 0.9643,
+  "hit_rate": 1.0,
+  "citation_precision": 0.2095,
+  "top1_hit_rate": 0.9286,
+  "latency": {
+   "avg_ms_per_query": 6.56,
+   "max_ms": 7.11,
+   "warmup_ms": null,
+   "note": "墙钟毫秒；embedding 路预热（模型加载+索引构建）单列 warmup_ms，不计入均值"
+  },
+  "config": {
+   "use_rewrite": true,
+   "use_rerank": true,
+   "use_vector": true,
+   "vector_weight": 2.0,
+   "vector_kind_requested": "tfidf",
+   "vector_kind_actual": "tfidf",
+   "vector_kind": "TF-IDF 轻量向量"
+  }
+ },
+ "embedding": {
+  "recall_at_5": 1.0,
+  "mrr": 0.9643,
+  "hit_rate": 1.0,
+  "citation_precision": 0.2,
+  "top1_hit_rate": 0.9286,
+  "latency": {
+   "avg_ms_per_query": 2.08,
+   "max_ms": 3.23,
+   "warmup_ms": 12.8,
+   "note": "墙钟毫秒；embedding 路预热（模型加载+索引构建）单列 warmup_ms，不计入均值"
+  },
+  "config": {
+   "use_rewrite": true,
+   "use_rerank": true,
+   "use_vector": true,
+   "vector_weight": 2.0,
+   "vector_kind_requested": "embedding",
+   "vector_kind_actual": "embedding",
+   "vector_kind": "embedding 模型向量（BAAI/bge-small-zh-v1.5）"
+  }
+ },
+ "paired_bootstrap": {
+  "recall_embedding_minus_tfidf": {
+   "n": 14,
+   "mean_diff": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "significant": false,
+   "conclusion": "不显著（差异为 0）",
+   "n_boot": 2000,
+   "seed": 20261213
+  },
+  "mrr_embedding_minus_tfidf": {
+   "n": 14,
+   "mean_diff": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "significant": false,
+   "conclusion": "不显著（差异为 0）",
+   "n_boot": 2000,
+   "seed": 20261213
+  }
+ },
+ "gate": {
+  "recall_not_lower": true,
+  "precision_not_lower": false,
+  "embedding_degraded": false,
+  "pass": false,
+  "fixed_precision_tfidf": 0.2,
+  "fixed_precision_embedding": 0.2,
+  "default_vector_kind": "tfidf"
+ },
+ "model_load_ms": 0.0,
+ "diagnosis": "诊断：Recall@5 与 MRR 两路数值见指标表；引用精度主口径分母为实际返回条数，固定分母 k=5 对照口径下 TF-IDF=0.2、embedding=0.2。若主口径精度差仅来自返回条数差异（某用例 TF-IDF 返回不足 k 条而 embedding 补满），则该差异为口径效应而非相关性退化——但达标门按既定主口径判定，不事后改口径放行；语义改写探针（补充证据）用于判断扩充黄金集后是否复测切换。",
+ "conclusion": "embedding 未达标（引用精度 0.2 < TF-IDF 0.2095），默认保留 TF-IDF，embedding 路保留可切换（EMBEDDING_ENABLED=1）。",
+ "pairs": [
+  {
+   "id": "gr-01",
+   "query": "1688 选店 筛供应商",
+   "scene": "选品",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.3333,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.68,
+   "latency_embedding_ms": 3.23,
+   "expected_ids": [
+    33
+   ],
+   "top5_tfidf": [
+    33,
+    41,
+    38
+   ],
+   "top5_embedding": [
+    33,
+    41,
+    38,
+    35,
+    57
+   ]
+  },
+  {
+   "id": "gr-02",
+   "query": "淘宝评论 挖需求 情感痛点",
+   "scene": "选品",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.53,
+   "latency_embedding_ms": 2.15,
+   "expected_ids": [
+    34
+   ],
+   "top5_tfidf": [
+    34,
+    56,
+    35,
+    36,
+    55
+   ],
+   "top5_embedding": [
+    34,
+    56,
+    35,
+    36,
+    37
+   ]
+  },
+  {
+   "id": "gr-03",
+   "query": "亚马逊选品 三维打分 利润",
+   "scene": "选品",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.85,
+   "latency_embedding_ms": 2.18,
+   "expected_ids": [
+    35
+   ],
+   "top5_tfidf": [
+    35,
+    61,
+    36,
+    34,
+    33
+   ],
+   "top5_embedding": [
+    35,
+    61,
+    33,
+    37,
+    36
+   ]
+  },
+  {
+   "id": "gr-04",
+   "query": "跨境选品 广告选品法 趋势品",
+   "scene": "选品",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.54,
+   "latency_embedding_ms": 2.15,
+   "expected_ids": [
+    36
+   ],
+   "top5_tfidf": [
+    36,
+    35,
+    37,
+    33,
+    34
+   ],
+   "top5_embedding": [
+    36,
+    61,
+    34,
+    35,
+    33
+   ]
+  },
+  {
+   "id": "gr-05",
+   "query": "竞品价格监控 降幅报警",
+   "scene": "定价",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.61,
+   "latency_embedding_ms": 2.03,
+   "expected_ids": [
+    40
+   ],
+   "top5_tfidf": [
+    40,
+    41,
+    56,
+    34,
+    38
+   ],
+   "top5_embedding": [
+    40,
+    41,
+    56,
+    38,
+    35
+   ]
+  },
+  {
+   "id": "gr-06",
+   "query": "亚马逊 Listing 标题五点 埋词",
+   "scene": "Listing",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.3,
+   "latency_embedding_ms": 1.85,
+   "expected_ids": [
+    42
+   ],
+   "top5_tfidf": [
+    42,
+    45,
+    35,
+    44,
+    37
+   ],
+   "top5_embedding": [
+    42,
+    45,
+    43,
+    44,
+    35
+   ]
+  },
+  {
+   "id": "gr-07",
+   "query": "智能客服 意图理解 人工兜底",
+   "scene": "客服",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.5,
+   "latency_embedding_ms": 1.97,
+   "expected_ids": [
+    46
+   ],
+   "top5_tfidf": [
+    46,
+    60,
+    49,
+    48,
+    47
+   ],
+   "top5_embedding": [
+    46,
+    60,
+    49,
+    47,
+    48
+   ]
+  },
+  {
+   "id": "gr-08",
+   "query": "客服话术 退货 共情",
+   "scene": "客服",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.34,
+   "latency_embedding_ms": 1.87,
+   "expected_ids": [
+    48
+   ],
+   "top5_tfidf": [
+    48,
+    47,
+    64,
+    46,
+    49
+   ],
+   "top5_embedding": [
+    48,
+    47,
+    64,
+    46,
+    49
+   ]
+  },
+  {
+   "id": "gr-09",
+   "query": "抖音小店 开通 执照",
+   "scene": "开店",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.24,
+   "latency_embedding_ms": 1.74,
+   "expected_ids": [
+    50
+   ],
+   "top5_tfidf": [
+    50,
+    51,
+    55,
+    53,
+    54
+   ],
+   "top5_embedding": [
+    50,
+    53,
+    35,
+    51,
+    55
+   ]
+  },
+  {
+   "id": "gr-10",
+   "query": "评论情感监控 负向报警",
+   "scene": "运营",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 7.11,
+   "latency_embedding_ms": 1.91,
+   "expected_ids": [
+    56
+   ],
+   "top5_tfidf": [
+    56,
+    34,
+    40,
+    55,
+    47
+   ],
+   "top5_embedding": [
+    56,
+    34,
+    40,
+    55,
+    35
+   ]
+  },
+  {
+   "id": "gr-11",
+   "query": "小红书选品监控 情感打分 周报",
+   "scene": "运营",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.81,
+   "latency_embedding_ms": 2.12,
+   "expected_ids": [
+    55
+   ],
+   "top5_tfidf": [
+    55,
+    37,
+    34,
+    35,
+    36
+   ],
+   "top5_embedding": [
+    55,
+    37,
+    34,
+    33,
+    61
+   ]
+  },
+  {
+   "id": "gr-12",
+   "query": "定价 广告退货税费算全",
+   "scene": "定价",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.57,
+   "latency_embedding_ms": 2.2,
+   "expected_ids": [
+    39
+   ],
+   "top5_tfidf": [
+    39,
+    41,
+    36,
+    40,
+    38
+   ],
+   "top5_embedding": [
+    39,
+    41,
+    40,
+    36,
+    38
+   ]
+  },
+  {
+   "id": "gr-13",
+   "query": "退款售后怎么回复",
+   "scene": "客服",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 0.5,
+   "rr_embedding": 0.5,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.46,
+   "latency_embedding_ms": 1.95,
+   "expected_ids": [
+    48
+   ],
+   "top5_tfidf": [
+    47,
+    48,
+    49,
+    46,
+    53
+   ],
+   "top5_embedding": [
+    47,
+    48,
+    49,
+    46,
+    33
+   ]
+  },
+  {
+   "id": "gr-14",
+   "query": "独立站 SEO 关键词优化",
+   "scene": "Listing",
+   "recall_tfidf": 1.0,
+   "recall_embedding": 1.0,
+   "rr_tfidf": 1.0,
+   "rr_embedding": 1.0,
+   "precision_tfidf": 0.2,
+   "precision_embedding": 0.2,
+   "latency_tfidf_ms": 6.29,
+   "latency_embedding_ms": 1.81,
+   "expected_ids": [
+    45
+   ],
+   "top5_tfidf": [
+    45,
+    42,
+    52,
+    34,
+    33
+   ],
+   "top5_embedding": [
+    45,
+    42,
+    34,
+    33,
+    43
+   ]
+  }
+ ],
+ "method": "同一 golden 检索集/同一知识库/同一融合参数，仅向量来源不同；MRR=返回列表（top10）内首个期望命中的倒数秩均值；引用精度=top5 命中期望占比（每查询 1 条期望时上限 0.2）；延迟为墙钟毫秒，embedding 预热（模型加载+索引构建）单列不计入均值；配对 bootstrap 固定种子 2000 次重采样，95% CI 不含 0 判显著",
+ "paraphrase_probe": {
+  "cases": 8,
+  "note": "补充探针，不参与达标门；查询避开文档原词，检验语义召回",
+  "tfidf": {
+   "hit_rate": 0.5,
+   "mrr": 0.3646
+  },
+  "embedding": {
+   "hit_rate": 0.625,
+   "mrr": 0.4167
+  },
+  "rows": [
+   {
+    "id": "probe-01",
+    "query": "客人想把东西寄回来不想要了，先安慰他再给处理办法",
+    "expected_ids": [
+     48
+    ],
+    "hit_tfidf": 0,
+    "rr_tfidf": 0.1667,
+    "top5_tfidf": [
+     47,
+     56,
+     49,
+     41,
+     64
+    ],
+    "actual_kind_tfidf": "tfidf",
+    "hit_embedding": 0,
+    "rr_embedding": 0.0,
+    "top5_embedding": [
+     49,
+     53,
+     47,
+     46,
+     60
+    ],
+    "actual_kind_embedding": "embedding"
+   },
+   {
+    "id": "probe-02",
+    "query": "同行偷偷降价了要第一时间知道",
+    "expected_ids": [
+     40
+    ],
+    "hit_tfidf": 1,
+    "rr_tfidf": 0.5,
+    "top5_tfidf": [
+     53,
+     40,
+     33,
+     59,
+     47
+    ],
+    "actual_kind_tfidf": "tfidf",
+    "hit_embedding": 1,
+    "rr_embedding": 0.5,
+    "top5_embedding": [
+     53,
+     40,
+     64,
+     36,
+     59
+    ],
+    "actual_kind_embedding": "embedding"
+   },
+   {
+    "id": "probe-03",
+    "query": "看看买家都在抱怨什么来决定卖什么",
+    "expected_ids": [
+     34
+    ],
+    "hit_tfidf": 1,
+    "rr_tfidf": 0.25,
+    "top5_tfidf": [
+     52,
+     55,
+     45,
+     34,
+     56
+    ],
+    "actual_kind_tfidf": "tfidf",
+    "hit_embedding": 1,
+    "rr_embedding": 0.3333,
+    "top5_embedding": [
+     52,
+     43,
+     34,
+     60,
+     46
+    ],
+    "actual_kind_embedding": "embedding"
+   },
+   {
+    "id": "probe-04",
+    "query": "新店刚开张先把店铺基础配置弄好再卖货",
+    "expected_ids": [
+     51
+    ],
+    "hit_tfidf": 1,
+    "rr_tfidf": 1.0,
+    "top5_tfidf": [
+     51,
+     50,
+     33,
+     54,
+     59
+    ],
+    "actual_kind_tfidf": "tfidf",
+    "hit_embedding": 1,
+    "rr_embedding": 1.0,
+    "top5_embedding": [
+     51,
+     50,
+     33,
+     62,
+     53
+    ],
+    "actual_kind_embedding": "embedding"
+   },
+   {
+    "id": "probe-05",
+    "query": "自己建网站卖东西怎么让搜索引擎搜到",
+    "expected_ids": [
+     45
+    ],
+    "hit_tfidf": 1,
+    "rr_tfidf": 1.0,
+    "top5_tfidf": [
+     45,
+     63,
+     52,
+     53,
+     37
+    ],
+    "actual_kind_tfidf": "tfidf",
+    "hit_embedding": 1,
+    "rr_embedding": 1.0,
+    "top5_embedding": [
+     45,
+     63,
+     41,
+     37,
+     50
+    ],
+    "actual_kind_embedding": "embedding"
+   },
+   {
+    "id": "probe-06",
+    "query": "机器人先弄懂客人想干嘛，搞不定再转真人",
+    "expected_ids": [
+     46
+    ],
+    "hit_tfidf": 0,
+    "rr_tfidf": 0.0,
+    "top5_tfidf": [
+     60,
+     48
+    ],
+    "actual_kind_tfidf": "tfidf",
+    "hit_embedding": 1,
+    "rr_embedding": 0.5,
+    "top5_embedding": [
+     60,
+     46,
+     34,
+     41,
+     38
+    ],
+    "actual_kind_embedding": "embedding"
+   },
+   {
+    "id": "probe-07",
+    "query": "卖一件到底能赚多少钱要把各种费用都扣掉",
+    "expected_ids": [
+     39
+    ],
+    "hit_tfidf": 0,
+    "rr_tfidf": 0.0,
+    "top5_tfidf": [
+     38
+    ],
+    "actual_kind_tfidf": "tfidf",
+    "hit_embedding": 0,
+    "rr_embedding": 0.0,
+    "top5_embedding": [
+     56,
+     41,
+     47,
+     40,
+     51
+    ],
+    "actual_kind_embedding": "embedding"
+   },
+   {
+    "id": "probe-08",
+    "query": "差评突然变多了要赶紧提醒我",
+    "expected_ids": [
+     56
+    ],
+    "hit_tfidf": 0,
+    "rr_tfidf": 0.0,
+    "top5_tfidf": [
+     40,
+     55,
+     49,
+     54,
+     48
+    ],
+    "actual_kind_tfidf": "tfidf",
+    "hit_embedding": 0,
+    "rr_embedding": 0.0,
+    "top5_embedding": [
+     45,
+     55,
+     46,
+     59,
+     49
+    ],
+    "actual_kind_embedding": "embedding"
+   }
+  ]
+ },
+ "kb": {
+  "db": "当前 DB（--live-db）",
+  "playbooks": 32
+ }
+}

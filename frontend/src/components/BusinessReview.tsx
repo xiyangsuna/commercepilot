@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowRight, CheckCircle2, ClipboardList, RefreshCw, TriangleAlert } from 'lucide-react';
-import { api } from '../api';
+import { api, friendlyError, statusFriendlyMessage } from '../api';
+import { openAdmin } from '../auth';
 import type { AutomationLog, EvalReport, Hotspot, LlmCosts, RunListItem, Summary, Ticket } from '../types';
 import { actionableHotspots, hotspotAction } from '../utils/hotspots';
 import TrendChart from './TrendChart';
+import HypothesesPanel from './HypothesesPanel';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -33,7 +35,7 @@ function LlmCostsCard() {
     try {
       setCosts(await api.llmCosts(200));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'LLM 成本台账加载失败');
+      setError(friendlyError(err, 'LLM 成本台账加载失败'));
       setCosts(null);
     } finally {
       setLoading(false);
@@ -55,18 +57,18 @@ function LlmCostsCard() {
   return (
     <SectionCard
       title="LLM 成本台账"
-      description="按运行/Agent/模型汇总 LLM 调用成本（/api/llm/costs）；规则模式下不产生 LLM 成本"
+      description="按运行/Agent/模型汇总智能调用成本；规则模式下不产生调用成本"
       className="mt-4"
       extra={<Button variant="outline" size="sm" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
     >
-      {loading ? <LoadingState label="正在加载成本台账…" /> : error ? (
+      {loading ? <LoadingState label="正在加载成本台账…" variant="table" /> : error ? (
         <Alert variant="warning">
           <TriangleAlert className="h-4 w-4" />
           <AlertTitle>成本台账不可用</AlertTitle>
           <AlertDescription>{error.includes('403') ? '成本台账接口仅管理员可见，请用 admin 账号在管理后台查看，或联系管理员。' : error}</AlertDescription>
         </Alert>
       ) : !costs || costs.total.calls === 0 ? (
-        <EmptyState text="暂无 LLM 调用记录。当前为规则模式（未配置 LLM）时不产生 LLM 成本；配置 LLM 并运行分析/物料生成后，这里会按运行汇总 Token 与费用。" />
+        <EmptyState compact title="暂无智能调用记录" description="规则模式下不产生调用成本；配置智能生成服务并运行分析或物料生成后，这里会按运行汇总用量与费用。" />
       ) : (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -117,6 +119,204 @@ function filterReport(markdown: string): string {
     .join('\n');
 }
 
+
+// ---- 模块 D 深度接口（组件内 fetch 封装，不改 api.ts） ----
+async function deepFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const { API_BASE } = await import('../api');
+  const res = await fetch(`${API_BASE}${path}`, {
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    ...init,
+  });
+  if (!res.ok) {
+    console.warn('[review-deep] request failed:', path, res.status);
+    throw new Error(statusFriendlyMessage(res.status));
+  }
+  return (await res.json()) as T;
+}
+
+interface Attribution {
+  computable: boolean; product?: string; predicted_profit?: number;
+  actual_profit?: number; variance?: number; dominant_label?: string;
+  factors?: Record<string, number>; factor_labels?: Record<string, string>;
+  missing?: string[]; note?: string;
+}
+interface CategoryRow {
+  category: string; gross_profit: number | null; gross_margin_rate: number | null;
+  refund_rate: number; hit_rate: number | null; hit_sample_size: number;
+  strength: string; amount: number;
+}
+interface ConclusionDraft { title: string; body: string; category?: string; evidence?: Record<string, unknown> }
+
+function DeepReviewCard() {
+  const [product, setProduct] = useState('');
+  const [att, setAtt] = useState<Attribution | null>(null);
+  const [cats, setCats] = useState<CategoryRow[]>([]);
+  const [catNote, setCatNote] = useState('');
+  const [drafts, setDrafts] = useState<ConclusionDraft[]>([]);
+  const [weekly, setWeekly] = useState('');
+  const [pushNote, setPushNote] = useState('');
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+
+  const loadCats = useCallback(async () => {
+    try {
+      const r = await deepFetch<{ categories: CategoryRow[]; strength_rule: string; unmapped_cases: number }>('/api/review/deep/category-review');
+      setCats(r.categories);
+      setCatNote(`${r.strength_rule}；未映射案例 ${r.unmapped_cases}`);
+    } catch (e) { setError(friendlyError(e, '类目复盘加载失败')); }
+  }, []);
+  const loadDrafts = useCallback(async () => {
+    try {
+      const r = await deepFetch<{ items: ConclusionDraft[] }>('/api/review/deep/conclusions/draft');
+      setDrafts(r.items);
+    } catch { /* 草稿为空时静默 */ }
+  }, []);
+  useEffect(() => { void loadCats(); void loadDrafts(); }, [loadCats, loadDrafts]);
+
+  const runAttribution = async () => {
+    if (!product.trim()) return;
+    setBusy('att'); setError('');
+    try {
+      setAtt(await deepFetch<Attribution>(`/api/review/deep/attribution?product=${encodeURIComponent(product.trim())}`));
+    } catch (e) { setError(friendlyError(e, '归因失败')); } finally { setBusy(''); }
+  };
+  // deep-placement：沉淀审批在管理后台知识库管理（approve 接口 admin-only），
+  // 运营端只读预览草稿，不提供批准按钮。
+  const loadWeekly = async () => {
+    setBusy('weekly');
+    try {
+      const r = await deepFetch<{ markdown: string }>('/api/review/deep/weekly');
+      setWeekly(r.markdown);
+    } catch (e) { setError(friendlyError(e, '周报生成失败')); } finally { setBusy(''); }
+  };
+  const pushWeekly = async () => {
+    setBusy('push');
+    try {
+      const r = await deepFetch<{ pushed: boolean; status: string; note?: string }>('/api/review/deep/weekly/push', { method: 'POST' });
+      setPushNote(r.pushed ? '周报已推送到已配置连接器' : `未推送：${r.status}${r.note ? `（${r.note}）` : ''}`);
+    } catch (e) { setError(friendlyError(e, '推送失败')); } finally { setBusy(''); }
+  };
+
+  const maxAbs = att?.factors ? Math.max(...Object.values(att.factors).map((v) => Math.abs(v)), 1) : 1;
+  return (
+    <SectionCard title="复盘深化：归因 · 类目 · 沉淀 · 周报" description="利润偏差四因素归因（价格/销量/退货/广告）、类目命中率、结论草稿预览（沉淀审批在管理后台）、周报生成" className="mt-4">
+      {error && <Alert variant="warning" className="mb-3"><TriangleAlert className="h-4 w-4" /><AlertTitle>深度复盘提示</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <div>
+          <p className="mb-2 text-sm font-medium">利润偏差四因素归因</p>
+          <div className="flex gap-2">
+            <input className="h-9 flex-1 rounded-md border bg-background px-3 text-sm" placeholder="商品名（需先登记预测）" value={product} onChange={(e) => setProduct(e.target.value)} />
+            <Button size="sm" disabled={busy === 'att'} onClick={() => void runAttribution()}>跑归因</Button>
+          </div>
+          {att && (att.computable && att.factors ? (
+            <div className="mt-3 space-y-2">
+              <p className="text-sm">预测 ¥{att.predicted_profit} → 实际 ¥{att.actual_profit}，偏差 ¥{att.variance}，主导因素：<strong>{att.dominant_label}</strong></p>
+              {Object.entries(att.factors).map(([k, v]) => (
+                <div key={k} className="flex items-center gap-2 text-xs">
+                  <span className="w-24 shrink-0">{att.factor_labels?.[k] ?? k}</span>
+                  <div className="h-4 flex-1 rounded bg-muted">
+                    <div className={`h-4 rounded ${v >= 0 ? 'bg-emerald-500' : 'bg-red-500'}`} style={{ width: `${Math.round((Math.abs(v) / maxAbs) * 100)}%` }} />
+                  </div>
+                  <span className="w-20 text-right">¥{v}</span>
+                </div>
+              ))}
+            </div>
+          ) : <p className="mt-3 text-sm text-muted-foreground">不可算：{(att.missing ?? []).join('；') || att.note || '数据不足'}</p>)}
+          <p className="mb-2 mt-5 text-sm font-medium">结论沉淀草稿（只读预览）</p>
+          {drafts.length ? drafts.map((d) => (
+            <div key={d.title} className="mb-2 rounded-lg border p-3 text-sm">
+              <p className="font-medium">{d.title}</p>
+              <p className="mt-1 leading-6 text-muted-foreground">{d.body}</p>
+            </div>
+          )) : <p className="text-sm text-muted-foreground">暂无结论草稿（需销售+预测数据生成）。</p>}
+          <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-blue-800">
+            沉淀审批在管理后台「知识库管理」：批准后结论写入 playbook 供后续分析引用。
+            <Button size="sm" variant="outline" className="ml-2" onClick={() => openAdmin('knowledge')}>去管理后台审批</Button>
+          </div>
+        </div>
+        <div>
+          <p className="mb-2 text-sm font-medium">类目维度复盘</p>
+          {cats.length ? (
+            <table className="w-full text-sm">
+              <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-1">类目</th><th>强弱</th><th>毛利</th><th>毛利率</th><th>命中率</th><th>退款率</th></tr></thead>
+              <tbody>{cats.map((c) => (
+                <tr key={c.category} className="border-b">
+                  <td className="py-1.5 font-medium">{c.category}</td>
+                  <td><Badge variant={c.strength === '强类目' ? 'success' : c.strength === '弱类目' ? 'danger' : 'muted'}>{c.strength}</Badge></td>
+                  <td>{c.gross_profit === null ? '不可算' : `¥${c.gross_profit}`}</td>
+                  <td>{c.gross_margin_rate === null ? '—' : percent(c.gross_margin_rate)}</td>
+                  <td>{c.hit_rate === null ? '无样本' : `${percent(c.hit_rate)}（${c.hit_sample_size}）`}</td>
+                  <td>{percent(c.refund_rate)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          ) : <p className="text-sm text-muted-foreground">暂无销售数据，先导入销售 CSV。</p>}
+          {catNote && <p className="mt-2 text-xs text-muted-foreground">{catNote}</p>}
+          <p className="mb-2 mt-5 text-sm font-medium">周复盘报告</p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" disabled={busy === 'weekly'} onClick={() => void loadWeekly()}>生成周报</Button>
+            <Button size="sm" variant="outline" disabled={busy === 'push'} onClick={() => void pushWeekly()}>推送连接器</Button>
+          </div>
+          {pushNote && <p className="mt-2 text-sm text-muted-foreground">{pushNote}</p>}
+          {weekly && <pre className="markdown-report mt-2 max-h-[320px] overflow-auto rounded-lg border bg-muted/40 p-3 text-xs">{weekly}</pre>}
+        </div>
+      </div>
+    </SectionCard>
+  );
+}
+
+function FinanceViewCard() {
+  const [summary, setSummary] = useState<{
+    order_count: number; total_amount: number; settlement_amount: number;
+    by_status_label: Record<string, number>;
+    by_platform: Array<{ platform: string; count: number; amount: number }>;
+  } | null>(null);
+  const [error, setError] = useState('');
+
+  const loadFinance = useCallback(async () => {
+    setError('');
+    try {
+      const data = await api.ordersList({});
+      setSummary(data.summary ?? null);
+    } catch (e) {
+      setError(friendlyError(e, '财务视图加载失败'));
+    }
+  }, []);
+
+  useEffect(() => { void loadFinance(); }, [loadFinance]);
+
+  const refundCount = summary ? (summary.by_status_label['退款中'] ?? 0) + (summary.by_status_label['已退款'] ?? 0) : 0;
+  const refundRate = summary && summary.order_count > 0 ? refundCount / summary.order_count : null;
+
+  return (
+    <SectionCard title="财务视图" description="销售/结算/退款与渠道构成，来自订单台账真实数据；毛利口径见利润偏差归因与选品测算" className="mt-4">
+      {error ? <ErrorState text={error} onRetry={() => void loadFinance()} /> : !summary ? <LoadingState label="正在加载财务视图…" variant="kpi" /> : summary.order_count === 0 ? (
+        <EmptyState compact title="暂无订单数据" description="导入平台订单后，这里汇总销售收入、结算金额、退款率与渠道构成。" />
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <MetricCard title="销售收入" value={`¥${summary.total_amount.toFixed(2)}`} hint={`${summary.order_count} 笔订单`} />
+            <MetricCard title="结算金额" value={`¥${summary.settlement_amount.toFixed(2)}`} hint="已结算口径" />
+            <MetricCard title="退款率" value={refundRate == null ? '—' : percent(refundRate)} hint={`${refundCount} 笔退款相关`} tone={refundRate != null && refundRate > 0.15 ? 'warning' : 'success'} />
+            <MetricCard title="待发货" value={String(summary.by_status_label['待发货'] ?? 0)} hint="需及时履约" tone={(summary.by_status_label['待发货'] ?? 0) > 0 ? 'warning' : 'success'} />
+          </div>
+          {summary.by_platform.length > 0 && (
+            <div className="mt-4">
+              <p className="mb-2 text-sm font-medium">渠道构成</p>
+              <div className="flex flex-wrap gap-2">
+                {summary.by_platform.map((p) => (
+                  <Badge key={p.platform} variant="secondary">{p.platform}：{p.count} 笔 · ¥{p.amount.toFixed(2)}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </SectionCard>
+  );
+}
+
 export default function BusinessReview({
   market,
   onNavigate,
@@ -160,7 +360,7 @@ export default function BusinessReview({
     const coreFailures = [summaryR, runsR, ticketsR, hotspotsR].filter((result) => result.status === 'rejected');
     if (coreFailures.length === 4) {
       const first = coreFailures[0] as PromiseRejectedResult;
-      setError(first.reason instanceof Error ? first.reason.message : '经营复盘加载失败');
+      setError(friendlyError(first.reason, '经营复盘加载失败'));
     }
     setLoading(false);
   }, [market]);
@@ -180,7 +380,7 @@ export default function BusinessReview({
     if (realPendingTickets.length) {
       items.push({ tone: 'warning', title: `${realPendingTickets.length} 条真实客服工单待批准`, detail: '客服响应直接影响转化与退款风险，应优先在客服页批量处理。' });
     } else {
-      items.push({ tone: 'success', title: '真实客服队列已清空', detail: seedPendingTickets.length ? `仍有 ${seedPendingTickets.length} 条种子工单待核实，不计入真实客户待办。` : '当前没有真实待批工单。' });
+      items.push({ tone: 'success', title: '真实客服队列已清空', detail: seedPendingTickets.length ? `仍有 ${seedPendingTickets.length} 条示例工单（演示数据）待核实，不计入真实客户待办。` : '当前没有真实待批工单。' });
     }
     if (topHotspot) {
       const action = hotspotAction(topHotspot);
@@ -243,21 +443,21 @@ export default function BusinessReview({
     <PageShell
       title="经营复盘"
       description="把今日经营信号收敛成结论与下一步行动：客服、热点、Agent 运行、自动化与评估门禁一屏复盘。"
-      breadcrumb={['CommercePilot', '今日运营', '经营复盘']}
+      breadcrumb={['数据分析', '经营复盘']}
       workflow="打开看复盘结论（0 步）→ 点跟进行动跳转处理（1 步）→ 回到今日行动确认清零"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新复盘</Button>}
     >
       {loading ? <LoadingState label="正在生成经营复盘…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard title="真实待批工单" value={realPendingTickets.length} hint={seedPendingTickets.length ? `种子工单 ${seedPendingTickets.length} 条待核实` : '客服队列状态'} tone={realPendingTickets.length ? 'warning' : 'success'} />
+            <MetricCard title="真实待批工单" value={realPendingTickets.length} hint={seedPendingTickets.length ? `示例工单（演示数据） ${seedPendingTickets.length} 条待核实` : '客服队列状态'} tone={realPendingTickets.length ? 'warning' : 'success'} />
             <MetricCard title="可行动热点" value={actionable.length} suffix="条" hint={topHotspot ? `最高优先级：${topHotspot.topic}` : '暂无达到阈值的热点'} tone="primary" />
             <MetricCard title="已完成运行" value={completedRuns.length} hint={`待审批 ${awaitingRuns.length} 次`} tone={awaitingRuns.length ? 'warning' : 'success'} />
-            <MetricCard title="评估门禁" value={evalReport ? (evalReport.baseline_pass ? '通过' : '未通过') : '—'} hint={evalReport ? `生成于 ${fmtTime(evalReport.generated_at)}` : '评估报告未返回'} tone={evalReport?.baseline_pass ? 'success' : 'danger'} />
+            <MetricCard title="评估门禁" value={evalReport ? (evalReport.baseline_pass ? '通过' : '未通过') : '—'} hint={evalReport ? `生成于 ${fmtTime(evalReport.generated_at)}` : '暂无评估报告'} tone={evalReport?.baseline_pass ? 'success' : 'danger'} />
           </div>
 
           <div className="mt-4 grid gap-4 xl:grid-cols-3">
-            <SectionCard title="复盘结论" description="由真实接口数据归纳，不把种子结论包装成经营结论" className="xl:col-span-2">
+            <SectionCard title="复盘结论" description="由真实接口数据归纳，不把演示结论包装成经营结论" className="xl:col-span-2">
               <div className="space-y-3">
                 {conclusions.map((item) => (
                   <Alert key={item.title} variant={item.tone === 'success' ? 'success' : item.tone === 'warning' ? 'warning' : item.tone === 'danger' ? 'destructive' : 'info'}>
@@ -283,7 +483,7 @@ export default function BusinessReview({
                 { label: '后端 GO 候选计数', value: summary?.kpis.go_candidates ?? '—' },
                 { label: '引擎模式', value: summary?.engine_mode ?? '—' },
               ]} />
-              <p className="mt-3 text-xs leading-5 text-muted-foreground">GO 候选计数来自后端汇总，可能包含种子候选；正式下单结论请以选品页的数据来源标注为准。</p>
+              <p className="mt-3 text-xs leading-5 text-muted-foreground">GO 候选计数来自后端汇总，可能包含演示候选；正式下单结论请以选品页的数据来源标注为准。</p>
             </SectionCard>
           </div>
 
@@ -292,30 +492,39 @@ export default function BusinessReview({
               <DataTable columns={actionColumns} data={reviewActions} getRowId={(row) => row.key} enableSearch={false} pageSize={8} totalLabel="项行动" />
             </SectionCard>
             <SectionCard title="趋势观察" description="跨境与国内热点趋势（后端序列）">
-              {summary?.trend_series?.length ? <TrendChart data={summary.trend_series} /> : <EmptyState text="暂无趋势序列" />}
+              {summary?.trend_series?.length ? <TrendChart data={summary.trend_series} /> : (
+                <EmptyState compact title="暂无趋势序列" description="当前未汇总到趋势数据；刷新复盘或等待数据源更新后再看。" action={{ label: '刷新复盘', onClick: () => void load() }} />
+              )}
             </SectionCard>
           </div>
 
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
             <SectionCard title="近期 Agent 运行" description="复盘运行完成度与审批积压" extra={<Button variant="link" size="sm" onClick={() => onNavigate('admin')}>全部运行记录</Button>}>
-              {runs.length ? <DataTable columns={runColumns} data={runs} getRowId={(row) => row.run_id} searchPlaceholder="搜索运行目标…" pageSize={6} totalLabel="次运行" /> : <EmptyState text="暂无运行记录" />}
+              {runs.length ? <DataTable columns={runColumns} data={runs} getRowId={(row) => row.run_id} searchPlaceholder="搜索运行目标…" pageSize={6} totalLabel="次运行" /> : (
+                <EmptyState compact title="暂无运行记录" description="还没有 Agent 运行可复盘；先到今日行动发起一次 Agent Team 运行，完成后这里汇总完成度。" action={{ label: '去今日行动发起运行', onClick: () => onNavigate('today') }} />
+              )}
             </SectionCard>
             <SectionCard title="自动化日志" description="失败任务需要优先排查" extra={<Button variant="link" size="sm" onClick={() => onNavigate('admin')}>管理后台查看</Button>}>
-              {logs.length ? <DataTable columns={logColumns} data={logs} getRowId={(row, index) => `${row.task}-${row.started_at}-${index}`} searchPlaceholder="搜索任务/详情…" pageSize={6} totalLabel="条日志" /> : <EmptyState text="暂无自动化日志" />}
+              {logs.length ? <DataTable columns={logColumns} data={logs} getRowId={(row, index) => `${row.task}-${row.started_at}-${index}`} searchPlaceholder="搜索任务/详情…" pageSize={6} totalLabel="条日志" /> : (
+                <EmptyState compact title="暂无自动化日志" description="自动化任务尚未产生日志；可在管理后台查看调度状态与开关。" action={{ label: '去管理后台查看', onClick: () => onNavigate('admin') }} />
+              )}
             </SectionCard>
           </div>
 
           <LlmCostsCard />
-          <SectionCard title="后端日报原文" description="已过滤敏感话题行；结构化结论以上方复盘为准" className="mt-4">
+          <DeepReviewCard />
+          <FinanceViewCard />
+          <HypothesesPanel />
+          <SectionCard title="经营日报原文" description="已过滤敏感话题行；结构化结论以上方复盘为准" className="mt-4">
             {daily ? (
               <>
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                   <Badge variant="secondary">{daily.date}</Badge>
-                  <span className="text-sm text-muted-foreground">日报可能包含后端种子品牌/选品段落，请结合页面数据来源标注判断。</span>
+                  <span className="text-sm text-muted-foreground">日报可能包含后端演示品牌/选品段落，请结合页面数据来源标注判断。</span>
                 </div>
                 <pre className="markdown-report max-h-[520px] overflow-auto rounded-lg border bg-muted/40 p-4 text-sm">{filterReport(daily.markdown)}</pre>
               </>
-            ) : <EmptyState text="后端日报未返回" action={<Button variant="outline" onClick={() => void load()}><ClipboardList /> 重新加载</Button>} />}
+            ) : <EmptyState title="暂无日报" description="今日经营日报尚未生成，重新加载或等待日报生成后查看。" action={<Button variant="outline" onClick={() => void load()}><ClipboardList /> 重新加载</Button>} />}
           </SectionCard>
         </>
       )}

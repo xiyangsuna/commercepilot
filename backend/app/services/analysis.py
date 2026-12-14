@@ -291,7 +291,7 @@ def compute_confidence(evidence, challenges, real_product_count, min_real=MIN_RE
                             "detail": f"真实商品样本 {real_product_count}/{min_real}"},
         "challenge_penalty": {"value": round(max(0.0, 1 - 0.25 * high_unresolved - 0.1 * med_unresolved), 3),
                               "weight": CONFIDENCE_WEIGHTS["challenge_penalty"],
-                              "detail": f"未决质疑 {len(unresolved)} 条（high {high_unresolved}）"},
+                              "detail": f"未决质疑 {len(unresolved)} 条（高风险 {high_unresolved} 条）"},
     }
     score = round(sum(c["value"] * c["weight"] for c in comps.values()), 3)
     level = "高" if score >= 0.75 else ("中" if score >= 0.45 else "低")

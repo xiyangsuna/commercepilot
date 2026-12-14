@@ -1,0 +1,575 @@
+{
+  "graphs": [
+    {
+      "id": "team_graph",
+      "name": "团队路由图（LangGraph）",
+      "source": "agents/graph.py route_goal 内省 + build_graph 节点定义",
+      "nodes": [
+        {
+          "id": "START",
+          "label": "开始",
+          "agent": null,
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "Scout",
+          "label": "Scout（证据侦察）",
+          "agent": "Scout",
+          "status": "active_today",
+          "last_at": "2026-12-13T14:36:47.252477+00:00"
+        },
+        {
+          "id": "Trend",
+          "label": "Trend（趋势分析）",
+          "agent": "Trend",
+          "status": "active_today",
+          "last_at": "2026-12-13T14:36:47.462091+00:00"
+        },
+        {
+          "id": "Brand",
+          "label": "Brand（品牌与竞品）",
+          "agent": "Brand",
+          "status": "active_today",
+          "last_at": "2026-12-13T13:58:26.705908+00:00"
+        },
+        {
+          "id": "Selector",
+          "label": "Selector（选品决策）",
+          "agent": "Selector",
+          "status": "active_today",
+          "last_at": "2026-12-13T14:36:47.642245+00:00"
+        },
+        {
+          "id": "Support",
+          "label": "Support（客服分流）",
+          "agent": "Support",
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "Reporter",
+          "label": "Reporter（报告汇总）",
+          "agent": "Reporter",
+          "status": "active_today",
+          "last_at": "2026-12-13T14:36:47.757580+00:00"
+        },
+        {
+          "id": "approval",
+          "label": "人工审批门",
+          "agent": "Supervisor",
+          "status": "active_today",
+          "last_at": "2026-12-13T14:36:47.875740+00:00"
+        },
+        {
+          "id": "END",
+          "label": "结束",
+          "agent": null,
+          "status": "idle",
+          "last_at": null
+        }
+      ],
+      "edges": [
+        {
+          "from": "START",
+          "to": "Scout",
+          "kind": "conditional"
+        },
+        {
+          "from": "Scout",
+          "to": "Support",
+          "kind": "sequence"
+        },
+        {
+          "from": "Support",
+          "to": "Reporter",
+          "kind": "sequence"
+        },
+        {
+          "from": "Reporter",
+          "to": "approval",
+          "kind": "sequence"
+        },
+        {
+          "from": "approval",
+          "to": "END",
+          "kind": "sequence"
+        },
+        {
+          "from": "Scout",
+          "to": "Brand",
+          "kind": "sequence"
+        },
+        {
+          "from": "Brand",
+          "to": "Reporter",
+          "kind": "sequence"
+        },
+        {
+          "from": "Scout",
+          "to": "Trend",
+          "kind": "sequence"
+        },
+        {
+          "from": "Trend",
+          "to": "Selector",
+          "kind": "sequence"
+        },
+        {
+          "from": "Selector",
+          "to": "Reporter",
+          "kind": "sequence"
+        },
+        {
+          "from": "Trend",
+          "to": "Brand",
+          "kind": "sequence"
+        },
+        {
+          "from": "Brand",
+          "to": "Selector",
+          "kind": "sequence"
+        }
+      ]
+    },
+    {
+      "id": "analysis_graph",
+      "name": "深度分析图（LangGraph）",
+      "source": "agents/analysis_graph.py build_analysis_graph 节点/边定义；节点状态取最近一次 analysis_runs 的 trace node 记录",
+      "nodes": [
+        {
+          "id": "START",
+          "label": "开始",
+          "agent": null,
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "plan",
+          "label": "调查计划",
+          "agent": "Supervisor",
+          "status": "completed",
+          "last_at": "2026-12-13T13:58:22.724544+00:00"
+        },
+        {
+          "id": "gather",
+          "label": "取证",
+          "agent": "Scout",
+          "status": "completed",
+          "last_at": "2026-12-13T13:58:26.172848+00:00"
+        },
+        {
+          "id": "analyze",
+          "label": "多专家分析",
+          "agent": "Selector",
+          "status": "completed",
+          "last_at": "2026-12-13T13:58:26.767709+00:00"
+        },
+        {
+          "id": "critic",
+          "label": "Critic 质疑",
+          "agent": "Critic",
+          "status": "completed",
+          "last_at": "2026-12-13T13:58:26.832436+00:00"
+        },
+        {
+          "id": "replan",
+          "label": "重规划",
+          "agent": "Supervisor",
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "synthesize",
+          "label": "结论合成",
+          "agent": "Reporter",
+          "status": "completed",
+          "last_at": "2026-12-13T13:58:26.871509+00:00"
+        },
+        {
+          "id": "END",
+          "label": "结束",
+          "agent": null,
+          "status": "idle",
+          "last_at": null
+        }
+      ],
+      "edges": [
+        {
+          "from": "START",
+          "to": "plan",
+          "kind": "sequence"
+        },
+        {
+          "from": "plan",
+          "to": "gather",
+          "kind": "sequence"
+        },
+        {
+          "from": "gather",
+          "to": "analyze",
+          "kind": "sequence"
+        },
+        {
+          "from": "analyze",
+          "to": "critic",
+          "kind": "sequence"
+        },
+        {
+          "from": "critic",
+          "to": "replan",
+          "kind": "conditional"
+        },
+        {
+          "from": "critic",
+          "to": "synthesize",
+          "kind": "conditional"
+        },
+        {
+          "from": "replan",
+          "to": "gather",
+          "kind": "sequence"
+        },
+        {
+          "from": "synthesize",
+          "to": "END",
+          "kind": "sequence"
+        }
+      ]
+    },
+    {
+      "id": "pipeline_graph",
+      "name": "选品上架图（LangGraph）",
+      "source": "agents/pipeline_graph.py build_pipeline_graph 节点/边定义；节点状态取最近一次 pipeline_runs 的产物与审批门",
+      "nodes": [
+        {
+          "id": "START",
+          "label": "开始",
+          "agent": null,
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "selection",
+          "label": "选品",
+          "agent": "Selector",
+          "status": "completed",
+          "last_at": "2026-12-13T13:57:40.464569+00:00"
+        },
+        {
+          "id": "gate_selection",
+          "label": "审批门·选品",
+          "agent": "Supervisor",
+          "status": "waiting_approval",
+          "last_at": "2026-12-13T13:57:40.464569+00:00"
+        },
+        {
+          "id": "sourcing",
+          "label": "货源",
+          "agent": "Scout",
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "profit",
+          "label": "利润复核",
+          "agent": "Selector",
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "listing",
+          "label": "上架物料",
+          "agent": "Listing",
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "gate_listing",
+          "label": "审批门·物料",
+          "agent": "Supervisor",
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "launch",
+          "label": "开店计划",
+          "agent": "Launch",
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "gate_launch",
+          "label": "审批门·开店",
+          "agent": "Supervisor",
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "finalize",
+          "label": "定稿",
+          "agent": "Reporter",
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "finalize_rejected",
+          "label": "驳回定稿",
+          "agent": "Supervisor",
+          "status": "idle",
+          "last_at": null
+        },
+        {
+          "id": "END",
+          "label": "结束",
+          "agent": null,
+          "status": "idle",
+          "last_at": null
+        }
+      ],
+      "edges": [
+        {
+          "from": "START",
+          "to": "selection",
+          "kind": "sequence"
+        },
+        {
+          "from": "selection",
+          "to": "gate_selection",
+          "kind": "sequence"
+        },
+        {
+          "from": "gate_selection",
+          "to": "sourcing",
+          "kind": "conditional"
+        },
+        {
+          "from": "gate_selection",
+          "to": "selection",
+          "kind": "conditional"
+        },
+        {
+          "from": "gate_selection",
+          "to": "finalize_rejected",
+          "kind": "conditional"
+        },
+        {
+          "from": "sourcing",
+          "to": "profit",
+          "kind": "sequence"
+        },
+        {
+          "from": "profit",
+          "to": "listing",
+          "kind": "sequence"
+        },
+        {
+          "from": "listing",
+          "to": "gate_listing",
+          "kind": "sequence"
+        },
+        {
+          "from": "gate_listing",
+          "to": "launch",
+          "kind": "conditional"
+        },
+        {
+          "from": "gate_listing",
+          "to": "listing",
+          "kind": "conditional"
+        },
+        {
+          "from": "gate_listing",
+          "to": "finalize_rejected",
+          "kind": "conditional"
+        },
+        {
+          "from": "launch",
+          "to": "gate_launch",
+          "kind": "sequence"
+        },
+        {
+          "from": "gate_launch",
+          "to": "finalize",
+          "kind": "conditional"
+        },
+        {
+          "from": "gate_launch",
+          "to": "launch",
+          "kind": "conditional"
+        },
+        {
+          "from": "gate_launch",
+          "to": "finalize_rejected",
+          "kind": "conditional"
+        },
+        {
+          "from": "finalize",
+          "to": "END",
+          "kind": "sequence"
+        },
+        {
+          "from": "finalize_rejected",
+          "to": "END",
+          "kind": "sequence"
+        }
+      ]
+    },
+    {
+      "id": "analysis_chain_graph",
+      "name": "深度分析链阶段图",
+      "source": "agents/analysis_chain.py STAGES 定义；状态取最近一次分析链运行",
+      "nodes": [
+        {
+          "id": "understand",
+          "label": "任务理解",
+          "agent": "Supervisor",
+          "status": "completed",
+          "last_at": "2026-12-13T14:36:48.741731+00:00"
+        },
+        {
+          "id": "plan",
+          "label": "调查计划",
+          "agent": "Supervisor",
+          "status": "completed",
+          "last_at": "2026-12-13T14:36:49.367081+00:00"
+        },
+        {
+          "id": "gather",
+          "label": "取证",
+          "agent": "Scout",
+          "status": "completed",
+          "last_at": "2026-12-13T14:36:50.856232+00:00"
+        },
+        {
+          "id": "experts",
+          "label": "多专家分析",
+          "agent": "Selector",
+          "status": "completed",
+          "last_at": "2026-12-13T14:36:51.282863+00:00"
+        },
+        {
+          "id": "critic",
+          "label": "Critic 质疑",
+          "agent": "Critic",
+          "status": "completed",
+          "last_at": "2026-12-13T14:36:51.650760+00:00"
+        },
+        {
+          "id": "synthesize",
+          "label": "结论合成",
+          "agent": "Reporter",
+          "status": "completed",
+          "last_at": "2026-12-13T14:36:52.172965+00:00"
+        }
+      ],
+      "edges": [
+        {
+          "from": "understand",
+          "to": "plan",
+          "kind": "sequence"
+        },
+        {
+          "from": "plan",
+          "to": "gather",
+          "kind": "sequence"
+        },
+        {
+          "from": "gather",
+          "to": "experts",
+          "kind": "sequence"
+        },
+        {
+          "from": "experts",
+          "to": "critic",
+          "kind": "sequence"
+        },
+        {
+          "from": "critic",
+          "to": "synthesize",
+          "kind": "sequence"
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "id": "Supervisor",
+      "role": "编排主管",
+      "domain": "today",
+      "state": "awaiting_approval",
+      "last_at": "2026-12-13T14:36:52.473091+00:00"
+    },
+    {
+      "id": "Scout",
+      "role": "证据侦察",
+      "domain": "products",
+      "state": "active",
+      "last_at": "2026-12-13T14:36:47.252477+00:00"
+    },
+    {
+      "id": "Trend",
+      "role": "趋势分析",
+      "domain": "insight",
+      "state": "active",
+      "last_at": "2026-12-13T14:36:47.462091+00:00"
+    },
+    {
+      "id": "Brand",
+      "role": "品牌与竞品",
+      "domain": "insight",
+      "state": "active",
+      "last_at": "2026-12-13T13:58:26.705908+00:00"
+    },
+    {
+      "id": "Selector",
+      "role": "选品决策",
+      "domain": "products",
+      "state": "awaiting_approval",
+      "last_at": "2026-12-13T14:36:47.642245+00:00"
+    },
+    {
+      "id": "Support",
+      "role": "客服分流",
+      "domain": "customers",
+      "state": "awaiting_approval",
+      "last_at": "2026-12-13T14:36:52.838932+00:00"
+    },
+    {
+      "id": "Reporter",
+      "role": "报告汇总",
+      "domain": "analysis",
+      "state": "active",
+      "last_at": "2026-12-13T14:36:52.473091+00:00"
+    },
+    {
+      "id": "Listing",
+      "role": "上架物料",
+      "domain": "products",
+      "state": "active",
+      "last_at": "2026-12-13T13:57:56.708483+00:00"
+    },
+    {
+      "id": "Launch",
+      "role": "开店可行性",
+      "domain": "products",
+      "state": "active",
+      "last_at": "2026-12-13T13:57:40.464569+00:00"
+    },
+    {
+      "id": "Critic",
+      "role": "质疑审查",
+      "domain": "products",
+      "state": "active",
+      "last_at": "2026-12-13T14:36:52.473091+00:00"
+    },
+    {
+      "id": "Knowledge",
+      "role": "知识库",
+      "domain": "knowledge",
+      "state": "active",
+      "last_at": "2026-12-13T14:14:36.059357+00:00"
+    }
+  ],
+  "generated_at": "2026-12-13T14:36:55.759000+00:00"
+}

@@ -1,0 +1,565 @@
+{
+  "db": "/tmp/tc-evidence-l74dlq41/evidence.db",
+  "items": {
+    "1_route_rules": {
+      "selection_keyword": {
+        "suite_id": "selection",
+        "suite_label": "电商选品套件",
+        "template_id": null,
+        "matched_rule": "选品关键词：命中「选品、入场」",
+        "route_source": "rule_keyword",
+        "llm_used": false,
+        "llm_note": "",
+        "confidence": "high",
+        "fallback_note": "",
+        "loop_kind": "analysis",
+        "agents": [
+          "Scout",
+          "Selector",
+          "Brand",
+          "Critic"
+        ],
+        "skills": [
+          "selection-scoring",
+          "competitor-teardown"
+        ],
+        "disabled_skills": [],
+        "tools": [
+          "analyze_selection",
+          "calc_profit",
+          "search_hotspots",
+          "get_brand",
+          "list_brands"
+        ],
+        "model_route": {
+          "mode": "auto",
+          "scene": "analysis",
+          "note": "默认跟随全局模型路由（有 key 走 LLM 规划，无 key 规则循环）"
+        }
+      },
+      "support_keyword": {
+        "suite_id": "support",
+        "suite_label": "客服套件",
+        "template_id": null,
+        "matched_rule": "客服关键词：命中「退货、退款」",
+        "route_source": "rule_keyword",
+        "llm_used": false,
+        "llm_note": "",
+        "confidence": "high",
+        "fallback_note": "",
+        "loop_kind": "support",
+        "agents": [
+          "Support",
+          "Knowledge",
+          "Critic"
+        ],
+        "skills": [
+          "support-returns"
+        ],
+        "disabled_skills": [],
+        "tools": [
+          "triage_ticket"
+        ],
+        "model_route": {
+          "mode": "auto",
+          "scene": "support",
+          "note": "默认跟随全局模型路由"
+        }
+      },
+      "attachment_csv": {
+        "suite_id": "office",
+        "suite_label": "办公套件",
+        "template_id": null,
+        "matched_rule": "表格附件→办公套件数据核对",
+        "route_source": "rule_attachment",
+        "llm_used": false,
+        "llm_note": "",
+        "confidence": "high",
+        "fallback_note": "",
+        "loop_kind": "custom",
+        "agents": [
+          "Supervisor",
+          "Reporter",
+          "Knowledge"
+        ],
+        "skills": [],
+        "disabled_skills": [],
+        "tools": [
+          "list_data_sources",
+          "search_hotspots"
+        ],
+        "model_route": {
+          "mode": "auto",
+          "scene": "office",
+          "note": "默认跟随全局模型路由"
+        }
+      },
+      "template_hotspot": {
+        "suite_id": "content",
+        "suite_label": "内容运营套件",
+        "template_id": "hotspot_brief",
+        "matched_rule": "模板「热点简报」绑定套件",
+        "route_source": "template",
+        "llm_used": false,
+        "llm_note": "",
+        "confidence": "high",
+        "fallback_note": "",
+        "loop_kind": "hotspot",
+        "agents": [
+          "Trend",
+          "Brand",
+          "Listing",
+          "Reporter"
+        ],
+        "skills": [
+          "hotspot-interpretation",
+          "competitor-teardown"
+        ],
+        "disabled_skills": [],
+        "tools": [
+          "search_hotspots",
+          "list_brands",
+          "get_brand"
+        ],
+        "model_route": {
+          "mode": "auto",
+          "scene": "hotspot",
+          "note": "默认跟随全局模型路由"
+        }
+      },
+      "fallback": {
+        "suite_id": "office",
+        "suite_label": "办公套件",
+        "template_id": null,
+        "matched_rule": "无规则命中，兜底办公套件",
+        "route_source": "rule_fallback",
+        "llm_used": false,
+        "llm_note": "LLM 未配置，仅规则分类",
+        "confidence": "low",
+        "fallback_note": "",
+        "loop_kind": "custom",
+        "agents": [
+          "Supervisor",
+          "Reporter",
+          "Knowledge"
+        ],
+        "skills": [],
+        "disabled_skills": [],
+        "tools": [
+          "list_data_sources",
+          "search_hotspots"
+        ],
+        "model_route": {
+          "mode": "auto",
+          "scene": "office",
+          "note": "默认跟随全局模型路由"
+        }
+      }
+    },
+    "1_office_task": {
+      "status": "completed",
+      "approval": "pending",
+      "route": "office",
+      "result": {
+        "verdict": "draft_ready",
+        "verdict_label": "草稿已生成（待人工批准）",
+        "conclusion": "办公任务完成：基于 4 条证据生成草稿，待人工批准后使用。",
+        "loop_run_id": "loop-cb5991e18de6",
+        "loop_status": "completed",
+        "mode": "rule",
+        "stop_reason": "sufficient",
+        "steps": 3,
+        "evidence_count": 4,
+        "gate_passed": true,
+        "gate_reasons": [],
+        "draft_excerpt": "# 办公任务草稿：生成本周经营周报草稿\n\n任务：生成本周经营周报草稿\n\n- 附件「sales.csv」：2 行数据，数值合计 {'销量': 15.0, '金额': 2985.0}\n- 附件「stock.xlsx」：1 行数据\n\n站内数据源 32 个（状态分布 {'available': 15, 'failed': 5, 'needs_config': 4, 'needs_key': 4, 'needs_license': 1, 'needs_login': 1, 'not_configured': 2}），热点 TOP：（无标题）、（无标题）、（无标题）、（无标题）、（无标题）\n\n（本草稿由规则版办公循环生成，数字来自站内快照与附件摘要，待人工批准后使用）",
+        "ticket_id": null,
+        "requires_approval": true,
+        "approval_note": "产出已进入待批准，人工批准前不作为最终结论使用"
+      }
+    },
+    "1_attachments": [
+      {
+        "id": "att-8ded7fb5c2",
+        "filename": "sales.csv",
+        "size": 55,
+        "sha256": "5583c40b2dbbd3e20752f5665ce04d709637c694067819b1a1eb9350567a5e23",
+        "summary": {
+          "ext": "csv",
+          "size": 55,
+          "rows": 2,
+          "columns": [
+            "商品",
+            "销量",
+            "金额"
+          ],
+          "numeric_sums": {
+            "销量": 15.0,
+            "金额": 2985.0
+          },
+          "excerpt": "商品,销量,金额\n喂食器,10,1990\n饮水机,5,995\n"
+        },
+        "created_at": "2026-12-14T02:07:46.712340+00:00"
+      },
+      {
+        "id": "att-d31ba58098",
+        "filename": "stock.xlsx",
+        "size": 4885,
+        "sha256": "7de243d974420813664d9140e71e1f5d8dda8e591cc0ef057102fe29e7be5dcd",
+        "summary": {
+          "ext": "xlsx",
+          "size": 4885,
+          "sheet": "Sheet",
+          "rows": 1,
+          "columns": [
+            "商品",
+            "库存"
+          ],
+          "parser": "openpyxl"
+        },
+        "created_at": "2026-12-14T02:07:46.991180+00:00"
+      }
+    ],
+    "1_approve": {
+      "approval_status": "approved"
+    },
+    "1_selection_task": {
+      "status": "completed",
+      "route": "selection",
+      "verdict": "insufficient_evidence",
+      "steps": 2,
+      "evidence": 0
+    },
+    "1_support_task": {
+      "status": "completed",
+      "ticket_id": "TKT-d6f560f1",
+      "verdict": "draft_ready"
+    },
+    "2_preset_suites": [
+      {
+        "id": "selection",
+        "label": "电商选品套件",
+        "agents": [
+          "Scout",
+          "Selector",
+          "Brand",
+          "Critic"
+        ],
+        "skills": [
+          "selection-scoring",
+          "competitor-teardown"
+        ],
+        "loop_kind": "analysis"
+      },
+      {
+        "id": "content",
+        "label": "内容运营套件",
+        "agents": [
+          "Trend",
+          "Brand",
+          "Listing",
+          "Reporter"
+        ],
+        "skills": [
+          "hotspot-interpretation",
+          "competitor-teardown"
+        ],
+        "loop_kind": "hotspot"
+      },
+      {
+        "id": "support",
+        "label": "客服套件",
+        "agents": [
+          "Support",
+          "Knowledge",
+          "Critic"
+        ],
+        "skills": [
+          "support-returns"
+        ],
+        "loop_kind": "support"
+      },
+      {
+        "id": "data",
+        "label": "数据分析套件",
+        "agents": [
+          "Reporter",
+          "Trend",
+          "Selector",
+          "Critic"
+        ],
+        "skills": [
+          "hotspot-interpretation",
+          "selection-scoring"
+        ],
+        "loop_kind": "analysis"
+      },
+      {
+        "id": "office",
+        "label": "办公套件",
+        "agents": [
+          "Supervisor",
+          "Reporter",
+          "Knowledge"
+        ],
+        "skills": [],
+        "loop_kind": "custom"
+      }
+    ],
+    "2_disabled_reject": {
+      "status_code": 422,
+      "body": {
+        "error": {
+          "code": "taskcenter_error",
+          "message": "套件「数据分析套件」已停用，无法承接新任务；请先启用或改选其他套件"
+        }
+      }
+    },
+    "2_custom_suite": {
+      "suite": {
+        "id": "suite-f30ad58f",
+        "label": "周报专用套件",
+        "description": "证据用自定义套件",
+        "loop_kind": "custom",
+        "agents": [
+          "Reporter",
+          "Knowledge"
+        ],
+        "skills": [
+          "hotspot-interpretation"
+        ],
+        "tools": [
+          "search_hotspots"
+        ],
+        "model_route": {
+          "mode": "rule"
+        },
+        "enabled": true,
+        "is_preset": false,
+        "created_at": "2026-12-14T02:07:52.073835+00:00",
+        "updated_at": "2026-12-14T02:07:52.073858+00:00"
+      },
+      "task_status": "completed"
+    },
+    "3_skills": {
+      "total": 4,
+      "names": [
+        "competitor-teardown",
+        "hotspot-interpretation",
+        "selection-scoring",
+        "support-returns"
+      ],
+      "source_note": "已装技能与管理后台 Skill 管理同源（skills_registry）；启停为任务中心叠加状态"
+    },
+    "3_trial": {
+      "skill": "selection-scoring",
+      "version": "1.0.0",
+      "passed": 3,
+      "total": 3,
+      "skipped": 0,
+      "pass_rate": 1.0,
+      "details": [
+        {
+          "case": "ss-1",
+          "status": "passed",
+          "note": "candidates=6"
+        },
+        {
+          "case": "ss-2",
+          "status": "passed",
+          "note": "candidates=13"
+        },
+        {
+          "case": "ss-3",
+          "status": "passed",
+          "note": "margin=0.330"
+        }
+      ],
+      "source": "registry",
+      "trial_note": "样例试运行：确定性执行技能自带评估用例（非真实业务数据）"
+    },
+    "3_import": {
+      "review": {
+        "checks": [
+          {
+            "check": "必填字段",
+            "ok": true,
+            "detail": "name/version/tools/prompt_points/eval_cases 齐备"
+          },
+          {
+            "check": "评估用例数 ≥3",
+            "ok": true,
+            "detail": "共 3 条"
+          },
+          {
+            "check": "工具均在工具注册表内",
+            "ok": true,
+            "detail": "工具均可识别"
+          },
+          {
+            "check": "名称不与已装技能冲突",
+            "ok": true,
+            "detail": "名称可用"
+          }
+        ],
+        "valid": true,
+        "filename": "",
+        "note": "审查通过仅代表 manifest 形态合法；批准后进入可用技能列表，执行器并入注册表需协调者合并"
+      },
+      "after_decide": "approved"
+    },
+    "4_catalog": {
+      "im": [
+        {
+          "id": "dingtalk",
+          "status": "needs_config",
+          "adapter": "real"
+        },
+        {
+          "id": "feishu",
+          "status": "needs_config",
+          "adapter": "real"
+        },
+        {
+          "id": "wecom",
+          "status": "needs_config",
+          "adapter": "real"
+        },
+        {
+          "id": "generic_webhook",
+          "status": "needs_config",
+          "adapter": "real"
+        },
+        {
+          "id": "slack",
+          "status": "adapter_pending",
+          "adapter": "mock"
+        },
+        {
+          "id": "telegram",
+          "status": "adapter_pending",
+          "adapter": "mock"
+        },
+        {
+          "id": "mock",
+          "status": "connected",
+          "adapter": "mock"
+        }
+      ],
+      "data_source_total": 32
+    },
+    "4_tests": {
+      "dingtalk": {
+        "id": "dingtalk",
+        "kind": "im",
+        "ok": false,
+        "status": "needs_config",
+        "adapter": "real",
+        "detail": "未配置，缺失 env：DINGTALK_WEBHOOK_URL（请到管理后台配置）"
+      },
+      "mock": {
+        "id": "mock",
+        "kind": "im",
+        "ok": true,
+        "status": "connected",
+        "adapter": "mock",
+        "detail": "mock 适配器自检通过（回推落站内 outbox）"
+      },
+      "slack": {
+        "id": "slack",
+        "kind": "im",
+        "ok": false,
+        "status": "adapter_pending",
+        "adapter": "mock",
+        "detail": "M 线适配器未就绪，当前以 mock 适配器承接频道联调；真实连通需适配器就绪后配置"
+      }
+    },
+    "5_schedule_created": {
+      "id": "sched-417aea5698",
+      "sync": {
+        "registered": true,
+        "job_id": "taskcenter-sched-417aea5698",
+        "next_run_at": "2026-12-14T02:08:02.395840+00:00",
+        "scheduler": "apscheduler (foundation SQLAlchemyJobStore)"
+      },
+      "next_run_at": "2026-12-14T02:08:02.395840+00:00"
+    },
+    "5_schedule_fired": {
+      "schedule": {
+        "id": "sched-417aea5698",
+        "name": "短周期实测",
+        "instruction": "生成本周经营周报草稿",
+        "template_id": "weekly_report",
+        "suite_id": "office",
+        "period_kind": "interval",
+        "period": {
+          "seconds": 5
+        },
+        "push_channel": "in_site",
+        "enabled": true,
+        "last_run_at": "2026-12-14T02:08:02.715715+00:00",
+        "last_status": "success",
+        "last_task_id": "task-a3feb69851",
+        "next_run_at": "2026-12-14T02:08:07.774117+00:00",
+        "run_count": 1,
+        "success_count": 1,
+        "fail_count": 0,
+        "created_by": "operator",
+        "created_at": "2026-12-14T02:07:54.379130+00:00",
+        "period_label": "每 5 秒",
+        "suite_label": "办公套件"
+      },
+      "runs": [
+        {
+          "id": "srun-9789f9dab8",
+          "schedule_id": "sched-417aea5698",
+          "task_id": "task-a3feb69851",
+          "status": "success",
+          "detail": {
+            "trigger": "scheduler",
+            "task_id": "task-a3feb69851",
+            "loop_run_id": "loop-b9652cbd7196",
+            "verdict": "draft_ready",
+            "push_channel": "in_site"
+          },
+          "started_at": "2026-12-14T02:08:02.469837+00:00",
+          "finished_at": "2026-12-14T02:08:02.715715+00:00"
+        }
+      ],
+      "replay_rounds": 3,
+      "replay_note": "回放数据来自 LoopEngine trace（与运行回放页同源）"
+    },
+    "6_im_chain": {
+      "binding": "bind-beaff8110f",
+      "accepted": true,
+      "task_status": "completed",
+      "adapter": "mock",
+      "push": {
+        "id": "out-4f934ee459",
+        "platform": "mock",
+        "channel_id": "group-1",
+        "task_id": "task-7e9a8cfef7",
+        "kind": "approval_card",
+        "payload": {
+          "title": "生成本周经营周报草稿",
+          "body": "任务「生成本周经营周报草稿」已完成：草稿已生成（待人工批准）。办公任务完成：基于 3 条证据生成草稿，待人工批准后使用。",
+          "approval_mode": "card",
+          "approval_link": "/ops/team?tab=taskcenter&task=task-7e9a8cfef7",
+          "approval_note": "mock 卡片：可在频道页模拟卡片按钮完成审批"
+        },
+        "status": "sent_mock",
+        "adapter": "mock",
+        "created_at": "2026-12-14T02:08:04.493166+00:00"
+      },
+      "card_decision_accepted": true,
+      "final_approval": "approved",
+      "denied": {
+        "accepted": false,
+        "reason": "权限拒绝：非所有者且不在授权成员名单（已审计）",
+        "binding_id": "bind-beaff8110f",
+        "outbox_id": "out-e25f32572c"
+      },
+      "denied_audit_count": 1
+    }
+  }
+}

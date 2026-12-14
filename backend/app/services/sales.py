@@ -12,6 +12,7 @@ import re
 from datetime import datetime, timezone
 
 from .. import db
+from . import perf_cache
 
 # 字段 -> 常见导出列名别名（淘宝/拼多多商家后台 + 通用英文）
 FIELD_ALIASES = {
@@ -38,6 +39,11 @@ def _now():
 
 
 def ensure_sales_schema():
+    # deep2-perf：DDL 每库只跑一次
+    perf_cache.schema_once("sales", _create_sales_schema)
+
+
+def _create_sales_schema():
     c = db.conn()
     c.execute("""
     CREATE TABLE IF NOT EXISTS sales_records(
@@ -49,6 +55,7 @@ def ensure_sales_schema():
     """)
     c.commit()
     c.close()
+    perf_cache.invalidate_table_set()
 
 
 def _resolve_mapping(headers: list, custom: dict = None) -> dict:
@@ -188,14 +195,49 @@ def import_sales_csv(data, source: str = "manual", mapping: dict = None) -> dict
     return report
 
 
+def upsert_sales_from_order(platform: str, order_no: str, sale_date: str,
+                            product: str, quantity: float, amount: float,
+                            refund_amount: float = 0.0, category: str = "") -> dict:
+    """订单桥接（domain-orders）：按平台+订单号派生 sales_records 行。
+
+    桥接哈希以 order|平台|订单号 为键，与 CSV 内容哈希互不干扰：
+    同一订单重复桥接只更新既有行（状态变化时退款金额随之更新），
+    不产生重复销售行。既有 CSV 导入与汇总口径不变。
+    """
+    ensure_sales_schema()
+    dedupe = hashlib.sha256(
+        f"order|{platform}|{order_no}".encode("utf-8")).hexdigest()
+    c = db.conn()
+    exist = c.execute("SELECT id FROM sales_records WHERE dedupe_hash=?",
+                      (dedupe,)).fetchone()
+    if exist:
+        c.execute(
+            "UPDATE sales_records SET sale_date=?,product=?,category=?,quantity=?,"
+            "amount=?,refund_amount=?,order_id=?,source='order_bridge' WHERE dedupe_hash=?",
+            (sale_date, product, category, quantity, amount, refund_amount,
+             order_no, dedupe))
+        inserted = False
+    else:
+        c.execute(
+            "INSERT INTO sales_records(sale_date,product,category,quantity,amount,"
+            "refund_amount,cost,order_id,source,dedupe_hash,raw_json,created_at)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (sale_date, product, category, quantity, amount, refund_amount,
+             None, order_no, "order_bridge", dedupe,
+             json.dumps({"bridge": "order", "platform": platform,
+                         "order_no": order_no}, ensure_ascii=False), _now()))
+        inserted = True
+    c.commit()
+    c.close()
+    return {"inserted": inserted, "order_no": order_no, "platform": platform}
+
+
 def list_sales(date_from: str = "", date_to: str = "", limit: int = 500) -> list:
     ensure_sales_schema()
-    c = db.conn()
-    rows = c.execute(
+    rows = perf_cache.thread_conn().execute(
         "SELECT * FROM sales_records WHERE (?='' OR sale_date>=?) "
         "AND (?='' OR sale_date<=?) ORDER BY sale_date DESC, id DESC LIMIT ?",
         (date_from, date_from, date_to, date_to, limit)).fetchall()
-    c.close()
     return [dict(r) for r in rows]
 
 
@@ -255,4 +297,117 @@ def product_sales(product: str) -> dict:
         "total_refund": round(sum(r["refund_amount"] or 0 for r in rows), 2),
         "first_sale_date": min((r["sale_date"] for r in rows), default=None),
         "last_sale_date": max((r["sale_date"] for r in rows), default=None),
+    }
+
+
+# ================= 深度优化（模块 D）：归因实际值聚合 + 广告支出登记 =================
+
+def ensure_ad_spend_schema():
+    # deep2-perf：DDL 每库只跑一次
+    perf_cache.schema_once("ad_spend", _create_ad_spend_schema)
+
+
+def _create_ad_spend_schema():
+    c = db.conn()
+    c.execute("""
+    CREATE TABLE IF NOT EXISTS ad_spend_records(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product TEXT, category TEXT, spend REAL,
+        period_from TEXT, period_to TEXT, source TEXT, created_at TEXT)
+    """)
+    c.commit()
+    c.close()
+
+
+def record_ad_spend(product: str, spend: float, category: str = "",
+                    period_from: str = "", period_to: str = "",
+                    source: str = "manual") -> dict:
+    """登记广告实际支出（归因广告因素实际值来源）。"""
+    product = (product or "").strip()
+    if not product:
+        raise ValueError("广告支出登记需要商品名")
+    if spend is None or float(spend) < 0:
+        raise ValueError("广告支出不能为负")
+    ensure_ad_spend_schema()
+    c = db.conn()
+    cur = c.execute(
+        "INSERT INTO ad_spend_records(product,category,spend,period_from,"
+        "period_to,source,created_at) VALUES(?,?,?,?,?,?,?)",
+        (product, category, float(spend), period_from, period_to, source, _now()))
+    rid = cur.lastrowid
+    c.commit()
+    c.close()
+    return {"id": rid, "product": product, "spend": float(spend),
+            "category": category, "source": source}
+
+
+def ad_spend_for(product: str = "", category: str = "") -> dict:
+    """按商品（模糊）或类目汇总广告支出；无记录返回 total=None 明示缺项。"""
+    ensure_ad_spend_schema()
+    c = db.conn()
+    if product:
+        rows = c.execute("SELECT * FROM ad_spend_records WHERE product LIKE ?",
+                         (f"%{product}%",)).fetchall()
+    elif category:
+        rows = c.execute("SELECT * FROM ad_spend_records WHERE category=?",
+                         (category,)).fetchall()
+    else:
+        rows = c.execute("SELECT * FROM ad_spend_records").fetchall()
+    c.close()
+    rows = [dict(r) for r in rows]
+    return {"total": round(sum(r["spend"] or 0 for r in rows), 2) if rows else None,
+            "records": len(rows), "items": rows}
+
+
+def actuals_for_product(product: str, date_from: str = "",
+                        date_to: str = "") -> dict:
+    """归因实际值：由 sales_records 聚合单商品销量/均价/退款率/单位成本。
+
+    口径：均价=金额/销量；退款率=退款金额/金额（金额口径，与
+    预测 return_rate 的件数口径近似，归因结果中明示）；单位
+    成本=总成本/销量（仅有成本的行计入，无成本行明示缺项）。
+    广告占比=广告支出/金额（无广告登记时为 None）。
+    """
+    ensure_sales_schema()
+    c = db.conn()
+    rows = c.execute(
+        "SELECT * FROM sales_records WHERE product LIKE ? "
+        "AND (?='' OR sale_date>=?) AND (?='' OR sale_date<=?)",
+        (f"%{product}%", date_from, date_from, date_to, date_to)).fetchall()
+    c.close()
+    rows = [dict(r) for r in rows]
+    missing = []
+    if not rows:
+        return {"product_query": product, "matched_records": 0,
+                "missing": ["销售记录（该商品无 sales_records）"]}
+    qty = sum(r["quantity"] or 0 for r in rows)
+    amt = sum(r["amount"] or 0 for r in rows)
+    refund = sum(r["refund_amount"] or 0 for r in rows)
+    cost_rows = [r for r in rows if r["cost"] is not None]
+    cost_total = sum(r["cost"] or 0 for r in cost_rows)
+    cost_qty = sum(r["quantity"] or 0 for r in cost_rows)
+    categories = sorted({r["category"] for r in rows if r["category"]})
+    ad = ad_spend_for(product=product)
+    if not cost_rows:
+        missing.append("成本（sales_records 无成本列数据，单位成本不可算）")
+    if ad["total"] is None:
+        missing.append("广告支出（未登记 ad_spend_records）")
+    if qty <= 0:
+        missing.append("销量（聚合销量为 0）")
+    return {
+        "product_query": product, "matched_records": len(rows),
+        "categories": categories,
+        "units": round(qty, 2),
+        "revenue": round(amt, 2),
+        "avg_price": round(amt / qty, 4) if qty else None,
+        "refund_amount": round(refund, 2),
+        "return_rate": round(refund / amt, 4) if amt else None,
+        "return_rate_basis": "金额口径（退款金额/成交金额）",
+        "unit_cost": round(cost_total / cost_qty, 4) if cost_qty else None,
+        "cost_coverage": round(len(cost_rows) / len(rows), 4),
+        "ad_spend": ad["total"],
+        "ad_rate": round(ad["total"] / amt, 4) if (ad["total"] is not None and amt) else None,
+        "first_sale_date": min(r["sale_date"] for r in rows),
+        "last_sale_date": max(r["sale_date"] for r in rows),
+        "missing": missing,
     }

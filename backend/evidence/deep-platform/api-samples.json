@@ -1,0 +1,667 @@
+{
+  "01_login_admin": {
+    "status_code": 200,
+    "body": {
+      "username": "admin",
+      "role": "admin",
+      "frontends": [
+        "ops",
+        "admin"
+      ]
+    }
+  },
+  "02_create_operator": {
+    "status_code": 200,
+    "body": {
+      "id": 2,
+      "username": "operator1",
+      "role": "operator"
+    }
+  },
+  "03_patch_promote_operator": {
+    "status_code": 200,
+    "body": {
+      "id": 2,
+      "username": "operator1",
+      "email": "operator1@commercepilot.local",
+      "role": "admin",
+      "is_active": true,
+      "is_superuser": true,
+      "created_at": "2026-12-13T13:38:48.270131+00:00",
+      "changed_fields": [
+        "role"
+      ]
+    }
+  },
+  "04_patch_demote_back": {
+    "status_code": 200,
+    "body": {
+      "id": 2,
+      "username": "operator1",
+      "email": "operator1@commercepilot.local",
+      "role": "operator",
+      "is_active": true,
+      "is_superuser": false,
+      "created_at": "2026-12-13T13:38:48.270131+00:00",
+      "changed_fields": [
+        "role"
+      ]
+    }
+  },
+  "05_patch_deactivate": {
+    "status_code": 200,
+    "body": {
+      "id": 2,
+      "username": "operator1",
+      "email": "operator1@commercepilot.local",
+      "role": "operator",
+      "is_active": false,
+      "is_superuser": false,
+      "created_at": "2026-12-13T13:38:48.270131+00:00",
+      "changed_fields": [
+        "is_active"
+      ]
+    }
+  },
+  "06_patch_reactivate": {
+    "status_code": 200,
+    "body": {
+      "id": 2,
+      "username": "operator1",
+      "email": "operator1@commercepilot.local",
+      "role": "operator",
+      "is_active": true,
+      "is_superuser": false,
+      "created_at": "2026-12-13T13:38:48.270131+00:00",
+      "changed_fields": [
+        "is_active"
+      ]
+    }
+  },
+  "07_patch_last_admin_guard": {
+    "status_code": 409,
+    "body": {
+      "error": {
+        "code": "conflict",
+        "message": "不能停用或降级最后一个启用中的 admin"
+      }
+    }
+  },
+  "08_audit_user_update": {
+    "status_code": 200,
+    "body": {
+      "items": [
+        {
+          "id": 10,
+          "actor": "admin",
+          "role": "admin",
+          "action": "user.update",
+          "target_type": "user",
+          "target_id": "operator1",
+          "detail": {
+            "user_id": 2,
+            "before": {
+              "role": "operator",
+              "is_active": false
+            },
+            "after": {
+              "role": "operator",
+              "is_active": true
+            },
+            "changed_fields": [
+              "is_active"
+            ]
+          },
+          "ip": "testclient",
+          "request_id": "req-2acb88cdaba8",
+          "created_at": "2026-12-13T13:38:48.547689+00:00"
+        },
+        {
+          "id": 8,
+          "actor": "admin",
+          "role": "admin",
+          "action": "user.update",
+          "target_type": "user",
+          "target_id": "operator1",
+          "detail": {
+            "user_id": 2,
+            "before": {
+              "role": "operator",
+              "is_active": true
+            },
+            "after": {
+              "role": "operator",
+              "is_active": false
+            },
+            "changed_fields": [
+              "is_active"
+            ]
+          },
+          "ip": "testclient",
+          "request_id": "req-769e5996e982",
+          "created_at": "2026-12-13T13:38:48.470660+00:00"
+        },
+        {
+          "id": 6,
+          "actor": "admin",
+          "role": "admin",
+          "action": "user.update",
+          "target_type": "user",
+          "target_id": "operator1",
+          "detail": {
+            "user_id": 2,
+            "before": {
+              "role": "admin",
+              "is_active": true
+            },
+            "after": {
+              "role": "operator",
+              "is_active": true
+            },
+            "changed_fields": [
+              "role"
+            ]
+          },
+          "ip": "testclient",
+          "request_id": "req-e4d5fc973687",
+          "created_at": "2026-12-13T13:38:48.458577+00:00"
+        },
+        {
+          "id": 4,
+          "actor": "admin",
+          "role": "admin",
+          "action": "user.update",
+          "target_type": "user",
+          "target_id": "operator1",
+          "detail": {
+            "user_id": 2,
+            "before": {
+              "role": "operator",
+              "is_active": true
+            },
+            "after": {
+              "role": "admin",
+              "is_active": true
+            },
+            "changed_fields": [
+              "role"
+            ]
+          },
+          "ip": "testclient",
+          "request_id": "req-b7e49a43ea04",
+          "created_at": "2026-12-13T13:38:48.370166+00:00"
+        }
+      ],
+      "total": 4
+    }
+  },
+  "09_health_detail": {
+    "status_code": 200,
+    "body": {
+      "status": "degraded",
+      "version": "0.2.0",
+      "checked_at": "2026-12-13T13:38:49.455526+00:00",
+      "latency_ms": 798.1,
+      "components": {
+        "db": {
+          "status": "ok",
+          "latency_ms": 7.52,
+          "detail": {
+            "engine": "sqlite",
+            "size_bytes": 204800,
+            "journal_mode": "wal",
+            "tables": 27,
+            "backups": 0,
+            "last_backup_at": null
+          }
+        },
+        "scheduler": {
+          "status": "ok",
+          "latency_ms": 1.65,
+          "detail": {
+            "enabled": true,
+            "running": true,
+            "heartbeat_at": "2026-12-13T13:38:46.773680+00:00",
+            "heartbeat_age_s": 1.9,
+            "stale_after_s": 90,
+            "started_at": "2026-12-13T13:38:46.452993+00:00",
+            "jobs": [
+              {
+                "id": "foundation-heartbeat",
+                "next_run_time": "2026-12-13T13:39:16.762383+00:00"
+              },
+              {
+                "id": "foundation-backup-check",
+                "next_run_time": "2026-12-13T14:38:46.762543+00:00"
+              }
+            ]
+          }
+        },
+        "queue": {
+          "status": "ok",
+          "latency_ms": 3.14,
+          "detail": {
+            "mode": "db-fallback",
+            "concurrency": 3,
+            "queue_max": 20,
+            "in_memory_queued": 0,
+            "in_memory_running": 0,
+            "persisted_by_status": {}
+          }
+        },
+        "bridge": {
+          "status": "ok",
+          "latency_ms": 0.06,
+          "detail": {
+            "llm_enabled": false,
+            "mode": "rule",
+            "mode_label": "规则模式（未配置 LLM）",
+            "provider": null,
+            "model": null,
+            "langfuse_configured": false
+          }
+        },
+        "sources": {
+          "status": "degraded",
+          "latency_ms": 785.66,
+          "detail": {
+            "total": 27,
+            "by_status": {
+              "available": 11,
+              "failed": 5,
+              "needs_config": 3,
+              "needs_key": 4,
+              "needs_license": 1,
+              "needs_login": 1,
+              "not_configured": 2
+            },
+            "by_health_status": {
+              "available": 11,
+              "failed": 5,
+              "needs_config": 3,
+              "needs_key": 5,
+              "needs_license": 1,
+              "needs_login": 1,
+              "not_configured": 1
+            },
+            "items": [
+              {
+                "id": "bilibili-popular",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "hackernews-algolia",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "weibo-hotsearch",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "v2ex-hot",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "sspai-rss",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "juejin-rank",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "36kr-rss",
+                "status": "failed",
+                "health_status": "failed",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "zhihu-hot",
+                "status": "failed",
+                "health_status": "failed",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "spider-xhs",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "rsshub",
+                "status": "needs_config",
+                "health_status": "needs_config",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "trendradar",
+                "status": "needs_config",
+                "health_status": "needs_config",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "douyin-evil0ctal",
+                "status": "needs_config",
+                "health_status": "needs_config",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "marketspider",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "taobao-affiliate",
+                "status": "needs_key",
+                "health_status": "needs_key",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "jd-union",
+                "status": "needs_key",
+                "health_status": "needs_key",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "pdd-ddk",
+                "status": "needs_key",
+                "health_status": "needs_key",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "alibaba-1688-api",
+                "status": "needs_license",
+                "health_status": "needs_license",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "shopme",
+                "status": "needs_key",
+                "health_status": "needs_key",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "suning",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "bilibili-demand",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "jd-search",
+                "status": "failed",
+                "health_status": "failed",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "taobao-1688",
+                "status": "needs_login",
+                "health_status": "needs_login",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "pdd-search",
+                "status": "failed",
+                "health_status": "failed",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "smzdm",
+                "status": "failed",
+                "health_status": "failed",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "sorftime",
+                "status": "not_configured",
+                "health_status": "needs_key",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "zoodata",
+                "status": "not_configured",
+                "health_status": "not_configured",
+                "last_checked": null,
+                "last_count": null
+              },
+              {
+                "id": "manual-import",
+                "status": "available",
+                "health_status": "available",
+                "last_checked": null,
+                "last_count": null
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "10_platform_limits": {
+    "status_code": 200,
+    "body": {
+      "rate_limit": {
+        "enabled": true,
+        "tiers_per_min": {
+          "general": 300,
+          "write": 60,
+          "login": 20
+        },
+        "dimension": "IP+用户（登录为 IP）",
+        "exempt_paths": [
+          "/api/health",
+          "/api/health/detail"
+        ],
+        "login_failure_lockout": "同 IP+用户名连续失败 5 次锁定 5 分钟（auth 既有）"
+      },
+      "body_limits": {
+        "default_bytes": 1048576,
+        "path_overrides": [
+          {
+            "prefix": "/api/sources/import",
+            "bytes": 10485760
+          },
+          {
+            "prefix": "/api/merchant/costs/import",
+            "bytes": 10485760
+          },
+          {
+            "prefix": "/api/knowledge/import",
+            "bytes": 10485760
+          },
+          {
+            "prefix": "/api/support/import",
+            "bytes": 10485760
+          }
+        ]
+      },
+      "field_limits": {
+        "username": 64,
+        "password": 128,
+        "old_password": 128,
+        "new_password": 128,
+        "role": 16,
+        "email": 254,
+        "keyword": 100,
+        "category": 100,
+        "market": 32,
+        "scene": 64,
+        "platform": 64,
+        "source_name": 100,
+        "default_platform": 64,
+        "default_category": 64,
+        "question": 2000,
+        "goal": 2000,
+        "text": 5000,
+        "final_text": 5000,
+        "approver": 64,
+        "decision": 32,
+        "gate": 64,
+        "reason": 1000,
+        "order_hint": 128,
+        "order_id": 64,
+        "event_id": 128,
+        "event_type": 64,
+        "title": 1000,
+        "url": 2048,
+        "filename": 255,
+        "name": 128,
+        "note": 1000,
+        "supplier": 128,
+        "product_key": 128,
+        "csv_text": 1000000
+      },
+      "path_field_overrides": {
+        "/api/knowledge/import": {
+          "text": 500000
+        },
+        "/api/merchant/costs/import": {
+          "csv_text": 5000000
+        },
+        "/api/auth/login": {
+          "username": 256,
+          "password": 256
+        }
+      },
+      "generic_string_max": 10000,
+      "list_max_items": 2000
+    }
+  },
+  "11_admin_llm_costs": {
+    "status_code": 200,
+    "body": {
+      "run_id": null,
+      "total": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0,
+        "calls": 0
+      },
+      "by_agent": {},
+      "by_model": {},
+      "entries": []
+    }
+  },
+  "12_field_guard_422": {
+    "status_code": 422,
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "message": "字段 username 超过长度上限 64（实际 65）",
+        "fields": [
+          {
+            "field": "username",
+            "limit": 64,
+            "actual": 65
+          }
+        ]
+      }
+    }
+  },
+  "13_body_size_413": {
+    "status_code": 413,
+    "body": {
+      "error": {
+        "code": "payload_too_large",
+        "message": "请求体超过上限 1048576 字节"
+      }
+    }
+  },
+  "14_login_operator": {
+    "status_code": 200,
+    "body": {
+      "username": "operator1",
+      "role": "operator",
+      "frontends": [
+        "ops"
+      ]
+    }
+  },
+  "15_operator_llm_costs_200": {
+    "status_code": 200,
+    "body": {
+      "run_id": null,
+      "total": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cost_usd": 0.0,
+        "cost_cny": 0.0,
+        "calls": 0
+      },
+      "by_agent": {},
+      "by_model": {},
+      "entries": []
+    }
+  },
+  "16_operator_llm_status_403": {
+    "status_code": 403,
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "该操作需要 admin 角色"
+      }
+    }
+  },
+  "17_operator_patch_user_403": {
+    "status_code": 403,
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "该操作需要 admin 角色"
+      }
+    }
+  },
+  "18_login_long_password_401_not_422": {
+    "status_code": 401,
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "用户名或密码错误"
+      }
+    }
+  }
+}

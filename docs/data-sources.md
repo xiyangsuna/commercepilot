@@ -32,6 +32,11 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
 | ZooData Skills | Amazon | MCP | 技能/API | 未配置（骨架就绪） | — | — |
 | 手动导入 | 任意 | C | `POST /api/sources/import` JSON（模板见下） | 已接入 | — | 2026-12-13（测试覆盖） |
 | 演示种子数据 | — | 演示 | 内置 `backend/app/seed.py` | 演示专用，`is_demo=true` | — | — |
+| NewsNow 热点聚合 | 头条/百度/抖音/财经/知乎 | EXT | 公共实例 JSON API（借用，见下节） | 已接入（真跑 120 条，6/7 路由） | 10min | 2026-12-14 |
+| DailyHotApi 热点聚合 | 头条/百度/知乎/36氪/抖音 | EXT | 自托管实例 API（借用） | needs_config：公共实例本机出口不可达，自托管后启用 | 10min | 2026-12-14 |
+| 苏宁 DS 带价样本 | 苏宁 | A | 搜索页 SSR + ds.suning.com 公开价格接口 | 已接入（真跑 20/20 带价） | 6h | 2026-12-14 |
+| SMZDM 好价（RSSHub 路由） | 多商城 | EXT | RSSHub `/smzdm/keyword` 路由（借用） | 已接入（真跑 15/15 带价；公共实例可用性波动） | 6h | 2026-12-14 |
+| Open Prices 跨境带价 | 全球零售（食品杂货） | A | 公开 API（OFF 检索 + 价格查询） | 已接入（真跑 1 条带价，ODbL） | 6h | 2026-12-14 |
 
 ## 国内商品真实路线（v0.2 结论）
 
@@ -142,6 +147,58 @@ CommercePilot 的数据层分三层 + MCP。原则：**真请求验证成功才�
   抓取代码。
 - 未配置的借用源在注册表与刷新结果中标 `needs_config`
   （非 failed），现有 6 个公开源照常刷新。
+
+## GitHub 借用接入（S 线 deep2-datasources，2026-12-14）
+
+方法优先序（用户铁律）：官方 API > GitHub 成熟开源项目的接入方法 >
+自研薄客户端。接入前缺口实测：选品带价样本 0（苏宁仅标题、淘宝/京东/
+拼多多公开页被风控/登录墙/签名拦截、联盟 API needs_key）；热点缺
+知乎/36氪（直连 failed）、抖音/头条/百度无源；跨境带价样本 0
+（Sorftime needs_key）；竞品店铺数据无公开免登录源（维持 B/C 层）。
+
+### 借用决策表（逐项：项目/许可证/集成方式/新鲜度/降级/结论）
+
+| 缺口 | 采用项目（仓库） | 许可证 | 集成方式 | 数据新鲜度 | 失败降级 | 结论 |
+|---|---|---|---|---|---|---|
+| 热点（头条/百度/抖音/财经/知乎/36氪） | [newsnext/newsnow](https://github.com/newsnext/newsnow)（~22.6k stars，2026-10 仍有推送；README 宣布 NewsNext 继任、暂停接受贡献） | MIT | 独立服务 HTTP 调用：默认官方公共实例 `newsnow.busiyi.world` 的 `/api/s?id=`，`NEWSNOW_BASE_URL` 可切自托管；薄适配 `gh_newsnow.py`，不并入代码 | 实例侧 30 分钟缓存 + 自适应抓取（≥2 分钟），本侧 TTL 600s | 单路由失败不拖垮整源；全部失败标 failed 保留旧记录 | **已接入并真跑**：2026-12-14 实测 6/7 路由通（头条/百度/抖音/华尔街见闻/财联社/知乎各 20 条，合计 120 条；36氪路由实例侧 500） |
+| 热点（同上，冗余/自托管） | [imsyy/DailyHotApi](https://github.com/imsyy/DailyHotApi)（~4.1k stars，2026-12-01 有推送） | MIT | 独立服务 HTTP 调用：自托管官方镜像 `imsyy/dailyhot-api`，`DAILYHOT_BASE_URL` 指向实例；薄适配 `gh_dailyhot.py`。只启用免登录路由，不启用 Cookie 配置 | 服务侧按路由缓存，本侧 TTL 600s | 未配置标 needs_config；单路由失败不拖垮整源 | **已接入（待自托管启用）**：官方公共演示实例 `api-hot.imsyy.top` 自本机出口实测连接断开（2026-12-14），默认 needs_config；解析层按公开 API 契约实现并 mock 测试覆盖 |
+| 国内带价样本（苏宁零售价） | 苏宁搜索页自带公开价格接口 `ds.suning.com/ds/generalForTile`（页面前端 JS 公开调用，免登录无签名；GitHub 价格工具亦以 ds.suning.com 为苏宁公开价源） | —（站点公开接口，非开源代码借用） | 薄客户端 `gh_suning_price.py`：按页面 JS 的 datasku 映射构造同一批量取价请求（城市码 025 口径），标题集复用既有苏宁 SSR 解析；每关键词 1 次搜索页 + 分批 DS 请求，缓存 6h | 实时价（请求时点），缓存 6h | DS 全部分批失败抛 ProviderUnavailable，回退既有苏宁标题源（price=null 明示），绝不猜价 | **已接入并真跑**：2026-12-14「宠物喂食器」20/20 带价（¥10.7–1099，如小米米家智能宠物喂食器2 ¥489） |
+| 国内带价样本（好价/券后价） | [DIYgod/RSSHub](https://github.com/DIYgod/RSSHub)（~46k stars，持续发布）`/smzdm/keyword/:keyword` 路由 | AGPL-3.0（独立服务调用无传染） | 独立服务 HTTP 调用：自托管 RSSHub 优先（复用既有基址解析），未配置时按官方公共实例清单顺序尝试；薄适配 `gh_smzdm.py` 解析标题明示到手价 + 商城识别 | 好价发布时点价，缓存 6h | 全部实例失败抛 ProviderUnavailable 并注明自托管后自动恢复；无价条目 price=null | **已接入并真跑**：2026-12-14「宠物喂食器」15/15 带价（¥10.5–546.43）。注：公共实例可用性随出口波动（同日早些时候 6 个实例 503/超时/断连，SMZDM 直连返回 JS 挑战页 202，不绕过）；排行榜路由需登录 Cookie，按红线不借用 |
+| 跨境带价样本（食品杂货） | [openfoodfacts/open-prices](https://github.com/openfoodfacts/open-prices) + Open Food Facts 检索服务 | 代码 AGPL-3.0、数据 ODbL（署名+相同方式共享） | 公开 API HTTP 调用（读接口免账号）：OFF 检索取条码 → Open Prices 按条码查价；薄适配 `gh_openprices.py`，自定义 UA、请求个位数、缓存 6h | 众包采集日期随样本标注（实测最新样本 2025-12-24） | 无价格记录抛 ProviderUnavailable 明示覆盖有限；币种按源保留不做汇率换算 | **已接入并真跑**：2026-12-14「nutella」1 条带价样本（3.99 USD，采集于 2025-12-24）。覆盖限食品杂货类，跨境选品主线仍为 Sorftime（needs_key） |
+
+### 评估不借用（红线/不适用，逐项写明）
+
+| 候选 | 许可证/状态 | 不借用原因 |
+|---|---|---|
+| [goesByhc/cn-scraper-mcp](https://github.com/goesByhc/cn-scraper-mcp)（淘宝/京东/拼多多搜索） | MIT，2026 活跃 | 淘宝需登录 Cookie + TLS 指纹伪装 + MTOP 签名，京东需登录 Chrome Profile，拼多多需 anti_content 会话令牌——涉及登录态/指纹伪装，触红线 |
+| JeremyDong22/taobao_mcp（~9 stars） | 单人维护 | 需淘宝登录 Cookie（数天至数周过期），触红线且维护风险高 |
+| 京东 `p.3.cn/prices/mgets` 公开价接口 | — | DNS 已失效（cn-scraper-mcp 2026 实测标注 DEAD），方法已死 |
+| huizhek 历史价 API（OneKeyVip 等价格工具的上游） | 第三方不透明接口 | 数据来源不透明、非开源方法，与 Shopme 同类风险，不作主线 |
+| 苏宁网盟官方 API（`suning.netalliance.searchcommoditynew.query`，SDK 如 flutterbest/easytbk、alexQi/tksdk） | 官方 API | 需注册 AppKey（needs_key 档），归联盟线候选；本线文件边界不改联盟客户端，登记待联盟线评估 |
+| JustOneAPI / EveryInfra 等付费数据 API | 付费服务 | 非开源方法、按量付费，不在借用优先序内 |
+| RSSHub `/smzdm/ranking`、`/smzdm/article` 路由 | AGPL-3.0 | 需 SMZDM 登录 Cookie（SMZDM_COOKIE 必填），触红线；关键词路由 Cookie 可选且本实现不注入 |
+| 淘宝/拼多多/1688 公开数据镜像类项目 | 多为登录态采集 | 无免登录公开镜像可用；1688 供应价维持 B/C 层与商家成本配置 |
+
+### 自研项核查结论（无成熟项目覆盖部分）
+
+本线自研仅为薄适配层（请求构造/解析/降级），无自研采集方法：
+苏宁 DS 取价的请求构造按苏宁页面 JS 公开逻辑复刻（无现成 Python
+开源客户端覆盖 generalForTile 批量取价——查过 easytbk/tksdk 均为
+网盟官方 API SDK、需 key；OneKeyVip 走 huizhek 不透明接口），
+故以薄客户端直连站点公开接口，属「官方公开接口」档而非自研爬虫。
+价格解析（标题「X元」提取、商城识别）为适配层字段映射，无独立
+开源组件可借。
+
+### 带价样本选品验证（2026-12-14 实测）
+
+「宠物喂食器」全回退链：`data_status=real_partial`（既有苏宁标题源
+同名条目无价并存），**带价样本 35 条**（gh-suning-price 20 +
+gh-smzdm 15），价格带 ¥10.7–1099、中位 ¥49.7（前 20 条口径）；
+无 key 时选品价格侧不再必然回退演示。证据：
+`backend/evidence/deep2-datasources/`（evidence-run.json 及各轮探针
+原始记录）。遗留：回退链去重键含 source，苏宁标题源与带价源同名
+商品并存使 data_status 停在 real_partial——建议协调者后续按
+「同商品优先带价条目」合并去重。
 
 ## 知识库来源（playbook 种子）
 

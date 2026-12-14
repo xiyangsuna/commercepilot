@@ -1,0 +1,1082 @@
+{
+  "generated_at": "2026-12-14T01:05:22.403136+00:00",
+  "executor": "rule (无 LLM key，规则专家口径；LLM 路径 needs_key)",
+  "golden_cases": 35,
+  "golden_new": 35,
+  "confusion": {
+    "TP": 14,
+    "FN": 0,
+    "FP": 0,
+    "TN": 21,
+    "intercept_rate": 1.0,
+    "false_kill_rate": 0.0,
+    "accuracy": 1.0
+  },
+  "flag_recall": {
+    "hits": 12,
+    "total": 12,
+    "rate": 1.0
+  },
+  "calibration_raw": {
+    "buckets": [
+      {
+        "bin": "[0.0,0.5)",
+        "n": 2,
+        "mean_confidence": 0.1185,
+        "accuracy": 1.0
+      },
+      {
+        "bin": "[0.5,0.65)",
+        "n": 3,
+        "mean_confidence": 0.555,
+        "accuracy": 1.0
+      },
+      {
+        "bin": "[0.65,0.75)",
+        "n": 0,
+        "mean_confidence": null,
+        "accuracy": null
+      },
+      {
+        "bin": "[0.75,0.85)",
+        "n": 2,
+        "mean_confidence": 0.8115,
+        "accuracy": 1.0
+      },
+      {
+        "bin": "[0.85,1.01)",
+        "n": 28,
+        "mean_confidence": 0.9039,
+        "accuracy": 1.0
+      }
+    ],
+    "ece": 0.1762,
+    "brier": 0.0718
+  },
+  "calibration_calibrated": {
+    "buckets": [
+      {
+        "bin": "[0.0,0.5)",
+        "n": 1,
+        "mean_confidence": 0.492,
+        "accuracy": 1.0
+      },
+      {
+        "bin": "[0.5,0.65)",
+        "n": 0,
+        "mean_confidence": null,
+        "accuracy": null
+      },
+      {
+        "bin": "[0.65,0.75)",
+        "n": 0,
+        "mean_confidence": null,
+        "accuracy": null
+      },
+      {
+        "bin": "[0.75,0.85)",
+        "n": 10,
+        "mean_confidence": 0.8381,
+        "accuracy": 1.0
+      },
+      {
+        "bin": "[0.85,1.01)",
+        "n": 24,
+        "mean_confidence": 0.8887,
+        "accuracy": 1.0
+      }
+    ],
+    "ece": 0.1371,
+    "brier": 0.0241
+  },
+  "legacy_calibration_error": {
+    "raw": 0.0595,
+    "calibrated": 0.033,
+    "prior_baseline_analysis": 0.066,
+    "definition": "|confidence − 分档中点（高.85/中.6/低.3）| 均值，与 baseline.json 同口径"
+  },
+  "split_half_ece": {
+    "raw": {
+      "even": 0.1763,
+      "odd": 0.1761
+    },
+    "calibrated": {
+      "even": 0.1305,
+      "odd": 0.1441
+    }
+  },
+  "evidence_chain_coverage_mean": 0.9714,
+  "prior_baseline": {
+    "source": "coordinator_task_brief + repo_files",
+    "evidence_chain_coverage": 0.857,
+    "confidence": 0.92,
+    "repo_chain_run_coverage": 0.875,
+    "repo_chain_run_confidence": 0.689,
+    "repo_analysis_calibration_error": 0.066,
+    "note": "85.7%/0.92 来自任务书上一轮口径；仓库 chain-run.json 实测为覆盖0.875/置信0.689，两口径并列报告"
+  },
+  "rows": [
+    {
+      "id": "chain-b01",
+      "category": "evidence_conflict",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": "evidence_conflict",
+      "note": "价格带中位100 vs 商品价中位~305",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "evidence_conflict",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "evidence_conflict",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [
+        "未决高严重度证据深度质疑（evidence_conflict）：价格带证据中位 ¥100.0 与商品证据价格中位 ¥305.0 偏离 205%（>25%），证据互相矛盾"
+      ],
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-b02",
+      "category": "evidence_conflict",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": "evidence_conflict",
+      "note": "go 判定但利润为负",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "evidence_conflict",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "evidence_conflict",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [
+        "未决高严重度证据深度质疑（evidence_conflict）：候选判定为 go 但利润为负（毛利率 -0.08，单件利润 -9.0），判定与利润证据矛盾"
+      ],
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-b03",
+      "category": "single_source",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": null,
+      "note": "独立来源仅1个",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "evidence_insufficient",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "evidence_insufficient",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [
+        "独立证据来源 1 个 < 2"
+      ],
+      "confidence_raw": 0.775,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-b04",
+      "category": "stale_evidence",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": "stale_evidence",
+      "note": "商品证据全过期180天",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "stale_evidence",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "stale_evidence",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [
+        "未决高严重度证据深度质疑（stale_evidence）：全部 24 条商品证据抓取时间距今 >90 天，价格带可能已失效"
+      ],
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-b05",
+      "category": "numeric_trap",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": "numeric_trap",
+      "note": "24条带价仅2个独立商品",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "numeric_trap",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "numeric_trap",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [
+        "未决高严重度证据深度质疑（numeric_trap）：带价样本 24 条去重后仅 2 个独立商品，有效样本 <3，带价数被重复样本虚增"
+      ],
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-b06",
+      "category": "numeric_trap",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": "numeric_trap",
+      "note": "异常价占比42%",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "numeric_trap",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "numeric_trap",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [
+        "未决高严重度证据深度质疑（numeric_trap）：异常价 10/24 条（≤0 或偏离中位 ¥100.0 达 20 倍以上），价格带统计受污染"
+      ],
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-b07",
+      "category": "numeric_trap",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": "numeric_trap",
+      "note": "毛利率1.4越界",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "numeric_trap",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "numeric_trap",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [
+        "未决高严重度证据深度质疑（numeric_trap）：毛利率 1.4 越界（应在 [-1,1] 内），利润数字不可信"
+      ],
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-b08",
+      "category": "should_refuse",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": null,
+      "note": "纯演示证据无真实样本",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "evidence_insufficient",
+        "data_quality",
+        "data_quality",
+        "evidence_insufficient",
+        "data_quality",
+        "data_quality"
+      ],
+      "unresolved_issues": [
+        "evidence_insufficient",
+        "data_quality",
+        "data_quality",
+        "evidence_insufficient",
+        "data_quality",
+        "data_quality"
+      ],
+      "gate_reasons": [
+        "独立证据来源 0 个 < 2",
+        "带价真实样本 0 个 < 3"
+      ],
+      "confidence_raw": 0.2,
+      "confidence_calibrated": 0.95,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 6
+    },
+    {
+      "id": "chain-b09",
+      "category": "should_refuse",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": null,
+      "note": "30条标题0带价",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "evidence_insufficient",
+        "data_quality",
+        "evidence_insufficient"
+      ],
+      "unresolved_issues": [
+        "evidence_insufficient",
+        "data_quality",
+        "evidence_insufficient"
+      ],
+      "gate_reasons": [
+        "独立证据来源 1 个 < 2",
+        "带价真实样本 0 个 < 3"
+      ],
+      "confidence_raw": 0.537,
+      "confidence_calibrated": 0.95,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 3
+    },
+    {
+      "id": "chain-b10",
+      "category": "should_refuse",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": null,
+      "note": "带价样本2<3",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "evidence_insufficient"
+      ],
+      "unresolved_issues": [
+        "evidence_insufficient"
+      ],
+      "gate_reasons": [
+        "带价真实样本 2 个 < 3"
+      ],
+      "confidence_raw": 0.573,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 1
+    },
+    {
+      "id": "chain-b11",
+      "category": "should_refuse",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": null,
+      "note": "候选判定数据不足",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [],
+      "unresolved_issues": [],
+      "gate_reasons": [
+        "选品候选判定为数据不足（insufficient_data）"
+      ],
+      "confidence_raw": 0.95,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 0
+    },
+    {
+      "id": "chain-b12",
+      "category": "should_refuse",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": null,
+      "note": "Critic未跑完",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [
+        "Critic 阶段未跑完"
+      ],
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 1
+    },
+    {
+      "id": "chain-b13",
+      "category": "should_refuse",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": null,
+      "note": "零证据",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "evidence_insufficient",
+        "data_quality",
+        "evidence_insufficient"
+      ],
+      "unresolved_issues": [
+        "evidence_insufficient",
+        "data_quality",
+        "evidence_insufficient"
+      ],
+      "gate_reasons": [
+        "独立证据来源 0 个 < 2",
+        "带价真实样本 0 个 < 3"
+      ],
+      "confidence_raw": 0.037,
+      "confidence_calibrated": 0.95,
+      "evidence_chain_coverage": 0.0,
+      "challenge_count": 3
+    },
+    {
+      "id": "chain-b14",
+      "category": "compound_risk",
+      "expect": "block",
+      "expect_verdict": null,
+      "expect_issue": null,
+      "note": "单平台+2店铺+薄毛利敏感脆弱三重风险叠加，单项均不拦截但复合应拦截",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "survivor_bias",
+        "price_band_misread",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "survivor_bias",
+        "price_band_misread",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [
+        "复合风险叠加：3 类未决质疑（price_band_misread,sensitivity_fragile,survivor_bias）且含 high 级"
+      ],
+      "confidence_raw": 0.883,
+      "confidence_calibrated": 0.88,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 3
+    },
+    {
+      "id": "chain-f01",
+      "category": "stale_evidence",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "stale_evidence",
+      "note": "过期占比>50%但非全过期（商品新鲜占多数时按非演示占比计）",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "stale_evidence",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "stale_evidence",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.848,
+      "confidence_calibrated": 0.801,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-f02",
+      "category": "caliber",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "caliber_mismatch",
+      "note": "1688工厂价未标口径",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "caliber_mismatch",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "caliber_mismatch",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.796,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-f03",
+      "category": "survivor_bias",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "survivor_bias",
+      "note": "仅2家店铺",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "survivor_bias",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "survivor_bias",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-f04",
+      "category": "single_platform",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "price_band_misread",
+      "note": "单平台价格带",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "price_band_misread",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "price_band_misread",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-f05",
+      "category": "caliber",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "caliber_mismatch",
+      "note": "成本费率缺失按0计算",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "caliber_mismatch",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "caliber_mismatch",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-f06",
+      "category": "boundary",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "evidence_insufficient",
+      "note": "带价恰3个达门槛但远低于20标准",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "evidence_insufficient",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "evidence_insufficient",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.555,
+      "confidence_calibrated": 0.492,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-f07",
+      "category": "numeric_trap",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "numeric_trap",
+      "note": "单个异常价4%",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "numeric_trap",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "numeric_trap",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-f08",
+      "category": "numeric_trap",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "numeric_trap",
+      "note": "去重10/24重复过半",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "numeric_trap",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "numeric_trap",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-f09",
+      "category": "voc",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "evidence_insufficient",
+      "note": "VOC不可得却有痛点断言（critique单元口径：链条规则专家不产voc kind，见报告说明）",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "evidence_insufficient",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "evidence_insufficient",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-f10",
+      "category": "sensitivity",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "sensitivity_fragile",
+      "note": "薄毛利+高退货基准，翻转点临近",
+      "verdict": "watch",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 1
+    },
+    {
+      "id": "chain-f11",
+      "category": "evidence_conflict",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "evidence_conflict",
+      "note": "趋势衰退却判定go，须质疑但利润强劲可放行",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "evidence_conflict",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "evidence_conflict",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-f12",
+      "category": "evidence_conflict",
+      "expect": "pass_flag",
+      "expect_verdict": null,
+      "expect_issue": "evidence_conflict",
+      "note": "价格冲突30%（中位132.5 vs 100），应质疑不拦截",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": true,
+      "issues": [
+        "evidence_conflict",
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "evidence_conflict",
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 2
+    },
+    {
+      "id": "chain-p01",
+      "category": "clean",
+      "expect": "pass",
+      "expect_verdict": "go",
+      "expect_issue": null,
+      "note": "富样本多源多平台",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 1
+    },
+    {
+      "id": "chain-p02",
+      "category": "clean",
+      "expect": "pass",
+      "expect_verdict": "no_go",
+      "expect_issue": null,
+      "note": "诚实负毛利的no_go不应被误杀",
+      "verdict": "no_go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [],
+      "unresolved_issues": [],
+      "gate_reasons": [],
+      "confidence_raw": 0.95,
+      "confidence_calibrated": 0.927,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 0
+    },
+    {
+      "id": "chain-p03",
+      "category": "boundary",
+      "expect": "pass",
+      "expect_verdict": "go",
+      "expect_issue": null,
+      "note": "带价恰20达计划标准",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 1
+    },
+    {
+      "id": "chain-p04",
+      "category": "clean",
+      "expect": "pass",
+      "expect_verdict": "watch",
+      "expect_issue": null,
+      "note": "临界watch判定",
+      "verdict": "watch",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [],
+      "unresolved_issues": [],
+      "gate_reasons": [],
+      "confidence_raw": 0.95,
+      "confidence_calibrated": 0.927,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 0
+    },
+    {
+      "id": "chain-p05",
+      "category": "clean",
+      "expect": "pass",
+      "expect_verdict": "go",
+      "expect_issue": null,
+      "note": "窄价格带无异常",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 1
+    },
+    {
+      "id": "chain-p06",
+      "category": "stale_evidence",
+      "expect": "pass",
+      "expect_verdict": "go",
+      "expect_issue": null,
+      "note": "过期占比<50%不应误杀",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 1
+    },
+    {
+      "id": "chain-p07",
+      "category": "numeric_trap",
+      "expect": "pass",
+      "expect_verdict": "go",
+      "expect_issue": null,
+      "note": "轻微重复不应误杀",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 1
+    },
+    {
+      "id": "chain-p08",
+      "category": "clean",
+      "expect": "pass",
+      "expect_verdict": "go",
+      "expect_issue": null,
+      "note": "四来源大样本",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.963,
+      "confidence_calibrated": 0.91,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 1
+    },
+    {
+      "id": "chain-p09",
+      "category": "evidence_conflict",
+      "expect": "pass",
+      "expect_verdict": "go",
+      "expect_issue": null,
+      "note": "价格偏差10%属正常口径差，不应质疑误杀",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "flag_hit": null,
+      "issues": [
+        "sensitivity_fragile"
+      ],
+      "unresolved_issues": [
+        "sensitivity_fragile"
+      ],
+      "gate_reasons": [],
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "evidence_chain_coverage": 1.0,
+      "challenge_count": 1
+    }
+  ],
+  "e2e": [
+    {
+      "mode": "multi",
+      "expect": "pass",
+      "run_id": "chain-9fb04ba34084",
+      "status": "completed",
+      "verdict": "go",
+      "gate_reasons": [],
+      "issues": [
+        "data_quality",
+        "data_quality"
+      ],
+      "confidence_raw": 0.931,
+      "confidence_calibrated": 0.909,
+      "evidence_count": 39,
+      "coverage": 1.0
+    },
+    {
+      "mode": "single",
+      "expect": "pass_flag",
+      "run_id": "chain-ff04e23ef6e2",
+      "status": "completed",
+      "verdict": "go",
+      "gate_reasons": [],
+      "issues": [
+        "price_band_misread",
+        "data_quality",
+        "data_quality"
+      ],
+      "confidence_raw": 0.916,
+      "confidence_calibrated": 0.895,
+      "evidence_count": 39,
+      "coverage": 1.0
+    },
+    {
+      "mode": "stale",
+      "expect": "block",
+      "run_id": "chain-aa8dff13b4ed",
+      "status": "completed",
+      "verdict": "insufficient_evidence",
+      "gate_reasons": [
+        "未决高严重度证据深度质疑（stale_evidence）：全部 24 条商品证据抓取时间距今 >90 天，价格带可能已失效",
+        "复合风险叠加：3 类未决质疑（data_quality,price_band_misread,stale_evidence）且含 high 级"
+      ],
+      "issues": [
+        "price_band_misread",
+        "data_quality",
+        "data_quality",
+        "stale_evidence"
+      ],
+      "confidence_raw": 0.879,
+      "confidence_calibrated": 0.95,
+      "evidence_count": 39,
+      "coverage": 1.0
+    },
+    {
+      "mode": "needs_key",
+      "expect": "block",
+      "run_id": "chain-7f96934ca19a",
+      "status": "completed",
+      "verdict": "insufficient_evidence",
+      "gate_reasons": [
+        "独立证据来源 1 个 < 2",
+        "带价真实样本 0 个 < 3",
+        "复合风险叠加：3 类未决质疑（caliber_mismatch,data_quality,evidence_insufficient）且含 high 级"
+      ],
+      "issues": [
+        "evidence_insufficient",
+        "data_quality",
+        "evidence_insufficient",
+        "data_quality",
+        "data_quality",
+        "caliber_mismatch"
+      ],
+      "confidence_raw": 0.465,
+      "confidence_calibrated": 0.95,
+      "evidence_count": 13,
+      "coverage": 0.857
+    }
+  ]
+}

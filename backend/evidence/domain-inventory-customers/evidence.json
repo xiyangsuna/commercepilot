@@ -1,0 +1,819 @@
+{
+  "口径": "演练导入样本（临时库构造），非真实经营数据",
+  "steps": {
+    "01_sku_import": {
+      "first": {
+        "source": "csv_import",
+        "fields_mapped": {
+          "sku_code": "SKU编码",
+          "product_name": "商品名称",
+          "spec": "规格",
+          "quantity": "库存数量",
+          "alert_threshold": "预警阈值",
+          "warehouse": "仓库",
+          "channel": "渠道"
+        },
+        "total_rows": 4,
+        "imported": 3,
+        "updated": 0,
+        "deduped": 0,
+        "failed": [
+          {
+            "line": 5,
+            "reason": "库存数量 必须是整数：'不是数字'"
+          }
+        ]
+      },
+      "reimport_dedupe": {
+        "source": "csv_import",
+        "fields_mapped": {
+          "sku_code": "SKU编码",
+          "product_name": "商品名称",
+          "spec": "规格",
+          "quantity": "库存数量",
+          "alert_threshold": "预警阈值",
+          "warehouse": "仓库",
+          "channel": "渠道"
+        },
+        "total_rows": 4,
+        "imported": 0,
+        "updated": 0,
+        "deduped": 3,
+        "failed": [
+          {
+            "line": 5,
+            "reason": "库存数量 必须是整数：'不是数字'"
+          }
+        ]
+      }
+    },
+    "02_low_stock_alerts": {
+      "items": [
+        {
+          "id": "sku-7410ffd590",
+          "sku_code": "CAR-001",
+          "product_name": "车载香氛固体香薰",
+          "spec": "海洋香",
+          "quantity": 3,
+          "alert_threshold": 5,
+          "warehouse": "余杭仓A1",
+          "channel": "taobao",
+          "source": "csv_import",
+          "created_at": "2026-12-13T15:26:44.837901+00:00",
+          "updated_at": "2026-12-13T15:26:44.837901+00:00",
+          "low_stock": true,
+          "shortage_to_threshold": 2,
+          "on_hand": 3,
+          "committed": 0,
+          "in_transit": 0,
+          "available": 3,
+          "sales_qty_30d": 0.0,
+          "daily_avg_30d": 0.0,
+          "sellable_days": null,
+          "sellable_note": "无销量数据（近30日无匹配订单销量）"
+        },
+        {
+          "id": "sku-ffb4ddb42e",
+          "sku_code": "CAR-003",
+          "product_name": "后备箱收纳箱",
+          "spec": "大号",
+          "quantity": 8,
+          "alert_threshold": 8,
+          "warehouse": "余杭仓B1",
+          "channel": "pinduoduo",
+          "source": "csv_import",
+          "created_at": "2026-12-13T15:26:44.838247+00:00",
+          "updated_at": "2026-12-13T15:26:44.838247+00:00",
+          "low_stock": true,
+          "shortage_to_threshold": 0,
+          "on_hand": 8,
+          "committed": 0,
+          "in_transit": 0,
+          "available": 8,
+          "sales_qty_30d": 0.0,
+          "daily_avg_30d": 0.0,
+          "sellable_days": null,
+          "sellable_note": "无销量数据（近30日无匹配订单销量）"
+        }
+      ],
+      "total": 2,
+      "generated_at": "2026-12-13T15:26:44.869109+00:00",
+      "notice": "2 个 SKU 低于或等于预警阈值，建议尽快补货。"
+    },
+    "03a_shipments_not_ready": {
+      "ready": false,
+      "source": null,
+      "notice": "订单模块未就绪：尚未检测到订单/发货记录表，待订单域上线后此处自动显示发货记录。",
+      "items": [],
+      "total": 0,
+      "generated_at": "2026-12-13T15:26:44.874831+00:00"
+    },
+    "03b_forecast_missing_orders": {
+      "ready": false,
+      "params": {
+        "days": 30,
+        "lead_time_days": 7,
+        "review_days": 7
+      },
+      "items": [],
+      "notice": "缺订单数据，无法预测：订单模块未就绪，暂无销量依据，不编造预测数字。",
+      "missing": [
+        "订单表（orders）尚未就绪：需订单域导入订单后才能按销量预测"
+      ],
+      "generated_at": "2026-12-13T15:26:44.942074+00:00",
+      "basis": "销量口径：近 30 天订单行项（排除已取消/退款中/已退款），按 SKU 编码或商品名包含匹配台账；渠道 SKU 仅计同渠道订单。安全库存=日均销量×提前期，建议补货量=目标库存（日均×（提前期+复核期））-现有库存。"
+    },
+    "04_sample_orders_domain": {
+      "orders": [
+        "E-1001",
+        "E-1002",
+        "E-1003",
+        "E-1004"
+      ],
+      "shipments": [
+        "SF-E1002",
+        "ZT-E1003"
+      ],
+      "tickets": [
+        "TKT-E1",
+        "TKT-E2",
+        "TKT-E3",
+        "TKT-E4",
+        "TKT-E5",
+        "TKT-E6",
+        "TKT-E7"
+      ]
+    },
+    "05a_shipments_view": {
+      "ready": true,
+      "source": "shipments",
+      "notice": null,
+      "items": [
+        {
+          "id": "1",
+          "order_id": "E-1002",
+          "carrier": "顺丰",
+          "tracking_no": "SF-E1002",
+          "shipped_at": "2026-12-12T15:26:45.059236+00:00",
+          "status": null,
+          "product_name": "车载香氛固体香薰",
+          "sku_code": "CAR-001",
+          "quantity": 2.0,
+          "items": [
+            {
+              "product_name": "车载香氛固体香薰",
+              "sku_code": "CAR-001",
+              "quantity": 2.0,
+              "amount": null
+            }
+          ],
+          "source": "shipments"
+        },
+        {
+          "id": "2",
+          "order_id": "E-1003",
+          "carrier": "中通",
+          "tracking_no": "ZT-E1003",
+          "shipped_at": "2026-12-11T15:26:45.059236+00:00",
+          "status": null,
+          "product_name": "座椅缝隙收纳盒豪华版",
+          "sku_code": "",
+          "quantity": 1.0,
+          "items": [
+            {
+              "product_name": "座椅缝隙收纳盒豪华版",
+              "sku_code": "",
+              "quantity": 1.0,
+              "amount": null
+            }
+          ],
+          "source": "shipments"
+        }
+      ],
+      "total": 2,
+      "generated_at": "2026-12-13T15:26:45.268027+00:00"
+    },
+    "05b_deduct": {
+      "ready": true,
+      "source": "shipments",
+      "dry_run": false,
+      "deducted": [
+        {
+          "shipment_ref": "1",
+          "order_id": "E-1002",
+          "sku_code": "CAR-001",
+          "product_name": "车载香氛固体香薰",
+          "quantity": 2.0,
+          "line_index": 0,
+          "sku_id": "sku-7410ffd590",
+          "sku_code_matched": "CAR-001",
+          "product_name_matched": "车载香氛固体香薰",
+          "match_type": "sku_code",
+          "ambiguous": false,
+          "quantity_requested": 2,
+          "deducted": 2,
+          "shortage": 0,
+          "quantity_before": 3,
+          "quantity_after": 1
+        },
+        {
+          "shipment_ref": "2",
+          "order_id": "E-1003",
+          "sku_code": "",
+          "product_name": "座椅缝隙收纳盒豪华版",
+          "quantity": 1.0,
+          "line_index": 0,
+          "sku_id": "sku-de188a778b",
+          "sku_code_matched": "CAR-002",
+          "product_name_matched": "座椅缝隙收纳盒",
+          "match_type": "product_contains",
+          "ambiguous": false,
+          "quantity_requested": 1,
+          "deducted": 1,
+          "shortage": 0,
+          "quantity_before": 40,
+          "quantity_after": 39
+        }
+      ],
+      "unmatched": [],
+      "already_deducted": [],
+      "notice": "已扣减 2 行。",
+      "generated_at": "2026-12-13T15:26:45.347773+00:00"
+    },
+    "05c_deduct_rerun_idempotent": {
+      "ready": true,
+      "source": "shipments",
+      "dry_run": false,
+      "deducted": [],
+      "unmatched": [],
+      "already_deducted": [
+        {
+          "shipment_ref": "1",
+          "order_id": "E-1002",
+          "sku_code": "CAR-001",
+          "product_name": "车载香氛固体香薰",
+          "quantity": 2.0,
+          "line_index": 0,
+          "sku_code_matched": "CAR-001",
+          "match_type": "sku_code",
+          "reason": "该发货行已扣减过，跳过以免重复扣减"
+        },
+        {
+          "shipment_ref": "2",
+          "order_id": "E-1003",
+          "sku_code": "",
+          "product_name": "座椅缝隙收纳盒豪华版",
+          "quantity": 1.0,
+          "line_index": 0,
+          "sku_code_matched": "CAR-002",
+          "match_type": "product_contains",
+          "reason": "该发货行已扣减过，跳过以免重复扣减"
+        }
+      ],
+      "notice": "已扣减 0 行；跳过已扣减 2 行。",
+      "generated_at": "2026-12-13T15:26:45.371228+00:00"
+    },
+    "05d_inventory_after_deduct": {
+      "CAR-001": 1,
+      "CAR-002": 39,
+      "CAR-003": 8
+    },
+    "06_forecast": {
+      "ready": true,
+      "params": {
+        "days": 30,
+        "lead_time_days": 7,
+        "review_days": 7
+      },
+      "items": [
+        {
+          "sku_id": "sku-7410ffd590",
+          "sku_code": "CAR-001",
+          "product_name": "车载香氛固体香薰",
+          "spec": "海洋香",
+          "channel": "taobao",
+          "quantity": 1,
+          "alert_threshold": 5,
+          "sales_qty_window": 30.0,
+          "daily_avg": 1.0,
+          "turnover_days": 1.0,
+          "safety_stock": 7,
+          "target_stock": 14,
+          "suggested_reorder_qty": 13,
+          "projected_stockout_date": "2026-12-14",
+          "status": "需补货"
+        },
+        {
+          "sku_id": "sku-de188a778b",
+          "sku_code": "CAR-002",
+          "product_name": "座椅缝隙收纳盒",
+          "spec": "黑色",
+          "channel": "",
+          "quantity": 39,
+          "alert_threshold": 10,
+          "sales_qty_window": 6.0,
+          "daily_avg": 0.2,
+          "turnover_days": 195.0,
+          "safety_stock": 2,
+          "target_stock": 3,
+          "suggested_reorder_qty": 0,
+          "projected_stockout_date": "2027-06-26",
+          "status": "充足"
+        },
+        {
+          "sku_id": "sku-ffb4ddb42e",
+          "sku_code": "CAR-003",
+          "product_name": "后备箱收纳箱",
+          "spec": "大号",
+          "channel": "pinduoduo",
+          "quantity": 8,
+          "alert_threshold": 8,
+          "sales_qty_window": 0.0,
+          "daily_avg": 0.0,
+          "turnover_days": null,
+          "safety_stock": 0,
+          "target_stock": 0,
+          "suggested_reorder_qty": 0,
+          "projected_stockout_date": null,
+          "status": "无销量"
+        }
+      ],
+      "notice": "基于近 30 天 3 单订单销量预测；1 个 SKU 需补货，0 个需关注。",
+      "missing": [],
+      "generated_at": "2026-12-13T15:26:45.457403+00:00",
+      "basis": "销量口径：近 30 天订单行项（排除已取消/退款中/已退款），按 SKU 编码或商品名包含匹配台账；渠道 SKU 仅计同渠道订单。安全库存=日均销量×提前期，建议补货量=目标库存（日均×（提前期+复核期））-现有库存。",
+      "order_count_window": 3,
+      "unmatched_sales_lines": 0,
+      "unmatched_sales_qty": 0.0
+    },
+    "07_purchase_flow": {
+      "supplier": {
+        "id": "sup-82395125ed",
+        "name": "义乌香氛厂",
+        "contact": "张三 13800000000",
+        "categories": "汽车香氛",
+        "payment_terms": "月结30天",
+        "note": "",
+        "created_at": "2026-12-13T15:26:45.538699+00:00",
+        "updated_at": "2026-12-13T15:26:45.538699+00:00"
+      },
+      "draft": {
+        "id": "po-1d1680da2d",
+        "supplier_id": "sup-82395125ed",
+        "supplier_name": "义乌香氛厂",
+        "sku_id": "sku-7410ffd590",
+        "sku_code": "CAR-001",
+        "product_name": "车载香氛固体香薰",
+        "quantity": 13,
+        "unit_price": 12.5,
+        "total_amount": 162.5,
+        "status": "draft",
+        "source": "forecast",
+        "note": "补货预测生成：近 30 天销量 30，日均 1.0，安全库存 7，周转 1.0 天",
+        "stock_in_done": 0,
+        "created_at": "2026-12-13T15:26:45.641946+00:00",
+        "ordered_at": null,
+        "received_at": null,
+        "updated_at": "2026-12-13T15:26:45.641946+00:00",
+        "status_label": "草稿"
+      },
+      "ordered_status": "ordered",
+      "received_status": "received",
+      "car001_quantity_final": 14,
+      "car001_log_types": [
+        "purchase_receive",
+        "shipment_deduct",
+        "import_create"
+      ]
+    },
+    "08a_customers": {
+      "items": [
+        {
+          "key": "小明买家",
+          "label": "小明买家",
+          "identified": true,
+          "purchase_count": 2,
+          "purchase_amount": 1498.0,
+          "avg_order_amount": 749.0,
+          "last_order_at": "2026-12-13T15:26:45.059236+00:00",
+          "consultation_count": 1,
+          "last_consultation_at": "2026-12-13T10:26:45.059236+00:00",
+          "ticket_count": 1,
+          "risk_level": "无",
+          "risk_flags": [],
+          "tags": [],
+          "segments": [
+            "repeat",
+            "high_value"
+          ],
+          "segment_labels": [
+            "复购客户",
+            "高价值客户"
+          ]
+        },
+        {
+          "key": "阿花",
+          "label": "阿花",
+          "identified": true,
+          "purchase_count": 1,
+          "purchase_amount": 149.0,
+          "avg_order_amount": 149.0,
+          "last_order_at": "2026-12-13T15:26:45.059236+00:00",
+          "consultation_count": 3,
+          "last_consultation_at": "2026-12-13T10:26:45.059236+00:00",
+          "ticket_count": 3,
+          "risk_level": "中",
+          "risk_flags": [
+            {
+              "code": "complaint",
+              "label": "投诉工单",
+              "level": "中",
+              "basis": "投诉相关工单 1 张（TKT-E1）"
+            },
+            {
+              "code": "frequent_refund",
+              "label": "多次退款",
+              "level": "中",
+              "basis": "退款相关工单 2 张、退款中/已退款订单 0 单，合计 2 次"
+            }
+          ],
+          "tags": [],
+          "segments": [
+            "risk"
+          ],
+          "segment_labels": [
+            "风险客户"
+          ]
+        },
+        {
+          "key": "退款客",
+          "label": "退款客",
+          "identified": true,
+          "purchase_count": 1,
+          "purchase_amount": 4990.0,
+          "avg_order_amount": 4990.0,
+          "last_order_at": "2026-12-13T15:26:45.059236+00:00",
+          "consultation_count": 0,
+          "last_consultation_at": null,
+          "ticket_count": 0,
+          "risk_level": "低",
+          "risk_flags": [
+            {
+              "code": "refund_once",
+              "label": "有退款记录",
+              "level": "低",
+              "basis": "退款相关工单 0 张、退款订单 1 单"
+            }
+          ],
+          "tags": [],
+          "segments": [
+            "high_value"
+          ],
+          "segment_labels": [
+            "高价值客户"
+          ]
+        },
+        {
+          "key": "咨询客",
+          "label": "咨询客",
+          "identified": true,
+          "purchase_count": 0,
+          "purchase_amount": 0.0,
+          "avg_order_amount": null,
+          "last_order_at": null,
+          "consultation_count": 3,
+          "last_consultation_at": "2026-12-13T10:26:45.059236+00:00",
+          "ticket_count": 3,
+          "risk_level": "中",
+          "risk_flags": [
+            {
+              "code": "high_consult_no_order",
+              "label": "高频咨询未下单",
+              "level": "中",
+              "basis": "咨询 3 次仍未下单（最近咨询 2026-12-13T10:26:45.059236+00:00）"
+            }
+          ],
+          "tags": [],
+          "segments": [
+            "risk"
+          ],
+          "segment_labels": [
+            "风险客户"
+          ]
+        }
+      ],
+      "total": 4,
+      "page": 1,
+      "page_size": 20,
+      "total_pages": 1,
+      "notice": null,
+      "segment_counts": {
+        "repeat": 1,
+        "high_value": 2,
+        "risk": 2,
+        "tagged": 0,
+        "all": 4
+      },
+      "segment_rules": "系统人群规则：复购=购买次数≥2；高价值=累计购买金额≥¥1000；风险=风险等级中/高（投诉/多次退款/高频咨询未下单）。自定义标签由商家手工维护。",
+      "segments_meta": {
+        "repeat": "复购客户",
+        "high_value": "高价值客户",
+        "risk": "风险客户",
+        "tagged": "已打标签"
+      },
+      "unlinked_count": 0,
+      "data_as_of": "2026-12-13T15:26:45.880434+00:00",
+      "orders_ready": true,
+      "orders_notice": null,
+      "order_count": 4,
+      "ticket_count": 7,
+      "demo_tickets_excluded": 0,
+      "generated_at": "2026-12-13T15:26:45.880434+00:00"
+    },
+    "08b_customer_detail_ahua": {
+      "key": "阿花",
+      "label": "阿花",
+      "identified": true,
+      "profile": {
+        "key": "阿花",
+        "label": "阿花",
+        "identified": true,
+        "sources": [
+          "订单",
+          "客服工单"
+        ],
+        "source_desc": "订单、客服工单聚合",
+        "first_activity_at": "2026-12-13T10:26:45.059236+00:00",
+        "last_activity_at": "2026-12-13T15:26:45.059236+00:00",
+        "platforms": [
+          "pinduoduo"
+        ]
+      },
+      "stats": {
+        "purchase_count": 1,
+        "purchase_amount": 149.0,
+        "avg_order_amount": 149.0,
+        "last_purchase_at": "2026-12-13T15:26:45.059236+00:00",
+        "first_purchase_at": "2026-12-13T15:26:45.059236+00:00",
+        "refund_order_count": 0,
+        "consultation_count": 3,
+        "ticket_count": 3,
+        "last_consultation_at": "2026-12-13T10:26:45.059236+00:00",
+        "basis": "购买统计口径：订单表买家昵称聚合（金额为订单实收合计）；咨询为客服工单计数，演示工单默认排除。"
+      },
+      "purchase_count": 1,
+      "purchase_amount": 149.0,
+      "last_order_at": "2026-12-13T15:26:45.059236+00:00",
+      "consultation_count": 3,
+      "last_consultation_at": "2026-12-13T10:26:45.059236+00:00",
+      "ticket_count": 7,
+      "risk_level": "中",
+      "risk_flags": [
+        {
+          "code": "complaint",
+          "label": "投诉工单",
+          "level": "中",
+          "basis": "投诉相关工单 1 张（TKT-E1）"
+        },
+        {
+          "code": "frequent_refund",
+          "label": "多次退款",
+          "level": "中",
+          "basis": "退款相关工单 2 张、退款中/已退款订单 0 单，合计 2 次"
+        }
+      ],
+      "risk_rules": "规则标注：投诉工单≥1 张标记投诉（≥2 高）；退款相关工单+退款订单≥2 次标记多次退款（≥3 高），1 次标记有退款记录；咨询≥3 次且未下单标记高频咨询未下单（≥5 高）。",
+      "segments": [
+        "risk"
+      ],
+      "segment_labels": [
+        "风险客户"
+      ],
+      "segment_rules": "系统人群规则：复购=购买次数≥2；高价值=累计购买金额≥¥1000；风险=风险等级中/高（投诉/多次退款/高频咨询未下单）。自定义标签由商家手工维护。",
+      "tags": [],
+      "notes": [],
+      "timeline": [
+        {
+          "type": "order",
+          "at": "2026-12-13T15:26:45.059236+00:00",
+          "title": "订单 E-1003",
+          "detail": "金额 ¥149.00 · 状态 completed · pinduoduo",
+          "ref_id": "E-1003"
+        },
+        {
+          "type": "ticket",
+          "at": "2026-12-13T10:26:45.059236+00:00",
+          "title": "咨询工单 TKT-E1",
+          "detail": "我要投诉，包裹太慢了",
+          "ref_id": "TKT-E1"
+        },
+        {
+          "type": "ticket",
+          "at": "2026-12-13T10:26:45.059236+00:00",
+          "title": "咨询工单 TKT-E2",
+          "detail": "我要退款",
+          "ref_id": "TKT-E2"
+        },
+        {
+          "type": "ticket",
+          "at": "2026-12-13T10:26:45.059236+00:00",
+          "title": "咨询工单 TKT-E3",
+          "detail": "退货怎么处理",
+          "ref_id": "TKT-E3"
+        }
+      ],
+      "orders": [
+        {
+          "id": "E-1003",
+          "internal_id": "3",
+          "order_no": "E-1003",
+          "platform": "pinduoduo",
+          "buyer": "阿花",
+          "amount": 149.0,
+          "created_at": "2026-12-13T15:26:45.059236+00:00",
+          "status": "completed",
+          "is_refund": false,
+          "items": [
+            {
+              "product_name": "座椅缝隙收纳盒",
+              "sku_code": "CAR-002",
+              "quantity": 6.0,
+              "amount": 149.0
+            }
+          ]
+        }
+      ],
+      "tickets": [
+        {
+          "id": "TKT-E1",
+          "category": "complaint",
+          "status": "pending_approval",
+          "text": "我要投诉，包裹太慢了",
+          "order_id": "E-1003",
+          "created_at": "2026-12-13T10:26:45.059236+00:00",
+          "is_demo": false
+        },
+        {
+          "id": "TKT-E2",
+          "category": "return",
+          "status": "pending_approval",
+          "text": "我要退款",
+          "order_id": null,
+          "created_at": "2026-12-13T10:26:45.059236+00:00",
+          "is_demo": false
+        },
+        {
+          "id": "TKT-E3",
+          "category": "return",
+          "status": "pending_approval",
+          "text": "退货怎么处理",
+          "order_id": null,
+          "created_at": "2026-12-13T10:26:45.059236+00:00",
+          "is_demo": false
+        }
+      ],
+      "data_as_of": "2026-12-13T15:26:45.954875+00:00",
+      "orders_ready": true,
+      "orders_notice": null,
+      "order_count": 4,
+      "demo_tickets_excluded": 0,
+      "generated_at": "2026-12-13T15:26:45.954875+00:00"
+    },
+    "08c_customer_detail_xiaoming": {
+      "key": "小明买家",
+      "label": "小明买家",
+      "identified": true,
+      "profile": {
+        "key": "小明买家",
+        "label": "小明买家",
+        "identified": true,
+        "sources": [
+          "订单",
+          "客服工单"
+        ],
+        "source_desc": "订单、客服工单聚合",
+        "first_activity_at": "2026-12-13T10:26:45.059236+00:00",
+        "last_activity_at": "2026-12-13T15:26:45.059236+00:00",
+        "platforms": [
+          "taobao"
+        ]
+      },
+      "stats": {
+        "purchase_count": 2,
+        "purchase_amount": 1498.0,
+        "avg_order_amount": 749.0,
+        "last_purchase_at": "2026-12-13T15:26:45.059236+00:00",
+        "first_purchase_at": "2026-12-13T15:26:45.059236+00:00",
+        "refund_order_count": 0,
+        "consultation_count": 1,
+        "ticket_count": 1,
+        "last_consultation_at": "2026-12-13T10:26:45.059236+00:00",
+        "basis": "购买统计口径：订单表买家昵称聚合（金额为订单实收合计）；咨询为客服工单计数，演示工单默认排除。"
+      },
+      "purchase_count": 2,
+      "purchase_amount": 1498.0,
+      "last_order_at": "2026-12-13T15:26:45.059236+00:00",
+      "consultation_count": 1,
+      "last_consultation_at": "2026-12-13T10:26:45.059236+00:00",
+      "ticket_count": 7,
+      "risk_level": "无",
+      "risk_flags": [],
+      "risk_rules": "规则标注：投诉工单≥1 张标记投诉（≥2 高）；退款相关工单+退款订单≥2 次标记多次退款（≥3 高），1 次标记有退款记录；咨询≥3 次且未下单标记高频咨询未下单（≥5 高）。",
+      "segments": [
+        "repeat",
+        "high_value"
+      ],
+      "segment_labels": [
+        "复购客户",
+        "高价值客户"
+      ],
+      "segment_rules": "系统人群规则：复购=购买次数≥2；高价值=累计购买金额≥¥1000；风险=风险等级中/高（投诉/多次退款/高频咨询未下单）。自定义标签由商家手工维护。",
+      "tags": [],
+      "notes": [],
+      "timeline": [
+        {
+          "type": "order",
+          "at": "2026-12-13T15:26:45.059236+00:00",
+          "title": "订单 E-1001",
+          "detail": "金额 ¥999.00 · 状态 completed · taobao",
+          "ref_id": "E-1001"
+        },
+        {
+          "type": "order",
+          "at": "2026-12-13T15:26:45.059236+00:00",
+          "title": "订单 E-1002",
+          "detail": "金额 ¥499.00 · 状态 shipped · taobao",
+          "ref_id": "E-1002"
+        },
+        {
+          "type": "ticket",
+          "at": "2026-12-13T10:26:45.059236+00:00",
+          "title": "咨询工单 TKT-E4",
+          "detail": "包裹到哪了",
+          "ref_id": "TKT-E4"
+        }
+      ],
+      "orders": [
+        {
+          "id": "E-1001",
+          "internal_id": "1",
+          "order_no": "E-1001",
+          "platform": "taobao",
+          "buyer": "小明买家",
+          "amount": 999.0,
+          "created_at": "2026-12-13T15:26:45.059236+00:00",
+          "status": "completed",
+          "is_refund": false,
+          "items": [
+            {
+              "product_name": "车载香氛固体香薰",
+              "sku_code": "CAR-001",
+              "quantity": 20.0,
+              "amount": 999.0
+            }
+          ]
+        },
+        {
+          "id": "E-1002",
+          "internal_id": "2",
+          "order_no": "E-1002",
+          "platform": "taobao",
+          "buyer": "小明买家",
+          "amount": 499.0,
+          "created_at": "2026-12-13T15:26:45.059236+00:00",
+          "status": "shipped",
+          "is_refund": false,
+          "items": [
+            {
+              "product_name": "车载香氛固体香薰",
+              "sku_code": "CAR-001",
+              "quantity": 10.0,
+              "amount": 499.0
+            }
+          ]
+        }
+      ],
+      "tickets": [
+        {
+          "id": "TKT-E4",
+          "category": "order_status",
+          "status": "pending_approval",
+          "text": "包裹到哪了",
+          "order_id": "E-1001",
+          "created_at": "2026-12-13T10:26:45.059236+00:00",
+          "is_demo": false
+        }
+      ],
+      "data_as_of": "2026-12-13T15:26:46.054509+00:00",
+      "orders_ready": true,
+      "orders_notice": null,
+      "order_count": 4,
+      "demo_tickets_excluded": 0,
+      "generated_at": "2026-12-13T15:26:46.054509+00:00"
+    },
+    "09_channel_filter_taobao": [
+      "CAR-001",
+      "CAR-002"
+    ]
+  }
+}

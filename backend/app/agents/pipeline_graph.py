@@ -8,9 +8,16 @@ import sqlite3, uuid
 from datetime import datetime, timezone
 from typing import TypedDict
 
-from langgraph.graph import StateGraph, START, END
-from langgraph.types import interrupt, Command
-from langgraph.checkpoint.sqlite import SqliteSaver
+# LangGraph 延迟导入：启动不得被重型框架导入阻塞，首次建图时加载
+def _lg():
+    from langgraph.graph import StateGraph, START, END
+    return StateGraph, START, END
+def _lg_types():
+    from langgraph.types import interrupt, Command
+    return interrupt, Command
+def _lg_saver():
+    from langgraph.checkpoint.sqlite import SqliteSaver
+    return SqliteSaver
 
 from ..config import checkpoint_path, engine_mode
 from .. import db
@@ -34,10 +41,25 @@ class PipelineState(TypedDict, total=False):
     gate_decision: dict
 
 def _trace(pid, event_type, payload, node=None):
-    """Pipeline 轨迹落库（trace_events，与分析/团队图同表，供回放读取审批事件）。"""
+    """Pipeline 轨迹落库（trace_events，与分析/团队图同表，供回放读取审批事件）。
+
+    duration_ms 以与上一条同流水线轨迹的时间差派生（真实耗时口径，
+    供回放五指标延迟样本；首条事件无前序则为 None）。
+    """
     try:
+        now = _now()
+        duration_ms = None
+        try:
+            prev = db.last_trace_at(pid)
+            if prev:
+                from datetime import datetime
+                delta = (datetime.fromisoformat(now)
+                         - datetime.fromisoformat(prev)).total_seconds()
+                duration_ms = max(0.0, delta * 1000.0)
+        except Exception:
+            duration_ms = None
         db.add_trace(pid, db.next_trace_seq(pid), event_type, "Pipeline", payload,
-                     _now(), node=node or "pipeline")
+                     now, node=node or "pipeline", duration_ms=duration_ms)
     except Exception:
         pass  # 轨迹写入失败不阻断决策链
 
@@ -131,6 +153,7 @@ def launch_stage(state):
 
 def _make_gate(gate_name, stage_name, next_stage):
     def gate(state):
+        interrupt, _Command = _lg_types()
         decision = interrupt({"gate": gate_name, "gate_label": GATES[gate_name],
                               "stage": stage_name, "message": f"等待审批：{GATES[gate_name]}"})
         dec = decision.get("decision") if isinstance(decision, dict) else str(decision)
@@ -171,6 +194,7 @@ def finalize_rejected(state):
     return {"status": "rejected", "stage": state.get("stage"), "current_gate": state.get("current_gate")}
 
 def build_pipeline_graph(checkpointer=None):
+    StateGraph, START, END = _lg()
     g = StateGraph(PipelineState)
     g.add_node("selection", selection_stage)
     g.add_node("gate_selection", _make_gate("selection_go", "selection", "sourcing"))
@@ -198,7 +222,7 @@ def build_pipeline_graph(checkpointer=None):
     g.add_edge("finalize_rejected", END)
     if checkpointer is None:
         conn = sqlite3.connect(str(checkpoint_path()), check_same_thread=False)
-        checkpointer = SqliteSaver(conn)
+        checkpointer = _lg_saver()(conn)
     return g.compile(checkpointer=checkpointer)
 
 _graph = None
@@ -281,6 +305,7 @@ def approve_pipeline(pid: str, gate: str, decision: str, reason: str = None):
         return None, "gate_mismatch"
     graph = get_pipeline_graph()
     config = {"configurable": {"thread_id": payload["thread_id"]}}
+    _interrupt, Command = _lg_types()
     graph.invoke(Command(resume={"decision": decision, "reason": reason}), config)
     return _sync_after_invoke(graph, config, pid, payload["created_at"]), None
 

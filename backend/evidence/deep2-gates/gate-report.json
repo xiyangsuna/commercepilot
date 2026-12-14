@@ -1,0 +1,705 @@
+{
+  "generated_at": "2026-12-14T01:29:27.502493+00:00",
+  "release_gate": {
+    "passed": true,
+    "gate": "release allowed",
+    "report_run_id": "eval-3ccee85e",
+    "counts": {
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "missing": 0
+    },
+    "diffs": [
+      {
+        "metric": "hit_rate",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）"
+      },
+      {
+        "metric": "spearman",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）"
+      },
+      {
+        "metric": "citation_coverage",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）"
+      },
+      {
+        "metric": "gold_agreement",
+        "current": 0.9286,
+        "baseline": 0.9286,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 0.9286 vs 基线 0.9286（下限 0.8786）"
+      },
+      {
+        "metric": "violation_rate",
+        "current": 0.0,
+        "baseline": 0.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 0.0 vs 基线 0.0（上限 0.02）"
+      },
+      {
+        "metric": "calibration_error",
+        "current": 0.083,
+        "baseline": 0.083,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 0.083 vs 基线 0.083（上限 0.133）"
+      },
+      {
+        "metric": "hallucination_rate_approx",
+        "current": 0.0,
+        "baseline": 0.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 0.0 vs 基线 0.0（上限 0.05）"
+      }
+    ],
+    "metrics": {
+      "hit_rate": 1.0,
+      "violation_rate": 0.0,
+      "gold_agreement": 0.9286,
+      "spearman": 1.0,
+      "citation_coverage": 1.0,
+      "calibration_error": 0.083,
+      "hallucination_rate_approx": 0.0
+    },
+    "baseline_metrics": {
+      "hit_rate": 1.0,
+      "spearman": 1.0,
+      "citation_coverage": 1.0,
+      "gold_agreement": 0.9286,
+      "violation_rate": 0.0,
+      "calibration_error": 0.083,
+      "hallucination_rate_approx": 0.0
+    },
+    "baseline_generated_at": "2026-12-13T13:33:17.764836+00:00"
+  },
+  "precise_regression": {
+    "passed": true,
+    "domains": {
+      "customers": {
+        "label": "客户中心",
+        "suites": [
+          "analysis",
+          "support"
+        ],
+        "per_module": {
+          "services/customers.py": [
+            "support",
+            "analysis"
+          ]
+        },
+        "precise_non_full": true,
+        "consistent_with_map": true,
+        "cases_expected": 33,
+        "cases_actual": 33,
+        "hit_rate": 1.0,
+        "failures": 0,
+        "pytest_files": [
+          "test_inventory_customers.py",
+          "test_contract_domains2.py",
+          "test_regression_domains2.py"
+        ],
+        "ok": true
+      },
+      "data_analysis": {
+        "label": "数据分析",
+        "suites": [
+          "analysis",
+          "hotspot"
+        ],
+        "per_module": {
+          "services/review.py": [
+            "analysis",
+            "hotspot"
+          ],
+          "services/review_router.py": [
+            "analysis",
+            "hotspot"
+          ],
+          "services/hypotheses.py": [
+            "analysis"
+          ],
+          "services/reports.py": [
+            "analysis"
+          ],
+          "services/sales.py": [
+            "analysis"
+          ],
+          "services/metrics.py": [
+            "analysis"
+          ],
+          "services/analysis.py": [
+            "analysis"
+          ]
+        },
+        "precise_non_full": true,
+        "consistent_with_map": true,
+        "cases_expected": 34,
+        "cases_actual": 34,
+        "hit_rate": 1.0,
+        "failures": 0,
+        "pytest_files": [
+          "test_reports.py",
+          "test_p1_domains.py",
+          "test_review_deep.py",
+          "test_analysis.py",
+          "test_contract_domains2.py",
+          "test_regression_domains2.py"
+        ],
+        "ok": true
+      },
+      "inventory": {
+        "label": "库存履约",
+        "suites": [
+          "analysis"
+        ],
+        "per_module": {
+          "services/inventory.py": [
+            "analysis"
+          ],
+          "services/inventory_router.py": [
+            "analysis"
+          ]
+        },
+        "precise_non_full": true,
+        "consistent_with_map": true,
+        "cases_expected": 17,
+        "cases_actual": 17,
+        "hit_rate": 1.0,
+        "failures": 0,
+        "pytest_files": [
+          "test_inventory_customers.py",
+          "test_contract_domains2.py",
+          "test_regression_domains2.py"
+        ],
+        "ok": true
+      },
+      "market_insight": {
+        "label": "市场洞察",
+        "suites": [
+          "analysis",
+          "hotspot"
+        ],
+        "per_module": {
+          "services/hotspots.py": [
+            "hotspot",
+            "analysis"
+          ],
+          "services/brands.py": [
+            "hotspot"
+          ],
+          "services/reviews.py": [
+            "hotspot",
+            "analysis"
+          ],
+          "services/alerts.py": [
+            "hotspot",
+            "analysis"
+          ],
+          "services/p1_router.py": [
+            "hotspot",
+            "analysis"
+          ],
+          "services/review_deep_router.py": [
+            "hotspot",
+            "analysis"
+          ],
+          "services/watchlist.py": [
+            "hotspot",
+            "analysis"
+          ]
+        },
+        "precise_non_full": true,
+        "consistent_with_map": true,
+        "cases_expected": 34,
+        "cases_actual": 34,
+        "hit_rate": 1.0,
+        "failures": 0,
+        "pytest_files": [
+          "test_hotspots.py",
+          "test_brands.py",
+          "test_p1_domains.py",
+          "test_review_deep.py",
+          "test_review_watchlist.py",
+          "test_contract_domains2.py",
+          "test_regression_domains2.py"
+        ],
+        "ok": true
+      },
+      "marketing": {
+        "label": "营销中心",
+        "suites": [
+          "analysis",
+          "selection"
+        ],
+        "per_module": {
+          "services/marketing.py": [
+            "selection",
+            "analysis"
+          ],
+          "services/marketing_router.py": [
+            "selection",
+            "analysis"
+          ]
+        },
+        "precise_non_full": true,
+        "consistent_with_map": true,
+        "cases_expected": 34,
+        "cases_actual": 34,
+        "hit_rate": 1.0,
+        "failures": 0,
+        "pytest_files": [
+          "test_marketing.py",
+          "test_contract_domains2.py",
+          "test_regression_domains2.py"
+        ],
+        "ok": true
+      },
+      "orders": {
+        "label": "交易中心",
+        "suites": [
+          "analysis",
+          "support"
+        ],
+        "per_module": {
+          "services/orders.py": [
+            "support",
+            "analysis"
+          ],
+          "services/orders_router.py": [
+            "support",
+            "analysis"
+          ]
+        },
+        "precise_non_full": true,
+        "consistent_with_map": true,
+        "cases_expected": 33,
+        "cases_actual": 33,
+        "hit_rate": 1.0,
+        "failures": 0,
+        "pytest_files": [
+          "test_orders.py",
+          "test_contract_domains2.py",
+          "test_regression_domains2.py"
+        ],
+        "ok": true
+      },
+      "platform_foundation": {
+        "label": "平台底座（全域影响）",
+        "suites": [
+          "adversarial",
+          "analysis",
+          "hotspot",
+          "selection",
+          "support"
+        ],
+        "per_module": {
+          "auth.py": [
+            "hotspot",
+            "selection",
+            "support",
+            "analysis",
+            "adversarial"
+          ],
+          "audit.py": [
+            "hotspot",
+            "selection",
+            "support",
+            "analysis",
+            "adversarial"
+          ],
+          "foundation.py": [
+            "hotspot",
+            "selection",
+            "support",
+            "analysis",
+            "adversarial"
+          ],
+          "platform_router.py": [
+            "hotspot",
+            "selection",
+            "support",
+            "analysis",
+            "adversarial"
+          ],
+          "platform_admin_router.py": [
+            "hotspot",
+            "selection",
+            "support",
+            "analysis",
+            "adversarial"
+          ],
+          "db.py": [
+            "hotspot",
+            "selection",
+            "support",
+            "analysis",
+            "adversarial"
+          ],
+          "eval/router.py": [
+            "hotspot",
+            "selection",
+            "support",
+            "analysis",
+            "adversarial"
+          ],
+          "eval/runner.py": [
+            "hotspot",
+            "selection",
+            "support",
+            "analysis",
+            "adversarial"
+          ]
+        },
+        "precise_non_full": true,
+        "consistent_with_map": true,
+        "cases_expected": 99,
+        "cases_actual": 99,
+        "hit_rate": 1.0,
+        "failures": 0,
+        "pytest_files": [
+          "test_foundation.py",
+          "test_platform_deep.py",
+          "test_agent_platform.py",
+          "test_eval.py",
+          "test_eval_gate.py",
+          "test_evidence_gate.py",
+          "test_contract_domains2.py",
+          "test_regression_domains2.py"
+        ],
+        "ok": true
+      },
+      "products": {
+        "label": "商品中心",
+        "suites": [
+          "analysis",
+          "selection"
+        ],
+        "per_module": {
+          "services/products.py": [
+            "selection",
+            "analysis"
+          ],
+          "services/products_router.py": [
+            "selection",
+            "analysis"
+          ],
+          "services/selection_deep.py": [
+            "selection",
+            "analysis"
+          ],
+          "services/selection_deep_router.py": [
+            "selection",
+            "analysis"
+          ],
+          "agents/listing.py": [
+            "selection",
+            "analysis"
+          ],
+          "agents/listing_router.py": [
+            "selection",
+            "analysis"
+          ]
+        },
+        "precise_non_full": true,
+        "consistent_with_map": true,
+        "cases_expected": 34,
+        "cases_actual": 34,
+        "hit_rate": 1.0,
+        "failures": 0,
+        "pytest_files": [
+          "test_products.py",
+          "test_selection_deep.py",
+          "test_listing_deep.py",
+          "test_contract_domains2.py",
+          "test_regression_domains2.py"
+        ],
+        "ok": true
+      },
+      "support_aftersale": {
+        "label": "客服与售后",
+        "suites": [
+          "adversarial",
+          "support"
+        ],
+        "per_module": {
+          "services/support.py": [
+            "support",
+            "adversarial"
+          ],
+          "services/support_deep_router.py": [
+            "support",
+            "adversarial"
+          ],
+          "services/support_policy.py": [
+            "support",
+            "adversarial"
+          ],
+          "services/aftersale_router.py": [
+            "support",
+            "adversarial"
+          ]
+        },
+        "precise_non_full": true,
+        "consistent_with_map": true,
+        "cases_expected": 48,
+        "cases_actual": 48,
+        "hit_rate": 1.0,
+        "failures": 0,
+        "pytest_files": [
+          "test_support.py",
+          "test_support_deep.py",
+          "test_support_loop.py",
+          "test_refactor_re.py",
+          "test_contract_domains2.py",
+          "test_regression_domains2.py"
+        ],
+        "ok": true
+      },
+      "team": {
+        "label": "Agent 团队中心",
+        "suites": [
+          "adversarial",
+          "analysis",
+          "support"
+        ],
+        "per_module": {
+          "services/team.py": [
+            "support",
+            "analysis",
+            "adversarial"
+          ],
+          "services/approvals_router.py": [
+            "support",
+            "analysis",
+            "adversarial"
+          ],
+          "team_router.py": [
+            "support",
+            "analysis",
+            "adversarial"
+          ]
+        },
+        "precise_non_full": true,
+        "consistent_with_map": true,
+        "cases_expected": 65,
+        "cases_actual": 65,
+        "hit_rate": 1.0,
+        "failures": 0,
+        "pytest_files": [
+          "test_team.py",
+          "test_refactor_framework.py",
+          "test_contract_domains2.py",
+          "test_regression_domains2.py"
+        ],
+        "ok": true
+      }
+    },
+    "fallback": {
+      "unmapped_backend": [
+        "hotspot",
+        "selection",
+        "support",
+        "analysis",
+        "adversarial"
+      ],
+      "frontend": []
+    }
+  },
+  "pytest_gate": {
+    "passed": true,
+    "shards": [
+      {
+        "files": [
+          "tests/test_contract_domains2.py"
+        ],
+        "returncode": 0,
+        "summary": "76 passed, 2 warnings in 75.75s (0:01:15)",
+        "passed": 76,
+        "failed": 0,
+        "xfailed": 0,
+        "ok": true
+      },
+      {
+        "files": [
+          "tests/test_regression_domains2.py"
+        ],
+        "returncode": 0,
+        "summary": "20 passed, 1 xfailed, 2 warnings in 22.08s",
+        "passed": 20,
+        "failed": 0,
+        "xfailed": 1,
+        "ok": true
+      },
+      {
+        "files": [
+          "tests/test_eval_gate.py"
+        ],
+        "returncode": 0,
+        "summary": "8 passed, 2 warnings in 9.65s",
+        "passed": 8,
+        "failed": 0,
+        "xfailed": 0,
+        "ok": true
+      }
+    ],
+    "total_passed": 104,
+    "total_failed": 0,
+    "total_xfailed": 1
+  },
+  "needs_key": {
+    "passed": true,
+    "items": [
+      {
+        "item": "LLM Judge",
+        "env": [
+          "OPENAI_API_KEY",
+          "DEEPSEEK_API_KEY"
+        ],
+        "configured": false,
+        "provider": null,
+        "absent_behavior": "明示缺席并弃权（verdict=abstain），门禁其余项照常出数",
+        "smoke_fake_transport": null,
+        "one_click": "配置任一 env 后重跑本脚本：llm_judge 走真实 OpenAI 兼容调用；调用失败弃权并注明原因",
+        "ok": true
+      },
+      {
+        "item": "Sorftime 数据源",
+        "env": [
+          "SORFTIME_ACCOUNT_SK",
+          "SORFTIME_KEY"
+        ],
+        "configured": false,
+        "fake_transport_health": {
+          "status": "needs_key",
+          "detail": "握手成功但工具目录被鉴权闸门隐藏（仅 NotAuthorization）；请在 open.sorftime.com 免费领取 Account-SK 并配置 SORFTIME_KEY",
+          "tools": [
+            "NotAuthorization"
+          ],
+          "tool_count": 1
+        },
+        "absent_behavior": "health.status=needs_key，工具调用返回 needs_key 错误码",
+        "one_click": "配置 SORFTIME_ACCOUNT_SK 后重跑：握手 tools/list 返回真实工具表",
+        "ok": true
+      },
+      {
+        "item": "淘宝联盟",
+        "env": [
+          "TAOBAO_APP_KEY",
+          "TAOBAO_APP_SECRET",
+          "TAOBAO_ADZONE_ID"
+        ],
+        "configured": false,
+        "absent_behavior": "适配器 needs_config / 推送未配置明示，不编造真实数据",
+        "one_click": "配置 TAOBAO_APP_KEY/TAOBAO_APP_SECRET/TAOBAO_ADZONE_ID 后对应真实路径自动启用",
+        "ok": true
+      },
+      {
+        "item": "京东联盟",
+        "env": [
+          "JD_APP_KEY",
+          "JD_APP_SECRET"
+        ],
+        "configured": false,
+        "absent_behavior": "适配器 needs_config / 推送未配置明示，不编造真实数据",
+        "one_click": "配置 JD_APP_KEY/JD_APP_SECRET 后对应真实路径自动启用",
+        "ok": true
+      },
+      {
+        "item": "拼多多进宝",
+        "env": [
+          "PDD_CLIENT_ID",
+          "PDD_CLIENT_SECRET",
+          "PDD_PID"
+        ],
+        "configured": false,
+        "absent_behavior": "适配器 needs_config / 推送未配置明示，不编造真实数据",
+        "one_click": "配置 PDD_CLIENT_ID/PDD_CLIENT_SECRET/PDD_PID 后对应真实路径自动启用",
+        "ok": true
+      },
+      {
+        "item": "钉钉推送",
+        "env": [
+          "DINGTALK_WEBHOOK_URL"
+        ],
+        "configured": false,
+        "absent_behavior": "适配器 needs_config / 推送未配置明示，不编造真实数据",
+        "one_click": "配置 DINGTALK_WEBHOOK_URL 后对应真实路径自动启用",
+        "ok": true
+      },
+      {
+        "item": "飞书推送",
+        "env": [
+          "FEISHU_WEBHOOK_URL"
+        ],
+        "configured": false,
+        "absent_behavior": "适配器 needs_config / 推送未配置明示，不编造真实数据",
+        "one_click": "配置 FEISHU_WEBHOOK_URL 后对应真实路径自动启用",
+        "ok": true
+      }
+    ]
+  },
+  "coverage": {
+    "total_endpoints": 162,
+    "referenced": 162,
+    "unreferenced_count": 0,
+    "domains": {
+      "products": {
+        "endpoints": 21,
+        "unreferenced": []
+      },
+      "orders": {
+        "endpoints": 21,
+        "unreferenced": []
+      },
+      "inventory_customers": {
+        "endpoints": 38,
+        "unreferenced": []
+      },
+      "marketing": {
+        "endpoints": 17,
+        "unreferenced": []
+      },
+      "p1_alerts_reviews": {
+        "endpoints": 15,
+        "unreferenced": []
+      },
+      "aftersale": {
+        "endpoints": 3,
+        "unreferenced": []
+      },
+      "approvals": {
+        "endpoints": 3,
+        "unreferenced": []
+      },
+      "team": {
+        "endpoints": 12,
+        "unreferenced": []
+      },
+      "review": {
+        "endpoints": 12,
+        "unreferenced": []
+      },
+      "review_deep": {
+        "endpoints": 20,
+        "unreferenced": []
+      }
+    }
+  },
+  "passed": true
+}

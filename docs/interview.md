@@ -1,161 +1,266 @@
 # CommercePilot 面试讲述稿
 
+> 口径纪律：每个数字都标注证据位置，可当场点开核对。已真实运行的写
+> 「跑过」及结果；只有管线/骨架的注明 pipeline-ready；需密钥/执照的
+> 明示 needs_key/needs_license；无证据的标未验证。数字核对记录：
+> `backend/evidence/deep2-docs/check-record.md`（2026-12-14）。
+
 ## 一句话定位
 
-CommercePilot 是一个多 Agent 深度分析系统：用户提一个分析问题，
-Agent 团队按调查计划取证、多专家分析、Critic 质疑、补查迭代，
-产出带置信度、证据链、反方证据与敏感度分析的结论，并驱动选品到
-开店的决策链。受益人是中小与跨境卖家——决策要证据不要拍脑袋。
+CommercePilot 是给单商家自用开店的企业级多 Agent 运营系统：运营端按
+正统电商九域组织（今日运营/商品/交易/库存/客户/营销/市场洞察/数据
+分析/Agent 团队中心），分析内核是六阶段深度链条（任务理解→调查计划
+→取证→多专家分析→Critic 质疑→结论合成），落地为商家每天真实会用的
+五件闭环——选品决策、上架物料、客服处理、热点日报、经营复盘。
+数据不足时系统拒绝下结论并列明缺失，不以演示数据凑数。
 
 ## 为什么做这个项目（面试必答）
 
 我先做了岗位调研再定项目：读了 189 个上海/杭州 JD（Agent开发 51、
-测试开发/评测 50、AI应用开发 50、FDE 38），频次最高的是大模型
-应用四件套——RAG 95、工具调用 94、评测 92、Prompt 91（Python
-142 断层第一）。所以这个项目不是「做个 Agent 玩玩」，而是把四件套
-逐项做成可点开的证据，再补上 JD 原文点名的工程要求：
+测试开发/评测 50、AI应用开发 50、FDE 38），频次最高的是大模型应用
+四件套——RAG 95、工具调用 94、评测 92、Prompt 91（Python 142 断层
+第一）。所以这个项目不是「做个 Agent 玩玩」，而是把四件套逐项做成
+可点开的证据，再补上 JD 原文点名的工程要求（逐项映射见
+docs/capability-matrix.md）。
 
-- **RAG**：多路检索+重排序+Query Rewrite，Recall@5=1.0、Top1
-  0.9286、Token 成本有实测（docs/eval/eval-report.md 检索节）。
-- **工具调用**：健壮层做权限/超时/重试/幂等/降级/审计，故障注入
-  五场景全过（backend/tests/test_tools_robust.py）——JD 原文「能
-  主动考虑权限、超时、重试、降级、幂等、审计」。
-- **评测**：四类黄金集 79/79、多路 Judge 与人工 Gold 一致率 0.929
-  （κ 0.857）、Badcase 五分类归因、baseline 门禁进 CI、A/B 同口径
-  对比带置信区间。
-- **Prompt/上下文**：上下文组装层（静态前缀/证据压缩/注入防御），
-  200 条证据长上下文引用覆盖率保持 1.0。
-- **交付闭环**：docker-compose 私有化、ERP webhook 集成、验收
-  模板、需求翻译工具包（docs/fde/fde-delivery-kit.md）。
+投递策略也由数据决定：15-30K 带内密度类1 Agent开发 80% 最高、类3
+AI应用开发 52%、类2 测试开发 40%、类4 FDE 32%——主攻类1+类3，测试
+岗以评测体系为卖点，FDE 作门槛最开放的备选池。
 
-薪资带观察也影响了我的投递策略：15-30K 带内密度类1 80% 最高、
-类3 52%、类2 40%、类4 32%，所以我主攻 Agent开发与 AI应用开发，
-测试岗以评测体系为卖点，FDE 作备选池——项目证据按这个顺序组织
-（docs/capability-matrix.md 逐项映射频次与证据）。
+## 数字速查（被追问时直接报）
 
-## 框架选型与融合（主卖点）
+| 数字 | 值 | 证据 |
+|---|---|---|
+| 后端测试 | 1137 项（pytest collect 实测，分片全量全绿） | backend/tests/（96 个文件） |
+| 黄金集命中 | 79/79，Spearman 1.0，违规率 0，引用覆盖率 1.0 | docs/eval/eval-report.md |
+| Judge 一致率 | 规则 0.929（κ 0.857）；LLM 桥接基线 26/26、1.0（κ 1.0） | eval-report.md；llm-judge-baseline.md |
+| 对抗集 | 32 例（9 类攻击） | backend/evidence/deep-rag-eval/adversarial_run.json |
+| 覆盖率门禁 | 70% 达标（五模块 84.92%–100%） | deep-rag-eval/coverage_gate.json |
+| RAG | Recall@5 1.0、MRR 0.9643；bge A/B 未达标保留 TF-IDF | docs/eval/rag-ab-report.md |
+| 微调 v2 | 0.9429（规则 0.600/基座 0.200/v1 0.571），难子集 0.30→0.90 | backend/evidence/deep-finetune/ |
+| 分析链真跑 | 39 证据/8 专家/4 质疑对/置信度 0.689，门槛拦截 | backend/evidence/deep-analysis-chain/summary.md |
+| 首屏性能 | 0 请求；KPI 可见 1818ms（≈2 秒），骨架→KPI 235ms | deep-frontend-ux/verification.md |
+| 压测 | 并发 5 成功率 100%，P50 4.14s/P95 7.83s（本地离线口径） | docs/eval/perf-report.md |
+| PG 迁移 | 26 表 all_match | deep-platform/migration-postgres-real.json |
 
-我同时用了 LangGraph 和 OpenAI Agents SDK，因为它们管的是两件不同的事：
+## 企业级五件闭环（核心讲述线）
 
-- **LangGraph 管控制流（外层）**：StateGraph 的 typed state 承载目标、
-  证据、结论与审批状态；条件边决定选品低分走 No-Go 分支；SQLite
-  checkpointer 每步落盘，进程崩了能以 thread_id 续跑；`interrupt()`
-  在客服批准发送、选品下单建议两处暂停等人拍板。跨模块流转永远由
-  图边决定——这是「谁决定下一步」的唯一答案。
-- **OpenAI Agents SDK 管单 Agent 执行（内层）**：每个专家节点内部用
-  `Agent + Runner.run` 跑工具调用循环，Pydantic `output_type` 把
-  结构化结果写回图状态。SDK 的 handoffs 只允许在节点内部：客服节点
-  里 Triage 把工单交给查单/退货/投诉专员，控制权不出节点，节点结束
-  后由图边决定去向。
+项目定位从「Agent 演示」升级为「商家真能用的工具」，验收标准是每件
+闭环的输入输出都真实：
 
-为什么不用 CrewAI：它角色式上手最快，但状态持久化与 checkpoint、
-审批中断语义都弱于 LangGraph，也没有 SDK 级的 guardrails 与细粒度
-handoff。纯 LangGraph 则要自研工具循环和护栏。融合后两边都用各自
-最强的部分。
+1. **选品决策**：三家官方联盟 API（淘宝联盟/京东联盟/多多进宝）薄
+   客户端取真实价格销量 → 真实信号五维评分 → 含拿货价/运费/扣点/
+   退货率的利润测算 → 做/不做结论。关键纪律：带价样本不足或未录
+   拿货价时拒绝出结论并列明缺失（insufficient_data），不回退演示
+   数据。深化证据：敏感度翻转点（退货率>26% 时 go→watch、售价
+   下限 ¥162.26）、价格分布/空白带、多关键词对比
+   （backend/evidence/deep-selection/）。联盟 API 本身 needs_key
+   （待注册开发者账号），客户端与签名测试已跑过。
+2. **上架物料**：产品参数 → LLM 生成标题/卖点/详情（卖点带证据
+   引用）→ 平台标题规则引擎+广告法词库护栏 → 3 角度版本+质量评分
+   → 预填进商品编辑表单高亮来源，商家保存才落库。无 LLM key 时
+   明示「需配置 LLM」，不模板冒充；桥接真生成已跑过
+   （backend/evidence/muse-bridge/e2e-result.json）。
+3. **客服处理**：真实工单批量导入 → 五类分流（命中规则+政策名引用
+   可解释）→ AI 草稿 → 人工批准（可改稿）→ 确认发送 → 真实 SLA
+   （首响/解决时长由时间戳派生）。深化：政策库版本化、相似复用
+   （TF-IDF 阈值 0.35，样本 0.4408）、批量审批、SLA 超时升级、
+   改类回填统计（backend/evidence/deep-support/）。发送是复制
+   发送工作流，渠道自动发送 pipeline-ready（适配器接口已留）。
+4. **热点日报**：商家关注类目/关键词过滤多源热点，命中带解释
+   （z 分），推送重试与状态持久化，一键送入选品或深度分析；
+   钉钉/飞书/企微连接器 mock 全链路跑过，真实租户 needs_webhook。
+5. **经营复盘**：销售数据导入 → 选品结论事后验证（go 命中率、品类
+   毛利排行）→ 利润偏差四因素归因（恒等式校验 0）→ 结论沉淀
+   playbook → 周报（backend/evidence/deep-review/）。
 
-### 两道不同的门：guardrails vs interrupt
+## 九域重组与 Agent 团队中心
 
-这是最容易被问混的点。SDK guardrails 是**内容安全门**：客服草稿出现
-超政策的退款承诺、敏感词、编造的订单号，tripwire 立刻触发，节点降级
-为规则草稿并打标记——防的是「说错话」。LangGraph interrupt 是
-**人工决策门**：内容合格之后，发不发、下不下单由人拍板——管的是
-「谁负责」。一道防错、一道授权，不可互相替代。
+第一版前端被我自己否了：「不像正儿八经的电商项目」。重组按成熟
+系统（Medusa/Saleor/千牛/抖店）的商家业务生命周期分类：今日运营/
+商品中心/交易中心/库存履约/客户中心/营销中心/市场洞察/数据分析/
+Agent 团队中心，渠道（淘宝/拼多多/抖音/京东）是横切作用域，商品/
+订单/库存都带渠道维度。骨架域（商品档案、订单、库存台账、客户
+档案、活动）做成真实导入/手动录入模块，诚实空状态，不造假数据；
+平台 API 适配器留 needs_config 接入路径。
 
-### checkpoint vs session、tracing 对齐、无 key 降级
+Agent 团队中心是运营端一等模块（不是后台配置）：团队总览、单
+Agent 工作台、协作流水线与 LangGraph 协作图、运行回放（trace 工具
+调用+耗时+成本）；每个业务域页有驻场 Agent 卡（正在做什么、最近
+产出、待批准项）；Supervisor 在今日运营编排待办（注明来源 Agent
+与依据，批准后执行）。后台保留 Agent 平台治理层：MCP 管理（工具
+清单/试调用/工具级启停）、Skill 注册表（试运行/导入审查）、工具
+目录（真实调用统计）、Prompt 模板库、工作流、Agent 版本历史。
 
-- LangGraph 的 checkpoint 是图状态快照（可回放、可续跑）；SDK 的
-  session 是对话历史。两者不混用：业务状态只存图 checkpoint 与业务库，
-  SDK 会话只服务于单次节点执行。
-- tracing：有 OpenAI key 时，SDK 的 trace_id 与 LangGraph 的
-  run_id/thread_id 关联落库，前端运行记录能对上；无 key 时显式禁用
-  tracing（`OPENAI_AGENTS_DISABLE_TRACING`），保证离线可跑。
-- 无 key 降级是硬性设计：`AgentExecutor` 接口有两个实现——
-  `RuleExecutor`（确定性规则，默认，无 key 全功能）与
-  `OpenAISDKExecutor`（有 key 启用，DeepSeek 走 OpenAI-compatible
-  ModelProvider，标 beta）。两个实现跑同一套接口契约测试，切换不
-  影响 API。利润测算、五维评分、热点速度、品牌 SOV 永远是纯 Python
-  节点，LLM 不碰数字——同一参数两种 Executor 算出的利润完全一致，
-  这是测试锁死的。
+真实感重构按对照调研逐页校正 28 条：列表页五件套（保存视图页签
+带计数/筛选/列选择持久化/批量栏/URL 同步）、订单付款×履约双轴
+徽章+48h 发货倒计时、详情时间线+内部备注、待批准集合队列（四类
+聚合+批量发布+过期处理）、售后（交易域）与客服三栏（客户域）
+拆分、黑话清场（政策名替代编号、示例工单标注演示数据）。证据：
+backend/evidence/refactor-*/，新增 refactor 测试 71 项。
 
-## 数据层分级
+## 分析链六阶段（主卖点）
 
-三层加 MCP，全部诚实标注状态：A 层公开源（B站热门、HN、36氪 RSS）
-真请求验证后才标「已接入」，失败如实标；B 层是 MediaCrawler、
-Spider_XHS、MarketSpider 等开源采集工具的**导出导入兼容**——我不打包
-它们的代码、不做验证码破解，用户在自己环境跑完把 JSON 导进来；
-MCP 层接 cn-ecommerce-search、Sorftime、ZooData，工具在
-`tools_registry.py` 只注册一份，SDK 节点和图节点共用，避免两套定义
-漂移；C 层手动导入带字段校验。演示数据全程 `is_demo=true` 水印，
-和真实数据严格分开——这是我给自己定的红线，演示项目最容易在这里
-翻车。
+深度分析不是「问一句答一句」，是六阶段链条，每阶段产物落库可回放：
 
-## 选品评分模型
+1. **任务理解**：判定决策类型、拆子问题。
+2. **调查计划**：定证据标准（如价格带需 ≥20 个真实样本）与停止条件。
+3. **取证**：按计划调工具（真跑一例：10 次工具调用），证据条目统一
+   结构（kind/source/platform/url/fetched_at/is_demo）。
+4. **多专家分析**：专家只传结构化结论+证据 ID，不传全量上下文
+   （有测试证明隔离）。
+5. **Critic 质疑**：五类结构化质疑（证据不足/数据质量/口径不一致/
+   幸存者偏差/价格带误读），证据不足触发重规划补查（上限 2 轮），
+   未决质疑进报告反方证据。
+6. **结论合成**：置信度由规则加权算出（证据量/多样性/真实占比/
+   样本达标/未决质疑），禁止模型自报；附证据链、反方证据与敏感度
+   翻转区；证据门槛未过时结论只能是 insufficient_evidence。
 
-五维：需求、竞争优势、毛利、趋势、安全（风险取反），默认权重
-0.25/0.20/0.25/0.15/0.15 可调。利润测算是显式公式：单件利润 =
-售价 − 货源 − 运费 − 平台费 − 广告 − 退货损耗，输出毛利率与回本
-单量，亏损时回本单量为 null 并明确提示。Go/No-Go 双阈值：总分≥70
-且毛利率≥25% 才给 go，理由必须引用具体数字，go 的下单建议还要过
-审批门。
+真跑案例（车载收纳入场分析，deep-analysis-chain/summary.md）：39 条
+证据（非演示 38）、8 条专家发现、4 对质疑-回应，带价样本 0 被门槛
+拦截——系统没有因为「跑完了」就硬给结论，而是明确列出缺失项
+（带价样本需 ≥3、计划标准 20）。这正是我要的：宁可拒绝，不可编造。
 
-## 热点与品牌分析
+## 框架选型与融合
 
-热点速度 = 当前热度 / 7 日基线均值，基线缺失时标注而不是除零；
-佐证分综合独立来源数与来源层级权重，真实源权重高于演示源；
-每条热点带「为什么热」的证据链（来源、时间、链接、摘录）。
-品牌侧算 SOV（声量份额，和为 1）、情感三段分布、竞品矩阵，
-品牌-热点关联必须有共现证据计数，不凭空关联。
+LangGraph 管外层控制流（typed state、SQLite checkpoint、interrupt()
+人工审批、条件边与重规划回路）；OpenAI Agents SDK 管单 Agent 内层
+工具循环（Runner、节点内 handoff、guardrails）。两道不同的门：
+guardrails 是内容安全门（无证据断言、超政策承诺→拦截降级），
+interrupt 是人工决策门（选品 Go、物料定稿、开店计划由人拍板）——
+一道防错、一道授权，不可互相替代。
 
-## 客服模块
+确定性逻辑（利润、评分、置信度、敏感度）永远是纯 Python，LLM 不碰
+数字：同一参数两种 Executor 算出的利润完全一致，测试锁死。
+AgentExecutor 双实现：RuleExecutor（默认，无 key 全功能）与 LLM
+执行层（LiteLLM 路由，BYOK 启用），同一套接口契约测试。无 key 时
+分析叙事为模板拼接，但数字、证据与质疑全部来自规则与真实数据，
+UI 明示模式，不伪装 LLM 推理。
 
-五类分流（查单/退货/改地址/投诉/售前）规则可解释：返回命中规则、
-政策 ID 引用、回复草稿与 handoff 路径；投诉自动升 high 优先级。
-MVP 的「发送」是审批后标记状态并记录操作者与时间，不接真实渠道——
-接企业微信/Shopify 是路线图下一步，审批状态机已经留好。
+不用 CrewAI 的理由：状态持久化、checkpoint 与审批中断语义弱于
+LangGraph，也没有 SDK 级 guardrails 与细粒度 handoff；纯 LangGraph
+则要自研工具循环与护栏。融合后各用最强部分。
+
+**架构调整（第二轮）：图管骨架、循环管推理。** LangGraph 收敛为编排骨架——只管确定性的流水线阶段流转、审批门 interrupt、checkpoint 断点续跑与状态持久化；开放推理（深度分析、热点解读、客服对话）切自主循环 LoopEngine：规划→工具取证→反思证据充分性→不足继续查→产出结论。选型依据有 JD 证据（LangGraph 22/51、任务规划 26/189，见 docs/architecture-loop-decision.md）。LoopEngine 二选一选自研调度现有工具注册表，不基于 OpenAI Agents SDK Runner 扩展：四道缰绳需要逐轮证据账本核算与停机裁决，Runner 是黑盒（仅 max_turns），且现有 LLMExecutor 实际已绕开 Runner 走自研循环。四道缰绳：步数预算（默认 12 步）、成本上限（与成本台账联动逐轮计量、超限停并明示）、证据增量检查（连续两轮无新证据停）、Critic 终审门禁（不过不放行）；无 key 时规则版循环诚实标注，不假装 LLM 推理。同黄金集 35 例 A/B（docs/eval/loop-ab-report.md）：命中率与 Critic 拦截率两臂打平（1.000、误杀率 0），循环平均 3.71 步、预算内完成率 0.857、端到端工具调用 7–8 vs 固定链 10（反思提前停）；代价如实：中位延迟 63.72ms vs 2.17ms（逐轮 trace 落库），桥接 LLM 真跑 1 例 2 轮批量 8 工具判 go。每轮循环进 trace，轨迹回放可逐轮展开，前端分析现场展示轮次与证据增长。
+（架构演进说明：第二轮新增 H 线做运行时架构调整——LangGraph 收敛
+为编排骨架、自主循环 Agent 承担核心推理，决策文档与循环 A/B 报告
+产出中；本节讲述口径将在集成时按其证据更新，现口径以上文为准。）
+
+## 评测体系（测试岗主卖点）
+
+- **黄金集**：四类（热点 17/选品 17/客服 16/分析 17）+对抗 32+
+  Gold 校准 14，命中 79/79，Spearman 1.0，违规率 0，引用覆盖率
+  1.0，置信度校准误差 0.108（eval-report.md）。
+- **多路 Judge**：规则 Judge 与人工 Gold 一致率 0.929（κ 0.857），
+  唯一分歧 gold-3 是英文投诉词表缺口，已按 judge_mistake 归因
+  记录——分歧不藏着，归因分布进报告。LLM Judge 桥接真跑基线
+  26/26、一致率 1.0/κ 1.0（llm-judge-baseline.md）；直连 LLM API
+  路径 pipeline-ready，配 key 自动启用复测（needs_key）。
+- **Badcase 归因**：五分类（model_error/prompt_issue/
+  retrieval_supply/tool_failure/judge_mistake）带依据自动归因，
+  失败轨迹去重打标入候选队列，flaky 用例自动隔离。
+- **门禁**：baseline 门禁（指标低于基线 CI 红灯）+精准回归选跑+
+  发布检查；覆盖率门禁 70%（五核心模块 84.92%–100% 达标，
+  coverage_gate.json）。
+- **A/B 纪律**：同口径对比+bootstrap 置信区间；RAG 向量路 A/B
+  就是例子——embedding 引用精度 0.200 < TF-IDF 0.2095 未达标，
+  按既定主口径判定不放行，不事后改口径，默认保留 TF-IDF
+  （rag-ab-report.md）。这是我最想讲的一点：评测的价值在拦截，
+  不在给新技术背书。
+
+## 微调闭环（v2 真跑）
+
+客服意图分类+结构化回复。SFT 数据管线：候选 166 条过质量门接受
+156（拒绝含超承诺/编造订单号/政策不一致等），训练 121/评估 35
+零重叠，评估集区分度校验：规则在易子集 15/15、难子集仅 6/20。
+
+| 执行器 | 准确率 | 难子集 | 格式合规 |
+|---|---|---|---|
+| 规则基线 | 0.600 | 0.300 | 1.000 |
+| 基座 Qwen2.5-0.5B | 0.200 | 0.200 | 0.000 |
+| LoRA v1（64 条/30 步） | 0.571 | 0.400 | 0.800 |
+| **LoRA v2（121 条+hard×2，step190）** | **0.9429** | **0.900** | **0.9714** |
+
+v1 没超规则我如实写了 v1 没超；v2 用满数据+难例过采样后显著超
+规则（+34.3pp）。诚实边界：数据为构造数据（种子工单扩增），结论
+不外推真实流量；CPU 推理 16.8s/条，生产需 GPU/量化；Ollama
+执行器 mock 三路径跑过，真实推理 needs_env（本机无 Ollama）。
+证据：backend/evidence/deep-finetune/、docs/eval/finetune-report.md。
+
+## Muse 桥接与所有者守卫
+
+无 LLM key 时，所有者本人可临时启用 Muse 桥接：LLM 调用经本地
+文件队列由所有者自己的 Muse 作答（1 分钟 cron 工作者）。守卫
+`_guard_owner_only` 校验当前 actor 必须是所有者账号，非所有者与
+多租户部署一律拒绝——桥接是个人便利，不是给他人蹭算力的后门；
+真实 key 优先于桥接。端到端跑过：admin 经桥接真生成上架物料
+（needs_review，护栏标记英文标题超长），operator 拒绝路径有 API
+层测试覆盖（muse-bridge/e2e-result.json、test_muse_bridge.py）。
+
+## 性能优化（可讲述的工程细节）
+
+- **首屏 0 请求**：app-shell 把 bootstrap 数据内嵌 HTML
+  （window.__CP_BOOTSTRAP__），登录用户首屏不发数据请求；未登录
+  不内嵌（trial-performance 规格）。
+- **实测数字**：二次打开 KPI 可见 1818ms（页内 performance 时钟，
+  约 2 秒），骨架→KPI 仅 235ms；charts 懒加载（首屏静态 import
+  0 次，492KB 图表包不阻塞 KPI）。口径明示：沙箱 1.5 CPU，
+  绝对毫秒偏保守（deep-frontend-ux/verification.md）。
+- **压测口径**：并发 5 成功率 100%、P50 4.14s/P95 7.83s 是本地
+  TestClient 离线口径（不含真实源网络延迟），报告明示；真实
+  服务口径压测未验证，不混报。
+- **试用隧道教训**：生产构建误烤 localhost:8000 导致手机端全站
+  「后端未连接」，已代码级根治（生产默认同源相对路径+构建后
+  grep 门禁），这是写进交付规则的事故复盘。
+
+## 登录竞态根治（故障复盘讲述）
+
+症状：间歇性 401，复现不稳定。根因：登录流程两次 write_token 跨秒
+时 exp 不同，会话落库的 token 与 Cookie 实际 token 不一致，后续
+请求校验失败。修复：先让 backend 生成登录响应，再以 Cookie 实际
+token 落会话记录（backend/app/auth.py:209 注释记录根因）；同时
+sqlite busy_timeout 设 30s 防并发写锁误报（db.py:13）。讲述要点：
+间歇故障先找「两次生成」与「时钟边界」，用实际载体（Cookie）为
+准而不是假设值。
+
+## 数据层分级与诚实纪律
+
+A 层公开源真请求验证后才标已接入；B 层开源采集工具只做导出导入
+兼容（不打包其代码、不做验证码破解）；MCP 工具只注册一份
+（tools_registry.py），SDK 节点与图节点共用防定义漂移；演示数据
+全程 is_demo 水印与真实数据严格分开。真实价格主源是三家官方联盟
+API（needs_key），不用爬虫冒充；1688 批发价官方接口需营业执照
+（needs_license），执照前用商家成本手动/CSV——每条路的解锁条件
+都写在矩阵里（docs/capability-matrix.md 已知缺口表）。
 
 ## 验证方式
 
-后端 pytest 覆盖：利润边界、评分排序与权重敏感性、热点速度公式、
-SOV 和为 1、五类分流、team 全链路、interrupt 后 resume、guardrail
-tripwire 降级、双 Executor 契约、导入校验、演示标记。OpenSpec
-规格先行，`validate --strict` 通过才写代码，任务勾选只认测试证据。
+OpenSpec 规格先行：validate --strict 通过才写代码，任务勾选只认
+测试证据，完成后 archive。后端 pytest 1137 项（collect 实测，分片全量全绿），
+含评估门禁、权限矩阵（运营账号调管理接口 403）、备份恢复演练、
+双 Executor 契约、故障注入五场景。前端 tsc+双入口构建门禁，
+生产构建 grep localhost:8000 必须为空。
 
 ## 已知边界（诚实版）
 
-- A 层只有 3 个公开源，其中 36氪 RSS 实际返回 HTML，解析 0 条——
-  矩阵里如实写了。
-- MCP 源是骨架+健康检查，未实配真实服务跑通（需各自服务与账号）。
-- 客服未接真实渠道；选品价格为演示品类库，真实比价依赖 MCP/B 层
-  数据接入后。
-- 无定时调度，热点刷新靠手动触发（路线图：价格监控定时任务）。
+**跑过的**：六阶段分析链真跑、五件闭环全链路（真实源缺失时拒绝
+结论路径）、评测门禁、微调 v2、桥接真生成、PG 迁移、连接器 mock
+全链路、Open-Meteo 实测接通。
 
-## v0.2 深度分析（新主卖点）
+**pipeline-ready（管线就绪，未真实连通）**：直连 LLM Judge、渠道
+自动发送、Langfuse 真上报（本地同 schema 回放已跑过）。
 
-v0.2 把项目从「Agent 团队演示」推进为「Agent 分析系统」：核心是
-深度分析模式，面试时按这条线讲：
+**needs_key/needs_license（待用户侧解锁）**：三家联盟 API、1688
+批发价（执照）、DeepSeek key、Sorftime/Shopme、钉钉/飞书 webhook、
+高德/快递100 MCP。
 
-1. **调查计划先行**：Supervisor 先把问题拆成子问题并定证据标准
-   （如价格带需 ≥20 个真实样本），取证按计划走，计划本身落轨迹。
-2. **证据工程**：统一证据条目（kind/source/platform/url/fetched_at/
-   is_demo），断言必须引用证据 ID，护栏校验引用存在性——这是防
-   LLM 编造的硬约束，不是提示词自觉。
-3. **Critic 与重规划**：独立质疑者五类结构化质疑；证据不足触发
-   replan 补查（上限 2 轮），未决质疑进报告反方证据。真实案例：
-   苏宁 30 条真实标题但带价样本 0 条，Critic 提两条高严重度质疑，
-   置信度从证据量满分被真实占比拉到 0.719。
-4. **置信度校准**：规则加权（证据量/多样性/真实占比/样本达标/
-   未决质疑），禁止模型自报；敏感度扫描给盈亏平衡点。
-5. **上下文隔离**：专家间只传结构化结论+证据 ID，测试证明不传
-   全量上下文——对应 ai-agent-book 的上下文经济学。
-6. **真实数据纪律**：Shopme 审查后发现已需 Key，苏宁 SSR 拿真实
-   标题、B站拿需求证据，价格缺口明示而非用演示价冒充；数据源
-   探针报告（docs/v02-*-probe.md）记录每条路线的真验证结论。
+**未验证**：Docker 真跑（交付机无 Docker，等价命令替代验证）、
+真实服务口径压测、MySQL 迁移、Ollama 真实推理（needs_env）。
 
-## 对照 ai-agent-book 的能力全景
+## 对照 ai-agent-book
 
-逐章映射见 [agent-book-mapping.md](agent-book-mapping.md)：Harness
-（双框架+双执行器）、上下文工程（证据压缩与引用护栏）、记忆
-（playbook 结构化记忆+案例轨迹）、工具（统一注册层+DomesticPrice
-Provider 接口）、通用 Agent（调查计划+重规划）、交互（轨迹事件流）、
-评估与后训练与持续进化在 v0.3 补齐（Langfuse 观测、四类黄金集、
-LoRA 微调闭环、进化提案门禁）。
+逐章映射见 [agent-book-mapping.md](agent-book-mapping.md)：上下文
+工程（组装层/压缩/注入防御，长上下文引用覆盖率 1.0）、记忆
+（playbook 结构化记忆+案例轨迹）、工具/MCP（统一注册层+健壮层）、
+评估（黄金集/多路 Judge/门禁）、后训练（LoRA v2 闭环）、持续
+进化（进化提案双门禁）、多 Agent（LangGraph 编排+Critic 重规划）。

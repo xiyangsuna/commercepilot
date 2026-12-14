@@ -1,0 +1,860 @@
+{
+  "run_id": "chain-ede1b3ad1a83",
+  "kind": "analysis_chain",
+  "status": "completed",
+  "timeline": [
+    {
+      "source": "analysis_stage",
+      "seq": 1001,
+      "at": "2026-12-13T14:36:48.568398+00:00",
+      "finished_at": "2026-12-13T14:36:48.741731+00:00",
+      "event_type": "stage:understand",
+      "stage": "understand",
+      "stage_label": "任务理解",
+      "status": "completed",
+      "agent": null,
+      "node": "understand",
+      "tool": null,
+      "duration_ms": 1,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "cost_note": null,
+      "input_summary": "",
+      "output_summary": "",
+      "evidence_refs": [],
+      "evidence_count": 0,
+      "error": null
+    },
+    {
+      "source": "analysis_stage",
+      "seq": 1002,
+      "at": "2026-12-13T14:36:49.249593+00:00",
+      "finished_at": "2026-12-13T14:36:49.367081+00:00",
+      "event_type": "stage:plan",
+      "stage": "plan",
+      "stage_label": "调查计划",
+      "status": "completed",
+      "agent": null,
+      "node": "plan",
+      "tool": null,
+      "duration_ms": 1,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "cost_note": null,
+      "input_summary": "",
+      "output_summary": "",
+      "evidence_refs": [],
+      "evidence_count": 0,
+      "error": null
+    },
+    {
+      "source": "analysis_stage",
+      "seq": 1003,
+      "at": "2026-12-13T14:36:49.643195+00:00",
+      "finished_at": "2026-12-13T14:36:50.856232+00:00",
+      "event_type": "stage:gather",
+      "stage": "gather",
+      "stage_label": "取证",
+      "status": "completed",
+      "agent": null,
+      "node": "gather",
+      "tool": null,
+      "duration_ms": 1086,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "cost_note": null,
+      "input_summary": "",
+      "output_summary": "",
+      "evidence_refs": [
+        "ev-chain-1",
+        "ev-chain-2",
+        "ev-chain-3",
+        "ev-chain-4",
+        "ev-chain-5",
+        "ev-chain-6",
+        "ev-chain-7",
+        "ev-chain-8",
+        "ev-chain-9",
+        "ev-chain-10",
+        "ev-chain-11",
+        "ev-chain-12",
+        "ev-chain-13",
+        "ev-chain-14",
+        "ev-chain-15",
+        "ev-chain-16",
+        "ev-chain-17",
+        "ev-chain-18",
+        "ev-chain-19",
+        "ev-chain-20",
+        "ev-chain-21",
+        "ev-chain-22",
+        "ev-chain-23",
+        "ev-chain-24",
+        "ev-chain-25",
+        "ev-chain-26",
+        "ev-chain-27",
+        "ev-chain-28",
+        "ev-chain-29",
+        "ev-chain-30",
+        "ev-chain-31",
+        "ev-chain-32",
+        "ev-chain-33",
+        "ev-chain-34",
+        "ev-chain-35",
+        "ev-chain-36",
+        "ev-chain-37",
+        "ev-chain-38",
+        "ev-chain-39"
+      ],
+      "evidence_count": 39,
+      "error": null
+    },
+    {
+      "source": "analysis_stage",
+      "seq": 1004,
+      "at": "2026-12-13T14:36:51.168864+00:00",
+      "finished_at": "2026-12-13T14:36:51.282863+00:00",
+      "event_type": "stage:experts",
+      "stage": "experts",
+      "stage_label": "多专家分析",
+      "status": "completed",
+      "agent": null,
+      "node": "experts",
+      "tool": null,
+      "duration_ms": 3,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "cost_note": null,
+      "input_summary": "",
+      "output_summary": "",
+      "evidence_refs": [
+        "ev-chain-1",
+        "ev-chain-2",
+        "ev-chain-3",
+        "ev-chain-33",
+        "ev-chain-34",
+        "ev-chain-35",
+        "ev-chain-36",
+        "ev-chain-37",
+        "ev-chain-38",
+        "ev-chain-39",
+        "ev-chain-4",
+        "ev-chain-5",
+        "ev-chain-6"
+      ],
+      "evidence_count": 13,
+      "error": null
+    },
+    {
+      "source": "analysis_stage",
+      "seq": 1005,
+      "at": "2026-12-13T14:36:51.524206+00:00",
+      "finished_at": "2026-12-13T14:36:51.650760+00:00",
+      "event_type": "stage:critic",
+      "stage": "critic",
+      "stage_label": "Critic 质疑",
+      "status": "completed",
+      "agent": null,
+      "node": "critic",
+      "tool": null,
+      "duration_ms": 1,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "cost_note": null,
+      "input_summary": "",
+      "output_summary": "4 条质疑：带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健；真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足；该发现引用的证据全部为演示口径，不能支撑真实结论",
+      "evidence_refs": [
+        "ev-chain-1",
+        "ev-chain-2",
+        "ev-chain-3",
+        "ev-chain-39",
+        "ev-chain-4"
+      ],
+      "evidence_count": 5,
+      "error": null
+    },
+    {
+      "source": "analysis_stage",
+      "seq": 1006,
+      "at": "2026-12-13T14:36:52.054744+00:00",
+      "finished_at": "2026-12-13T14:36:52.172965+00:00",
+      "event_type": "stage:synthesize",
+      "stage": "synthesize",
+      "stage_label": "结论合成",
+      "status": "completed",
+      "agent": null,
+      "node": "synthesize",
+      "tool": null,
+      "duration_ms": 1,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "cost_usd": 0.0,
+      "cost_note": null,
+      "input_summary": "",
+      "output_summary": "「车载香氛」证据不足，暂不下入场结论：带价真实样本 0 个 < 3。补齐缺失项后重跑深度链条。",
+      "evidence_refs": [
+        "ev-chain-1",
+        "ev-chain-2",
+        "ev-chain-3",
+        "ev-chain-33",
+        "ev-chain-34",
+        "ev-chain-35",
+        "ev-chain-36",
+        "ev-chain-37",
+        "ev-chain-38",
+        "ev-chain-39",
+        "ev-chain-4",
+        "ev-chain-5",
+        "ev-chain-6"
+      ],
+      "evidence_count": 13,
+      "error": null
+    }
+  ],
+  "total": 6,
+  "summary": {
+    "total_duration_ms": 1093,
+    "total_cost_usd": 0.0,
+    "agents": [],
+    "trace_events": 0,
+    "stage_records": 6,
+    "cost_basis": "成本台账 trace_events.llm_usage 按 agent 字段归集（与 /api/llm/costs 同口径）；规则引擎模式 cost=0（rule_zero）如实呈现"
+  },
+  "conclusion": {
+    "verdict": "insufficient_evidence",
+    "verdict_label": "证据不足",
+    "conclusion": "「车载香氛」证据不足，暂不下入场结论：带价真实样本 0 个 < 3。补齐缺失项后重跑深度链条。",
+    "confidence": {
+      "score": 0.689,
+      "level": "中",
+      "components": {
+        "evidence_volume": {
+          "value": 1.0,
+          "weight": 0.2,
+          "detail": "证据 39 条（满分基准 20 条）"
+        },
+        "source_diversity": {
+          "value": 1.0,
+          "weight": 0.2,
+          "detail": "独立来源 4 个（满分基准 4 个）"
+        },
+        "real_ratio": {
+          "value": 0.974,
+          "weight": 0.25,
+          "detail": "真实证据占比 97%（真实 38/39）"
+        },
+        "sample_adequacy": {
+          "value": 0.0,
+          "weight": 0.2,
+          "detail": "真实商品样本 0/20"
+        },
+        "challenge_penalty": {
+          "value": 0.3,
+          "weight": 0.15,
+          "detail": "未决质疑 4 条（high 2）"
+        }
+      },
+      "real_ratio": 0.974,
+      "demo_ratio": 0.026,
+      "capped_by_demo_ratio": false,
+      "note": "规则计算，非 LLM 自报"
+    },
+    "gate": {
+      "passed": false,
+      "reasons": [
+        "带价真实样本 0 个 < 3"
+      ],
+      "independent_source_count": 2,
+      "independent_sources": [
+        "suning",
+        "帖子"
+      ],
+      "priced_count": 0,
+      "critic_completed": true,
+      "rule": "独立来源<2 或 Critic 未跑完 或 带价样本不足 → 证据不足"
+    },
+    "missing_items": [
+      "带价真实商品样本（需 ≥3 个）",
+      "商品样本 30 条但带价样本为 0，价格结论证据不足",
+      "成本测算假设缺失：售价（无真实价格带中位）",
+      "未决高严重度质疑：带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+      "未决高严重度质疑：真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足"
+    ],
+    "evidence_chain": {
+      "conclusion": {
+        "text": "「车载香氛」证据不足，暂不下入场结论：带价真实样本 0 个 < 3。补齐缺失项后重跑深度链条。",
+        "confidence_score": 0.689,
+        "confidence_level": "中"
+      },
+      "claims": [
+        {
+          "id": "claim-1",
+          "kind": "finding",
+          "agent": "selection",
+          "text": "候选「观瑰香氛魏牌摩卡高山车载香氛替换芯适用魏牌车载香」总分 22.17，判定 insufficient_data；毛利率 不可得，带价样本 0 个（样本 5 个）。",
+          "speculated": false,
+          "support_level": "supported",
+          "evidence_ids": [
+            "ev-chain-1",
+            "ev-chain-2",
+            "ev-chain-3",
+            "ev-chain-4",
+            "ev-chain-5"
+          ],
+          "evidence": [
+            {
+              "id": "ev-chain-1",
+              "kind": "selection",
+              "title": "选品候选「观瑰香氛魏牌摩卡高山车载香氛替换芯适用魏牌车载香」",
+              "source": "suning",
+              "platform": "",
+              "url": "",
+              "fetched_at": "2026-12-13T14:36:50.583129+00:00",
+              "is_demo": false,
+              "tool": "unknown",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-2",
+              "kind": "product",
+              "title": "观瑰香氛 适用AITO问界M7/M5车载香氛替换块含芯片外壳原车香智能识别无损替换 适用AITO问界M7/M5车载香氛替换块含芯片智能识别植物萃取香氛替换装无损安装",
+              "source": "suning",
+              "platform": "suning",
+              "url": "https://product.suning.com/0010365004/12450872996.html",
+              "fetched_at": "2026-12-13T10:36:07.712778+00:00",
+              "is_demo": false,
+              "tool": "domestic_price.search",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-3",
+              "kind": "product",
+              "title": "观瑰香氛 适用腾势D9车载香氛替换芯腾势N7 N8 N9香薰替换芯原厂材质高密香薰芯 适用腾势D9/N7 N8 N9车载香氛替换芯植物萃取不含有害物质不伤香氛盒",
+              "source": "suning",
+              "platform": "suning",
+              "url": "https://product.suning.com/0010365004/12450896061.html",
+              "fetched_at": "2026-12-13T10:36:07.712778+00:00",
+              "is_demo": false,
+              "tool": "domestic_price.search",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-4",
+              "kind": "product",
+              "title": "观瑰香氛 奇瑞星纪元ET/ES/风云A9L原车载香氛替换芯多款香型香薰陶瓷替芯不伤香氛瓶 奇瑞星纪元ET/ES/风云A9L原车载香氛替换芯植物萃取香氛替换芯不含有害物质不伤香氛瓶",
+              "source": "suning",
+              "platform": "suning",
+              "url": "https://product.suning.com/0010365004/12450883995.html",
+              "fetched_at": "2026-12-13T10:36:07.712778+00:00",
+              "is_demo": false,
+              "tool": "domestic_price.search",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-5",
+              "kind": "product",
+              "title": "观瑰香氛 适用享界S9车载香氛替换瓶原车香薰替瓶智能识别无损替换 适用享界S9车载香氛替换瓶原车香薰替瓶智能识别植物萃取香氛替换装无损安装",
+              "source": "suning",
+              "platform": "suning",
+              "url": "https://product.suning.com/0010365004/12450871719.html",
+              "fetched_at": "2026-12-13T10:36:07.712778+00:00",
+              "is_demo": false,
+              "tool": "domestic_price.search",
+              "confidence_contribution": 0.0816
+            }
+          ]
+        },
+        {
+          "id": "claim-2",
+          "kind": "evidence_gap",
+          "agent": "trend",
+          "text": "无匹配热点证据，趋势阶段不可推断（不编造趋势结论）。",
+          "speculated": true,
+          "support_level": "speculated",
+          "evidence_ids": [],
+          "evidence": []
+        },
+        {
+          "id": "claim-3",
+          "kind": "finding",
+          "agent": "brand",
+          "text": "Top3 店铺集中度 100%（listing_count 口径，店铺 2 家）；集中度越高头部壁垒越强；注意仅 2 家店铺有店铺信息（样本 30 条），集中度为有店铺信息子集口径，壁垒判断需谨慎。",
+          "speculated": false,
+          "support_level": "supported",
+          "evidence_ids": [
+            "ev-chain-2",
+            "ev-chain-3",
+            "ev-chain-4",
+            "ev-chain-5",
+            "ev-chain-6"
+          ],
+          "evidence": [
+            {
+              "id": "ev-chain-2",
+              "kind": "product",
+              "title": "观瑰香氛 适用AITO问界M7/M5车载香氛替换块含芯片外壳原车香智能识别无损替换 适用AITO问界M7/M5车载香氛替换块含芯片智能识别植物萃取香氛替换装无损安装",
+              "source": "suning",
+              "platform": "suning",
+              "url": "https://product.suning.com/0010365004/12450872996.html",
+              "fetched_at": "2026-12-13T10:36:07.712778+00:00",
+              "is_demo": false,
+              "tool": "domestic_price.search",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-3",
+              "kind": "product",
+              "title": "观瑰香氛 适用腾势D9车载香氛替换芯腾势N7 N8 N9香薰替换芯原厂材质高密香薰芯 适用腾势D9/N7 N8 N9车载香氛替换芯植物萃取不含有害物质不伤香氛盒",
+              "source": "suning",
+              "platform": "suning",
+              "url": "https://product.suning.com/0010365004/12450896061.html",
+              "fetched_at": "2026-12-13T10:36:07.712778+00:00",
+              "is_demo": false,
+              "tool": "domestic_price.search",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-4",
+              "kind": "product",
+              "title": "观瑰香氛 奇瑞星纪元ET/ES/风云A9L原车载香氛替换芯多款香型香薰陶瓷替芯不伤香氛瓶 奇瑞星纪元ET/ES/风云A9L原车载香氛替换芯植物萃取香氛替换芯不含有害物质不伤香氛瓶",
+              "source": "suning",
+              "platform": "suning",
+              "url": "https://product.suning.com/0010365004/12450883995.html",
+              "fetched_at": "2026-12-13T10:36:07.712778+00:00",
+              "is_demo": false,
+              "tool": "domestic_price.search",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-5",
+              "kind": "product",
+              "title": "观瑰香氛 适用享界S9车载香氛替换瓶原车香薰替瓶智能识别无损替换 适用享界S9车载香氛替换瓶原车香薰替瓶智能识别植物萃取香氛替换装无损安装",
+              "source": "suning",
+              "platform": "suning",
+              "url": "https://product.suning.com/0010365004/12450871719.html",
+              "fetched_at": "2026-12-13T10:36:07.712778+00:00",
+              "is_demo": false,
+              "tool": "domestic_price.search",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-6",
+              "kind": "product",
+              "title": "观瑰香氛 适用熊猫噗噗车载香薰补充液野兽派金色飞贼车载香氛精油补充装 植物萃取不含有害物质陶瓷香芯不伤香氛瓶",
+              "source": "suning",
+              "platform": "suning",
+              "url": "https://product.suning.com/0010365004/12450907701.html",
+              "fetched_at": "2026-12-13T10:36:07.712778+00:00",
+              "is_demo": false,
+              "tool": "domestic_price.search",
+              "confidence_contribution": 0.0816
+            }
+          ]
+        },
+        {
+          "id": "claim-4",
+          "kind": "finding",
+          "agent": "brand",
+          "text": "高频卖点词：智能×4、香氛×126、替换×70、车载×69、载香×69；差异化需避开同质卖点或在价格带缝隙切入。",
+          "speculated": false,
+          "support_level": "supported",
+          "evidence_ids": [
+            "ev-chain-33"
+          ],
+          "evidence": [
+            {
+              "id": "ev-chain-33",
+              "kind": "breakdown",
+              "title": "竞品拆解（集中度/卖点/VOC）",
+              "source": "suning",
+              "platform": "",
+              "url": "",
+              "fetched_at": "2026-12-13T14:36:50.642312+00:00",
+              "is_demo": false,
+              "tool": "unknown",
+              "confidence_contribution": 0.0816
+            }
+          ]
+        },
+        {
+          "id": "claim-5",
+          "kind": "finding",
+          "agent": "brand",
+          "text": "类目相关品牌 5 个，头部「宠乐派 PawJoy」SOV 0.1007（种子品牌库演示口径，仅作结构参考）。",
+          "speculated": false,
+          "support_level": "partial",
+          "evidence_ids": [
+            "ev-chain-34"
+          ],
+          "evidence": [
+            {
+              "id": "ev-chain-34",
+              "kind": "brand",
+              "title": "品牌 SOV（类目相关品牌）",
+              "source": "brand_seed",
+              "platform": "",
+              "url": "",
+              "fetched_at": "2026-12-13T14:36:50.741747+00:00",
+              "is_demo": true,
+              "tool": "unknown",
+              "confidence_contribution": 0.0204
+            }
+          ]
+        },
+        {
+          "id": "claim-6",
+          "kind": "finding",
+          "agent": "support_impact",
+          "text": "退货率估计 8%（汽车用品退货较低（经验估计值，非实测））；退货率上升对利润的侵蚀由 Critic 敏感度扰动量化翻转点。客服需预备退货/换货话术与质检拦截。",
+          "speculated": false,
+          "support_level": "supported",
+          "evidence_ids": [
+            "ev-chain-38",
+            "ev-chain-39"
+          ],
+          "evidence": [
+            {
+              "id": "ev-chain-38",
+              "kind": "risk",
+              "title": "风险信号（价格战/季节性/退货）",
+              "source": "suning",
+              "platform": "",
+              "url": "",
+              "fetched_at": "2026-12-13T14:36:50.841351+00:00",
+              "is_demo": false,
+              "tool": "unknown",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-39",
+              "kind": "cost",
+              "title": "成本测算（商家配置+利润模型）",
+              "source": "merchant_config",
+              "platform": "",
+              "url": "",
+              "fetched_at": "2026-12-13T14:36:50.856101+00:00",
+              "is_demo": false,
+              "tool": "unknown",
+              "confidence_contribution": 0.0816
+            }
+          ]
+        },
+        {
+          "id": "claim-7",
+          "kind": "evidence_gap",
+          "agent": "support_impact",
+          "text": "评价（VOC）数据不可得，客服痛点预判只能依赖退货率估计与 playbook，上线后需以真实工单复核。",
+          "speculated": false,
+          "support_level": "supported",
+          "evidence_ids": [
+            "ev-chain-33",
+            "ev-chain-35",
+            "ev-chain-36",
+            "ev-chain-37"
+          ],
+          "evidence": [
+            {
+              "id": "ev-chain-33",
+              "kind": "breakdown",
+              "title": "竞品拆解（集中度/卖点/VOC）",
+              "source": "suning",
+              "platform": "",
+              "url": "",
+              "fetched_at": "2026-12-13T14:36:50.642312+00:00",
+              "is_demo": false,
+              "tool": "unknown",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-35",
+              "kind": "playbook",
+              "title": "1688 选品先选店：用店铺维度筛供应商再看货",
+              "source": "帖子",
+              "platform": "knowledge",
+              "url": "https://juejin.cn/post/7628070767432106024",
+              "fetched_at": "2026-12-13T14:14:34.288577+00:00",
+              "is_demo": false,
+              "tool": "knowledge.search",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-36",
+              "kind": "playbook",
+              "title": "用淘宝评论挖需求：关键词聚类+情感痛点定选品方向",
+              "source": "帖子",
+              "platform": "knowledge",
+              "url": "https://juejin.cn/post/7559481579464146986",
+              "fetched_at": "2026-12-13T14:14:34.380846+00:00",
+              "is_demo": false,
+              "tool": "knowledge.search",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-37",
+              "kind": "playbook",
+              "title": "亚马逊选品三维打分：需求/竞争/利润加权出结论",
+              "source": "帖子",
+              "platform": "knowledge",
+              "url": "https://juejin.cn/post/7616297099106058278",
+              "fetched_at": "2026-12-13T14:14:34.447847+00:00",
+              "is_demo": false,
+              "tool": "knowledge.search",
+              "confidence_contribution": 0.0816
+            }
+          ]
+        },
+        {
+          "id": "claim-8",
+          "kind": "finding",
+          "agent": "support_impact",
+          "text": "知识库售后/合规条目可直接转为客服政策与上架说明，降低咨询量。",
+          "speculated": false,
+          "support_level": "supported",
+          "evidence_ids": [
+            "ev-chain-35",
+            "ev-chain-36"
+          ],
+          "evidence": [
+            {
+              "id": "ev-chain-35",
+              "kind": "playbook",
+              "title": "1688 选品先选店：用店铺维度筛供应商再看货",
+              "source": "帖子",
+              "platform": "knowledge",
+              "url": "https://juejin.cn/post/7628070767432106024",
+              "fetched_at": "2026-12-13T14:14:34.288577+00:00",
+              "is_demo": false,
+              "tool": "knowledge.search",
+              "confidence_contribution": 0.0816
+            },
+            {
+              "id": "ev-chain-36",
+              "kind": "playbook",
+              "title": "用淘宝评论挖需求：关键词聚类+情感痛点定选品方向",
+              "source": "帖子",
+              "platform": "knowledge",
+              "url": "https://juejin.cn/post/7559481579464146986",
+              "fetched_at": "2026-12-13T14:14:34.380846+00:00",
+              "is_demo": false,
+              "tool": "knowledge.search",
+              "confidence_contribution": 0.0816
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "claim-1",
+          "to": "ev-chain-1",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-1",
+          "to": "ev-chain-2",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-1",
+          "to": "ev-chain-3",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-1",
+          "to": "ev-chain-4",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-1",
+          "to": "ev-chain-5",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-3",
+          "to": "ev-chain-2",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-3",
+          "to": "ev-chain-3",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-3",
+          "to": "ev-chain-4",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-3",
+          "to": "ev-chain-5",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-3",
+          "to": "ev-chain-6",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-4",
+          "to": "ev-chain-33",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-5",
+          "to": "ev-chain-34",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-6",
+          "to": "ev-chain-38",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-6",
+          "to": "ev-chain-39",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-7",
+          "to": "ev-chain-33",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-7",
+          "to": "ev-chain-35",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-7",
+          "to": "ev-chain-36",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-7",
+          "to": "ev-chain-37",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-8",
+          "to": "ev-chain-35",
+          "relation": "cites"
+        },
+        {
+          "from": "claim-8",
+          "to": "ev-chain-36",
+          "relation": "cites"
+        }
+      ],
+      "summary": {
+        "claim_count": 8,
+        "cited_claim_count": 7,
+        "coverage": 0.875,
+        "evidence_count": 39,
+        "cited_evidence_count": 13,
+        "orphan_evidence_ids": [
+          "ev-chain-7",
+          "ev-chain-8",
+          "ev-chain-9",
+          "ev-chain-10",
+          "ev-chain-11",
+          "ev-chain-12",
+          "ev-chain-13",
+          "ev-chain-14",
+          "ev-chain-15",
+          "ev-chain-16",
+          "ev-chain-17",
+          "ev-chain-18",
+          "ev-chain-19",
+          "ev-chain-20",
+          "ev-chain-21",
+          "ev-chain-22",
+          "ev-chain-23",
+          "ev-chain-24",
+          "ev-chain-25",
+          "ev-chain-26",
+          "ev-chain-27",
+          "ev-chain-28",
+          "ev-chain-29",
+          "ev-chain-30",
+          "ev-chain-31",
+          "ev-chain-32"
+        ],
+        "source_counts": {
+          "suning": 34,
+          "brand_seed": 1,
+          "帖子": 3,
+          "merchant_config": 1
+        },
+        "contribution_basis": "被引用证据权重：真实 1.0 / 演示 0.25，贡献为权重占比"
+      }
+    },
+    "sensitivity": {
+      "status": "insufficient_data",
+      "missing_items": [
+        "售价",
+        "拿货价",
+        "带价商品样本"
+      ],
+      "insufficient_note": "候选数据不足（缺失 售价、拿货价、带价商品样本），拒绝敏感度结论。",
+      "candidate_id": "cand-b037d31d",
+      "candidate_name": "观瑰香氛魏牌摩卡高山车载香氛替换芯适用魏牌车载香",
+      "scans": null,
+      "thresholds": null,
+      "summary_lines": []
+    },
+    "sensitivity_chart": null,
+    "next_actions": [
+      "按缺失项补证：配置真实数据源/补齐商家成本/扩大样本后重跑深度链条",
+      "补证（evidence_insufficient）：扩大搜索（更多平台/更大 limit）补足至 20 个带价样本",
+      "补证（data_quality）：补齐价格源（浏览器抓包定位价格接口/配置 Shopme Key）后重跑价格分析",
+      "补证（data_quality）：以真实源证据替换演示引用后复评",
+      "在管理后台确认真实拿货价与费率后重跑成本测算"
+    ],
+    "risks_and_unknowns": [
+      "价格战信号「unknown」：无真实价格样本，价格战信号不可评估",
+      "季节性：全年型（未命中强季节类目词）",
+      "退货率估计 0.08（经验值，非实测）",
+      "未决质疑（high/evidence_insufficient）：带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+      "未决质疑（high/data_quality）：真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足",
+      "未决质疑（medium/data_quality）：该发现引用的证据全部为演示口径，不能支撑真实结论",
+      "未决质疑（medium/caliber_mismatch）：成本测算假设缺失：售价（无真实价格带中位）（缺失费率按 0 计算，毛利可能被高估）"
+    ],
+    "candidate": {
+      "id": "cand-b037d31d",
+      "name": "观瑰香氛魏牌摩卡高山车载香氛替换芯适用魏牌车载香",
+      "total_score": 22.17,
+      "verdict": "insufficient_data",
+      "price_cny": null,
+      "cost_cny": null,
+      "profit": {
+        "unit_profit": null,
+        "margin_rate": null,
+        "breakeven_units": null,
+        "assumptions_missing": []
+      },
+      "provenance": {
+        "source": "suning",
+        "is_demo": false,
+        "fetched_at": "2026-12-13T10:36:07.712778+00:00",
+        "sample_count": 5,
+        "priced_count": 0,
+        "price_basis": "missing",
+        "cost_basis": "missing",
+        "cost_detail": {
+          "source": null,
+          "matched_by": "category_alias",
+          "config_id": "mcfg-87ea3ee9f8"
+        },
+        "price_note": "无带价样本"
+      }
+    },
+    "data_status": "real_partial",
+    "analysis_mode": "deep_chain",
+    "mode_label": "深度分析（六阶段链条）"
+  },
+  "generated_at": "2026-12-13T14:37:03.314905+00:00"
+}

@@ -1,6 +1,7 @@
 
 import os
 os.environ.setdefault("OPENAI_AGENTS_DISABLE_TRACING", "1")
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +16,7 @@ from .services.brands import list_brands, brand_detail
 from .services.selection import calc_profit, analyze
 from .services.support import make_ticket, seed_tickets, sla, classify, DRAFTS
 from .services.reports import daily_report
+from .services import perf_cache  # deep2-perf 缓存段落：bootstrap TTL 缓存
 from .seed import TREND_SERIES
 from .sources.registry import list_sources
 from .sources.importer import import_records
@@ -28,9 +30,11 @@ from .logging_config import setup_logging
 setup_logging()
 from .auth import AuthMiddleware, RequestIdMiddleware
 from .audit import AuditMiddleware
-# 中间件执行序（外→内）：CORS → RequestId → Auth → Audit → handler
+# 中间件执行序（外→内）：CORS → RequestId → Auth → Platform（限流/体上限/字段约束）→ Audit → handler
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(AuditMiddleware)
+from .platform_router import register_platform
+register_platform(app)
 app.add_middleware(AuthMiddleware)
 app.add_middleware(RequestIdMiddleware)
 # CORS 白名单（env CORS_ALLOW_ORIGINS 逗号分隔；生产设为自有域名）
@@ -62,8 +66,20 @@ def startup():
     # 企业级底座：初始管理员引导 + APScheduler 落库调度（心跳/备份/自动化任务）
     from .auth import bootstrap_admin
     bootstrap_admin()
+    # 所有者账号（deep2-accounts）：env OWNER_USERNAME/OWNER_PASSWORD 幂等创建，
+    # 顺序先 admin 后 owner（同名自动提升保留原密码）。
+    from .auth import bootstrap_owner
+    bootstrap_owner()
     from .foundation import start_foundation
     start_foundation()
+    # 默认配置包：幂等播种（仅当对应表为空时写入，不覆盖用户改动）。
+    from .services.defaults import seed_all
+
+    seed_report = seed_all()
+    import logging as _logging
+
+    _logging.getLogger("commercepilot.defaults").info(
+        "default seeding: %s", seed_report)
     # 预热首屏 KPI 候选缓存，避免第一个请求付冷计算成本（后台线程，不阻塞启动）。
     import threading
 
@@ -105,6 +121,69 @@ app.include_router(_support_loop_router)
 app.include_router(_review_router)
 from .agents.listing_router import router as _listing_router
 app.include_router(_listing_router)
+# 深度优化模块路由（A 选品 / C 客服 / D 复盘 / F 分析）
+from .services.selection_deep_router import router as _selection_deep_router
+app.include_router(_selection_deep_router)
+from .services.support_deep_router import router as _support_deep_router
+app.include_router(_support_deep_router)
+from .services.review_deep_router import router as _review_deep_router
+app.include_router(_review_deep_router)
+from .agents.analysis_deep_router import router as _analysis_deep_router
+app.include_router(_analysis_deep_router)
+# 九域重组 + Agent 团队中心 + Agent 平台路由
+from .services.products_router import router as _products_router
+app.include_router(_products_router)
+from .services.orders_router import router as _orders_router
+app.include_router(_orders_router)
+from .services.inventory_router import router as _inventory_router
+app.include_router(_inventory_router)
+from .services.marketing_router import router as _marketing_router
+app.include_router(_marketing_router)
+from .services.p1_router import router as _p1_router
+app.include_router(_p1_router)
+from .team_router import router as _team_router
+app.include_router(_team_router)
+from .platform_admin_router import router as _platform_admin_router
+app.include_router(_platform_admin_router)
+from .agents.analysis_chain_router import router as _analysis_chain_router
+app.include_router(_analysis_chain_router)
+from app.services.approvals_router import router as _approvals_router
+app.include_router(_approvals_router)
+from .services.aftersale_router import router as _aftersale_router
+app.include_router(_aftersale_router)
+# 就绪门禁探针（deep2-ready）：/api/health/ready 供 Caddy/探活守护轮询
+from .health_router import router as _health_router
+app.include_router(_health_router)
+# 自主循环 Agent（deep2-loop）：深度分析/热点解读/客服对话循环 + 轨迹回放
+from .agents.loop_router import router as _loop_router
+app.include_router(_loop_router)
+# 账号体系（deep2-accounts）：注册/自助/用户管理
+from .accounts_router import router as _accounts_router
+app.include_router(_accounts_router)
+# 大项目差距补齐（deep2-gap）：通知/导出/导入/设置/备份/日志/令牌
+from .gap_router import router as _gap_router
+app.include_router(_gap_router)
+# 模型接入全平台化（deep2-models）：26 家预设/连接测试/场景路由/成本归集
+from .agents.model_providers_router import router as _model_providers_router
+app.include_router(_model_providers_router)
+# 治理控制台（deep2-governance）：用户/组织/安全/数字员工/资产/发布/用量/审计/开放平台
+from .governance_router import router as _governance_router
+app.include_router(_governance_router)
+# 版本化中心（deep2-versioning）：统一版本注册表/diff/发布审批/回滚/运行版本引用
+from .versioning_router import router as _versioning_router
+app.include_router(_versioning_router)
+# 通知平台连接器（deep2-notify）：统一 Connector 框架/事件总线/重试队列
+from .connectors.notify_router import router as _notify_router
+app.include_router(_notify_router)
+# 项目管理平台连接器（deep2-pm）：任务同步/状态回写/评论
+from .connectors.pm_router import router as _pm_router
+app.include_router(_pm_router)
+# 办公能力包（deep2-office）：报告/表格/PPT/纪要/问答/办公任务
+from .office_router import router as _office_router
+app.include_router(_office_router)
+# 任务中心（deep2-taskcenter）：新任务/专家套件/技能/连接器目录/定时任务/IM 频道
+from .task_center_router import router as _task_center_router
+app.include_router(_task_center_router)
 
 @app.get("/api/health")
 def health():
@@ -120,7 +199,7 @@ def health():
             "knowledge":{"seed_present":SEED_PATH.exists(),"playbook_count":db.playbook_count()},
             "executor_detail":(lambda st: {"executor":executor_name(),"model":st.get("model") or "rule-engine","provider":st.get("provider"),"mode_label":st.get("mode_label"),"llm_enabled":st.get("enabled",False)})(__import__("app.config",fromlist=["llm_status"]).llm_status()),
             "finetune":finetune,
-            "automation":{"enabled":os.environ.get("AUTOMATION_ENABLED")=="1",
+            "automation":{"enabled":os.environ.get("AUTOMATION_ENABLED","1")=="1",
                           "hotspot_scan":os.environ.get("AUTOMATION_HOTSPOT_SCAN","1")=="1",
                           "nightly_eval":os.environ.get("AUTOMATION_NIGHTLY_EVAL","1")=="1",
                           "source_health":os.environ.get("AUTOMATION_SOURCE_HEALTH","1")=="1",
@@ -141,11 +220,12 @@ def _dashboard_candidates(market: str):
     import time as _time
 
     now = _time.time()
-    hit = _dashboard_sel_cache.get(market)
+    key = market or "all"
+    hit = _dashboard_sel_cache.get(key)
     if hit and now - hit[0] < 600:
         return hit[1]
     sel = analyze("宠物用品", "both", 10000)["candidates"]
-    _dashboard_sel_cache[market] = (now, sel)
+    _dashboard_sel_cache[key] = (now, sel)
     return sel
 
 
@@ -212,7 +292,9 @@ def merchant_costs_upsert(req: dict):
             shipping_cny=req.get("shipping_cny"), shipping_rate=req.get("shipping_rate"),
             platform_fee_rate=req.get("platform_fee_rate"), ad_rate=req.get("ad_rate"),
             return_rate=req.get("return_rate"), return_loss_rate=req.get("return_loss_rate"),
-            supplier=req.get("supplier"), source=req.get("source","manual") or "manual",
+            supplier=req.get("supplier"),
+            # 用户经接口写入一律记 user（不可伪造 default）；CSV 导入走独立路径记 csv_import。
+            source=("csv_import" if req.get("source") == "csv_import" else "user"),
             note=req.get("note"))
     except ValueError as e:
         return err("validation_error", str(e), 422)
@@ -240,15 +322,18 @@ def merchant_costs_import(req: dict):
 
 def _public_ticket(t):
     return {k:t.get(k) for k in ("id","text","category","priority","status","policy_ids","draft","created_at","first_response_minutes","approved_by","approved_at","is_demo",
-            "final_reply","draft_source","order_id","source","first_response_at","resolved_at","sent_at","sent_by","send_channel","status_history")}
+            "final_reply","draft_source","order_id","source","first_response_at","resolved_at","sent_at","sent_by","send_channel","status_history",
+            "policy_version","policy_refs","predicted_category","reuse_of","escalation_level","escalated_at")}
 
 @app.get("/api/support/tickets")
 def tickets(status: str = "", category: str = ""):
     seed_tickets()
-    items=db.list_tickets()
+    # deep2-perf 缓存段落（重复加载合并）：工单只加载一次，SLA 复用同一份
+    all_tickets=db.list_tickets()
+    items=all_tickets
     if status: items=[t for t in items if t["status"]==status]
     if category: items=[t for t in items if t["category"]==category]
-    return {"items":[_public_ticket(t) for t in items], "sla": sla(db.list_tickets())}
+    return {"items":[_public_ticket(t) for t in items], "sla": sla(all_tickets)}
 
 @app.post("/api/support/triage")
 def triage(req: TriageRequest):
@@ -281,7 +366,7 @@ def triage(req: TriageRequest):
     t=make_ticket(req.text, req.order_hint, draft_override=final)
     _maybe_request_support_approval(t)
     return {"ticket_id":t["id"],"category":cat,"priority":t["priority"],"matched_rules":hits,"policy_ids":pols,
-            "draft":final,"status":"pending_approval","handoff_path":path,"guardrail_tripped":tripped,
+            "draft":t["draft"],"status":"pending_approval","handoff_path":path,"guardrail_tripped":tripped,
             "executor":"rule","executor_note":executor_note}
 
 def _actor_name(request: Request, fallback: str = "") -> str:
@@ -349,15 +434,24 @@ def team_runs():
     runs=db.list_runs()
     return {"items":[{"run_id":r["run_id"],"goal":r["goal"],"status":r["status"],"created_at":r["created_at"],"engine_mode":r["engine_mode"]} for r in runs],"total":len(runs)}
 
+# deep2-perf 缓存段落：bootstrap 5 秒 TTL 缓存（按 market + DB 路径隔离）。
+# 首屏重复打开走缓存毫秒级；工单/运行状态最多滞后 5 秒（前端另有 30 秒缓存）。
+_bootstrap_cache = perf_cache.TTLCache(ttl=5.0)
+
+
 @app.get("/api/overview/bootstrap")
 def overview_bootstrap(market: str = "all"):
     """首屏聚合：一次请求返回核心四件套，减少慢连接下的往返次数。"""
-    return {
+    hit = _bootstrap_cache.get(market or "all")
+    if hit is not None:
+        return hit
+    payload = {
         "summary": dashboard(market),
         "tickets": tickets(),
         "runs": team_runs(),
         "hotspots": list_hotspots(market, 1, 30),
     }
+    return _bootstrap_cache.set(market or "all", payload)
 
 
 @app.get("/api/overview/status")
@@ -367,13 +461,69 @@ def overview_status():
     from .connectors.service import connector_status
 
     actor = current_actor.get() or {}
-    is_admin = actor.get("role") == "admin"
+    from .auth import is_admin_like
+    is_admin = is_admin_like(actor.get("role", ""))
     proposals = db.list_proposals()
     return {
         "proposals": {"items": proposals, "total": len(proposals)},
         "connectors": connector_status() if is_admin else None,
         "sources": list_sources() if is_admin else None,
     }
+
+
+def _frontend_index_html() -> str | None:
+    """读取前端构建产物 index.html（mtime 缓存）；CP_FRONTEND_DIST 可覆盖目录。"""
+    from pathlib import Path
+
+    dist = Path(os.environ.get("CP_FRONTEND_DIST") or (Path(__file__).resolve().parents[2] / "frontend" / "dist"))
+    index = dist / "index.html"
+    if not index.exists():
+        return None
+    mtime = index.stat().st_mtime
+    cached = _index_html_cache.get("entry")
+    if cached and cached[0] == mtime:
+        return cached[1]
+    html = index.read_text(encoding="utf-8")
+    _index_html_cache["entry"] = (mtime, html)
+    return html
+
+
+_index_html_cache: dict = {}
+
+
+def _escape_json_for_script(payload: dict) -> str:
+    import json as _json
+
+    text = _json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    return (
+        text.replace("</", "<\\/")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
+@app.get("/app-shell")
+def app_shell(request: Request):
+    """HTML 内嵌 bootstrap：已登录时把首屏聚合数据注入 index.html，首屏零额外请求。
+
+    未登录返回普通 index.html（登录页）。响应按用户定制，no-cache + Vary: Cookie。
+    """
+    from fastapi.responses import HTMLResponse
+
+    html = _frontend_index_html()
+    if html is None:
+        return err("frontend_not_built", "前端构建产物不存在（frontend/dist/index.html）", 503)
+    user = getattr(request.state, "user", None)
+    headers = {"Cache-Control": "no-cache", "Vary": "Cookie"}
+    if not user:
+        return HTMLResponse(html, headers=headers)
+    payload = {"path": "/api/overview/bootstrap?market=", "data": overview_bootstrap("")}
+    script = f"<script>window.__CP_BOOTSTRAP__={_escape_json_for_script(payload)}</script>"
+    if "</head>" in html:
+        html = html.replace("</head>", f"{script}</head>", 1)
+    else:
+        html = script + html
+    return HTMLResponse(html, headers=headers)
 
 
 @app.get("/api/reports/daily")

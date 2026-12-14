@@ -14,8 +14,12 @@ cost_cny），cost_ledger() 按运行聚合，供经营复盘消费。
 透传 LiteLLM 参数（如测试用 mock_response）。
 """
 import json
+import os
 import time
 from datetime import datetime, timezone
+
+# LiteLLM 成本表本地优先：禁止启动/首调时远程抓取成本表阻塞（离线/代理环境下会重试约 50s）。
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 import httpx
 
@@ -46,8 +50,12 @@ def _litellm_available() -> bool:
 
 class LLMClient:
     def __init__(self, config: LLMConfig = None, transport=None,
-                 http_client=None, sleep_fn=None, extra_kwargs: dict = None):
-        self.config = config or llm_config()
+                 http_client=None, sleep_fn=None, extra_kwargs: dict = None,
+                 scene: str = None):
+        # deep2-models：scene 给定时按场景路由取模型（config.llm_config(scene)），
+        # 未命中回退既有 env 链；显式 config 优先（测试注入不变）。
+        self.scene = scene
+        self.config = config or llm_config(scene)
         self._transport = transport          # callable(messages, tools, max_tokens) -> dict
         self._http = http_client             # httpx.Client（可注入 MockTransport）
         self._sleep = sleep_fn or time.sleep
@@ -98,6 +106,14 @@ class LLMClient:
             return self._transport(messages, tools, max_tokens)
         if entry.get("provider") == "muse_bridge":
             return self._call_bridge(entry, messages, tools, max_tokens)
+        if entry.get("provider") == "claude_code":
+            # deep2-models 可选 provider：官方 claude CLI 薄层（限制见 docs）
+            from .model_providers import call_claude_cli
+            try:
+                return call_claude_cli(messages, model=entry["litellm_model"].split("/", 1)[-1],
+                                       timeout_s=max(self.config.timeout_s, 120.0))
+            except Exception as e:
+                raise LLMUnavailable(str(e)) from e
         if _litellm_available():
             return self._call_litellm(entry, messages, tools, max_tokens)
         return self._call_httpx(entry, messages, tools, max_tokens)
@@ -152,12 +168,33 @@ class LLMClient:
     # ---- 主入口 ----
 
     def chat(self, messages: list, tools: list = None,
-             max_tokens: int = None) -> dict:
+             max_tokens: int = None, scene: str = None) -> dict:
         """单步 chat：provider 链 fallback + 退避重试 + 限流 + 成本熔断。
 
         返回 {content, tool_calls, finish_reason, usage}。
+        scene（deep2-models）：本次调用按场景路由取模型（覆盖构造时 scene），
+        路由未命中时保持当前 config 不变。
         """
+        if scene and scene != self.scene and self._transport is None:
+            cfg = llm_config(scene)
+            if cfg.provider != self.config.provider or cfg.model != self.config.model:
+                self.config = cfg
+                self.scene = scene
+                self.gateway = "muse-bridge" if cfg.provider == "muse_bridge" else (
+                    "litellm" if _litellm_available() else "httpx-fallback")
+                self.usage["provider"] = cfg.provider
+                self.usage["model"] = cfg.model
+                self.usage["gateway"] = self.gateway
         self._check_cost_cap()
+        if self._transport is None:
+            # 配额门禁（deep2-governance）：超限限流/停用桥接由治理配额执行
+            from ..config import current_actor
+            from ..services.governance_usage import quota_gate
+            actor = current_actor.get() or {}
+            allowed, reason = quota_gate(actor.get("username", ""),
+                                         self.config.provider)
+            if not allowed:
+                raise LLMUnavailable(reason)
         chain = self.config.provider_chain() if self._transport is None else [
             {"provider": "mock", "litellm_model": "mock", "api_key": "", "api_base": ""}]
         errors = []
@@ -289,10 +326,19 @@ def record_usage(run_id: str, agent: str, usage: dict,
     try:
         from .. import db
         rid = run_id or "llm-ledger"
+        # 用量归集（deep2-governance）：payload 带 actor，订阅与用量按用户/组织归集
+        actor_name = ""
+        try:
+            from ..config import current_actor
+            actor_name = (current_actor.get() or {}).get("username", "")
+        except Exception:
+            pass
         payload = {"agent": agent, "usage": usage, "degraded": degraded,
                    "degrade_reason": degrade_reason,
                    "cost_cny": usage.get("cost_cny", 0.0),
                    "gateway": usage.get("gateway"),
+                   "actor": actor_name,
+                   "provider": usage.get("provider") or "",
                    "fallback_used": usage.get("fallback_used")}
         db.add_trace(rid, db.next_trace_seq(rid), "llm_usage", agent, payload,
                      _now(), node="llm_gateway",

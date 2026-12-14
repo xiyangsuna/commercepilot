@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, ChevronRight, Copy, Download, FileText, Play, RotateCcw, TriangleAlert, X } from 'lucide-react';
-import { api } from '../api';
+import { api, friendlyError } from '../api';
 import type { PipelineRun } from '../types';
 import { PIPELINE_STAGES } from '../types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -26,10 +26,13 @@ export default function PipelineWorkbench({
   market,
   seed,
   onSelection,
+  onPrefillToProducts,
 }: {
   market: string;
   seed: ListingSeed;
   onSelection: (keyword: string, market?: string, budget?: number) => void;
+  /** 物料预填后跳商品中心新建商品（App 层接线 navigate('products')）。 */
+  onPrefillToProducts?: () => void;
 }) {
   const [category, setCategory] = useState(seed.category);
   const [pipelineMarket, setPipelineMarket] = useState(seed.market || market);
@@ -42,6 +45,8 @@ export default function PipelineWorkbench({
   const [gateReason, setGateReason] = useState('');
   const [gateError, setGateError] = useState('');
   const [exportText, setExportText] = useState('');
+  // deep-placement 单一工作台：物料区段（第②步）回报状态，驱动步骤指示。
+  const [materialInfo, setMaterialInfo] = useState<{ materialId: string; status: string } | null>(null);
 
   const start = useCallback(async (nextCategory: string, nextMarket: string, nextBudget: number) => {
     if (nextCategory.trim().length < 2) {
@@ -59,9 +64,9 @@ export default function PipelineWorkbench({
     try {
       const result = await api.startPipeline(nextCategory.trim(), nextMarket, nextBudget);
       setRun(result);
-      toast.success('上架物料流水线已启动');
+      toast.success('开店计划流水线已启动');
     } catch (err) {
-      setError(err instanceof Error ? err.message : '流水线启动失败');
+      setError(friendlyError(err, '流水线启动失败'));
     } finally {
       setLoading(false);
     }
@@ -83,7 +88,7 @@ export default function PipelineWorkbench({
       setRun(await api.advancePipeline(run.id));
       toast.success('已推进到下一阶段');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '推进失败');
+      toast.error(friendlyError(err, '推进失败'));
     } finally {
       setBusy('');
     }
@@ -104,7 +109,7 @@ export default function PipelineWorkbench({
       setGateReason('');
       toast.success(ok ? '审批已通过' : '已拒绝并记录理由');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '审批失败');
+      toast.error(friendlyError(err, '审批失败'));
     } finally {
       setBusy('');
     }
@@ -124,7 +129,7 @@ export default function PipelineWorkbench({
       URL.revokeObjectURL(url);
       toast.success('开店包已导出');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '导出失败');
+      toast.error(friendlyError(err, '导出失败'));
     } finally {
       setBusy('');
     }
@@ -143,17 +148,47 @@ export default function PipelineWorkbench({
   const progress = run ? Math.round((completedStages / Math.max(1, run.stages.length)) * 100) : 0;
   const artifacts = run?.stages.filter((stage) => stage.artifact) ?? [];
 
+  // 工作台四步状态：①带入结论 ②生成物料与版本 ③开店计划与审批门 ④导出。
+  const materialReady = !!materialInfo && materialInfo.status !== 'needs_llm';
+  const steps = [
+    { label: '带入选品结论', done: !!seed.candidate || !!run || !!materialInfo, hint: seed.candidate ? `已带入 ${seed.candidate.name}` : '手动填写品类亦可' },
+    { label: '生成物料与版本', done: materialReady, hint: materialInfo ? (materialReady ? `物料 ${materialInfo.materialId}` : '需配置 LLM 后生成') : '在右侧区段生成' },
+    { label: '开店计划与审批门', done: run?.status === 'completed', hint: run ? `当前阶段 ${run.current_stage}` : '启动流水线后推进' },
+    { label: '导出', done: !!exportText, hint: '物料 MD/TXT 与开店包' },
+  ];
+
   return (
     <PageShell
       title="上架物料"
-      description="把选品结论变成可直接使用的上架物料：货源确认、利润复核、Listing 文案、开店计划与 30 天日历。真实平台注册仍由你本人完成。"
-      breadcrumb={['CommercePilot', '今日运营', '上架物料']}
-      workflow="填品类与预算启动（1 步）→ 审批关键门（1 步）→ 复制物料或导出开店包（1 步）"
+      description="单一工作台一条线：带入选品结论 → 生成物料与版本 → 开店计划与审批门 → 导出。真实平台注册仍由你本人完成。"
+      breadcrumb={['商品中心', '上架物料']}
+      workflow="① 带入选品结论 → ② 生成物料与版本 → ③ 开店计划与审批门 → ④ 导出"
       extra={run && <Button variant="outline" disabled={busy === 'export'} onClick={() => void exportPack()}><Download /> 导出开店包</Button>}
     >
+      <ol className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="上架物料工作台步骤">
+        {steps.map((step, index) => (
+          <li key={step.label} className={`flex items-start gap-3 rounded-lg border p-3 ${step.done ? 'border-emerald-200 bg-emerald-50' : 'bg-card'}`}>
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${step.done ? 'bg-emerald-500 text-white' : 'bg-primary text-white'}`}>{step.done ? <Check className="h-4 w-4" /> : index + 1}</span>
+            <span className="min-w-0">
+              <span className="block font-medium">{step.label}</span>
+              <span className="block truncate text-xs text-muted-foreground">{step.hint}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+
       <div className="grid gap-4 xl:grid-cols-3">
-        <SectionCard title="启动物料流水线" description="通常从选品决策页带入 GO/WATCH 候选，也可手动填写品类">
+        <SectionCard title="第①步 · 带入选品结论与参数" description="通常从选品决策页带入 GO/WATCH 候选，也可手动填写品类；参数同时供第③步开店计划使用">
           <div className="space-y-4">
+            {seed.candidate ? (
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-blue-800">
+                <p className="font-medium">已带入选品候选：{seed.candidate.name}</p>
+                <p className="mt-1">结论 {seed.candidate.verdict.toUpperCase()} · 总分 {seed.candidate.total_score == null ? '无信号' : seed.candidate.total_score.toFixed(1)} · 售价 {money(seed.candidate.price_cny)} · 拿货价 {money(seed.candidate.cost_cny)}</p>
+                <p className="mt-1">下一步在右侧第②步点「从选品候选生成」。</p>
+              </div>
+            ) : (
+              <p className="rounded-lg border bg-muted/40 p-3 text-sm leading-6 text-muted-foreground">未带入选品候选：可手动填写品类与预算开始，或先回选品页把 GO/WATCH 候选送入本页。</p>
+            )}
             <FormField label="品类 / 商品" error={formError}>
               <Input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="例如：宠物智能喂食器" />
             </FormField>
@@ -173,7 +208,8 @@ export default function PipelineWorkbench({
                 <Input type="number" min={100} step={1000} value={budget} className="pl-7" onChange={(event) => setBudget(Number(event.target.value))} />
               </div>
             </FormField>
-            <Button className="w-full" disabled={loading} onClick={() => void start(category, pipelineMarket, budget)}><Play /> 启动流水线</Button>
+            <Button className="w-full" disabled={loading} onClick={() => void start(category, pipelineMarket, budget)}><Play /> 启动开店计划流水线（第③步）</Button>
+            <p className="text-xs leading-5 text-muted-foreground">物料文案在右侧第②步生成；本按钮启动的是货源/利润/Listing 计划/30 天日历流水线与审批门（第③步），两步可并行推进。</p>
             <Button variant="outline" className="w-full" onClick={() => onSelection(category, pipelineMarket, budget)}>先回选品页核对利润</Button>
             <Alert variant="info">
               <TriangleAlert className="h-4 w-4" />
@@ -184,12 +220,12 @@ export default function PipelineWorkbench({
         </SectionCard>
 
         <div className="xl:col-span-2">
-          <ListingMaterials initialCategory={seed.category} candidate={seed.candidate ?? null} />
+          <ListingMaterials initialCategory={seed.category} candidate={seed.candidate ?? null} onMaterialChange={setMaterialInfo} onPrefillToProducts={onPrefillToProducts} />
         </div>
 
-        <SectionCard title="阶段进度" description="选品、货源、利润、Listing、开店计划与日历" className="xl:col-span-2">
-          {loading ? <LoadingState label="正在启动上架物料流水线…" /> : error ? <ErrorState text={error} onRetry={() => void start(category, pipelineMarket, budget)} /> : !run ? (
-            <EmptyState text="尚未启动流水线。填写品类与预算后启动，或从选品决策页把 GO 候选送入本页。" />
+        <SectionCard title="第③步 · 开店计划流水线" description="选品、货源、利润、Listing、开店计划与日历；关键阶段经审批门确认" className="xl:col-span-2">
+          {loading ? <LoadingState label="正在启动开店计划流水线…" /> : error ? <ErrorState text={error} onRetry={() => void start(category, pipelineMarket, budget)} /> : !run ? (
+            <EmptyState title="尚未启动开店计划" description="在第①步填写品类与预算后点「启动开店计划流水线」，或从选品决策页把 GO 候选送入本页自动启动。" />
           ) : (
             <div className="space-y-5">
               <DescriptionList items={[
@@ -205,8 +241,8 @@ export default function PipelineWorkbench({
               {run.is_demo && (
                 <Alert variant="warning">
                   <TriangleAlert className="h-4 w-4" />
-                  <AlertTitle>后端物料仍含种子数据</AlertTitle>
-                  <AlertDescription>当前流水线产物来自后端种子/规则生成，适合打磨物料结构；正式上架前请用真实货源报价、平台规则与竞品页面逐项复核。</AlertDescription>
+                  <AlertTitle>后端物料仍含演示数据</AlertTitle>
+                  <AlertDescription>当前流水线产物来自后端演示/规则生成，适合打磨物料结构；正式上架前请用真实货源报价、平台规则与竞品页面逐项复核。</AlertDescription>
                 </Alert>
               )}
               <div>
@@ -276,7 +312,7 @@ export default function PipelineWorkbench({
                   <Button variant="destructive" disabled={busy === 'gate'} onClick={() => void decideGate(false)}><X /> 拒绝</Button>
                 </div>
               </div>
-            ) : <EmptyState text="当前没有待审批的阶段门；可推进下一步或导出物料" />}
+            ) : <EmptyState compact title="暂无待审批阶段门" description="当前没有等待批准的阶段门，可推进下一步或导出物料。" />}
             <div className="mt-4 space-y-2">
               {run.gates.map((gate) => (
                 <div key={gate.key} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
@@ -287,7 +323,7 @@ export default function PipelineWorkbench({
             </div>
           </SectionCard>
 
-          <SectionCard title="物料产物" description="可直接复制到平台后台或内容工具中继续编辑" className="xl:col-span-2">
+          <SectionCard title="第④步 · 导出与产物" description="流水线产物可直接复制到平台后台；物料文件在第②步区段导出 MD/TXT，开店包在此导出" className="xl:col-span-2">
             {artifacts.length ? (
               <div className="space-y-3">
                 {artifacts.map((stage) => (
@@ -301,7 +337,7 @@ export default function PipelineWorkbench({
                   </div>
                 ))}
               </div>
-            ) : <EmptyState text="暂无物料产物；推进流水线后将在此汇总" />}
+            ) : <EmptyState compact title="暂无物料产物" description="推进流水线后，生成的物料会在此汇总。" />}
             {exportText && (
               <div className="mt-4">
                 <div className="flex items-center justify-between gap-2">

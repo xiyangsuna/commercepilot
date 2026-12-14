@@ -223,7 +223,10 @@ def _resolve_cost(candidate_name, category, platforms, factory):
     labels = merchant_config.FIELD_LABELS
     rate_missing = [labels[f] for f in missing_fields]
     if cfg is not None and cfg.get("purchase_cost_cny") is not None:
-        basis = "merchant_csv" if cfg.get("source") == "csv_import" else "merchant_manual"
+        src = cfg.get("source")
+        basis = ("merchant_csv" if src == "csv_import"
+                 else "merchant_default" if src == "default"
+                 else "merchant_manual")
         detail = {"source": cfg.get("source"), "matched_by": matched_by,
                   "config_id": cfg.get("id"), "supplier": cfg.get("supplier"),
                   "platform": cfg.get("platform"), "category": cfg.get("category")}
@@ -262,6 +265,9 @@ def _confidence(stats, scores, cost_basis, rate_missing):
     signal_cov = avail / len(scores)
     sample_adq = min(1.0, stats["priced_count"] / 10.0)
     cost_comp = 0.0 if cost_basis == "missing" else max(0.0, 1 - 0.15 * len(rate_missing))
+    if cost_basis == "merchant_default":
+        # 默认成本未经商家确认：成本完整度打六折，结论置信度相应下调。
+        cost_comp *= 0.6
     conf = 0.30 * sample_adq + 0.25 * signal_cov + 0.25 * cost_comp + 0.20 * stats["priced_ratio"]
     return round(conf, 3)
 
@@ -354,6 +360,8 @@ def _analyze_real(keyword, market, budget_cny, w):
                       f"回本 {profit['breakeven_units']} 单；置信度 {conf}；样本 {stats['count']} 个"
                       f"（带价 {stats['priced_count']}），售价取簇价格带中位 ¥{price}；"
                       f"成本口径：{cost_basis}。")
+            if cost_basis == "merchant_default":
+                reason += " 使用默认成本参数（待确认），置信度已下调；请在管理后台确认真实拿货价后重跑。"
             if miss_txt:
                 reason += f" 缺失信号：{miss_txt}。"
         for m in missing_signals + rate_missing:
@@ -365,6 +373,7 @@ def _analyze_real(keyword, market, budget_cny, w):
             "id": cid, "name": name, "category": keyword, "market": "domestic",
             "platforms": stats["platforms"], "price_cny": price, "cost_cny": cost,
             "scores": scores, "total_score": total, "confidence": conf,
+            "cost_note": "使用默认成本参数（待确认）" if cost_basis == "merchant_default" else None,
             "missing_signals": sorted(set(missing_signals)),
             "signal_detail": {"demand": d_detail, "competition": c_detail,
                               "trend": trend_detail, "risk": r_detail},

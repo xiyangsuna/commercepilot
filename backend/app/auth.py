@@ -3,8 +3,11 @@
 - 密码哈希：fastapi-users PasswordHelper（argon2id）
 - 登录令牌：JWTStrategy 签发，CookieTransport 下发（httponly cookie）
 - 登出失效：服务端 sessions 表存 token 哈希，登出删记录后 JWT 即使未过期也拒绝
-- 登录限流：同 IP+用户名连续失败 5 次锁定 5 分钟（Redis 计数，内存兜底）
-- 角色：admin/operator（role 列，admin 同步 is_superuser）
+- 登录锁定：同 IP+用户名连续失败达阈值（默认 5 次）锁定（默认 300 秒，
+  login_lockouts 表持久化，429 含剩余时间；env LOGIN_FAIL_LIMIT /
+  LOGIN_LOCK_SECONDS 可调）
+- 角色：owner/admin/operator（role 列，owner/admin 同步 is_superuser；
+  owner 为 env 引导的所有者特殊账号，不可停用/降权，见 bootstrap_owner）
 - 用户表由 SQLAlchemy 模型映射（fastapi-users SQLAlchemy 适配器），
   DDL 在 db.py 统一建表（本期 SQLite，终态 Postgres 见部署文档）
 
@@ -25,23 +28,91 @@ from fastapi_users import BaseUserManager
 from fastapi_users.authentication import AuthenticationBackend, CookieTransport, JWTStrategy
 from fastapi_users.db import SQLAlchemyBaseUserTable, SQLAlchemyUserDatabase
 from fastapi_users.password import PasswordHelper
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from . import audit, db, redis_util
+from . import audit, db
 from .config import DATA_DIR, db_path
 from .logging_config import get_logger
 
 logger = get_logger("commercepilot.auth")
 
 COOKIE_NAME = "cp_session"
-ROLES = ("admin", "operator")
+ROLES = ("owner", "admin", "operator")
+ROLE_RANK = {"operator": 1, "admin": 2, "owner": 3}
 LOGIN_FAIL_LIMIT = 5
 LOGIN_FAIL_WINDOW_S = 300
+LOGIN_LOCK_SECONDS = 300
 password_helper = PasswordHelper()
+
+
+def is_admin_like(role: str) -> bool:
+    """admin 全部权限的角色集合：admin 与 owner。"""
+    return role in ("admin", "owner")
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return max(1, int(os.environ.get(name, "") or default))
+    except ValueError:
+        return default
+
+
+def _gov_policy_value(key: str, default: int) -> int:
+    """治理安全策略回读（deep2-governance 对齐）：env 显式设置优先，
+    否则读管理后台安全策略（gov_kv security_policy），再退回代码默认。"""
+    try:
+        from .services.governance_store import kv_get
+        stored = kv_get("security_policy") or {}
+        value = stored.get(key)
+        if isinstance(value, int) and value >= 1:
+            return value
+    except Exception:
+        pass
+    return default
+
+
+def login_fail_limit() -> int:
+    if os.environ.get("LOGIN_FAIL_LIMIT"):
+        return _env_int("LOGIN_FAIL_LIMIT", LOGIN_FAIL_LIMIT)
+    return _gov_policy_value("login_fail_limit", LOGIN_FAIL_LIMIT)
+
+
+def login_lock_seconds() -> int:
+    if os.environ.get("LOGIN_LOCK_SECONDS"):
+        return _env_int("LOGIN_LOCK_SECONDS", LOGIN_LOCK_SECONDS)
+    return _gov_policy_value("login_lock_seconds", LOGIN_LOCK_SECONDS)
+
+
+def session_ttl_hours() -> int:
+    if os.environ.get("SESSION_TTL_HOURS"):
+        return _env_int("SESSION_TTL_HOURS", 168)
+    return _gov_policy_value("session_ttl_hours", 168)
+
+
+# ---- 密码强度（注册/改密/重置共用；管理员建号保留 ≥8 兼容口径） ----
+_WEAK_PASSWORDS = {
+    "password", "password123", "12345678", "123456789", "qwerty123",
+    "abc123456", "admin123", "letmein123", "11111111", "00000000",
+}
+
+
+def validate_password_strength(password: str, username: str = ""):
+    """返回中文错误文案；通过返回 None。"""
+    if len(password) < 8 or len(password) > 128:
+        return "密码需为 8–128 位"
+    if not any(ch.isalpha() for ch in password):
+        return "密码需同时包含字母和数字"
+    if not any(ch.isdigit() for ch in password):
+        return "密码需同时包含字母和数字"
+    if username and password.lower() == username.lower():
+        return "密码不能与用户名相同"
+    if password.lower() in _WEAK_PASSWORDS:
+        return "该密码过于常见，请换一个更复杂的密码"
+    return None
 
 
 def _now_dt():
@@ -98,7 +169,7 @@ _engines = {}
 def _session_maker():
     path = str(db_path())
     if path not in _engines:
-        engine = create_async_engine(f"sqlite+aiosqlite:///{path}")
+        engine = create_async_engine(f"sqlite+aiosqlite:///{path}", connect_args={"timeout": 30})
         _engines[path] = async_sessionmaker(engine, expire_on_commit=False)
     return _engines[path]
 
@@ -124,12 +195,12 @@ async def get_user_manager(user_db=Depends(get_user_db)):
 
 
 def get_jwt_strategy() -> JWTStrategy:
-    ttl = int(os.environ.get("SESSION_TTL_HOURS", "168")) * 3600
+    ttl = session_ttl_hours() * 3600
     return JWTStrategy(secret=_jwt_secret(), lifetime_seconds=ttl)
 
 
 def get_cookie_transport() -> CookieTransport:
-    ttl = int(os.environ.get("SESSION_TTL_HOURS", "168")) * 3600
+    ttl = session_ttl_hours() * 3600
     return CookieTransport(
         cookie_name=COOKIE_NAME, cookie_max_age=ttl, cookie_path="/",
         cookie_secure=os.environ.get("SESSION_COOKIE_SECURE", "0") == "1",
@@ -156,13 +227,149 @@ def bootstrap_admin():
     return {"created": True, "username": username}
 
 
+# ---- 所有者特殊账号（env 引导，幂等） ----
+def bootstrap_owner():
+    """按 env OWNER_USERNAME/OWNER_PASSWORD 幂等创建所有者账号。
+
+    - 未设置 env → 跳过（不创建）；
+    - 已有同名账号 → 提升为 owner 并确保启用，保留原密码
+      （env 密码仅首次创建时写入哈希，绝不覆盖/落盘明文）；
+    - 已有其他用户名的 owner → 跳过（单所有者，不重复创建）；
+    - 已有 admin 账号保留兼容，不受影响。
+    """
+    from .config import owner_password, owner_username
+    username = owner_username()
+    pw = owner_password()
+    if not username or not pw:
+        if username or pw:
+            logger.warning("OWNER_USERNAME/OWNER_PASSWORD 需同时设置，所有者账号未创建")
+        return {"created": False, "reason": "OWNER env 未完整设置"}
+    c = db.conn()
+    try:
+        existing_owner = c.execute(
+            "SELECT username FROM users WHERE role='owner'").fetchone()
+        if existing_owner and existing_owner[0] != username:
+            logger.warning("已有所有者账号 %s，跳过创建 %s",
+                           existing_owner[0], username)
+            return {"created": False, "reason": "已有 owner 账号",
+                    "username": existing_owner[0]}
+        row = c.execute("SELECT id, role, is_active, is_superuser FROM users "
+                        "WHERE username=?", (username,)).fetchone()
+        if row:
+            if row[1] != "owner" or not row[2] or not row[3]:
+                c.execute("UPDATE users SET role='owner', is_superuser=1, "
+                          "is_active=1 WHERE id=?", (row[0],))
+                c.commit()
+                audit.record("system", "owner", "user.owner_promote", "user",
+                             username, {"from_role": row[1]})
+                logger.info("既有账号已提升为所有者 username=%s", username)
+                return {"created": False, "promoted": True, "username": username}
+            return {"created": False, "reason": "owner 已存在",
+                    "username": username}
+        c.execute(
+            "INSERT INTO users(email,username,hashed_password,is_active,"
+            "is_superuser,is_verified,role,created_at) "
+            "VALUES(?,?,?,1,1,1,'owner',?)",
+            (f"{username}@commercepilot.local", username,
+             password_helper.hash(pw), _now_dt().isoformat()))
+        c.commit()
+    finally:
+        c.close()
+    audit.record("system", "owner", "user.owner_bootstrap", "user",
+                 username, {})
+    logger.info("所有者账号已创建 username=%s", username)
+    return {"created": True, "username": username}
+
+
+# ---- 登录失败锁定（login_lockouts 懒建表，不改 db.py schema） ----
+def _ensure_lockout_table(c):
+    c.execute(
+        "CREATE TABLE IF NOT EXISTS login_lockouts("
+        "ip TEXT, username TEXT, failures INTEGER DEFAULT 0, "
+        "locked_until TEXT, updated_at TEXT, PRIMARY KEY(ip, username))")
+
+
+def _lockout_remaining(ip: str, username: str) -> int:
+    """剩余锁定秒数（未锁定返回 0）；锁定到期自动清零计数。"""
+    now = _now_dt()
+    c = db.conn()
+    try:
+        _ensure_lockout_table(c)
+        row = c.execute(
+            "SELECT failures, locked_until FROM login_lockouts "
+            "WHERE ip=? AND username=?", (ip, username)).fetchone()
+        if not row or not row[1]:
+            return 0
+        locked_until = datetime.fromisoformat(row[1])
+        import math
+        remaining = math.ceil((locked_until - now).total_seconds())
+        if remaining > 0:
+            return remaining
+        c.execute("UPDATE login_lockouts SET failures=0, locked_until=NULL, "
+                  "updated_at=? WHERE ip=? AND username=?",
+                  (now.isoformat(), ip, username))
+        c.commit()
+        return 0
+    finally:
+        c.close()
+
+
+def _record_login_failure(ip: str, username: str) -> int:
+    """记一次登录失败；达阈值则锁定。返回当前连续失败次数。"""
+    now = _now_dt()
+    c = db.conn()
+    try:
+        _ensure_lockout_table(c)
+        row = c.execute(
+            "SELECT failures, locked_until, updated_at FROM login_lockouts "
+            "WHERE ip=? AND username=?", (ip, username)).fetchone()
+        failures = 0
+        if row:
+            failures = row[0] or 0
+            # 超出计数窗口且未锁定时，旧失败不再累计
+            if not row[1] and row[2]:
+                try:
+                    age = (now - datetime.fromisoformat(row[2])).total_seconds()
+                    if age > LOGIN_FAIL_WINDOW_S:
+                        failures = 0
+                except ValueError:
+                    failures = 0
+        failures += 1
+        locked_until = None
+        if failures >= login_fail_limit():
+            locked_until = (now + timedelta(
+                seconds=login_lock_seconds())).isoformat()
+        c.execute(
+            "INSERT INTO login_lockouts(ip,username,failures,locked_until,"
+            "updated_at) VALUES(?,?,?,?,?) ON CONFLICT(ip,username) DO "
+            "UPDATE SET failures=excluded.failures, "
+            "locked_until=excluded.locked_until, "
+            "updated_at=excluded.updated_at",
+            (ip, username, failures, locked_until, now.isoformat()))
+        c.commit()
+        return failures
+    finally:
+        c.close()
+
+
+def _clear_login_failures(ip: str, username: str):
+    c = db.conn()
+    try:
+        _ensure_lockout_table(c)
+        c.execute("DELETE FROM login_lockouts WHERE ip=? AND username=?",
+                  (ip, username))
+        c.commit()
+    finally:
+        c.close()
+
+
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _err(code, message, status):
-    return JSONResponse(status_code=status,
-                        content={"error": {"code": code, "message": message}})
+def _err(code, message, status, **extra):
+    body = {"error": {"code": code, "message": message, **extra}}
+    return JSONResponse(status_code=status, content=body)
 
 
 # ---- 路由 ----
@@ -170,48 +377,71 @@ router = APIRouter(tags=["auth"])
 
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    # 登录保持宽容上限（异常超长输入 422，正常错误凭据仍走通用 401 不泄露）
+    username: str = Field(max_length=256)
+    password: str = Field(max_length=256)
 
 
 class CreateUserRequest(BaseModel):
-    username: str
-    password: str
-    role: str = "operator"
+    username: str = Field(min_length=1, max_length=64,
+                          pattern=r"^[A-Za-z0-9_.\-]+$")
+    password: str = Field(max_length=128)
+    role: str = Field(default="operator", max_length=16)
 
 
 class ChangePasswordRequest(BaseModel):
-    old_password: str
-    new_password: str
+    old_password: str = Field(max_length=256)
+    new_password: str = Field(max_length=128)
 
 
 @router.post("/api/auth/login")
 async def login(req: LoginRequest, request: Request,
                 user_manager: UserManager = Depends(get_user_manager)):
     ip = request.client.host if request.client else ""
-    rl_key = f"login:{ip}:{req.username}"
-    if redis_util.failure_count(rl_key) >= LOGIN_FAIL_LIMIT:
+    remaining = _lockout_remaining(ip, req.username)
+    if remaining > 0:
         audit.record(req.username, "", "login_rate_limited", "user",
-                     req.username, {}, ip=ip)
-        return _err("rate_limited", "登录失败次数过多，请稍后再试", 429)
+                     req.username, {"retry_after_seconds": remaining}, ip=ip)
+        minutes = max(1, -(-remaining // 60))
+        resp = _err("rate_limited",
+                    f"登录失败次数过多，账号已临时锁定，请约 {minutes} 分钟后再试",
+                    429, retry_after_seconds=remaining)
+        resp.headers["Retry-After"] = str(remaining)
+        return resp
     user = await user_manager.authenticate(
         SimpleNamespace(username=req.username, password=req.password))
-    if not user or not user.is_active:
-        redis_util.record_failure(rl_key, LOGIN_FAIL_WINDOW_S)
+    if user and not user.is_active:
+        # 密码正确但账号被停用：明示停用（不计入失败锁定）
+        audit.record(req.username, "", "login_failed", "user", req.username,
+                     {"reason": "account_disabled"}, ip=ip)
+        return _err("unauthorized", "该账号已被停用，请联系管理员启用", 401)
+    if not user:
+        _record_login_failure(ip, req.username)
         audit.record(req.username, "", "login_failed", "user", req.username,
                      {"reason": "invalid_credentials"}, ip=ip)
         return _err("unauthorized", "用户名或密码错误", 401)
-    redis_util.reset_failures(rl_key)
+    _clear_login_failures(ip, req.username)
     strategy = get_jwt_strategy()
-    token = await strategy.write_token(user)
-    ttl = int(os.environ.get("SESSION_TTL_HOURS", "168"))
+    backend = get_auth_backend()
+    # 先让 backend 生成登录响应（其内部 write_token 决定 Cookie 中的 token），
+    # 再以 Cookie 实际 token 落会话记录。两次 write_token 跨秒时 exp 不同会
+    # 产生不同 token，曾导致会话哈希与 Cookie 不一致的间歇 401。
+    login_resp = await backend.login(strategy, user)
+    cookie = login_resp.headers.get("set-cookie", "")
+    token = ""
+    for part in cookie.split(";"):
+        part = part.strip()
+        if part.startswith(f"{COOKIE_NAME}="):
+            token = part[len(COOKIE_NAME) + 1:]
+            break
+    if not token:
+        token = await strategy.write_token(user)
+    ttl = session_ttl_hours()
     now = _now_dt()
     db.create_session(_token_hash(token), user.id, now.isoformat(),
                       (now + timedelta(hours=ttl)).isoformat())
     audit.record(user.username, user.role, "login_success", "user",
                  user.username, {}, ip=ip)
-    backend = get_auth_backend()
-    login_resp = await backend.login(strategy, user)
     resp = JSONResponse(content={"username": user.username, "role": user.role,
                                  "frontends": frontends_for(user.role)})
     cookie = login_resp.headers.get("set-cookie")
@@ -247,8 +477,8 @@ async def me(request: Request):
 @router.get("/api/auth/users")
 async def list_users(request: Request):
     user = getattr(request.state, "user", None) or {}
-    if user.get("role") != "admin":
-        return _err("forbidden", "用户管理限 admin", 403)
+    if not is_admin_like(user.get("role", "")):
+        return _err("forbidden", "用户管理限管理员（admin/owner）", 403)
     return {"items": db.list_users()}
 
 
@@ -256,9 +486,12 @@ async def list_users(request: Request):
 async def create_user(req: CreateUserRequest, request: Request,
                       user_db=Depends(get_user_db)):
     user = getattr(request.state, "user", None) or {}
-    if user.get("role") != "admin":
-        return _err("forbidden", "用户管理限 admin", 403)
-    if req.role not in ROLES:
+    if not is_admin_like(user.get("role", "")):
+        return _err("forbidden", "用户管理限管理员（admin/owner）", 403)
+    if req.role == "owner":
+        return _err("validation_error",
+                    "owner 账号仅可由环境变量引导创建，不能经接口创建", 422)
+    if req.role not in ("admin", "operator"):
         return _err("validation_error", "role 必须是 admin/operator", 422)
     if len(req.password) < 8:
         return _err("validation_error", "密码至少 8 位", 422)
@@ -288,24 +521,48 @@ async def change_password(req: ChangePasswordRequest, request: Request,
         req.old_password, full.hashed_password)
     if not verified:
         return _err("unauthorized", "原密码错误", 401)
-    if len(req.new_password) < 8:
-        return _err("validation_error", "密码至少 8 位", 422)
+    if req.new_password == req.old_password:
+        return _err("validation_error", "新密码不能与原密码相同", 422)
+    strength_err = validate_password_strength(req.new_password, user["username"])
+    if strength_err:
+        return _err("validation_error", strength_err, 422)
     await user_manager.user_db.update(
         full, {"hashed_password": password_helper.hash(req.new_password)})
-    return {"changed": True}
+    # 改密后撤销其他会话（保留当前会话），防旧会话被他人继续使用
+    current_hash = _token_hash(request.cookies.get(COOKIE_NAME, ""))
+    c = db.conn()
+    try:
+        cur = c.execute(
+            "DELETE FROM sessions WHERE user_id=? AND token_hash<>?",
+            (user["id"], current_hash))
+        revoked = cur.rowcount
+        c.commit()
+    finally:
+        c.close()
+    audit.record(user["username"], user["role"], "user.password_change",
+                 "user", user["username"],
+                 {"revoked_other_sessions": revoked},
+                 ip=request.client.host if request.client else "")
+    return {"changed": True, "revoked_other_sessions": revoked}
 
 
 # ---- 鉴权中间件 ----
 PUBLIC_EXACT = {
     "/api/health",
+    "/api/health/ready",   # 就绪探针：供 Caddy/探活守护未登录轮询（响应不含敏感信息）
     "/api/auth/login",
     "/api/auth/logout",
+    "/api/auth/register",
+    "/api/auth/register/status",
     "/api/integrations/erp/health",
     "/api/integrations/erp/order-event",   # ERP webhook：自带 secret 校验
 }
 PUBLIC_PREFIXES = (
     "/api/connectors/callback/",           # 平台回调：自带验签
     "/api/connectors/approve/",            # 签名 URL 审批：HMAC token
+    "/api/governance/published/",          # 网页发布公开链接：脱敏只读（deep2-governance）
+    "/api/notify/callback/",               # 通知平台入站回调：自带验签（deep2-notify）
+    "/api/pm/webhook/",                    # PM 平台状态回调：自带校验（deep2-pm）
 )
 
 # 两端权限矩阵（前端分运营端+管理后台）：
@@ -325,11 +582,20 @@ ADMIN_ONLY = [
     ("DELETE", re.compile(r"^/api/merchant")),
     ("GET", re.compile(r"^/api/llm/")),
     ("POST", re.compile(r"^/api/llm/")),
+    ("PUT", re.compile(r"^/api/llm/")),
+    ("PATCH", re.compile(r"^/api/llm/")),
+    ("DELETE", re.compile(r"^/api/llm/")),
     # 知识库配置导入
     ("POST", re.compile(r"^/api/knowledge/import$")),
-    # 自动化开关/手动触发与提案决策
-    ("POST", re.compile(r"^/api/automation/proposals/[^/]+/decide$")),
+    # 自动化开关/手动触发（提案决策属日常运营决策，运营端「今日行动」可批准/驳回，不在此列）
     ("POST", re.compile(r"^/api/automation/run/[^/]+$")),
+    # 结论沉淀审批（playbook 沉淀属知识治理，仅 admin）
+    ("POST", re.compile(r"^/api/review/deep/conclusions/approve$")),
+    # Agent 平台管理（MCP/Skill/Agent 团队/工具/Prompt/工作流，仅 admin）
+    ("GET", re.compile(r"^/api/platform/(mcp|skills|agents|tools|prompts|workflows)")),
+    ("POST", re.compile(r"^/api/platform/(mcp|skills|agents|tools|prompts|workflows)")),
+    ("PUT", re.compile(r"^/api/platform/(mcp|skills|agents|tools|prompts|workflows)")),
+    ("DELETE", re.compile(r"^/api/platform/(mcp|skills|agents|tools|prompts|workflows)")),
     # 评估门禁
     ("POST", re.compile(r"^/api/eval/(run|release-check)$")),
     ("POST", re.compile(r"^/api/eval/candidates/[^/]+/review$")),
@@ -337,15 +603,61 @@ ADMIN_ONLY = [
     # 用户管理 / 审计 / 备份与管理接口
     ("GET", re.compile(r"^/api/auth/users$")),
     ("POST", re.compile(r"^/api/auth/users$")),
+    ("PATCH", re.compile(r"^/api/auth/users/[^/]+$")),
+    # 账号体系（deep2-accounts）：用户矩阵接口与注册开关仅 admin/owner；
+    # 会话自助接口（/api/accounts/sessions）不在此列，登录用户均可
+    ("PATCH", re.compile(r"^/api/accounts/users/[^/]+$")),
+    ("POST", re.compile(r"^/api/accounts/users/[^/]+/reset-password$")),
+    ("GET", re.compile(r"^/api/accounts/settings/registration$")),
+    ("PUT", re.compile(r"^/api/accounts/settings/registration$")),
     ("GET", re.compile(r"^/api/audit/")),
     ("GET", re.compile(r"^/api/admin/")),
     ("POST", re.compile(r"^/api/admin/")),
+    # 客服政策库（deep-support）：政策增删改查仅 admin
+    ("GET", re.compile(r"^/api/support/policies")),
+    ("POST", re.compile(r"^/api/support/policies")),
+    ("PUT", re.compile(r"^/api/support/policies")),
+    ("DELETE", re.compile(r"^/api/support/policies")),
+    # 治理控制台（deep2-governance）：不在此做整段拦截——治理权限由
+    # governance_router._guard 按权限点判定（owner/admin 全量、自定义角色
+    # 按点放行、operator 无点 403+审计、IP 白名单、品牌只读例外）。
+    # 中间件整段拦截会误伤权限点放行与品牌只读，故治理段以路由器守卫为准。
+    # 版本化中心（deep2-versioning）：资产版本治理仅 admin
+    ("GET", re.compile(r"^/api/versioning/")),
+    ("POST", re.compile(r"^/api/versioning/")),
+    ("PUT", re.compile(r"^/api/versioning/")),
+    ("PATCH", re.compile(r"^/api/versioning/")),
+    ("DELETE", re.compile(r"^/api/versioning/")),
+    # 通知/PM 连接器配置面（deep2-notify/deep2-pm）：回调与 webhook 已在 PUBLIC_PREFIXES
+    ("GET", re.compile(r"^/api/notify/")),
+    ("POST", re.compile(r"^/api/notify/")),
+    ("PUT", re.compile(r"^/api/notify/")),
+    ("GET", re.compile(r"^/api/pm/")),
+    ("POST", re.compile(r"^/api/pm/")),
+    ("PUT", re.compile(r"^/api/pm/")),
+    # 模型提供商配置（deep2-models）：/api/admin/ 前缀补 PUT/DELETE
+    ("PUT", re.compile(r"^/api/admin/")),
+    ("PATCH", re.compile(r"^/api/admin/")),
+    ("DELETE", re.compile(r"^/api/admin/")),
 ]
 
 
+# operator 只读放行表（deep-platform）：命中此处的方法+路径即使落在
+# ADMIN_ONLY 范围内也对 operator 放行（仅只读 GET）。当前仅成本台账：
+# operator 经营复盘需要成本可见，但 LLM 状态/配置面仍 admin-only。
+OPERATOR_READONLY = [
+    ("GET", re.compile(r"^/api/llm/costs(/[^/]+)?$")),
+]
+
+
+def operator_readonly(method, path):
+    """该请求是否属于 operator 只读放行范围。"""
+    return any(m == method and rx.match(path) for m, rx in OPERATOR_READONLY)
+
+
 def frontends_for(role: str):
-    """角色可进入的前端：admin 双端，operator 仅运营端（供前端路由守卫）。"""
-    return ["ops", "admin"] if role == "admin" else ["ops"]
+    """角色可进入的前端：owner/admin 双端，operator 仅运营端（供前端路由守卫）。"""
+    return ["ops", "admin"] if is_admin_like(role) else ["ops"]
 
 
 def _is_public(path):
@@ -353,6 +665,8 @@ def _is_public(path):
 
 
 def _admin_only(method, path):
+    if operator_readonly(method, path):
+        return False
     return any(m == method and rx.match(path) for m, rx in ADMIN_ONLY)
 
 
@@ -395,7 +709,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
             return _err("unauthorized", "未登录，请先登录", 401)
         request.state.user = user
         _set_actor(user)
-        if _admin_only(request.method, path) and user["role"] != "admin":
+        if _admin_only(request.method, path) and not is_admin_like(user["role"]):
             audit.record(user["username"], user["role"], "access.denied",
                          "api", path, {"method": request.method},
                          ip=request.client.host if request.client else "")

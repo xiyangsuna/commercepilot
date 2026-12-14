@@ -1,0 +1,629 @@
+{
+  "approvals": [
+    {
+      "todo_id": "todo-70a4772263",
+      "type": "selection_suggestion",
+      "action": {
+        "kind": "selection_investigation_created",
+        "handling": "auto",
+        "investigation_id": "inv-1f0b4d15b8",
+        "keyword": "宠物饮水机",
+        "note": "已生成选品调查任务记录（queued），等待选品链执行"
+      }
+    }
+  ],
+  "todos_after": {
+    "items": [
+      {
+        "id": "todo-70a4772263",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：宠物饮水机（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-d2c7ae3619 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-d2c7ae3619",
+            "candidate_id": "cand-3",
+            "keyword": "宠物饮水机"
+          }
+        ],
+        "status": "approved",
+        "action_result": {
+          "kind": "selection_investigation_created",
+          "handling": "auto",
+          "investigation_id": "inv-1f0b4d15b8",
+          "keyword": "宠物饮水机",
+          "note": "已生成选品调查任务记录（queued），等待选品链执行"
+        },
+        "created_at": "2026-12-13T14:37:00.548235+00:00",
+        "decided_at": "2026-12-13T14:37:02.554420+00:00",
+        "decided_by": "evidence-run",
+        "decision_note": ""
+      },
+      {
+        "id": "todo-690410b8ef",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：自动喂食器（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-d2c7ae3619 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-d2c7ae3619",
+            "candidate_id": "cand-1",
+            "keyword": "自动喂食器"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:37:00.365350+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-45840d6f02",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：宠物饮水机（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-ad4e62bba3 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-ad4e62bba3",
+            "candidate_id": "cand-3",
+            "keyword": "宠物饮水机"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:37:00.243652+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-ddc93643ac",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：自动喂食器（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-ad4e62bba3 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-ad4e62bba3",
+            "candidate_id": "cand-1",
+            "keyword": "自动喂食器"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:37:00.063328+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-4d30cdb97c",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：宠物饮水机（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-c612c1d0bf 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-c612c1d0bf",
+            "candidate_id": "cand-3",
+            "keyword": "宠物饮水机"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:59.876180+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-62860285cd",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：自动喂食器（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-c612c1d0bf 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-c612c1d0bf",
+            "candidate_id": "cand-1",
+            "keyword": "自动喂食器"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:59.741859+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-cfb0ed5f06",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：宠物饮水机（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-4247767280 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-4247767280",
+            "candidate_id": "cand-3",
+            "keyword": "宠物饮水机"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:59.478488+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-42292dce5d",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：自动喂食器（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-4247767280 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-4247767280",
+            "candidate_id": "cand-1",
+            "keyword": "自动喂食器"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:59.357990+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-b8b1f3bfa6",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：宠物饮水机（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-aed6acd9b5 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-aed6acd9b5",
+            "candidate_id": "cand-3",
+            "keyword": "宠物饮水机"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:59.160351+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-129a099f5d",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：自动喂食器（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-aed6acd9b5 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-aed6acd9b5",
+            "candidate_id": "cand-1",
+            "keyword": "自动喂食器"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:58.975502+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-6a15cdd02f",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：宠物饮水机（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-193a2db4e8 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-193a2db4e8",
+            "candidate_id": "cand-3",
+            "keyword": "宠物饮水机"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:58.769157+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-17be870e99",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：自动喂食器（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-193a2db4e8 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-193a2db4e8",
+            "candidate_id": "cand-1",
+            "keyword": "自动喂食器"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:58.650544+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-35678bc5c5",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：宠物饮水机（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-6f4d926516 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-6f4d926516",
+            "candidate_id": "cand-3",
+            "keyword": "宠物饮水机"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:58.441511+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-4c7b0528b3",
+        "todo_date": "2026-12-13",
+        "type": "selection_suggestion",
+        "title": "选品建议：自动喂食器（团队运行 Go 候选）",
+        "detail": "来自团队运行 run-6f4d926516 的选品结论，待批准后生成调查任务",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "team_run",
+            "id": "run-6f4d926516",
+            "candidate_id": "cand-1",
+            "keyword": "自动喂食器"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:58.177995+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-8b8fcb5265",
+        "todo_date": "2026-12-13",
+        "type": "selection_gate",
+        "title": "选品 Go/No-Go 审批：「宠物智能喂食器」选品链",
+        "detail": "选品链停在审批门，批准本待办仅表示跟进处理，审批门本身仍需在选品链处人工决策",
+        "source_agent": "Selector",
+        "domain": "products",
+        "domain_label": "商品中心",
+        "refs": [
+          {
+            "kind": "pipeline",
+            "id": "pipe-7c1fe640f1",
+            "gate": "selection_go"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:57.968415+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-1e41e35578",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：我的包裹到哪了？下单三天了还没动静",
+        "detail": "分类 order_status，优先级 normal；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-seed-1"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:57.862757+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-a8e73bb2c8",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：where is my tracking? package not moving",
+        "detail": "分类 order_status，优先级 normal；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-seed-2"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:57.744425+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-f12fc255ab",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：收到货不合适，想退货退款",
+        "detail": "分类 return，优先级 normal；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-seed-3"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:57.566142+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-209989e646",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：I want a refund and return this item",
+        "detail": "分类 return，优先级 normal；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-seed-4"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:57.449235+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-3598c91e54",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：地址写错了，能帮我改地址吗",
+        "detail": "分类 address_change，优先级 normal；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-seed-5"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:57.276702+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-6c2d0312a1",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：please change my shipping address",
+        "detail": "分类 address_change，优先级 normal；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-seed-6"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:57.052673+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-a45757b4f9",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：我要投诉，客服态度太差了，太差劲",
+        "detail": "分类 complaint，优先级 high；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-seed-7"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:56.861608+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-2136c300ab",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：这个多少钱？还有货吗，想咨询一下",
+        "detail": "分类 pre_sale，优先级 normal；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-seed-8"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:56.663238+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-93a344b7a9",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：what is the price? is it in stock?",
+        "detail": "分类 pre_sale，优先级 normal；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-seed-9"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:56.473581+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-0907331ea0",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：物流显示已签收但我没收到包裹",
+        "detail": "分类 order_status，优先级 normal；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-seed-10"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:56.349672+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      },
+      {
+        "id": "todo-4e16ea1b00",
+        "todo_date": "2026-12-13",
+        "type": "support_approval",
+        "title": "客服工单待批准：下单三天了还没发货，麻烦帮我催一下",
+        "detail": "分类 pre_sale，优先级 normal；草稿已生成，批准后需在工单处人工确认发送",
+        "source_agent": "Support",
+        "domain": "customers",
+        "domain_label": "客户中心",
+        "refs": [
+          {
+            "kind": "ticket",
+            "id": "TKT-396b50a7"
+          }
+        ],
+        "status": "pending",
+        "action_result": {},
+        "created_at": "2026-12-13T14:36:56.242011+00:00",
+        "decided_at": null,
+        "decided_by": null,
+        "decision_note": null
+      }
+    ],
+    "total": 26,
+    "pending_total": 25,
+    "generated_at": "2026-12-13T14:37:02.766567+00:00"
+  }
+}

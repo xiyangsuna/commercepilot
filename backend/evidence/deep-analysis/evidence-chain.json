@@ -1,0 +1,649 @@
+{
+  "conclusion": {
+    "text": "「降到多少钱就没利润」通用分析结论：趋势「unknown」，候选判定 go，置信度 0.92（高）。",
+    "confidence_score": 0.92,
+    "confidence_level": "高"
+  },
+  "claims": [
+    {
+      "id": "claim-1",
+      "kind": "trend",
+      "agent": "Trend",
+      "text": "趋势阶段「unknown」：无匹配热点证据，趋势阶段不可推断",
+      "speculated": true,
+      "support_level": "speculated",
+      "evidence_ids": [],
+      "evidence": []
+    },
+    {
+      "id": "claim-2",
+      "kind": "price_band",
+      "agent": "Brand",
+      "text": "真实价格带：中位 ¥189.0，P25 ¥129.0，P75 ¥259.0，样本 24 个",
+      "speculated": false,
+      "support_level": "supported",
+      "evidence_ids": [
+        "ev-prod-1",
+        "ev-prod-2",
+        "ev-prod-3",
+        "ev-prod-4",
+        "ev-prod-5"
+      ],
+      "evidence": [
+        {
+          "id": "ev-prod-1",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款0",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/0",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-2",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款1",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/1",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-3",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款2",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/2",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-4",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款3",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/3",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-5",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款4",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/4",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        }
+      ]
+    },
+    {
+      "id": "claim-3",
+      "kind": "brand",
+      "agent": "Brand",
+      "text": "Top3 店铺集中度 56%（sales 口径）",
+      "speculated": false,
+      "support_level": "supported",
+      "evidence_ids": [
+        "ev-prod-1",
+        "ev-prod-2",
+        "ev-prod-3",
+        "ev-prod-4",
+        "ev-prod-5"
+      ],
+      "evidence": [
+        {
+          "id": "ev-prod-1",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款0",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/0",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-2",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款1",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/1",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-3",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款2",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/2",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-4",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款3",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/3",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-5",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款4",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/4",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        }
+      ]
+    },
+    {
+      "id": "claim-4",
+      "kind": "selling_points",
+      "agent": "Brand",
+      "text": "竞品高频卖点词：智能×24、自动×24、定时×24、大容量×24、宠物×24",
+      "speculated": false,
+      "support_level": "supported",
+      "evidence_ids": [
+        "ev-prod-1",
+        "ev-prod-2",
+        "ev-prod-3",
+        "ev-prod-4",
+        "ev-prod-5"
+      ],
+      "evidence": [
+        {
+          "id": "ev-prod-1",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款0",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/0",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-2",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款1",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/1",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-3",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款2",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/2",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-4",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款3",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/3",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-5",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款4",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/4",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        }
+      ]
+    },
+    {
+      "id": "claim-5",
+      "kind": "profit",
+      "agent": "Selector",
+      "text": "候选「固体香薰」总分 78.31，毛利率 61.4%，回本 87 单，判定 go",
+      "speculated": false,
+      "support_level": "supported",
+      "evidence_ids": [
+        "ev-prod-1",
+        "ev-prod-2",
+        "ev-prod-3",
+        "ev-prod-4",
+        "ev-prod-5"
+      ],
+      "evidence": [
+        {
+          "id": "ev-prod-1",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款0",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/0",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-2",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款1",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/1",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-3",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款2",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/2",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-4",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款3",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/3",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-5",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款4",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/4",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        }
+      ]
+    },
+    {
+      "id": "claim-6",
+      "kind": "risk",
+      "agent": "Selector",
+      "text": "价格战信号「低」：最低价 ¥99.0 的 10% 区间内商品占比 12%（24 个样本）；季节性：全年型（未命中强季节类目词）；退货率估计 10%（估计值）",
+      "speculated": false,
+      "support_level": "supported",
+      "evidence_ids": [
+        "ev-prod-1",
+        "ev-prod-2",
+        "ev-prod-3",
+        "ev-prod-4",
+        "ev-prod-5",
+        "ev-pb-29",
+        "ev-pb-19",
+        "ev-pb-25"
+      ],
+      "evidence": [
+        {
+          "id": "ev-prod-1",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款0",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/0",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-2",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款1",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/1",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-3",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款2",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/2",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-4",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款3",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/3",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-prod-5",
+          "kind": "product",
+          "title": "宠物智能喂食器 自动定时大容量款4",
+          "source": "fake",
+          "platform": "taobao",
+          "url": "https://example.com/taobao/4",
+          "fetched_at": "2026-12-13T10:00:00+00:00",
+          "is_demo": false,
+          "tool": "domestic_price.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-pb-29",
+          "kind": "playbook",
+          "title": "Coze 低代码做选品助手：插件拉数+模型打分+代码算利润",
+          "source": "文档",
+          "platform": "knowledge",
+          "url": "https://www.coze.cn/open/docs/guides/workflow",
+          "fetched_at": "2026-12-13T13:18:31.431948+00:00",
+          "is_demo": false,
+          "tool": "knowledge.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-pb-19",
+          "kind": "playbook",
+          "title": "抖店新店先做八个基础设置，再上架卖货",
+          "source": "帖子",
+          "platform": "knowledge",
+          "url": "https://juejin.cn/post/7233965294837481532",
+          "fetched_at": "2026-12-13T13:18:31.331513+00:00",
+          "is_demo": false,
+          "tool": "knowledge.search",
+          "confidence_contribution": 0.125
+        },
+        {
+          "id": "ev-pb-25",
+          "kind": "playbook",
+          "title": "内容号零变现诊断：先分清是内容问题还是账号问题",
+          "source": "帖子",
+          "platform": "knowledge",
+          "url": "https://www.v2ex.com/t/1252065",
+          "fetched_at": "2026-12-13T13:18:31.412976+00:00",
+          "is_demo": false,
+          "tool": "knowledge.search",
+          "confidence_contribution": 0.125
+        }
+      ]
+    },
+    {
+      "id": "claim-7",
+      "kind": "playbook",
+      "agent": "Selector",
+      "text": "经验引用《Coze 低代码做选品助手：插件拉数+模型打分+代码算利润》：在 Coze 建工作流做选品助手：输入品类关键词，串联搜索/数据插件节点拉候选与价格信息",
+      "speculated": false,
+      "support_level": "supported",
+      "evidence_ids": [
+        "ev-pb-29"
+      ],
+      "evidence": [
+        {
+          "id": "ev-pb-29",
+          "kind": "playbook",
+          "title": "Coze 低代码做选品助手：插件拉数+模型打分+代码算利润",
+          "source": "文档",
+          "platform": "knowledge",
+          "url": "https://www.coze.cn/open/docs/guides/workflow",
+          "fetched_at": "2026-12-13T13:18:31.431948+00:00",
+          "is_demo": false,
+          "tool": "knowledge.search",
+          "confidence_contribution": 0.125
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "claim-2",
+      "to": "ev-prod-1",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-2",
+      "to": "ev-prod-2",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-2",
+      "to": "ev-prod-3",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-2",
+      "to": "ev-prod-4",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-2",
+      "to": "ev-prod-5",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-3",
+      "to": "ev-prod-1",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-3",
+      "to": "ev-prod-2",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-3",
+      "to": "ev-prod-3",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-3",
+      "to": "ev-prod-4",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-3",
+      "to": "ev-prod-5",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-4",
+      "to": "ev-prod-1",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-4",
+      "to": "ev-prod-2",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-4",
+      "to": "ev-prod-3",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-4",
+      "to": "ev-prod-4",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-4",
+      "to": "ev-prod-5",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-5",
+      "to": "ev-prod-1",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-5",
+      "to": "ev-prod-2",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-5",
+      "to": "ev-prod-3",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-5",
+      "to": "ev-prod-4",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-5",
+      "to": "ev-prod-5",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-6",
+      "to": "ev-prod-1",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-6",
+      "to": "ev-prod-2",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-6",
+      "to": "ev-prod-3",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-6",
+      "to": "ev-prod-4",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-6",
+      "to": "ev-prod-5",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-6",
+      "to": "ev-pb-29",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-6",
+      "to": "ev-pb-19",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-6",
+      "to": "ev-pb-25",
+      "relation": "cites"
+    },
+    {
+      "from": "claim-7",
+      "to": "ev-pb-29",
+      "relation": "cites"
+    }
+  ],
+  "summary": {
+    "claim_count": 7,
+    "cited_claim_count": 6,
+    "coverage": 0.857,
+    "evidence_count": 27,
+    "cited_evidence_count": 8,
+    "orphan_evidence_ids": [
+      "ev-prod-6",
+      "ev-prod-7",
+      "ev-prod-8",
+      "ev-prod-9",
+      "ev-prod-10",
+      "ev-prod-11",
+      "ev-prod-12",
+      "ev-prod-13",
+      "ev-prod-14",
+      "ev-prod-15",
+      "ev-prod-16",
+      "ev-prod-17",
+      "ev-prod-18",
+      "ev-prod-19",
+      "ev-prod-20",
+      "ev-prod-21",
+      "ev-prod-22",
+      "ev-prod-23",
+      "ev-prod-24"
+    ],
+    "source_counts": {
+      "fake": 24,
+      "文档": 1,
+      "帖子": 2
+    },
+    "contribution_basis": "被引用证据权重：真实 1.0 / 演示 0.25，贡献为权重占比"
+  }
+}

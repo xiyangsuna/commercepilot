@@ -1,32 +1,67 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, BookOpen, FileText, Flame, Headphones, LayoutDashboard, Settings, ShoppingBag, FlaskConical, TriangleAlert } from 'lucide-react';
-import { API_BASE, UNAUTHORIZED_EVENT, api, healthInfo, probeHealth } from './api';
-import { loadSession, logout, openAdmin, verifySession, type Session } from './auth';
-import { executorInfoOf, normalizeSourceHealth } from './types';
+import { BarChart3, Bell, Bot, Boxes, ClipboardList, FileText, Flame, Headphones, LayoutDashboard, Megaphone, Package, RotateCcw, ScrollText, Settings, ShoppingBag, Star, TriangleAlert, Truck, Users } from 'lucide-react';
+import ErrorBoundary from './components/ErrorBoundary';
+import { UNAUTHORIZED_EVENT, api, hasCachedGet, probeHealth } from './api';
+import { isAdminLike, loadSession, logout, openAdmin, verifySession, type Session } from './auth';
+import { normalizeSourceHealth } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import GlobalSearch from './components/GlobalSearch';
+import ChannelSwitcher from './components/ChannelSwitcher';
+import NotificationBell from './components/NotificationBell';
+import AgentEntry from './components/AgentEntry';
 import LoginPage from './components/LoginPage';
-import { DescriptionList, LoadingState, SegmentedControl } from './components/shared';
+import { LoadingState } from './components/shared';
 import AppShell, { type ShellNavGroup } from './shells/AppShell';
+import { LiveStatusPill, liveClient, useLiveSnapshot } from './live';
+import { isMockSession } from './mock';
 
 const Overview = lazy(() => import('./components/Overview'));
 const SelectionLab = lazy(() => import('./components/SelectionLab'));
 const PipelineWorkbench = lazy(() => import('./components/PipelineWorkbench'));
 const SupportDesk = lazy(() => import('./components/SupportDesk'));
+const AftersaleCenter = lazy(() => import('./components/AftersaleCenter'));
 const HotspotBrand = lazy(() => import('./components/HotspotBrand'));
 const BusinessReview = lazy(() => import('./components/BusinessReview'));
-const AnalysisStudio = lazy(() => import('./components/AnalysisStudio'));
-const KnowledgePanel = lazy(() => import('./components/KnowledgePanel'));
+const ProductsCenter = lazy(() => import('./components/ProductsCenter'));
+const OrdersCenter = lazy(() => import('./components/OrdersCenter'));
+const InventoryCenter = lazy(() => import('./components/InventoryCenter'));
+const CustomersCenter = lazy(() => import('./components/CustomersCenter'));
+const ReviewsCenter = lazy(() => import('./components/ReviewsCenter'));
+const MarketingCenter = lazy(() => import('./components/MarketingCenter'));
+const AlertsCenter = lazy(() => import('./components/AlertsCenter'));
+const TeamCenter = lazy(() => import('./components/TeamCenter'));
+const ResidentAgentCard = lazy(() => import('./components/ResidentAgentCard'));
+const TeamStatusBar = lazy(() => import('./components/TeamStatusBar'));
+const NotificationsCenter = lazy(() => import('./components/gap/NotificationsCenter'));
+const ExportCenter = lazy(() => import('./components/gap/ExportCenter'));
+const ImportWizard = lazy(() => import('./components/gap/ImportWizard'));
+const ActivityTimeline = lazy(() => import('./components/gap/ActivityTimeline'));
 
 export type RouteKey =
   | 'today'
   | 'selection'
   | 'listing'
+  | 'products'
+  | 'orders'
+  | 'aftersale'
+  | 'inventory'
+  | 'shipments'
+  | 'customers'
   | 'support'
+  | 'reviews'
+  | 'marketing'
   | 'hotspots'
+  | 'alerts'
   | 'review'
+  | 'notifications'
+  | 'exports'
+  | 'imports'
+  | 'activity'
+  | 'team'
+  // 旧路由兼容（重定向到 Agent 团队中心对应 Tab）
   | 'analysis'
   | 'knowledge';
 
@@ -73,8 +108,11 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
   const [route, setRoute] = useState<RouteKey>('today');
+  const [teamTab, setTeamTab] = useState<'overview' | 'pipelines' | 'graph' | 'replay' | 'analysis' | 'knowledge' | 'runs'>('overview');
+  const [teamAgentId, setTeamAgentId] = useState<string | undefined>(undefined);
+  const [teamNonce, setTeamNonce] = useState(0);
   const [market, setMarket] = useState('both');
-  const [freshness, setFreshness] = useState('');
+  const [, setFreshness] = useState('');
   const [pendingTickets, setPendingTickets] = useState(0);
   const [actionCount, setActionCount] = useState(0);
   const [selectionSeed, setSelectionSeed] = useState<SelectionSeed>({ keyword: '宠物智能喂食器', market: 'both', budget: 10000, nonce: 0 });
@@ -82,10 +120,16 @@ export default function App() {
   const [analysisSeed, setAnalysisSeed] = useState<AnalysisSeed>({ question: '宠物智能喂食器现在入场晚不晚', nonce: 0 });
   const [runsKey, setRunsKey] = useState(0);
   const [llmStatus, setLlmStatus] = useState<import('./types').LlmStatus | null>(null);
+  const liveSnapshot = useLiveSnapshot();
+  useEffect(() => {
+    if (!liveSnapshot) return;
+    setPendingTickets(liveSnapshot.counts.pending_tickets);
+    setActionCount(liveSnapshot.counts.approvals_total + liveSnapshot.agent.awaiting_approval);
+  }, [liveSnapshot]);
 
   useEffect(() => {
     // /api/llm/status 为 admin-only：operator 不发请求，徽章回退健康接口口径。
-    if (!live || session?.user.role !== 'admin') return;
+    if (!live || !isAdminLike(session?.user.role)) return;
     let cancelled = false;
     void api.llmStatus()
       .then((status) => { if (!cancelled) setLlmStatus(status); })
@@ -94,7 +138,21 @@ export default function App() {
   }, [live, session?.user.username, session?.user.role]);
 
   const connect = useCallback(async () => {
-    setReady(false);
+    if (isMockSession()) {
+      liveClient.stop();
+      setLive(true);
+      setReady(true);
+      return true;
+    }
+    // 有本地真实数据缓存时先渲染工作台（毫秒级），探针并行校正连接状态；
+    // 无缓存时保持原连接等待态。探针失败且无缓存才进入未连接页。
+    const hasCache = hasCachedGet('/api/overview/bootstrap?market=') || hasCachedGet('/api/overview/bootstrap?market=all');
+    if (hasCache) {
+      setLive(true);
+      setReady(true);
+    } else {
+      setReady(false);
+    }
     const ok = await probeHealth();
     setLive(ok);
     setReady(true);
@@ -104,6 +162,23 @@ export default function App() {
   useEffect(() => {
     if (session) void connect();
   }, [connect, session]);
+
+  // 断线自动重试：服务恢复后自动进入，不让用户对着未连接页干等。
+  useEffect(() => {
+    if (!session || live) return;
+    const timer = window.setInterval(() => { void connect(); }, 10000);
+    return () => window.clearInterval(timer);
+  }, [connect, live, session]);
+
+  // 登录页空闲预取首屏页面 chunk：输密码的间隙把资源拉好，登录后直接渲染。
+  useEffect(() => {
+    if (session) return;
+    const idle = window.setTimeout(() => {
+      void import('./components/Overview');
+      void import('./components/SelectionLab');
+    }, 800);
+    return () => window.clearTimeout(idle);
+  }, [session]);
 
   // 后端会话校验：Cookie 失效（401）时回到登录页；运行中任何接口 401 同样处理。
   useEffect(() => {
@@ -165,7 +240,25 @@ export default function App() {
     return () => { cancelled = true; };
   }, [ready, live, runsKey]);
 
-  const navigate = useCallback((next: RouteKey) => setRoute(next), []);
+  const navigate = useCallback((next: RouteKey) => {
+    // 旧路由兼容：深度分析/知识库已归入 Agent 团队中心
+    if (next === 'analysis') { setTeamTab('analysis'); setTeamNonce((n) => n + 1); setRoute('team'); return; }
+    if (next === 'knowledge') { setTeamTab('knowledge'); setTeamNonce((n) => n + 1); setRoute('team'); return; }
+    setRoute(next);
+  }, []);
+
+  const goTeam = useCallback((agentId?: string) => {
+    setTeamTab('overview');
+    setTeamAgentId(agentId);
+    setTeamNonce((n) => n + 1);
+    setRoute('team');
+  }, []);
+
+  // 驻场卡跳转：route='team' 进工作台，其余按 route 跳对应业务域页（R-C 接线要求）。
+  const goResident = useCallback((route: string, agentId?: string) => {
+    if (route === 'team') goTeam(agentId);
+    else navigate(route as RouteKey);
+  }, [goTeam, navigate]);
 
   const goSelection = useCallback((keyword: string, nextMarket = market, budget = 10000) => {
     setMarket(nextMarket);
@@ -181,38 +274,83 @@ export default function App() {
 
   const goAnalysis = useCallback((question: string) => {
     setAnalysisSeed({ question, nonce: Date.now() });
-    navigate('analysis');
-  }, [navigate]);
+    setTeamTab('analysis');
+    setTeamNonce((n) => n + 1);
+    setRoute('team');
+  }, []);
 
   const navGroups: ShellNavGroup[] = useMemo(() => [
     {
       label: '今日运营',
       items: [
-        { key: 'today', label: '今日行动', icon: LayoutDashboard, badge: actionCount },
-        { key: 'selection', label: '选品决策', icon: ShoppingBag },
-        { key: 'listing', label: '上架物料', icon: FileText },
-        { key: 'support', label: '客服处理', icon: Headphones, badge: pendingTickets },
-        { key: 'hotspots', label: '热点日报', icon: Flame },
-        { key: 'review', label: '经营复盘', icon: BarChart3 },
+        { key: 'today', label: '今日待办', icon: LayoutDashboard, badge: actionCount },
+        { key: 'notifications', label: '通知中心', icon: Bell },
       ],
     },
     {
-      label: '智能支撑',
+      label: '商品中心',
       items: [
-        { key: 'analysis', label: '深度分析', icon: FlaskConical },
-        { key: 'knowledge', label: '知识库', icon: BookOpen },
+        { key: 'selection', label: '选品决策', icon: ShoppingBag },
+        { key: 'listing', label: '上架物料', icon: FileText },
+        { key: 'products', label: '在售商品', icon: Package },
+        { key: 'imports', label: '数据导入', icon: FileText },
+      ],
+    },
+    {
+      label: '交易中心',
+      items: [
+        { key: 'orders', label: '订单管理', icon: ClipboardList },
+        { key: 'aftersale', label: '售后工单', icon: RotateCcw, badge: pendingTickets },
+      ],
+    },
+    {
+      label: '库存履约',
+      items: [
+        { key: 'inventory', label: '库存台账', icon: Boxes },
+        { key: 'shipments', label: '发货记录', icon: Truck },
+      ],
+    },
+    {
+      label: '客户中心',
+      items: [
+        { key: 'customers', label: '客户档案', icon: Users },
+        { key: 'reviews', label: '评价管理', icon: Star },
+        { key: 'support', label: '客服处理', icon: Headphones, badge: pendingTickets },
+      ],
+    },
+    {
+      label: '营销中心',
+      items: [
+        { key: 'marketing', label: '活动策划', icon: Megaphone },
+      ],
+    },
+    {
+      label: '市场洞察',
+      items: [
+        { key: 'hotspots', label: '热点日报', icon: Flame },
+        { key: 'alerts', label: '经营告警', icon: Bell },
+      ],
+    },
+    {
+      label: '数据分析',
+      items: [
+        { key: 'review', label: '经营复盘', icon: BarChart3 },
+        { key: 'exports', label: '导出中心', icon: ClipboardList },
+        { key: 'activity', label: '操作日志', icon: ScrollText },
+      ],
+    },
+    {
+      label: 'Agent 团队中心',
+      items: [
+        { key: 'team', label: 'Agent 团队', icon: Bot },
       ],
     },
   ], [actionCount, pendingTickets]);
 
   if (!session) return <LoginPage variant="operator" onLogin={setSession} />;
 
-  const execInfo = live ? executorInfoOf(healthInfo) : null;
-  // 顶栏模式徽章以 /api/llm/status 为准（admin 可读）；operator 403 时回退健康接口口径。
-  const engineLabel = llmStatus
-    ? llmStatus.mode_label
-    : healthInfo?.engine_mode === 'llm-assisted' ? 'LLM 增强' : '规则模式（未配置 LLM）';
-  const llmDetail = llmStatus?.enabled ? `${llmStatus.provider ?? ''} / ${llmStatus.model ?? ''}` : '';
+  // 顶栏技术徽章已按对照调研 P0-2 移除（模型/连接状态归管理后台）；llmStatus 仍供连接判定使用。
+  void llmStatus;
 
   return (
     <AppShell
@@ -227,32 +365,26 @@ export default function App() {
       onRefreshConnection={() => void connect()}
       headerExtra={(
         <>
-          <SegmentedControl
-            value={market}
-            onChange={setMarket}
-            options={[{ value: 'both', label: '双市场' }, { value: 'domestic', label: '国内' }, { value: 'cross_border', label: '跨境' }]}
-          />
-          {live && <Badge variant={llmStatus?.enabled ? 'success' : 'warning'} className="hidden md:inline-flex">{engineLabel}</Badge>}
-          {llmDetail && <Badge variant="secondary" className="hidden xl:inline-flex">{llmDetail}</Badge>}
-          {!llmStatus && execInfo && <Badge variant="outline" className="hidden xl:inline-flex">执行器：{execInfo.executor}</Badge>}
-          {freshness && <span className="hidden text-xs text-muted-foreground 2xl:block">{freshness}</span>}
-          {session.user.role === 'admin' && (
+          {session.source === 'contract-mock' ? <Badge variant="warning" className="whitespace-nowrap">演示数据（Mock）· 实时静态</Badge> : <LiveStatusPill className="hidden md:inline-flex" />}
+          <ChannelSwitcher />
+          <GlobalSearch onNavigate={navigate} onSelection={goSelection} onAnalysis={goAnalysis} market={market} />
+          <NotificationBell onNavigate={(key) => navigate(key as RouteKey)} />
+          {isAdminLike(session.user.role) && (
             <Button variant="outline" size="sm" onClick={() => openAdmin('overview')}>
               <Settings /> <span className="hidden sm:inline">管理后台</span>
             </Button>
           )}
         </>
       )}
-      sidebarFooter={<p className="mt-2 text-xs leading-5 text-muted-foreground">核心闭环：选品 → 上架 → 客服 → 热点 → 复盘。数据源、成本与门禁配置在管理后台。</p>}
     >
       {!ready ? (
-        <LoadingState label="正在连接 CommercePilot 后端…" />
+        <LoadingState label="正在连接服务…" />
       ) : !live ? (
         <div className="page-shell">
           <Card className="mx-auto max-w-3xl">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl"><TriangleAlert className="h-5 w-5 text-destructive" /> 后端未连接</CardTitle>
-              <CardDescription>企业运营台不会展示本地样本数据。请先启动后端服务，连接成功后将自动加载真实业务数据。</CardDescription>
+              <CardTitle className="flex items-center gap-2 text-xl"><TriangleAlert className="h-5 w-5 text-destructive" /> 服务未连接</CardTitle>
+              <CardDescription>企业运营台不会展示本地样本数据。服务恢复后将自动加载真实业务数据；如长时间未恢复，请联系管理员检查服务状态。</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Alert variant="destructive">
@@ -260,55 +392,142 @@ export default function App() {
                 <AlertTitle>当前无法进入业务工作流</AlertTitle>
                 <AlertDescription>未连接时不生成选品结论、不处理工单、不展示热点排行，避免把样本误当经营数据。</AlertDescription>
               </Alert>
-              <DescriptionList
-                columns={1}
-                items={[
-                  { label: '当前 API 地址', value: API_BASE },
-                  { label: '检查项', value: '后端进程、端口占用、VITE_API_BASE 配置、浏览器网络与 CORS' },
-                  { label: '恢复方式', value: '启动后端后点击右上角“刷新连接”；若仍失败，请检查后端日志中的启动错误' },
-                ]}
-              />
+              <p className="text-sm text-muted-foreground">服务暂时连不上，系统会每 10 秒自动重试。你的数据都保存在服务器上，不会丢失；也可以先检查一下网络，再点重新连接。</p>
               <Button onClick={() => void connect()}>重新连接</Button>
             </CardContent>
           </Card>
         </div>
       ) : (
-        <Suspense fallback={<LoadingState label="正在加载页面…" />}>
+        <ErrorBoundary key={route} label="运营页面"><div key={route} className="live-page-in"><Suspense fallback={<LoadingState label="正在加载页面…" />}>
           {route === 'today' && (
-            <Overview
-              market={market}
-              onNavigate={navigate}
-              onSelection={goSelection}
-              onAnalysis={goAnalysis}
-              onRunsChanged={() => setRunsKey((key) => key + 1)}
-              onOpenAdmin={() => openAdmin('sources')}
-            />
+            <>
+              <TeamStatusBar onNavigate={() => goTeam()} className="mb-4" />
+              <Overview
+                market={market}
+                onNavigate={navigate}
+                onSelection={goSelection}
+                onAnalysis={goAnalysis}
+                onRunsChanged={() => setRunsKey((key) => key + 1)}
+                onOpenAdmin={() => openAdmin('sources')}
+              />
+            </>
           )}
           {route === 'selection' && (
-            <SelectionLab
-              market={market}
-              seed={selectionSeed}
-              onCreateListing={goListing}
-              onAnalysis={goAnalysis}
-              onNavigateSources={() => openAdmin('sources')}
-              onNavigateCosts={() => openAdmin('costs')}
-            />
+            <>
+              <ResidentAgentCard domain="selection" onNavigate={goResident} className="mb-4" />
+              <SelectionLab
+                market={market}
+                seed={selectionSeed}
+                onCreateListing={goListing}
+                onAnalysis={goAnalysis}
+                onNavigateSources={() => openAdmin('sources')}
+                onNavigateCosts={() => openAdmin('costs')}
+              />
+            </>
           )}
-          {route === 'listing' && <PipelineWorkbench market={market} seed={listingSeed} onSelection={goSelection} />}
-          {route === 'support' && <SupportDesk />}
-          {route === 'hotspots' && <HotspotBrand market={market} onSelection={goSelection} onAnalysis={goAnalysis} />}
+          {route === 'listing' && (
+            <>
+              <ResidentAgentCard domain="listing" onNavigate={goResident} className="mb-4" />
+              <PipelineWorkbench market={market} seed={listingSeed} onSelection={goSelection} onPrefillToProducts={() => navigate('products')} />
+            </>
+          )}
+          {route === 'products' && (
+            <>
+              <ResidentAgentCard domain="products" onNavigate={goResident} className="mb-4" />
+              <ProductsCenter />
+            </>
+          )}
+          {route === 'orders' && (
+            <>
+              <ResidentAgentCard domain="orders" onNavigate={goResident} className="mb-4" />
+              <OrdersCenter />
+            </>
+          )}
+          {route === 'aftersale' && (
+            <>
+              <ResidentAgentCard domain="orders" onNavigate={goResident} className="mb-4" />
+              <AftersaleCenter onTransferToSupport={() => navigate('support')} />
+            </>
+          )}
+          {route === 'inventory' && (
+            <>
+              <ResidentAgentCard domain="inventory" onNavigate={goResident} className="mb-4" />
+              <InventoryCenter initialTab="ledger" />
+            </>
+          )}
+          {route === 'shipments' && (
+            <>
+              <ResidentAgentCard domain="inventory" onNavigate={goResident} className="mb-4" />
+              <InventoryCenter initialTab="shipments" />
+            </>
+          )}
+          {route === 'customers' && (
+            <>
+              <ResidentAgentCard domain="customers" onNavigate={goResident} className="mb-4" />
+              <CustomersCenter onOpenSupport={() => navigate('support')} />
+            </>
+          )}
+          {route === 'reviews' && (
+            <>
+              <ResidentAgentCard domain="customers" onNavigate={goResident} className="mb-4" />
+              <ReviewsCenter />
+            </>
+          )}
+          {route === 'support' && (
+            <>
+              <ResidentAgentCard domain="support" onNavigate={goResident} className="mb-4" />
+              <SupportDesk />
+            </>
+          )}
+          {route === 'marketing' && (
+            <>
+              <ResidentAgentCard domain="marketing" onNavigate={goResident} className="mb-4" />
+              <MarketingCenter onNavigate={(r) => navigate(r as RouteKey)} />
+            </>
+          )}
+          {route === 'hotspots' && (
+            <>
+              <ResidentAgentCard domain="hotspots" onNavigate={goResident} className="mb-4" />
+              <HotspotBrand market={market} onSelection={goSelection} onAnalysis={goAnalysis} />
+            </>
+          )}
+          {route === 'alerts' && (
+            <>
+              <ResidentAgentCard domain="hotspots" onNavigate={goResident} className="mb-4" />
+              <AlertsCenter />
+            </>
+          )}
           {route === 'review' && (
-            <BusinessReview
+            <>
+              <ResidentAgentCard domain="review" onNavigate={goResident} className="mb-4" />
+              <BusinessReview
+                market={market}
+                onNavigate={(next) => { if (next === 'admin') openAdmin('overview'); else navigate(next); }}
+                onSelection={goSelection}
+                onAnalysis={goAnalysis}
+              />
+            </>
+          )}
+          {route === 'notifications' && <NotificationsCenter />}
+          {route === 'exports' && <ExportCenter />}
+          {route === 'imports' && <ImportWizard />}
+          {route === 'activity' && <ActivityTimeline />}
+          {route === 'team' && (
+            <TeamCenter
+              key={teamNonce}
               market={market}
-              onNavigate={(next) => { if (next === 'admin') openAdmin('overview'); else navigate(next); }}
+              analysisSeed={analysisSeed}
+              initialTab={teamTab}
+              initialAgentId={teamAgentId}
               onSelection={goSelection}
+              onListing={goListing}
               onAnalysis={goAnalysis}
+              onNavigate={(next) => navigate(next as RouteKey)}
             />
           )}
-          {route === 'analysis' && <AnalysisStudio market={market} seed={analysisSeed} onSelection={goSelection} onListing={goListing} />}
-          {route === 'knowledge' && <KnowledgePanel />}
-        </Suspense>
+        </Suspense></div></ErrorBoundary>
       )}
+      {live && <AgentEntry route={route} onAnalysis={goAnalysis} />}
     </AppShell>
   );
 }

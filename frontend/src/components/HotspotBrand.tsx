@@ -1,14 +1,111 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Flame, RefreshCw, Search, Target } from 'lucide-react';
 import type { Brand, Hotspot } from '../types';
-import { api } from '../api';
+import { api, friendlyError, statusFriendlyMessage } from '../api';
 import { actionableHotspots, hotspotAction, hotspotRelevance } from '../utils/hotspots';
 import BrandPanel from './BrandPanel';
 import HotspotList from './HotspotList';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ErrorState, LoadingState, MetricCard, PageShell, SectionCard, fmtDate } from './shared';
+import { EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard, fmtDate } from './shared';
+import { useLiveEvent } from '../live/hooks';
+
+
+// ---- 模块 D 深度接口（组件内 fetch 封装，不改 api.ts） ----
+async function deepFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const { API_BASE } = await import('../api');
+  const res = await fetch(`${API_BASE}${path}`, {
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    ...init,
+  });
+  if (!res.ok) {
+    console.warn('[hotspot-deep] request failed:', path, res.status);
+    throw new Error(statusFriendlyMessage(res.status));
+  }
+  return (await res.json()) as T;
+}
+
+interface ExplainedHotspot {
+  topic: string; category?: string; heat: number; velocity: number;
+  explanation?: { summary: string; reasons: { type: string; label: string }[] };
+  analysis_params?: { keyword: string; market: string };
+}
+interface TopicItem { platform_label: string; angle: string; title_angle: string; hook: string; outline: string[] }
+
+function DeepHotspotPanel({ onSelection }: { onSelection: (keyword: string, market?: string) => void }) {
+  const [items, setItems] = useState<ExplainedHotspot[]>([]);
+  const [topics, setTopics] = useState<Record<string, TopicItem[]>>({});
+  const [topicMode, setTopicMode] = useState('');
+  const [busy, setBusy] = useState('');
+  const [note, setNote] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const r = await deepFetch<{ items: ExplainedHotspot[] }>('/api/hotspots/deep/explained?limit=6');
+      setItems(r.items);
+    } catch { setNote('命中解释暂时不可用，不影响热点列表与选品带入。'); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const seed = async (item: ExplainedHotspot) => {
+    setBusy(`seed-${item.topic}`);
+    try {
+      const kw = item.analysis_params?.keyword ?? item.topic;
+      await deepFetch('/api/hotspots/deep/seed', { method: 'POST', body: JSON.stringify({ topic: item.topic, keyword: kw, market: item.analysis_params?.market ?? 'domestic', source: 'hotspot_brand', explanation: item.explanation?.summary ?? '' }) });
+      onSelection(kw, item.analysis_params?.market ?? 'domestic');
+    } catch { onSelection(item.topic); } finally { setBusy(''); }
+  };
+  const genTopics = async (item: ExplainedHotspot) => {
+    setBusy(`topics-${item.topic}`);
+    try {
+      const r = await deepFetch<{ mode: string; mode_note: string; topics: TopicItem[] }>('/api/hotspots/deep/topics', { method: 'POST', body: JSON.stringify({ topic: item.topic, category: item.category ?? '', heat: item.heat, velocity: item.velocity }) });
+      setTopics((prev) => ({ ...prev, [item.topic]: r.topics }));
+      setTopicMode(r.mode_note);
+    } catch { setNote('选题生成失败'); } finally { setBusy(''); }
+  };
+  const act = async (item: ExplainedHotspot, action: string) => {
+    setBusy(`${action}-${item.topic}`);
+    try {
+      await deepFetch('/api/hotspots/deep/card-action', { method: 'POST', body: JSON.stringify({ action, topic: item.topic, keyword: item.analysis_params?.keyword ?? item.topic, source: 'hotspot_brand' }) });
+      setNote(action === 'ignore' ? `已忽略「${item.topic}」` : `已把「${item.analysis_params?.keyword ?? item.topic}」加入 watchlist`);
+      if (action === 'ignore') setItems((prev) => prev.filter((x) => x.topic !== item.topic));
+    } catch { setNote('动作记录失败'); } finally { setBusy(''); }
+  };
+
+  if (!items.length && !note) return null;
+  return (
+    <SectionCard title="命中解释与一键动作" description="每条热点标注为什么推给你；一键带入选品会记录带入事件，选题含小红书/抖音角度" className="mt-4">
+      {note && <p className="mb-3 text-sm text-muted-foreground">{note}</p>}
+      <div className="space-y-3">
+        {items.map((item) => (
+          <div key={item.topic} className="rounded-lg border p-3">
+            <p className="text-sm font-medium">{item.topic} <span className="text-xs text-muted-foreground">热度 {Math.round(item.heat)} · 速度 {item.velocity.toFixed(2)}</span></p>
+            <p className="mt-1 text-sm text-muted-foreground">为什么推给你：{item.explanation?.summary ?? '—'}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" disabled={busy === `seed-${item.topic}`} onClick={() => void seed(item)}>一键带入选品</Button>
+              <Button size="sm" variant="outline" disabled={busy === `topics-${item.topic}`} onClick={() => void genTopics(item)}>生成内容选题</Button>
+              <Button size="sm" variant="outline" disabled={busy === `add_watchlist-${item.topic}`} onClick={() => void act(item, 'add_watchlist')}>加 watchlist</Button>
+              <Button size="sm" variant="ghost" disabled={busy === `ignore-${item.topic}`} onClick={() => void act(item, 'ignore')}>忽略</Button>
+            </div>
+            {topics[item.topic] && (
+              <div className="mt-3 space-y-2">
+                <p className="text-xs text-muted-foreground">{topicMode}</p>
+                {topics[item.topic].map((t, i) => (
+                  <div key={i} className="rounded-md bg-muted/50 p-2 text-sm">
+                    <p><Badge variant="info">{t.platform_label}</Badge> <strong>{t.angle}</strong>：{t.title_angle}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">钩子：{t.hook}｜大纲：{t.outline.join(' → ')}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </SectionCard>
+  );
+}
 
 export default function HotspotBrand({
   market,
@@ -25,21 +122,25 @@ export default function HotspotBrand({
   const [error, setError] = useState('');
   const [view, setView] = useState('daily');
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    // deep2-dynamic：热点流变化时静默刷新，不闪 loading。
+    if (!silent) setLoading(true);
     setError('');
     try {
       const [hotspotResult, brandResult] = await Promise.all([api.hotspots(market, 1, 100), api.brands(market)]);
       setHotspots(hotspotResult.items);
       setBrands(brandResult.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '热点日报加载失败');
+      setError(friendlyError(err, '热点日报加载失败'));
     } finally {
       setLoading(false);
     }
   }, [market]);
 
   useEffect(() => { void load(); }, [load]);
+
+  // deep2-dynamic：热点流实时更新（SSE hotspots.changed）。
+  useLiveEvent('hotspots.changed', () => { void load(true); });
 
   const actionable = useMemo(() => actionableHotspots(hotspots), [hotspots]);
   const selectionReady = actionable.filter((item) => hotspotAction(item).action === 'selection');
@@ -61,7 +162,7 @@ export default function HotspotBrand({
       }),
       '',
       '## 品牌数据说明',
-      realBrands ? `真实品牌 ${realBrands} 个。` : '品牌真实数据未接入，当前品牌库为种子数据，不作为经营结论。',
+      realBrands ? `真实品牌 ${realBrands} 个。` : '品牌真实数据未接入，当前品牌库为演示数据，不作为经营结论。',
     ];
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' }));
     const link = document.createElement('a');
@@ -75,7 +176,7 @@ export default function HotspotBrand({
     <PageShell
       title="热点日报"
       description="以日报和可行动条目为中心：先看今天值得投入的信号，再一键进入选品或深度分析。敏感话题与重复条目已过滤。"
-      breadcrumb={['CommercePilot', '今日运营', '热点日报']}
+      breadcrumb={['市场洞察', '热点日报']}
       workflow="打开日报看可行动条目（0 步）→ 点“去选品”带入关键词（1 步）→ 在选品页算利润下结论"
       extra={(
         <>
@@ -84,13 +185,13 @@ export default function HotspotBrand({
         </>
       )}
     >
-      {loading ? <LoadingState label="正在生成热点日报…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
+      {loading ? <LoadingState label="正在生成热点日报…" variant="list" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="可行动热点" value={actionable.length} suffix="条" hint={`原始热点 ${hotspots.length} 条，已过滤敏感/重复`} tone="success" icon={<Flame />} />
             <MetricCard title="可直接选品" value={selectionReady.length} suffix="条" hint="相关性与速度达到行动阈值" tone="primary" icon={<Search />} />
             <MetricCard title="需深度分析" value={analysisReady.length} suffix="条" hint="信号值得核实后再投入" icon={<Target />} />
-            <MetricCard title="真实品牌" value={realBrands} suffix="个" hint={realBrands ? '可用于竞品观察' : '品牌库仍为种子数据'} tone={realBrands ? 'success' : 'warning'} />
+            <MetricCard title="真实品牌" value={realBrands} suffix="个" hint={realBrands ? '可用于竞品观察' : '品牌库仍为演示数据'} tone={realBrands ? 'success' : 'warning'} />
           </div>
 
           <SectionCard
@@ -121,8 +222,17 @@ export default function HotspotBrand({
                   <p className="mt-3 text-sm leading-6 text-muted-foreground">品牌侧：{realBrands ? `已有 ${realBrands} 个真实品牌可观察。` : '真实品牌数据未接入，品牌页仅作流程验证，不生成竞品结论。'}</p>
                 </div>
               </div>
-            ) : <p className="text-sm text-muted-foreground">暂无可行动热点，请等待数据源刷新或调整市场。</p>}
+            ) : (
+              <EmptyState
+                compact
+                title="暂无可行动热点"
+                description="已过滤敏感话题、重复条目与非真实数据后无可行动项。可刷新日报等待数据源更新，或切换顶栏市场范围后再看。"
+                action={{ label: '刷新日报', onClick: () => void load() }}
+              />
+            )}
           </SectionCard>
+
+          <DeepHotspotPanel onSelection={onSelection} />
 
           <Tabs value={view} onValueChange={setView} className="mt-4">
             <TabsList>

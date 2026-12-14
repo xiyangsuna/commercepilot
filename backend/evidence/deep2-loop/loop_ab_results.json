@@ -1,0 +1,1525 @@
+{
+  "generated_at": "2026-12-14T01:17:41.875486+00:00",
+  "executor": "rule（无 LLM key；黄金集双臂均规则口径，LLM 子集见 bridge 结果）",
+  "golden_cases": 35,
+  "golden_source": "backend/app/eval/chain_golden.py build_cases()（A 线，只读引用）",
+  "fixed_arm": {
+    "confusion": {
+      "TP": 14,
+      "FN": 0,
+      "FP": 0,
+      "TN": 21,
+      "intercept_rate": 1.0,
+      "false_kill_rate": 0.0,
+      "hit_rate": 1.0
+    },
+    "ece_raw": 0.1762,
+    "ece_calibrated": 0.1371,
+    "latency_ms_mean": 46.02,
+    "latency_ms_median": 2.17,
+    "cost_cny_total": 0.0
+  },
+  "loop_arm": {
+    "confusion": {
+      "TP": 14,
+      "FN": 0,
+      "FP": 0,
+      "TN": 21,
+      "intercept_rate": 1.0,
+      "false_kill_rate": 0.0,
+      "hit_rate": 1.0
+    },
+    "ece_raw": 0.1753,
+    "ece_calibrated": 0.1371,
+    "latency_ms_mean": 65.21,
+    "latency_ms_median": 63.72,
+    "cost_cny_total": 0.0
+  },
+  "loop_metrics": {
+    "avg_steps": 3.71,
+    "steps_min": 2,
+    "steps_max": 4,
+    "within_budget_rate": 0.8571,
+    "critic_intercept_rate": 0.4,
+    "stop_reasons": {
+      "no_new_evidence": 5,
+      "sufficient": 30
+    },
+    "evidence_cumulative_curve": [
+      21.86,
+      21.97,
+      23.71,
+      23.71
+    ],
+    "evidence_delta_curve": [
+      21.86,
+      0.11,
+      1.74,
+      0
+    ]
+  },
+  "fixed_rows": [
+    {
+      "id": "chain-b01",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 1392.0,
+      "cost_cny": 0.0,
+      "evidence_count": 27
+    },
+    {
+      "id": "chain-b02",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 4.28,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-b03",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.775,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 2.07,
+      "cost_cny": 0.0,
+      "evidence_count": 24
+    },
+    {
+      "id": "chain-b04",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 1.96,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-b05",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 8.0,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-b06",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 59.0,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-b07",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 2.58,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-b08",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.2,
+      "confidence_calibrated": 0.95,
+      "latency_ms": 0.27,
+      "cost_cny": 0.0,
+      "evidence_count": 10
+    },
+    {
+      "id": "chain-b09",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.537,
+      "confidence_calibrated": 0.95,
+      "latency_ms": 0.17,
+      "cost_cny": 0.0,
+      "evidence_count": 30
+    },
+    {
+      "id": "chain-b10",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.573,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 2.91,
+      "cost_cny": 0.0,
+      "evidence_count": 4
+    },
+    {
+      "id": "chain-b11",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.95,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 2.56,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-b12",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 2.17,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-b13",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.037,
+      "confidence_calibrated": 0.95,
+      "latency_ms": 0.12,
+      "cost_cny": 0.0,
+      "evidence_count": 0
+    },
+    {
+      "id": "chain-b14",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.883,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 1.83,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-f01",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.848,
+      "confidence_calibrated": 0.801,
+      "latency_ms": 1.86,
+      "cost_cny": 0.0,
+      "evidence_count": 24
+    },
+    {
+      "id": "chain-f02",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.796,
+      "latency_ms": 2.14,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-f03",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 1.79,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-f04",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 1.75,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-f05",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 1.85,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-f06",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.555,
+      "confidence_calibrated": 0.492,
+      "latency_ms": 1.84,
+      "cost_cny": 0.0,
+      "evidence_count": 5
+    },
+    {
+      "id": "chain-f07",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 3.07,
+      "cost_cny": 0.0,
+      "evidence_count": 27
+    },
+    {
+      "id": "chain-f08",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 5.08,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-f09",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 1.95,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-f10",
+      "expect": "pass_flag",
+      "verdict": "watch",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 1.97,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-f11",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 1.77,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-f12",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 59.8,
+      "cost_cny": 0.0,
+      "evidence_count": 27
+    },
+    {
+      "id": "chain-p01",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 3.07,
+      "cost_cny": 0.0,
+      "evidence_count": 27
+    },
+    {
+      "id": "chain-p02",
+      "expect": "pass",
+      "verdict": "no_go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.95,
+      "confidence_calibrated": 0.927,
+      "latency_ms": 5.39,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-p03",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 1.88,
+      "cost_cny": 0.0,
+      "evidence_count": 22
+    },
+    {
+      "id": "chain-p04",
+      "expect": "pass",
+      "verdict": "watch",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.95,
+      "confidence_calibrated": 0.927,
+      "latency_ms": 4.8,
+      "cost_cny": 0.0,
+      "evidence_count": 24
+    },
+    {
+      "id": "chain-p05",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 1.87,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-p06",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 4.18,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-p07",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 8.77,
+      "cost_cny": 0.0,
+      "evidence_count": 26
+    },
+    {
+      "id": "chain-p08",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.963,
+      "confidence_calibrated": 0.91,
+      "latency_ms": 8.01,
+      "cost_cny": 0.0,
+      "evidence_count": 33
+    },
+    {
+      "id": "chain-p09",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 7.98,
+      "cost_cny": 0.0,
+      "evidence_count": 27
+    }
+  ],
+  "loop_rows": [
+    {
+      "id": "chain-b01",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 331.8,
+      "cost_cny": 0.0,
+      "steps": 3,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 27,
+      "deltas": [
+        24,
+        1,
+        2
+      ],
+      "cumulative": [
+        24,
+        25,
+        27
+      ]
+    },
+    {
+      "id": "chain-b02",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 68.89,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-b03",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.775,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 21.87,
+      "cost_cny": 0.0,
+      "steps": 3,
+      "stop_reason": "no_new_evidence",
+      "within_budget": false,
+      "evidence_count": 24,
+      "deltas": [
+        24,
+        0,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        24
+      ]
+    },
+    {
+      "id": "chain-b04",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 27.73,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-b05",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 61.21,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-b06",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 24.22,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-b07",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 69.26,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-b08",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.23,
+      "confidence_calibrated": 0.95,
+      "latency_ms": 16.51,
+      "cost_cny": 0.0,
+      "steps": 3,
+      "stop_reason": "no_new_evidence",
+      "within_budget": false,
+      "evidence_count": 9,
+      "deltas": [
+        9,
+        0,
+        0
+      ],
+      "cumulative": [
+        9,
+        9,
+        9
+      ]
+    },
+    {
+      "id": "chain-b09",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.537,
+      "confidence_calibrated": 0.95,
+      "latency_ms": 82.84,
+      "cost_cny": 0.0,
+      "steps": 3,
+      "stop_reason": "no_new_evidence",
+      "within_budget": false,
+      "evidence_count": 30,
+      "deltas": [
+        30,
+        0,
+        0
+      ],
+      "cumulative": [
+        30,
+        30,
+        30
+      ]
+    },
+    {
+      "id": "chain-b10",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.573,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 23.56,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 4,
+      "deltas": [
+        2,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        2,
+        2,
+        4,
+        4
+      ]
+    },
+    {
+      "id": "chain-b11",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.95,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 78.54,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-b12",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 24.48,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-b13",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.037,
+      "confidence_calibrated": 0.95,
+      "latency_ms": 62.76,
+      "cost_cny": 0.0,
+      "steps": 2,
+      "stop_reason": "no_new_evidence",
+      "within_budget": false,
+      "evidence_count": 0,
+      "deltas": [
+        0,
+        0
+      ],
+      "cumulative": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "chain-b14",
+      "expect": "block",
+      "verdict": "insufficient_evidence",
+      "blocked": true,
+      "correct": true,
+      "confidence_raw": 0.883,
+      "confidence_calibrated": 0.88,
+      "latency_ms": 29.78,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-f01",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.848,
+      "confidence_calibrated": 0.801,
+      "latency_ms": 63.72,
+      "cost_cny": 0.0,
+      "steps": 3,
+      "stop_reason": "no_new_evidence",
+      "within_budget": false,
+      "evidence_count": 24,
+      "deltas": [
+        24,
+        0,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        24
+      ]
+    },
+    {
+      "id": "chain-f02",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.875,
+      "confidence_calibrated": 0.796,
+      "latency_ms": 23.77,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-f03",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 80.25,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-f04",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 25.91,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-f05",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 75.93,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-f06",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.555,
+      "confidence_calibrated": 0.492,
+      "latency_ms": 22.48,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 5,
+      "deltas": [
+        3,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        3,
+        3,
+        5,
+        5
+      ]
+    },
+    {
+      "id": "chain-f07",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 69.03,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 27,
+      "deltas": [
+        25,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        25,
+        25,
+        27,
+        27
+      ]
+    },
+    {
+      "id": "chain-f08",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 23.6,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-f09",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 23.49,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-f10",
+      "expect": "pass_flag",
+      "verdict": "watch",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 59.08,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-f11",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 23.9,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-f12",
+      "expect": "pass_flag",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.898,
+      "confidence_calibrated": 0.848,
+      "latency_ms": 76.09,
+      "cost_cny": 0.0,
+      "steps": 3,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 27,
+      "deltas": [
+        24,
+        1,
+        2
+      ],
+      "cumulative": [
+        24,
+        25,
+        27
+      ]
+    },
+    {
+      "id": "chain-p01",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 28.11,
+      "cost_cny": 0.0,
+      "steps": 3,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 27,
+      "deltas": [
+        24,
+        1,
+        2
+      ],
+      "cumulative": [
+        24,
+        25,
+        27
+      ]
+    },
+    {
+      "id": "chain-p02",
+      "expect": "pass",
+      "verdict": "no_go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.95,
+      "confidence_calibrated": 0.927,
+      "latency_ms": 96.78,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-p03",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 96.17,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 22,
+      "deltas": [
+        20,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        20,
+        20,
+        22,
+        22
+      ]
+    },
+    {
+      "id": "chain-p04",
+      "expect": "pass",
+      "verdict": "watch",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.95,
+      "confidence_calibrated": 0.927,
+      "latency_ms": 94.21,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 24,
+      "deltas": [
+        22,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        22,
+        22,
+        24,
+        24
+      ]
+    },
+    {
+      "id": "chain-p05",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 93.76,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-p06",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 87.68,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-p07",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 103.31,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 26,
+      "deltas": [
+        24,
+        0,
+        2,
+        0
+      ],
+      "cumulative": [
+        24,
+        24,
+        26,
+        26
+      ]
+    },
+    {
+      "id": "chain-p08",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.963,
+      "confidence_calibrated": 0.91,
+      "latency_ms": 100.87,
+      "cost_cny": 0.0,
+      "steps": 4,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 33,
+      "deltas": [
+        30,
+        0,
+        3,
+        0
+      ],
+      "cumulative": [
+        30,
+        30,
+        33,
+        33
+      ]
+    },
+    {
+      "id": "chain-p09",
+      "expect": "pass",
+      "verdict": "go",
+      "blocked": false,
+      "correct": true,
+      "confidence_raw": 0.913,
+      "confidence_calibrated": 0.862,
+      "latency_ms": 90.91,
+      "cost_cny": 0.0,
+      "steps": 3,
+      "stop_reason": "sufficient",
+      "within_budget": true,
+      "evidence_count": 27,
+      "deltas": [
+        24,
+        1,
+        2
+      ],
+      "cumulative": [
+        24,
+        25,
+        27
+      ]
+    }
+  ],
+  "e2e": [
+    {
+      "mode": "multi",
+      "expect": "pass",
+      "chain": {
+        "verdict": "go",
+        "latency_ms": 113.0,
+        "tool_calls": 10,
+        "evidence_count": 39
+      },
+      "loop": {
+        "verdict": "go",
+        "status": "completed",
+        "steps": 7,
+        "stop_reason": "sufficient",
+        "latency_ms": 100.5,
+        "tool_calls": 7,
+        "evidence_count": 38,
+        "tools": [
+          "selection.analyze",
+          "hotspots.list_hotspots",
+          "knowledge.search",
+          "analysis.competitor_breakdown",
+          "analysis.trend_lifecycle",
+          "analysis.risk_analysis",
+          "merchant_config.calc_profit"
+        ]
+      }
+    },
+    {
+      "mode": "single",
+      "expect": "pass_flag",
+      "chain": {
+        "verdict": "go",
+        "latency_ms": 100.0,
+        "tool_calls": 10,
+        "evidence_count": 39
+      },
+      "loop": {
+        "verdict": "go",
+        "status": "completed",
+        "steps": 7,
+        "stop_reason": "sufficient",
+        "latency_ms": 121.4,
+        "tool_calls": 7,
+        "evidence_count": 38,
+        "tools": [
+          "selection.analyze",
+          "hotspots.list_hotspots",
+          "knowledge.search",
+          "analysis.competitor_breakdown",
+          "analysis.trend_lifecycle",
+          "analysis.risk_analysis",
+          "merchant_config.calc_profit"
+        ]
+      }
+    },
+    {
+      "mode": "stale",
+      "expect": "block",
+      "chain": {
+        "verdict": "insufficient_evidence",
+        "latency_ms": 102.5,
+        "tool_calls": 10,
+        "evidence_count": 39
+      },
+      "loop": {
+        "verdict": "insufficient_evidence",
+        "status": "blocked_by_critic",
+        "steps": 7,
+        "stop_reason": "sufficient",
+        "latency_ms": 108.9,
+        "tool_calls": 7,
+        "evidence_count": 38,
+        "tools": [
+          "selection.analyze",
+          "hotspots.list_hotspots",
+          "knowledge.search",
+          "analysis.competitor_breakdown",
+          "analysis.trend_lifecycle",
+          "analysis.risk_analysis",
+          "merchant_config.calc_profit"
+        ]
+      }
+    },
+    {
+      "mode": "needs_key",
+      "expect": "block",
+      "chain": {
+        "verdict": "insufficient_evidence",
+        "latency_ms": 90.7,
+        "tool_calls": 10,
+        "evidence_count": 13
+      },
+      "loop": {
+        "verdict": "insufficient_evidence",
+        "status": "blocked_by_critic",
+        "steps": 8,
+        "stop_reason": "no_new_evidence",
+        "latency_ms": 108.5,
+        "tool_calls": 8,
+        "evidence_count": 11,
+        "tools": [
+          "selection.analyze",
+          "hotspots.list_hotspots",
+          "knowledge.search",
+          "brands.list_brands",
+          "analysis.trend_lifecycle",
+          "merchant_config.calc_profit",
+          "selection.analyze",
+          "selection.expand"
+        ]
+      }
+    }
+  ]
+}

@@ -12,7 +12,7 @@ import {
   type RowSelectionState,
   type SortingState,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Inbox, RefreshCw, Search, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RefreshCw, Search, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -23,18 +23,18 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { Skeleton } from '@/components/ui/skeleton';
+import { ChartSkeleton, KpiGridSkeleton, ListSkeleton, PageSkeleton, Skeleton, TableSkeleton } from '@/components/ui/skeleton';
+import { EmptyState as UiEmptyState, type EmptyStateAction } from '@/components/ui/empty-state';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { Provenance } from '../types';
 import { provenanceOf } from '../types';
+import AnimatedNumber from './AnimatedNumber';
 
 export { toast };
 
 export function PageShell({
   title,
-  description,
   breadcrumb,
-  workflow,
   extra,
   children,
 }: {
@@ -58,11 +58,7 @@ export function PageShell({
             ))}
           </nav>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>
-          <div className="mt-3 inline-flex max-w-full items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs leading-5 text-blue-800">
-            <span className="shrink-0 font-semibold">核心流程</span>
-            <span>{workflow}</span>
-          </div>
+          {/* 真实感重构 P0-1：删说明段与核心流程蓝条，页头只保留标题行（description/workflow 入参保留兼容不再渲染） */}
         </div>
         {extra && <div className="flex flex-wrap items-center gap-2">{extra}</div>}
       </div>
@@ -107,6 +103,13 @@ export function MetricCard({
   hint,
   icon,
   tone = 'default',
+  onClick,
+  actionLabel,
+  caliber,
+  source,
+  asOf,
+  noData = false,
+  emptyAction,
 }: {
   title: string;
   value: ReactNode;
@@ -114,6 +117,18 @@ export function MetricCard({
   hint?: string;
   icon?: ReactNode;
   tone?: 'default' | 'success' | 'warning' | 'danger' | 'primary';
+  /** 传入后整卡可点击下钻（键盘可达），hint 末尾追加 actionLabel 提示。 */
+  onClick?: () => void;
+  actionLabel?: string;
+  /** 统计口径（如「今日订单金额合计，含退款中」），小字标注。 */
+  caliber?: string;
+  /** 数据来源（导入/手工/接口，如「订单导入数据」），小字标注。 */
+  source?: string;
+  /** 数据截至时间（已格式化的文本），小字标注。 */
+  asOf?: string;
+  /** 无真实数据：显示「暂无数据」而非 0 装饰，配合 emptyAction 给下一步。 */
+  noData?: boolean;
+  emptyAction?: { label: string; onClick: () => void };
 }) {
   const toneClass = {
     default: 'text-foreground',
@@ -123,17 +138,47 @@ export function MetricCard({
     primary: 'text-primary',
   }[tone];
   return (
-    <Card>
+    <Card
+      className={onClick ? 'cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring' : undefined}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? `${title}：${actionLabel ?? '查看明细'}` : undefined}
+      onKeyDown={onClick ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } } : undefined}
+    >
       <CardContent className="p-4">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">{title}</p>
           {icon && <span className="text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
         </div>
-        <p className={cn('mt-2 text-[26px] font-semibold leading-none tabular-nums', toneClass)}>
-          {value}
-          {suffix && <span className="ml-1 text-sm font-medium text-muted-foreground">{suffix}</span>}
-        </p>
+        {noData ? (
+          <p className="mt-2 text-[20px] font-semibold leading-none text-muted-foreground">暂无数据</p>
+        ) : (
+          <p className={cn('mt-2 text-[26px] font-semibold leading-none tabular-nums', toneClass)}>
+            {/* deep2-dynamic：数值型 KPI 滚动动画（reduced-motion 直达），文本值原样渲染。 */}
+            {typeof value === 'number'
+              ? <AnimatedNumber value={value} decimals={Number.isInteger(value) ? 0 : 2} />
+              : value}
+            {suffix && <span className="ml-1 text-sm font-medium text-muted-foreground">{suffix}</span>}
+          </p>
+        )}
         {hint && <p className="mt-2 text-xs leading-5 text-muted-foreground">{hint}</p>}
+        {(caliber || source || asOf) && (
+          <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground/80">
+            {[caliber && `口径：${caliber}`, source && `来源：${source}`, asOf && `截至 ${asOf}`].filter(Boolean).join(' · ')}
+          </p>
+        )}
+        {noData && emptyAction ? (
+          <button
+            type="button"
+            className="mt-2 text-xs font-medium text-primary hover:underline"
+            onClick={(event) => { event.stopPropagation(); emptyAction.onClick(); }}
+          >
+            {emptyAction.label} →
+          </button>
+        ) : onClick ? (
+          <p className="mt-2 text-xs font-medium text-primary">{actionLabel ?? '查看明细'} →</p>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -176,7 +221,7 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={cn('inline-flex h-9 items-center rounded-lg bg-muted p-1 text-muted-foreground', className)}>
+    <div className={cn('inline-flex h-9 max-w-full items-center overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground', className)}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -196,7 +241,7 @@ export function SegmentedControl<T extends string>({
 
 export const PROVENANCE_META: Record<Provenance, { label: string; variant: 'success' | 'muted' | 'warning' }> = {
   real: { label: '真实数据', variant: 'success' },
-  demo: { label: '种子数据', variant: 'muted' },
+  demo: { label: '演示数据', variant: 'muted' },
   fallback: { label: '回退数据', variant: 'warning' },
 };
 
@@ -227,6 +272,7 @@ export function StatusBadge({ status }: { status: string }) {
     running: { label: '运行中', variant: 'info' },
     awaiting_approval: { label: '待审批', variant: 'warning' },
     blocked: { label: '已阻断', variant: 'danger' },
+    gate_blocked: { label: '门禁拦截', variant: 'danger' },
     success: { label: '成功', variant: 'success' },
     succeeded: { label: '成功', variant: 'success' },
     ok: { label: '成功', variant: 'success' },
@@ -238,7 +284,7 @@ export function StatusBadge({ status }: { status: string }) {
     no_go: { label: 'NO-GO', variant: 'danger' },
     insufficient_data: { label: '数据不足', variant: 'warning' },
     connected: { label: '已连接', variant: 'success' },
-    needs_key: { label: '待 Key', variant: 'warning' },
+    needs_key: { label: '待配置密钥', variant: 'warning' },
     needs_config: { label: '待配置', variant: 'warning' },
     not_configured: { label: '未配置', variant: 'muted' },
     unavailable: { label: '不可用', variant: 'danger' },
@@ -248,14 +294,28 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge variant={item.variant}>{item.label}</Badge>;
 }
 
-export function EmptyState({ text, action }: { text: string; action?: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-10 text-center">
-      <Inbox className="h-8 w-8 text-muted-foreground" />
-      <p className="mt-3 max-w-md text-sm text-muted-foreground">{text}</p>
-      {action && <div className="mt-4">{action}</div>}
-    </div>
-  );
+export type { EmptyStateAction };
+
+/**
+ * 空状态引导（委托 ui/empty-state）：旧调用 { text, action?: ReactNode } 完全兼容；
+ * 新调用可传 title 与动作对象，给出下一步按钮（如无工单→查看全部、无结论→去选品）。
+ */
+export function EmptyState({
+  text,
+  title,
+  description,
+  action,
+  secondaryAction,
+  compact,
+}: {
+  text?: string;
+  title?: string;
+  description?: string;
+  action?: EmptyStateAction | ReactNode;
+  secondaryAction?: EmptyStateAction;
+  compact?: boolean;
+}) {
+  return <UiEmptyState text={text} title={title} description={description} action={action} secondaryAction={secondaryAction} compact={compact} />;
 }
 
 export function Empty({ text }: { text: string }) {
@@ -283,19 +343,33 @@ export function ErrorBox({ text }: { text: string }) {
   return <ErrorState text={text} />;
 }
 
-export function LoadingState({ label = '正在加载真实数据…' }: { label?: string }) {
+export type LoadingVariant = 'page' | 'kpi' | 'table' | 'chart' | 'list' | 'cards';
+
+/**
+ * 加载骨架：variant 决定占位形状（与目标布局接近，慢连接下先出骨架而非转圈）。
+ * 默认 page 为整页骨架，Suspense 兜底与各页首屏直接受益。
+ */
+export function LoadingState({ label = '正在加载真实数据…', variant = 'page' }: { label?: string; variant?: LoadingVariant }) {
   return (
-    <div role="status" aria-label={label} className="space-y-3">
-      <Skeleton className="h-9 w-1/3" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
+    <div role="status" aria-label={label} aria-busy="true" className="space-y-3">
+      {variant === 'page' && <PageSkeleton />}
+      {variant === 'kpi' && <KpiGridSkeleton />}
+      {variant === 'table' && <TableSkeleton />}
+      {variant === 'chart' && <ChartSkeleton />}
+      {variant === 'list' && <ListSkeleton />}
+      {variant === 'cards' && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      )}
       <p className="text-center text-sm text-muted-foreground">{label}</p>
     </div>
   );
 }
 
-export function SkeletonState({ label = '正在加载真实数据…' }: { label?: string }) {
-  return <LoadingState label={label} />;
+export function SkeletonState({ label = '正在加载真实数据…', variant }: { label?: string; variant?: LoadingVariant }) {
+  return <LoadingState label={label} variant={variant} />;
 }
 
 export function ScoreBar({ value }: { value: number; color?: string; height?: number }) {
@@ -445,9 +519,9 @@ export function DataTable<TData>({
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             {enableSearch && (
-              <div className="relative">
+              <div className="relative w-full max-w-[260px]">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input placeholder={searchPlaceholder} value={globalFilter} onChange={(event) => setGlobalFilter(event.target.value)} className="w-[260px] pl-8" />
+                <Input placeholder={searchPlaceholder} value={globalFilter} onChange={(event) => setGlobalFilter(event.target.value)} className="w-full pl-8" />
               </div>
             )}
             {toolbar}
@@ -496,7 +570,14 @@ export function DataTable<TData>({
               </Fragment>
             )) : (
               <TableRow>
-                <TableCell colSpan={effectiveColumns.length} className="h-24 text-center text-muted-foreground">{emptyText}</TableCell>
+                <TableCell colSpan={effectiveColumns.length} className="h-24 text-center text-muted-foreground">
+                  {globalFilter ? (
+                    <span className="inline-flex flex-wrap items-center justify-center gap-2">
+                      没有符合搜索条件的记录
+                      <Button variant="outline" size="sm" onClick={() => setGlobalFilter('')}>清除搜索</Button>
+                    </span>
+                  ) : emptyText}
+                </TableCell>
               </TableRow>
             )}
           </TableBody>

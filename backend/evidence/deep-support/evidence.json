@@ -1,0 +1,843 @@
+{
+  "generated_at": "2026-12-13T13:30:02.051599+00:00",
+  "steps": {
+    "seed_tickets": {
+      "total": 10,
+      "demo": 10
+    },
+    "import": {
+      "total_rows": 6,
+      "success_count": 6,
+      "failure_count": 0,
+      "created": [
+        {
+          "line": 1,
+          "ticket_id": "TKT-f0bebda0",
+          "category": "order_status",
+          "status": "pending_approval",
+          "order_id": "SO-1001"
+        },
+        {
+          "line": 2,
+          "ticket_id": "TKT-deda6a2d",
+          "category": "order_status",
+          "status": "pending_approval",
+          "order_id": "SO-1002"
+        },
+        {
+          "line": 3,
+          "ticket_id": "TKT-09c77cd7",
+          "category": "return",
+          "status": "pending_approval",
+          "order_id": null
+        },
+        {
+          "line": 4,
+          "ticket_id": "TKT-7a7ca11a",
+          "category": "address_change",
+          "status": "pending_approval",
+          "order_id": null
+        },
+        {
+          "line": 5,
+          "ticket_id": "TKT-f448a432",
+          "category": "pre_sale",
+          "status": "pending_approval",
+          "order_id": null
+        },
+        {
+          "line": 6,
+          "ticket_id": "TKT-f297efb7",
+          "category": "order_status",
+          "status": "pending_approval",
+          "order_id": null
+        }
+      ],
+      "failures": []
+    },
+    "batch_approve": {
+      "decision": "approve",
+      "total": 3,
+      "success_count": 2,
+      "failure_count": 1,
+      "results": [
+        {
+          "ticket_id": "TKT-f0bebda0",
+          "ok": true,
+          "status": "pending_send",
+          "error": null
+        },
+        {
+          "ticket_id": "TKT-f297efb7",
+          "ok": true,
+          "status": "pending_send",
+          "error": null
+        },
+        {
+          "ticket_id": "TKT-not-exist",
+          "ok": false,
+          "status": null,
+          "error": "工单不存在: TKT-not-exist",
+          "error_code": "not_found"
+        }
+      ]
+    },
+    "similar": {
+      "ticket_id": "TKT-deda6a2d",
+      "recommendations": [
+        {
+          "ticket_id": "TKT-f0bebda0",
+          "similarity": 0.4408,
+          "category": "order_status",
+          "status": "sent",
+          "source_text": "我的包裹到哪了？下单三天了还没动静，物流一直不更新",
+          "reply_text": "您好，已为您查询物流进度（政策 POL-SHIP-01：下单后 48 小时内发货，物流轨迹实时更新）。您的包裹正在运输中，可凭订单号在物流页实时查看，预计 48 小时内更新轨迹。",
+          "policy_ids": [
+            "POL-SHIP-01"
+          ],
+          "policy_version": 1,
+          "created_at": "2026-12-13T13:30:10.511057+00:00",
+          "is_demo": false
+        }
+      ],
+      "threshold": 0.35,
+      "best_similarity": 0.4408,
+      "candidate_count": 2
+    },
+    "reuse": {
+      "ticket_id": "TKT-deda6a2d",
+      "source_ticket_id": "TKT-f0bebda0",
+      "similarity": 0.4408,
+      "draft_source": "reuse",
+      "reuse_of": {
+        "ticket_id": "TKT-f0bebda0",
+        "similarity": 0.4408,
+        "threshold": 0.35,
+        "forced": false,
+        "by": "admin",
+        "at": "2026-12-13T13:30:11.931066+00:00"
+      }
+    },
+    "policy_versioning": {
+      "updated_policy": {
+        "id": "POL-RETURN-01",
+        "category": "return",
+        "title": "七天无理由退货",
+        "text": "签收后 15 天内可申请无理由退货，退款原路返回",
+        "version": 2,
+        "status": "active",
+        "created_by": "system_seed",
+        "updated_by": "admin",
+        "created_at": "2026-12-13T13:30:02.444715+00:00",
+        "updated_at": "2026-12-13T13:30:12.115065+00:00"
+      },
+      "new_ticket_policy_version": 2,
+      "new_ticket_draft": "您好，符合退货条件（政策 POL-RETURN-01 v2：签收后 15 天内可申请无理由退货，退款原路返回）。请在订单页提交退货申请，寄回后我们将及时处理退款。",
+      "versions": [
+        {
+          "policy_id": "POL-RETURN-01",
+          "version": 2,
+          "category": "return",
+          "title": "七天无理由退货",
+          "text": "签收后 15 天内可申请无理由退货，退款原路返回",
+          "changed_by": "admin",
+          "change_note": "证据演示：退货期延长至 15 天",
+          "created_at": "2026-12-13T13:30:12.115065+00:00"
+        },
+        {
+          "policy_id": "POL-RETURN-01",
+          "version": 1,
+          "category": "return",
+          "title": "七天无理由退货",
+          "text": "签收后 7 天内可申请无理由退货，退款原路返回",
+          "changed_by": "system_seed",
+          "change_note": "种子政策 v1",
+          "created_at": "2026-12-13T13:30:02.444715+00:00"
+        }
+      ]
+    },
+    "category_feedback": {
+      "recategorize": {
+        "id": 1,
+        "ticket_id": "TKT-f448a432",
+        "original_category": "pre_sale",
+        "corrected_category": "order_status",
+        "is_correction": true,
+        "corrected_by": "admin",
+        "reason": "客户实际在问物流时效",
+        "created_at": "2026-12-13T13:30:12.725129+00:00"
+      },
+      "confirm": {
+        "id": 2,
+        "ticket_id": "TKT-09c77cd7",
+        "original_category": "return",
+        "corrected_category": "return",
+        "is_correction": false,
+        "corrected_by": "admin",
+        "reason": "",
+        "created_at": "2026-12-13T13:30:13.102394+00:00"
+      },
+      "stats": {
+        "total_reviewed": 2,
+        "correction_count": 1,
+        "correct_count": 1,
+        "accuracy": 0.5,
+        "confusion_pairs": [
+          {
+            "original": "pre_sale",
+            "corrected": "order_status",
+            "count": 1
+          }
+        ],
+        "per_category": {
+          "order_status": {
+            "predicted_reviewed": 0,
+            "corrected_away": 0,
+            "corrected_to": 1,
+            "precision": null
+          },
+          "return": {
+            "predicted_reviewed": 1,
+            "corrected_away": 0,
+            "corrected_to": 0,
+            "precision": 1.0
+          },
+          "address_change": {
+            "predicted_reviewed": 0,
+            "corrected_away": 0,
+            "corrected_to": 0,
+            "precision": null
+          },
+          "complaint": {
+            "predicted_reviewed": 0,
+            "corrected_away": 0,
+            "corrected_to": 0,
+            "precision": null
+          },
+          "pre_sale": {
+            "predicted_reviewed": 1,
+            "corrected_away": 1,
+            "corrected_to": 0,
+            "precision": 0.0
+          }
+        }
+      }
+    },
+    "escalation": {
+      "backdated_ticket_id": "TKT-3185591d",
+      "scan": {
+        "timeout_minutes": 60.0,
+        "scanned_overdue": 6,
+        "created": 6,
+        "skipped_existing": 0
+      },
+      "events_for_backdated": [
+        {
+          "id": "ESC-4c650c5a",
+          "ticket_id": "TKT-3185591d",
+          "level": 2,
+          "age_minutes": 180.0,
+          "threshold_minutes": 60.0,
+          "ticket_status": "pending_approval",
+          "notify": {
+            "mode": "connector_notify",
+            "any_sent": false,
+            "sent_to": [],
+            "results": {
+              "dingtalk": {
+                "ok": false,
+                "connector": "dingtalk",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: DINGTALK_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "feishu": {
+                "ok": false,
+                "connector": "feishu",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: FEISHU_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "wecom": {
+                "ok": false,
+                "connector": "wecom",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: WECOM_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "generic_webhook": {
+                "ok": false,
+                "connector": "generic_webhook",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: GENERIC_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              }
+            },
+            "summary_status": "needs_config"
+          },
+          "created_at": "2026-12-13T13:30:13.800389+00:00",
+          "category": "order_status"
+        }
+      ],
+      "notify": {
+        "mode": "connector_notify",
+        "any_sent": false,
+        "sent_to": [],
+        "results": {
+          "dingtalk": {
+            "ok": false,
+            "connector": "dingtalk",
+            "status": "needs_config",
+            "detail": "未配置，缺失 env: DINGTALK_WEBHOOK_URL",
+            "platform_code": null,
+            "attempts": 0,
+            "target": ""
+          },
+          "feishu": {
+            "ok": false,
+            "connector": "feishu",
+            "status": "needs_config",
+            "detail": "未配置，缺失 env: FEISHU_WEBHOOK_URL",
+            "platform_code": null,
+            "attempts": 0,
+            "target": ""
+          },
+          "wecom": {
+            "ok": false,
+            "connector": "wecom",
+            "status": "needs_config",
+            "detail": "未配置，缺失 env: WECOM_WEBHOOK_URL",
+            "platform_code": null,
+            "attempts": 0,
+            "target": ""
+          },
+          "generic_webhook": {
+            "ok": false,
+            "connector": "generic_webhook",
+            "status": "needs_config",
+            "detail": "未配置，缺失 env: GENERIC_WEBHOOK_URL",
+            "platform_code": null,
+            "attempts": 0,
+            "target": ""
+          }
+        },
+        "summary_status": "needs_config"
+      },
+      "rescan_created": 0
+    },
+    "overview": {
+      "pending_count": 16,
+      "overdue": [
+        {
+          "ticket_id": "TKT-3185591d",
+          "status": "pending_approval",
+          "category": "order_status",
+          "priority": "normal",
+          "age_minutes": 180.02,
+          "level": 2,
+          "already_escalated": true,
+          "escalated_levels": [
+            2
+          ],
+          "is_demo": false,
+          "created_at": "2026-12-13T10:30:13.309155+00:00"
+        },
+        {
+          "ticket_id": "TKT-seed-10",
+          "status": "pending_approval",
+          "category": "order_status",
+          "priority": "normal",
+          "age_minutes": 93.2,
+          "level": 1,
+          "already_escalated": true,
+          "escalated_levels": [
+            1
+          ],
+          "is_demo": true,
+          "created_at": "2026-12-13T11:57:02.438990+00:00"
+        },
+        {
+          "ticket_id": "TKT-seed-9",
+          "status": "pending_approval",
+          "category": "pre_sale",
+          "priority": "normal",
+          "age_minutes": 86.2,
+          "level": 1,
+          "already_escalated": true,
+          "escalated_levels": [
+            1
+          ],
+          "is_demo": true,
+          "created_at": "2026-12-13T12:04:02.438990+00:00"
+        },
+        {
+          "ticket_id": "TKT-seed-8",
+          "status": "pending_approval",
+          "category": "pre_sale",
+          "priority": "normal",
+          "age_minutes": 79.2,
+          "level": 1,
+          "already_escalated": true,
+          "escalated_levels": [
+            1
+          ],
+          "is_demo": true,
+          "created_at": "2026-12-13T12:11:02.438990+00:00"
+        },
+        {
+          "ticket_id": "TKT-seed-7",
+          "status": "pending_approval",
+          "category": "complaint",
+          "priority": "high",
+          "age_minutes": 72.2,
+          "level": 1,
+          "already_escalated": true,
+          "escalated_levels": [
+            1
+          ],
+          "is_demo": true,
+          "created_at": "2026-12-13T12:18:02.438990+00:00"
+        },
+        {
+          "ticket_id": "TKT-seed-6",
+          "status": "pending_approval",
+          "category": "address_change",
+          "priority": "normal",
+          "age_minutes": 65.2,
+          "level": 1,
+          "already_escalated": true,
+          "escalated_levels": [
+            1
+          ],
+          "is_demo": true,
+          "created_at": "2026-12-13T12:25:02.438990+00:00"
+        }
+      ],
+      "overdue_count": 6,
+      "escalated_ticket_ids": [
+        "TKT-3185591d",
+        "TKT-seed-10",
+        "TKT-seed-6",
+        "TKT-seed-7",
+        "TKT-seed-8",
+        "TKT-seed-9"
+      ],
+      "recent_escalations": [
+        {
+          "id": "ESC-d94c0250",
+          "ticket_id": "TKT-seed-6",
+          "level": 1,
+          "age_minutes": 65.18,
+          "threshold_minutes": 60.0,
+          "ticket_status": "pending_approval",
+          "created_at": "2026-12-13T13:30:14.110879+00:00",
+          "notify": {
+            "mode": "connector_notify",
+            "any_sent": false,
+            "sent_to": [],
+            "results": {
+              "dingtalk": {
+                "ok": false,
+                "connector": "dingtalk",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: DINGTALK_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "feishu": {
+                "ok": false,
+                "connector": "feishu",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: FEISHU_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "wecom": {
+                "ok": false,
+                "connector": "wecom",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: WECOM_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "generic_webhook": {
+                "ok": false,
+                "connector": "generic_webhook",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: GENERIC_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              }
+            },
+            "summary_status": "needs_config"
+          }
+        },
+        {
+          "id": "ESC-343dc9cb",
+          "ticket_id": "TKT-seed-7",
+          "level": 1,
+          "age_minutes": 72.18,
+          "threshold_minutes": 60.0,
+          "ticket_status": "pending_approval",
+          "created_at": "2026-12-13T13:30:14.018087+00:00",
+          "notify": {
+            "mode": "connector_notify",
+            "any_sent": false,
+            "sent_to": [],
+            "results": {
+              "dingtalk": {
+                "ok": false,
+                "connector": "dingtalk",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: DINGTALK_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "feishu": {
+                "ok": false,
+                "connector": "feishu",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: FEISHU_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "wecom": {
+                "ok": false,
+                "connector": "wecom",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: WECOM_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "generic_webhook": {
+                "ok": false,
+                "connector": "generic_webhook",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: GENERIC_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              }
+            },
+            "summary_status": "needs_config"
+          }
+        },
+        {
+          "id": "ESC-3c1d6319",
+          "ticket_id": "TKT-seed-8",
+          "level": 1,
+          "age_minutes": 79.18,
+          "threshold_minutes": 60.0,
+          "ticket_status": "pending_approval",
+          "created_at": "2026-12-13T13:30:13.927135+00:00",
+          "notify": {
+            "mode": "connector_notify",
+            "any_sent": false,
+            "sent_to": [],
+            "results": {
+              "dingtalk": {
+                "ok": false,
+                "connector": "dingtalk",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: DINGTALK_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "feishu": {
+                "ok": false,
+                "connector": "feishu",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: FEISHU_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "wecom": {
+                "ok": false,
+                "connector": "wecom",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: WECOM_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "generic_webhook": {
+                "ok": false,
+                "connector": "generic_webhook",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: GENERIC_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              }
+            },
+            "summary_status": "needs_config"
+          }
+        },
+        {
+          "id": "ESC-366035eb",
+          "ticket_id": "TKT-seed-9",
+          "level": 1,
+          "age_minutes": 86.18,
+          "threshold_minutes": 60.0,
+          "ticket_status": "pending_approval",
+          "created_at": "2026-12-13T13:30:13.909224+00:00",
+          "notify": {
+            "mode": "connector_notify",
+            "any_sent": false,
+            "sent_to": [],
+            "results": {
+              "dingtalk": {
+                "ok": false,
+                "connector": "dingtalk",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: DINGTALK_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "feishu": {
+                "ok": false,
+                "connector": "feishu",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: FEISHU_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "wecom": {
+                "ok": false,
+                "connector": "wecom",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: WECOM_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "generic_webhook": {
+                "ok": false,
+                "connector": "generic_webhook",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: GENERIC_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              }
+            },
+            "summary_status": "needs_config"
+          }
+        },
+        {
+          "id": "ESC-851300a6",
+          "ticket_id": "TKT-seed-10",
+          "level": 1,
+          "age_minutes": 93.18,
+          "threshold_minutes": 60.0,
+          "ticket_status": "pending_approval",
+          "created_at": "2026-12-13T13:30:13.834047+00:00",
+          "notify": {
+            "mode": "connector_notify",
+            "any_sent": false,
+            "sent_to": [],
+            "results": {
+              "dingtalk": {
+                "ok": false,
+                "connector": "dingtalk",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: DINGTALK_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "feishu": {
+                "ok": false,
+                "connector": "feishu",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: FEISHU_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "wecom": {
+                "ok": false,
+                "connector": "wecom",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: WECOM_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "generic_webhook": {
+                "ok": false,
+                "connector": "generic_webhook",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: GENERIC_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              }
+            },
+            "summary_status": "needs_config"
+          }
+        },
+        {
+          "id": "ESC-4c650c5a",
+          "ticket_id": "TKT-3185591d",
+          "level": 2,
+          "age_minutes": 180.0,
+          "threshold_minutes": 60.0,
+          "ticket_status": "pending_approval",
+          "created_at": "2026-12-13T13:30:13.800389+00:00",
+          "notify": {
+            "mode": "connector_notify",
+            "any_sent": false,
+            "sent_to": [],
+            "results": {
+              "dingtalk": {
+                "ok": false,
+                "connector": "dingtalk",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: DINGTALK_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "feishu": {
+                "ok": false,
+                "connector": "feishu",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: FEISHU_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "wecom": {
+                "ok": false,
+                "connector": "wecom",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: WECOM_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              },
+              "generic_webhook": {
+                "ok": false,
+                "connector": "generic_webhook",
+                "status": "needs_config",
+                "detail": "未配置，缺失 env: GENERIC_WEBHOOK_URL",
+                "platform_code": null,
+                "attempts": 0,
+                "target": ""
+              }
+            },
+            "summary_status": "needs_config"
+          }
+        }
+      ],
+      "category_stats": {
+        "total_reviewed": 2,
+        "correction_count": 1,
+        "correct_count": 1,
+        "accuracy": 0.5,
+        "confusion_pairs": [
+          {
+            "original": "pre_sale",
+            "corrected": "order_status",
+            "count": 1
+          }
+        ],
+        "per_category": {
+          "order_status": {
+            "predicted_reviewed": 0,
+            "corrected_away": 0,
+            "corrected_to": 1,
+            "precision": null
+          },
+          "return": {
+            "predicted_reviewed": 1,
+            "corrected_away": 0,
+            "corrected_to": 0,
+            "precision": 1.0
+          },
+          "address_change": {
+            "predicted_reviewed": 0,
+            "corrected_away": 0,
+            "corrected_to": 0,
+            "precision": null
+          },
+          "complaint": {
+            "predicted_reviewed": 0,
+            "corrected_away": 0,
+            "corrected_to": 0,
+            "precision": null
+          },
+          "pre_sale": {
+            "predicted_reviewed": 1,
+            "corrected_away": 1,
+            "corrected_to": 0,
+            "precision": 0.0
+          }
+        }
+      },
+      "policies": [
+        {
+          "id": "POL-ADDR-01",
+          "category": "address_change",
+          "title": "发货前可改地址",
+          "version": 1,
+          "updated_by": "system_seed",
+          "updated_at": "2026-12-13T13:30:02.444715+00:00"
+        },
+        {
+          "id": "POL-COMP-01",
+          "category": "complaint",
+          "title": "投诉 24h 回访",
+          "version": 1,
+          "updated_by": "system_seed",
+          "updated_at": "2026-12-13T13:30:02.444715+00:00"
+        },
+        {
+          "id": "POL-SHIP-01",
+          "category": "order_status",
+          "title": "物流时效 48h",
+          "version": 1,
+          "updated_by": "system_seed",
+          "updated_at": "2026-12-13T13:30:02.444715+00:00"
+        },
+        {
+          "id": "POL-PRESALE-01",
+          "category": "pre_sale",
+          "title": "售前咨询口径",
+          "version": 1,
+          "updated_by": "system_seed",
+          "updated_at": "2026-12-13T13:30:02.444715+00:00"
+        },
+        {
+          "id": "POL-RETURN-01",
+          "category": "return",
+          "title": "七天无理由退货",
+          "version": 2,
+          "updated_by": "admin",
+          "updated_at": "2026-12-13T13:30:12.115065+00:00"
+        }
+      ],
+      "similarity_threshold": 0.35
+    }
+  }
+}
