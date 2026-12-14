@@ -42,6 +42,8 @@ def infer_scene(text: str, default="general") -> str:
     return best
 
 def load_seed_playbooks(path=None) -> dict:
+    from .. import db as _db
+    _db.init_db()  # 防御：表未建时先建表（CI 偶发 no such table: playbooks）
     p = Path(path) if path else SEED_PATH
     if not p.exists():
         return {"present": False, "loaded": 0, "skipped": 0,
@@ -457,6 +459,52 @@ def _embedding_doc_vectors(items):
     return vecs, stats
 
 
+def _pgvector_scores(items, qv, vecs):
+    """pgvector 路：文档向量同步进 PG knowledge_vectors，余弦走向量索引。
+
+    返回 scores dict；PG/pgvector 不可用或维度不符返回 None（调用方走 numpy）。
+    """
+    try:
+        from .. import db as _db
+        if not _db.pgvector_available():
+            return None
+        dim = len(qv)
+        if dim != 512:
+            return None
+        c = _db.conn()
+        try:
+            now = _now()
+            for p in items:
+                v = vecs.get(p["id"])
+                if not v or len(v) != dim:
+                    continue
+                lit = "[" + ",".join(f"{x:.6f}" for x in v) + "]"
+                c.execute(
+                    "INSERT INTO knowledge_vectors(doc_id, content_hash, embedding, updated_at) "
+                    "VALUES(?,?,?::vector,?) ON CONFLICT (doc_id) DO UPDATE SET "
+                    "content_hash=EXCLUDED.content_hash, embedding=EXCLUDED.embedding, "
+                    "updated_at=EXCLUDED.updated_at",
+                    (p["id"], _doc_content_hash(p), lit, now))
+            c.commit()
+            qlit = "[" + ",".join(f"{x:.6f}" for x in qv) + "]"
+            ids = [p["id"] for p in items]
+            marks = ",".join(["?"] * len(ids))
+            rows = c.execute(
+                f"SELECT doc_id, 1 - (embedding <=> ?::vector) AS cos "
+                f"FROM knowledge_vectors WHERE doc_id IN ({marks})",
+                (qlit, *ids)).fetchall()
+            scores = {}
+            for r in rows:
+                cos = float(r[1])
+                if cos > 0:
+                    scores[int(r[0])] = round(cos, 4)
+            return scores
+        finally:
+            c.close()
+    except Exception:
+        return None
+
+
 def _embedding_scores(items, q: str):
     """embedding 向量路：({playbook_id: 余弦}, meta)；不可用返回 (None, {error})。"""
     if not items or not q:
@@ -471,6 +519,10 @@ def _embedding_scores(items, q: str):
     qv = q_vecs[0]
     q_norm = math.sqrt(sum(x * x for x in qv)) or 1.0
     qv = [x / q_norm for x in qv]
+    pg_scores = _pgvector_scores(items, qv, vecs)
+    if pg_scores is not None:
+        return pg_scores, {"kind": "embedding", "model": EMBEDDING_MODEL_NAME,
+                           "index": stats, "vector_store": "pgvector"}
     scores = {}
     for p in items:
         v = vecs.get(p["id"])
@@ -480,7 +532,7 @@ def _embedding_scores(items, q: str):
         if cos > 0:
             scores[p["id"]] = round(cos, 4)
     return scores, {"kind": "embedding", "model": EMBEDDING_MODEL_NAME,
-                    "index": stats}
+                    "index": stats, "vector_store": "numpy"}
 
 
 def _vector_scores_with_meta(items, q: str, vector_kind: str = "auto"):
