@@ -1,0 +1,4904 @@
+{
+  "startedAt": "2026-12-14T03:44:17.722Z",
+  "base": "http://127.0.0.1:8899",
+  "opsPages": [
+    {
+      "label": "今日待办",
+      "textLength": 3590,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "今日待办",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nAgent 团队\n在岗\n7\n/ 9\n今日完成\n1\n待批准\n11\n需处理\n口径：今日（UTC 日期）团队运行/分析链/选品链汇总 · 来源：团队运行汇总 · 截至 2026-12-14 10:00:00\n进行中：\nAgent\n执行中\n已耗时 耗时未知\n进行中：\nAgent\n执行中\n已耗时 耗时未知\n进入团队中心 →\n今日运营\n今日待办\n今日行动\n刷新待办\n\n今日销售额\n\n¥784.80\n\n较昨日 ↓ 18.1%（昨日 ¥9",
+      "pass": true
+    },
+    {
+      "label": "通知中心",
+      "textLength": 1072,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "通知中心",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n通知中心\n7 未读\n刷新\n全部已读\n全部\n经营告警\n待审批\n客服\n导出\n系统\n仅未读\n客服草稿待批准：MOCK-TKT-01\n客服\n\n在客户中心客服处理中审阅后发送（演示通知）。\n\n2026/12/14 17:42\n\n已读\n客服草稿待批准：MOCK-TKT-02\n客服\n\n在客户中心客服处理中审阅后发送（演示通知）。\n\n2026/12/14 16:15\n\n已读\n客服草稿待批准：MOCK-TKT-03\n客服\n\n在客户中心客服",
+      "pass": true
+    },
+    {
+      "label": "选品决策",
+      "textLength": 2584,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "选品决策",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nSelector · 选品决策\n\n商品中心驻场\n待批准 3\n\n正在：Selector 有 3 项待批准（演示）\n\n巡检生成今日编排\n进入工作台 →\n调价提议 · 全自动猫砂盆\nSelector\n去处理 →\n调价提议 · 猫抓板瓦楞纸\nSelector\n去处理 →\n调价提议 · 宠物烘干箱\nSelector\n去处理 →\n最近产出：\nrun\n评估宠物智能喂食器是否值得加码备货\n2026/12/13 09:00:00\nrun",
+      "pass": true
+    },
+    {
+      "label": "上架物料",
+      "textLength": 1565,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "上架物料",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nListing · 上架物料\n\n商品中心驻场\n待批准 1\n\n正在：Listing 有 1 项待批准（演示）\n\n巡检生成今日编排\n进入工作台 →\nListing 定稿审批 · 宠物智能喂食器\nListing\n批准\n驳回\n\n下属动作：Scout 证据侦察\n\n商品中心\n上架物料\n上架物料\n1\n带入选品结论\n手动填写品类亦可\n2\n生成物料与版本\n在右侧区段生成\n3\n开店计划与审批门\n启动流水线后推进\n4\n导出\n物料 MD/TX",
+      "pass": true
+    },
+    {
+      "label": "在售商品",
+      "textLength": 1790,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "在售商品",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nScout · 证据侦察\n\n商品中心驻场\n\n正在：Scout 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n评估宠物智能喂食器是否值得加码备货\n2026/12/13 09:00:00\nrun\n复核全自动猫砂盆退货原因与定价\n2026/12/14 08:00:00\n\n下属动作：Scout 证据侦察\n\n在售商品\n共 9\n新建商品\n刷新\n\n指标口径：当前视图筛选后全集 · 数据来源：手工 / ",
+      "pass": true
+    },
+    {
+      "label": "数据导入",
+      "textLength": 595,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "数据导入",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n数据导入向导\n导入目标\n商品建档\n选择 CSV 文件\n填入示例\n预览映射与校验\n导入批次记录\n刷新\n批次\t目标\t文件\t成功/总行\t时间\nmock-batch-01\t订单\t演示订单导入.csv\t24/24\t2026/12/08 17:00\nCommercePilot · 运营端与管理后台双入口 · 数据来源、审批状态与结论边界以页面标注为准 · 演示数据（Mock）：Pages 展示模式，写操作仅本地模拟\n150",
+      "pass": true
+    },
+    {
+      "label": "订单管理",
+      "textLength": 2991,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "订单管理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nScout · 证据侦察\n\n交易中心驻场\n\n正在：Scout 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n评估宠物智能喂食器是否值得加码备货\n2026/12/13 09:00:00\nrun\n复核全自动猫砂盆退货原因与定价\n2026/12/14 08:00:00\n\n下属动作：Scout 证据侦察\n\n订单管理\n共 24\n手工补录\n刷新\n\n指标口径：当前视图筛选后全集 · 数据来源：平台导出",
+      "pass": true
+    },
+    {
+      "label": "售后工单",
+      "textLength": 774,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "售后工单",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nScout · 证据侦察\n\n交易中心驻场\n\n正在：Scout 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n评估宠物智能喂食器是否值得加码备货\n2026/12/13 09:00:00\nrun\n复核全自动猫砂盆退货原因与定价\n2026/12/14 08:00:00\n\n下属动作：Scout 证据侦察\n\n交易中心\n/\n售后工单\n售后工单\n待处理售后 4\n刷新\n\n交易中心 · 按订单聚合退款/退",
+      "pass": true
+    },
+    {
+      "label": "库存台账",
+      "textLength": 1868,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "库存台账",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nScout · 证据侦察\n\n库存履约驻场\n\n正在：Scout 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n评估宠物智能喂食器是否值得加码备货\n2026/12/13 09:00:00\nrun\n复核全自动猫砂盆退货原因与定价\n2026/12/14 08:00:00\n\n下属动作：Scout 证据侦察\n\n库存台账\n个 SKU 10\n新建 SKU\n导出库存\n导出历史\n刷新\n\n演示数据（Mock）",
+      "pass": true
+    },
+    {
+      "label": "发货记录",
+      "textLength": 1904,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "发货记录",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nScout · 证据侦察\n\n库存履约驻场\n\n正在：Scout 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n评估宠物智能喂食器是否值得加码备货\n2026/12/13 09:00:00\nrun\n复核全自动猫砂盆退货原因与定价\n2026/12/14 08:00:00\n\n下属动作：Scout 证据侦察\n\n库存台账\n个 SKU 10\n新建 SKU\n导出库存\n导出历史\n刷新\n\n演示数据（Mock）",
+      "pass": true
+    },
+    {
+      "label": "客户档案",
+      "textLength": 2016,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "客户档案",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nSupport · 客服分流\n\n客户中心驻场\n待批准 4\n\n正在：Support 有 4 项待批准（演示）\n\n巡检生成今日编排\n进入工作台 →\n工单草稿待批准 · 喂食器收到了，但是出粮口卡住了，怎么\nSupport\n批准\n驳回\n工单草稿待批准 · 猫砂盆运行时声音有点大，晚上吵得睡不\nSupport\n批准\n驳回\n工单草稿待批准 · 我下单的喂食器什么时候发货？急用\nSupport\n批准\n驳回\n另有 1 项待批准，可在",
+      "pass": true
+    },
+    {
+      "label": "评价管理",
+      "textLength": 2029,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "评价管理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nSupport · 客服分流\n\n客户中心驻场\n待批准 4\n\n正在：Support 有 4 项待批准（演示）\n\n巡检生成今日编排\n进入工作台 →\n工单草稿待批准 · 喂食器收到了，但是出粮口卡住了，怎么\nSupport\n批准\n驳回\n工单草稿待批准 · 猫砂盆运行时声音有点大，晚上吵得睡不\nSupport\n批准\n驳回\n工单草稿待批准 · 我下单的喂食器什么时候发货？急用\nSupport\n批准\n驳回\n另有 1 项待批准，可在",
+      "pass": true
+    },
+    {
+      "label": "客服处理",
+      "textLength": 2089,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "客服处理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nSupport · 客服分流\n\n客户中心驻场\n待批准 4\n\n正在：Support 有 4 项待批准（演示）\n\n巡检生成今日编排\n进入工作台 →\n工单草稿待批准 · 喂食器收到了，但是出粮口卡住了，怎么\nSupport\n批准\n驳回\n工单草稿待批准 · 猫砂盆运行时声音有点大，晚上吵得睡不\nSupport\n批准\n驳回\n工单草稿待批准 · 我下单的喂食器什么时候发货？急用\nSupport\n批准\n驳回\n另有 1 项待批准，可在",
+      "pass": true
+    },
+    {
+      "label": "活动策划",
+      "textLength": 1204,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "活动策划",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nTrend · 趋势分析\n\n营销中心驻场\n\n正在：Trend 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n生成今日热点日报并给出可执行动作\n2026/12/14 07:00:00\n\n下属动作：Scout 证据侦察\n\n活动策划\n个活动 4\n新建优惠\n新建活动\n刷新\n\n效果回收列口径：活动日期窗口内真实订单聚合，销售额为实收合计；让利为关联方案规则估算，毛利为商家成本配置口径（销售≠利润，",
+      "pass": true
+    },
+    {
+      "label": "热点日报",
+      "textLength": 1807,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "热点日报",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nTrend · 趋势分析\n\n市场洞察驻场\n\n正在：Trend 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n生成今日热点日报并给出可执行动作\n2026/12/14 07:00:00\n\n下属动作：Scout 证据侦察\n\n市场洞察\n热点日报\n热点日报\n刷新日报\n导出日报\n\n可行动热点\n\n0条\n\n原始热点 8 条，已过滤敏感/重复\n\n可直接选品\n\n0条\n\n相关性与速度达到行动阈值\n\n需深度分析",
+      "pass": true
+    },
+    {
+      "label": "经营告警",
+      "textLength": 1563,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "经营告警",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nTrend · 趋势分析\n\n市场洞察驻场\n\n正在：Trend 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n生成今日热点日报并给出可执行动作\n2026/12/14 07:00:00\n\n下属动作：Scout 证据侦察\n\n市场洞察\n经营告警\n经营告警\n执行扫描\n刷新\n\n告警总数\n\n4\n\n待处理\n\n3\n\n高级别待处理\n\n2\n\n已关闭\n\n0\n\n告警列表\n按级别排序（高→低）；点「转待办」生成今日",
+      "pass": true
+    },
+    {
+      "label": "经营复盘",
+      "textLength": 6030,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "经营复盘",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nReporter · 报告生成\n\n数据分析驻场\n\n正在：Reporter 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n生成今日热点日报并给出可执行动作\n2026/12/14 07:00:00\nrun\n周复盘：类目毛利与结论命中率\n2026/12/12 16:00:00\n\n下属动作：Scout 证据侦察\n\n数据分析\n经营复盘\n经营复盘\n刷新复盘\n\n真实待批工单\n\n4\n\n客服队列状态\n\n可",
+      "pass": true
+    },
+    {
+      "label": "导出中心",
+      "textLength": 728,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "导出中心",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n导出中心\n刷新\n导出订单导出\n导出商品导出\n导出客户导出\n导出库存导出\n文件\t类型\t行数\t创建\t下载记录\t操作\nmock-orders-demo.csv\t订单导出\t24\t2026/12/13 23:00 · operator\t已下载 1 次 · 2026/12/13 23:05\t\n下载\n\nmock-products-demo.csv\t商品导出\t9\t2026/12/12 19:00 · admin\t未下载\t\n下载\n\n导出为",
+      "pass": true
+    },
+    {
+      "label": "操作日志",
+      "textLength": 534,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "操作日志",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n操作日志\n刷新\n对象类型\n全站最近操作\n对象 ID（全站模式可留空）\n查询\n\n暂无操作记录\n\n演示数据（Mock）\n\nCommercePilot · 运营端与管理后台双入口 · 数据来源、审批状态与结论边界以页面标注为准 · 演示数据（Mock）：Pages 展示模式，写操作仅本地模拟\n20",
+      "pass": true
+    },
+    {
+      "label": "Agent 团队",
+      "textLength": 2295,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "Agent",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n运营端\nAgent 团队中心\nAgent 团队中心\n团队总览\n任务中心\n办公能力包\n待批准集合\n协作流水线\n协作图\n运行回放\n深度分析\n知识库\n我的运行\n\n在岗 Agent\n\n7/ 9\n\n运行中或在岗状态的 Agent 数\n\n今日完成\n\n1\n\n团队今日完成的任务/产出数\n\n待批准\n\n11\n\n等待你批准的事项总数\n\n今日成本\n\n¥0.86\n\n团队今日模型调用成本归集\n\n通知频道\n淘宝：已连接\n拼多多：待配置\n抖音：待配置\n",
+      "pass": true
+    }
+  ],
+  "adminPages": [
+    {
+      "label": "管理概览",
+      "textLength": 1474,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "管理概览",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\n用户数\n\n3/4\n\n启用 / 全部账号\n\n看用户 →\n\n今日模型调用\n\n3\n\n今日 Token 17280\n\n看用量 →\n\n今日用量成本\n\n¥0.25\n\n本月 ¥3.44 · 调用 32\n\n",
+      "pass": true
+    },
+    {
+      "label": "用户管理",
+      "textLength": 1588,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "用户管理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n用户与角色\n用户与角色管理\n刷新\n用户列表\n账号与角色清单（owner 不可停用/降权）\n账号\n\t角色\n\t状态\n\t密码\t创建时间\n\t可访问入口\n\nadmi",
+      "pass": true
+    },
+    {
+      "label": "用户详情",
+      "textLength": 1305,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "用户详情",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n用户与体验\n用户详情\n用户详情\n刷新\n用户列表\n点击查看详情\n账号\n\t角色\n\t状态\n\t操作\nadmin\tadmin\t启用\t查看详情\noperator\top",
+      "pass": true
+    },
+    {
+      "label": "个性化配置",
+      "textLength": 807,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "个性化配置",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n用户与体验\n个性化配置\n个性化配置\n我的偏好\n仅影响当前登录账号\n默认·待确认\n主题\n浅色\n语言\n简体中文\n时区\nAsia/Shanghai\n默认渠道\n日",
+      "pass": true
+    },
+    {
+      "label": "组织管理",
+      "textLength": 1530,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "组织管理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n组织与安全\n组织管理\n组织管理\n单商家轻量边界\n演示数据（Mock）：单商家单组织，部门与角色为展示口径。内置矩阵 owner > admin > ope",
+      "pass": true
+    },
+    {
+      "label": "安全管控",
+      "textLength": 1272,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "安全管控",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n组织与安全\n安全管控\n安全管控\n刷新\n安全策略\n当前为系统默认值（待确认），保存后生效\n登录失败锁定阈值（次）\n锁定时长（秒）\n密码最小长度\n会话超时（小",
+      "pass": true
+    },
+    {
+      "label": "用户终端",
+      "textLength": 1091,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "用户终端",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n组织与安全\n用户终端\n用户终端管理\n刷新\n活跃终端\n用户\n\tIP\n\t登录时间\n\t最近活跃\n\t过期时间\n\t状态\n\t操作\n\nadmin\nadmin · Chr",
+      "pass": true
+    },
+    {
+      "label": "模型管理",
+      "textLength": 1650,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "模型管理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n管理后台\n模型配置\n模型配置\n\n当前生效模式\n\nllm\n\nmock / 演示模型（Mock）\n\n提供商预设\n\nundefined\n\n代表模型 undefined 个\n\n已配置\n\n1\n\nenv ",
+      "pass": true
+    },
+    {
+      "label": "数字员工",
+      "textLength": 2082,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "数字员工",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\nAI 管理\n数字员工\n数字员工\n刷新\n\n员工总数\n\n9\n\n在岗 9 名\n\n团队完成任务\n\n3\n\n总运行 5 次\n\n团队通过率\n\n60.0%\n\n已完成 / ",
+      "pass": true
+    },
+    {
+      "label": "AI 资产管理",
+      "textLength": 1572,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "AI 资产管理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\nAI 管理\nAI 资产\nAI 资产管理\n刷新\n\n资产总数\n\n15\n\n0 skill · 1 prompt · 2 workflow\n\n已上线\n\n14\n\n已",
+      "pass": true
+    },
+    {
+      "label": "版本中心",
+      "textLength": 1602,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "版本中心",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n管理后台\nAI 管理\n版本中心\n版本中心\n刷新\n\n版本化资产\n\n10\n\n待审批发布\n\n10\n\n草稿版本\n\n10\n\n源内容漂移\n\n0\n\n资产总览\n发布审批\n10\n资产总览\n每项资产的当前发布版本",
+      "pass": true
+    },
+    {
+      "label": "Agent 平台",
+      "textLength": 1193,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "Agent 平台",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n管理后台\nAgent 平台\nAgent 平台\nMCP 管理\nSkill 管理\nAgent 团队\n工具目录\nPrompt 模板\n工作流\n用量\n配置状态\nMCP 服务器列表\n点行进详情：工具清单含",
+      "pass": true
+    },
+    {
+      "label": "知识库管理",
+      "textLength": 2001,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "知识库管理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n配置中心\n知识库管理\n知识库管理\n刷新\n\nPlaybook 条目\n\n8\n\n当前筛选口径\n\n待审批沉淀草稿\n\n2\n\n批准后写入 playbook\n\n已沉淀结论\n\n0\n",
+      "pass": true
+    },
+    {
+      "label": "评估与发布门禁",
+      "textLength": 1760,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "评估与发布门禁",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n系统治理\n评估中心\n评估中心\n刷新评估\n基线门禁通过 演示数据\n报告生成于 2026/12/14 06:30:00。当前四类黄金集达到发布基线，可继续放大自动化动作",
+      "pass": true
+    },
+    {
+      "label": "LLM 配置状态",
+      "textLength": 948,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "LLM 配置状态",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\nLLM 配置状态\nLLM 配置状态\n\n运行模式\n\n演示模式（Mock）\n\n来自模型配置状态\n\nProvider / 模型\n\nmock / 演示模型（Moc",
+      "pass": true
+    },
+    {
+      "label": "订阅与用量",
+      "textLength": 1710,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "订阅与用量",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n数据与运营\n订阅与用量\n订阅与用量\n本月\n导出用量报表\n\n本月调用\n\n8\n\nToken 60080\n\n成本\n\n¥0.86\n\nUSD 0.12\n\n归集覆盖率",
+      "pass": true
+    },
+    {
+      "label": "数据统计",
+      "textLength": 925,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "数据统计",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n数据与运营\n数据统计\n数据统计\n近 14 天\n导出统计\n\n活跃用户\n\n窗口内登录去重 · 全部用户 undefined\n\nAgent 运行总数\n\n5\n\n团",
+      "pass": true
+    },
+    {
+      "label": "日志审计",
+      "textLength": 1428,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "日志审计",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n数据与运营\n日志审计\n日志审计\n导出 CSV\n刷新\n审计事件（敏感 undefined 条）\n支持按动作/操作者/时间检索，敏感行高亮\n动作\n操作者\n起始",
+      "pass": true
+    },
+    {
+      "label": "网页发布",
+      "textLength": 956,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "网页发布",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n数据与运营\n网页发布\n网页发布管理\n一键发布\n内容来自站内真实数据，发布时自动脱敏\n内容类型\n经营日报\n标题（可选）\n有效期（天）\n发布生成链接\n\n选品结",
+      "pass": true
+    },
+    {
+      "label": "商家成本配置",
+      "textLength": 1562,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "商家成本配置",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n商家成本配置\n商家成本配置\n刷新\n配置保存在系统数据库\n配置保存后，运营端选品分析直接读取；留空字段表示未配置，选品页会把缺失项列入「数据不足」清单，不使",
+      "pass": true
+    },
+    {
+      "label": "客服政策库",
+      "textLength": 1746,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "客服政策库",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n客服政策库\n客服政策库\n刷新\n政策保存在系统数据库（仅管理员可改）\n政策修改只影响之后新建的工单；已创建工单记录其引用时的政策版本（policy_vers",
+      "pass": true
+    },
+    {
+      "label": "店铺设置",
+      "textLength": 719,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "店铺设置",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n店铺资料\nAPI 令牌\n接入状态\n店铺设置\n待确认\n演示数据（Mock）：店铺设置为展示口径\n店铺名称\n默认渠道\n时区\n\n通知、导出、日志等时间按此时区展示。\n\n货币\n联系方式\n店铺公告（内部",
+      "pass": true
+    },
+    {
+      "label": "自动化任务",
+      "textLength": 2398,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "自动化任务",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n系统治理\n自动化\n自动化\n刷新自动化\n\n自动化总开关\n\n暂未上报\n\n由系统环境变量控制\n\n自动化日志\n\n6条\n\n失败 0 条\n\n待审批提案\n\n2\n\n审批在运营端今日",
+      "pass": true
+    },
+    {
+      "label": "运行记录",
+      "textLength": 1230,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "运行记录",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n系统治理\n运行记录\n运行记录\n刷新记录\n\n运行总数\n\n5\n\n后端持久化记录\n\n已完成\n\n3\n\n可回放步骤与结论\n\n待审批\n\n2\n\n需要人工确认后继续\n\n运行列表\n支",
+      "pass": true
+    },
+    {
+      "label": "系统健康与备份",
+      "textLength": 1180,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "系统健康与备份",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n系统健康与备份\n系统健康与备份\n重新检查\n\n服务状态\n\n—\n\n版本 —\n\n数据源健康\n\n4/8\n\n失败 0 个\n\n连接器配置\n\n1/5\n\n钉钉/飞书/企业",
+      "pass": true
+    },
+    {
+      "label": "备份与恢复",
+      "textLength": 818,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "备份与恢复",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n备份与恢复\n刷新\n立即备份\n备份文件\t类型\t大小\t时间\t备注\t操作\nmock-backup-2026-demo-01.sqlite3\t定时\t2.3 MB\t2026/12/13 11:00\t演示",
+      "pass": true
+    },
+    {
+      "label": "开放平台",
+      "textLength": 1650,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "开放平台",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n开放与集成\n开放平台\n开放平台\n刷新\nAPI 令牌\n演示数据（Mock）：开放平台为展示口径，令牌与密钥均为演示占位\n令牌\n\t状态\n\t过期\n\t创建人\n\t操",
+      "pass": true
+    },
+    {
+      "label": "集成管理",
+      "textLength": 1600,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "集成管理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n开放与集成\n集成管理\n集成管理\n刷新\n\n平台总数\n\n13\n\n数据源 + 连接器 + 适配器\n\n已连接/可用\n\n4\n\n待接入 9\n\n配置入口\n\n数据源与连接",
+      "pass": true
+    },
+    {
+      "label": "通知连接器",
+      "textLength": 1173,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "通知连接器",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\n已配置平台\n\n1/8\n\n未配置平台会明示缺失项，不假装推送\n\n投递成功\n\n1\n\n累计送达条数\n\n待重试\n\n0\n\n失败自动退避重试\n\n已放弃\n\n0\n\n重试耗尽或不可重试\n\n平台配置\n推送规则\n",
+      "pass": true
+    },
+    {
+      "label": "项目连接器",
+      "textLength": 1805,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "项目连接器",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n项目平台\n项目平台\n平台配置\n同步记录\n刷新\n\n已配置平台\n\n1/6\n\n未配置平台在列表中明示待补项\n\n同步链接\n\n1\n\n行动项与外部任务的对应关系\n\n同",
+      "pass": true
+    },
+    {
+      "label": "数据源与连接器",
+      "textLength": 2618,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "数据源与连接器",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n系统治理\n数据源与连接器\n数据源与连接器\n全量刷新\n\n已连接真实源\n\n4\n\n共 8 个数据源\n\n待配置密钥数据源\n\n2\n\n商品真实结论依赖补齐密钥\n\n失败数据源\n\n",
+      "pass": true
+    },
+    {
+      "label": "店铺与渠道",
+      "textLength": 803,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "店铺与渠道",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "bodyScrollWidth": 1440
+      },
+      "snippet": "CP\n管理后台 · 治理控制台\nCommercePilot 治理平面（单商家轻量）\n\n工作台\n\n管理概览\n\n用户与体验\n\n用户管理\n用户详情\n个性化配置\n\n组织与安全\n\n组织管理\n安全管控\n用户终端\n\nAI 管理\n\n模型管理\n数字员工\nAI 资产管理\n版本中心\nAgent 平台\n知识库管理\n评估与发布门禁\nLLM 配置状态\n\n数据与运营\n\n订阅与用量\n数据统计\n日志审计\n网页发布\n商家成本配置\n客服政策库\n店铺设置\n自动化任务\n运行记录\n系统健康与备份\n备份与恢复\n\n开放与集成\n\n开放平台\n集成管理\n通知连接器\n项目连接器\n数据源与连接器\n店铺与渠道\n\n系统管理员\nadmin\n\nadmin · 演示数据（Mock）\n\n管理后台独立入口：/admin.html。运营端在 /，双入口共享设计系统与 API 层。\n\nAdmin\n演示数据（Mock）\n演示模式（Mock） · mock / 演示模型（Mock）\n打开运营端\n系统管理员 ·\nadmin\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nCommercePilot\n管理后台\n店铺与渠道\n店铺与渠道\n刷新\n渠道作用域与适配器\n计数来自商品/订单台账按渠道统计；待配置渠道不造假同步数据\n渠道\n\t适配器状态\n\t在售商品\n\t订单\n\t接",
+      "pass": true
+    }
+  ],
+  "flow": [
+    {
+      "label": "flow-selection",
+      "textLength": 2583,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "宠物智能喂食器",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nSelector · 选品决策\n\n商品中心驻场\n待批准 3\n\n正在：Selector 有 3 项待批准（演示）\n\n巡检生成今日编排\n进入工作台 →\n调价提议 · 全自动猫砂盆\nSelector\n去处理 →\n调价提议 · 猫抓板瓦楞纸\nSelector\n去处理 →\n调价提议 · 宠物烘干箱\nSelector\n去处理 →\n最近产出：\nrun\n评估宠物智能喂食器是否值得加码备货\n2026/12/13 09:00:00\nrun",
+      "pass": true
+    },
+    {
+      "label": "flow-analysis",
+      "textLength": 2347,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "分析",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n运营端\nAgent 团队中心\nAgent 团队中心\n团队总览\n任务中心\n办公能力包\n待批准集合\n协作流水线\n协作图\n运行回放\n深度分析\n知识库\n我的运行\nAgent 团队中心\n深度分析\n深度分析\n深度分析（六阶段链条）\n快速初筛\n深度结论只认链条硬门槛：独立来源 ≥2、Critic 跑完、带价样本达标，否则结论为「证据不足」。\n经营问题\n先生成调查计划：系统会复述问题、识别决策类型并列出子问题与拟调用工具，你可编辑确认后",
+      "pass": true
+    },
+    {
+      "label": "flow-listing",
+      "textLength": 2218,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "上架物料",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nListing · 上架物料\n\n商品中心驻场\n待批准 1\n\n正在：Listing 有 1 项待批准（演示）\n\n巡检生成今日编排\n进入工作台 →\n开店计划审批 · 宠物智能喂食器\nListing\n批准\n驳回\n\n下属动作：Scout 证据侦察\n\n商品中心\n上架物料\n上架物料\n带入选品结论\n手动填写品类亦可\n生成物料与版本\n物料 mock-mat-103\n3\n开店计划与审批门\n启动流水线后推进\n4\n导出\n物料 MD/TXT ",
+      "pass": true
+    },
+    {
+      "label": "flow-support",
+      "textLength": 1166,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "客服处理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nSupport · 客服分流\n\n客户中心驻场\n待批准 3\n\n正在：Support 有 3 项待批准（演示）\n\n巡检生成今日编排\n进入工作台 →\n工单草稿待批准 · 猫砂盆运行时声音有点大，晚上吵得睡不\nSupport\n批准\n驳回\n工单草稿待批准 · 我下单的喂食器什么时候发货？急用\nSupport\n批准\n驳回\n工单草稿待批准 · 饮水机滤芯多久换一次？有单独卖的吗\nSupport\n批准\n驳回\n最近产出：\nrun\n客服工",
+      "pass": true
+    },
+    {
+      "label": "flow-review",
+      "textLength": 6029,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "经营复盘",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 1432,
+        "clientWidth": 1432,
+        "bodyScrollWidth": 1432
+      },
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n8\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n4\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n4\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 演示数据（Mock）\n\n演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n7\n运营专员 ·\noperator\n演示数据（Mock）\n退出\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nReporter · 报告生成\n\n数据分析驻场\n\n正在：Reporter 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n生成今日热点日报并给出可执行动作\n2026/12/14 07:00:00\nrun\n周复盘：类目毛利与结论命中率\n2026/12/12 16:00:00\n\n下属动作：Scout 证据侦察\n\n数据分析\n经营复盘\n经营复盘\n刷新复盘\n\n真实待批工单\n\n3\n\n客服队列状态\n\n可",
+      "pass": true
+    }
+  ],
+  "screenshots": [
+    "/home/hatch/workspace/commercepilot/docs/screenshots/v13-pages-ops.png",
+    "/home/hatch/workspace/commercepilot/docs/screenshots/v13-pages-selection.png",
+    "/home/hatch/workspace/commercepilot/docs/screenshots/v13-pages-analysis.png",
+    "/home/hatch/workspace/commercepilot/docs/screenshots/v13-pages-listing.png",
+    "/home/hatch/workspace/commercepilot/docs/screenshots/v13-pages-support.png",
+    "/home/hatch/workspace/commercepilot/docs/screenshots/v13-pages-review.png",
+    "/home/hatch/workspace/commercepilot/docs/screenshots/v13-pages-admin.png",
+    "/home/hatch/workspace/commercepilot/docs/screenshots/v13-pages-mobile-ops.png"
+  ],
+  "assertions": {
+    "opsLoginRequests": [
+      {
+        "at": "2026-12-14T03:44:20.558Z",
+        "url": "http://127.0.0.1:8899/api/auth/login",
+        "method": "POST",
+        "type": "Fetch"
+      },
+      {
+        "at": "2026-12-14T03:44:20.695Z",
+        "url": "http://127.0.0.1:8899/assets/Overview-DLAgkwNM.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.708Z",
+        "url": "http://127.0.0.1:8899/assets/bell-ring-CHVR9QOZ.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.714Z",
+        "url": "http://127.0.0.1:8899/assets/eye-DBf7V8Xi.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.729Z",
+        "url": "http://127.0.0.1:8899/assets/list-checks-ChXFsDrp.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.731Z",
+        "url": "http://127.0.0.1:8899/assets/package-plus-7xrkLd3h.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.742Z",
+        "url": "http://127.0.0.1:8899/assets/play-rXLGBJVb.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.770Z",
+        "url": "http://127.0.0.1:8899/assets/shopping-cart-B_y13GLy.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.781Z",
+        "url": "http://127.0.0.1:8899/assets/api-rc-CGahlWCF.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.792Z",
+        "url": "http://127.0.0.1:8899/assets/hotspots-CQtKqgTX.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.803Z",
+        "url": "http://127.0.0.1:8899/assets/AgentGraph-CIgwkGkr.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.840Z",
+        "url": "http://127.0.0.1:8899/assets/SelectionLab-Cw0Ag0Wn.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.868Z",
+        "url": "http://127.0.0.1:8899/assets/copy-DryaFO1A.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.875Z",
+        "url": "http://127.0.0.1:8899/assets/download-DB2Mfmrl.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.891Z",
+        "url": "http://127.0.0.1:8899/assets/plus-tol1mAq1.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.894Z",
+        "url": "http://127.0.0.1:8899/assets/charts-BW5D412P.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.936Z",
+        "url": "http://127.0.0.1:8899/assets/select-C_iRBkPZ.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.969Z",
+        "url": "http://127.0.0.1:8899/assets/slider-A-IKcnr6.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:20.999Z",
+        "url": "http://127.0.0.1:8899/api/live/events",
+        "method": "GET",
+        "type": "EventSource"
+      },
+      {
+        "at": "2026-12-14T03:44:21.107Z",
+        "url": "http://127.0.0.1:8899/assets/TeamStatusBar-CqlPGAaO.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:21.107Z",
+        "url": "http://127.0.0.1:8899/assets/circle-exclamation-point-CZ8UYqAp.js",
+        "method": "GET",
+        "type": "Script"
+      }
+    ],
+    "afterOpsLoginRequests": [
+      {
+        "at": "2026-12-14T03:44:26.491Z",
+        "url": "http://127.0.0.1:8899/assets/OverviewCharts-BPJ9QQW7.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:28.454Z",
+        "url": "http://127.0.0.1:8899/assets/NotificationsCenter-CrdFWTQt.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:30.897Z",
+        "url": "http://127.0.0.1:8899/assets/ResidentAgentCard-BTUqUuPc.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:30.899Z",
+        "url": "http://127.0.0.1:8899/assets/file-output-FS81vt62.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:33.318Z",
+        "url": "http://127.0.0.1:8899/assets/PipelineWorkbench-Bw_u69XE.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:33.318Z",
+        "url": "http://127.0.0.1:8899/assets/gauge-DROq6aTW.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:33.318Z",
+        "url": "http://127.0.0.1:8899/assets/layers-BxnZpooV.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:33.319Z",
+        "url": "http://127.0.0.1:8899/assets/save-CdMqg5Z8.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:33.321Z",
+        "url": "http://127.0.0.1:8899/assets/sparkles-Df8KxsuO.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:33.322Z",
+        "url": "http://127.0.0.1:8899/assets/api-re-ffHqR1XV.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:35.744Z",
+        "url": "http://127.0.0.1:8899/assets/ProductsCenter-BAQedJtO.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:35.744Z",
+        "url": "http://127.0.0.1:8899/assets/api-ra-C5MgyaQY.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:35.745Z",
+        "url": "http://127.0.0.1:8899/assets/file-up-fcPpo3K2.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:35.745Z",
+        "url": "http://127.0.0.1:8899/assets/rotate-ccw-clock-IDgn18ul.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:35.745Z",
+        "url": "http://127.0.0.1:8899/assets/list-kit-cYavfAQ2.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:38.169Z",
+        "url": "http://127.0.0.1:8899/assets/ImportWizard-toX0szjF.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:40.583Z",
+        "url": "http://127.0.0.1:8899/assets/OrdersCenter-hDpz1Vfa.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:40.943Z",
+        "url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJXaW5kb3dUZXh0IiBkPSJNMjAgM2gtMVYxaC0ydjJIN1YxSDV2Mkg0Yy0xLjEgMC0yIC45LTIgMnYxNmMwIDEuMS45IDIgMiAyaDE2YzEuMSAwIDItLjkgMi0yVjVjMC0xLjEtLjktMi0yLTJ6bTAgMThINFY4aDE2djEzeiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0wIDBoMjR2MjRIMHoiLz48L3N2Zz4=",
+        "method": "GET",
+        "type": "Image"
+      },
+      {
+        "at": "2026-12-14T03:44:42.999Z",
+        "url": "http://127.0.0.1:8899/assets/AftersaleCenter-CdMU1Osu.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:42.999Z",
+        "url": "http://127.0.0.1:8899/assets/headset-BUgglw4t.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:45.412Z",
+        "url": "http://127.0.0.1:8899/assets/InventoryCenter-4JH1VTLy.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:45.415Z",
+        "url": "http://127.0.0.1:8899/assets/upload-PBlRaLpl.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:45.416Z",
+        "url": "http://127.0.0.1:8899/assets/api-rb-n0YsJuxH.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:45.418Z",
+        "url": "http://127.0.0.1:8899/assets/tabs-Bm89-Zcv.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:50.276Z",
+        "url": "http://127.0.0.1:8899/assets/CustomersCenter-Bke5SPC3.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:52.705Z",
+        "url": "http://127.0.0.1:8899/assets/ReviewsCenter-CSLVuAX5.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:52.705Z",
+        "url": "http://127.0.0.1:8899/assets/wrench-CSgqDSN4.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:55.131Z",
+        "url": "http://127.0.0.1:8899/assets/SupportDesk-DIUfjKDk.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:57.545Z",
+        "url": "http://127.0.0.1:8899/assets/MarketingCenter-KJMQl7ML.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:57.545Z",
+        "url": "http://127.0.0.1:8899/assets/trash-Ba9yYX_0.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:59.963Z",
+        "url": "http://127.0.0.1:8899/assets/HotspotBrand-CLdrf2zT.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:44:59.965Z",
+        "url": "http://127.0.0.1:8899/assets/external-link-BcPNepUG.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:02.380Z",
+        "url": "http://127.0.0.1:8899/assets/AlertsCenter-DCLk7vW4.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:04.878Z",
+        "url": "http://127.0.0.1:8899/assets/BusinessReview-Bns2S5AV.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:04.879Z",
+        "url": "http://127.0.0.1:8899/assets/arrow-right-Yfo8K_ou.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:04.879Z",
+        "url": "http://127.0.0.1:8899/assets/circle-question-mark-7NSwuEWs.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:07.322Z",
+        "url": "http://127.0.0.1:8899/assets/ExportCenter-AtPy6JjV.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:09.743Z",
+        "url": "http://127.0.0.1:8899/assets/ActivityTimeline-Ce4ahXKr.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:12.160Z",
+        "url": "http://127.0.0.1:8899/assets/TeamCenter-D5GQaI1H.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:12.160Z",
+        "url": "http://127.0.0.1:8899/assets/coins-C3aqgMvV.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:12.161Z",
+        "url": "http://127.0.0.1:8899/assets/circle-x-DYhk1MDN.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:12.161Z",
+        "url": "http://127.0.0.1:8899/assets/shield-exclamation-point-Cd9iyaWS.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:12.162Z",
+        "url": "http://127.0.0.1:8899/assets/plug-CzgGajxz.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:12.162Z",
+        "url": "http://127.0.0.1:8899/assets/wand-sparkles-DmG8Rps0.js",
+        "method": "GET",
+        "type": "Script"
+      }
+    ],
+    "afterOpsLoginApiRequests": [],
+    "afterOpsLogin8000Requests": [],
+    "adminLoginRequests": [
+      {
+        "at": "2026-12-14T03:45:55.384Z",
+        "url": "http://127.0.0.1:8899/api/auth/login",
+        "method": "POST",
+        "type": "Fetch"
+      },
+      {
+        "at": "2026-12-14T03:45:55.406Z",
+        "url": "http://127.0.0.1:8899/assets/GovOverview-vrU6G1Ik.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:55.406Z",
+        "url": "http://127.0.0.1:8899/assets/shield-exclamation-point-Cd9iyaWS.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:55.406Z",
+        "url": "http://127.0.0.1:8899/assets/govApi-FBgz3yI2.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:55.435Z",
+        "url": "http://127.0.0.1:8899/assets/AdminPages-BRuZiDUc.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:55.440Z",
+        "url": "http://127.0.0.1:8899/assets/database-backup-iXSPYtNh.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:55.440Z",
+        "url": "http://127.0.0.1:8899/assets/save-CdMqg5Z8.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:55.440Z",
+        "url": "http://127.0.0.1:8899/assets/select-C_iRBkPZ.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:55.441Z",
+        "url": "http://127.0.0.1:8899/assets/textarea-BGwF-E8y.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:45:55.441Z",
+        "url": "http://127.0.0.1:8899/assets/PolicyAdmin-Bl5Tz1f-.js",
+        "method": "GET",
+        "type": "Script"
+      }
+    ],
+    "afterAdminLoginRequests": [
+      {
+        "at": "2026-12-14T03:46:02.351Z",
+        "url": "http://127.0.0.1:8899/assets/UserDetail-bzIJLpi4.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:04.772Z",
+        "url": "http://127.0.0.1:8899/assets/Personalization-jzTPuuBL.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:04.773Z",
+        "url": "http://127.0.0.1:8899/assets/switch-B9pdx312.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:07.201Z",
+        "url": "http://127.0.0.1:8899/assets/OrgAdmin-DY_QDlOx.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:07.203Z",
+        "url": "http://127.0.0.1:8899/assets/plus-tol1mAq1.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:07.203Z",
+        "url": "http://127.0.0.1:8899/assets/trash-Ba9yYX_0.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:09.628Z",
+        "url": "http://127.0.0.1:8899/assets/SecurityAdmin-DCpSWQxD.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:12.056Z",
+        "url": "http://127.0.0.1:8899/assets/TerminalsAdmin-B8fiG6oe.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:14.481Z",
+        "url": "http://127.0.0.1:8899/assets/ModelProvidersAdmin-BVyF7o3T.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:14.482Z",
+        "url": "http://127.0.0.1:8899/assets/key-round-6X80ALaS.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:14.482Z",
+        "url": "http://127.0.0.1:8899/assets/circle-x-DYhk1MDN.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:16.912Z",
+        "url": "http://127.0.0.1:8899/assets/EmployeesAdmin-CxF__d_q.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:19.384Z",
+        "url": "http://127.0.0.1:8899/assets/AssetsAdmin-DI7gCjKC.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:21.908Z",
+        "url": "http://127.0.0.1:8899/assets/VersionCenter-DReClIoW.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:21.910Z",
+        "url": "http://127.0.0.1:8899/assets/rotate-ccw-bzvJEp6z.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:24.333Z",
+        "url": "http://127.0.0.1:8899/assets/AgentPlatform-m25lpi9S.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:24.333Z",
+        "url": "http://127.0.0.1:8899/assets/arrow-right-Yfo8K_ou.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:24.333Z",
+        "url": "http://127.0.0.1:8899/assets/external-link-BcPNepUG.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:24.333Z",
+        "url": "http://127.0.0.1:8899/assets/gauge-DROq6aTW.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:24.333Z",
+        "url": "http://127.0.0.1:8899/assets/play-rXLGBJVb.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:24.333Z",
+        "url": "http://127.0.0.1:8899/assets/upload-PBlRaLpl.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:24.333Z",
+        "url": "http://127.0.0.1:8899/assets/wand-sparkles-DmG8Rps0.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:24.334Z",
+        "url": "http://127.0.0.1:8899/assets/wrench-CSgqDSN4.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:24.334Z",
+        "url": "http://127.0.0.1:8899/assets/tabs-Bm89-Zcv.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:26.762Z",
+        "url": "http://127.0.0.1:8899/assets/KnowledgeAdmin-rg7n44H1.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:26.762Z",
+        "url": "http://127.0.0.1:8899/assets/eye-DBf7V8Xi.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:26.763Z",
+        "url": "http://127.0.0.1:8899/assets/import-DxyafvWH.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:29.210Z",
+        "url": "http://127.0.0.1:8899/assets/EvalPanel-kqKSyl88.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:29.210Z",
+        "url": "http://127.0.0.1:8899/assets/charts-BW5D412P.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:34.122Z",
+        "url": "http://127.0.0.1:8899/assets/UsageAdmin-BKb7mIgV.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:34.122Z",
+        "url": "http://127.0.0.1:8899/assets/download-DB2Mfmrl.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:36.545Z",
+        "url": "http://127.0.0.1:8899/assets/StatsAdmin-OUZU0Ost.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:38.966Z",
+        "url": "http://127.0.0.1:8899/assets/AuditAdmin-okDGNndC.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:39.310Z",
+        "url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJXaW5kb3dUZXh0IiBkPSJNMjAgM2gtMVYxaC0ydjJIN1YxSDV2Mkg0Yy0xLjEgMC0yIC45LTIgMnYxNmMwIDEuMS45IDIgMiAyaDE2YzEuMSAwIDItLjkgMi0yVjVjMC0xLjEtLjktMi0yLTJ6bTAgMThINFY4aDE2djEzeiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0wIDBoMjR2MjRIMHoiLz48L3N2Zz4=",
+        "method": "GET",
+        "type": "Image"
+      },
+      {
+        "at": "2026-12-14T03:46:41.391Z",
+        "url": "http://127.0.0.1:8899/assets/PublishAdmin-B-YE_ILp.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:41.391Z",
+        "url": "http://127.0.0.1:8899/assets/copy-DryaFO1A.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:48.688Z",
+        "url": "http://127.0.0.1:8899/assets/ShopSettings-zl6GhQ-T.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:48.688Z",
+        "url": "http://127.0.0.1:8899/assets/plug-CzgGajxz.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:48.688Z",
+        "url": "http://127.0.0.1:8899/assets/gapApi-769Bh4Q9.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:51.108Z",
+        "url": "http://127.0.0.1:8899/assets/AutomationPanel-zqp9QAcW.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:53.533Z",
+        "url": "http://127.0.0.1:8899/assets/RunsPanel-X7VClcwQ.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:53.533Z",
+        "url": "http://127.0.0.1:8899/assets/flask-conical-DauDRMb_.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:53.534Z",
+        "url": "http://127.0.0.1:8899/assets/AgentGraph-CIgwkGkr.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:46:58.473Z",
+        "url": "http://127.0.0.1:8899/assets/BackupCenter-CrvnyJH_.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:47:00.905Z",
+        "url": "http://127.0.0.1:8899/assets/OpenPlatformAdmin-D1CAy560.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:47:03.329Z",
+        "url": "http://127.0.0.1:8899/assets/IntegrationsAdmin-7lb9Ccv5.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:47:05.890Z",
+        "url": "http://127.0.0.1:8899/assets/ConnectorsAdmin-DFJC5jYw.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:47:05.890Z",
+        "url": "http://127.0.0.1:8899/assets/send-CCElxcgA.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:47:08.315Z",
+        "url": "http://127.0.0.1:8899/assets/PmConnectorsAdmin-CuCfYGSm.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:47:08.315Z",
+        "url": "http://127.0.0.1:8899/assets/clipboard-list-DC9exVkV.js",
+        "method": "GET",
+        "type": "Script"
+      },
+      {
+        "at": "2026-12-14T03:47:10.781Z",
+        "url": "http://127.0.0.1:8899/assets/SourcesPanel-CGaC5q5h.js",
+        "method": "GET",
+        "type": "Script"
+      }
+    ],
+    "afterAdminLoginApiRequests": [],
+    "afterAdminLogin8000Requests": [],
+    "operatorAdminDenied": {
+      "pass": true,
+      "snippet": "无权访问管理后台\n管理后台仅限管理员（admin/owner）角色。当前账号为 运营专员（operator），路由守卫已拒绝访问。\n403 · 角色不匹配\n数据源密钥、成本配置、用户角色、审计与发布门禁属于管理员治理范围，运营账号不能进入。\n当前账号\noperator\n当前角色\noperator\n可访问入口\n运营端（选品、上架、客服、热点、复盘、深度分析）\n返回运营端\n切换管理员账号"
+    },
+    "realModeNoBackend": {
+      "pass": true,
+      "hasMockBanner": false,
+      "snippet": "CP\nCommercePilot 运营端\n单商家日常运营闭环\n\n今日运营\n\n今日待办\n通知中心\n\n商品中心\n\n选品决策\n上架物料\n在售商品\n数据导入\n\n交易中心\n\n订单管理\n售后工单\n\n库存履约\n\n库存台账\n发货记录\n\n客户中心\n\n客户档案\n评价管理\n客服处理\n\n营销中心\n\n活动策划\n\n市场洞察\n\n热点日报\n经营告警\n\n数据分析\n\n经营复盘\n导出中心\n操作日志\n\nAGENT 团队中心\n\nAgent 团队\n\n运营专员\noperator\n\noperator · 连接已断开\n\n实时连接已断开，正在重连…\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n搜索\nCtrl K\n连接已断开\n运营专员 ·\noperator\n重新连接\n退出\n服务未连接\n企业运营台不会展示本地样本数据。服务恢复后将自动加载真实业务数据；如长时间未恢复，请联系管理员检查服务状态。\n当前无法进入业务工作流\n未连接时不生成选品结论、不处理工单、不展示热点排行，避免把样本误当经营数据。\n\n服务暂时连不上，系统会每 10 秒自动重试。你的数据都保存在服务器上，不会丢失；也可以先检查一下网络，再点重新连接。\n\n重新连接\nCommercePilot · 运营端与管理后台双入口 · 数据来源、审批状态与结论边界以页面标注为准"
+    }
+  },
+  "mobile": [
+    {
+      "label": "mobile-今日待办",
+      "textLength": 3321,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "今日待办",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "bodyScrollWidth": 375
+      },
+      "snippet": "演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n7\noperator\n演示数据（Mock）\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\nAgent 团队\n在岗\n7\n/ 9\n今日完成\n1\n待批准\n11\n需处理\n口径：今日（UTC 日期）团队运行/分析链/选品链汇总 · 来源：团队运行汇总 · 截至 2026-12-14 10:00:00\n进行中：\nAgent\n执行中\n已耗时 耗时未知\n进行中：\nAgent\n执行中\n已耗时 耗时未知\n进入团队中心 →\n今日运营\n今日待办\n今日行动\n刷新待办\n\n今日销售额\n\n¥784.80\n\n较昨日 ↓ 18.1%（昨日 ¥958.60）\n\n口径：今日下单订单金额合计 · 来源：订单导入/接口数据 · 截至 2026/12/14 03:47:24\n\n查看今日订单 →\n\n今日订单数\n\n4单\n\n昨日 4 单\n\n口径：今日下单订单数 · 来源：订单导入/接口数据 · 截至 2026/12/14 03:47:24\n\n查看今日订单 →\n\n今日客单价\n\n¥196.20\n\n销售额 ÷ 订单数\n\n口径：今日销售额/今日订单数 · 来源：订单导入/接口数据 · 截至 2026/12/14 03:47:24\n\n转化率\n\n暂无数据\n\n暂无流量数据：需接入平台流量来源后按「下单",
+      "pass": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "label": "mobile-选品决策",
+      "textLength": 2315,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "选品决策",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "bodyScrollWidth": 375
+      },
+      "snippet": "演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n7\noperator\n演示数据（Mock）\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nSelector · 选品决策\n\n商品中心驻场\n待批准 3\n\n正在：Selector 有 3 项待批准（演示）\n\n巡检生成今日编排\n进入工作台 →\n调价提议 · 全自动猫砂盆\nSelector\n去处理 →\n调价提议 · 猫抓板瓦楞纸\nSelector\n去处理 →\n调价提议 · 宠物烘干箱\nSelector\n去处理 →\n最近产出：\nrun\n评估宠物智能喂食器是否值得加码备货\n2026/12/13 09:00:00\nrun\n复核全自动猫砂盆退货原因与定价\n2026/12/14 08:00:00\n\n下属动作：Scout 证据侦察\n\n商品中心\n选品决策\n选品决策\n手工录入候选\n导出 CSV\n对比已选\n查询条件\n关键词、市场与启动预算决定候选池与回本测算基准\n关键词\n市场\n双市场\n启动预算\n¥\n查竞品\n评分权重\n离线演示模式（非真实结论）\n\n离线种子模式（use_real=false）：候选来自演示品类库，仅供评估确定性，不能作为下单结论。\n\n聚类候选 4 个（真实 0 个），样本 692 条、带价 329 条，手工候选 0 条。\n\n演示数据（Mock）：",
+      "pass": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "label": "mobile-订单管理",
+      "textLength": 2722,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "订单管理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "bodyScrollWidth": 375
+      },
+      "snippet": "演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n7\noperator\n演示数据（Mock）\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nScout · 证据侦察\n\n交易中心驻场\n\n正在：Scout 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n评估宠物智能喂食器是否值得加码备货\n2026/12/13 09:00:00\nrun\n复核全自动猫砂盆退货原因与定价\n2026/12/14 08:00:00\n\n下属动作：Scout 证据侦察\n\n订单管理\n共 24\n手工补录\n刷新\n\n指标口径：当前视图筛选后全集 · 数据来源：平台导出表导入 / 手工补录 · 发货时限为下单后 48 小时\n\nOrder Agent 巡检发现 5 个异常订单\n含超时未发货、退款激增或地址异常。查看异常队列\n全部\n24\n待付款\n1\n待发货\n3\n已发货\n4\n已完成\n11\n退款中\n2\n已退款\n2\n已取消\n1\n搜索\n全部渠道\n下单时间 ↓\n至\n筛选后 24 单 · 实付 ¥5,473.6 · 商品金额 ¥5,512.6（1 单有拆分）\n列\n\t订单号\t渠道\t商品\t数量\t商品金额\t实付\t结算\t付款\t履约\t发货时限\t买家\t下单时间\t操作\n\tMOCK2026121418\n\t淘宝\t\n\n宠物湿巾 80",
+      "pass": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "label": "mobile-客服处理",
+      "textLength": 1820,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "客服处理",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "bodyScrollWidth": 375
+      },
+      "snippet": "演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n7\noperator\n演示数据（Mock）\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nSupport · 客服分流\n\n客户中心驻场\n待批准 4\n\n正在：Support 有 4 项待批准（演示）\n\n巡检生成今日编排\n进入工作台 →\n工单草稿待批准 · 喂食器收到了，但是出粮口卡住了，怎么\nSupport\n批准\n驳回\n工单草稿待批准 · 猫砂盆运行时声音有点大，晚上吵得睡不\nSupport\n批准\n驳回\n工单草稿待批准 · 我下单的喂食器什么时候发货？急用\nSupport\n批准\n驳回\n另有 1 项待批准，可在团队中心统一处理。\n最近产出：\nrun\n客服工单批量分流与草稿生成\n2026/12/14 09:00:00\n\n下属动作：Scout 证据侦察\n\n客户中心\n/\n客服处理\n客服处理\n待批准 4\n扫描超时\n刷新\n待批准 4\n超时 2\n待发送 0\n已发送 3\n平均首响 5.5 分钟（真实工单口径）\n会话队列\n真实工单\n示例工单（演示数据）\n全部\n待批准\n4\n待发送\n0\n已发送\n3\n全部\n演示买家·小鱼\n高\n超时 75 分钟\n已升级\n喂食器收到了，但是出粮口卡住了，怎么办？\nquality\n待批准\n2026/12/14 09:42:00\n演示",
+      "pass": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "label": "mobile-经营复盘",
+      "textLength": 5750,
+      "hasMock": true,
+      "hasUnconnected": false,
+      "hasLoading": false,
+      "hasErrorBoundary": false,
+      "renderErrors": [],
+      "expected": [
+        {
+          "text": "经营复盘",
+          "found": true
+        }
+      ],
+      "metrics": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "bodyScrollWidth": 375
+      },
+      "snippet": "演示数据（Mock）· 实时静态\n全部渠道\n淘宝\n拼多多\n抖音\n京东\n7\noperator\n演示数据（Mock）\n演示数据（Mock）：当前为 GitHub Pages 展示模式，以下数据为演示数据，写操作仅本地模拟、不会保存到服务器。\n\nReporter · 报告生成\n\n数据分析驻场\n\n正在：Reporter 今日巡检完成（演示）\n\n巡检生成今日编排\n进入工作台 →\n最近产出：\nrun\n生成今日热点日报并给出可执行动作\n2026/12/14 07:00:00\nrun\n周复盘：类目毛利与结论命中率\n2026/12/12 16:00:00\n\n下属动作：Scout 证据侦察\n\n数据分析\n经营复盘\n经营复盘\n刷新复盘\n\n真实待批工单\n\n4\n\n客服队列状态\n\n可行动热点\n\n0条\n\n暂无达到阈值的热点\n\n已完成运行\n\n3\n\n待审批 2 次\n\n评估门禁\n\n通过\n\n生成于 2026/12/14 06:30:00\n\n复盘结论\n由真实接口数据归纳，不把演示结论包装成经营结论\n4 条真实客服工单待批准\n客服响应直接影响转化与退款风险，应优先在客服页批量处理。\n暂无可行动热点\n热点池过滤后没有达到行动阈值的条目，可等待下一轮数据源刷新。\n2 次 Agent 运行等待审批\n未审批运行会阻塞后续选品、客服或上架动作，应在今日行动中处理。\n评估基线门禁通过\n热点命中率 85.0%，选品命中率 83.0%，客服",
+      "pass": true,
+      "noHorizontalOverflow": true
+    }
+  ],
+  "requests": [
+    {
+      "at": "2026-12-14T03:44:17.656Z",
+      "url": "http://127.0.0.1:8899/api/health",
+      "method": "GET",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:44:17.754Z",
+      "url": "http://127.0.0.1:8899/",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:44:17.886Z",
+      "url": "http://127.0.0.1:8899/assets/main-C-OZUbHQ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.886Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.887Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.887Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.887Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.887Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.890Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.890Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.890Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.890Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.891Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.891Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.891Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.891Z",
+      "url": "http://127.0.0.1:8899/assets/clipboard-list-DC9exVkV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.891Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-bzvJEp6z.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.891Z",
+      "url": "http://127.0.0.1:8899/assets/flask-conical-DauDRMb_.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.891Z",
+      "url": "http://127.0.0.1:8899/assets/gapApi-769Bh4Q9.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.892Z",
+      "url": "http://127.0.0.1:8899/assets/send-CCElxcgA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.892Z",
+      "url": "http://127.0.0.1:8899/assets/textarea-BGwF-E8y.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:17.892Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:44:18.903Z",
+      "url": "http://127.0.0.1:8899/api/gap/notifications/unread-count",
+      "method": "GET",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:44:18.915Z",
+      "url": "http://127.0.0.1:8899/api/health",
+      "method": "GET",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:44:18.969Z",
+      "url": "http://127.0.0.1:8899/api/auth/me",
+      "method": "GET",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:44:19.094Z",
+      "url": "http://127.0.0.1:8899/",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:44:19.301Z",
+      "url": "http://127.0.0.1:8899/assets/main-C-OZUbHQ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.302Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.304Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.304Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.304Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.305Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.308Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.308Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.309Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.311Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.312Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.312Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.312Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.312Z",
+      "url": "http://127.0.0.1:8899/assets/clipboard-list-DC9exVkV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.315Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-bzvJEp6z.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.315Z",
+      "url": "http://127.0.0.1:8899/assets/flask-conical-DauDRMb_.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.315Z",
+      "url": "http://127.0.0.1:8899/assets/gapApi-769Bh4Q9.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.315Z",
+      "url": "http://127.0.0.1:8899/assets/send-CCElxcgA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.324Z",
+      "url": "http://127.0.0.1:8899/assets/textarea-BGwF-E8y.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:19.324Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:44:19.687Z",
+      "url": "http://127.0.0.1:8899/api/auth/register/status",
+      "method": "GET",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:44:20.558Z",
+      "url": "http://127.0.0.1:8899/api/auth/login",
+      "method": "POST",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:44:20.695Z",
+      "url": "http://127.0.0.1:8899/assets/Overview-DLAgkwNM.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.708Z",
+      "url": "http://127.0.0.1:8899/assets/bell-ring-CHVR9QOZ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.714Z",
+      "url": "http://127.0.0.1:8899/assets/eye-DBf7V8Xi.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.729Z",
+      "url": "http://127.0.0.1:8899/assets/list-checks-ChXFsDrp.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.731Z",
+      "url": "http://127.0.0.1:8899/assets/package-plus-7xrkLd3h.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.742Z",
+      "url": "http://127.0.0.1:8899/assets/play-rXLGBJVb.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.770Z",
+      "url": "http://127.0.0.1:8899/assets/shopping-cart-B_y13GLy.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.781Z",
+      "url": "http://127.0.0.1:8899/assets/api-rc-CGahlWCF.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.792Z",
+      "url": "http://127.0.0.1:8899/assets/hotspots-CQtKqgTX.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.803Z",
+      "url": "http://127.0.0.1:8899/assets/AgentGraph-CIgwkGkr.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.840Z",
+      "url": "http://127.0.0.1:8899/assets/SelectionLab-Cw0Ag0Wn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.868Z",
+      "url": "http://127.0.0.1:8899/assets/copy-DryaFO1A.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.875Z",
+      "url": "http://127.0.0.1:8899/assets/download-DB2Mfmrl.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.891Z",
+      "url": "http://127.0.0.1:8899/assets/plus-tol1mAq1.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.894Z",
+      "url": "http://127.0.0.1:8899/assets/charts-BW5D412P.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.936Z",
+      "url": "http://127.0.0.1:8899/assets/select-C_iRBkPZ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.969Z",
+      "url": "http://127.0.0.1:8899/assets/slider-A-IKcnr6.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:20.999Z",
+      "url": "http://127.0.0.1:8899/api/live/events",
+      "method": "GET",
+      "type": "EventSource"
+    },
+    {
+      "at": "2026-12-14T03:44:21.107Z",
+      "url": "http://127.0.0.1:8899/assets/TeamStatusBar-CqlPGAaO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:21.107Z",
+      "url": "http://127.0.0.1:8899/assets/circle-exclamation-point-CZ8UYqAp.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:26.491Z",
+      "url": "http://127.0.0.1:8899/assets/OverviewCharts-BPJ9QQW7.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:28.454Z",
+      "url": "http://127.0.0.1:8899/assets/NotificationsCenter-CrdFWTQt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:30.897Z",
+      "url": "http://127.0.0.1:8899/assets/ResidentAgentCard-BTUqUuPc.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:30.899Z",
+      "url": "http://127.0.0.1:8899/assets/file-output-FS81vt62.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:33.318Z",
+      "url": "http://127.0.0.1:8899/assets/PipelineWorkbench-Bw_u69XE.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:33.318Z",
+      "url": "http://127.0.0.1:8899/assets/gauge-DROq6aTW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:33.318Z",
+      "url": "http://127.0.0.1:8899/assets/layers-BxnZpooV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:33.319Z",
+      "url": "http://127.0.0.1:8899/assets/save-CdMqg5Z8.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:33.321Z",
+      "url": "http://127.0.0.1:8899/assets/sparkles-Df8KxsuO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:33.322Z",
+      "url": "http://127.0.0.1:8899/assets/api-re-ffHqR1XV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:35.744Z",
+      "url": "http://127.0.0.1:8899/assets/ProductsCenter-BAQedJtO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:35.744Z",
+      "url": "http://127.0.0.1:8899/assets/api-ra-C5MgyaQY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:35.745Z",
+      "url": "http://127.0.0.1:8899/assets/file-up-fcPpo3K2.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:35.745Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-clock-IDgn18ul.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:35.745Z",
+      "url": "http://127.0.0.1:8899/assets/list-kit-cYavfAQ2.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:38.169Z",
+      "url": "http://127.0.0.1:8899/assets/ImportWizard-toX0szjF.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:40.583Z",
+      "url": "http://127.0.0.1:8899/assets/OrdersCenter-hDpz1Vfa.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:40.943Z",
+      "url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJXaW5kb3dUZXh0IiBkPSJNMjAgM2gtMVYxaC0ydjJIN1YxSDV2Mkg0Yy0xLjEgMC0yIC45LTIgMnYxNmMwIDEuMS45IDIgMiAyaDE2YzEuMSAwIDItLjkgMi0yVjVjMC0xLjEtLjktMi0yLTJ6bTAgMThINFY4aDE2djEzeiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0wIDBoMjR2MjRIMHoiLz48L3N2Zz4=",
+      "method": "GET",
+      "type": "Image"
+    },
+    {
+      "at": "2026-12-14T03:44:42.999Z",
+      "url": "http://127.0.0.1:8899/assets/AftersaleCenter-CdMU1Osu.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:42.999Z",
+      "url": "http://127.0.0.1:8899/assets/headset-BUgglw4t.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:45.412Z",
+      "url": "http://127.0.0.1:8899/assets/InventoryCenter-4JH1VTLy.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:45.415Z",
+      "url": "http://127.0.0.1:8899/assets/upload-PBlRaLpl.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:45.416Z",
+      "url": "http://127.0.0.1:8899/assets/api-rb-n0YsJuxH.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:45.418Z",
+      "url": "http://127.0.0.1:8899/assets/tabs-Bm89-Zcv.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:50.276Z",
+      "url": "http://127.0.0.1:8899/assets/CustomersCenter-Bke5SPC3.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:52.705Z",
+      "url": "http://127.0.0.1:8899/assets/ReviewsCenter-CSLVuAX5.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:52.705Z",
+      "url": "http://127.0.0.1:8899/assets/wrench-CSgqDSN4.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:55.131Z",
+      "url": "http://127.0.0.1:8899/assets/SupportDesk-DIUfjKDk.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:57.545Z",
+      "url": "http://127.0.0.1:8899/assets/MarketingCenter-KJMQl7ML.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:57.545Z",
+      "url": "http://127.0.0.1:8899/assets/trash-Ba9yYX_0.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:59.963Z",
+      "url": "http://127.0.0.1:8899/assets/HotspotBrand-CLdrf2zT.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:44:59.965Z",
+      "url": "http://127.0.0.1:8899/assets/external-link-BcPNepUG.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:02.380Z",
+      "url": "http://127.0.0.1:8899/assets/AlertsCenter-DCLk7vW4.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:04.878Z",
+      "url": "http://127.0.0.1:8899/assets/BusinessReview-Bns2S5AV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:04.879Z",
+      "url": "http://127.0.0.1:8899/assets/arrow-right-Yfo8K_ou.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:04.879Z",
+      "url": "http://127.0.0.1:8899/assets/circle-question-mark-7NSwuEWs.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:07.322Z",
+      "url": "http://127.0.0.1:8899/assets/ExportCenter-AtPy6JjV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:09.743Z",
+      "url": "http://127.0.0.1:8899/assets/ActivityTimeline-Ce4ahXKr.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:12.160Z",
+      "url": "http://127.0.0.1:8899/assets/TeamCenter-D5GQaI1H.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:12.160Z",
+      "url": "http://127.0.0.1:8899/assets/coins-C3aqgMvV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:12.161Z",
+      "url": "http://127.0.0.1:8899/assets/circle-x-DYhk1MDN.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:12.161Z",
+      "url": "http://127.0.0.1:8899/assets/shield-exclamation-point-Cd9iyaWS.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:12.162Z",
+      "url": "http://127.0.0.1:8899/assets/plug-CzgGajxz.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:12.162Z",
+      "url": "http://127.0.0.1:8899/assets/wand-sparkles-DmG8Rps0.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:52.935Z",
+      "url": "http://127.0.0.1:8899/admin.html",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:45:53.083Z",
+      "url": "http://127.0.0.1:8899/assets/admin-BYxeH_WA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.083Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.083Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.083Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.084Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.084Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.084Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.084Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.084Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.084Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.084Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.084Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.084Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.085Z",
+      "url": "http://127.0.0.1:8899/assets/coins-C3aqgMvV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.085Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-clock-IDgn18ul.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.085Z",
+      "url": "http://127.0.0.1:8899/assets/sparkles-Df8KxsuO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:53.085Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:45:54.151Z",
+      "url": "http://127.0.0.1:8899/admin.html",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:45:54.200Z",
+      "url": "http://127.0.0.1:8899/assets/admin-BYxeH_WA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.201Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.201Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.203Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.203Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.204Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.204Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.204Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.205Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.205Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.206Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.206Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.210Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.211Z",
+      "url": "http://127.0.0.1:8899/assets/coins-C3aqgMvV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.211Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-clock-IDgn18ul.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.211Z",
+      "url": "http://127.0.0.1:8899/assets/sparkles-Df8KxsuO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:54.213Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:45:55.384Z",
+      "url": "http://127.0.0.1:8899/api/auth/login",
+      "method": "POST",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:45:55.406Z",
+      "url": "http://127.0.0.1:8899/assets/GovOverview-vrU6G1Ik.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:55.406Z",
+      "url": "http://127.0.0.1:8899/assets/shield-exclamation-point-Cd9iyaWS.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:55.406Z",
+      "url": "http://127.0.0.1:8899/assets/govApi-FBgz3yI2.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:55.435Z",
+      "url": "http://127.0.0.1:8899/assets/AdminPages-BRuZiDUc.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:55.440Z",
+      "url": "http://127.0.0.1:8899/assets/database-backup-iXSPYtNh.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:55.440Z",
+      "url": "http://127.0.0.1:8899/assets/save-CdMqg5Z8.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:55.440Z",
+      "url": "http://127.0.0.1:8899/assets/select-C_iRBkPZ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:55.441Z",
+      "url": "http://127.0.0.1:8899/assets/textarea-BGwF-E8y.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:45:55.441Z",
+      "url": "http://127.0.0.1:8899/assets/PolicyAdmin-Bl5Tz1f-.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:02.351Z",
+      "url": "http://127.0.0.1:8899/assets/UserDetail-bzIJLpi4.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:04.772Z",
+      "url": "http://127.0.0.1:8899/assets/Personalization-jzTPuuBL.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:04.773Z",
+      "url": "http://127.0.0.1:8899/assets/switch-B9pdx312.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:07.201Z",
+      "url": "http://127.0.0.1:8899/assets/OrgAdmin-DY_QDlOx.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:07.203Z",
+      "url": "http://127.0.0.1:8899/assets/plus-tol1mAq1.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:07.203Z",
+      "url": "http://127.0.0.1:8899/assets/trash-Ba9yYX_0.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:09.628Z",
+      "url": "http://127.0.0.1:8899/assets/SecurityAdmin-DCpSWQxD.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:12.056Z",
+      "url": "http://127.0.0.1:8899/assets/TerminalsAdmin-B8fiG6oe.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:14.481Z",
+      "url": "http://127.0.0.1:8899/assets/ModelProvidersAdmin-BVyF7o3T.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:14.482Z",
+      "url": "http://127.0.0.1:8899/assets/key-round-6X80ALaS.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:14.482Z",
+      "url": "http://127.0.0.1:8899/assets/circle-x-DYhk1MDN.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:16.912Z",
+      "url": "http://127.0.0.1:8899/assets/EmployeesAdmin-CxF__d_q.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:19.384Z",
+      "url": "http://127.0.0.1:8899/assets/AssetsAdmin-DI7gCjKC.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:21.908Z",
+      "url": "http://127.0.0.1:8899/assets/VersionCenter-DReClIoW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:21.910Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-bzvJEp6z.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:24.333Z",
+      "url": "http://127.0.0.1:8899/assets/AgentPlatform-m25lpi9S.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:24.333Z",
+      "url": "http://127.0.0.1:8899/assets/arrow-right-Yfo8K_ou.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:24.333Z",
+      "url": "http://127.0.0.1:8899/assets/external-link-BcPNepUG.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:24.333Z",
+      "url": "http://127.0.0.1:8899/assets/gauge-DROq6aTW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:24.333Z",
+      "url": "http://127.0.0.1:8899/assets/play-rXLGBJVb.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:24.333Z",
+      "url": "http://127.0.0.1:8899/assets/upload-PBlRaLpl.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:24.333Z",
+      "url": "http://127.0.0.1:8899/assets/wand-sparkles-DmG8Rps0.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:24.334Z",
+      "url": "http://127.0.0.1:8899/assets/wrench-CSgqDSN4.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:24.334Z",
+      "url": "http://127.0.0.1:8899/assets/tabs-Bm89-Zcv.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:26.762Z",
+      "url": "http://127.0.0.1:8899/assets/KnowledgeAdmin-rg7n44H1.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:26.762Z",
+      "url": "http://127.0.0.1:8899/assets/eye-DBf7V8Xi.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:26.763Z",
+      "url": "http://127.0.0.1:8899/assets/import-DxyafvWH.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:29.210Z",
+      "url": "http://127.0.0.1:8899/assets/EvalPanel-kqKSyl88.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:29.210Z",
+      "url": "http://127.0.0.1:8899/assets/charts-BW5D412P.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:34.122Z",
+      "url": "http://127.0.0.1:8899/assets/UsageAdmin-BKb7mIgV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:34.122Z",
+      "url": "http://127.0.0.1:8899/assets/download-DB2Mfmrl.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:36.545Z",
+      "url": "http://127.0.0.1:8899/assets/StatsAdmin-OUZU0Ost.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:38.966Z",
+      "url": "http://127.0.0.1:8899/assets/AuditAdmin-okDGNndC.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:39.310Z",
+      "url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJXaW5kb3dUZXh0IiBkPSJNMjAgM2gtMVYxaC0ydjJIN1YxSDV2Mkg0Yy0xLjEgMC0yIC45LTIgMnYxNmMwIDEuMS45IDIgMiAyaDE2YzEuMSAwIDItLjkgMi0yVjVjMC0xLjEtLjktMi0yLTJ6bTAgMThINFY4aDE2djEzeiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0wIDBoMjR2MjRIMHoiLz48L3N2Zz4=",
+      "method": "GET",
+      "type": "Image"
+    },
+    {
+      "at": "2026-12-14T03:46:41.391Z",
+      "url": "http://127.0.0.1:8899/assets/PublishAdmin-B-YE_ILp.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:41.391Z",
+      "url": "http://127.0.0.1:8899/assets/copy-DryaFO1A.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:48.688Z",
+      "url": "http://127.0.0.1:8899/assets/ShopSettings-zl6GhQ-T.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:48.688Z",
+      "url": "http://127.0.0.1:8899/assets/plug-CzgGajxz.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:48.688Z",
+      "url": "http://127.0.0.1:8899/assets/gapApi-769Bh4Q9.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:51.108Z",
+      "url": "http://127.0.0.1:8899/assets/AutomationPanel-zqp9QAcW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:53.533Z",
+      "url": "http://127.0.0.1:8899/assets/RunsPanel-X7VClcwQ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:53.533Z",
+      "url": "http://127.0.0.1:8899/assets/flask-conical-DauDRMb_.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:53.534Z",
+      "url": "http://127.0.0.1:8899/assets/AgentGraph-CIgwkGkr.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:46:58.473Z",
+      "url": "http://127.0.0.1:8899/assets/BackupCenter-CrvnyJH_.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:00.905Z",
+      "url": "http://127.0.0.1:8899/assets/OpenPlatformAdmin-D1CAy560.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:03.329Z",
+      "url": "http://127.0.0.1:8899/assets/IntegrationsAdmin-7lb9Ccv5.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:05.890Z",
+      "url": "http://127.0.0.1:8899/assets/ConnectorsAdmin-DFJC5jYw.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:05.890Z",
+      "url": "http://127.0.0.1:8899/assets/send-CCElxcgA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:08.315Z",
+      "url": "http://127.0.0.1:8899/assets/PmConnectorsAdmin-CuCfYGSm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:08.315Z",
+      "url": "http://127.0.0.1:8899/assets/clipboard-list-DC9exVkV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:10.781Z",
+      "url": "http://127.0.0.1:8899/assets/SourcesPanel-CGaC5q5h.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.622Z",
+      "url": "http://127.0.0.1:8899/admin.html",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:47:15.672Z",
+      "url": "http://127.0.0.1:8899/assets/admin-BYxeH_WA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.672Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.672Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.672Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.676Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.676Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.676Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.676Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.676Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.676Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.676Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.676Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.676Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.677Z",
+      "url": "http://127.0.0.1:8899/assets/coins-C3aqgMvV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.678Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-clock-IDgn18ul.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.679Z",
+      "url": "http://127.0.0.1:8899/assets/sparkles-Df8KxsuO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.679Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:47:15.936Z",
+      "url": "http://127.0.0.1:8899/assets/GovOverview-vrU6G1Ik.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.938Z",
+      "url": "http://127.0.0.1:8899/assets/shield-exclamation-point-Cd9iyaWS.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.940Z",
+      "url": "http://127.0.0.1:8899/assets/govApi-FBgz3yI2.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.994Z",
+      "url": "http://127.0.0.1:8899/assets/AdminPages-BRuZiDUc.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.994Z",
+      "url": "http://127.0.0.1:8899/assets/database-backup-iXSPYtNh.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.994Z",
+      "url": "http://127.0.0.1:8899/assets/save-CdMqg5Z8.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.994Z",
+      "url": "http://127.0.0.1:8899/assets/select-C_iRBkPZ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.994Z",
+      "url": "http://127.0.0.1:8899/assets/textarea-BGwF-E8y.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:15.994Z",
+      "url": "http://127.0.0.1:8899/assets/PolicyAdmin-Bl5Tz1f-.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.851Z",
+      "url": "http://127.0.0.1:8899/admin.html",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:47:16.922Z",
+      "url": "http://127.0.0.1:8899/assets/admin-BYxeH_WA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.927Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.930Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.930Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.930Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.931Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.932Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.934Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.934Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.936Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.940Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.959Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.968Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.970Z",
+      "url": "http://127.0.0.1:8899/assets/coins-C3aqgMvV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.970Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-clock-IDgn18ul.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.970Z",
+      "url": "http://127.0.0.1:8899/assets/sparkles-Df8KxsuO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:16.970Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:47:18.076Z",
+      "url": "http://127.0.0.1:8899/api/auth/login",
+      "method": "POST",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:47:21.992Z",
+      "url": "http://127.0.0.1:8899/",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:47:22.021Z",
+      "url": "http://127.0.0.1:8899/assets/main-C-OZUbHQ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.026Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.026Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.026Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.026Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.026Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.027Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.027Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.027Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.027Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.027Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.027Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.027Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.027Z",
+      "url": "http://127.0.0.1:8899/assets/clipboard-list-DC9exVkV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.067Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-bzvJEp6z.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.069Z",
+      "url": "http://127.0.0.1:8899/assets/flask-conical-DauDRMb_.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.070Z",
+      "url": "http://127.0.0.1:8899/assets/gapApi-769Bh4Q9.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.070Z",
+      "url": "http://127.0.0.1:8899/assets/send-CCElxcgA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.070Z",
+      "url": "http://127.0.0.1:8899/assets/textarea-BGwF-E8y.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.070Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:47:22.189Z",
+      "url": "http://127.0.0.1:8899/assets/TeamStatusBar-CqlPGAaO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.189Z",
+      "url": "http://127.0.0.1:8899/assets/circle-exclamation-point-CZ8UYqAp.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.189Z",
+      "url": "http://127.0.0.1:8899/assets/list-checks-ChXFsDrp.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.192Z",
+      "url": "http://127.0.0.1:8899/assets/api-rc-CGahlWCF.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.270Z",
+      "url": "http://127.0.0.1:8899/assets/Overview-DLAgkwNM.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.270Z",
+      "url": "http://127.0.0.1:8899/assets/bell-ring-CHVR9QOZ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.270Z",
+      "url": "http://127.0.0.1:8899/assets/eye-DBf7V8Xi.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.270Z",
+      "url": "http://127.0.0.1:8899/assets/package-plus-7xrkLd3h.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.270Z",
+      "url": "http://127.0.0.1:8899/assets/play-rXLGBJVb.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.270Z",
+      "url": "http://127.0.0.1:8899/assets/shopping-cart-B_y13GLy.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.270Z",
+      "url": "http://127.0.0.1:8899/assets/hotspots-CQtKqgTX.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.270Z",
+      "url": "http://127.0.0.1:8899/assets/AgentGraph-CIgwkGkr.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.531Z",
+      "url": "http://127.0.0.1:8899/assets/OverviewCharts-BPJ9QQW7.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:22.531Z",
+      "url": "http://127.0.0.1:8899/assets/charts-BW5D412P.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.218Z",
+      "url": "http://127.0.0.1:8899/",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:47:23.277Z",
+      "url": "http://127.0.0.1:8899/assets/main-C-OZUbHQ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.277Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.277Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.277Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.277Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.277Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.277Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.277Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.277Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.278Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.278Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.278Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.278Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.278Z",
+      "url": "http://127.0.0.1:8899/assets/clipboard-list-DC9exVkV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.278Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-bzvJEp6z.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.278Z",
+      "url": "http://127.0.0.1:8899/assets/flask-conical-DauDRMb_.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.279Z",
+      "url": "http://127.0.0.1:8899/assets/gapApi-769Bh4Q9.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.279Z",
+      "url": "http://127.0.0.1:8899/assets/send-CCElxcgA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.279Z",
+      "url": "http://127.0.0.1:8899/assets/textarea-BGwF-E8y.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:23.279Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:47:23.413Z",
+      "url": "http://127.0.0.1:8899/api/auth/register/status",
+      "method": "GET",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:47:24.221Z",
+      "url": "http://127.0.0.1:8899/assets/Overview-DLAgkwNM.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.222Z",
+      "url": "http://127.0.0.1:8899/assets/bell-ring-CHVR9QOZ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.222Z",
+      "url": "http://127.0.0.1:8899/assets/eye-DBf7V8Xi.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.222Z",
+      "url": "http://127.0.0.1:8899/assets/list-checks-ChXFsDrp.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.222Z",
+      "url": "http://127.0.0.1:8899/assets/package-plus-7xrkLd3h.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.222Z",
+      "url": "http://127.0.0.1:8899/assets/play-rXLGBJVb.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.222Z",
+      "url": "http://127.0.0.1:8899/assets/shopping-cart-B_y13GLy.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.223Z",
+      "url": "http://127.0.0.1:8899/assets/api-rc-CGahlWCF.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.223Z",
+      "url": "http://127.0.0.1:8899/assets/hotspots-CQtKqgTX.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.223Z",
+      "url": "http://127.0.0.1:8899/assets/AgentGraph-CIgwkGkr.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.223Z",
+      "url": "http://127.0.0.1:8899/assets/SelectionLab-Cw0Ag0Wn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.223Z",
+      "url": "http://127.0.0.1:8899/assets/copy-DryaFO1A.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.223Z",
+      "url": "http://127.0.0.1:8899/assets/download-DB2Mfmrl.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.223Z",
+      "url": "http://127.0.0.1:8899/assets/plus-tol1mAq1.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.223Z",
+      "url": "http://127.0.0.1:8899/assets/charts-BW5D412P.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.223Z",
+      "url": "http://127.0.0.1:8899/assets/select-C_iRBkPZ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.224Z",
+      "url": "http://127.0.0.1:8899/assets/slider-A-IKcnr6.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.224Z",
+      "url": "http://127.0.0.1:8899/api/live/events",
+      "method": "GET",
+      "type": "EventSource"
+    },
+    {
+      "at": "2026-12-14T03:47:24.436Z",
+      "url": "http://127.0.0.1:8899/api/auth/login",
+      "method": "POST",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:47:24.456Z",
+      "url": "http://127.0.0.1:8899/assets/TeamStatusBar-CqlPGAaO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.456Z",
+      "url": "http://127.0.0.1:8899/assets/circle-exclamation-point-CZ8UYqAp.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:24.788Z",
+      "url": "http://127.0.0.1:8899/assets/OverviewCharts-BPJ9QQW7.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:28.958Z",
+      "url": "http://127.0.0.1:8899/assets/ResidentAgentCard-BTUqUuPc.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:28.958Z",
+      "url": "http://127.0.0.1:8899/assets/file-output-FS81vt62.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:31.912Z",
+      "url": "http://127.0.0.1:8899/assets/OrdersCenter-hDpz1Vfa.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:31.913Z",
+      "url": "http://127.0.0.1:8899/assets/api-ra-C5MgyaQY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:31.913Z",
+      "url": "http://127.0.0.1:8899/assets/file-up-fcPpo3K2.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:31.913Z",
+      "url": "http://127.0.0.1:8899/assets/list-kit-cYavfAQ2.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:32.253Z",
+      "url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJXaW5kb3dUZXh0IiBkPSJNMjAgM2gtMVYxaC0ydjJIN1YxSDV2Mkg0Yy0xLjEgMC0yIC45LTIgMnYxNmMwIDEuMS45IDIgMiAyaDE2YzEuMSAwIDItLjkgMi0yVjVjMC0xLjEtLjktMi0yLTJ6bTAgMThINFY4aDE2djEzeiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0wIDBoMjR2MjRIMHoiLz48L3N2Zz4=",
+      "method": "GET",
+      "type": "Image"
+    },
+    {
+      "at": "2026-12-14T03:47:34.868Z",
+      "url": "http://127.0.0.1:8899/assets/SupportDesk-DIUfjKDk.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:34.869Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-clock-IDgn18ul.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:34.869Z",
+      "url": "http://127.0.0.1:8899/assets/sparkles-Df8KxsuO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:34.869Z",
+      "url": "http://127.0.0.1:8899/assets/api-re-ffHqR1XV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:37.816Z",
+      "url": "http://127.0.0.1:8899/assets/BusinessReview-Bns2S5AV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:37.816Z",
+      "url": "http://127.0.0.1:8899/assets/arrow-right-Yfo8K_ou.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:37.819Z",
+      "url": "http://127.0.0.1:8899/assets/circle-question-mark-7NSwuEWs.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:40.923Z",
+      "url": "http://127.0.0.1:8899/",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:47:41.085Z",
+      "url": "http://127.0.0.1:8899/assets/main-C-OZUbHQ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.087Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.088Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.089Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.094Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.095Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.095Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.095Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.095Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.095Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.095Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.095Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.095Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.095Z",
+      "url": "http://127.0.0.1:8899/assets/clipboard-list-DC9exVkV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.096Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-bzvJEp6z.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.096Z",
+      "url": "http://127.0.0.1:8899/assets/flask-conical-DauDRMb_.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.096Z",
+      "url": "http://127.0.0.1:8899/assets/gapApi-769Bh4Q9.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.096Z",
+      "url": "http://127.0.0.1:8899/assets/send-CCElxcgA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.096Z",
+      "url": "http://127.0.0.1:8899/assets/textarea-BGwF-E8y.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.096Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:47:41.226Z",
+      "url": "http://127.0.0.1:8899/assets/TeamStatusBar-CqlPGAaO.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.226Z",
+      "url": "http://127.0.0.1:8899/assets/circle-exclamation-point-CZ8UYqAp.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.226Z",
+      "url": "http://127.0.0.1:8899/assets/list-checks-ChXFsDrp.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.226Z",
+      "url": "http://127.0.0.1:8899/assets/api-rc-CGahlWCF.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.325Z",
+      "url": "http://127.0.0.1:8899/assets/Overview-DLAgkwNM.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.325Z",
+      "url": "http://127.0.0.1:8899/assets/bell-ring-CHVR9QOZ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.325Z",
+      "url": "http://127.0.0.1:8899/assets/eye-DBf7V8Xi.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.325Z",
+      "url": "http://127.0.0.1:8899/assets/package-plus-7xrkLd3h.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.325Z",
+      "url": "http://127.0.0.1:8899/assets/play-rXLGBJVb.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.325Z",
+      "url": "http://127.0.0.1:8899/assets/shopping-cart-B_y13GLy.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.325Z",
+      "url": "http://127.0.0.1:8899/assets/hotspots-CQtKqgTX.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.325Z",
+      "url": "http://127.0.0.1:8899/assets/AgentGraph-CIgwkGkr.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.600Z",
+      "url": "http://127.0.0.1:8899/assets/OverviewCharts-BPJ9QQW7.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:41.600Z",
+      "url": "http://127.0.0.1:8899/assets/charts-BW5D412P.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.181Z",
+      "url": "http://127.0.0.1:8899/",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:47:42.277Z",
+      "url": "http://127.0.0.1:8899/assets/main-C-OZUbHQ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.277Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.277Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.277Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.278Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.278Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.278Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.278Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.278Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.278Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.278Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.278Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.278Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.279Z",
+      "url": "http://127.0.0.1:8899/assets/clipboard-list-DC9exVkV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.279Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-bzvJEp6z.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.279Z",
+      "url": "http://127.0.0.1:8899/assets/flask-conical-DauDRMb_.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.279Z",
+      "url": "http://127.0.0.1:8899/assets/gapApi-769Bh4Q9.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.279Z",
+      "url": "http://127.0.0.1:8899/assets/send-CCElxcgA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.279Z",
+      "url": "http://127.0.0.1:8899/assets/textarea-BGwF-E8y.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:42.281Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:47:42.426Z",
+      "url": "http://127.0.0.1:8899/api/auth/register/status",
+      "method": "GET",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:47:43.235Z",
+      "url": "http://127.0.0.1:8899/assets/Overview-DLAgkwNM.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.236Z",
+      "url": "http://127.0.0.1:8899/assets/bell-ring-CHVR9QOZ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.236Z",
+      "url": "http://127.0.0.1:8899/assets/eye-DBf7V8Xi.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.237Z",
+      "url": "http://127.0.0.1:8899/assets/list-checks-ChXFsDrp.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.239Z",
+      "url": "http://127.0.0.1:8899/assets/package-plus-7xrkLd3h.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.239Z",
+      "url": "http://127.0.0.1:8899/assets/play-rXLGBJVb.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.239Z",
+      "url": "http://127.0.0.1:8899/assets/shopping-cart-B_y13GLy.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.239Z",
+      "url": "http://127.0.0.1:8899/assets/api-rc-CGahlWCF.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.240Z",
+      "url": "http://127.0.0.1:8899/assets/hotspots-CQtKqgTX.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.243Z",
+      "url": "http://127.0.0.1:8899/assets/AgentGraph-CIgwkGkr.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.243Z",
+      "url": "http://127.0.0.1:8899/assets/SelectionLab-Cw0Ag0Wn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.244Z",
+      "url": "http://127.0.0.1:8899/assets/copy-DryaFO1A.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.244Z",
+      "url": "http://127.0.0.1:8899/assets/download-DB2Mfmrl.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.245Z",
+      "url": "http://127.0.0.1:8899/assets/plus-tol1mAq1.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.245Z",
+      "url": "http://127.0.0.1:8899/assets/charts-BW5D412P.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.246Z",
+      "url": "http://127.0.0.1:8899/assets/select-C_iRBkPZ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.246Z",
+      "url": "http://127.0.0.1:8899/assets/slider-A-IKcnr6.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.246Z",
+      "url": "http://127.0.0.1:8899/api/live/events",
+      "method": "GET",
+      "type": "EventSource"
+    },
+    {
+      "at": "2026-12-14T03:47:43.397Z",
+      "url": "http://127.0.0.1:8899/",
+      "method": "GET",
+      "type": "Document"
+    },
+    {
+      "at": "2026-12-14T03:47:43.434Z",
+      "url": "http://127.0.0.1:8899/assets/main-C-OZUbHQ.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/rolldown-runtime-BLXQ4ufn.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-react-DizuEWRm.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/dist-uemH_j4E.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/vendor-radix-1DYbgE26.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/badge-DOV5PbaY.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/empty-state-4_io_g3b.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/x-DGeqK4qA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/types-BIl55Gei.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/api-Cy4ceG8e.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/label-BQxqYJtt.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/motion-zFLi0icW.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-CQfUQm-V.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.435Z",
+      "url": "http://127.0.0.1:8899/assets/clipboard-list-DC9exVkV.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.436Z",
+      "url": "http://127.0.0.1:8899/assets/rotate-ccw-bzvJEp6z.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.436Z",
+      "url": "http://127.0.0.1:8899/assets/flask-conical-DauDRMb_.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.436Z",
+      "url": "http://127.0.0.1:8899/assets/gapApi-769Bh4Q9.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.436Z",
+      "url": "http://127.0.0.1:8899/assets/send-CCElxcgA.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.436Z",
+      "url": "http://127.0.0.1:8899/assets/textarea-BGwF-E8y.js",
+      "method": "GET",
+      "type": "Script"
+    },
+    {
+      "at": "2026-12-14T03:47:43.437Z",
+      "url": "http://127.0.0.1:8899/assets/preload-helper-DK9sKXUI.css",
+      "method": "GET",
+      "type": "Stylesheet"
+    },
+    {
+      "at": "2026-12-14T03:47:43.585Z",
+      "url": "http://127.0.0.1:8899/api/gap/notifications/unread-count",
+      "method": "GET",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:47:43.585Z",
+      "url": "http://127.0.0.1:8899/api/health",
+      "method": "GET",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:47:43.585Z",
+      "url": "http://127.0.0.1:8899/api/auth/me",
+      "method": "GET",
+      "type": "Fetch"
+    },
+    {
+      "at": "2026-12-14T03:47:44.383Z",
+      "url": "http://127.0.0.1:8899/api/live/events",
+      "method": "GET",
+      "type": "EventSource"
+    }
+  ],
+  "failures": [
+    {
+      "at": "2026-12-14T03:44:26.101Z",
+      "errorText": "net::ERR_ABORTED",
+      "type": "EventSource"
+    },
+    {
+      "at": "2026-12-14T03:47:24.291Z",
+      "errorText": "net::ERR_ABORTED",
+      "type": "EventSource"
+    },
+    {
+      "at": "2026-12-14T03:47:43.249Z",
+      "errorText": "net::ERR_ABORTED",
+      "type": "EventSource"
+    }
+  ],
+  "consoleMessages": [
+    {
+      "type": "warning",
+      "args": "[gap] error detail suppressed for user: /api/gap/notifications/unread-count 404 "
+    },
+    {
+      "type": "warning",
+      "args": "[gap] error detail suppressed for user: /api/gap/notifications/unread-count 404 "
+    }
+  ],
+  "finishedAt": "2026-12-14T03:47:44.608Z",
+  "summary": {
+    "opsPagesPass": 20,
+    "opsPagesTotal": 20,
+    "adminPagesPass": 32,
+    "adminPagesTotal": 32,
+    "flowPass": 5,
+    "flowTotal": 5,
+    "mobilePass": 5,
+    "mobileTotal": 5,
+    "afterOpsLoginApiCount": 0,
+    "afterOpsLogin8000Count": 0,
+    "afterAdminLoginApiCount": 0,
+    "afterAdminLogin8000Count": 0,
+    "renderErrorCount": 0,
+    "errorBoundaryCount": 0
+  }
+}

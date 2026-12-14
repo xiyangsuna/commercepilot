@@ -1,0 +1,5284 @@
+{
+ "run_id": "chain-2258812b2d35",
+ "question": "车载收纳现在入场晚不晚",
+ "market": "both",
+ "budget_cny": 10000.0,
+ "status": "completed",
+ "decision_type": "category_entry",
+ "keyword": "车载收纳",
+ "created_at": "2026-12-13T14:14:58.241813+00:00",
+ "updated_at": "2026-12-13T14:15:01.871610+00:00",
+ "finished_at": "2026-12-13T14:15:01.871639+00:00",
+ "understanding": {
+  "question": "车载收纳现在入场晚不晚",
+  "restated": "经营决策：类目进入——「车载收纳」（市场：both，预算：¥10000）。原问题：车载收纳现在入场晚不晚",
+  "keyword": "车载收纳",
+  "decision_type": "category_entry",
+  "decision_label": "类目进入",
+  "matched_keywords": [
+   "入场",
+   "晚不晚"
+  ],
+  "legacy_analysis_type": "entry_timing",
+  "legacy_label": "入场时机",
+  "market": "both",
+  "budget_cny": 10000.0,
+  "missing_info": [
+   {
+    "item": "预算未明确，默认 ¥10000（可在启动时改）",
+    "impact": "影响回本单数与备货规模判断"
+   },
+   {
+    "item": "目标市场未锁定（国内/跨境）",
+    "impact": "价格带与热点按双市场口径汇总，跨境真实源覆盖有限"
+   },
+   {
+    "item": "目标平台未指定",
+    "impact": "价格带为跨平台样本，平台费率按商家配置默认口径"
+   },
+   {
+    "item": "自有拿货价未提供",
+    "impact": "利润测算依赖商家成本配置，缺失时标注默认参数待确认"
+   },
+   {
+    "item": "决策时间窗口未指定",
+    "impact": "季节性只做类目词规则标记，不做时点预测"
+   }
+  ],
+  "assumptions": [
+   "售价口径为终端零售价（真实样本价格带中位）",
+   "退货率为类目经验估计值（非实测），敏感度中扰动验证"
+  ]
+ },
+ "plan": {
+  "decision_type": "category_entry",
+  "decision_label": "类目进入",
+  "keyword": "车载收纳",
+  "market": "both",
+  "budget_cny": 10000.0,
+  "sub_questions": [
+   {
+    "id": "sq-1",
+    "question": "市场热度与趋势阶段如何？",
+    "evidence_needed": [
+     "类目相关热点（速度/佐证分/来源数）",
+     "趋势阶段推断（热点速度与佐证）"
+    ],
+    "evidence_types": [
+     "hotspot",
+     "trend"
+    ],
+    "tools": [
+     {
+      "name": "hotspots.list_hotspots",
+      "description": "热点池匹配"
+     },
+     {
+      "name": "watchlist.rank_hotspots",
+      "description": "商家 watchlist 热点排序"
+     },
+     {
+      "name": "analysis.trend_lifecycle",
+      "description": "趋势生命周期推断"
+     }
+    ],
+    "evidence_standard": {
+     "min_real_samples": 0,
+     "min_independent_sources": 2
+    },
+    "rationale": "支撑该子问题的证据来源与标准"
+   },
+   {
+    "id": "sq-2",
+    "question": "当前竞争格局与价格带如何？",
+    "evidence_needed": [
+     "真实商品样本（标题/价格/店铺/平台）",
+     "带价样本价格带统计（中位/P25/P75）"
+    ],
+    "evidence_types": [
+     "product",
+     "price"
+    ],
+    "tools": [
+     {
+      "name": "selection.analyze",
+      "description": "选品数据（真实商品搜索+候选评分）"
+     },
+     {
+      "name": "selection_deep.price_distribution",
+      "description": "价格分布与空白带"
+     }
+    ],
+    "evidence_standard": {
+     "min_real_samples": 20,
+     "min_independent_sources": 2
+    },
+    "rationale": "支撑该子问题的证据来源与标准"
+   },
+   {
+    "id": "sq-3",
+    "question": "头部集中度与入场壁垒如何？",
+    "evidence_needed": [
+     "真实商品样本（标题/价格/店铺/平台）",
+     "品牌 SOV 与店铺集中度"
+    ],
+    "evidence_types": [
+     "product",
+     "brand"
+    ],
+    "tools": [
+     {
+      "name": "selection.analyze",
+      "description": "选品数据（真实商品搜索+候选评分）"
+     },
+     {
+      "name": "brands.list_brands",
+      "description": "品牌 SOV/情绪（种子口径明示）"
+     },
+     {
+      "name": "analysis.competitor_breakdown",
+      "description": "竞品拆解（价格带/集中度/卖点/VOC）"
+     }
+    ],
+    "evidence_standard": {
+     "min_real_samples": 20,
+     "min_independent_sources": 2
+    },
+    "rationale": "支撑该子问题的证据来源与标准"
+   },
+   {
+    "id": "sq-4",
+    "question": "利润空间与盈亏平衡如何？",
+    "evidence_needed": [
+     "带价样本价格带统计（中位/P25/P75）",
+     "成本测算（拿货价/费率/单件利润/回本）"
+    ],
+    "evidence_types": [
+     "price",
+     "profit"
+    ],
+    "tools": [
+     {
+      "name": "selection.analyze",
+      "description": "选品数据（真实商品搜索+候选评分）"
+     },
+     {
+      "name": "selection_deep.price_distribution",
+      "description": "价格分布与空白带"
+     },
+     {
+      "name": "merchant_config.calc_profit",
+      "description": "商家成本配置+利润测算"
+     }
+    ],
+    "evidence_standard": {
+     "min_real_samples": 0,
+     "min_independent_sources": 2
+    },
+    "rationale": "支撑该子问题的证据来源与标准"
+   },
+   {
+    "id": "sq-5",
+    "question": "主要风险（价格战/季节性/合规）如何？",
+    "evidence_needed": [
+     "知识库经验条目（入场/定价/合规）",
+     "风险信号（价格战密度/季节性/退货率）"
+    ],
+    "evidence_types": [
+     "playbook",
+     "risk"
+    ],
+    "tools": [
+     {
+      "name": "knowledge.search",
+      "description": "知识库 playbook 检索"
+     },
+     {
+      "name": "analysis.risk_analysis",
+      "description": "风险分析（价格战/季节性/退货）"
+     }
+    ],
+    "evidence_standard": {
+     "min_real_samples": 0,
+     "min_independent_sources": 2
+    },
+    "rationale": "支撑该子问题的证据来源与标准"
+   },
+   {
+    "id": "sq-support",
+    "question": "入场后客服/售后压力如何（退货、差评痛点、咨询量）？",
+    "evidence_needed": [
+     "客服影响（退货/VOC 痛点/售后压力）",
+     "评价痛点（VOC 聚类，不可得时明示）"
+    ],
+    "evidence_types": [
+     "support",
+     "review"
+    ],
+    "tools": [
+     {
+      "name": "analysis.risk_analysis",
+      "description": "风险分析（价格战/季节性/退货）"
+     },
+     {
+      "name": "knowledge.search",
+      "description": "知识库 playbook 检索"
+     },
+     {
+      "name": "analysis.competitor_breakdown",
+      "description": "竞品拆解（价格带/集中度/卖点/VOC）"
+     }
+    ],
+    "evidence_standard": {
+     "min_real_samples": 0,
+     "min_independent_sources": 2
+    },
+    "rationale": "支撑该子问题的证据来源与标准"
+   }
+  ],
+  "evidence_checklist": [
+   {
+    "kind": "product",
+    "description": "真实商品样本（带价）",
+    "standard": "≥20 个带价样本",
+    "tool": "domestic_price.search"
+   },
+   {
+    "kind": "hotspot",
+    "description": "类目相关热点与速度",
+    "standard": "≥2 个独立来源佐证",
+    "tool": "hotspots.match"
+   },
+   {
+    "kind": "demand",
+    "description": "内容需求热度（非销量）",
+    "standard": "有则引用，无则明示缺失",
+    "tool": "bilibili_demand.search"
+   },
+   {
+    "kind": "playbook",
+    "description": "入场/合规经验条目",
+    "standard": "≥1 条相关 playbook",
+    "tool": "knowledge.search"
+   }
+  ],
+  "evidence_standards": {
+   "price_band_min_real_samples": 20,
+   "min_independent_sources": 2,
+   "real_ratio_target": 0.5
+  },
+  "stop_conditions": [
+   "真实商品样本达到 20 且来源 ≥2 个独立源",
+   "补查轮次达到上限 2 轮",
+   "真实源不可用（needs_key/unreachable）且已记录回退原因"
+  ],
+  "confirmed_by_user": true,
+  "editable_note": "计划可编辑：增删改子问题后确认执行；取证只调用确认计划引用的工具"
+ },
+ "stages": [
+  {
+   "stage": "understand",
+   "label": "任务理解",
+   "seq": 1,
+   "status": "completed",
+   "started_at": "2026-12-13T14:14:58.279762+00:00",
+   "finished_at": "2026-12-13T14:14:58.370570+00:00",
+   "duration_ms": 1,
+   "input": {
+    "question": "车载收纳现在入场晚不晚",
+    "market": "both",
+    "budget_cny": 10000.0
+   },
+   "output": {
+    "question": "车载收纳现在入场晚不晚",
+    "restated": "经营决策：类目进入——「车载收纳」（市场：both，预算：¥10000）。原问题：车载收纳现在入场晚不晚",
+    "keyword": "车载收纳",
+    "decision_type": "category_entry",
+    "decision_label": "类目进入",
+    "matched_keywords": [
+     "入场",
+     "晚不晚"
+    ],
+    "legacy_analysis_type": "entry_timing",
+    "legacy_label": "入场时机",
+    "market": "both",
+    "budget_cny": 10000.0,
+    "missing_info": [
+     {
+      "item": "预算未明确，默认 ¥10000（可在启动时改）",
+      "impact": "影响回本单数与备货规模判断"
+     },
+     {
+      "item": "目标市场未锁定（国内/跨境）",
+      "impact": "价格带与热点按双市场口径汇总，跨境真实源覆盖有限"
+     },
+     {
+      "item": "目标平台未指定",
+      "impact": "价格带为跨平台样本，平台费率按商家配置默认口径"
+     },
+     {
+      "item": "自有拿货价未提供",
+      "impact": "利润测算依赖商家成本配置，缺失时标注默认参数待确认"
+     },
+     {
+      "item": "决策时间窗口未指定",
+      "impact": "季节性只做类目词规则标记，不做时点预测"
+     }
+    ],
+    "assumptions": [
+     "售价口径为终端零售价（真实样本价格带中位）",
+     "退货率为类目经验估计值（非实测），敏感度中扰动验证"
+    ]
+   },
+   "evidence_refs": [],
+   "error": null
+  },
+  {
+   "stage": "plan",
+   "label": "调查计划",
+   "seq": 2,
+   "status": "completed",
+   "started_at": "2026-12-13T14:14:58.477592+00:00",
+   "finished_at": "2026-12-13T14:14:58.564712+00:00",
+   "duration_ms": 1,
+   "input": {
+    "decision_type": "category_entry",
+    "keyword": "车载收纳",
+    "confirmed_sub_questions": 6
+   },
+   "output": {
+    "decision_type": "category_entry",
+    "decision_label": "类目进入",
+    "keyword": "车载收纳",
+    "market": "both",
+    "budget_cny": 10000.0,
+    "sub_questions": [
+     {
+      "id": "sq-1",
+      "question": "市场热度与趋势阶段如何？",
+      "evidence_needed": [
+       "类目相关热点（速度/佐证分/来源数）",
+       "趋势阶段推断（热点速度与佐证）"
+      ],
+      "evidence_types": [
+       "hotspot",
+       "trend"
+      ],
+      "tools": [
+       {
+        "name": "hotspots.list_hotspots",
+        "description": "热点池匹配"
+       },
+       {
+        "name": "watchlist.rank_hotspots",
+        "description": "商家 watchlist 热点排序"
+       },
+       {
+        "name": "analysis.trend_lifecycle",
+        "description": "趋势生命周期推断"
+       }
+      ],
+      "evidence_standard": {
+       "min_real_samples": 0,
+       "min_independent_sources": 2
+      },
+      "rationale": "支撑该子问题的证据来源与标准"
+     },
+     {
+      "id": "sq-2",
+      "question": "当前竞争格局与价格带如何？",
+      "evidence_needed": [
+       "真实商品样本（标题/价格/店铺/平台）",
+       "带价样本价格带统计（中位/P25/P75）"
+      ],
+      "evidence_types": [
+       "product",
+       "price"
+      ],
+      "tools": [
+       {
+        "name": "selection.analyze",
+        "description": "选品数据（真实商品搜索+候选评分）"
+       },
+       {
+        "name": "selection_deep.price_distribution",
+        "description": "价格分布与空白带"
+       }
+      ],
+      "evidence_standard": {
+       "min_real_samples": 20,
+       "min_independent_sources": 2
+      },
+      "rationale": "支撑该子问题的证据来源与标准"
+     },
+     {
+      "id": "sq-3",
+      "question": "头部集中度与入场壁垒如何？",
+      "evidence_needed": [
+       "真实商品样本（标题/价格/店铺/平台）",
+       "品牌 SOV 与店铺集中度"
+      ],
+      "evidence_types": [
+       "product",
+       "brand"
+      ],
+      "tools": [
+       {
+        "name": "selection.analyze",
+        "description": "选品数据（真实商品搜索+候选评分）"
+       },
+       {
+        "name": "brands.list_brands",
+        "description": "品牌 SOV/情绪（种子口径明示）"
+       },
+       {
+        "name": "analysis.competitor_breakdown",
+        "description": "竞品拆解（价格带/集中度/卖点/VOC）"
+       }
+      ],
+      "evidence_standard": {
+       "min_real_samples": 20,
+       "min_independent_sources": 2
+      },
+      "rationale": "支撑该子问题的证据来源与标准"
+     },
+     {
+      "id": "sq-4",
+      "question": "利润空间与盈亏平衡如何？",
+      "evidence_needed": [
+       "带价样本价格带统计（中位/P25/P75）",
+       "成本测算（拿货价/费率/单件利润/回本）"
+      ],
+      "evidence_types": [
+       "price",
+       "profit"
+      ],
+      "tools": [
+       {
+        "name": "selection.analyze",
+        "description": "选品数据（真实商品搜索+候选评分）"
+       },
+       {
+        "name": "selection_deep.price_distribution",
+        "description": "价格分布与空白带"
+       },
+       {
+        "name": "merchant_config.calc_profit",
+        "description": "商家成本配置+利润测算"
+       }
+      ],
+      "evidence_standard": {
+       "min_real_samples": 0,
+       "min_independent_sources": 2
+      },
+      "rationale": "支撑该子问题的证据来源与标准"
+     },
+     {
+      "id": "sq-5",
+      "question": "主要风险（价格战/季节性/合规）如何？",
+      "evidence_needed": [
+       "知识库经验条目（入场/定价/合规）",
+       "风险信号（价格战密度/季节性/退货率）"
+      ],
+      "evidence_types": [
+       "playbook",
+       "risk"
+      ],
+      "tools": [
+       {
+        "name": "knowledge.search",
+        "description": "知识库 playbook 检索"
+       },
+       {
+        "name": "analysis.risk_analysis",
+        "description": "风险分析（价格战/季节性/退货）"
+       }
+      ],
+      "evidence_standard": {
+       "min_real_samples": 0,
+       "min_independent_sources": 2
+      },
+      "rationale": "支撑该子问题的证据来源与标准"
+     },
+     {
+      "id": "sq-support",
+      "question": "入场后客服/售后压力如何（退货、差评痛点、咨询量）？",
+      "evidence_needed": [
+       "客服影响（退货/VOC 痛点/售后压力）",
+       "评价痛点（VOC 聚类，不可得时明示）"
+      ],
+      "evidence_types": [
+       "support",
+       "review"
+      ],
+      "tools": [
+       {
+        "name": "analysis.risk_analysis",
+        "description": "风险分析（价格战/季节性/退货）"
+       },
+       {
+        "name": "knowledge.search",
+        "description": "知识库 playbook 检索"
+       },
+       {
+        "name": "analysis.competitor_breakdown",
+        "description": "竞品拆解（价格带/集中度/卖点/VOC）"
+       }
+      ],
+      "evidence_standard": {
+       "min_real_samples": 0,
+       "min_independent_sources": 2
+      },
+      "rationale": "支撑该子问题的证据来源与标准"
+     }
+    ],
+    "evidence_checklist": [
+     {
+      "kind": "product",
+      "description": "真实商品样本（带价）",
+      "standard": "≥20 个带价样本",
+      "tool": "domestic_price.search"
+     },
+     {
+      "kind": "hotspot",
+      "description": "类目相关热点与速度",
+      "standard": "≥2 个独立来源佐证",
+      "tool": "hotspots.match"
+     },
+     {
+      "kind": "demand",
+      "description": "内容需求热度（非销量）",
+      "standard": "有则引用，无则明示缺失",
+      "tool": "bilibili_demand.search"
+     },
+     {
+      "kind": "playbook",
+      "description": "入场/合规经验条目",
+      "standard": "≥1 条相关 playbook",
+      "tool": "knowledge.search"
+     }
+    ],
+    "evidence_standards": {
+     "price_band_min_real_samples": 20,
+     "min_independent_sources": 2,
+     "real_ratio_target": 0.5
+    },
+    "stop_conditions": [
+     "真实商品样本达到 20 且来源 ≥2 个独立源",
+     "补查轮次达到上限 2 轮",
+     "真实源不可用（needs_key/unreachable）且已记录回退原因"
+    ],
+    "confirmed_by_user": true,
+    "editable_note": "计划可编辑：增删改子问题后确认执行；取证只调用确认计划引用的工具"
+   },
+   "evidence_refs": [],
+   "error": null
+  },
+  {
+   "stage": "gather",
+   "label": "取证",
+   "seq": 3,
+   "status": "completed",
+   "started_at": "2026-12-13T14:14:58.655462+00:00",
+   "finished_at": "2026-12-13T14:15:01.365391+00:00",
+   "duration_ms": 2687,
+   "input": {
+    "keyword": "车载收纳",
+    "tools": [
+     "analysis.competitor_breakdown",
+     "analysis.risk_analysis",
+     "analysis.trend_lifecycle",
+     "brands.list_brands",
+     "hotspots.list_hotspots",
+     "knowledge.search",
+     "merchant_config.calc_profit",
+     "selection.analyze",
+     "selection_deep.price_distribution",
+     "watchlist.rank_hotspots"
+    ]
+   },
+   "output": {
+    "evidence": [
+     {
+      "id": "ev-chain-1",
+      "kind": "selection",
+      "title": "选品候选「晨洋车载置物箱001个黑色整齐收纳优化空间」",
+      "source": "suning",
+      "platform": "",
+      "url": "",
+      "fetched_at": "2026-12-13T14:15:01.181737+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "total_score": 51.43,
+       "verdict": "insufficient_data",
+       "margin_rate": null,
+       "unit_profit": null,
+       "priced_count": 0
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "candidate": {
+        "id": "cand-e5ef6ccb",
+        "name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+        "price_cny": null,
+        "cost_cny": 22.0,
+        "scores": {
+         "demand": 38.27,
+         "competition": null,
+         "margin": null,
+         "trend": 89.79,
+         "risk": 35.0
+        },
+        "total_score": 51.43,
+        "verdict": "insufficient_data",
+        "verdict_reason": "数据不足，拒绝结论：带价样本 0 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、广告占比、店铺数据、退货损耗率、退货率、销量数据。补齐后重跑分析。",
+        "provenance": {
+         "source": "suning",
+         "is_demo": false,
+         "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+         "sample_count": 1,
+         "priced_count": 0,
+         "price_basis": "missing",
+         "cost_basis": "merchant_csv",
+         "cost_detail": {
+          "source": "csv_import",
+          "matched_by": "category",
+          "config_id": "mcfg-d573504b51",
+          "supplier": null,
+          "platform": "taobao",
+          "category": "车载收纳"
+         },
+         "price_note": "无带价样本"
+        },
+        "missing_signals": [
+         "价格离散度（带价样本<3）",
+         "带价商品样本",
+         "店铺数据",
+         "销量数据"
+        ]
+       }
+      },
+      "independent": false
+     },
+     {
+      "id": "ev-chain-2",
+      "kind": "product",
+      "title": "[补贴10%]汽车收纳箱后备箱储物箱车内用品大全折叠尾箱置物盒车载收纳神器 【促销活动进行中，更多优惠咨询客服】全新升级款,双层分区,加大容量,车标定制",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190861.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-3",
+      "kind": "product",
+      "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳神器储物袋车用置物固定架车内用品 【促销活动进行中，更多优惠咨询客服】强大收纳功能,媲美原装,不占空间,三秒安装",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190954.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-4",
+      "kind": "product",
+      "title": "[补贴10%]汽车后备箱储物尾箱整理收纳神器车载置物盒奔驰宝马车内用品行李 【促销活动进行中，更多优惠咨询客服】金属柳丁装饰,,超纤维皮料,耐磨耐晒,耐老化",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190686.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-5",
+      "kind": "product",
+      "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳储物车用灭火器固定架网车内用品 【促销活动进行中，更多优惠咨询客服】易装,方便,好用",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190943.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-6",
+      "kind": "product",
+      "title": "[补贴10%]车载储物网兜车内用品后备箱收纳神器汽车灭火器固定架必备魔术贴 【促销活动进行中，更多优惠咨询客服】后备箱收纳网,灭火器固定",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190993.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-7",
+      "kind": "product",
+      "title": "[补贴10%]汽车后备箱储物箱车载用品大全宝马车内装饰收纳实用整理尾箱神器 【促销活动进行中，更多优惠咨询客服】加固加厚,高承重,耐冲击易收纳,折叠带卡扣",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239191952.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-8",
+      "kind": "product",
+      "title": "[补贴10%]汽车用后备箱储物箱创意实用车载整理置物箱车上车内折叠收纳神器 【促销活动进行中，更多优惠咨询客服】大容量,可折叠,创意/可爱/实用",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190927.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-9",
+      "kind": "product",
+      "title": "[补贴10%]汽车后备箱储物箱车载用品收纳盒收纳箱整理箱杂物箱收纳神器折叠 【促销活动进行中，更多优惠咨询客服】可折叠,,方便收纳,,专车LOGO",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239191974.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-10",
+      "kind": "product",
+      "title": "[补贴10%]汽车后备箱收纳箱车载收纳盒收纳箱车内用品尾箱整理鞋子收纳神器 品质保证",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071571640/12426737192.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "慧众百货旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-11",
+      "kind": "product",
+      "title": "晨洋(Chanyoung)车载置物箱 CZ-001 个 黑色 整齐收纳，优化空间",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071617508/12441551808.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "chanyoung旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-12",
+      "kind": "product",
+      "title": "[补贴10%]汽车座椅间储物网兜收纳箱车载挡网车内用置物袋椅背挂袋汽车用品 【促销活动进行中】本店商品均为正版，保证质量；如收到货有任何问题请联系客服~",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239192211.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-13",
+      "kind": "product",
+      "title": "[补贴10%]汽车收纳箱后备箱储物箱收纳箱车内实用用品大全车载装饰车尾箱盒 【促销活动进行中】本店商品均为正版，保证质量；如收到货有任何问题请联系客服~",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190810.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-14",
+      "kind": "product",
+      "title": "[补贴10%]车载后备箱储物箱汽车收纳箱折叠置物盒尾箱整理神器车内用品大全 【促销活动进行中】本店商品均为正版，保证质量；如收到货有任何问题请联系客服~",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239191073.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-15",
+      "kind": "product",
+      "title": "[补贴10%]汽车座椅间储物网兜收纳箱车载车用多功能置物袋椅背挂袋车内用品 【促销活动进行中】本店商品均为正版，保证质量；如收到货有任何问题请联系客服~",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190779.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-16",
+      "kind": "product",
+      "title": "[补贴10%]汽车后备箱储物箱车用收纳箱盒整理车内用品大全实用车载必备神器 【促销活动进行中，更多优惠咨询客服】可水洗环保牛津布,大容量分区收纳,车家两用",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239191948.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-17",
+      "kind": "product",
+      "title": "[补贴10%]后备箱储物箱汽车载收纳箱车内置物整理收纳盒车用装饰品大全神器 【促销活动进行中，更多优惠咨询客服】双层双盖,4房一厅,轻松收纳,,环保无异味",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239191779.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-18",
+      "kind": "product",
+      "title": "[补贴10%]汽车收纳箱后备箱储物箱车载多功能整理箱车用置物盒折叠尾箱用品 【促销活动进行中，更多优惠咨询客服】可折叠,超大收纳",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190886.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-19",
+      "kind": "product",
+      "title": "[补贴10%]汽车后备箱储物箱车载收纳箱多功能折叠置物箱整理箱车内装饰用品 【促销活动进行中，更多优惠咨询客服】可折叠使用,方便存放",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190724.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-20",
+      "kind": "product",
+      "title": "[补贴10%]后备箱储物箱车载收纳箱汽车用品大全车内尾箱收纳盒置物整理箱 【促销活动进行中，更多优惠咨询客服】可折叠式,环保无味,大容量,耐冲击高强度",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190592.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-21",
+      "kind": "product",
+      "title": "[补贴10%]后备箱储物箱汽车尾箱车载收纳盒车用整理箱车内装饰用品大全神器 【促销活动进行中，更多优惠咨询客服】70L超大容量,加固加厚,高承重,耐冲击易收纳",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239191744.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-22",
+      "kind": "product",
+      "title": "[补贴10%]车载储物箱收纳袋汽车后备箱整理箱置物盒箱子多功能车内装饰用品 【促销活动进行中，更多优惠咨询客服】车居两用收纳储物箱，累计销量突破10w套",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190969.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-23",
+      "kind": "product",
+      "title": "[补贴10%]汽车后备箱折叠储物箱车载多功能收纳箱车内尾箱整理箱置物盒用品 【促销活动进行中，更多优惠咨询客服】大容量55升,可折叠收纳,节省空间",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239191991.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-24",
+      "kind": "product",
+      "title": "[补贴10%]后备箱储物箱车载收纳箱神器车内尾箱置物整理盒汽车装饰用品大全 【促销活动进行中，更多优惠咨询客服】带锁扣,可折叠,大容量,耐承重",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190669.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-25",
+      "kind": "product",
+      "title": "[补贴10%]汽车椅背置物袋多功能车载座椅后背挂袋车用储物箱车内收纳袋用品 【促销活动进行中，更多优惠咨询客服】环保收纳安全出行车内不在乱糟糟",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239190907.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-26",
+      "kind": "product",
+      "title": "[补贴10%]汽车后备箱储物箱收纳箱车用后备整理箱车载用品车内自驾游收纳盒 【促销活动进行中，更多优惠咨询客服】可折叠式,环保无味,大容量",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239191930.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-27",
+      "kind": "product",
+      "title": "[补贴10%]车载收纳箱汽车后备箱储物箱折叠多功能车用尾箱杂物工具整理箱子 【促销活动进行中，更多优惠咨询客服】大容量,可折叠",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239192273.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-28",
+      "kind": "product",
+      "title": "[补贴10%]车载可折叠收纳箱汽车后备箱储物箱车用置物盒整理箱多功能网红款 【促销活动进行中】本店商品均为正版，保证质量；如收到货有任何问题请联系客服~",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239191045.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-29",
+      "kind": "product",
+      "title": "[补贴10%]汽车后备箱收纳箱车载神器车内用品拉杆折叠车尾箱整理储物盒置物 【促销活动进行中，更多优惠咨询客服】家车两用,多功能可折叠",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239192092.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-30",
+      "kind": "product",
+      "title": "[补贴10%]后备箱储物箱车载收纳箱车用置物整理箱车内尾箱汽车用品大全实用 【促销活动进行中，更多优惠咨询客服】可折叠,大容量,耐承重,加防水袋可储水",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071291485/12239191843.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "惠众旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-31",
+      "kind": "product",
+      "title": "[补贴10%]汽车后备箱储物箱折叠车载收纳箱多功能车内尾箱整理箱盒用品大全 品质保证",
+      "source": "suning",
+      "platform": "suning",
+      "url": "https://product.suning.com/0071571640/12426660444.html",
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "price_cny": null,
+       "sales": null,
+       "shop": "慧众百货旗舰店"
+      },
+      "tool": "selection.analyze",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ],
+      "detail": {
+       "price_note": "苏宁页价格异步加载未取到"
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-32",
+      "kind": "distribution",
+      "title": "竞品价格分布与空白带",
+      "source": "suning",
+      "platform": "",
+      "url": "",
+      "fetched_at": "2026-12-13T14:15:01.181947+00:00",
+      "is_demo": false,
+      "sample_count": 0,
+      "key_numbers": {
+       "status": "insufficient_data",
+       "priced_count": 0,
+       "blank_bands": 0,
+       "sparse_bands": 0
+      },
+      "tool": "selection_deep.price_distribution",
+      "sub_question_ids": [
+       "sq-2",
+       "sq-4"
+      ],
+      "detail": {
+       "summary_lines": [],
+       "insufficient_note": "带价样本 0 个（共 30 个样本），少于 3 个，拒绝价格分布与空白带结论；补齐带价样本后重跑。",
+       "buckets": []
+      },
+      "independent": false
+     },
+     {
+      "id": "ev-chain-33",
+      "kind": "breakdown",
+      "title": "竞品拆解（集中度/卖点/VOC）",
+      "source": "suning",
+      "platform": "",
+      "url": "",
+      "fetched_at": "2026-12-13T14:15:01.273731+00:00",
+      "is_demo": false,
+      "sample_count": 30,
+      "key_numbers": {
+       "top3_share": 1.0,
+       "concentration_basis": "listing_count",
+       "distinct_shops": 3,
+       "voc_status": "unavailable"
+      },
+      "tool": "analysis.competitor_breakdown",
+      "sub_question_ids": [
+       "sq-3",
+       "sq-support"
+      ],
+      "detail": {
+       "selling_points": [
+        {
+         "word": "折叠",
+         "count": 16
+        },
+        {
+         "word": "大容量",
+         "count": 10
+        },
+        {
+         "word": "多功能",
+         "count": 10
+        },
+        {
+         "word": "防水",
+         "count": 1
+        },
+        {
+         "word": "收纳",
+         "count": 51
+        },
+        {
+         "word": "汽车",
+         "count": 30
+        },
+        {
+         "word": "车载",
+         "count": 30
+        },
+        {
+         "word": "补贴",
+         "count": 29
+        }
+       ],
+       "histogram": [],
+       "voc": {
+        "status": "unavailable",
+        "reason": "评价数据不可得（详情未返回评价内容）",
+        "clusters": []
+       }
+      },
+      "independent": false
+     },
+     {
+      "id": "ev-chain-34",
+      "kind": "brand",
+      "title": "品牌 SOV（类目相关品牌）",
+      "source": "brand_seed",
+      "platform": "",
+      "url": "",
+      "fetched_at": "2026-12-13T14:15:01.341971+00:00",
+      "is_demo": true,
+      "sample_count": 5,
+      "key_numbers": {
+       "top_brand": "宠乐派 PawJoy",
+       "top_sov": 0.1007,
+       "brand_count": 5
+      },
+      "tool": "brands.list_brands",
+      "sub_question_ids": [
+       "sq-3"
+      ],
+      "detail": {
+       "brands": [
+        {
+         "name": "宠乐派 PawJoy",
+         "sov": 0.1007,
+         "volume": 9200,
+         "sentiment": {
+          "positive": 0.62,
+          "neutral": 0.23,
+          "negative": 0.15
+         },
+         "price_band": "¥99-299"
+        },
+        {
+         "name": "汪喵工坊",
+         "sov": 0.0667,
+         "volume": 6100,
+         "sentiment": {
+          "positive": 0.55,
+          "neutral": 0.3,
+          "negative": 0.15
+         },
+         "price_band": "¥69-199"
+        },
+        {
+         "name": "喵星人",
+         "sov": 0.047,
+         "volume": 4300,
+         "sentiment": {
+          "positive": 0.5,
+          "neutral": 0.32,
+          "negative": 0.18
+         },
+         "price_band": "¥49-149"
+        },
+        {
+         "name": "PawJoy Global",
+         "sov": 0.0853,
+         "volume": 7800,
+         "sentiment": {
+          "positive": 0.6,
+          "neutral": 0.25,
+          "negative": 0.15
+         },
+         "price_band": "$19-49"
+        },
+        {
+         "name": "车小匠",
+         "sov": 0.0919,
+         "volume": 8400,
+         "sentiment": {
+          "positive": 0.58,
+          "neutral": 0.27,
+          "negative": 0.15
+         },
+         "price_band": "¥39-159"
+        }
+       ],
+       "caliber_note": "品牌 SOV 来自种子品牌库（演示口径），仅作结构参考，不计入独立来源门槛"
+      },
+      "independent": false
+     },
+     {
+      "id": "ev-chain-35",
+      "kind": "playbook",
+      "title": "1688 选品先选店：用店铺维度筛供应商再看货",
+      "source": "帖子",
+      "platform": "knowledge",
+      "url": "https://juejin.cn/post/7628070767432106024",
+      "fetched_at": "2026-12-13T14:14:34.288577+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "scene": "选品",
+       "steps": 5
+      },
+      "tool": "knowledge.search",
+      "sub_question_ids": [
+       "sq-5",
+       "sq-support"
+      ],
+      "detail": {
+       "steps": [
+        "先按类目关键词批量搜店，不要先逐个翻商品页；把候选店拉成表再筛",
+        "用回头客占比、实力等级、发货时效、起订量四个维度做第一轮过滤，剔除倒手商与空壳店",
+        "对入围店铺逐家核对：发货延迟、质量稳定性、售后响应——供应商问题是中小卖家售后纠纷的主要来源"
+       ],
+       "playbook_id": 691
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-36",
+      "kind": "playbook",
+      "title": "用淘宝评论挖需求：关键词聚类+情感痛点定选品方向",
+      "source": "帖子",
+      "platform": "knowledge",
+      "url": "https://juejin.cn/post/7559481579464146986",
+      "fetched_at": "2026-12-13T14:14:34.380846+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "scene": "选品",
+       "steps": 5
+      },
+      "tool": "knowledge.search",
+      "sub_question_ids": [
+       "sq-5",
+       "sq-support"
+      ],
+      "detail": {
+       "steps": [
+        "选类目下评论量大的代表商品，批量拉评论并清洗：去重、过滤无意义短句、统一评分格式",
+        "用 TF-IDF/TextRank 提高频词，再聚类成需求类别（如续航、材质、价格），看用户真正关心什么",
+        "做情感极性分析定位口碑短板：负面高频词就是竞品的弱点，也是新品的差异化切入点"
+       ],
+       "playbook_id": 692
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-37",
+      "kind": "playbook",
+      "title": "亚马逊选品三维打分：需求/竞争/利润加权出结论",
+      "source": "帖子",
+      "platform": "knowledge",
+      "url": "https://juejin.cn/post/7616297099106058278",
+      "fetched_at": "2026-12-13T14:14:34.447847+00:00",
+      "is_demo": false,
+      "sample_count": 1,
+      "key_numbers": {
+       "scene": "选品",
+       "steps": 5
+      },
+      "tool": "knowledge.search",
+      "sub_question_ids": [
+       "sq-5",
+       "sq-support"
+      ],
+      "detail": {
+       "steps": [
+        "先用硬阈值粗筛：月销量 200-5000、评分数 0-100、评分≥4.3、价格 15.99-50 美元、FBA 配送、毛利率≥30%",
+        "优先选竞品 Listing 质量分低（60-80 以下）的类目，说明对手页面做得差，有优化超越空间",
+        "看上架时间与增长：半年内新品多、月销与 BSR 正增长的类目对新品更友好"
+       ],
+       "playbook_id": 693
+      },
+      "independent": true
+     },
+     {
+      "id": "ev-chain-38",
+      "kind": "risk",
+      "title": "风险信号（价格战/季节性/退货）",
+      "source": "suning",
+      "platform": "",
+      "url": "",
+      "fetched_at": "2026-12-13T14:15:01.360707+00:00",
+      "is_demo": false,
+      "sample_count": 0,
+      "key_numbers": {
+       "price_war_level": "unknown",
+       "low_price_density": null,
+       "return_rate_est": 0.08,
+       "seasonality": "全年型（未命中强季节类目词）"
+      },
+      "tool": "analysis.risk_analysis",
+      "sub_question_ids": [
+       "sq-5",
+       "sq-support"
+      ],
+      "detail": {
+       "risk": {
+        "price_war": {
+         "level": "unknown",
+         "low_price_density": null,
+         "basis": "无真实价格样本，价格战信号不可评估"
+        },
+        "seasonality": {
+         "label": "全年型（未命中强季节类目词）",
+         "basis": "类目词季节标记（规则）"
+        },
+        "return_risk": {
+         "estimated_rate": 0.08,
+         "estimate": true,
+         "basis": "汽车用品退货较低（经验估计值，非实测）"
+        },
+        "compliance_refs": []
+       }
+      },
+      "independent": false
+     },
+     {
+      "id": "ev-chain-39",
+      "kind": "cost",
+      "title": "成本测算（商家配置+利润模型）",
+      "source": "merchant_config",
+      "platform": "",
+      "url": "",
+      "fetched_at": "2026-12-13T14:15:01.365252+00:00",
+      "is_demo": false,
+      "sample_count": 0,
+      "key_numbers": {
+       "price_cny": null,
+       "cost_cny": 22.0,
+       "unit_profit": null,
+       "margin_rate": null,
+       "cost_basis": "merchant_config"
+      },
+      "tool": "merchant_config.calc_profit",
+      "sub_question_ids": [
+       "sq-4"
+      ],
+      "detail": {
+       "cost_calc": {
+        "price_cny": null,
+        "cost_cny": 22.0,
+        "cost_basis": "merchant_config",
+        "matched_by": "category",
+        "missing_fields": [
+         "ad_rate",
+         "return_rate",
+         "return_loss_rate"
+        ],
+        "config_id": "mcfg-d573504b51",
+        "profit": null,
+        "assumptions_missing": [
+         "售价（无真实价格带中位）"
+        ]
+       },
+       "caliber_note": "费率缺失项按 0 计算并逐项列入 assumptions_missing，不冒充真实费率"
+      },
+      "independent": false
+     }
+    ],
+    "tool_calls": [
+     {
+      "tool": "selection.analyze",
+      "status": "ok",
+      "started_at": "2026-12-13T14:14:58.677881+00:00",
+      "duration_ms": 2503,
+      "sub_question_ids": [
+       "sq-2",
+       "sq-3",
+       "sq-4"
+      ]
+     },
+     {
+      "tool": "selection_deep.price_distribution",
+      "status": "ok",
+      "started_at": "2026-12-13T14:15:01.181881+00:00",
+      "duration_ms": 0,
+      "sub_question_ids": [
+       "sq-2",
+       "sq-4"
+      ]
+     },
+     {
+      "tool": "analysis.competitor_breakdown",
+      "status": "ok",
+      "started_at": "2026-12-13T14:15:01.181955+00:00",
+      "duration_ms": 91,
+      "sub_question_ids": [
+       "sq-3",
+       "sq-support"
+      ]
+     },
+     {
+      "tool": "hotspots.list_hotspots",
+      "status": "ok",
+      "started_at": "2026-12-13T14:15:01.273762+00:00",
+      "duration_ms": 8,
+      "sub_question_ids": [
+       "sq-1"
+      ]
+     },
+     {
+      "tool": "watchlist.rank_hotspots",
+      "status": "ok",
+      "started_at": "2026-12-13T14:15:01.282553+00:00",
+      "duration_ms": 58,
+      "sub_question_ids": [
+       "sq-1"
+      ]
+     },
+     {
+      "tool": "analysis.trend_lifecycle",
+      "status": "ok",
+      "started_at": "2026-12-13T14:15:01.341479+00:00",
+      "duration_ms": 0,
+      "sub_question_ids": [
+       "sq-1"
+      ]
+     },
+     {
+      "tool": "brands.list_brands",
+      "status": "ok",
+      "started_at": "2026-12-13T14:15:01.341504+00:00",
+      "duration_ms": 0,
+      "sub_question_ids": [
+       "sq-3"
+      ]
+     },
+     {
+      "tool": "knowledge.search",
+      "status": "ok",
+      "started_at": "2026-12-13T14:15:01.341981+00:00",
+      "duration_ms": 18,
+      "sub_question_ids": [
+       "sq-5",
+       "sq-support"
+      ]
+     },
+     {
+      "tool": "analysis.risk_analysis",
+      "status": "ok",
+      "started_at": "2026-12-13T14:15:01.360658+00:00",
+      "duration_ms": 0,
+      "sub_question_ids": [
+       "sq-5",
+       "sq-support"
+      ]
+     },
+     {
+      "tool": "merchant_config.calc_profit",
+      "status": "ok",
+      "started_at": "2026-12-13T14:15:01.360713+00:00",
+      "duration_ms": 4,
+      "sub_question_ids": [
+       "sq-4"
+      ]
+     }
+    ],
+    "context_summary": {
+     "priced_count": 0,
+     "product_count": 30,
+     "platforms": [
+      "suning"
+     ],
+     "distinct_shops": 3,
+     "data_status": "real_partial",
+     "real_error": null,
+     "independent_sources": [
+      "suning",
+      "帖子"
+     ],
+     "independent_source_count": 2,
+     "missing_evidence": [
+      {
+       "tool": "selection.analyze",
+       "reason": "商品样本 30 条但带价样本为 0，价格结论证据不足"
+      },
+      {
+       "tool": "merchant_config.calc_profit",
+       "reason": "成本测算假设缺失：售价（无真实价格带中位）"
+      }
+     ],
+     "trend": {
+      "stage": "unknown",
+      "velocity": null,
+      "corroboration": null,
+      "basis": "无匹配热点证据，趋势阶段不可推断"
+     },
+     "risk": {
+      "price_war": {
+       "level": "unknown",
+       "low_price_density": null,
+       "basis": "无真实价格样本，价格战信号不可评估"
+      },
+      "seasonality": {
+       "label": "全年型（未命中强季节类目词）",
+       "basis": "类目词季节标记（规则）"
+      },
+      "return_risk": {
+       "estimated_rate": 0.08,
+       "estimate": true,
+       "basis": "汽车用品退货较低（经验估计值，非实测）"
+      },
+      "compliance_refs": []
+     }
+    },
+    "evidence_count": 39
+   },
+   "evidence_refs": [
+    "ev-chain-1",
+    "ev-chain-2",
+    "ev-chain-3",
+    "ev-chain-4",
+    "ev-chain-5",
+    "ev-chain-6",
+    "ev-chain-7",
+    "ev-chain-8",
+    "ev-chain-9",
+    "ev-chain-10",
+    "ev-chain-11",
+    "ev-chain-12",
+    "ev-chain-13",
+    "ev-chain-14",
+    "ev-chain-15",
+    "ev-chain-16",
+    "ev-chain-17",
+    "ev-chain-18",
+    "ev-chain-19",
+    "ev-chain-20",
+    "ev-chain-21",
+    "ev-chain-22",
+    "ev-chain-23",
+    "ev-chain-24",
+    "ev-chain-25",
+    "ev-chain-26",
+    "ev-chain-27",
+    "ev-chain-28",
+    "ev-chain-29",
+    "ev-chain-30",
+    "ev-chain-31",
+    "ev-chain-32",
+    "ev-chain-33",
+    "ev-chain-34",
+    "ev-chain-35",
+    "ev-chain-36",
+    "ev-chain-37",
+    "ev-chain-38",
+    "ev-chain-39"
+   ],
+   "error": null
+  },
+  {
+   "stage": "experts",
+   "label": "多专家分析",
+   "seq": 4,
+   "status": "completed",
+   "started_at": "2026-12-13T14:15:01.439400+00:00",
+   "finished_at": "2026-12-13T14:15:01.469354+00:00",
+   "duration_ms": 5,
+   "input": {
+    "evidence_count": 39,
+    "experts": [
+     "selection",
+     "trend",
+     "brand",
+     "support_impact"
+    ]
+   },
+   "output": {
+    "findings": [
+     {
+      "id": "find-1",
+      "expert": "selection",
+      "expert_label": "选品专家",
+      "kind": "finding",
+      "title": "候选综合判定",
+      "text": "候选「晨洋车载置物箱001个黑色整齐收纳优化空间」总分 51.43，判定 insufficient_data；毛利率 不可得，带价样本 0 个（样本 1 个）。",
+      "evidence_ids": [
+       "ev-chain-1",
+       "ev-chain-2",
+       "ev-chain-3",
+       "ev-chain-4",
+       "ev-chain-5"
+      ],
+      "caliber": "rule",
+      "caliber_note": "规则专家：基于证据数字确定性生成",
+      "metrics": {
+       "total_score": 51.43,
+       "verdict": "insufficient_data",
+       "priced_count": 0
+      },
+      "speculated": false
+     },
+     {
+      "id": "find-11",
+      "expert": "trend",
+      "expert_label": "趋势专家",
+      "kind": "evidence_gap",
+      "title": "趋势证据缺失",
+      "text": "无匹配热点证据，趋势阶段不可推断（不编造趋势结论）。",
+      "evidence_ids": [],
+      "caliber": "rule",
+      "caliber_note": "规则专家：基于证据数字确定性生成",
+      "metrics": {},
+      "speculated": true
+     },
+     {
+      "id": "find-21",
+      "expert": "brand",
+      "expert_label": "品牌专家",
+      "kind": "finding",
+      "title": "头部集中度",
+      "text": "Top3 店铺集中度 100%（listing_count 口径，店铺 3 家）；集中度越高头部壁垒越强；注意仅 3 家店铺有店铺信息（样本 30 条），集中度为有店铺信息子集口径，壁垒判断需谨慎。",
+      "evidence_ids": [
+       "ev-chain-2",
+       "ev-chain-3",
+       "ev-chain-4",
+       "ev-chain-5",
+       "ev-chain-6"
+      ],
+      "caliber": "rule",
+      "caliber_note": "规则专家：基于证据数字确定性生成",
+      "metrics": {
+       "top3_share": 1.0,
+       "basis": "listing_count",
+       "distinct_shops": 3,
+       "sample_count": 30
+      },
+      "speculated": false
+     },
+     {
+      "id": "find-22",
+      "expert": "brand",
+      "expert_label": "品牌专家",
+      "kind": "finding",
+      "title": "竞品卖点格局",
+      "text": "高频卖点词：折叠×16、大容量×10、多功能×10、防水×1、收纳×51；差异化需避开同质卖点或在价格带缝隙切入。",
+      "evidence_ids": [
+       "ev-chain-33"
+      ],
+      "caliber": "rule",
+      "caliber_note": "规则专家：基于证据数字确定性生成",
+      "metrics": {
+       "selling_points": [
+        {
+         "word": "折叠",
+         "count": 16
+        },
+        {
+         "word": "大容量",
+         "count": 10
+        },
+        {
+         "word": "多功能",
+         "count": 10
+        },
+        {
+         "word": "防水",
+         "count": 1
+        },
+        {
+         "word": "收纳",
+         "count": 51
+        }
+       ]
+      },
+      "speculated": false
+     },
+     {
+      "id": "find-23",
+      "expert": "brand",
+      "expert_label": "品牌专家",
+      "kind": "finding",
+      "title": "品牌 SOV 结构",
+      "text": "类目相关品牌 5 个，头部「宠乐派 PawJoy」SOV 0.1007（种子品牌库演示口径，仅作结构参考）。",
+      "evidence_ids": [
+       "ev-chain-34"
+      ],
+      "caliber": "rule",
+      "caliber_note": "规则专家：基于证据数字确定性生成",
+      "metrics": {
+       "top_sov": 0.1007,
+       "is_demo": true
+      },
+      "speculated": false
+     },
+     {
+      "id": "find-31",
+      "expert": "support_impact",
+      "expert_label": "客服影响专家",
+      "kind": "finding",
+      "title": "退货与售后压力",
+      "text": "退货率估计 8%（汽车用品退货较低（经验估计值，非实测））；退货率上升对利润的侵蚀由 Critic 敏感度扰动量化翻转点。客服需预备退货/换货话术与质检拦截。",
+      "evidence_ids": [
+       "ev-chain-38",
+       "ev-chain-39"
+      ],
+      "caliber": "rule",
+      "caliber_note": "规则专家：基于证据数字确定性生成",
+      "metrics": {
+       "return_rate_est": 0.08
+      },
+      "speculated": false
+     },
+     {
+      "id": "find-32",
+      "expert": "support_impact",
+      "expert_label": "客服影响专家",
+      "kind": "evidence_gap",
+      "title": "评价数据缺口",
+      "text": "评价（VOC）数据不可得，客服痛点预判只能依赖退货率估计与 playbook，上线后需以真实工单复核。",
+      "evidence_ids": [
+       "ev-chain-33",
+       "ev-chain-35",
+       "ev-chain-36",
+       "ev-chain-37"
+      ],
+      "caliber": "rule",
+      "caliber_note": "规则专家：基于证据数字确定性生成",
+      "metrics": {},
+      "speculated": false
+     },
+     {
+      "id": "find-33",
+      "expert": "support_impact",
+      "expert_label": "客服影响专家",
+      "kind": "finding",
+      "title": "售后经验引用",
+      "text": "知识库售后/合规条目可直接转为客服政策与上架说明，降低咨询量。",
+      "evidence_ids": [
+       "ev-chain-35",
+       "ev-chain-36"
+      ],
+      "caliber": "rule",
+      "caliber_note": "规则专家：基于证据数字确定性生成",
+      "metrics": {},
+      "speculated": false
+     }
+    ],
+    "expert_mode": "rule",
+    "llm_enabled": false,
+    "llm_degraded": {},
+    "finding_count": 8,
+    "caliber_note": "规则专家（确定性，基于证据数字）"
+   },
+   "evidence_refs": [
+    "ev-chain-1",
+    "ev-chain-2",
+    "ev-chain-3",
+    "ev-chain-33",
+    "ev-chain-34",
+    "ev-chain-35",
+    "ev-chain-36",
+    "ev-chain-37",
+    "ev-chain-38",
+    "ev-chain-39",
+    "ev-chain-4",
+    "ev-chain-5",
+    "ev-chain-6"
+   ],
+   "error": null
+  },
+  {
+   "stage": "critic",
+   "label": "Critic 质疑",
+   "seq": 5,
+   "status": "completed",
+   "started_at": "2026-12-13T14:15:01.536604+00:00",
+   "finished_at": "2026-12-13T14:15:01.584806+00:00",
+   "duration_ms": 1,
+   "input": {
+    "finding_count": 8,
+    "evidence_count": 39
+   },
+   "output": {
+    "pairs": [
+     {
+      "challenge_id": "ch-1",
+      "challenge": {
+       "target_claim": "价格带/利润结论",
+       "issue_type": "evidence_insufficient",
+       "severity": "high",
+       "detail": "带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+       "suggested_evidence": "扩大搜索（更多平台/更大 limit）补足至 20 个带价样本",
+       "resolvable_by_refetch": false,
+       "resolved": false,
+       "id": "ch-1"
+      },
+      "response": {
+       "challenge_id": "ch-1",
+       "stance": "accepted",
+       "text": "接受质疑：样本/来源不足已列入结论缺失项，门槛不通过时结论降为「证据不足」。",
+       "evidence_ids": [
+        "ev-chain-2",
+        "ev-chain-3",
+        "ev-chain-4"
+       ],
+       "effect": "结论下调/证据不足"
+      }
+     },
+     {
+      "challenge_id": "ch-2",
+      "challenge": {
+       "target_claim": "价格带/利润结论",
+       "issue_type": "data_quality",
+       "severity": "high",
+       "detail": "真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足",
+       "suggested_evidence": "补齐价格源（浏览器抓包定位价格接口/配置 Shopme Key）后重跑价格分析",
+       "resolvable_by_refetch": false,
+       "resolved": false,
+       "id": "ch-2"
+      },
+      "response": {
+       "challenge_id": "ch-2",
+       "stance": "accepted",
+       "text": "接受质疑：演示/回退数据占比已计入置信度封顶，结论引用时明示口径。",
+       "evidence_ids": [
+        "ev-chain-2",
+        "ev-chain-3",
+        "ev-chain-4"
+       ],
+       "effect": "置信度封顶"
+      }
+     },
+     {
+      "challenge_id": "ch-3",
+      "challenge": {
+       "target_claim": "类目相关品牌 5 个，头部「宠乐派 PawJoy」SOV 0.1007（种子品牌库演示口径，仅作结构参考）。",
+       "issue_type": "data_quality",
+       "severity": "medium",
+       "detail": "该发现引用的证据全部为演示口径，不能支撑真实结论",
+       "suggested_evidence": "以真实源证据替换演示引用后复评",
+       "resolvable_by_refetch": false,
+       "resolved": false,
+       "id": "ch-3"
+      },
+      "response": {
+       "challenge_id": "ch-3",
+       "stance": "accepted",
+       "text": "接受质疑：演示/回退数据占比已计入置信度封顶，结论引用时明示口径。",
+       "evidence_ids": [
+        "ev-chain-2",
+        "ev-chain-3",
+        "ev-chain-4"
+       ],
+       "effect": "置信度封顶"
+      }
+     },
+     {
+      "challenge_id": "ch-4",
+      "challenge": {
+       "target_claim": "利润测算",
+       "issue_type": "caliber_mismatch",
+       "severity": "medium",
+       "detail": "成本测算假设缺失：售价（无真实价格带中位）（缺失费率按 0 计算，毛利可能被高估）",
+       "suggested_evidence": "在商家成本配置补齐拿货价/费率后重跑成本测算",
+       "resolvable_by_refetch": false,
+       "resolved": false,
+       "id": "ch-4"
+      },
+      "response": {
+       "challenge_id": "ch-4",
+       "stance": "accepted",
+       "text": "接受质疑：成本口径已在证据中明示，利润结论标注待商家确认真实拿货价后复核。",
+       "evidence_ids": [
+        "ev-chain-1",
+        "ev-chain-39"
+       ],
+       "effect": "置信度扣减，行动项含成本复核"
+      }
+     }
+    ],
+    "challenges": [
+     {
+      "target_claim": "价格带/利润结论",
+      "issue_type": "evidence_insufficient",
+      "severity": "high",
+      "detail": "带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+      "suggested_evidence": "扩大搜索（更多平台/更大 limit）补足至 20 个带价样本",
+      "resolvable_by_refetch": false,
+      "resolved": false,
+      "id": "ch-1"
+     },
+     {
+      "target_claim": "价格带/利润结论",
+      "issue_type": "data_quality",
+      "severity": "high",
+      "detail": "真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足",
+      "suggested_evidence": "补齐价格源（浏览器抓包定位价格接口/配置 Shopme Key）后重跑价格分析",
+      "resolvable_by_refetch": false,
+      "resolved": false,
+      "id": "ch-2"
+     },
+     {
+      "target_claim": "类目相关品牌 5 个，头部「宠乐派 PawJoy」SOV 0.1007（种子品牌库演示口径，仅作结构参考）。",
+      "issue_type": "data_quality",
+      "severity": "medium",
+      "detail": "该发现引用的证据全部为演示口径，不能支撑真实结论",
+      "suggested_evidence": "以真实源证据替换演示引用后复评",
+      "resolvable_by_refetch": false,
+      "resolved": false,
+      "id": "ch-3"
+     },
+     {
+      "target_claim": "利润测算",
+      "issue_type": "caliber_mismatch",
+      "severity": "medium",
+      "detail": "成本测算假设缺失：售价（无真实价格带中位）（缺失费率按 0 计算，毛利可能被高估）",
+      "suggested_evidence": "在商家成本配置补齐拿货价/费率后重跑成本测算",
+      "resolvable_by_refetch": false,
+      "resolved": false,
+      "id": "ch-4"
+     }
+    ],
+    "unresolved": [
+     {
+      "target_claim": "价格带/利润结论",
+      "issue_type": "evidence_insufficient",
+      "severity": "high",
+      "detail": "带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+      "suggested_evidence": "扩大搜索（更多平台/更大 limit）补足至 20 个带价样本",
+      "resolvable_by_refetch": false,
+      "resolved": false,
+      "id": "ch-1"
+     },
+     {
+      "target_claim": "价格带/利润结论",
+      "issue_type": "data_quality",
+      "severity": "high",
+      "detail": "真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足",
+      "suggested_evidence": "补齐价格源（浏览器抓包定位价格接口/配置 Shopme Key）后重跑价格分析",
+      "resolvable_by_refetch": false,
+      "resolved": false,
+      "id": "ch-2"
+     },
+     {
+      "target_claim": "类目相关品牌 5 个，头部「宠乐派 PawJoy」SOV 0.1007（种子品牌库演示口径，仅作结构参考）。",
+      "issue_type": "data_quality",
+      "severity": "medium",
+      "detail": "该发现引用的证据全部为演示口径，不能支撑真实结论",
+      "suggested_evidence": "以真实源证据替换演示引用后复评",
+      "resolvable_by_refetch": false,
+      "resolved": false,
+      "id": "ch-3"
+     },
+     {
+      "target_claim": "利润测算",
+      "issue_type": "caliber_mismatch",
+      "severity": "medium",
+      "detail": "成本测算假设缺失：售价（无真实价格带中位）（缺失费率按 0 计算，毛利可能被高估）",
+      "suggested_evidence": "在商家成本配置补齐拿货价/费率后重跑成本测算",
+      "resolvable_by_refetch": false,
+      "resolved": false,
+      "id": "ch-4"
+     }
+    ],
+    "sensitivity": {
+     "status": "insufficient_data",
+     "missing_items": [
+      "售价",
+      "带价商品样本"
+     ],
+     "insufficient_note": "候选数据不足（缺失 售价、带价商品样本），拒绝敏感度结论。",
+     "candidate_id": "cand-e5ef6ccb",
+     "candidate_name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+     "scans": null,
+     "thresholds": null,
+     "summary_lines": []
+    },
+    "challenge_count": 4,
+    "note": "质疑与回应成对记录；accepted/needs_evidence 计入未决并进入结论局限"
+   },
+   "evidence_refs": [
+    "ev-chain-1",
+    "ev-chain-2",
+    "ev-chain-3",
+    "ev-chain-39",
+    "ev-chain-4"
+   ],
+   "error": null
+  },
+  {
+   "stage": "synthesize",
+   "label": "结论合成",
+   "seq": 6,
+   "status": "completed",
+   "started_at": "2026-12-13T14:15:01.742563+00:00",
+   "finished_at": "2026-12-13T14:15:01.769835+00:00",
+   "duration_ms": 1,
+   "input": {
+    "finding_count": 8,
+    "challenge_count": 4
+   },
+   "output": {
+    "verdict": "insufficient_evidence",
+    "verdict_label": "证据不足",
+    "conclusion": "「车载收纳」证据不足，暂不下入场结论：带价真实样本 0 个 < 3。补齐缺失项后重跑深度链条。",
+    "confidence": {
+     "score": 0.689,
+     "level": "中",
+     "components": {
+      "evidence_volume": {
+       "value": 1.0,
+       "weight": 0.2,
+       "detail": "证据 39 条（满分基准 20 条）"
+      },
+      "source_diversity": {
+       "value": 1.0,
+       "weight": 0.2,
+       "detail": "独立来源 4 个（满分基准 4 个）"
+      },
+      "real_ratio": {
+       "value": 0.974,
+       "weight": 0.25,
+       "detail": "真实证据占比 97%（真实 38/39）"
+      },
+      "sample_adequacy": {
+       "value": 0.0,
+       "weight": 0.2,
+       "detail": "真实商品样本 0/20"
+      },
+      "challenge_penalty": {
+       "value": 0.3,
+       "weight": 0.15,
+       "detail": "未决质疑 4 条（high 2）"
+      }
+     },
+     "real_ratio": 0.974,
+     "demo_ratio": 0.026,
+     "capped_by_demo_ratio": false,
+     "note": "规则计算，非 LLM 自报"
+    },
+    "gate": {
+     "passed": false,
+     "reasons": [
+      "带价真实样本 0 个 < 3"
+     ],
+     "independent_source_count": 2,
+     "independent_sources": [
+      "suning",
+      "帖子"
+     ],
+     "priced_count": 0,
+     "critic_completed": true,
+     "rule": "独立来源<2 或 Critic 未跑完 或 带价样本不足 → 证据不足"
+    },
+    "missing_items": [
+     "带价真实商品样本（需 ≥3 个）",
+     "商品样本 30 条但带价样本为 0，价格结论证据不足",
+     "成本测算假设缺失：售价（无真实价格带中位）",
+     "未决高严重度质疑：带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+     "未决高严重度质疑：真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足"
+    ],
+    "evidence_chain": {
+     "conclusion": {
+      "text": "「车载收纳」证据不足，暂不下入场结论：带价真实样本 0 个 < 3。补齐缺失项后重跑深度链条。",
+      "confidence_score": 0.689,
+      "confidence_level": "中"
+     },
+     "claims": [
+      {
+       "id": "claim-1",
+       "kind": "finding",
+       "agent": "selection",
+       "text": "候选「晨洋车载置物箱001个黑色整齐收纳优化空间」总分 51.43，判定 insufficient_data；毛利率 不可得，带价样本 0 个（样本 1 个）。",
+       "speculated": false,
+       "support_level": "supported",
+       "evidence_ids": [
+        "ev-chain-1",
+        "ev-chain-2",
+        "ev-chain-3",
+        "ev-chain-4",
+        "ev-chain-5"
+       ],
+       "evidence": [
+        {
+         "id": "ev-chain-1",
+         "kind": "selection",
+         "title": "选品候选「晨洋车载置物箱001个黑色整齐收纳优化空间」",
+         "source": "suning",
+         "platform": "",
+         "url": "",
+         "fetched_at": "2026-12-13T14:15:01.181737+00:00",
+         "is_demo": false,
+         "tool": "unknown",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-2",
+         "kind": "product",
+         "title": "[补贴10%]汽车收纳箱后备箱储物箱车内用品大全折叠尾箱置物盒车载收纳神器 【促销活动进行中，更多优惠咨询客服】全新升级款,双层分区,加大容量,车标定制",
+         "source": "suning",
+         "platform": "suning",
+         "url": "https://product.suning.com/0071291485/12239190861.html",
+         "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+         "is_demo": false,
+         "tool": "domestic_price.search",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-3",
+         "kind": "product",
+         "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳神器储物袋车用置物固定架车内用品 【促销活动进行中，更多优惠咨询客服】强大收纳功能,媲美原装,不占空间,三秒安装",
+         "source": "suning",
+         "platform": "suning",
+         "url": "https://product.suning.com/0071291485/12239190954.html",
+         "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+         "is_demo": false,
+         "tool": "domestic_price.search",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-4",
+         "kind": "product",
+         "title": "[补贴10%]汽车后备箱储物尾箱整理收纳神器车载置物盒奔驰宝马车内用品行李 【促销活动进行中，更多优惠咨询客服】金属柳丁装饰,,超纤维皮料,耐磨耐晒,耐老化",
+         "source": "suning",
+         "platform": "suning",
+         "url": "https://product.suning.com/0071291485/12239190686.html",
+         "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+         "is_demo": false,
+         "tool": "domestic_price.search",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-5",
+         "kind": "product",
+         "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳储物车用灭火器固定架网车内用品 【促销活动进行中，更多优惠咨询客服】易装,方便,好用",
+         "source": "suning",
+         "platform": "suning",
+         "url": "https://product.suning.com/0071291485/12239190943.html",
+         "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+         "is_demo": false,
+         "tool": "domestic_price.search",
+         "confidence_contribution": 0.0816
+        }
+       ]
+      },
+      {
+       "id": "claim-2",
+       "kind": "evidence_gap",
+       "agent": "trend",
+       "text": "无匹配热点证据，趋势阶段不可推断（不编造趋势结论）。",
+       "speculated": true,
+       "support_level": "speculated",
+       "evidence_ids": [],
+       "evidence": []
+      },
+      {
+       "id": "claim-3",
+       "kind": "finding",
+       "agent": "brand",
+       "text": "Top3 店铺集中度 100%（listing_count 口径，店铺 3 家）；集中度越高头部壁垒越强；注意仅 3 家店铺有店铺信息（样本 30 条），集中度为有店铺信息子集口径，壁垒判断需谨慎。",
+       "speculated": false,
+       "support_level": "supported",
+       "evidence_ids": [
+        "ev-chain-2",
+        "ev-chain-3",
+        "ev-chain-4",
+        "ev-chain-5",
+        "ev-chain-6"
+       ],
+       "evidence": [
+        {
+         "id": "ev-chain-2",
+         "kind": "product",
+         "title": "[补贴10%]汽车收纳箱后备箱储物箱车内用品大全折叠尾箱置物盒车载收纳神器 【促销活动进行中，更多优惠咨询客服】全新升级款,双层分区,加大容量,车标定制",
+         "source": "suning",
+         "platform": "suning",
+         "url": "https://product.suning.com/0071291485/12239190861.html",
+         "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+         "is_demo": false,
+         "tool": "domestic_price.search",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-3",
+         "kind": "product",
+         "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳神器储物袋车用置物固定架车内用品 【促销活动进行中，更多优惠咨询客服】强大收纳功能,媲美原装,不占空间,三秒安装",
+         "source": "suning",
+         "platform": "suning",
+         "url": "https://product.suning.com/0071291485/12239190954.html",
+         "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+         "is_demo": false,
+         "tool": "domestic_price.search",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-4",
+         "kind": "product",
+         "title": "[补贴10%]汽车后备箱储物尾箱整理收纳神器车载置物盒奔驰宝马车内用品行李 【促销活动进行中，更多优惠咨询客服】金属柳丁装饰,,超纤维皮料,耐磨耐晒,耐老化",
+         "source": "suning",
+         "platform": "suning",
+         "url": "https://product.suning.com/0071291485/12239190686.html",
+         "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+         "is_demo": false,
+         "tool": "domestic_price.search",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-5",
+         "kind": "product",
+         "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳储物车用灭火器固定架网车内用品 【促销活动进行中，更多优惠咨询客服】易装,方便,好用",
+         "source": "suning",
+         "platform": "suning",
+         "url": "https://product.suning.com/0071291485/12239190943.html",
+         "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+         "is_demo": false,
+         "tool": "domestic_price.search",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-6",
+         "kind": "product",
+         "title": "[补贴10%]车载储物网兜车内用品后备箱收纳神器汽车灭火器固定架必备魔术贴 【促销活动进行中，更多优惠咨询客服】后备箱收纳网,灭火器固定",
+         "source": "suning",
+         "platform": "suning",
+         "url": "https://product.suning.com/0071291485/12239190993.html",
+         "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+         "is_demo": false,
+         "tool": "domestic_price.search",
+         "confidence_contribution": 0.0816
+        }
+       ]
+      },
+      {
+       "id": "claim-4",
+       "kind": "finding",
+       "agent": "brand",
+       "text": "高频卖点词：折叠×16、大容量×10、多功能×10、防水×1、收纳×51；差异化需避开同质卖点或在价格带缝隙切入。",
+       "speculated": false,
+       "support_level": "supported",
+       "evidence_ids": [
+        "ev-chain-33"
+       ],
+       "evidence": [
+        {
+         "id": "ev-chain-33",
+         "kind": "breakdown",
+         "title": "竞品拆解（集中度/卖点/VOC）",
+         "source": "suning",
+         "platform": "",
+         "url": "",
+         "fetched_at": "2026-12-13T14:15:01.273731+00:00",
+         "is_demo": false,
+         "tool": "unknown",
+         "confidence_contribution": 0.0816
+        }
+       ]
+      },
+      {
+       "id": "claim-5",
+       "kind": "finding",
+       "agent": "brand",
+       "text": "类目相关品牌 5 个，头部「宠乐派 PawJoy」SOV 0.1007（种子品牌库演示口径，仅作结构参考）。",
+       "speculated": false,
+       "support_level": "partial",
+       "evidence_ids": [
+        "ev-chain-34"
+       ],
+       "evidence": [
+        {
+         "id": "ev-chain-34",
+         "kind": "brand",
+         "title": "品牌 SOV（类目相关品牌）",
+         "source": "brand_seed",
+         "platform": "",
+         "url": "",
+         "fetched_at": "2026-12-13T14:15:01.341971+00:00",
+         "is_demo": true,
+         "tool": "unknown",
+         "confidence_contribution": 0.0204
+        }
+       ]
+      },
+      {
+       "id": "claim-6",
+       "kind": "finding",
+       "agent": "support_impact",
+       "text": "退货率估计 8%（汽车用品退货较低（经验估计值，非实测））；退货率上升对利润的侵蚀由 Critic 敏感度扰动量化翻转点。客服需预备退货/换货话术与质检拦截。",
+       "speculated": false,
+       "support_level": "supported",
+       "evidence_ids": [
+        "ev-chain-38",
+        "ev-chain-39"
+       ],
+       "evidence": [
+        {
+         "id": "ev-chain-38",
+         "kind": "risk",
+         "title": "风险信号（价格战/季节性/退货）",
+         "source": "suning",
+         "platform": "",
+         "url": "",
+         "fetched_at": "2026-12-13T14:15:01.360707+00:00",
+         "is_demo": false,
+         "tool": "unknown",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-39",
+         "kind": "cost",
+         "title": "成本测算（商家配置+利润模型）",
+         "source": "merchant_config",
+         "platform": "",
+         "url": "",
+         "fetched_at": "2026-12-13T14:15:01.365252+00:00",
+         "is_demo": false,
+         "tool": "unknown",
+         "confidence_contribution": 0.0816
+        }
+       ]
+      },
+      {
+       "id": "claim-7",
+       "kind": "evidence_gap",
+       "agent": "support_impact",
+       "text": "评价（VOC）数据不可得，客服痛点预判只能依赖退货率估计与 playbook，上线后需以真实工单复核。",
+       "speculated": false,
+       "support_level": "supported",
+       "evidence_ids": [
+        "ev-chain-33",
+        "ev-chain-35",
+        "ev-chain-36",
+        "ev-chain-37"
+       ],
+       "evidence": [
+        {
+         "id": "ev-chain-33",
+         "kind": "breakdown",
+         "title": "竞品拆解（集中度/卖点/VOC）",
+         "source": "suning",
+         "platform": "",
+         "url": "",
+         "fetched_at": "2026-12-13T14:15:01.273731+00:00",
+         "is_demo": false,
+         "tool": "unknown",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-35",
+         "kind": "playbook",
+         "title": "1688 选品先选店：用店铺维度筛供应商再看货",
+         "source": "帖子",
+         "platform": "knowledge",
+         "url": "https://juejin.cn/post/7628070767432106024",
+         "fetched_at": "2026-12-13T14:14:34.288577+00:00",
+         "is_demo": false,
+         "tool": "knowledge.search",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-36",
+         "kind": "playbook",
+         "title": "用淘宝评论挖需求：关键词聚类+情感痛点定选品方向",
+         "source": "帖子",
+         "platform": "knowledge",
+         "url": "https://juejin.cn/post/7559481579464146986",
+         "fetched_at": "2026-12-13T14:14:34.380846+00:00",
+         "is_demo": false,
+         "tool": "knowledge.search",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-37",
+         "kind": "playbook",
+         "title": "亚马逊选品三维打分：需求/竞争/利润加权出结论",
+         "source": "帖子",
+         "platform": "knowledge",
+         "url": "https://juejin.cn/post/7616297099106058278",
+         "fetched_at": "2026-12-13T14:14:34.447847+00:00",
+         "is_demo": false,
+         "tool": "knowledge.search",
+         "confidence_contribution": 0.0816
+        }
+       ]
+      },
+      {
+       "id": "claim-8",
+       "kind": "finding",
+       "agent": "support_impact",
+       "text": "知识库售后/合规条目可直接转为客服政策与上架说明，降低咨询量。",
+       "speculated": false,
+       "support_level": "supported",
+       "evidence_ids": [
+        "ev-chain-35",
+        "ev-chain-36"
+       ],
+       "evidence": [
+        {
+         "id": "ev-chain-35",
+         "kind": "playbook",
+         "title": "1688 选品先选店：用店铺维度筛供应商再看货",
+         "source": "帖子",
+         "platform": "knowledge",
+         "url": "https://juejin.cn/post/7628070767432106024",
+         "fetched_at": "2026-12-13T14:14:34.288577+00:00",
+         "is_demo": false,
+         "tool": "knowledge.search",
+         "confidence_contribution": 0.0816
+        },
+        {
+         "id": "ev-chain-36",
+         "kind": "playbook",
+         "title": "用淘宝评论挖需求：关键词聚类+情感痛点定选品方向",
+         "source": "帖子",
+         "platform": "knowledge",
+         "url": "https://juejin.cn/post/7559481579464146986",
+         "fetched_at": "2026-12-13T14:14:34.380846+00:00",
+         "is_demo": false,
+         "tool": "knowledge.search",
+         "confidence_contribution": 0.0816
+        }
+       ]
+      }
+     ],
+     "edges": [
+      {
+       "from": "claim-1",
+       "to": "ev-chain-1",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-1",
+       "to": "ev-chain-2",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-1",
+       "to": "ev-chain-3",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-1",
+       "to": "ev-chain-4",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-1",
+       "to": "ev-chain-5",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-3",
+       "to": "ev-chain-2",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-3",
+       "to": "ev-chain-3",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-3",
+       "to": "ev-chain-4",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-3",
+       "to": "ev-chain-5",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-3",
+       "to": "ev-chain-6",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-4",
+       "to": "ev-chain-33",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-5",
+       "to": "ev-chain-34",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-6",
+       "to": "ev-chain-38",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-6",
+       "to": "ev-chain-39",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-7",
+       "to": "ev-chain-33",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-7",
+       "to": "ev-chain-35",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-7",
+       "to": "ev-chain-36",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-7",
+       "to": "ev-chain-37",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-8",
+       "to": "ev-chain-35",
+       "relation": "cites"
+      },
+      {
+       "from": "claim-8",
+       "to": "ev-chain-36",
+       "relation": "cites"
+      }
+     ],
+     "summary": {
+      "claim_count": 8,
+      "cited_claim_count": 7,
+      "coverage": 0.875,
+      "evidence_count": 39,
+      "cited_evidence_count": 13,
+      "orphan_evidence_ids": [
+       "ev-chain-7",
+       "ev-chain-8",
+       "ev-chain-9",
+       "ev-chain-10",
+       "ev-chain-11",
+       "ev-chain-12",
+       "ev-chain-13",
+       "ev-chain-14",
+       "ev-chain-15",
+       "ev-chain-16",
+       "ev-chain-17",
+       "ev-chain-18",
+       "ev-chain-19",
+       "ev-chain-20",
+       "ev-chain-21",
+       "ev-chain-22",
+       "ev-chain-23",
+       "ev-chain-24",
+       "ev-chain-25",
+       "ev-chain-26",
+       "ev-chain-27",
+       "ev-chain-28",
+       "ev-chain-29",
+       "ev-chain-30",
+       "ev-chain-31",
+       "ev-chain-32"
+      ],
+      "source_counts": {
+       "suning": 34,
+       "brand_seed": 1,
+       "帖子": 3,
+       "merchant_config": 1
+      },
+      "contribution_basis": "被引用证据权重：真实 1.0 / 演示 0.25，贡献为权重占比"
+     }
+    },
+    "sensitivity": {
+     "status": "insufficient_data",
+     "missing_items": [
+      "售价",
+      "带价商品样本"
+     ],
+     "insufficient_note": "候选数据不足（缺失 售价、带价商品样本），拒绝敏感度结论。",
+     "candidate_id": "cand-e5ef6ccb",
+     "candidate_name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+     "scans": null,
+     "thresholds": null,
+     "summary_lines": []
+    },
+    "sensitivity_chart": null,
+    "next_actions": [
+     "按缺失项补证：配置真实数据源/补齐商家成本/扩大样本后重跑深度链条",
+     "补证（evidence_insufficient）：扩大搜索（更多平台/更大 limit）补足至 20 个带价样本",
+     "补证（data_quality）：补齐价格源（浏览器抓包定位价格接口/配置 Shopme Key）后重跑价格分析",
+     "补证（data_quality）：以真实源证据替换演示引用后复评",
+     "在管理后台确认真实拿货价与费率后重跑成本测算"
+    ],
+    "risks_and_unknowns": [
+     "价格战信号「unknown」：无真实价格样本，价格战信号不可评估",
+     "季节性：全年型（未命中强季节类目词）",
+     "退货率估计 0.08（经验值，非实测）",
+     "未决质疑（high/evidence_insufficient）：带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+     "未决质疑（high/data_quality）：真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足",
+     "未决质疑（medium/data_quality）：该发现引用的证据全部为演示口径，不能支撑真实结论",
+     "未决质疑（medium/caliber_mismatch）：成本测算假设缺失：售价（无真实价格带中位）（缺失费率按 0 计算，毛利可能被高估）"
+    ],
+    "candidate": {
+     "id": "cand-e5ef6ccb",
+     "name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+     "total_score": 51.43,
+     "verdict": "insufficient_data",
+     "price_cny": null,
+     "cost_cny": 22.0,
+     "profit": {
+      "unit_profit": null,
+      "margin_rate": null,
+      "breakeven_units": null,
+      "assumptions_missing": []
+     },
+     "provenance": {
+      "source": "suning",
+      "is_demo": false,
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "sample_count": 1,
+      "priced_count": 0,
+      "price_basis": "missing",
+      "cost_basis": "merchant_csv",
+      "cost_detail": {
+       "source": "csv_import",
+       "matched_by": "category",
+       "config_id": "mcfg-d573504b51",
+       "supplier": null,
+       "platform": "taobao",
+       "category": "车载收纳"
+      },
+      "price_note": "无带价样本"
+     }
+    },
+    "data_status": "real_partial",
+    "analysis_mode": "deep_chain",
+    "mode_label": "深度分析（六阶段链条）"
+   },
+   "evidence_refs": [
+    "ev-chain-1",
+    "ev-chain-2",
+    "ev-chain-3",
+    "ev-chain-33",
+    "ev-chain-34",
+    "ev-chain-35",
+    "ev-chain-36",
+    "ev-chain-37",
+    "ev-chain-38",
+    "ev-chain-39",
+    "ev-chain-4",
+    "ev-chain-5",
+    "ev-chain-6"
+   ],
+   "error": null
+  }
+ ],
+ "evidence": [
+  {
+   "id": "ev-chain-1",
+   "kind": "selection",
+   "title": "选品候选「晨洋车载置物箱001个黑色整齐收纳优化空间」",
+   "source": "suning",
+   "platform": "",
+   "url": "",
+   "fetched_at": "2026-12-13T14:15:01.181737+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "total_score": 51.43,
+    "verdict": "insufficient_data",
+    "margin_rate": null,
+    "unit_profit": null,
+    "priced_count": 0
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "candidate": {
+     "id": "cand-e5ef6ccb",
+     "name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+     "price_cny": null,
+     "cost_cny": 22.0,
+     "scores": {
+      "demand": 38.27,
+      "competition": null,
+      "margin": null,
+      "trend": 89.79,
+      "risk": 35.0
+     },
+     "total_score": 51.43,
+     "verdict": "insufficient_data",
+     "verdict_reason": "数据不足，拒绝结论：带价样本 0 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、广告占比、店铺数据、退货损耗率、退货率、销量数据。补齐后重跑分析。",
+     "provenance": {
+      "source": "suning",
+      "is_demo": false,
+      "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+      "sample_count": 1,
+      "priced_count": 0,
+      "price_basis": "missing",
+      "cost_basis": "merchant_csv",
+      "cost_detail": {
+       "source": "csv_import",
+       "matched_by": "category",
+       "config_id": "mcfg-d573504b51",
+       "supplier": null,
+       "platform": "taobao",
+       "category": "车载收纳"
+      },
+      "price_note": "无带价样本"
+     },
+     "missing_signals": [
+      "价格离散度（带价样本<3）",
+      "带价商品样本",
+      "店铺数据",
+      "销量数据"
+     ]
+    }
+   },
+   "independent": false
+  },
+  {
+   "id": "ev-chain-2",
+   "kind": "product",
+   "title": "[补贴10%]汽车收纳箱后备箱储物箱车内用品大全折叠尾箱置物盒车载收纳神器 【促销活动进行中，更多优惠咨询客服】全新升级款,双层分区,加大容量,车标定制",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190861.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-3",
+   "kind": "product",
+   "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳神器储物袋车用置物固定架车内用品 【促销活动进行中，更多优惠咨询客服】强大收纳功能,媲美原装,不占空间,三秒安装",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190954.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-4",
+   "kind": "product",
+   "title": "[补贴10%]汽车后备箱储物尾箱整理收纳神器车载置物盒奔驰宝马车内用品行李 【促销活动进行中，更多优惠咨询客服】金属柳丁装饰,,超纤维皮料,耐磨耐晒,耐老化",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190686.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-5",
+   "kind": "product",
+   "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳储物车用灭火器固定架网车内用品 【促销活动进行中，更多优惠咨询客服】易装,方便,好用",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190943.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-6",
+   "kind": "product",
+   "title": "[补贴10%]车载储物网兜车内用品后备箱收纳神器汽车灭火器固定架必备魔术贴 【促销活动进行中，更多优惠咨询客服】后备箱收纳网,灭火器固定",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190993.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-7",
+   "kind": "product",
+   "title": "[补贴10%]汽车后备箱储物箱车载用品大全宝马车内装饰收纳实用整理尾箱神器 【促销活动进行中，更多优惠咨询客服】加固加厚,高承重,耐冲击易收纳,折叠带卡扣",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239191952.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-8",
+   "kind": "product",
+   "title": "[补贴10%]汽车用后备箱储物箱创意实用车载整理置物箱车上车内折叠收纳神器 【促销活动进行中，更多优惠咨询客服】大容量,可折叠,创意/可爱/实用",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190927.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-9",
+   "kind": "product",
+   "title": "[补贴10%]汽车后备箱储物箱车载用品收纳盒收纳箱整理箱杂物箱收纳神器折叠 【促销活动进行中，更多优惠咨询客服】可折叠,,方便收纳,,专车LOGO",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239191974.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-10",
+   "kind": "product",
+   "title": "[补贴10%]汽车后备箱收纳箱车载收纳盒收纳箱车内用品尾箱整理鞋子收纳神器 品质保证",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071571640/12426737192.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "慧众百货旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-11",
+   "kind": "product",
+   "title": "晨洋(Chanyoung)车载置物箱 CZ-001 个 黑色 整齐收纳，优化空间",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071617508/12441551808.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "chanyoung旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-12",
+   "kind": "product",
+   "title": "[补贴10%]汽车座椅间储物网兜收纳箱车载挡网车内用置物袋椅背挂袋汽车用品 【促销活动进行中】本店商品均为正版，保证质量；如收到货有任何问题请联系客服~",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239192211.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-13",
+   "kind": "product",
+   "title": "[补贴10%]汽车收纳箱后备箱储物箱收纳箱车内实用用品大全车载装饰车尾箱盒 【促销活动进行中】本店商品均为正版，保证质量；如收到货有任何问题请联系客服~",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190810.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-14",
+   "kind": "product",
+   "title": "[补贴10%]车载后备箱储物箱汽车收纳箱折叠置物盒尾箱整理神器车内用品大全 【促销活动进行中】本店商品均为正版，保证质量；如收到货有任何问题请联系客服~",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239191073.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-15",
+   "kind": "product",
+   "title": "[补贴10%]汽车座椅间储物网兜收纳箱车载车用多功能置物袋椅背挂袋车内用品 【促销活动进行中】本店商品均为正版，保证质量；如收到货有任何问题请联系客服~",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190779.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-16",
+   "kind": "product",
+   "title": "[补贴10%]汽车后备箱储物箱车用收纳箱盒整理车内用品大全实用车载必备神器 【促销活动进行中，更多优惠咨询客服】可水洗环保牛津布,大容量分区收纳,车家两用",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239191948.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-17",
+   "kind": "product",
+   "title": "[补贴10%]后备箱储物箱汽车载收纳箱车内置物整理收纳盒车用装饰品大全神器 【促销活动进行中，更多优惠咨询客服】双层双盖,4房一厅,轻松收纳,,环保无异味",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239191779.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-18",
+   "kind": "product",
+   "title": "[补贴10%]汽车收纳箱后备箱储物箱车载多功能整理箱车用置物盒折叠尾箱用品 【促销活动进行中，更多优惠咨询客服】可折叠,超大收纳",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190886.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-19",
+   "kind": "product",
+   "title": "[补贴10%]汽车后备箱储物箱车载收纳箱多功能折叠置物箱整理箱车内装饰用品 【促销活动进行中，更多优惠咨询客服】可折叠使用,方便存放",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190724.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-20",
+   "kind": "product",
+   "title": "[补贴10%]后备箱储物箱车载收纳箱汽车用品大全车内尾箱收纳盒置物整理箱 【促销活动进行中，更多优惠咨询客服】可折叠式,环保无味,大容量,耐冲击高强度",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190592.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-21",
+   "kind": "product",
+   "title": "[补贴10%]后备箱储物箱汽车尾箱车载收纳盒车用整理箱车内装饰用品大全神器 【促销活动进行中，更多优惠咨询客服】70L超大容量,加固加厚,高承重,耐冲击易收纳",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239191744.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-22",
+   "kind": "product",
+   "title": "[补贴10%]车载储物箱收纳袋汽车后备箱整理箱置物盒箱子多功能车内装饰用品 【促销活动进行中，更多优惠咨询客服】车居两用收纳储物箱，累计销量突破10w套",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190969.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-23",
+   "kind": "product",
+   "title": "[补贴10%]汽车后备箱折叠储物箱车载多功能收纳箱车内尾箱整理箱置物盒用品 【促销活动进行中，更多优惠咨询客服】大容量55升,可折叠收纳,节省空间",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239191991.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-24",
+   "kind": "product",
+   "title": "[补贴10%]后备箱储物箱车载收纳箱神器车内尾箱置物整理盒汽车装饰用品大全 【促销活动进行中，更多优惠咨询客服】带锁扣,可折叠,大容量,耐承重",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190669.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-25",
+   "kind": "product",
+   "title": "[补贴10%]汽车椅背置物袋多功能车载座椅后背挂袋车用储物箱车内收纳袋用品 【促销活动进行中，更多优惠咨询客服】环保收纳安全出行车内不在乱糟糟",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239190907.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-26",
+   "kind": "product",
+   "title": "[补贴10%]汽车后备箱储物箱收纳箱车用后备整理箱车载用品车内自驾游收纳盒 【促销活动进行中，更多优惠咨询客服】可折叠式,环保无味,大容量",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239191930.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-27",
+   "kind": "product",
+   "title": "[补贴10%]车载收纳箱汽车后备箱储物箱折叠多功能车用尾箱杂物工具整理箱子 【促销活动进行中，更多优惠咨询客服】大容量,可折叠",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239192273.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-28",
+   "kind": "product",
+   "title": "[补贴10%]车载可折叠收纳箱汽车后备箱储物箱车用置物盒整理箱多功能网红款 【促销活动进行中】本店商品均为正版，保证质量；如收到货有任何问题请联系客服~",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239191045.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-29",
+   "kind": "product",
+   "title": "[补贴10%]汽车后备箱收纳箱车载神器车内用品拉杆折叠车尾箱整理储物盒置物 【促销活动进行中，更多优惠咨询客服】家车两用,多功能可折叠",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239192092.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-30",
+   "kind": "product",
+   "title": "[补贴10%]后备箱储物箱车载收纳箱车用置物整理箱车内尾箱汽车用品大全实用 【促销活动进行中，更多优惠咨询客服】可折叠,大容量,耐承重,加防水袋可储水",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071291485/12239191843.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "惠众旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-31",
+   "kind": "product",
+   "title": "[补贴10%]汽车后备箱储物箱折叠车载收纳箱多功能车内尾箱整理箱盒用品大全 品质保证",
+   "source": "suning",
+   "platform": "suning",
+   "url": "https://product.suning.com/0071571640/12426660444.html",
+   "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "price_cny": null,
+    "sales": null,
+    "shop": "慧众百货旗舰店"
+   },
+   "tool": "selection.analyze",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ],
+   "detail": {
+    "price_note": "苏宁页价格异步加载未取到"
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-32",
+   "kind": "distribution",
+   "title": "竞品价格分布与空白带",
+   "source": "suning",
+   "platform": "",
+   "url": "",
+   "fetched_at": "2026-12-13T14:15:01.181947+00:00",
+   "is_demo": false,
+   "sample_count": 0,
+   "key_numbers": {
+    "status": "insufficient_data",
+    "priced_count": 0,
+    "blank_bands": 0,
+    "sparse_bands": 0
+   },
+   "tool": "selection_deep.price_distribution",
+   "sub_question_ids": [
+    "sq-2",
+    "sq-4"
+   ],
+   "detail": {
+    "summary_lines": [],
+    "insufficient_note": "带价样本 0 个（共 30 个样本），少于 3 个，拒绝价格分布与空白带结论；补齐带价样本后重跑。",
+    "buckets": []
+   },
+   "independent": false
+  },
+  {
+   "id": "ev-chain-33",
+   "kind": "breakdown",
+   "title": "竞品拆解（集中度/卖点/VOC）",
+   "source": "suning",
+   "platform": "",
+   "url": "",
+   "fetched_at": "2026-12-13T14:15:01.273731+00:00",
+   "is_demo": false,
+   "sample_count": 30,
+   "key_numbers": {
+    "top3_share": 1.0,
+    "concentration_basis": "listing_count",
+    "distinct_shops": 3,
+    "voc_status": "unavailable"
+   },
+   "tool": "analysis.competitor_breakdown",
+   "sub_question_ids": [
+    "sq-3",
+    "sq-support"
+   ],
+   "detail": {
+    "selling_points": [
+     {
+      "word": "折叠",
+      "count": 16
+     },
+     {
+      "word": "大容量",
+      "count": 10
+     },
+     {
+      "word": "多功能",
+      "count": 10
+     },
+     {
+      "word": "防水",
+      "count": 1
+     },
+     {
+      "word": "收纳",
+      "count": 51
+     },
+     {
+      "word": "汽车",
+      "count": 30
+     },
+     {
+      "word": "车载",
+      "count": 30
+     },
+     {
+      "word": "补贴",
+      "count": 29
+     }
+    ],
+    "histogram": [],
+    "voc": {
+     "status": "unavailable",
+     "reason": "评价数据不可得（详情未返回评价内容）",
+     "clusters": []
+    }
+   },
+   "independent": false
+  },
+  {
+   "id": "ev-chain-34",
+   "kind": "brand",
+   "title": "品牌 SOV（类目相关品牌）",
+   "source": "brand_seed",
+   "platform": "",
+   "url": "",
+   "fetched_at": "2026-12-13T14:15:01.341971+00:00",
+   "is_demo": true,
+   "sample_count": 5,
+   "key_numbers": {
+    "top_brand": "宠乐派 PawJoy",
+    "top_sov": 0.1007,
+    "brand_count": 5
+   },
+   "tool": "brands.list_brands",
+   "sub_question_ids": [
+    "sq-3"
+   ],
+   "detail": {
+    "brands": [
+     {
+      "name": "宠乐派 PawJoy",
+      "sov": 0.1007,
+      "volume": 9200,
+      "sentiment": {
+       "positive": 0.62,
+       "neutral": 0.23,
+       "negative": 0.15
+      },
+      "price_band": "¥99-299"
+     },
+     {
+      "name": "汪喵工坊",
+      "sov": 0.0667,
+      "volume": 6100,
+      "sentiment": {
+       "positive": 0.55,
+       "neutral": 0.3,
+       "negative": 0.15
+      },
+      "price_band": "¥69-199"
+     },
+     {
+      "name": "喵星人",
+      "sov": 0.047,
+      "volume": 4300,
+      "sentiment": {
+       "positive": 0.5,
+       "neutral": 0.32,
+       "negative": 0.18
+      },
+      "price_band": "¥49-149"
+     },
+     {
+      "name": "PawJoy Global",
+      "sov": 0.0853,
+      "volume": 7800,
+      "sentiment": {
+       "positive": 0.6,
+       "neutral": 0.25,
+       "negative": 0.15
+      },
+      "price_band": "$19-49"
+     },
+     {
+      "name": "车小匠",
+      "sov": 0.0919,
+      "volume": 8400,
+      "sentiment": {
+       "positive": 0.58,
+       "neutral": 0.27,
+       "negative": 0.15
+      },
+      "price_band": "¥39-159"
+     }
+    ],
+    "caliber_note": "品牌 SOV 来自种子品牌库（演示口径），仅作结构参考，不计入独立来源门槛"
+   },
+   "independent": false
+  },
+  {
+   "id": "ev-chain-35",
+   "kind": "playbook",
+   "title": "1688 选品先选店：用店铺维度筛供应商再看货",
+   "source": "帖子",
+   "platform": "knowledge",
+   "url": "https://juejin.cn/post/7628070767432106024",
+   "fetched_at": "2026-12-13T14:14:34.288577+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "scene": "选品",
+    "steps": 5
+   },
+   "tool": "knowledge.search",
+   "sub_question_ids": [
+    "sq-5",
+    "sq-support"
+   ],
+   "detail": {
+    "steps": [
+     "先按类目关键词批量搜店，不要先逐个翻商品页；把候选店拉成表再筛",
+     "用回头客占比、实力等级、发货时效、起订量四个维度做第一轮过滤，剔除倒手商与空壳店",
+     "对入围店铺逐家核对：发货延迟、质量稳定性、售后响应——供应商问题是中小卖家售后纠纷的主要来源"
+    ],
+    "playbook_id": 691
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-36",
+   "kind": "playbook",
+   "title": "用淘宝评论挖需求：关键词聚类+情感痛点定选品方向",
+   "source": "帖子",
+   "platform": "knowledge",
+   "url": "https://juejin.cn/post/7559481579464146986",
+   "fetched_at": "2026-12-13T14:14:34.380846+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "scene": "选品",
+    "steps": 5
+   },
+   "tool": "knowledge.search",
+   "sub_question_ids": [
+    "sq-5",
+    "sq-support"
+   ],
+   "detail": {
+    "steps": [
+     "选类目下评论量大的代表商品，批量拉评论并清洗：去重、过滤无意义短句、统一评分格式",
+     "用 TF-IDF/TextRank 提高频词，再聚类成需求类别（如续航、材质、价格），看用户真正关心什么",
+     "做情感极性分析定位口碑短板：负面高频词就是竞品的弱点，也是新品的差异化切入点"
+    ],
+    "playbook_id": 692
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-37",
+   "kind": "playbook",
+   "title": "亚马逊选品三维打分：需求/竞争/利润加权出结论",
+   "source": "帖子",
+   "platform": "knowledge",
+   "url": "https://juejin.cn/post/7616297099106058278",
+   "fetched_at": "2026-12-13T14:14:34.447847+00:00",
+   "is_demo": false,
+   "sample_count": 1,
+   "key_numbers": {
+    "scene": "选品",
+    "steps": 5
+   },
+   "tool": "knowledge.search",
+   "sub_question_ids": [
+    "sq-5",
+    "sq-support"
+   ],
+   "detail": {
+    "steps": [
+     "先用硬阈值粗筛：月销量 200-5000、评分数 0-100、评分≥4.3、价格 15.99-50 美元、FBA 配送、毛利率≥30%",
+     "优先选竞品 Listing 质量分低（60-80 以下）的类目，说明对手页面做得差，有优化超越空间",
+     "看上架时间与增长：半年内新品多、月销与 BSR 正增长的类目对新品更友好"
+    ],
+    "playbook_id": 693
+   },
+   "independent": true
+  },
+  {
+   "id": "ev-chain-38",
+   "kind": "risk",
+   "title": "风险信号（价格战/季节性/退货）",
+   "source": "suning",
+   "platform": "",
+   "url": "",
+   "fetched_at": "2026-12-13T14:15:01.360707+00:00",
+   "is_demo": false,
+   "sample_count": 0,
+   "key_numbers": {
+    "price_war_level": "unknown",
+    "low_price_density": null,
+    "return_rate_est": 0.08,
+    "seasonality": "全年型（未命中强季节类目词）"
+   },
+   "tool": "analysis.risk_analysis",
+   "sub_question_ids": [
+    "sq-5",
+    "sq-support"
+   ],
+   "detail": {
+    "risk": {
+     "price_war": {
+      "level": "unknown",
+      "low_price_density": null,
+      "basis": "无真实价格样本，价格战信号不可评估"
+     },
+     "seasonality": {
+      "label": "全年型（未命中强季节类目词）",
+      "basis": "类目词季节标记（规则）"
+     },
+     "return_risk": {
+      "estimated_rate": 0.08,
+      "estimate": true,
+      "basis": "汽车用品退货较低（经验估计值，非实测）"
+     },
+     "compliance_refs": []
+    }
+   },
+   "independent": false
+  },
+  {
+   "id": "ev-chain-39",
+   "kind": "cost",
+   "title": "成本测算（商家配置+利润模型）",
+   "source": "merchant_config",
+   "platform": "",
+   "url": "",
+   "fetched_at": "2026-12-13T14:15:01.365252+00:00",
+   "is_demo": false,
+   "sample_count": 0,
+   "key_numbers": {
+    "price_cny": null,
+    "cost_cny": 22.0,
+    "unit_profit": null,
+    "margin_rate": null,
+    "cost_basis": "merchant_config"
+   },
+   "tool": "merchant_config.calc_profit",
+   "sub_question_ids": [
+    "sq-4"
+   ],
+   "detail": {
+    "cost_calc": {
+     "price_cny": null,
+     "cost_cny": 22.0,
+     "cost_basis": "merchant_config",
+     "matched_by": "category",
+     "missing_fields": [
+      "ad_rate",
+      "return_rate",
+      "return_loss_rate"
+     ],
+     "config_id": "mcfg-d573504b51",
+     "profit": null,
+     "assumptions_missing": [
+      "售价（无真实价格带中位）"
+     ]
+    },
+    "caliber_note": "费率缺失项按 0 计算并逐项列入 assumptions_missing，不冒充真实费率"
+   },
+   "independent": false
+  }
+ ],
+ "tool_calls": [
+  {
+   "tool": "selection.analyze",
+   "status": "ok",
+   "started_at": "2026-12-13T14:14:58.677881+00:00",
+   "duration_ms": 2503,
+   "sub_question_ids": [
+    "sq-2",
+    "sq-3",
+    "sq-4"
+   ]
+  },
+  {
+   "tool": "selection_deep.price_distribution",
+   "status": "ok",
+   "started_at": "2026-12-13T14:15:01.181881+00:00",
+   "duration_ms": 0,
+   "sub_question_ids": [
+    "sq-2",
+    "sq-4"
+   ]
+  },
+  {
+   "tool": "analysis.competitor_breakdown",
+   "status": "ok",
+   "started_at": "2026-12-13T14:15:01.181955+00:00",
+   "duration_ms": 91,
+   "sub_question_ids": [
+    "sq-3",
+    "sq-support"
+   ]
+  },
+  {
+   "tool": "hotspots.list_hotspots",
+   "status": "ok",
+   "started_at": "2026-12-13T14:15:01.273762+00:00",
+   "duration_ms": 8,
+   "sub_question_ids": [
+    "sq-1"
+   ]
+  },
+  {
+   "tool": "watchlist.rank_hotspots",
+   "status": "ok",
+   "started_at": "2026-12-13T14:15:01.282553+00:00",
+   "duration_ms": 58,
+   "sub_question_ids": [
+    "sq-1"
+   ]
+  },
+  {
+   "tool": "analysis.trend_lifecycle",
+   "status": "ok",
+   "started_at": "2026-12-13T14:15:01.341479+00:00",
+   "duration_ms": 0,
+   "sub_question_ids": [
+    "sq-1"
+   ]
+  },
+  {
+   "tool": "brands.list_brands",
+   "status": "ok",
+   "started_at": "2026-12-13T14:15:01.341504+00:00",
+   "duration_ms": 0,
+   "sub_question_ids": [
+    "sq-3"
+   ]
+  },
+  {
+   "tool": "knowledge.search",
+   "status": "ok",
+   "started_at": "2026-12-13T14:15:01.341981+00:00",
+   "duration_ms": 18,
+   "sub_question_ids": [
+    "sq-5",
+    "sq-support"
+   ]
+  },
+  {
+   "tool": "analysis.risk_analysis",
+   "status": "ok",
+   "started_at": "2026-12-13T14:15:01.360658+00:00",
+   "duration_ms": 0,
+   "sub_question_ids": [
+    "sq-5",
+    "sq-support"
+   ]
+  },
+  {
+   "tool": "merchant_config.calc_profit",
+   "status": "ok",
+   "started_at": "2026-12-13T14:15:01.360713+00:00",
+   "duration_ms": 4,
+   "sub_question_ids": [
+    "sq-4"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "find-1",
+   "expert": "selection",
+   "expert_label": "选品专家",
+   "kind": "finding",
+   "title": "候选综合判定",
+   "text": "候选「晨洋车载置物箱001个黑色整齐收纳优化空间」总分 51.43，判定 insufficient_data；毛利率 不可得，带价样本 0 个（样本 1 个）。",
+   "evidence_ids": [
+    "ev-chain-1",
+    "ev-chain-2",
+    "ev-chain-3",
+    "ev-chain-4",
+    "ev-chain-5"
+   ],
+   "caliber": "rule",
+   "caliber_note": "规则专家：基于证据数字确定性生成",
+   "metrics": {
+    "total_score": 51.43,
+    "verdict": "insufficient_data",
+    "priced_count": 0
+   },
+   "speculated": false
+  },
+  {
+   "id": "find-11",
+   "expert": "trend",
+   "expert_label": "趋势专家",
+   "kind": "evidence_gap",
+   "title": "趋势证据缺失",
+   "text": "无匹配热点证据，趋势阶段不可推断（不编造趋势结论）。",
+   "evidence_ids": [],
+   "caliber": "rule",
+   "caliber_note": "规则专家：基于证据数字确定性生成",
+   "metrics": {},
+   "speculated": true
+  },
+  {
+   "id": "find-21",
+   "expert": "brand",
+   "expert_label": "品牌专家",
+   "kind": "finding",
+   "title": "头部集中度",
+   "text": "Top3 店铺集中度 100%（listing_count 口径，店铺 3 家）；集中度越高头部壁垒越强；注意仅 3 家店铺有店铺信息（样本 30 条），集中度为有店铺信息子集口径，壁垒判断需谨慎。",
+   "evidence_ids": [
+    "ev-chain-2",
+    "ev-chain-3",
+    "ev-chain-4",
+    "ev-chain-5",
+    "ev-chain-6"
+   ],
+   "caliber": "rule",
+   "caliber_note": "规则专家：基于证据数字确定性生成",
+   "metrics": {
+    "top3_share": 1.0,
+    "basis": "listing_count",
+    "distinct_shops": 3,
+    "sample_count": 30
+   },
+   "speculated": false
+  },
+  {
+   "id": "find-22",
+   "expert": "brand",
+   "expert_label": "品牌专家",
+   "kind": "finding",
+   "title": "竞品卖点格局",
+   "text": "高频卖点词：折叠×16、大容量×10、多功能×10、防水×1、收纳×51；差异化需避开同质卖点或在价格带缝隙切入。",
+   "evidence_ids": [
+    "ev-chain-33"
+   ],
+   "caliber": "rule",
+   "caliber_note": "规则专家：基于证据数字确定性生成",
+   "metrics": {
+    "selling_points": [
+     {
+      "word": "折叠",
+      "count": 16
+     },
+     {
+      "word": "大容量",
+      "count": 10
+     },
+     {
+      "word": "多功能",
+      "count": 10
+     },
+     {
+      "word": "防水",
+      "count": 1
+     },
+     {
+      "word": "收纳",
+      "count": 51
+     }
+    ]
+   },
+   "speculated": false
+  },
+  {
+   "id": "find-23",
+   "expert": "brand",
+   "expert_label": "品牌专家",
+   "kind": "finding",
+   "title": "品牌 SOV 结构",
+   "text": "类目相关品牌 5 个，头部「宠乐派 PawJoy」SOV 0.1007（种子品牌库演示口径，仅作结构参考）。",
+   "evidence_ids": [
+    "ev-chain-34"
+   ],
+   "caliber": "rule",
+   "caliber_note": "规则专家：基于证据数字确定性生成",
+   "metrics": {
+    "top_sov": 0.1007,
+    "is_demo": true
+   },
+   "speculated": false
+  },
+  {
+   "id": "find-31",
+   "expert": "support_impact",
+   "expert_label": "客服影响专家",
+   "kind": "finding",
+   "title": "退货与售后压力",
+   "text": "退货率估计 8%（汽车用品退货较低（经验估计值，非实测））；退货率上升对利润的侵蚀由 Critic 敏感度扰动量化翻转点。客服需预备退货/换货话术与质检拦截。",
+   "evidence_ids": [
+    "ev-chain-38",
+    "ev-chain-39"
+   ],
+   "caliber": "rule",
+   "caliber_note": "规则专家：基于证据数字确定性生成",
+   "metrics": {
+    "return_rate_est": 0.08
+   },
+   "speculated": false
+  },
+  {
+   "id": "find-32",
+   "expert": "support_impact",
+   "expert_label": "客服影响专家",
+   "kind": "evidence_gap",
+   "title": "评价数据缺口",
+   "text": "评价（VOC）数据不可得，客服痛点预判只能依赖退货率估计与 playbook，上线后需以真实工单复核。",
+   "evidence_ids": [
+    "ev-chain-33",
+    "ev-chain-35",
+    "ev-chain-36",
+    "ev-chain-37"
+   ],
+   "caliber": "rule",
+   "caliber_note": "规则专家：基于证据数字确定性生成",
+   "metrics": {},
+   "speculated": false
+  },
+  {
+   "id": "find-33",
+   "expert": "support_impact",
+   "expert_label": "客服影响专家",
+   "kind": "finding",
+   "title": "售后经验引用",
+   "text": "知识库售后/合规条目可直接转为客服政策与上架说明，降低咨询量。",
+   "evidence_ids": [
+    "ev-chain-35",
+    "ev-chain-36"
+   ],
+   "caliber": "rule",
+   "caliber_note": "规则专家：基于证据数字确定性生成",
+   "metrics": {},
+   "speculated": false
+  }
+ ],
+ "critic_pairs": [
+  {
+   "challenge_id": "ch-1",
+   "challenge": {
+    "target_claim": "价格带/利润结论",
+    "issue_type": "evidence_insufficient",
+    "severity": "high",
+    "detail": "带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+    "suggested_evidence": "扩大搜索（更多平台/更大 limit）补足至 20 个带价样本",
+    "resolvable_by_refetch": false,
+    "resolved": false,
+    "id": "ch-1"
+   },
+   "response": {
+    "challenge_id": "ch-1",
+    "stance": "accepted",
+    "text": "接受质疑：样本/来源不足已列入结论缺失项，门槛不通过时结论降为「证据不足」。",
+    "evidence_ids": [
+     "ev-chain-2",
+     "ev-chain-3",
+     "ev-chain-4"
+    ],
+    "effect": "结论下调/证据不足"
+   }
+  },
+  {
+   "challenge_id": "ch-2",
+   "challenge": {
+    "target_claim": "价格带/利润结论",
+    "issue_type": "data_quality",
+    "severity": "high",
+    "detail": "真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足",
+    "suggested_evidence": "补齐价格源（浏览器抓包定位价格接口/配置 Shopme Key）后重跑价格分析",
+    "resolvable_by_refetch": false,
+    "resolved": false,
+    "id": "ch-2"
+   },
+   "response": {
+    "challenge_id": "ch-2",
+    "stance": "accepted",
+    "text": "接受质疑：演示/回退数据占比已计入置信度封顶，结论引用时明示口径。",
+    "evidence_ids": [
+     "ev-chain-2",
+     "ev-chain-3",
+     "ev-chain-4"
+    ],
+    "effect": "置信度封顶"
+   }
+  },
+  {
+   "challenge_id": "ch-3",
+   "challenge": {
+    "target_claim": "类目相关品牌 5 个，头部「宠乐派 PawJoy」SOV 0.1007（种子品牌库演示口径，仅作结构参考）。",
+    "issue_type": "data_quality",
+    "severity": "medium",
+    "detail": "该发现引用的证据全部为演示口径，不能支撑真实结论",
+    "suggested_evidence": "以真实源证据替换演示引用后复评",
+    "resolvable_by_refetch": false,
+    "resolved": false,
+    "id": "ch-3"
+   },
+   "response": {
+    "challenge_id": "ch-3",
+    "stance": "accepted",
+    "text": "接受质疑：演示/回退数据占比已计入置信度封顶，结论引用时明示口径。",
+    "evidence_ids": [
+     "ev-chain-2",
+     "ev-chain-3",
+     "ev-chain-4"
+    ],
+    "effect": "置信度封顶"
+   }
+  },
+  {
+   "challenge_id": "ch-4",
+   "challenge": {
+    "target_claim": "利润测算",
+    "issue_type": "caliber_mismatch",
+    "severity": "medium",
+    "detail": "成本测算假设缺失：售价（无真实价格带中位）（缺失费率按 0 计算，毛利可能被高估）",
+    "suggested_evidence": "在商家成本配置补齐拿货价/费率后重跑成本测算",
+    "resolvable_by_refetch": false,
+    "resolved": false,
+    "id": "ch-4"
+   },
+   "response": {
+    "challenge_id": "ch-4",
+    "stance": "accepted",
+    "text": "接受质疑：成本口径已在证据中明示，利润结论标注待商家确认真实拿货价后复核。",
+    "evidence_ids": [
+     "ev-chain-1",
+     "ev-chain-39"
+    ],
+    "effect": "置信度扣减，行动项含成本复核"
+   }
+  }
+ ],
+ "sensitivity": {
+  "status": "insufficient_data",
+  "missing_items": [
+   "售价",
+   "带价商品样本"
+  ],
+  "insufficient_note": "候选数据不足（缺失 售价、带价商品样本），拒绝敏感度结论。",
+  "candidate_id": "cand-e5ef6ccb",
+  "candidate_name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+  "scans": null,
+  "thresholds": null,
+  "summary_lines": []
+ },
+ "conclusion": {
+  "verdict": "insufficient_evidence",
+  "verdict_label": "证据不足",
+  "conclusion": "「车载收纳」证据不足，暂不下入场结论：带价真实样本 0 个 < 3。补齐缺失项后重跑深度链条。",
+  "confidence": {
+   "score": 0.689,
+   "level": "中",
+   "components": {
+    "evidence_volume": {
+     "value": 1.0,
+     "weight": 0.2,
+     "detail": "证据 39 条（满分基准 20 条）"
+    },
+    "source_diversity": {
+     "value": 1.0,
+     "weight": 0.2,
+     "detail": "独立来源 4 个（满分基准 4 个）"
+    },
+    "real_ratio": {
+     "value": 0.974,
+     "weight": 0.25,
+     "detail": "真实证据占比 97%（真实 38/39）"
+    },
+    "sample_adequacy": {
+     "value": 0.0,
+     "weight": 0.2,
+     "detail": "真实商品样本 0/20"
+    },
+    "challenge_penalty": {
+     "value": 0.3,
+     "weight": 0.15,
+     "detail": "未决质疑 4 条（high 2）"
+    }
+   },
+   "real_ratio": 0.974,
+   "demo_ratio": 0.026,
+   "capped_by_demo_ratio": false,
+   "note": "规则计算，非 LLM 自报"
+  },
+  "gate": {
+   "passed": false,
+   "reasons": [
+    "带价真实样本 0 个 < 3"
+   ],
+   "independent_source_count": 2,
+   "independent_sources": [
+    "suning",
+    "帖子"
+   ],
+   "priced_count": 0,
+   "critic_completed": true,
+   "rule": "独立来源<2 或 Critic 未跑完 或 带价样本不足 → 证据不足"
+  },
+  "missing_items": [
+   "带价真实商品样本（需 ≥3 个）",
+   "商品样本 30 条但带价样本为 0，价格结论证据不足",
+   "成本测算假设缺失：售价（无真实价格带中位）",
+   "未决高严重度质疑：带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+   "未决高严重度质疑：真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足"
+  ],
+  "evidence_chain": {
+   "conclusion": {
+    "text": "「车载收纳」证据不足，暂不下入场结论：带价真实样本 0 个 < 3。补齐缺失项后重跑深度链条。",
+    "confidence_score": 0.689,
+    "confidence_level": "中"
+   },
+   "claims": [
+    {
+     "id": "claim-1",
+     "kind": "finding",
+     "agent": "selection",
+     "text": "候选「晨洋车载置物箱001个黑色整齐收纳优化空间」总分 51.43，判定 insufficient_data；毛利率 不可得，带价样本 0 个（样本 1 个）。",
+     "speculated": false,
+     "support_level": "supported",
+     "evidence_ids": [
+      "ev-chain-1",
+      "ev-chain-2",
+      "ev-chain-3",
+      "ev-chain-4",
+      "ev-chain-5"
+     ],
+     "evidence": [
+      {
+       "id": "ev-chain-1",
+       "kind": "selection",
+       "title": "选品候选「晨洋车载置物箱001个黑色整齐收纳优化空间」",
+       "source": "suning",
+       "platform": "",
+       "url": "",
+       "fetched_at": "2026-12-13T14:15:01.181737+00:00",
+       "is_demo": false,
+       "tool": "unknown",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-2",
+       "kind": "product",
+       "title": "[补贴10%]汽车收纳箱后备箱储物箱车内用品大全折叠尾箱置物盒车载收纳神器 【促销活动进行中，更多优惠咨询客服】全新升级款,双层分区,加大容量,车标定制",
+       "source": "suning",
+       "platform": "suning",
+       "url": "https://product.suning.com/0071291485/12239190861.html",
+       "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+       "is_demo": false,
+       "tool": "domestic_price.search",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-3",
+       "kind": "product",
+       "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳神器储物袋车用置物固定架车内用品 【促销活动进行中，更多优惠咨询客服】强大收纳功能,媲美原装,不占空间,三秒安装",
+       "source": "suning",
+       "platform": "suning",
+       "url": "https://product.suning.com/0071291485/12239190954.html",
+       "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+       "is_demo": false,
+       "tool": "domestic_price.search",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-4",
+       "kind": "product",
+       "title": "[补贴10%]汽车后备箱储物尾箱整理收纳神器车载置物盒奔驰宝马车内用品行李 【促销活动进行中，更多优惠咨询客服】金属柳丁装饰,,超纤维皮料,耐磨耐晒,耐老化",
+       "source": "suning",
+       "platform": "suning",
+       "url": "https://product.suning.com/0071291485/12239190686.html",
+       "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+       "is_demo": false,
+       "tool": "domestic_price.search",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-5",
+       "kind": "product",
+       "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳储物车用灭火器固定架网车内用品 【促销活动进行中，更多优惠咨询客服】易装,方便,好用",
+       "source": "suning",
+       "platform": "suning",
+       "url": "https://product.suning.com/0071291485/12239190943.html",
+       "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+       "is_demo": false,
+       "tool": "domestic_price.search",
+       "confidence_contribution": 0.0816
+      }
+     ]
+    },
+    {
+     "id": "claim-2",
+     "kind": "evidence_gap",
+     "agent": "trend",
+     "text": "无匹配热点证据，趋势阶段不可推断（不编造趋势结论）。",
+     "speculated": true,
+     "support_level": "speculated",
+     "evidence_ids": [],
+     "evidence": []
+    },
+    {
+     "id": "claim-3",
+     "kind": "finding",
+     "agent": "brand",
+     "text": "Top3 店铺集中度 100%（listing_count 口径，店铺 3 家）；集中度越高头部壁垒越强；注意仅 3 家店铺有店铺信息（样本 30 条），集中度为有店铺信息子集口径，壁垒判断需谨慎。",
+     "speculated": false,
+     "support_level": "supported",
+     "evidence_ids": [
+      "ev-chain-2",
+      "ev-chain-3",
+      "ev-chain-4",
+      "ev-chain-5",
+      "ev-chain-6"
+     ],
+     "evidence": [
+      {
+       "id": "ev-chain-2",
+       "kind": "product",
+       "title": "[补贴10%]汽车收纳箱后备箱储物箱车内用品大全折叠尾箱置物盒车载收纳神器 【促销活动进行中，更多优惠咨询客服】全新升级款,双层分区,加大容量,车标定制",
+       "source": "suning",
+       "platform": "suning",
+       "url": "https://product.suning.com/0071291485/12239190861.html",
+       "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+       "is_demo": false,
+       "tool": "domestic_price.search",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-3",
+       "kind": "product",
+       "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳神器储物袋车用置物固定架车内用品 【促销活动进行中，更多优惠咨询客服】强大收纳功能,媲美原装,不占空间,三秒安装",
+       "source": "suning",
+       "platform": "suning",
+       "url": "https://product.suning.com/0071291485/12239190954.html",
+       "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+       "is_demo": false,
+       "tool": "domestic_price.search",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-4",
+       "kind": "product",
+       "title": "[补贴10%]汽车后备箱储物尾箱整理收纳神器车载置物盒奔驰宝马车内用品行李 【促销活动进行中，更多优惠咨询客服】金属柳丁装饰,,超纤维皮料,耐磨耐晒,耐老化",
+       "source": "suning",
+       "platform": "suning",
+       "url": "https://product.suning.com/0071291485/12239190686.html",
+       "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+       "is_demo": false,
+       "tool": "domestic_price.search",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-5",
+       "kind": "product",
+       "title": "[补贴10%]汽车魔术贴网兜车载后备箱收纳储物车用灭火器固定架网车内用品 【促销活动进行中，更多优惠咨询客服】易装,方便,好用",
+       "source": "suning",
+       "platform": "suning",
+       "url": "https://product.suning.com/0071291485/12239190943.html",
+       "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+       "is_demo": false,
+       "tool": "domestic_price.search",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-6",
+       "kind": "product",
+       "title": "[补贴10%]车载储物网兜车内用品后备箱收纳神器汽车灭火器固定架必备魔术贴 【促销活动进行中，更多优惠咨询客服】后备箱收纳网,灭火器固定",
+       "source": "suning",
+       "platform": "suning",
+       "url": "https://product.suning.com/0071291485/12239190993.html",
+       "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+       "is_demo": false,
+       "tool": "domestic_price.search",
+       "confidence_contribution": 0.0816
+      }
+     ]
+    },
+    {
+     "id": "claim-4",
+     "kind": "finding",
+     "agent": "brand",
+     "text": "高频卖点词：折叠×16、大容量×10、多功能×10、防水×1、收纳×51；差异化需避开同质卖点或在价格带缝隙切入。",
+     "speculated": false,
+     "support_level": "supported",
+     "evidence_ids": [
+      "ev-chain-33"
+     ],
+     "evidence": [
+      {
+       "id": "ev-chain-33",
+       "kind": "breakdown",
+       "title": "竞品拆解（集中度/卖点/VOC）",
+       "source": "suning",
+       "platform": "",
+       "url": "",
+       "fetched_at": "2026-12-13T14:15:01.273731+00:00",
+       "is_demo": false,
+       "tool": "unknown",
+       "confidence_contribution": 0.0816
+      }
+     ]
+    },
+    {
+     "id": "claim-5",
+     "kind": "finding",
+     "agent": "brand",
+     "text": "类目相关品牌 5 个，头部「宠乐派 PawJoy」SOV 0.1007（种子品牌库演示口径，仅作结构参考）。",
+     "speculated": false,
+     "support_level": "partial",
+     "evidence_ids": [
+      "ev-chain-34"
+     ],
+     "evidence": [
+      {
+       "id": "ev-chain-34",
+       "kind": "brand",
+       "title": "品牌 SOV（类目相关品牌）",
+       "source": "brand_seed",
+       "platform": "",
+       "url": "",
+       "fetched_at": "2026-12-13T14:15:01.341971+00:00",
+       "is_demo": true,
+       "tool": "unknown",
+       "confidence_contribution": 0.0204
+      }
+     ]
+    },
+    {
+     "id": "claim-6",
+     "kind": "finding",
+     "agent": "support_impact",
+     "text": "退货率估计 8%（汽车用品退货较低（经验估计值，非实测））；退货率上升对利润的侵蚀由 Critic 敏感度扰动量化翻转点。客服需预备退货/换货话术与质检拦截。",
+     "speculated": false,
+     "support_level": "supported",
+     "evidence_ids": [
+      "ev-chain-38",
+      "ev-chain-39"
+     ],
+     "evidence": [
+      {
+       "id": "ev-chain-38",
+       "kind": "risk",
+       "title": "风险信号（价格战/季节性/退货）",
+       "source": "suning",
+       "platform": "",
+       "url": "",
+       "fetched_at": "2026-12-13T14:15:01.360707+00:00",
+       "is_demo": false,
+       "tool": "unknown",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-39",
+       "kind": "cost",
+       "title": "成本测算（商家配置+利润模型）",
+       "source": "merchant_config",
+       "platform": "",
+       "url": "",
+       "fetched_at": "2026-12-13T14:15:01.365252+00:00",
+       "is_demo": false,
+       "tool": "unknown",
+       "confidence_contribution": 0.0816
+      }
+     ]
+    },
+    {
+     "id": "claim-7",
+     "kind": "evidence_gap",
+     "agent": "support_impact",
+     "text": "评价（VOC）数据不可得，客服痛点预判只能依赖退货率估计与 playbook，上线后需以真实工单复核。",
+     "speculated": false,
+     "support_level": "supported",
+     "evidence_ids": [
+      "ev-chain-33",
+      "ev-chain-35",
+      "ev-chain-36",
+      "ev-chain-37"
+     ],
+     "evidence": [
+      {
+       "id": "ev-chain-33",
+       "kind": "breakdown",
+       "title": "竞品拆解（集中度/卖点/VOC）",
+       "source": "suning",
+       "platform": "",
+       "url": "",
+       "fetched_at": "2026-12-13T14:15:01.273731+00:00",
+       "is_demo": false,
+       "tool": "unknown",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-35",
+       "kind": "playbook",
+       "title": "1688 选品先选店：用店铺维度筛供应商再看货",
+       "source": "帖子",
+       "platform": "knowledge",
+       "url": "https://juejin.cn/post/7628070767432106024",
+       "fetched_at": "2026-12-13T14:14:34.288577+00:00",
+       "is_demo": false,
+       "tool": "knowledge.search",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-36",
+       "kind": "playbook",
+       "title": "用淘宝评论挖需求：关键词聚类+情感痛点定选品方向",
+       "source": "帖子",
+       "platform": "knowledge",
+       "url": "https://juejin.cn/post/7559481579464146986",
+       "fetched_at": "2026-12-13T14:14:34.380846+00:00",
+       "is_demo": false,
+       "tool": "knowledge.search",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-37",
+       "kind": "playbook",
+       "title": "亚马逊选品三维打分：需求/竞争/利润加权出结论",
+       "source": "帖子",
+       "platform": "knowledge",
+       "url": "https://juejin.cn/post/7616297099106058278",
+       "fetched_at": "2026-12-13T14:14:34.447847+00:00",
+       "is_demo": false,
+       "tool": "knowledge.search",
+       "confidence_contribution": 0.0816
+      }
+     ]
+    },
+    {
+     "id": "claim-8",
+     "kind": "finding",
+     "agent": "support_impact",
+     "text": "知识库售后/合规条目可直接转为客服政策与上架说明，降低咨询量。",
+     "speculated": false,
+     "support_level": "supported",
+     "evidence_ids": [
+      "ev-chain-35",
+      "ev-chain-36"
+     ],
+     "evidence": [
+      {
+       "id": "ev-chain-35",
+       "kind": "playbook",
+       "title": "1688 选品先选店：用店铺维度筛供应商再看货",
+       "source": "帖子",
+       "platform": "knowledge",
+       "url": "https://juejin.cn/post/7628070767432106024",
+       "fetched_at": "2026-12-13T14:14:34.288577+00:00",
+       "is_demo": false,
+       "tool": "knowledge.search",
+       "confidence_contribution": 0.0816
+      },
+      {
+       "id": "ev-chain-36",
+       "kind": "playbook",
+       "title": "用淘宝评论挖需求：关键词聚类+情感痛点定选品方向",
+       "source": "帖子",
+       "platform": "knowledge",
+       "url": "https://juejin.cn/post/7559481579464146986",
+       "fetched_at": "2026-12-13T14:14:34.380846+00:00",
+       "is_demo": false,
+       "tool": "knowledge.search",
+       "confidence_contribution": 0.0816
+      }
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "from": "claim-1",
+     "to": "ev-chain-1",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-1",
+     "to": "ev-chain-2",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-1",
+     "to": "ev-chain-3",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-1",
+     "to": "ev-chain-4",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-1",
+     "to": "ev-chain-5",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-3",
+     "to": "ev-chain-2",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-3",
+     "to": "ev-chain-3",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-3",
+     "to": "ev-chain-4",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-3",
+     "to": "ev-chain-5",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-3",
+     "to": "ev-chain-6",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-4",
+     "to": "ev-chain-33",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-5",
+     "to": "ev-chain-34",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-6",
+     "to": "ev-chain-38",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-6",
+     "to": "ev-chain-39",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-7",
+     "to": "ev-chain-33",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-7",
+     "to": "ev-chain-35",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-7",
+     "to": "ev-chain-36",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-7",
+     "to": "ev-chain-37",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-8",
+     "to": "ev-chain-35",
+     "relation": "cites"
+    },
+    {
+     "from": "claim-8",
+     "to": "ev-chain-36",
+     "relation": "cites"
+    }
+   ],
+   "summary": {
+    "claim_count": 8,
+    "cited_claim_count": 7,
+    "coverage": 0.875,
+    "evidence_count": 39,
+    "cited_evidence_count": 13,
+    "orphan_evidence_ids": [
+     "ev-chain-7",
+     "ev-chain-8",
+     "ev-chain-9",
+     "ev-chain-10",
+     "ev-chain-11",
+     "ev-chain-12",
+     "ev-chain-13",
+     "ev-chain-14",
+     "ev-chain-15",
+     "ev-chain-16",
+     "ev-chain-17",
+     "ev-chain-18",
+     "ev-chain-19",
+     "ev-chain-20",
+     "ev-chain-21",
+     "ev-chain-22",
+     "ev-chain-23",
+     "ev-chain-24",
+     "ev-chain-25",
+     "ev-chain-26",
+     "ev-chain-27",
+     "ev-chain-28",
+     "ev-chain-29",
+     "ev-chain-30",
+     "ev-chain-31",
+     "ev-chain-32"
+    ],
+    "source_counts": {
+     "suning": 34,
+     "brand_seed": 1,
+     "帖子": 3,
+     "merchant_config": 1
+    },
+    "contribution_basis": "被引用证据权重：真实 1.0 / 演示 0.25，贡献为权重占比"
+   }
+  },
+  "sensitivity": {
+   "status": "insufficient_data",
+   "missing_items": [
+    "售价",
+    "带价商品样本"
+   ],
+   "insufficient_note": "候选数据不足（缺失 售价、带价商品样本），拒绝敏感度结论。",
+   "candidate_id": "cand-e5ef6ccb",
+   "candidate_name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+   "scans": null,
+   "thresholds": null,
+   "summary_lines": []
+  },
+  "sensitivity_chart": null,
+  "next_actions": [
+   "按缺失项补证：配置真实数据源/补齐商家成本/扩大样本后重跑深度链条",
+   "补证（evidence_insufficient）：扩大搜索（更多平台/更大 limit）补足至 20 个带价样本",
+   "补证（data_quality）：补齐价格源（浏览器抓包定位价格接口/配置 Shopme Key）后重跑价格分析",
+   "补证（data_quality）：以真实源证据替换演示引用后复评",
+   "在管理后台确认真实拿货价与费率后重跑成本测算"
+  ],
+  "risks_and_unknowns": [
+   "价格战信号「unknown」：无真实价格样本，价格战信号不可评估",
+   "季节性：全年型（未命中强季节类目词）",
+   "退货率估计 0.08（经验值，非实测）",
+   "未决质疑（high/evidence_insufficient）：带价真实样本 0 个，低于计划标准 20 个，价格带统计不稳健",
+   "未决质疑（high/data_quality）：真实标题 30 条但带价样本仅 0 条（价格异步加载未取到），价格结论证据不足",
+   "未决质疑（medium/data_quality）：该发现引用的证据全部为演示口径，不能支撑真实结论",
+   "未决质疑（medium/caliber_mismatch）：成本测算假设缺失：售价（无真实价格带中位）（缺失费率按 0 计算，毛利可能被高估）"
+  ],
+  "candidate": {
+   "id": "cand-e5ef6ccb",
+   "name": "晨洋车载置物箱001个黑色整齐收纳优化空间",
+   "total_score": 51.43,
+   "verdict": "insufficient_data",
+   "price_cny": null,
+   "cost_cny": 22.0,
+   "profit": {
+    "unit_profit": null,
+    "margin_rate": null,
+    "breakeven_units": null,
+    "assumptions_missing": []
+   },
+   "provenance": {
+    "source": "suning",
+    "is_demo": false,
+    "fetched_at": "2026-12-13T13:11:16.303770+00:00",
+    "sample_count": 1,
+    "priced_count": 0,
+    "price_basis": "missing",
+    "cost_basis": "merchant_csv",
+    "cost_detail": {
+     "source": "csv_import",
+     "matched_by": "category",
+     "config_id": "mcfg-d573504b51",
+     "supplier": null,
+     "platform": "taobao",
+     "category": "车载收纳"
+    },
+    "price_note": "无带价样本"
+   }
+  },
+  "data_status": "real_partial",
+  "analysis_mode": "deep_chain",
+  "mode_label": "深度分析（六阶段链条）"
+ }
+}
