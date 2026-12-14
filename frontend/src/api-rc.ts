@@ -134,7 +134,7 @@ export function merchantize(text: unknown): string {
 }
 
 export function fmtElapsed(seconds: number | null | undefined): string {
-  if (seconds == null || !Number.isFinite(seconds)) return '耗时未知';
+  if (seconds == null || !Number.isFinite(seconds)) return '未知';
   if (seconds < 60) return `${seconds} 秒`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`;
   return `${Math.floor(seconds / 3600)} 小时 ${Math.floor((seconds % 3600) / 60)} 分`;
