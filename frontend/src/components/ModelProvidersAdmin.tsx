@@ -120,7 +120,7 @@ export default function ModelProvidersAdmin() {
       <div className="grid gap-4 md:grid-cols-4">
         <MetricCard title="当前生效模式" value={status?.effective_mode ?? '-'}
           hint={status?.llm.provider ? `${status.llm.provider} / ${status.llm.model ?? ''}` : '未配置 LLM 时为规则模式'} />
-        <MetricCard title="提供商预设" value={String(data.counts.providers)} hint={`代表模型 ${data.counts.models} 个`} />
+        <MetricCard title="提供商预设" value={String(data.counts?.providers ?? data.items.length)} hint={`代表模型 ${data.counts?.models ?? data.items.reduce((sum, i) => sum + (i.models?.length ?? 0), 0)} 个`} />
         <MetricCard title="已配置" value={String(configuredCount)} hint="env 或页面保存均可" />
         <MetricCard title="密钥存储" value={data.encryption === 'fernet' ? 'Fernet 加密' : '600 权限文件'}
           hint="永不回显明文，仅脱敏尾号" />
@@ -156,6 +156,15 @@ export default function ModelProvidersAdmin() {
                 {p.category} · LiteLLM {p.litellm_prefix}/ · {p.models.length} 个代表模型
                 {p.status.key_masked && ` · ${p.status.key_masked}（${SOURCE_LABELS[p.status.key_source] ?? p.status.key_source}）`}
               </div>
+              {p.status.bridge_source && (
+                <div className="mt-1 text-xs text-muted-foreground">
+                  源头{p.status.bridge_source.healthy ? '健康' : '不可达（回退文件队列）'}
+                  {p.status.bridge_source.last_call_latency_ms != null
+                    && ` · 最近延迟 ${p.status.bridge_source.last_call_latency_ms}ms`}
+                  {p.status.bridge_source.pending_requests != null
+                    && ` · 待处理 ${p.status.bridge_source.pending_requests}`}
+                </div>
+              )}
             </button>
           ))}
         </div>
@@ -170,6 +179,12 @@ export default function ModelProvidersAdmin() {
               : '未配置' },
             { label: '计费口径', value: selected.billing },
             { label: '借用方案', value: selected.borrow },
+            ...(selected.status.bridge_source ? [{
+              label: '源头服务',
+              value: selected.status.bridge_source.healthy
+                ? `健康（${selected.status.bridge_source.base_url}，探活 ${selected.status.bridge_source.latency_ms ?? '—'}ms，最近调用延迟 ${selected.status.bridge_source.last_call_latency_ms ?? '—'}ms，待处理 ${selected.status.bridge_source.pending_requests ?? '—'}）`
+                : `不可达（${selected.status.bridge_source.error || '无响应'}），调用自动回退文件队列`,
+            }] : []),
           ]} />
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <FormField label="API 基址" hint={selected.id === 'custom' ? '任意 OpenAI 兼容端点，如 https://example.com/v1' : '默认已按官方文档预填，可按地域/资源改'}>

@@ -278,14 +278,14 @@ PRESETS = [
      "docs_url": "https://code.claude.com/docs/en/legal-and-compliance",
      "borrow": "自研薄层（subprocess 调官方 claude CLI）｜官方 CLI 本体不可修改｜结论：可选 provider，默认关，限制明示"},
     {"id": "muse_bridge", "name": "Muse 桥接（所有者专属）", "category": "所有者",
-     "base_url": "muse-bridge://local", "auth_env": "MUSE_BRIDGE",
-     "needs_key": False, "litellm_prefix": "muse_bridge", "protocol": "bridge",
+     "base_url": "http://127.0.0.1:8791/v1", "auth_env": "MUSE_BRIDGE_SOURCE_TOKEN",
+     "needs_key": False, "litellm_prefix": "muse_bridge", "protocol": "openai",
      "probe": "bridge",
      "models": [_m("muse-spark-1.3-bridge", tools=True, streaming=False,
-                   structured=True, note="异步文件队列，非流式")],
-     "billing": "成本记 0（所有者本人 Muse 异步作答，通常 1-3 分钟/次）；仅 role=owner/MUSE_BRIDGE_OWNER 账号可用，他人须配自己的 key",
+                   structured=True, note="经本地源头服务（OpenAI 兼容），文件队列兜底")],
+     "billing": "成本记 0（所有者本人 Muse 经本地源头服务作答）；仅 role=owner/MUSE_BRIDGE_OWNER 账号可用，他人须配自己的 key",
      "docs_url": "",
-     "borrow": "自研（既有 muse_bridge 文件队列，本线不改）｜结论：保留为无 key 过渡模式"},
+     "borrow": "自研（源头服务 scripts/muse_bridge_source.py 包装既有 muse_bridge 文件队列）｜结论：无 key 过渡模式，源头不可用自动回退文件队列"},
 ]
 
 PRESET_BY_ID = {p["id"]: p for p in PRESETS}
@@ -505,9 +505,15 @@ def resolve_provider(provider_id: str, store: dict = None) -> dict:
             model = preset["models"][0]["id"]
     if provider_id == "muse_bridge":
         enabled = os.environ.get("MUSE_BRIDGE", "").lower() in ("1", "true", "yes")
-        return {"provider": provider_id, "base_url": base_url, "api_key": "",
-                "model": model, "key_source": "bridge" if enabled else "none",
-                "key_masked": "", "configured": enabled,
+        token = os.environ.get("MUSE_BRIDGE_SOURCE_TOKEN", "").strip()
+        base_url = (saved.get("base_url") or "").strip().rstrip("/") or (
+            os.environ.get("MUSE_BRIDGE_SOURCE_URL", "").strip()
+            or preset["base_url"])
+        return {"provider": provider_id, "base_url": base_url,
+                "api_key": token,
+                "model": model,
+                "key_source": "env" if token else ("bridge" if enabled else "none"),
+                "key_masked": mask_key(token), "configured": enabled,
                 "extra": saved.get("extra") or {}}
     if provider_id == "claude_code":
         import shutil
@@ -533,10 +539,21 @@ def provider_status(provider_id: str, store: dict = None) -> dict:
     """对外状态（无明文 key）：配置来源/脱敏尾号/生效基址与模型。"""
     preset = PRESET_BY_ID[provider_id]
     r = resolve_provider(provider_id, store)
-    return {"provider": provider_id, "configured": r["configured"],
-            "key_source": r["key_source"], "key_masked": r["key_masked"],
-            "base_url": r["base_url"], "model": r["model"],
-            "needs_key": preset["needs_key"], "auth_env": preset["auth_env"]}
+    status = {"provider": provider_id, "configured": r["configured"],
+              "key_source": r["key_source"], "key_masked": r["key_masked"],
+              "base_url": r["base_url"], "model": r["model"],
+              "needs_key": preset["needs_key"], "auth_env": preset["auth_env"]}
+    if provider_id == "muse_bridge":
+        # 源头健康与最近延迟（供应商页展示；探活失败明示，不伪造）
+        try:
+            from .muse_bridge import source_status
+            status["bridge_source"] = source_status()
+        except Exception:
+            status["bridge_source"] = {"configured": bool(r["api_key"]),
+                                       "healthy": False,
+                                       "base_url": r["base_url"],
+                                       "error": "源头状态探活失败"}
+    return status
 
 
 def litellm_model_for(provider_id: str, model: str) -> str:
@@ -671,11 +688,23 @@ def test_connection(provider_id: str, api_key: str = None, base_url: str = None,
         return _probe_result(False, "not_configured", model=mdl,
                              detail="未检测到 claude 命令：安装 Claude Code 并用本人账号登录后重试；产品化场景请改用 Anthropic 官方 API")
     if preset["probe"] == "bridge":
-        if resolved["configured"]:
-            return _probe_result(True, "ok", model=mdl,
-                                 detail="桥接已启用（异步队列，探活不真实提交以免占用工作者）")
-        return _probe_result(False, "not_configured", model=mdl,
-                             detail="MUSE_BRIDGE 未启用；桥接仅所有者可用，设 MUSE_BRIDGE=1 后重启后端")
+        if not resolved["configured"]:
+            return _probe_result(False, "not_configured", model=mdl,
+                                 detail="MUSE_BRIDGE 未启用；桥接仅所有者可用，设 MUSE_BRIDGE=1 后重启后端")
+        # 源头探活：只打 /health，不真实提交对话（不占用工作者）
+        from .muse_bridge import source_status
+        st = source_status(force=True, transport=transport)
+        if st["healthy"]:
+            last = st.get("last_call_latency_ms")
+            return _probe_result(
+                True, "ok", latency_ms=st.get("latency_ms"), model=mdl,
+                detail=f"源头服务健康（{st['base_url']}，待处理 "
+                       f"{st.get('pending_requests')}，最近调用延迟 "
+                       f"{last if last is not None else '—'}ms）")
+        return _probe_result(
+            True, "ok", model=mdl,
+            detail=f"桥接已启用；源头暂不可达（{st.get('error') or '无响应'}），"
+                   "调用将自动回退文件队列")
     if preset["probe"] == "cloud":
         missing = [f for f in preset.get("extra_fields", [])
                    if not os.environ.get(f) and not (resolved.get("extra") or {}).get(f)]

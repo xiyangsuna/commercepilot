@@ -42,9 +42,10 @@ _PROVIDER_DEFAULTS = {
                "price_in_per_1k": 0.0, "price_out_per_1k": 0.0},
     "custom": {"base_url": "", "model": "", "litellm_prefix": "openai",
                "price_in_per_1k": 0.001, "price_out_per_1k": 0.002},
-    # Muse 临时桥接：用户的个人 Agent 临时充当模型后端（异步文件队列，
-    # 见 agents/muse_bridge.py）；真实 key 配置后自动让位。
-    "muse_bridge": {"base_url": "muse-bridge://local",
+    # Muse 桥接：用户的个人 Agent 充当模型后端，经本地 HTTP 源头
+    # （OpenAI 兼容，scripts/muse_bridge_source.py）接入，文件队列兜底
+    # （见 agents/muse_bridge.py）；真实 key 配置后自动让位。
+    "muse_bridge": {"base_url": "http://127.0.0.1:8791/v1",
                     "model": "muse-spark-1.3-bridge",
                     "litellm_prefix": "muse_bridge",
                     "price_in_per_1k": 0.0, "price_out_per_1k": 0.0},
@@ -161,7 +162,9 @@ def _provider_entry(provider: str):
                 "api_key": os.environ["OPENAI_API_KEY"],
                 "model": os.environ.get("OPENAI_MODEL", "") or os.environ.get("LLM_MODEL", "")}
     if provider == "muse_bridge" and os.environ.get("MUSE_BRIDGE", "").lower() in ("1", "true", "yes"):
-        return {"base_url": "muse-bridge://local", "api_key": "",
+        return {"base_url": (os.environ.get("MUSE_BRIDGE_SOURCE_URL", "").strip()
+                             or "http://127.0.0.1:8791/v1"),
+                "api_key": os.environ.get("MUSE_BRIDGE_SOURCE_TOKEN", "").strip(),
                 "model": os.environ.get("MUSE_BRIDGE_MODEL", "") or "muse-spark-1.3-bridge"}
     if provider == "ollama" and (os.environ.get("OLLAMA_MODEL") or os.environ.get("OLLAMA_BASE_URL")):
         return {"base_url": os.environ.get("OLLAMA_BASE_URL", ""),
@@ -188,7 +191,8 @@ def _scene_llm_config(scene: str):
         return None
     if r["provider"] == "muse_bridge":
         return LLMConfig(
-            provider="muse_bridge", base_url="muse-bridge://local", api_key="",
+            provider="muse_bridge", base_url=r["base_url"],
+            api_key=r["api_key"],
             model=r["model"], timeout_s=_env_float("LLM_TIMEOUT_S", 30.0),
             max_retries=_env_int("LLM_MAX_RETRIES", 2),
             max_cost_cny=_env_float("LLM_MAX_COST_CNY", 1.0),
@@ -265,18 +269,27 @@ def llm_status() -> dict:
     """LLM 模式明示（API/界面共用）：不暴露密钥，只给模式与缺口。"""
     cfg = llm_config()
     if cfg.enabled and cfg.provider == "muse_bridge":
+        try:
+            from .agents.muse_bridge import source_status
+            bridge_source = source_status()
+        except Exception:
+            bridge_source = {"configured": bool(cfg.api_key),
+                             "healthy": False, "base_url": cfg.base_url,
+                             "error": "源头状态探活失败"}
         return {"enabled": True, "mode": "llm",
-                "mode_label": "Muse 临时桥接（异步）",
+                "mode_label": "Muse 桥接（源头服务）",
                 "provider": cfg.provider, "model": cfg.model,
                 "base_url": cfg.base_url,
                 "max_cost_cny_per_run": cfg.max_cost_cny,
                 "timeout_s": cfg.timeout_s, "max_retries": cfg.max_retries,
-                "gateway": "muse-bridge（文件队列）",
+                "gateway": "muse-bridge-source（HTTP 源头，文件队列兜底）",
                 "litellm_model": cfg.litellm_model,
                 "fallbacks": [f["provider"] for f in (cfg.fallbacks or [])],
                 "rpm": cfg.rpm,
-                "note": "临时过渡：由所有者本人的 Muse 个人 Agent 异步作答"
-                        "（通常 1-3 分钟/次），成本记 0；仅限所有者本人触发，"
+                "bridge_source": bridge_source,
+                "note": "由所有者本人的 Muse 个人 Agent 经本地源头服务"
+                        "（OpenAI 兼容）作答，源头不可用自动回退文件队列；"
+                        "成本记 0；仅限所有者本人触发，"
                         "他人请配置 DeepSeek/百炼等 API key；"
                         "配真实 key 后自动切换为实时 LLM"}
     if cfg.enabled:

@@ -29,6 +29,10 @@ class BridgeForbidden(RuntimeError):
     """桥接被所有者守卫拒绝（非本人调用或共享部署）。"""
 
 
+class BridgeSourceError(RuntimeError):
+    """桥接源头服务返回错误（鉴权/服务异常等，不回退文件队列）。"""
+
+
 def _guard_owner_only() -> str:
     """所有者守卫：Muse 桥接仅限所有者本人单机使用。
 
@@ -164,6 +168,153 @@ def _to_openai_shape(resp: dict, model: str) -> dict:
             "completion_tokens": int(usage.get("completion_tokens") or 0),
         },
     }
+
+
+# ---- HTTP 源头（scripts/muse_bridge_source.py，OpenAI 兼容） ----
+
+_SOURCE_STATUS_CACHE: dict = {"ts": 0.0, "value": None}
+
+
+def source_base_url() -> str:
+    """桥接源头基址（OpenAI 兼容 /v1）；env MUSE_BRIDGE_SOURCE_URL 可改。"""
+    return (os.environ.get("MUSE_BRIDGE_SOURCE_URL", "").strip()
+            or "http://127.0.0.1:8791/v1").rstrip("/")
+
+
+def source_token() -> str:
+    """桥接源头 Bearer token（env MUSE_BRIDGE_SOURCE_TOKEN，只读不落盘）。"""
+    return os.environ.get("MUSE_BRIDGE_SOURCE_TOKEN", "").strip()
+
+
+def _source_health_url() -> str:
+    base = source_base_url()
+    return (base[:-3] if base.endswith("/v1") else base) + "/health"
+
+
+def source_status(force: bool = False, transport=None) -> dict:
+    """源头健康状态（5 秒缓存）：供供应商页展示与调用前探活。
+
+    返回 {configured, healthy, base_url, latency_ms, pending_requests,
+    last_call_latency_ms, last_call_status, error}；不含 token 明文。
+    """
+    now = time.time()
+    if not force and _SOURCE_STATUS_CACHE["value"] is not None \
+            and now - _SOURCE_STATUS_CACHE["ts"] < 5.0:
+        return dict(_SOURCE_STATUS_CACHE["value"])
+    status = {"configured": bool(source_token()), "healthy": False,
+              "base_url": source_base_url(), "latency_ms": None,
+              "pending_requests": None, "last_call_latency_ms": None,
+              "last_call_status": None, "error": ""}
+    try:
+        import httpx
+        t0 = time.time()
+        client = httpx.Client(timeout=2.0, transport=transport,
+                              trust_env=False)
+        try:
+            resp = client.get(_source_health_url())
+        finally:
+            client.close()
+        status["latency_ms"] = int((time.time() - t0) * 1000)
+        if resp.status_code == 200:
+            data = resp.json()
+            status["healthy"] = data.get("status") == "ok"
+            status["pending_requests"] = data.get("pending_requests")
+            last = data.get("last_call") or {}
+            status["last_call_latency_ms"] = last.get("latency_ms")
+            status["last_call_status"] = last.get("status")
+        else:
+            status["error"] = f"HTTP {resp.status_code}"
+    except Exception as e:  # 源头不可达：明示原因，调用侧回退文件队列
+        status["error"] = f"{type(e).__name__}: {e}"
+    _SOURCE_STATUS_CACHE.update({"ts": now, "value": dict(status)})
+    return status
+
+
+def submit_via_source(messages: list, tools: list = None,
+                      max_tokens: int = None,
+                      model: str = "muse-spark-1.3-bridge",
+                      timeout_s: float = None, actor: str = "system",
+                      role: str = "", transport=None) -> dict:
+    """经 HTTP 源头提交（调用方须已通过所有者守卫）。
+
+    传输层失败（连接错误）抛 ConnectionError 供上层回退文件队列；
+    源头明确拒绝/超时（401/403/504）抛 BridgeForbidden/BridgeTimeout/
+    BridgeSourceError，不回退（避免重复入队或掩盖配置问题）。
+    """
+    import httpx
+    if timeout_s is None:
+        timeout_s = float(os.environ.get("MUSE_BRIDGE_TIMEOUT_S", "240"))
+    payload = {"model": model, "messages": messages, "temperature": 0}
+    if tools:
+        payload["tools"] = tools
+        payload["tool_choice"] = "auto"
+    if max_tokens:
+        payload["max_tokens"] = max_tokens
+    headers = {"Content-Type": "application/json",
+               "Authorization": f"Bearer {source_token()}",
+               "X-Bridge-Actor": actor}
+    if role:
+        headers["X-Bridge-Role"] = role
+    client = httpx.Client(timeout=timeout_s + 15.0, transport=transport,
+                          trust_env=False)
+    try:
+        resp = client.post(f"{source_base_url()}/chat/completions",
+                           headers=headers, json=payload)
+    except httpx.ConnectError as e:
+        raise ConnectionError(f"桥接源头不可达：{e}") from e
+    except httpx.TimeoutException as e:
+        raise BridgeTimeout(
+            f"桥接源头等待超时（{timeout_s:.0f}s）：{e}") from e
+    finally:
+        client.close()
+    if resp.status_code == 200:
+        return resp.json()
+    try:
+        msg = (resp.json().get("error") or {}).get("message") or resp.text[:200]
+    except Exception:
+        msg = resp.text[:200]
+    if resp.status_code == 403:
+        raise BridgeForbidden(msg)
+    if resp.status_code == 504:
+        raise BridgeTimeout(msg)
+    if resp.status_code == 401:
+        raise BridgeSourceError(
+            "桥接源头鉴权失败（MUSE_BRIDGE_SOURCE_TOKEN 与源头 .env 不一致）："
+            + msg)
+    raise BridgeSourceError(f"桥接源头 HTTP {resp.status_code}：{msg}")
+
+
+def submit_preferred(messages: list, tools: list = None,
+                     max_tokens: int = None,
+                     model: str = "muse-spark-1.3-bridge",
+                     timeout_s: float = None, poll_s: float = 2.0,
+                     transport=None) -> tuple:
+    """优先 HTTP 源头、不可用回退文件队列；返回 (OpenAI 形状, 传输方式)。
+
+    所有者守卫先行（非 owner 直接拒绝且不入队、不发请求）；
+    源头健康检查失败或连接错误时回退文件队列 submit()。
+    """
+    actor = _guard_owner_only()
+    role = ""
+    try:
+        from ..config import current_actor
+        role = (current_actor.get() or {}).get("role", "")
+    except Exception:
+        pass
+    if source_token():
+        st = source_status(transport=transport)
+        if st["healthy"]:
+            try:
+                raw = submit_via_source(
+                    messages, tools=tools, max_tokens=max_tokens,
+                    model=model, timeout_s=timeout_s, actor=actor,
+                    role=role, transport=transport)
+                return raw, "source"
+            except ConnectionError:
+                pass  # 源头中途不可达 → 回退文件队列
+    raw = submit(messages, tools=tools, max_tokens=max_tokens, model=model,
+                 timeout_s=timeout_s, poll_s=poll_s)
+    return raw, "file-queue"
 
 
 def pending_requests() -> list:

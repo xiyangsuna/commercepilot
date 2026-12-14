@@ -6,10 +6,17 @@ export interface ProviderModel {
   id: string; label: string; tools: boolean; streaming: boolean;
   structured: boolean; note: string;
 }
+export interface BridgeSourceStatus {
+  configured: boolean; healthy: boolean; base_url: string;
+  latency_ms: number | null; pending_requests: number | null;
+  last_call_latency_ms: number | null; last_call_status: string | null;
+  error: string;
+}
 export interface ProviderStatus {
   provider: string; configured: boolean; key_source: string;
   key_masked: string; base_url: string; model: string;
   needs_key: boolean; auth_env: string;
+  bridge_source?: BridgeSourceStatus;
 }
 export interface ProviderPreset {
   id: string; name: string; category: string; base_url: string;

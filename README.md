@@ -25,6 +25,8 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
 > 数据不足时拒绝结论并列明缺失，不美化、不回退演示。详见
 > [docs/data-sources.md](docs/data-sources.md) 与
 > [docs/enterprise-deploy.md](docs/enterprise-deploy.md)。
+> 无真实 key 时的 Muse 桥接源头（OpenAI 兼容本地源头）见
+> [docs/muse-bridge-source.md](docs/muse-bridge-source.md)。
 
 ## 核心亮点
 
