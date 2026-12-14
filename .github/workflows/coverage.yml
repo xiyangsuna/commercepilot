@@ -1,0 +1,64 @@
+name: coverage-gate
+
+on:
+  push:
+    paths:
+      - "backend/**"
+  pull_request:
+    paths:
+      - "backend/**"
+
+jobs:
+  coverage-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install backend deps + coverage tools
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-cov fastembed
+      - name: Run coverage gate (core modules >= 70%)
+        working-directory: backend
+        run: |
+          python scripts/coverage_gate.py --threshold 70 \
+            --json-out evidence/deep-rag-eval/coverage_gate.json
+      - name: Upload coverage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-gate
+          path: |
+            backend/evidence/deep-rag-eval/coverage_gate.json
+            backend/evidence/deep-rag-eval/coverage.json
+
+# ---- 方式二：合并进现有 CI 的 job 片段（粘贴到 jobs: 下）----
+#  coverage-gate:
+#    runs-on: ubuntu-latest
+#    steps:
+#      - uses: actions/checkout@v5
+#      - uses: actions/setup-python@v6
+#        with:
+#          python-version: "3.12"
+#      - name: Install deps
+#        working-directory: backend
+#        run: |
+#          pip install -r requirements.txt
+#          pip install pytest pytest-cov fastembed
+#      - name: Coverage gate
+#        working-directory: backend
+#        run: python scripts/coverage_gate.py --threshold 70
+
+# 说明：
+# - 门禁口径：核心模块（services/knowledge、selection、support、hotspots、
+#   analysis、agents/guardrails、eval/runner、eval/ab、eval/rag_ab、
+#   eval/llm_judge_baseline）行覆盖 ≥70%（起步口径，实测见
+#   backend/evidence/deep-rag-eval/coverage_gate.json）。
+# - fastembed 仅为 embedding 路测试用；无模型缓存时相关用例自动 skip，
+#   门禁不依赖模型下载（CI 不下载 91MB 模型，避免拖慢流水线）。
+# - 阈值上调路径：核心模块实测稳定达标后逐步上调至 80%，每次上调需
+#   附 coverage_gate.json 实测证据。
