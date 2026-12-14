@@ -8,6 +8,27 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    # 企业级数据面：后端测试跑在真实 PostgreSQL 16 + pgvector 上
+    # （与 docker-compose.yml 同口径镜像），DATABASE_URL 指向该 service。
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: commercepilot_test
+          POSTGRES_USER: commercepilot
+          POSTGRES_PASSWORD: commercepilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U commercepilot -d commercepilot_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://commercepilot:commercepilot@localhost:5432/commercepilot_test
+      CP_PROFILE: test
+      CP_DB_POOL_MIN: "1"
+      CP_DB_POOL_MAX: "5"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,7 +38,21 @@ jobs:
         run: |
           pip install -r backend/requirements.txt
           pip install pytest httpx
-      - name: Run backend tests
+      - name: Verify PostgreSQL reachable
+        run: |
+          python - <<'PY'
+          import socket, sys, time
+          for i in range(30):
+              try:
+                  with socket.create_connection(("127.0.0.1", 5432), timeout=2):
+                      print("postgres port reachable")
+                      sys.exit(0)
+              except OSError:
+                  time.sleep(1)
+          print("postgres not reachable on 127.0.0.1:5432", file=sys.stderr)
+          sys.exit(1)
+          PY
+      - name: Run backend tests (PostgreSQL)
         run: python -m pytest backend/tests -q
 
   frontend:

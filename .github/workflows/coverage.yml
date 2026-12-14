@@ -11,6 +11,26 @@ on:
 jobs:
   coverage-gate:
     runs-on: ubuntu-latest
+    # 与 ci.yml 同口径：覆盖率门禁跑在真实 PostgreSQL 16 + pgvector 上
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: commercepilot_test
+          POSTGRES_USER: commercepilot
+          POSTGRES_PASSWORD: commercepilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U commercepilot -d commercepilot_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://commercepilot:commercepilot@localhost:5432/commercepilot_test
+      CP_PROFILE: test
+      CP_DB_POOL_MIN: "1"
+      CP_DB_POOL_MAX: "5"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -39,6 +59,23 @@ jobs:
 # ---- 方式二：合并进现有 CI 的 job 片段（粘贴到 jobs: 下）----
 #  coverage-gate:
 #    runs-on: ubuntu-latest
+#    services:
+#      postgres:
+#        image: pgvector/pgvector:pg16
+#        env:
+#          POSTGRES_DB: commercepilot_test
+#          POSTGRES_USER: commercepilot
+#          POSTGRES_PASSWORD: commercepilot
+#        ports:
+#          - 5432:5432
+#        options: >-
+#          --health-cmd "pg_isready -U commercepilot -d commercepilot_test"
+#          --health-interval 5s
+#          --health-timeout 3s
+#          --health-retries 20
+#    env:
+#      DATABASE_URL: postgresql://commercepilot:commercepilot@localhost:5432/commercepilot_test
+#      CP_PROFILE: test
 #    steps:
 #      - uses: actions/checkout@v5
 #      - uses: actions/setup-python@v6
@@ -54,6 +91,9 @@ jobs:
 #        run: python scripts/coverage_gate.py --threshold 70
 
 # 说明：
+# - 数据面口径：与 ci.yml 一致，后端测试/覆盖率跑在 PostgreSQL 16 +
+#   pgvector service 上（DATABASE_URL 注入，CP_PROFILE=test）；
+#   SQLite 仅为本地快速开发兜底，不进 CI 门禁。
 # - 门禁口径：核心模块（services/knowledge、selection、support、hotspots、
 #   analysis、agents/guardrails、eval/runner、eval/ab、eval/rag_ab、
 #   eval/llm_judge_baseline）行覆盖 ≥70%（起步口径，实测见
