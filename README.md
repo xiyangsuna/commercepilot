@@ -45,15 +45,15 @@ CommercePilot 是给**单商家自用开店运营**的企业级工具，核心�
 > [docs/data-sources.md](docs/data-sources.md) 与
 > [docs/enterprise-deploy.md](docs/enterprise-deploy.md)。
 
-![运营端：今日行动](docs/screenshots/v10-overview.png)
+![运营端：今日行动](docs/screenshots/v13-ops-today.png)
 
-![选品决策：真实信号与拒绝逻辑](docs/screenshots/v10-selection.png)
+![选品决策：真实信号与拒绝逻辑](docs/screenshots/v13-ops-selection.png)
 
-![客服处理：审批与发送闭环](docs/screenshots/v10-support.png)
+![客服处理：审批与发送闭环](docs/screenshots/v13-ops-support.png)
 
-![管理后台](docs/screenshots/v10-admin-overview.png)
+![管理后台](docs/screenshots/v13-admin-overview.png)
 
-![深度分析现场](docs/screenshots/v10-analysis.png)
+![深度分析现场](docs/screenshots/v13-ops-chain-running.png)
 
 ## 深度分析如何工作（六阶段链条）
 
@@ -364,6 +364,33 @@ OpenSpec 规格：`openspec/specs/`（规格先行；v0.2/v0.3 变更已归档�
   （非所有者账号拒绝，真 key 优先）。
 - **默认配置包**：启动幂等播种成本/关注词/政策/自动化默认值，全部
   标注「默认·待确认」，默认成本结论明示并下调置信度。
+
+- **自主循环推理引擎**：LangGraph 收敛为编排骨架（流水线阶段、审批
+  interrupt、checkpoint 续跑），自主循环 Agent 为核心推理（规划→工具
+  取证→反思→补查→结论；步数预算、成本上限、证据增量检查、Critic
+  终审四道缰绳），黄金集 A/B 见 docs/eval/loop-ab-report.md。
+- **账号体系**：开放注册（默认 operator、后台可关）+ owner 特殊账号
+  （不可停用/降权、全用户管理，且为 Muse 桥接唯一授权账号）；改
+  密码、会话管理、登录锁定。
+- **全平台接入**：模型经 LiteLLM 预设覆盖 OpenAI（含 Codex）、
+  Anthropic（含 Claude Code）、Gemini、Azure、Bedrock、DeepSeek、
+  百炼、Kimi、GLM、火山方舟、千帆、混元、MiniMax、阶跃、硅基
+  流动、OpenRouter、Groq、Ollama、自定义 OpenAI 兼容端点；协作/
+  PM 平台统一 Connector 框架（钉钉/飞书/企业微信/Slack/Discord/
+  Telegram/Teams/Teambition/Notion/Jira/Trello 等）；办公能力包
+  （文档/表格/PPT/会议纪要/办公问答）。
+- **治理后台与任务中心**：用户/组织/安全/模型/数字员工/AI 资产/
+  网页发布/终端/用量/统计/审计/开放平台/集成管理；千问式新任务/
+  专家套件/技能/连接器/定时任务/IM 频道；统一版本化中心（草稿→
+  发布审批、字段级 diff、一键回滚、发布前评测门禁）。
+- **前端动态化与统一启动**：SSE 实时推送与交互动态（克制动画+
+  prefers-reduced-motion）；后端就绪探针全过才出前端页。
+- **发布验证（2026-12-14）**：CI #46 全绿（后端 1132 passed、
+  2 skipped，前端构建通过）；覆盖率门禁全仓 84.32%（核心模块
+  80–98%，门槛 70%）；完整度矩阵 64 已具备 / 6 部分 / 6 类
+  needs_key / 5 不做（docs/completeness-matrix.md）；借用清单见
+  docs/borrow-list.md。访问形态：GitHub Pages 为展示版（Mock 数据
+  明示标注），全栈版本地部署运行（docs/enterprise-deploy.md）。
 
 逐项证据与 needs_key 清单见
 [docs/capability-matrix.md](docs/capability-matrix.md) 第二轮汇总节；
