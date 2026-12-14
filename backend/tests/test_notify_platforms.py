@@ -530,6 +530,7 @@ def test_generic_webhook_template_render():
     assert r["ok"]
     assert seen["body"]["text"].startswith("热点日报: ")
     reg_set(None)
+    nd.set_http_client(None)
 
 
 # ---------- 未配置诚实状态（全平台） ----------

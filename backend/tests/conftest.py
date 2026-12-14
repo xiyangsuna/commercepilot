@@ -39,6 +39,18 @@ def _base_env(tmp_path, monkeypatch):
                "CN_ECOMMERCE_MCP_URL", "ZOODATA_MCP_URL", "DEEPSEEK_API_KEY", "DASHSCOPE_API_KEY",
                "LLM_API_KEY", "MUSE_BRIDGE"):
         monkeypatch.delenv(_k, raising=False)
+    # 前端产物：就绪门禁与主 app 外壳依赖 frontend/dist/index.html；
+    # CI 后端 job 不构建前端，测试自备临时 dist 指向 CP_FRONTEND_DIST，
+    # 不依赖本机已构建的真实 dist（缺失语义由 test_health_ready 专项覆盖）
+    dist = tmp_path / "frontend_dist"
+    dist.mkdir(parents=True, exist_ok=True)
+    (dist / "index.html").write_text(
+        "<!doctype html><html><head><title>CommercePilot</title></head>"
+        "<body><div id=\"root\"></div></body></html>", encoding="utf-8")
+    (dist / "admin.html").write_text(
+        "<!doctype html><html><head><title>CommercePilot Admin</title></head>"
+        "<body><div id=\"root\"></div></body></html>", encoding="utf-8")
+    monkeypatch.setenv("CP_FRONTEND_DIST", str(dist))
     # v0.2：测试全离线——真实源默认禁用（回退演示），真实路径由各测试 monkeypatch 注入假源
     monkeypatch.setenv("SHOPME_OFFLINE", "1")
     monkeypatch.delenv("SHOPME_API_KEY", raising=False)
@@ -53,6 +65,24 @@ def _base_env(tmp_path, monkeypatch):
     load_seed_playbooks()
     from app.services.support import seed_tickets
     seed_tickets()
+
+
+@pytest.fixture(autouse=True)
+def _connector_state_isolation():
+    """连接器注册表/调度适配器为进程级缓存：每测前后重置注入的 http
+    client、SMTP 工厂与实例缓存，防跨测试污染（配置粘性/http 残留
+    会让 needs_config 断言误判为 attempted/error）。"""
+    from app.connectors import notify_dispatch, registry
+
+    registry.set_http_client(None)
+    registry.reset_registry()
+    notify_dispatch.set_http_client(None)
+    notify_dispatch.set_smtp_factory(None)
+    yield
+    registry.set_http_client(None)
+    registry.reset_registry()
+    notify_dispatch.set_http_client(None)
+    notify_dispatch.set_smtp_factory(None)
 
 
 @pytest.fixture(autouse=True)

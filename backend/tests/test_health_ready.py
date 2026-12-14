@@ -193,6 +193,18 @@ def test_probe_queue_exception(monkeypatch):
 
 # ---- 关键配置探针 ----
 
+def _frontend_dist(tmp_path, monkeypatch):
+    """自备临时前端产物并指向 CP_FRONTEND_DIST：配置探针含前端产物
+    分项，测试不得依赖本机已构建的 frontend/dist（CI 后端 job 无此
+    产物）；产物缺失语义由 test_probe_config_missing_frontend 覆盖。"""
+    dist = tmp_path / "dist"
+    dist.mkdir(parents=True, exist_ok=True)
+    (dist / "index.html").write_text("<!doctype html><html></html>",
+                                     encoding="utf-8")
+    monkeypatch.setenv("CP_FRONTEND_DIST", str(dist))
+    return dist
+
+
 def _seed_admin(db_file):
     c = sqlite3.connect(str(db_file))
     c.execute(
@@ -205,6 +217,7 @@ def _seed_admin(db_file):
 
 def test_probe_config_no_admin(tmp_path, monkeypatch):
     _full_schema_db(tmp_path, monkeypatch)
+    _frontend_dist(tmp_path, monkeypatch)
     monkeypatch.setenv("JWT_SECRET", "test-secret")
     ok, detail = hr.probe_config()
     assert ok is False
@@ -214,6 +227,7 @@ def test_probe_config_no_admin(tmp_path, monkeypatch):
 def test_probe_config_ok(tmp_path, monkeypatch):
     db_file = _full_schema_db(tmp_path, monkeypatch)
     _seed_admin(db_file)
+    _frontend_dist(tmp_path, monkeypatch)
     monkeypatch.setenv("JWT_SECRET", "test-secret")
     ok, _detail = hr.probe_config()
     assert ok is True
@@ -231,6 +245,7 @@ def test_probe_config_missing_frontend(tmp_path, monkeypatch):
 
 def test_probe_config_auth_disabled_skips_admin(tmp_path, monkeypatch):
     _full_schema_db(tmp_path, monkeypatch)
+    _frontend_dist(tmp_path, monkeypatch)
     monkeypatch.setenv("AUTH_ENABLED", "0")
     monkeypatch.delenv("JWT_SECRET", raising=False)
     ok, _detail = hr.probe_config()
@@ -279,6 +294,7 @@ def test_endpoint_db_down_skips_scheduler_queue(tmp_path, monkeypatch):
     """真实探针链：DB 文件缺失 → database/migration/config 失败，
     调度/队列标等待 DB，整体 503 且响应无异常原文/路径。"""
     monkeypatch.setenv("COMMERCEPILOT_DB_PATH", str(tmp_path / "gone.db"))
+    _frontend_dist(tmp_path, monkeypatch)
     monkeypatch.setenv("JWT_SECRET", "test-secret")
     r = _mini_client().get("/api/health/ready")
     assert r.status_code == 503
@@ -305,6 +321,7 @@ def test_endpoint_real_probes_ready(tmp_path, monkeypatch):
               "VALUES('s','t','[]','u','seed','both','','seed','[]','2026-01-01')")
     c.commit()
     c.close()
+    _frontend_dist(tmp_path, monkeypatch)
     monkeypatch.setenv("JWT_SECRET", "test-secret")
     monkeypatch.setattr(hr, "probe_scheduler", lambda db_ready: (True, "后台调度运行正常"))
     monkeypatch.setattr(hr, "probe_queue", lambda db_ready: (True, "任务队列运行正常"))

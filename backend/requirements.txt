@@ -27,6 +27,11 @@ slack_sdk==3.51.0
 pywa==4.7.0
 # discord-webhook（MIT）：Discord webhook 发送与 embeds 构建
 discord-webhook==1.4.1
+# RAG embedding 向量路（deep-rag-eval）：fastembed（Apache-2.0，ONNX CPU 推理
+# bge-small-zh-v1.5）为产品运行时检索依赖；numpy 为向量索引持久化直接导入，
+# 两者缺一 embedding 路即降级 TF-IDF，必须随产品依赖安装（CI 亦然）
+fastembed==0.9.1
+numpy==2.5.5
 # deep2-office 办公能力包借用（成熟文档库，不自研渲染）：
 python-docx==1.2.0
 python-pptx==1.0.2
