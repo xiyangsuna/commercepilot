@@ -1,0 +1,4285 @@
+{
+ "generated_at": "2026-12-14T01:12:02.776845+00:00",
+ "cases": 43,
+ "golden": "backend/eval/golden_retrieval_deep2.jsonl",
+ "prev_baseline": {
+  "source": "docs/eval/rag-ab-report.md（2026-12-13，14 条黄金集）",
+  "tfidf": {
+   "recall_at_5": 1.0,
+   "mrr": 0.9643,
+   "citation_precision": 0.2095,
+   "citation_precision_fixed": 0.2,
+   "top1_hit_rate": 0.9286
+  },
+  "embedding": {
+   "recall_at_5": 1.0,
+   "mrr": 0.9643,
+   "citation_precision": 0.2,
+   "citation_precision_fixed": 0.2,
+   "top1_hit_rate": 0.9286
+  },
+  "gate": "embedding 未达标（引用精度 0.2 < 0.2095），默认保留 TF-IDF",
+  "probe": {
+   "tfidf_hit5": 0.625,
+   "embedding_hit5": 0.875
+  }
+ },
+ "tfidf": {
+  "vector_kind": "tfidf",
+  "actual_kind": "tfidf",
+  "all": {
+   "recall_at_1": 0.907,
+   "recall_at_3": 1.0,
+   "recall_at_5": 1.0,
+   "mrr": 0.9884,
+   "hit_rate5": 1.0,
+   "top1_hit_rate": 0.9767,
+   "citation_precision": 0.4058,
+   "citation_precision_fixed": 0.2279,
+   "avg_context_tokens": 810.7,
+   "cases": 43,
+   "avg_returned": 3.65
+  },
+  "legacy": {
+   "recall_at_1": 0.9286,
+   "recall_at_3": 1.0,
+   "recall_at_5": 1.0,
+   "mrr": 0.9643,
+   "hit_rate5": 1.0,
+   "top1_hit_rate": 0.9286,
+   "citation_precision": 0.4286,
+   "citation_precision_fixed": 0.2,
+   "avg_context_tokens": 698.5,
+   "cases": 14,
+   "avg_returned": 3.14
+  },
+  "deep2_new": {
+   "recall_at_1": 0.8966,
+   "recall_at_3": 1.0,
+   "recall_at_5": 1.0,
+   "mrr": 1.0,
+   "hit_rate5": 1.0,
+   "top1_hit_rate": 1.0,
+   "citation_precision": 0.3948,
+   "citation_precision_fixed": 0.2414,
+   "avg_context_tokens": 864.9,
+   "cases": 29,
+   "avg_returned": 3.9
+  },
+  "by_category": {
+   "定价": {
+    "recall_at_1": 0.9167,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.3333,
+    "citation_precision_fixed": 0.2333,
+    "avg_context_tokens": 866.3,
+    "cases": 6,
+    "avg_returned": 4.0
+   },
+   "客服政策": {
+    "recall_at_1": 0.75,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 0.9375,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 0.875,
+    "citation_precision": 0.2875,
+    "citation_precision_fixed": 0.25,
+    "avg_context_tokens": 976.6,
+    "cases": 8,
+    "avg_returned": 4.62
+   },
+   "开店": {
+    "recall_at_1": 0.9167,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.6111,
+    "citation_precision_fixed": 0.2333,
+    "avg_context_tokens": 561.3,
+    "cases": 6,
+    "avg_returned": 2.33
+   },
+   "热点运营": {
+    "recall_at_1": 0.9375,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.5479,
+    "citation_precision_fixed": 0.225,
+    "avg_context_tokens": 699.0,
+    "cases": 8,
+    "avg_returned": 3.12
+   },
+   "物料": {
+    "recall_at_1": 0.9167,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.375,
+    "citation_precision_fixed": 0.2333,
+    "avg_context_tokens": 911.8,
+    "cases": 6,
+    "avg_returned": 4.17
+   },
+   "选品": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.3167,
+    "citation_precision_fixed": 0.2,
+    "avg_context_tokens": 824.4,
+    "cases": 9,
+    "avg_returned": 3.56
+   }
+  },
+  "by_qtype": {
+   "多期望": {
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.4167,
+    "citation_precision_fixed": 0.4,
+    "avg_context_tokens": 1066.8,
+    "cases": 6,
+    "avg_returned": 4.83
+   },
+   "改写": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.3229,
+    "citation_precision_fixed": 0.2,
+    "avg_context_tokens": 906.2,
+    "cases": 8,
+    "avg_returned": 4.12
+   },
+   "直述": {
+    "recall_at_1": 0.9583,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 0.9792,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 0.9583,
+    "citation_precision": 0.4681,
+    "citation_precision_fixed": 0.2,
+    "avg_context_tokens": 667.7,
+    "cases": 24,
+    "avg_returned": 3.0
+   },
+   "难查询": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.2267,
+    "citation_precision_fixed": 0.2,
+    "avg_context_tokens": 1037.4,
+    "cases": 5,
+    "avg_returned": 4.6
+   }
+  },
+  "latency": {
+   "avg_ms": 18.79,
+   "max_ms": 77.31,
+   "warmup_ms": null
+  },
+  "token_method": "tiktoken:cl100k_base",
+  "rows": [
+   {
+    "id": "gr-01",
+    "query": "1688 选店 筛供应商",
+    "subset": "legacy",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     1
+    ],
+    "expected_seed": [
+     "pb-001"
+    ],
+    "top5": [
+     1,
+     9,
+     6
+    ],
+    "top10": [
+     1,
+     9,
+     6
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.3333,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 3,
+    "context_tokens_top5": 666,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-02",
+    "query": "淘宝评论 挖需求 情感痛点",
+    "subset": "legacy",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     2
+    ],
+    "expected_seed": [
+     "pb-002"
+    ],
+    "top5": [
+     2,
+     24
+    ],
+    "top10": [
+     2,
+     24
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.5,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 2,
+    "context_tokens_top5": 434,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-03",
+    "query": "亚马逊选品 三维打分 利润",
+    "subset": "legacy",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     3
+    ],
+    "expected_seed": [
+     "pb-003"
+    ],
+    "top5": [
+     3,
+     29,
+     4
+    ],
+    "top10": [
+     3,
+     29,
+     4
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.3333,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 3,
+    "context_tokens_top5": 734,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-04",
+    "query": "跨境选品 广告选品法 趋势品",
+    "subset": "legacy",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     4
+    ],
+    "expected_seed": [
+     "pb-004"
+    ],
+    "top5": [
+     4,
+     3,
+     5,
+     1,
+     2
+    ],
+    "top10": [
+     4,
+     3,
+     5,
+     1,
+     2,
+     29,
+     23
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1240,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-05",
+    "query": "竞品价格监控 降幅报警",
+    "subset": "legacy",
+    "category": "定价",
+    "qtype": "直述",
+    "expected_ids": [
+     8
+    ],
+    "expected_seed": [
+     "pb-008"
+    ],
+    "top5": [
+     8,
+     24
+    ],
+    "top10": [
+     8,
+     24
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.5,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 2,
+    "context_tokens_top5": 371,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-06",
+    "query": "亚马逊 Listing 标题五点 埋词",
+    "subset": "legacy",
+    "category": "物料",
+    "qtype": "直述",
+    "expected_ids": [
+     10
+    ],
+    "expected_seed": [
+     "pb-010"
+    ],
+    "top5": [
+     10
+    ],
+    "top10": [
+     10
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 1.0,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 1,
+    "context_tokens_top5": 228,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-07",
+    "query": "智能客服 意图理解 人工兜底",
+    "subset": "legacy",
+    "category": "客服政策",
+    "qtype": "直述",
+    "expected_ids": [
+     14
+    ],
+    "expected_seed": [
+     "pb-014"
+    ],
+    "top5": [
+     14,
+     28
+    ],
+    "top10": [
+     14,
+     28
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.5,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 2,
+    "context_tokens_top5": 463,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-08",
+    "query": "客服话术 退货 共情",
+    "subset": "legacy",
+    "category": "客服政策",
+    "qtype": "直述",
+    "expected_ids": [
+     16
+    ],
+    "expected_seed": [
+     "pb-016"
+    ],
+    "top5": [
+     16,
+     32,
+     15,
+     14,
+     17
+    ],
+    "top10": [
+     16,
+     32,
+     15,
+     14,
+     17
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1007,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-09",
+    "query": "抖音小店 开通 执照",
+    "subset": "legacy",
+    "category": "开店",
+    "qtype": "直述",
+    "expected_ids": [
+     18
+    ],
+    "expected_seed": [
+     "pb-018"
+    ],
+    "top5": [
+     18
+    ],
+    "top10": [
+     18
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 1.0,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 1,
+    "context_tokens_top5": 280,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-10",
+    "query": "评论情感监控 负向报警",
+    "subset": "legacy",
+    "category": "热点运营",
+    "qtype": "直述",
+    "expected_ids": [
+     24
+    ],
+    "expected_seed": [
+     "pb-024"
+    ],
+    "top5": [
+     24,
+     2,
+     8
+    ],
+    "top10": [
+     24,
+     2,
+     8
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.3333,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 3,
+    "context_tokens_top5": 622,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-11",
+    "query": "小红书选品监控 情感打分 周报",
+    "subset": "legacy",
+    "category": "热点运营",
+    "qtype": "直述",
+    "expected_ids": [
+     23
+    ],
+    "expected_seed": [
+     "pb-023"
+    ],
+    "top5": [
+     23,
+     5,
+     2,
+     3,
+     29
+    ],
+    "top10": [
+     23,
+     5,
+     2,
+     3,
+     29,
+     24
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1186,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-12",
+    "query": "定价 广告退货税费算全",
+    "subset": "legacy",
+    "category": "定价",
+    "qtype": "直述",
+    "expected_ids": [
+     7
+    ],
+    "expected_seed": [
+     "pb-007"
+    ],
+    "top5": [
+     7,
+     9
+    ],
+    "top10": [
+     7,
+     9
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.5,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 2,
+    "context_tokens_top5": 412,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-13",
+    "query": "退款售后怎么回复",
+    "subset": "legacy",
+    "category": "客服政策",
+    "qtype": "直述",
+    "expected_ids": [
+     16
+    ],
+    "expected_seed": [
+     "pb-016"
+    ],
+    "top5": [
+     15,
+     16,
+     17,
+     14,
+     21
+    ],
+    "top10": [
+     15,
+     16,
+     17,
+     14,
+     21,
+     28,
+     1,
+     31,
+     24,
+     32
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 0.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 0.5,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 0,
+    "returned": 5,
+    "context_tokens_top5": 1014,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-14",
+    "query": "独立站 SEO 关键词优化",
+    "subset": "legacy",
+    "category": "物料",
+    "qtype": "直述",
+    "expected_ids": [
+     13
+    ],
+    "expected_seed": [
+     "pb-013"
+    ],
+    "top5": [
+     13,
+     10,
+     2,
+     20,
+     1
+    ],
+    "top10": [
+     13,
+     10,
+     2,
+     20,
+     1
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1122,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-15",
+    "query": "在1688上找货源，先挑靠谱的店再看产品",
+    "subset": "deep2",
+    "category": "选品",
+    "qtype": "改写",
+    "expected_ids": [
+     1
+    ],
+    "expected_seed": [
+     "pb-001"
+    ],
+    "top5": [
+     1,
+     6,
+     9,
+     29
+    ],
+    "top10": [
+     1,
+     6,
+     9,
+     29
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.25,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 4,
+    "context_tokens_top5": 895,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-16",
+    "query": "小红书卖虚拟资料怎么选品，先建样本库再过滤",
+    "subset": "deep2",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     5
+    ],
+    "expected_seed": [
+     "pb-005"
+    ],
+    "top5": [
+     5,
+     23
+    ],
+    "top10": [
+     5,
+     23
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.5,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 2,
+    "context_tokens_top5": 424,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-17",
+    "query": "我想在亚马逊卖东西，月销和评分要达到多少才值得做",
+    "subset": "deep2",
+    "category": "选品",
+    "qtype": "难查询",
+    "expected_ids": [
+     3
+    ],
+    "expected_seed": [
+     "pb-003"
+    ],
+    "top5": [
+     3,
+     12,
+     10,
+     19,
+     6
+    ],
+    "top10": [
+     3,
+     12,
+     10,
+     19,
+     6,
+     2
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1186,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-18",
+    "query": "客服机器人答不了的问题转人工，还要能查订单状态",
+    "subset": "deep2",
+    "category": "客服政策",
+    "qtype": "多期望",
+    "expected_ids": [
+     14,
+     28
+    ],
+    "expected_seed": [
+     "pb-014",
+     "pb-028"
+    ],
+    "top5": [
+     28,
+     17,
+     14,
+     16,
+     15
+    ],
+    "top10": [
+     28,
+     17,
+     14,
+     16,
+     15,
+     32,
+     25,
+     24,
+     21
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1093,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-19",
+    "query": "同行把价格降了，我想马上收到提醒",
+    "subset": "deep2",
+    "category": "定价",
+    "qtype": "改写",
+    "expected_ids": [
+     8
+    ],
+    "expected_seed": [
+     "pb-008"
+    ],
+    "top5": [
+     8,
+     9,
+     6,
+     2,
+     7
+    ],
+    "top10": [
+     8,
+     9,
+     6,
+     2,
+     7,
+     24,
+     11,
+     29,
+     3,
+     23
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1053,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-20",
+    "query": "1688阶梯价和起订量怎么算真实落地成本",
+    "subset": "deep2",
+    "category": "定价",
+    "qtype": "直述",
+    "expected_ids": [
+     9
+    ],
+    "expected_seed": [
+     "pb-009"
+    ],
+    "top5": [
+     9,
+     6,
+     1,
+     21,
+     31
+    ],
+    "top10": [
+     9,
+     6,
+     1,
+     21,
+     31
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1104,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-21",
+    "query": "拿货价看着便宜，但加上运费和起订量之后到底划不划算",
+    "subset": "deep2",
+    "category": "定价",
+    "qtype": "难查询",
+    "expected_ids": [
+     9
+    ],
+    "expected_seed": [
+     "pb-009"
+    ],
+    "top5": [
+     9,
+     6,
+     1,
+     19,
+     27
+    ],
+    "top10": [
+     9,
+     6,
+     1,
+     19,
+     27
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1125,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-22",
+    "query": "客户情绪很激动，客服回复先安抚还是先给方案",
+    "subset": "deep2",
+    "category": "客服政策",
+    "qtype": "多期望",
+    "expected_ids": [
+     15,
+     16
+    ],
+    "expected_seed": [
+     "pb-015",
+     "pb-016"
+    ],
+    "top5": [
+     15,
+     16,
+     17,
+     32,
+     14
+    ],
+    "top10": [
+     15,
+     16,
+     17,
+     32,
+     14,
+     28
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1007,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-23",
+    "query": "在微信群里回答客户问题，答不上来就转给真人客服",
+    "subset": "deep2",
+    "category": "客服政策",
+    "qtype": "改写",
+    "expected_ids": [
+     17
+    ],
+    "expected_seed": [
+     "pb-017"
+    ],
+    "top5": [
+     17,
+     16,
+     15,
+     32,
+     14
+    ],
+    "top10": [
+     17,
+     16,
+     15,
+     32,
+     14,
+     28,
+     25
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1007,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-24",
+    "query": "用Dify搭客服机器人，问题先分类再走知识检索",
+    "subset": "deep2",
+    "category": "客服政策",
+    "qtype": "直述",
+    "expected_ids": [
+     28
+    ],
+    "expected_seed": [
+     "pb-028"
+    ],
+    "top5": [
+     28,
+     17,
+     25,
+     15,
+     16
+    ],
+    "top10": [
+     28,
+     17,
+     25,
+     15,
+     16,
+     32,
+     14
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1129,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-25",
+    "query": "客服回复时涉及赔钱的承诺能不能直接答应客户",
+    "subset": "deep2",
+    "category": "客服政策",
+    "qtype": "难查询",
+    "expected_ids": [
+     15
+    ],
+    "expected_seed": [
+     "pb-015"
+    ],
+    "top5": [
+     15,
+     17,
+     16,
+     28,
+     14
+    ],
+    "top10": [
+     15,
+     17,
+     16,
+     28,
+     14,
+     32
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1093,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-26",
+    "query": "每天看小红书新帖做情感打分出周报",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "直述",
+    "expected_ids": [
+     23
+    ],
+    "expected_seed": [
+     "pb-023"
+    ],
+    "top5": [
+     23
+    ],
+    "top10": [
+     23
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 1.0,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 1,
+    "context_tokens_top5": 189,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-27",
+    "query": "差评占比突然升高了要赶紧通知我处理",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "改写",
+    "expected_ids": [
+     24
+    ],
+    "expected_seed": [
+     "pb-024"
+    ],
+    "top5": [
+     24,
+     18,
+     1,
+     2,
+     17
+    ],
+    "top10": [
+     24,
+     18,
+     1,
+     2,
+     17,
+     15,
+     9,
+     16,
+     32
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1169,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-28",
+    "query": "账号发了很多视频没人买东西，先查内容问题还是账号问题",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "直述",
+    "expected_ids": [
+     25
+    ],
+    "expected_seed": [
+     "pb-025"
+    ],
+    "top5": [
+     25
+    ],
+    "top10": [
+     25
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 1.0,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 1,
+    "context_tokens_top5": 242,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-29",
+    "query": "视频号卖给中老年人的品怎么选，内容怎么做",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "直述",
+    "expected_ids": [
+     26
+    ],
+    "expected_seed": [
+     "pb-026"
+    ],
+    "top5": [
+     26,
+     27,
+     25,
+     31
+    ],
+    "top10": [
+     26,
+     27,
+     25,
+     31
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.25,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 4,
+    "context_tokens_top5": 903,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-30",
+    "query": "做社交媒体运营先定策略和内容计划再谈增长",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "改写",
+    "expected_ids": [
+     27
+    ],
+    "expected_seed": [
+     "pb-027"
+    ],
+    "top5": [
+     27
+    ],
+    "top10": [
+     27
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 1.0,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 1,
+    "context_tokens_top5": 188,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-31",
+    "query": "商品主图和描述批量生成，人工只做审核",
+    "subset": "deep2",
+    "category": "物料",
+    "qtype": "直述",
+    "expected_ids": [
+     12
+    ],
+    "expected_seed": [
+     "pb-012"
+    ],
+    "top5": [
+     12,
+     13,
+     14,
+     11
+    ],
+    "top10": [
+     12,
+     13,
+     14,
+     11
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.25,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 4,
+    "context_tokens_top5": 812,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-32",
+    "query": "商品页面让买家快速找到对的规格，参数能筛选对比",
+    "subset": "deep2",
+    "category": "物料",
+    "qtype": "改写",
+    "expected_ids": [
+     11
+    ],
+    "expected_seed": [
+     "pb-011"
+    ],
+    "top5": [
+     11,
+     13,
+     28,
+     30,
+     5
+    ],
+    "top10": [
+     11,
+     13,
+     28,
+     30,
+     5
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1145,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-33",
+    "query": "详情页白底图场景图对比图分别起什么作用",
+    "subset": "deep2",
+    "category": "物料",
+    "qtype": "难查询",
+    "expected_ids": [
+     12
+    ],
+    "expected_seed": [
+     "pb-012"
+    ],
+    "top5": [
+     12,
+     11,
+     10,
+     23,
+     16
+    ],
+    "top10": [
+     12,
+     11,
+     10,
+     23,
+     16,
+     20,
+     2,
+     9,
+     24,
+     14
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1047,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-34",
+    "query": "抖店新店开业先做哪些基础设置再上架卖货",
+    "subset": "deep2",
+    "category": "开店",
+    "qtype": "直述",
+    "expected_ids": [
+     19
+    ],
+    "expected_seed": [
+     "pb-019"
+    ],
+    "top5": [
+     19
+    ],
+    "top10": [
+     19
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 1.0,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 1,
+    "context_tokens_top5": 271,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-35",
+    "query": "自己建独立站卖货，流量从哪里来",
+    "subset": "deep2",
+    "category": "开店",
+    "qtype": "改写",
+    "expected_ids": [
+     20
+    ],
+    "expected_seed": [
+     "pb-020"
+    ],
+    "top5": [
+     20,
+     13,
+     19
+    ],
+    "top10": [
+     20,
+     13,
+     19
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.3333,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 3,
+    "context_tokens_top5": 665,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-36",
+    "query": "店铺上线前自己下单付款再退款测试全流程",
+    "subset": "deep2",
+    "category": "开店",
+    "qtype": "直述",
+    "expected_ids": [
+     21
+    ],
+    "expected_seed": [
+     "pb-021"
+    ],
+    "top5": [
+     21,
+     18
+    ],
+    "top10": [
+     21,
+     18
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.5,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 2,
+    "context_tokens_top5": 458,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-37",
+    "query": "先用低代码快速验证想法，跑通了再决定要不要自己开发",
+    "subset": "deep2",
+    "category": "开店",
+    "qtype": "难查询",
+    "expected_ids": [
+     30
+    ],
+    "expected_seed": [
+     "pb-030"
+    ],
+    "top5": [
+     30,
+     29,
+     28
+    ],
+    "top10": [
+     30,
+     29,
+     28
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.3333,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 3,
+    "context_tokens_top5": 736,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-38",
+    "query": "看看买家评论里都在吐槽什么，找到没人满足的需求",
+    "subset": "deep2",
+    "category": "选品",
+    "qtype": "改写",
+    "expected_ids": [
+     2
+    ],
+    "expected_seed": [
+     "pb-002"
+    ],
+    "top5": [
+     2,
+     3,
+     24,
+     4,
+     23
+    ],
+    "top10": [
+     2,
+     3,
+     24,
+     4,
+     23,
+     5,
+     1,
+     29
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1128,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-39",
+    "query": "竞品降价和差评变多都要及时报警",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "多期望",
+    "expected_ids": [
+     8,
+     24
+    ],
+    "expected_seed": [
+     "pb-008",
+     "pb-024"
+    ],
+    "top5": [
+     8,
+     24,
+     2,
+     3,
+     23
+    ],
+    "top10": [
+     8,
+     24,
+     2,
+     3,
+     23
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1093,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-40",
+    "query": "算利润时把广告费退货损耗和税费都算进去",
+    "subset": "deep2",
+    "category": "定价",
+    "qtype": "多期望",
+    "expected_ids": [
+     6,
+     7
+    ],
+    "expected_seed": [
+     "pb-007",
+     "pb-006"
+    ],
+    "top5": [
+     7,
+     6,
+     3,
+     29,
+     4
+    ],
+    "top10": [
+     7,
+     6,
+     3,
+     29,
+     4
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1133,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-41",
+    "query": "开店前要准备什么材料，保证金要交多少",
+    "subset": "deep2",
+    "category": "开店",
+    "qtype": "多期望",
+    "expected_ids": [
+     18,
+     22
+    ],
+    "expected_seed": [
+     "pb-018",
+     "pb-022"
+    ],
+    "top5": [
+     22,
+     18,
+     19,
+     20
+    ],
+    "top10": [
+     22,
+     18,
+     19,
+     20
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.5,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 4,
+    "context_tokens_top5": 958,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-42",
+    "query": "写商品标题和五点描述，关键词怎么埋才有效",
+    "subset": "deep2",
+    "category": "物料",
+    "qtype": "多期望",
+    "expected_ids": [
+     10,
+     13
+    ],
+    "expected_seed": [
+     "pb-010",
+     "pb-013"
+    ],
+    "top5": [
+     10,
+     13,
+     2,
+     5,
+     11
+    ],
+    "top10": [
+     10,
+     13,
+     2,
+     5,
+     11
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1117,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-43",
+    "query": "用Coze做选品助手，插件拉价格模型打分代码算利润",
+    "subset": "deep2",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     29
+    ],
+    "expected_seed": [
+     "pb-029"
+    ],
+    "top5": [
+     29,
+     6,
+     3
+    ],
+    "top10": [
+     29,
+     6,
+     3
+    ],
+    "actual_kind": "tfidf",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.3333,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 3,
+    "context_tokens_top5": 713,
+    "token_method": "tiktoken:cl100k_base"
+   }
+  ]
+ },
+ "embedding": {
+  "vector_kind": "embedding",
+  "actual_kind": "embedding",
+  "all": {
+   "recall_at_1": 0.907,
+   "recall_at_3": 1.0,
+   "recall_at_5": 1.0,
+   "mrr": 0.9884,
+   "hit_rate5": 1.0,
+   "top1_hit_rate": 0.9767,
+   "citation_precision": 0.2376,
+   "citation_precision_fixed": 0.2279,
+   "avg_context_tokens": 1070.4,
+   "cases": 43,
+   "avg_returned": 4.84
+  },
+  "legacy": {
+   "recall_at_1": 0.9286,
+   "recall_at_3": 1.0,
+   "recall_at_5": 1.0,
+   "mrr": 0.9643,
+   "hit_rate5": 1.0,
+   "top1_hit_rate": 0.9286,
+   "citation_precision": 0.2131,
+   "citation_precision_fixed": 0.2,
+   "avg_context_tokens": 1053.1,
+   "cases": 14,
+   "avg_returned": 4.79
+  },
+  "deep2_new": {
+   "recall_at_1": 0.8966,
+   "recall_at_3": 1.0,
+   "recall_at_5": 1.0,
+   "mrr": 1.0,
+   "hit_rate5": 1.0,
+   "top1_hit_rate": 1.0,
+   "citation_precision": 0.2494,
+   "citation_precision_fixed": 0.2414,
+   "avg_context_tokens": 1078.8,
+   "cases": 29,
+   "avg_returned": 4.86
+  },
+  "by_category": {
+   "定价": {
+    "recall_at_1": 0.9167,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.2555,
+    "citation_precision_fixed": 0.2333,
+    "avg_context_tokens": 1000.5,
+    "cases": 6,
+    "avg_returned": 4.67
+   },
+   "客服政策": {
+    "recall_at_1": 0.75,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 0.9375,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 0.875,
+    "citation_precision": 0.25,
+    "citation_precision_fixed": 0.25,
+    "avg_context_tokens": 1040.0,
+    "cases": 8,
+    "avg_returned": 5.0
+   },
+   "开店": {
+    "recall_at_1": 0.9167,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.2555,
+    "citation_precision_fixed": 0.2333,
+    "avg_context_tokens": 1065.2,
+    "cases": 6,
+    "avg_returned": 4.67
+   },
+   "热点运营": {
+    "recall_at_1": 0.9375,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.2438,
+    "citation_precision_fixed": 0.225,
+    "avg_context_tokens": 1033.8,
+    "cases": 8,
+    "avg_returned": 4.62
+   },
+   "物料": {
+    "recall_at_1": 0.9167,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.2333,
+    "citation_precision_fixed": 0.2333,
+    "avg_context_tokens": 1091.2,
+    "cases": 6,
+    "avg_returned": 5.0
+   },
+   "选品": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.2,
+    "citation_precision_fixed": 0.2,
+    "avg_context_tokens": 1166.3,
+    "cases": 9,
+    "avg_returned": 5.0
+   }
+  },
+  "by_qtype": {
+   "多期望": {
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.4,
+    "citation_precision_fixed": 0.4,
+    "avg_context_tokens": 1100.3,
+    "cases": 6,
+    "avg_returned": 5.0
+   },
+   "改写": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.2063,
+    "citation_precision_fixed": 0.2,
+    "avg_context_tokens": 1074.8,
+    "cases": 8,
+    "avg_returned": 4.88
+   },
+   "直述": {
+    "recall_at_1": 0.9583,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 0.9792,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 0.9583,
+    "citation_precision": 0.2153,
+    "citation_precision_fixed": 0.2,
+    "avg_context_tokens": 1053.1,
+    "cases": 24,
+    "avg_returned": 4.75
+   },
+   "难查询": {
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 1.0,
+    "hit_rate5": 1.0,
+    "top1_hit_rate": 1.0,
+    "citation_precision": 0.2,
+    "citation_precision_fixed": 0.2,
+    "avg_context_tokens": 1110.8,
+    "cases": 5,
+    "avg_returned": 5.0
+   }
+  },
+  "latency": {
+   "avg_ms": 59.53,
+   "max_ms": 177.77,
+   "warmup_ms": 28.8
+  },
+  "token_method": "tiktoken:cl100k_base",
+  "rows": [
+   {
+    "id": "gr-01",
+    "query": "1688 选店 筛供应商",
+    "subset": "legacy",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     1
+    ],
+    "expected_seed": [
+     "pb-001"
+    ],
+    "top5": [
+     1,
+     6,
+     9,
+     3,
+     11
+    ],
+    "top10": [
+     1,
+     6,
+     9,
+     3,
+     11,
+     19,
+     5,
+     14,
+     21,
+     4
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1159,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-02",
+    "query": "淘宝评论 挖需求 情感痛点",
+    "subset": "legacy",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     2
+    ],
+    "expected_seed": [
+     "pb-002"
+    ],
+    "top5": [
+     2,
+     24,
+     23,
+     3,
+     4
+    ],
+    "top10": [
+     2,
+     24,
+     23,
+     3,
+     4,
+     1,
+     5
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1128,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-03",
+    "query": "亚马逊选品 三维打分 利润",
+    "subset": "legacy",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     3
+    ],
+    "expected_seed": [
+     "pb-003"
+    ],
+    "top5": [
+     3,
+     29,
+     4,
+     5,
+     1
+    ],
+    "top10": [
+     3,
+     29,
+     4,
+     5,
+     1,
+     31,
+     2,
+     23,
+     6
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1218,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-04",
+    "query": "跨境选品 广告选品法 趋势品",
+    "subset": "legacy",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     4
+    ],
+    "expected_seed": [
+     "pb-004"
+    ],
+    "top5": [
+     4,
+     3,
+     5,
+     2,
+     1
+    ],
+    "top10": [
+     4,
+     3,
+     5,
+     2,
+     1,
+     29,
+     23,
+     26,
+     31
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1240,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-05",
+    "query": "竞品价格监控 降幅报警",
+    "subset": "legacy",
+    "category": "定价",
+    "qtype": "直述",
+    "expected_ids": [
+     8
+    ],
+    "expected_seed": [
+     "pb-008"
+    ],
+    "top5": [
+     8,
+     24,
+     9
+    ],
+    "top10": [
+     8,
+     24,
+     9
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.3333,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 3,
+    "context_tokens_top5": 586,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-06",
+    "query": "亚马逊 Listing 标题五点 埋词",
+    "subset": "legacy",
+    "category": "物料",
+    "qtype": "直述",
+    "expected_ids": [
+     10
+    ],
+    "expected_seed": [
+     "pb-010"
+    ],
+    "top5": [
+     10,
+     13,
+     12,
+     3,
+     11
+    ],
+    "top10": [
+     10,
+     13,
+     12,
+     3,
+     11,
+     2
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1116,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-07",
+    "query": "智能客服 意图理解 人工兜底",
+    "subset": "legacy",
+    "category": "客服政策",
+    "qtype": "直述",
+    "expected_ids": [
+     14
+    ],
+    "expected_seed": [
+     "pb-014"
+    ],
+    "top5": [
+     14,
+     28,
+     17,
+     16,
+     15
+    ],
+    "top10": [
+     14,
+     28,
+     17,
+     16,
+     15,
+     32
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1093,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-08",
+    "query": "客服话术 退货 共情",
+    "subset": "legacy",
+    "category": "客服政策",
+    "qtype": "直述",
+    "expected_ids": [
+     16
+    ],
+    "expected_seed": [
+     "pb-016"
+    ],
+    "top5": [
+     16,
+     32,
+     15,
+     14,
+     17
+    ],
+    "top10": [
+     16,
+     32,
+     15,
+     14,
+     17,
+     28,
+     24,
+     19,
+     7
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1007,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-09",
+    "query": "抖音小店 开通 执照",
+    "subset": "legacy",
+    "category": "开店",
+    "qtype": "直述",
+    "expected_ids": [
+     18
+    ],
+    "expected_seed": [
+     "pb-018"
+    ],
+    "top5": [
+     18,
+     19,
+     22,
+     23,
+     21
+    ],
+    "top10": [
+     18,
+     19,
+     22,
+     23,
+     21,
+     1,
+     25,
+     14
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1123,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-10",
+    "query": "评论情感监控 负向报警",
+    "subset": "legacy",
+    "category": "热点运营",
+    "qtype": "直述",
+    "expected_ids": [
+     24
+    ],
+    "expected_seed": [
+     "pb-024"
+    ],
+    "top5": [
+     24,
+     2,
+     23,
+     8
+    ],
+    "top10": [
+     24,
+     2,
+     23,
+     8
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.25,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 4,
+    "context_tokens_top5": 811,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-11",
+    "query": "小红书选品监控 情感打分 周报",
+    "subset": "legacy",
+    "category": "热点运营",
+    "qtype": "直述",
+    "expected_ids": [
+     23
+    ],
+    "expected_seed": [
+     "pb-023"
+    ],
+    "top5": [
+     23,
+     5,
+     2,
+     3,
+     24
+    ],
+    "top10": [
+     23,
+     5,
+     2,
+     3,
+     24,
+     4,
+     29,
+     1,
+     31
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1140,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-12",
+    "query": "定价 广告退货税费算全",
+    "subset": "legacy",
+    "category": "定价",
+    "qtype": "直述",
+    "expected_ids": [
+     7
+    ],
+    "expected_seed": [
+     "pb-007"
+    ],
+    "top5": [
+     7,
+     9,
+     4,
+     8,
+     6
+    ],
+    "top10": [
+     7,
+     9,
+     4,
+     8,
+     6,
+     3,
+     16
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1025,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-13",
+    "query": "退款售后怎么回复",
+    "subset": "legacy",
+    "category": "客服政策",
+    "qtype": "直述",
+    "expected_ids": [
+     16
+    ],
+    "expected_seed": [
+     "pb-016"
+    ],
+    "top5": [
+     15,
+     16,
+     17,
+     14,
+     21
+    ],
+    "top10": [
+     15,
+     16,
+     17,
+     14,
+     21,
+     1,
+     28,
+     32,
+     19,
+     24
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 0.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 0.5,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 0,
+    "returned": 5,
+    "context_tokens_top5": 1014,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-14",
+    "query": "独立站 SEO 关键词优化",
+    "subset": "legacy",
+    "category": "物料",
+    "qtype": "直述",
+    "expected_ids": [
+     13
+    ],
+    "expected_seed": [
+     "pb-013"
+    ],
+    "top5": [
+     13,
+     10,
+     2,
+     20,
+     11
+    ],
+    "top10": [
+     13,
+     10,
+     2,
+     20,
+     11,
+     29,
+     1,
+     23,
+     4,
+     5
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1084,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-15",
+    "query": "在1688上找货源，先挑靠谱的店再看产品",
+    "subset": "deep2",
+    "category": "选品",
+    "qtype": "改写",
+    "expected_ids": [
+     1
+    ],
+    "expected_seed": [
+     "pb-001"
+    ],
+    "top5": [
+     1,
+     6,
+     9,
+     19,
+     21
+    ],
+    "top10": [
+     1,
+     6,
+     9,
+     19,
+     21,
+     3,
+     17,
+     11,
+     4,
+     14
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1115,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-16",
+    "query": "小红书卖虚拟资料怎么选品，先建样本库再过滤",
+    "subset": "deep2",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     5
+    ],
+    "expected_seed": [
+     "pb-005"
+    ],
+    "top5": [
+     5,
+     23,
+     1,
+     2,
+     4
+    ],
+    "top10": [
+     5,
+     23,
+     1,
+     2,
+     4,
+     3,
+     31,
+     29
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1147,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-17",
+    "query": "我想在亚马逊卖东西，月销和评分要达到多少才值得做",
+    "subset": "deep2",
+    "category": "选品",
+    "qtype": "难查询",
+    "expected_ids": [
+     3
+    ],
+    "expected_seed": [
+     "pb-003"
+    ],
+    "top5": [
+     3,
+     12,
+     10,
+     6,
+     19
+    ],
+    "top10": [
+     3,
+     12,
+     10,
+     6,
+     19,
+     2,
+     1,
+     8,
+     31,
+     11
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1186,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-18",
+    "query": "客服机器人答不了的问题转人工，还要能查订单状态",
+    "subset": "deep2",
+    "category": "客服政策",
+    "qtype": "多期望",
+    "expected_ids": [
+     14,
+     28
+    ],
+    "expected_seed": [
+     "pb-014",
+     "pb-028"
+    ],
+    "top5": [
+     28,
+     14,
+     17,
+     16,
+     32
+    ],
+    "top10": [
+     28,
+     14,
+     17,
+     16,
+     32,
+     15,
+     24,
+     25,
+     21,
+     1
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1056,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-19",
+    "query": "同行把价格降了，我想马上收到提醒",
+    "subset": "deep2",
+    "category": "定价",
+    "qtype": "改写",
+    "expected_ids": [
+     8
+    ],
+    "expected_seed": [
+     "pb-008"
+    ],
+    "top5": [
+     8,
+     9,
+     6,
+     7,
+     24
+    ],
+    "top10": [
+     8,
+     9,
+     6,
+     7,
+     24,
+     3,
+     11,
+     2,
+     17,
+     25
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 985,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-20",
+    "query": "1688阶梯价和起订量怎么算真实落地成本",
+    "subset": "deep2",
+    "category": "定价",
+    "qtype": "直述",
+    "expected_ids": [
+     9
+    ],
+    "expected_seed": [
+     "pb-009"
+    ],
+    "top5": [
+     9,
+     6,
+     1,
+     21,
+     11
+    ],
+    "top10": [
+     9,
+     6,
+     1,
+     21,
+     11,
+     3,
+     29,
+     19,
+     30,
+     25
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1055,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-21",
+    "query": "拿货价看着便宜，但加上运费和起订量之后到底划不划算",
+    "subset": "deep2",
+    "category": "定价",
+    "qtype": "难查询",
+    "expected_ids": [
+     9
+    ],
+    "expected_seed": [
+     "pb-009"
+    ],
+    "top5": [
+     9,
+     6,
+     1,
+     19,
+     3
+    ],
+    "top10": [
+     9,
+     6,
+     1,
+     19,
+     3,
+     21,
+     25,
+     7,
+     11,
+     8
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1219,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-22",
+    "query": "客户情绪很激动，客服回复先安抚还是先给方案",
+    "subset": "deep2",
+    "category": "客服政策",
+    "qtype": "多期望",
+    "expected_ids": [
+     15,
+     16
+    ],
+    "expected_seed": [
+     "pb-015",
+     "pb-016"
+    ],
+    "top5": [
+     15,
+     16,
+     17,
+     32,
+     14
+    ],
+    "top10": [
+     15,
+     16,
+     17,
+     32,
+     14,
+     28,
+     24,
+     25,
+     19,
+     1
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1007,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-23",
+    "query": "在微信群里回答客户问题，答不上来就转给真人客服",
+    "subset": "deep2",
+    "category": "客服政策",
+    "qtype": "改写",
+    "expected_ids": [
+     17
+    ],
+    "expected_seed": [
+     "pb-017"
+    ],
+    "top5": [
+     17,
+     16,
+     32,
+     15,
+     14
+    ],
+    "top10": [
+     17,
+     16,
+     32,
+     15,
+     14,
+     28,
+     25,
+     24,
+     19,
+     1
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1007,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-24",
+    "query": "用Dify搭客服机器人，问题先分类再走知识检索",
+    "subset": "deep2",
+    "category": "客服政策",
+    "qtype": "直述",
+    "expected_ids": [
+     28
+    ],
+    "expected_seed": [
+     "pb-028"
+    ],
+    "top5": [
+     28,
+     17,
+     25,
+     15,
+     16
+    ],
+    "top10": [
+     28,
+     17,
+     25,
+     15,
+     16,
+     14,
+     32,
+     24,
+     1,
+     30
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1129,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-25",
+    "query": "客服回复时涉及赔钱的承诺能不能直接答应客户",
+    "subset": "deep2",
+    "category": "客服政策",
+    "qtype": "难查询",
+    "expected_ids": [
+     15
+    ],
+    "expected_seed": [
+     "pb-015"
+    ],
+    "top5": [
+     15,
+     17,
+     16,
+     14,
+     32
+    ],
+    "top10": [
+     15,
+     17,
+     16,
+     14,
+     32,
+     28,
+     24,
+     1,
+     19,
+     21
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1007,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-26",
+    "query": "每天看小红书新帖做情感打分出周报",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "直述",
+    "expected_ids": [
+     23
+    ],
+    "expected_seed": [
+     "pb-023"
+    ],
+    "top5": [
+     23,
+     24,
+     5,
+     2,
+     3
+    ],
+    "top10": [
+     23,
+     24,
+     5,
+     2,
+     3
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1140,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-27",
+    "query": "差评占比突然升高了要赶紧通知我处理",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "改写",
+    "expected_ids": [
+     24
+    ],
+    "expected_seed": [
+     "pb-024"
+    ],
+    "top5": [
+     24,
+     1,
+     3,
+     17,
+     25
+    ],
+    "top10": [
+     24,
+     1,
+     3,
+     17,
+     25,
+     2,
+     15,
+     8,
+     23,
+     11
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1162,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-28",
+    "query": "账号发了很多视频没人买东西，先查内容问题还是账号问题",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "直述",
+    "expected_ids": [
+     25
+    ],
+    "expected_seed": [
+     "pb-025"
+    ],
+    "top5": [
+     25,
+     26,
+     27,
+     32
+    ],
+    "top10": [
+     25,
+     26,
+     27,
+     32
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.25,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 4,
+    "context_tokens_top5": 814,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-29",
+    "query": "视频号卖给中老年人的品怎么选，内容怎么做",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "直述",
+    "expected_ids": [
+     26
+    ],
+    "expected_seed": [
+     "pb-026"
+    ],
+    "top5": [
+     26,
+     25,
+     27,
+     31,
+     5
+    ],
+    "top10": [
+     26,
+     25,
+     27,
+     31,
+     5,
+     23,
+     4,
+     1,
+     13,
+     3
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1138,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-30",
+    "query": "做社交媒体运营先定策略和内容计划再谈增长",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "改写",
+    "expected_ids": [
+     27
+    ],
+    "expected_seed": [
+     "pb-027"
+    ],
+    "top5": [
+     27,
+     25,
+     20,
+     18
+    ],
+    "top10": [
+     27,
+     25,
+     20,
+     18
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.25,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 4,
+    "context_tokens_top5": 912,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-31",
+    "query": "商品主图和描述批量生成，人工只做审核",
+    "subset": "deep2",
+    "category": "物料",
+    "qtype": "直述",
+    "expected_ids": [
+     12
+    ],
+    "expected_seed": [
+     "pb-012"
+    ],
+    "top5": [
+     12,
+     14,
+     11,
+     13,
+     28
+    ],
+    "top10": [
+     12,
+     14,
+     11,
+     13,
+     28,
+     5,
+     10,
+     17,
+     1,
+     6
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1069,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-32",
+    "query": "商品页面让买家快速找到对的规格，参数能筛选对比",
+    "subset": "deep2",
+    "category": "物料",
+    "qtype": "改写",
+    "expected_ids": [
+     11
+    ],
+    "expected_seed": [
+     "pb-011"
+    ],
+    "top5": [
+     11,
+     13,
+     5,
+     1,
+     28
+    ],
+    "top10": [
+     11,
+     13,
+     5,
+     1,
+     28,
+     30,
+     14,
+     2,
+     9,
+     3
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1144,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-33",
+    "query": "详情页白底图场景图对比图分别起什么作用",
+    "subset": "deep2",
+    "category": "物料",
+    "qtype": "难查询",
+    "expected_ids": [
+     12
+    ],
+    "expected_seed": [
+     "pb-012"
+    ],
+    "top5": [
+     12,
+     11,
+     13,
+     10,
+     24
+    ],
+    "top10": [
+     12,
+     11,
+     13,
+     10,
+     24,
+     2,
+     23,
+     16,
+     14,
+     17
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1017,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-34",
+    "query": "抖店新店开业先做哪些基础设置再上架卖货",
+    "subset": "deep2",
+    "category": "开店",
+    "qtype": "直述",
+    "expected_ids": [
+     19
+    ],
+    "expected_seed": [
+     "pb-019"
+    ],
+    "top5": [
+     19,
+     18,
+     27
+    ],
+    "top10": [
+     19,
+     18,
+     27
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.3333,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 3,
+    "context_tokens_top5": 739,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-35",
+    "query": "自己建独立站卖货，流量从哪里来",
+    "subset": "deep2",
+    "category": "开店",
+    "qtype": "改写",
+    "expected_ids": [
+     20
+    ],
+    "expected_seed": [
+     "pb-020"
+    ],
+    "top5": [
+     20,
+     13,
+     19,
+     25,
+     21
+    ],
+    "top10": [
+     20,
+     13,
+     19,
+     25,
+     21,
+     28,
+     6,
+     17,
+     5,
+     18
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1085,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-36",
+    "query": "店铺上线前自己下单付款再退款测试全流程",
+    "subset": "deep2",
+    "category": "开店",
+    "qtype": "直述",
+    "expected_ids": [
+     21
+    ],
+    "expected_seed": [
+     "pb-021"
+    ],
+    "top5": [
+     21,
+     19,
+     1,
+     18,
+     22
+    ],
+    "top10": [
+     21,
+     19,
+     1,
+     18,
+     22,
+     14,
+     20,
+     30,
+     28,
+     6
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1183,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-37",
+    "query": "先用低代码快速验证想法，跑通了再决定要不要自己开发",
+    "subset": "deep2",
+    "category": "开店",
+    "qtype": "难查询",
+    "expected_ids": [
+     30
+    ],
+    "expected_seed": [
+     "pb-030"
+    ],
+    "top5": [
+     30,
+     29,
+     28,
+     21,
+     11
+    ],
+    "top10": [
+     30,
+     29,
+     28,
+     21,
+     11,
+     13,
+     20,
+     5,
+     25,
+     14
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1125,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-38",
+    "query": "看看买家评论里都在吐槽什么，找到没人满足的需求",
+    "subset": "deep2",
+    "category": "选品",
+    "qtype": "改写",
+    "expected_ids": [
+     2
+    ],
+    "expected_seed": [
+     "pb-002"
+    ],
+    "top5": [
+     2,
+     3,
+     24,
+     4,
+     1
+    ],
+    "top10": [
+     2,
+     3,
+     24,
+     4,
+     1,
+     5,
+     23,
+     31,
+     25,
+     29
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1188,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-39",
+    "query": "竞品降价和差评变多都要及时报警",
+    "subset": "deep2",
+    "category": "热点运营",
+    "qtype": "多期望",
+    "expected_ids": [
+     8,
+     24
+    ],
+    "expected_seed": [
+     "pb-008",
+     "pb-024"
+    ],
+    "top5": [
+     8,
+     3,
+     24,
+     2,
+     1
+    ],
+    "top10": [
+     8,
+     3,
+     24,
+     2,
+     1,
+     5,
+     4,
+     23,
+     11,
+     25
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1153,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-40",
+    "query": "算利润时把广告费退货损耗和税费都算进去",
+    "subset": "deep2",
+    "category": "定价",
+    "qtype": "多期望",
+    "expected_ids": [
+     6,
+     7
+    ],
+    "expected_seed": [
+     "pb-007",
+     "pb-006"
+    ],
+    "top5": [
+     7,
+     6,
+     3,
+     29,
+     4
+    ],
+    "top10": [
+     7,
+     6,
+     3,
+     29,
+     4,
+     9,
+     8,
+     19,
+     16,
+     21
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1133,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-41",
+    "query": "开店前要准备什么材料，保证金要交多少",
+    "subset": "deep2",
+    "category": "开店",
+    "qtype": "多期望",
+    "expected_ids": [
+     18,
+     22
+    ],
+    "expected_seed": [
+     "pb-018",
+     "pb-022"
+    ],
+    "top5": [
+     22,
+     18,
+     19,
+     21,
+     20
+    ],
+    "top10": [
+     22,
+     18,
+     19,
+     21,
+     20,
+     1,
+     6,
+     30,
+     3,
+     9
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1136,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-42",
+    "query": "写商品标题和五点描述，关键词怎么埋才有效",
+    "subset": "deep2",
+    "category": "物料",
+    "qtype": "多期望",
+    "expected_ids": [
+     10,
+     13
+    ],
+    "expected_seed": [
+     "pb-010",
+     "pb-013"
+    ],
+    "top5": [
+     10,
+     13,
+     2,
+     5,
+     11
+    ],
+    "top10": [
+     10,
+     13,
+     2,
+     5,
+     11,
+     12,
+     1,
+     6,
+     29,
+     23
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 0.5,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.4,
+    "precision5_fixed": 0.4,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1117,
+    "token_method": "tiktoken:cl100k_base"
+   },
+   {
+    "id": "gr-43",
+    "query": "用Coze做选品助手，插件拉价格模型打分代码算利润",
+    "subset": "deep2",
+    "category": "选品",
+    "qtype": "直述",
+    "expected_ids": [
+     29
+    ],
+    "expected_seed": [
+     "pb-029"
+    ],
+    "top5": [
+     29,
+     6,
+     3,
+     8,
+     9
+    ],
+    "top10": [
+     29,
+     6,
+     3,
+     8,
+     9,
+     31,
+     7
+    ],
+    "actual_kind": "embedding",
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "rr": 1.0,
+    "precision5": 0.2,
+    "precision5_fixed": 0.2,
+    "hit5": 1,
+    "top1": 1,
+    "returned": 5,
+    "context_tokens_top5": 1116,
+    "token_method": "tiktoken:cl100k_base"
+   }
+  ]
+ },
+ "gate": {
+  "recall_not_lower": true,
+  "precision_not_lower": false,
+  "embedding_degraded": false,
+  "pass": false,
+  "default_vector_kind": "tfidf"
+ },
+ "conclusion": "embedding 在扩充集未达标（引用精度 0.2376 < TF-IDF 0.4058），默认保留 TF-IDF。",
+ "method": "每查询一次检索 limit=10；Recall@1/3/5 与 MRR 同次产出；引用精确率@5 主口径分母=实际返回数（与上一轮一致），固定分母 5 为对照；token 成本=top5 上下文（标题+步骤）estimate_tokens 估算，非真实计费；隔离临时 DB+种子 playbook；embedding 预热单列不计入延迟均值",
+ "kb": {
+  "db": "隔离临时 DB（种子 playbook）",
+  "seed_load": {
+   "present": true,
+   "loaded": 32,
+   "skipped": 0,
+   "detail": "种子加载 32 条，跳过 0 条（缺 source_url/steps）"
+  },
+  "playbooks": 32
+ },
+ "experiments": {
+  "records": [
+   {
+    "experiment": "baseline（改进前）",
+    "kept": true,
+    "summary": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1103.3
+     },
+     "gate_pass": false
+    }
+   },
+   {
+    "experiment": "同义词表扩充（热点/物料/客服政策/开店域词）",
+    "kept": false,
+    "verdict": "回退：指标下降 tfidf.recall_at_1 0.907→0.8837；tfidf.mrr 0.9884→0.9767；embedding.recall_at_1 0.907→0.8837；embedding.mrr 0.9884→0.9767",
+    "before": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1103.3
+     },
+     "gate_pass": false
+    },
+    "after": {
+     "tfidf": {
+      "recall_at_1": 0.8837,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9767,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1090.4
+     },
+     "embedding": {
+      "recall_at_1": 0.8837,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9767,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1099.3
+     },
+     "gate_pass": false
+    }
+   },
+   {
+    "experiment": "探针基线（EMBEDDING_MIN_COS=0.03）",
+    "kept": true,
+    "probe_embedding": {
+     "hit5": 0.875,
+     "mrr": 0.6701
+    }
+   },
+   {
+    "experiment": "EMBEDDING_MIN_COS 0.03→0.1",
+    "kept": false,
+    "verdict": "回退：无指标提升",
+    "before": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1103.3
+     },
+     "gate_pass": false
+    },
+    "after": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1103.3
+     },
+     "gate_pass": false
+    },
+    "probe_embedding": {
+     "hit5": 0.875,
+     "mrr": 0.6701
+    }
+   },
+   {
+    "experiment": "EMBEDDING_MIN_COS 0.03→0.2",
+    "kept": false,
+    "verdict": "回退：无指标提升",
+    "before": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1103.3
+     },
+     "gate_pass": false
+    },
+    "after": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1103.3
+     },
+     "gate_pass": false
+    },
+    "probe_embedding": {
+     "hit5": 0.875,
+     "mrr": 0.6701
+    }
+   },
+   {
+    "experiment": "EMBEDDING_MIN_COS 0.03→0.35",
+    "kept": false,
+    "verdict": "回退：无指标提升",
+    "before": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1103.3
+     },
+     "gate_pass": false
+    },
+    "after": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1103.3
+     },
+     "gate_pass": false
+    },
+    "probe_embedding": {
+     "hit5": 0.875,
+     "mrr": 0.6701
+    }
+   },
+   {
+    "experiment": "EMBEDDING_MIN_COS 0.03→0.45",
+    "kept": false,
+    "verdict": "回退：无指标提升",
+    "before": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1103.3
+     },
+     "gate_pass": false
+    },
+    "after": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1104.2
+     },
+     "gate_pass": false
+    },
+    "probe_embedding": {
+     "hit5": 0.875,
+     "mrr": 0.6701
+    }
+   },
+   {
+    "experiment": "标题 2-gram 连续命中加权（+0.15/命中）",
+    "kept": true,
+    "verdict": "保留：全指标无下降且有提升",
+    "before": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.3
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 0.9884,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1103.3
+     },
+     "gate_pass": false
+    },
+    "after": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1092.9
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1102.0
+     },
+     "gate_pass": false
+    }
+   },
+   {
+    "experiment": "扩展词权重 0.5→0.7",
+    "kept": false,
+    "verdict": "回退：无指标提升",
+    "before": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1092.9
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1102.0
+     },
+     "gate_pass": false
+    },
+    "after": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1093.7
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1102.8
+     },
+     "gate_pass": false
+    }
+   },
+   {
+    "experiment": "相对分数截断（<0.35×最高分丢弃）",
+    "kept": true,
+    "verdict": "保留：全指标无下降且有提升；探针 hit@5 0.875→0.875、MRR 0.6701→0.6701",
+    "before": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.231,
+      "avg_context_tokens": 1092.9
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2279,
+      "avg_context_tokens": 1102.0
+     },
+     "gate_pass": false
+    },
+    "after": {
+     "tfidf": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.4058,
+      "avg_context_tokens": 810.7
+     },
+     "embedding": {
+      "recall_at_1": 0.907,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9884,
+      "citation_precision": 0.2376,
+      "avg_context_tokens": 1070.4
+     },
+     "gate_pass": false
+    },
+    "probe_embedding": {
+     "hit5": 0.875,
+     "mrr": 0.6701
+    }
+   }
+  ],
+  "final": {
+   "tfidf": {
+    "recall_at_1": 0.907,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 0.9884,
+    "citation_precision": 0.4058,
+    "avg_context_tokens": 810.7
+   },
+   "embedding": {
+    "recall_at_1": 0.907,
+    "recall_at_3": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 0.9884,
+    "citation_precision": 0.2376,
+    "avg_context_tokens": 1070.4
+   },
+   "gate_pass": false
+  },
+  "final_config": {
+   "embedding_min_cos": 0.03,
+   "synonyms_added": {},
+   "title_boost_kept": true,
+   "expanded_weight_kept": false,
+   "relative_cutoff_kept": true
+  }
+ }
+}

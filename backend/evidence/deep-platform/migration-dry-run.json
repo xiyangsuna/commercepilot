@@ -1,0 +1,1491 @@
+{
+  "mode": "dry-run",
+  "source": "/tmp/platform-evidence-6cjwoolx/evidence.db",
+  "generated_at": "2026-12-13T13:38:52.772274+00:00",
+  "fk_cycle_fallback": false,
+  "total_rows": 26,
+  "tables": [
+    {
+      "name": "analysis_runs",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "question",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "market",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "status",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "parent_id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "payload_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "updated_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"analysis_runs\" (\n  \"id\" TEXT NOT NULL,\n  \"question\" TEXT,\n  \"market\" TEXT,\n  \"status\" TEXT,\n  \"parent_id\" TEXT,\n  \"payload_json\" TEXT,\n  \"created_at\" TEXT,\n  \"updated_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "apscheduler_jobs",
+      "rows": 2,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "VARCHAR(191)",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "next_run_time",
+          "sqlite_type": "FLOAT",
+          "pg_type": "DOUBLE PRECISION",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "job_state",
+          "sqlite_type": "BLOB",
+          "pg_type": "BYTEA",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"apscheduler_jobs\" (\n  \"id\" TEXT NOT NULL,\n  \"next_run_time\" DOUBLE PRECISION,\n  \"job_state\" BYTEA NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "CREATE INDEX \"ix_apscheduler_jobs_next_run_time\" ON \"apscheduler_jobs\" (\"next_run_time\")"
+      ]
+    },
+    {
+      "name": "artifacts",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "owner_type",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "owner_id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "stage",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "kind",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "status",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "payload_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"artifacts\" (\n  \"id\" TEXT NOT NULL,\n  \"owner_type\" TEXT,\n  \"owner_id\" TEXT,\n  \"stage\" TEXT,\n  \"kind\" TEXT,\n  \"status\" TEXT,\n  \"payload_json\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "audit_log",
+      "rows": 19,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": true,
+          "identity": true
+        },
+        {
+          "name": "actor",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "role",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "action",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "target_type",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "target_id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "detail_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "ip",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "request_id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"audit_log\" (\n  \"id\" BIGINT GENERATED BY DEFAULT AS IDENTITY,\n  \"actor\" TEXT,\n  \"role\" TEXT,\n  \"action\" TEXT,\n  \"target_type\" TEXT,\n  \"target_id\" TEXT,\n  \"detail_json\" TEXT,\n  \"ip\" TEXT,\n  \"request_id\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "automation_logs",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": true,
+          "identity": true
+        },
+        {
+          "name": "task",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "started_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "finished_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "status",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "detail_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"automation_logs\" (\n  \"id\" BIGINT GENERATED BY DEFAULT AS IDENTITY,\n  \"task\" TEXT,\n  \"started_at\" TEXT,\n  \"finished_at\" TEXT,\n  \"status\" TEXT,\n  \"detail_json\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "backups",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": true,
+          "identity": true
+        },
+        {
+          "name": "filename",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "size_bytes",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "kind",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "note",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"backups\" (\n  \"id\" BIGINT GENERATED BY DEFAULT AS IDENTITY,\n  \"filename\" TEXT,\n  \"size_bytes\" BIGINT,\n  \"kind\" TEXT,\n  \"created_at\" TEXT,\n  \"note\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "cases",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "analysis_id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "question",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "keyword",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "keywords_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "conclusion",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "verdict",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "confidence",
+          "sqlite_type": "REAL",
+          "pg_type": "DOUBLE PRECISION",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"cases\" (\n  \"id\" TEXT NOT NULL,\n  \"analysis_id\" TEXT,\n  \"question\" TEXT,\n  \"keyword\" TEXT,\n  \"keywords_json\" TEXT,\n  \"conclusion\" TEXT,\n  \"verdict\" TEXT,\n  \"confidence\" DOUBLE PRECISION,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "eval_metrics_history",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": true,
+          "identity": true
+        },
+        {
+          "name": "source",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "metrics_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"eval_metrics_history\" (\n  \"id\" BIGINT GENERATED BY DEFAULT AS IDENTITY,\n  \"source\" TEXT,\n  \"metrics_json\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "evidence",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": true,
+          "identity": true
+        },
+        {
+          "name": "record_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"evidence\" (\n  \"id\" BIGINT GENERATED BY DEFAULT AS IDENTITY,\n  \"record_json\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "imports",
+      "rows": 1,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": true,
+          "identity": true
+        },
+        {
+          "name": "source_name",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "record_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"imports\" (\n  \"id\" BIGINT GENERATED BY DEFAULT AS IDENTITY,\n  \"source_name\" TEXT,\n  \"record_json\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "pipeline_runs",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "category",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "market",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "budget_cny",
+          "sqlite_type": "REAL",
+          "pg_type": "DOUBLE PRECISION",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "status",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "current_gate",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "thread_id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "payload_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "updated_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"pipeline_runs\" (\n  \"id\" TEXT NOT NULL,\n  \"category\" TEXT,\n  \"market\" TEXT,\n  \"budget_cny\" DOUBLE PRECISION,\n  \"status\" TEXT,\n  \"current_gate\" TEXT,\n  \"thread_id\" TEXT,\n  \"payload_json\" TEXT,\n  \"created_at\" TEXT,\n  \"updated_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "playbooks",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": true,
+          "identity": true
+        },
+        {
+          "name": "scene",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "title",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "steps_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "source_url",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "source_type",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "market",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "evidence",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "origin",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "keywords_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"playbooks\" (\n  \"id\" BIGINT GENERATED BY DEFAULT AS IDENTITY,\n  \"scene\" TEXT,\n  \"title\" TEXT,\n  \"steps_json\" TEXT,\n  \"source_url\" TEXT,\n  \"source_type\" TEXT,\n  \"market\" TEXT,\n  \"evidence\" TEXT,\n  \"origin\" TEXT,\n  \"keywords_json\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)",
+        "CREATE UNIQUE INDEX \"uq_playbooks_title_source_url\" ON \"playbooks\" (\"title\", \"source_url\")"
+      ]
+    },
+    {
+      "name": "product_cache",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "cache_key",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "keyword",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "platform",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "payload_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "fetched_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "expires_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"product_cache\" (\n  \"cache_key\" TEXT NOT NULL,\n  \"keyword\" TEXT,\n  \"platform\" TEXT,\n  \"payload_json\" TEXT,\n  \"fetched_at\" TEXT,\n  \"expires_at\" TEXT,\n  PRIMARY KEY (\"cache_key\")\n)"
+      ]
+    },
+    {
+      "name": "proposals",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "title",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "pattern",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "detail_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "auto_eval_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "status",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "decided_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "decided_by",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"proposals\" (\n  \"id\" TEXT NOT NULL,\n  \"title\" TEXT,\n  \"pattern\" TEXT,\n  \"detail_json\" TEXT,\n  \"auto_eval_json\" TEXT,\n  \"status\" TEXT,\n  \"created_at\" TEXT,\n  \"decided_at\" TEXT,\n  \"decided_by\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "reports",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "kind",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "report_date",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "markdown",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "payload_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"reports\" (\n  \"id\" TEXT NOT NULL,\n  \"kind\" TEXT,\n  \"report_date\" TEXT,\n  \"markdown\" TEXT,\n  \"payload_json\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "runs",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "run_id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "thread_id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "goal",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "status",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "payload_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"runs\" (\n  \"run_id\" TEXT NOT NULL,\n  \"thread_id\" TEXT,\n  \"goal\" TEXT,\n  \"status\" TEXT,\n  \"payload_json\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"run_id\")\n)"
+      ]
+    },
+    {
+      "name": "scheduler_state",
+      "rows": 1,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "heartbeat_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "started_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "detail_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"scheduler_state\" (\n  \"id\" BIGINT NOT NULL,\n  \"heartbeat_at\" TEXT,\n  \"started_at\" TEXT,\n  \"detail_json\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "sessions",
+      "rows": 1,
+      "columns": [
+        {
+          "name": "token_hash",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "user_id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "expires_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "last_seen_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"sessions\" (\n  \"token_hash\" TEXT NOT NULL,\n  \"user_id\" BIGINT,\n  \"created_at\" TEXT,\n  \"expires_at\" TEXT,\n  \"last_seen_at\" TEXT,\n  PRIMARY KEY (\"token_hash\")\n)"
+      ]
+    },
+    {
+      "name": "source_status",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "status",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "last_checked",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "detail",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "last_ok_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "last_count",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"source_status\" (\n  \"id\" TEXT NOT NULL,\n  \"status\" TEXT,\n  \"last_checked\" TEXT,\n  \"detail\" TEXT,\n  \"last_ok_at\" TEXT,\n  \"last_count\" BIGINT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "structured_counters",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "schema_name",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "total",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "first_failures",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "repaired",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "final_failures",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "updated_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"structured_counters\" (\n  \"schema_name\" TEXT NOT NULL,\n  \"total\" BIGINT,\n  \"first_failures\" BIGINT,\n  \"repaired\" BIGINT,\n  \"final_failures\" BIGINT,\n  \"updated_at\" TEXT,\n  PRIMARY KEY (\"schema_name\")\n)"
+      ]
+    },
+    {
+      "name": "tasks",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "task_id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "kind",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "status",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "meta_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "result_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "error",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "submitted_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "started_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "finished_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"tasks\" (\n  \"task_id\" TEXT NOT NULL,\n  \"kind\" TEXT,\n  \"status\" TEXT,\n  \"meta_json\" TEXT,\n  \"result_json\" TEXT,\n  \"error\" TEXT,\n  \"submitted_at\" TEXT,\n  \"started_at\" TEXT,\n  \"finished_at\" TEXT,\n  PRIMARY KEY (\"task_id\")\n)"
+      ]
+    },
+    {
+      "name": "tickets",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "payload_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"tickets\" (\n  \"id\" TEXT NOT NULL,\n  \"payload_json\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "tool_idempotency",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "idem_key",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "tool_name",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "result_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"tool_idempotency\" (\n  \"idem_key\" TEXT NOT NULL,\n  \"tool_name\" TEXT,\n  \"result_json\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"idem_key\")\n)"
+      ]
+    },
+    {
+      "name": "tool_result_cache",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "cache_key",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": true,
+          "identity": false
+        },
+        {
+          "name": "tool_name",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "result_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"tool_result_cache\" (\n  \"cache_key\" TEXT NOT NULL,\n  \"tool_name\" TEXT,\n  \"result_json\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"cache_key\")\n)"
+      ]
+    },
+    {
+      "name": "trace_events",
+      "rows": 0,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": true,
+          "identity": true
+        },
+        {
+          "name": "run_id",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "seq",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "event_type",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "agent",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "payload_json",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "executor",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "model",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "duration_ms",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "tokens_in",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "tokens_out",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "cost_usd",
+          "sqlite_type": "REAL",
+          "pg_type": "DOUBLE PRECISION",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "cost_note",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "node",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"trace_events\" (\n  \"id\" BIGINT GENERATED BY DEFAULT AS IDENTITY,\n  \"run_id\" TEXT,\n  \"seq\" BIGINT,\n  \"event_type\" TEXT,\n  \"agent\" TEXT,\n  \"payload_json\" TEXT,\n  \"created_at\" TEXT,\n  \"executor\" TEXT,\n  \"model\" TEXT,\n  \"duration_ms\" BIGINT,\n  \"tokens_in\" BIGINT,\n  \"tokens_out\" BIGINT,\n  \"cost_usd\" DOUBLE PRECISION,\n  \"cost_note\" TEXT,\n  \"node\" TEXT,\n  PRIMARY KEY (\"id\")\n)"
+      ]
+    },
+    {
+      "name": "users",
+      "rows": 2,
+      "columns": [
+        {
+          "name": "id",
+          "sqlite_type": "INTEGER",
+          "pg_type": "BIGINT",
+          "pk": true,
+          "identity": true
+        },
+        {
+          "name": "email",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "username",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "hashed_password",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "is_active",
+          "sqlite_type": "BOOLEAN",
+          "pg_type": "BOOLEAN",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "is_superuser",
+          "sqlite_type": "BOOLEAN",
+          "pg_type": "BOOLEAN",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "is_verified",
+          "sqlite_type": "BOOLEAN",
+          "pg_type": "BOOLEAN",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "role",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        },
+        {
+          "name": "created_at",
+          "sqlite_type": "TEXT",
+          "pg_type": "TEXT",
+          "pk": false,
+          "identity": false
+        }
+      ],
+      "fks": [],
+      "pg_ddl": [
+        "CREATE TABLE \"users\" (\n  \"id\" BIGINT GENERATED BY DEFAULT AS IDENTITY,\n  \"email\" TEXT,\n  \"username\" TEXT,\n  \"hashed_password\" TEXT,\n  \"is_active\" BOOLEAN,\n  \"is_superuser\" BOOLEAN,\n  \"is_verified\" BOOLEAN,\n  \"role\" TEXT,\n  \"created_at\" TEXT,\n  PRIMARY KEY (\"id\")\n)",
+        "CREATE UNIQUE INDEX \"uq_users_username\" ON \"users\" (\"username\")",
+        "CREATE UNIQUE INDEX \"uq_users_email\" ON \"users\" (\"email\")"
+      ]
+    }
+  ]
+}

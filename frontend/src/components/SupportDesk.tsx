@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ColumnDef } from '@tanstack/react-table';
-import { Check, Copy, Eye, Keyboard, RefreshCw, Search, Send, X } from 'lucide-react';
-import { api } from '../api';
+import { AlarmClock, Check, Copy, History, RefreshCw, Search, Send, Sparkles, TriangleAlert, UserRound, X } from 'lucide-react';
+import { api, friendlyError } from '../api';
+import {
+  policyDisplayNames, supportReApi,
+  type BuyerProfile, type SimilarResult, type SupportDeepTicket, type SupportOverview, type TicketTimeline,
+} from '../api-re';
 import type { Sla, Ticket, TriageResult } from '../types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
-import { DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingState, MetricCard, PageShell, ProvenanceBadge, SectionCard, SegmentedControl, StatusBadge, fmtTime, toast } from './shared';
+import { PageHeader, SavedViewTabs } from '@/components/ui/list-kit';
+import { DescriptionList, EmptyState, ErrorState, FormField, LoadingState, SectionCard, SegmentedControl, StatusBadge, fmtTime, money, toast } from './shared';
 
 type SourceScope = 'real' | 'seed' | 'all';
 
@@ -28,19 +32,32 @@ function PriorityBadge({ priority }: { priority: string }) {
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
-  complaint: '投诉',
-  order_status: '订单状态',
-  return: '退货',
-  refund: '退款',
-  shipping: '物流',
-  delivery: '物流',
-  product: '产品咨询',
-  payment: '支付',
-  other: '其他',
+  complaint: '投诉', order_status: '订单状态', return: '退货退款',
+  refund: '退款', shipping: '物流', delivery: '物流',
+  product: '产品咨询', payment: '支付', address_change: '改地址',
+  pre_sale: '售前咨询', other: '其他',
 };
 
 function categoryLabel(category: string) {
   return CATEGORY_LABELS[category] ?? category;
+}
+
+const ALL_CATEGORIES = ['order_status', 'return', 'address_change', 'complaint', 'pre_sale'];
+
+const TIMELINE_KIND_LABELS: Record<string, { label: string; variant: 'secondary' | 'success' | 'warning' | 'danger' | 'info' }> = {
+  created: { label: '工单创建', variant: 'secondary' },
+  approved: { label: '已批准', variant: 'info' },
+  sent: { label: '已发送', variant: 'success' },
+  send_receipt: { label: '发送回执', variant: 'success' },
+  buyer_reply: { label: '客户回复', variant: 'warning' },
+  resolved: { label: '已解决', variant: 'success' },
+  rejected: { label: '已拒绝', variant: 'danger' },
+  event: { label: '处理记录', variant: 'secondary' },
+};
+
+function buyerLabelOf(ticket: Ticket, profile?: BuyerProfile | null): string {
+  if (profile?.buyer_label) return profile.buyer_label;
+  return ticket.customer ?? '未标识联系人';
 }
 
 export default function SupportDesk() {
@@ -49,374 +66,661 @@ export default function SupportDesk() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [scope, setScope] = useState<SourceScope>('real');
-  const [statusFilter, setStatusFilter] = useState('pending_approval');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [statusView, setStatusView] = useState('pending_approval');
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [detail, setDetail] = useState<Ticket | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [triageText, setTriageText] = useState('我的订单三天了还没发货，到底什么情况？');
   const [triageError, setTriageError] = useState('');
   const [triageResult, setTriageResult] = useState<TriageResult | null>(null);
+  const [overview, setOverview] = useState<SupportOverview | null>(null);
+  const [deepError, setDeepError] = useState('');
+  const [deepDetail, setDeepDetail] = useState<SupportDeepTicket | null>(null);
+  const [profile, setProfile] = useState<BuyerProfile | null>(null);
+  const [timeline, setTimeline] = useState<TicketTimeline | null>(null);
+  const [similar, setSimilar] = useState<SimilarResult | null>(null);
+  const [similarLoading, setSimilarLoading] = useState(false);
+  const [recatCategory, setRecatCategory] = useState('');
+  const [draftEdit, setDraftEdit] = useState('');
 
-  const load = useCallback(async () => {
+  const loadDeep = useCallback(async () => {
+    try {
+      setOverview(await supportReApi.overview());
+      setDeepError('');
+    } catch (err) {
+      setDeepError(friendlyError(err, '客服数据加载失败'));
+    }
+  }, []);
+
+  const load = useCallback(async (keepActive = true) => {
     setLoading(true);
     setError('');
     try {
       const result = await api.tickets();
       setTickets(result.items);
       setSla(result.sla);
+      if (!keepActive) setActiveId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '加载工单失败');
+      setError(friendlyError(err, '加载工单失败'));
     } finally {
       setLoading(false);
     }
-  }, []);
+    void loadDeep();
+  }, [loadDeep]);
 
-  useEffect(() => { void load(); }, [load]);
-
-  const categories = useMemo(() => [...new Set(tickets.map((ticket) => ticket.category))].sort(), [tickets]);
+  useEffect(() => { void load(false); }, [load]);
 
   const filtered = useMemo(() => tickets.filter((ticket) => {
     if (scope === 'real' && ticket.is_demo) return false;
     if (scope === 'seed' && !ticket.is_demo) return false;
-    if (statusFilter !== 'all' && ticket.status !== statusFilter) return false;
-    if (categoryFilter !== 'all' && ticket.category !== categoryFilter) return false;
-    if (priorityFilter !== 'all' && ticket.priority !== priorityFilter) return false;
+    if (statusView !== 'all' && ticket.status !== statusView) return false;
     if (search && !`${ticket.id} ${ticket.customer ?? ''} ${ticket.text} ${ticket.draft}`.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   }).sort((a, b) => {
     const rank = (priority: string) => ({ urgent: 0, high: 1, normal: 2, medium: 2, low: 3 }[priority] ?? 4);
-    const priorityDiff = rank(a.priority) - rank(b.priority);
-    if (priorityDiff !== 0) return priorityDiff;
-    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-  }), [categoryFilter, priorityFilter, scope, search, statusFilter, tickets]);
+    const diff = rank(a.priority) - rank(b.priority);
+    return diff !== 0 ? diff : new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  }), [scope, search, statusView, tickets]);
 
-  const activeTicket = filtered[Math.min(activeIndex, Math.max(0, filtered.length - 1))] ?? null;
-  const selectedTickets = useMemo(() => tickets.filter((ticket) => selectedIds.includes(ticket.id)), [selectedIds, tickets]);
-  const selectedPending = selectedTickets.filter((ticket) => ticket.status === 'pending_approval');
-  const realPending = tickets.filter((ticket) => !ticket.is_demo && ticket.status === 'pending_approval').length;
-  const seedPending = tickets.filter((ticket) => ticket.is_demo && ticket.status === 'pending_approval').length;
-  const approvedCount = tickets.filter((ticket) => ticket.status === 'approved').length;
+  const activeTicket = useMemo(
+    () => filtered.find((t) => t.id === activeId) ?? filtered[0] ?? null,
+    [activeId, filtered]);
+  const activeIndex = activeTicket ? filtered.findIndex((t) => t.id === activeTicket.id) : -1;
+
+  const overdueMap = useMemo(
+    () => new Map((overview?.overdue ?? []).map((item) => [item.ticket_id, item])), [overview]);
+  const escalatedIds = useMemo(() => new Set(overview?.escalated_ticket_ids ?? []), [overview]);
+  const selectedTickets = useMemo(() => tickets.filter((t) => selectedIds.includes(t.id)), [selectedIds, tickets]);
+  const selectedPending = selectedTickets.filter((t) => t.status === 'pending_approval');
+
+  const counts = useMemo(() => {
+    const real = tickets.filter((t) => !t.is_demo);
+    return {
+      pending: overview?.pending_approval_count ?? real.filter((t) => t.status === 'pending_approval').length,
+      overdue: overview?.overdue_count ?? sla?.timeout_count ?? 0,
+      sent: overview?.sent_count ?? real.filter((t) => t.status === 'sent' || t.status === 'resolved').length,
+      demoPending: overview?.demo_pending_count ?? tickets.filter((t) => t.is_demo && t.status === 'pending_approval').length,
+      pendingSend: real.filter((t) => t.status === 'pending_send').length,
+    };
+  }, [overview, sla, tickets]);
+
+  const loadActiveDetail = useCallback(async (ticket: Ticket) => {
+    setRecatCategory(ticket.category);
+    setDraftEdit(ticket.draft ?? '');
+    setSimilarLoading(true);
+    const [deep, prof, tl, sim] = await Promise.allSettled([
+      supportReApi.ticket(ticket.id),
+      supportReApi.buyerProfile(ticket.id),
+      supportReApi.timeline(ticket.id),
+      supportReApi.similar(ticket.id),
+    ]);
+    setDeepDetail(deep.status === 'fulfilled' ? deep.value : null);
+    if (deep.status === 'fulfilled' && typeof deep.value.draft === 'string') setDraftEdit(deep.value.draft);
+    setProfile(prof.status === 'fulfilled' ? prof.value : null);
+    setTimeline(tl.status === 'fulfilled' ? tl.value : null);
+    setSimilar(sim.status === 'fulfilled' ? sim.value : null);
+    setSimilarLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (activeTicket) void loadActiveDetail(activeTicket);
+    else { setDeepDetail(null); setProfile(null); setTimeline(null); setSimilar(null); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTicket?.id]);
 
   const decide = useCallback(async (ticket: Ticket, ok: boolean) => {
     setBusy(ticket.id);
     try {
-      await api.approveTicket(ticket.id, '运营负责人', ok);
-      toast.success(ok ? `工单 ${ticket.id} 已批准发送` : `工单 ${ticket.id} 已拒绝`);
-      setDetail((current) => current?.id === ticket.id ? null : current);
+      const edited = ticket.id === activeTicket?.id && draftEdit.trim() && draftEdit.trim() !== (ticket.draft ?? '').trim();
+      if (ok && edited) {
+        const result = await supportReApi.batchDecide([ticket.id], 'approve', draftEdit.trim());
+        if (result.failure_count) throw new Error(result.results[0]?.error ?? '批准失败');
+        toast.success('已按修改后的草稿批准，待发送确认');
+      } else {
+        await api.approveTicket(ticket.id, '运营负责人', ok);
+        toast.success(ok ? '草稿已批准，请发送后点「确认已发送」' : '工单已拒绝');
+      }
+      await load();
+      const refreshed = (await api.tickets()).items.find((t) => t.id === ticket.id);
+      if (refreshed) { setTickets((prev) => prev.map((t) => t.id === refreshed.id ? refreshed : t)); void loadActiveDetail(refreshed); }
+    } catch (err) {
+      toast.error(friendlyError(err, '工单处理失败'));
+    } finally {
+      setBusy('');
+    }
+  }, [activeTicket?.id, draftEdit, load, loadActiveDetail]);
+
+  const confirmSent = useCallback(async (ticket: Ticket) => {
+    setBusy(`sent-${ticket.id}`);
+    try {
+      await supportReApi.confirmSent(ticket.id, '运营负责人');
+      toast.success('发送已确认，回执已进入会话时间线');
+      await load();
+      void loadActiveDetail(ticket);
+    } catch (err) {
+      toast.error(friendlyError(err, '确认发送失败'));
+    } finally {
+      setBusy('');
+    }
+  }, [load, loadActiveDetail]);
+
+  const resolve = useCallback(async (ticket: Ticket) => {
+    setBusy(`resolve-${ticket.id}`);
+    try {
+      await supportReApi.resolve(ticket.id, '运营负责人');
+      toast.success('工单已标记解决');
+      await load();
+      void loadActiveDetail(ticket);
+    } catch (err) {
+      toast.error(friendlyError(err, '标记解决失败'));
+    } finally {
+      setBusy('');
+    }
+  }, [load, loadActiveDetail]);
+
+  const decideBatch = useCallback(async (ok: boolean) => {
+    if (!selectedPending.length) { toast.warning('没有可处理的待批准工单'); return; }
+    setBusy('batch');
+    try {
+      const result = await supportReApi.batchDecide(selectedPending.map((t) => t.id), ok ? 'approve' : 'reject');
+      const failedIds = result.results.filter((item) => !item.ok).map((item) => item.ticket_id);
+      toast[result.failure_count ? 'warning' : 'success'](
+        `批量${ok ? '批准' : '拒绝'}完成：成功 ${result.success_count} 条，失败 ${result.failure_count} 条${failedIds.length ? `（失败：${failedIds.join('、')}）` : ''}`);
+    } catch (err) {
+      toast.error(friendlyError(err, '批量处理失败'));
+    }
+    setSelectedIds([]);
+    await load();
+    setBusy('');
+  }, [load, selectedPending]);
+
+  const scanEscalations = useCallback(async () => {
+    setBusy('scan');
+    try {
+      const result = await supportReApi.scanEscalations();
+      const notifyNote = result.notify.any_sent
+        ? '提醒推送已发送'
+        : result.notify.summary_status === 'needs_config'
+          ? '提醒渠道未配置，升级已站内记录'
+          : '提醒推送未成功，升级已站内记录';
+      toast[result.created ? 'warning' : 'success'](
+        `超时扫描完成：超时 ${result.scanned_overdue} 张，新升级 ${result.created} 张；${notifyNote}`);
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '工单处理失败');
+      toast.error(friendlyError(err, '超时扫描失败'));
     } finally {
       setBusy('');
     }
   }, [load]);
 
-  const decideBatch = useCallback(async (ok: boolean) => {
-    if (!selectedPending.length) {
-      toast.warning('没有可处理的待批准工单');
-      return;
-    }
-    setBusy('batch');
-    let success = 0;
-    let failed = 0;
-    for (const ticket of selectedPending) {
-      try {
-        await api.approveTicket(ticket.id, '运营负责人', ok);
-        success += 1;
-      } catch {
-        failed += 1;
-      }
-    }
-    toast[failed ? 'warning' : 'success'](`批量${ok ? '批准' : '拒绝'}完成：成功 ${success} 条，失败 ${failed} 条`);
-    setSelectedIds([]);
-    setDetail(null);
-    await load();
-    setBusy('');
-  }, [load, selectedPending]);
-
-  const copyDraft = useCallback(async (ticket: Ticket) => {
+  const adoptReuse = useCallback(async (sourceTicketId: string) => {
+    if (!activeTicket) return;
+    setBusy(`reuse-${sourceTicketId}`);
     try {
-      await navigator.clipboard.writeText(ticket.draft);
-      toast.success('草稿已复制');
+      const updated = await supportReApi.reuse(activeTicket.id, sourceTicketId);
+      setDeepDetail(updated);
+      if (typeof updated.draft === 'string') setDraftEdit(updated.draft);
+      toast.success(`已采用历史回复为草稿（相似度 ${updated.reuse_of ? Math.round(updated.reuse_of.similarity * 100) : '—'}%），批准前请复核`);
+      await load();
+    } catch (err) {
+      toast.error(friendlyError(err, '采用复用失败'));
+    } finally {
+      setBusy('');
+    }
+  }, [activeTicket, load]);
+
+  const recategorize = useCallback(async () => {
+    if (!activeTicket || !recatCategory) return;
+    setBusy('recat');
+    try {
+      const result = await supportReApi.recategorize(activeTicket.id, recatCategory);
+      setDeepDetail(result.ticket);
+      if (typeof result.ticket.draft === 'string') setDraftEdit(result.ticket.draft);
+      toast.success(result.correction.is_correction
+        ? `已改类为「${categoryLabel(String(result.ticket.category))}」，草稿已按新政策重出`
+        : '已确认分类无误');
+      await load();
+      void loadActiveDetail(activeTicket);
+    } catch (err) {
+      toast.error(friendlyError(err, '改类失败'));
+    } finally {
+      setBusy('');
+    }
+  }, [activeTicket, load, loadActiveDetail, recatCategory]);
+
+  const copyDraft = useCallback(async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success('草稿已复制，可粘贴到商家后台发送');
     } catch {
-      toast.warning('浏览器未允许复制，请在详情中手动复制');
+      toast.warning('浏览器未允许复制，请手动复制草稿');
     }
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      if (target?.isContentEditable) return;
-      if (!filtered.length) return;
-      const key = event.key.toLowerCase();
-      if (key === 'j' || event.key === 'ArrowDown') {
-        event.preventDefault();
-        setActiveIndex((index) => Math.min(filtered.length - 1, index + 1));
-      } else if (key === 'k' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        setActiveIndex((index) => Math.max(0, index - 1));
-      } else if (event.key === ' ') {
-        event.preventDefault();
-        if (activeTicket) {
-          setSelectedIds((current) => current.includes(activeTicket.id) ? current.filter((id) => id !== activeTicket.id) : [...current, activeTicket.id]);
-        }
-      } else if (key === 'a' && activeTicket?.status === 'pending_approval') {
-        event.preventDefault();
-        void decide(activeTicket, true);
-      } else if (key === 'r' && activeTicket?.status === 'pending_approval') {
-        event.preventDefault();
-        void decide(activeTicket, false);
-      } else if (event.key === 'Enter' && activeTicket) {
-        event.preventDefault();
-        setDetail(activeTicket);
-      } else if (key === 'c' && activeTicket) {
-        event.preventDefault();
-        void copyDraft(activeTicket);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTicket, copyDraft, decide, filtered.length]);
-
   const runTriage = async () => {
-    if (triageText.trim().length < 4) {
-      setTriageError('客户消息至少 4 个字');
-      return;
-    }
+    if (triageText.trim().length < 4) { setTriageError('客户消息至少 4 个字'); return; }
     setTriageError('');
     setBusy('triage');
     try {
       const result = await api.triage(triageText.trim());
       setTriageResult(result);
       await load();
+      setScope('all');
+      setStatusView('pending_approval');
+      setActiveId(result.ticket_id);
       toast.success('分流完成，工单已进入处理队列');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '分流失败');
+      toast.error(friendlyError(err, '分流失败'));
     } finally {
       setBusy('');
     }
   };
 
-  const columns: ColumnDef<Ticket, unknown>[] = [
-    {
-      accessorKey: 'text',
-      header: '工单',
-      size: 260,
-      cell: ({ row }) => (
-        <span>
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">{row.original.customer ?? row.original.id}</span>
-            <ProvenanceBadge item={row.original} />
-            {activeTicket?.id === row.original.id && <Badge variant="info">当前行</Badge>}
-          </span>
-          <span className="mt-1 block text-xs leading-5 text-muted-foreground">{row.original.text.slice(0, 110)}</span>
-          <span className="mt-1 block text-xs text-muted-foreground">ID：{row.original.id}</span>
-        </span>
-      ),
-    },
-    { accessorKey: 'category', header: '类别', size: 92, cell: ({ row }) => <Badge variant="secondary">{categoryLabel(row.original.category)}</Badge> },
-    { accessorKey: 'priority', header: '优先级', size: 82, cell: ({ row }) => <PriorityBadge priority={row.original.priority} /> },
-    { accessorKey: 'status', header: '状态', size: 96, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
-    { accessorKey: 'created_at', header: '创建时间', size: 148, cell: ({ row }) => fmtTime(row.original.created_at) },
-    {
-      accessorKey: 'first_response_minutes',
-      header: '首响',
-      size: 80,
-      cell: ({ row }) => row.original.first_response_minutes == null ? '—' : `${row.original.first_response_minutes} 分钟`,
-    },
-    {
-      id: 'actions',
-      header: '操作',
-      size: 252,
-      enableSorting: false,
-      cell: ({ row }) => (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={(event) => { event.stopPropagation(); setDetail(row.original); }}><Eye /> 详情</Button>
-          <Button variant="outline" size="sm" onClick={(event) => { event.stopPropagation(); void copyDraft(row.original); }}><Copy /> 复制草稿</Button>
-          {row.original.status === 'pending_approval' && (
-            <>
-              <Button size="sm" disabled={busy === row.original.id} onClick={(event) => { event.stopPropagation(); void decide(row.original, true); }}><Send /> 批准发送</Button>
-              <Button variant="destructive" size="sm" disabled={busy === row.original.id} onClick={(event) => { event.stopPropagation(); void decide(row.original, false); }}><X /> 拒绝</Button>
-            </>
-          )}
-        </div>
-      ),
-    },
-  ];
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (target?.isContentEditable || !filtered.length) return;
+      const key = event.key.toLowerCase();
+      if (key === 'j' || event.key === 'ArrowDown') {
+        event.preventDefault();
+        setActiveId(filtered[Math.min(filtered.length - 1, activeIndex + 1)]?.id ?? null);
+      } else if (key === 'k' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        setActiveId(filtered[Math.max(0, activeIndex - 1)]?.id ?? null);
+      } else if (event.key === ' ' && activeTicket) {
+        event.preventDefault();
+        setSelectedIds((current) => current.includes(activeTicket.id)
+          ? current.filter((id) => id !== activeTicket.id) : [...current, activeTicket.id]);
+      } else if (key === 'a' && activeTicket?.status === 'pending_approval') {
+        event.preventDefault();
+        void decide(activeTicket, true);
+      } else if (key === 'r' && activeTicket?.status === 'pending_approval') {
+        event.preventDefault();
+        void decide(activeTicket, false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeIndex, activeTicket, decide, filtered]);
+
+  const activePolicyNames = activeTicket
+    ? policyDisplayNames({
+        policy_names: deepDetail?.policy_names,
+        policy_refs: deepDetail?.policy_refs,
+        policy_ids: activeTicket.policy_ids,
+      })
+    : [];
 
   return (
-    <PageShell
-      title="客服处理"
-      description="快速批量处理真实客户工单：默认只看真实待批工单，草稿一键批准发送，键盘可连续处理。"
-      breadcrumb={['CommercePilot', '今日运营', '客服处理']}
-      workflow="筛选待批工单（1 步）→ 勾选批量批准（1 步）或键盘 A 批准当前行 → 草稿发送并留痕"
-      extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新工单</Button>}
-    >
-      {loading ? <LoadingState label="正在加载客服工单…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard title="真实待批工单" value={realPending} hint="默认处理队列" tone={realPending ? 'warning' : 'success'} />
-            <MetricCard title="种子待批工单" value={seedPending} hint="不计入真实客户待办" />
-            <MetricCard title="已批准工单" value={approvedCount} hint={`总工单 ${sla?.total ?? tickets.length}`} tone="success" />
-            <MetricCard title="平均首响" value={sla ? sla.avg_first_response_minutes.toFixed(1) : '—'} suffix="分钟" hint={sla ? `超时 ${sla.timeout_count} 条` : '后端未返回 SLA'} tone={sla && sla.timeout_count > 0 ? 'danger' : 'default'} />
-          </div>
+    <div className="page-shell">
+      <nav aria-label="面包屑" className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
+        <span>客户中心</span>
+        <span aria-hidden>/</span>
+        <span className="font-medium text-foreground">客服处理</span>
+      </nav>
+      <PageHeader
+        title="客服处理"
+        total={counts.pending}
+        totalLabel="待批准"
+        actions={(
+          <>
+            <Button variant="outline" disabled={busy === 'scan'} onClick={() => void scanEscalations()}>
+              <AlarmClock /> 扫描超时
+            </Button>
+            <Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>
+          </>
+        )}
+      />
 
-          <Alert variant="info" className="mt-4">
-            <Keyboard className="h-4 w-4" />
-            <AlertTitle>键盘快捷处理</AlertTitle>
-            <AlertDescription>
-              <span className="flex flex-wrap gap-x-4 gap-y-1">
-                <span><strong>J / ↓</strong> 下一行</span>
-                <span><strong>K / ↑</strong> 上一行</span>
-                <span><strong>Space</strong> 勾选</span>
-                <span><strong>A</strong> 批准发送</span>
-                <span><strong>R</strong> 拒绝</span>
-                <span><strong>Enter</strong> 查看详情</span>
-                <span><strong>C</strong> 复制草稿</span>
-              </span>
-            </AlertDescription>
-          </Alert>
+      {/* 队列计数条（替代 KPI 墙） */}
+      <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="队列计数">
+        <Badge variant={counts.pending ? 'warning' : 'success'}>待批准 {counts.pending}</Badge>
+        <Badge variant={counts.overdue ? 'danger' : 'secondary'}>超时 {counts.overdue}</Badge>
+        <Badge variant="secondary">待发送 {counts.pendingSend}</Badge>
+        <Badge variant="success">已发送 {counts.sent}</Badge>
+        {sla && <span className="text-xs text-muted-foreground">平均首响 {sla.avg_first_response_minutes.toFixed(1)} 分钟（真实工单口径）</span>}
+        {counts.demoPending > 0 && <span className="text-xs text-muted-foreground">示例工单（演示数据）待批准 {counts.demoPending}，不计入真实待办</span>}
+      </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
-            <SectionCard title="工单队列" description="支持状态、类别、优先级筛选与批量批准/拒绝" className="xl:col-span-2">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <SegmentedControl value={scope} onChange={setScope} options={[{ value: 'real', label: '真实工单' }, { value: 'seed', label: '种子工单' }, { value: 'all', label: '全部' }]} />
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="搜索客户/内容/草稿…" value={search} onChange={(event) => setSearch(event.target.value)} className="w-[240px] pl-8" />
-                </div>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pending_approval">待批准</SelectItem>
-                    <SelectItem value="approved">已批准</SelectItem>
-                    <SelectItem value="rejected">已拒绝</SelectItem>
-                    <SelectItem value="all">全部状态</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                  <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">全部类别</SelectItem>
-                    {categories.map((category) => <SelectItem key={category} value={category}>{categoryLabel(category)}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                  <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">全部优先级</SelectItem>
-                    <SelectItem value="urgent">紧急</SelectItem>
-                    <SelectItem value="high">高</SelectItem>
-                    <SelectItem value="normal">普通</SelectItem>
-                    <SelectItem value="low">低</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3">
-                <span className="text-sm text-muted-foreground">已选 {selectedIds.length} 条，其中待批准 {selectedPending.length} 条</span>
-                <Button size="sm" disabled={!selectedPending.length || busy === 'batch'} onClick={() => void decideBatch(true)}><Check /> 批量批准发送</Button>
-                <Button size="sm" variant="destructive" disabled={!selectedPending.length || busy === 'batch'} onClick={() => void decideBatch(false)}><X /> 批量拒绝</Button>
-                <Button size="sm" variant="ghost" disabled={!selectedIds.length} onClick={() => setSelectedIds([])}>清空选择</Button>
-                {activeTicket && <span className="text-sm text-muted-foreground">当前行：{activeTicket.customer ?? activeTicket.id}</span>}
-              </div>
-              {filtered.length ? (
-                <DataTable
-                  columns={columns}
-                  data={filtered}
-                  getRowId={(row) => row.id}
-                  enableSearch={false}
-                  enableSelection
-                  selectedIds={selectedIds}
-                  onSelectionChange={(ids) => setSelectedIds(ids)}
-                  pageSize={10}
-                  totalLabel="条工单"
-                  onRowClick={(row) => setActiveIndex(filtered.findIndex((ticket) => ticket.id === row.id))}
-                  rowClassName={(row) => activeTicket?.id === row.id ? 'bg-blue-50/80' : undefined}
-                />
-              ) : <EmptyState text={scope === 'real' ? '暂无真实工单；如需验证流程，可切换到种子工单查看后端样本' : '当前筛选条件下没有工单'} />}
-            </SectionCard>
-
-            <SectionCard title="新消息分流" description="粘贴客户消息，Agent 生成分类、政策依据与回复草稿">
-              <div className="space-y-4">
-                <FormField label="客户消息" error={triageError} hint={`${triageText.length}/500`}>
-                  <Textarea value={triageText} maxLength={500} rows={5} onChange={(event) => setTriageText(event.target.value)} />
-                </FormField>
-                <Button className="w-full" disabled={busy === 'triage'} onClick={() => void runTriage()}><Send /> 分流并生成草稿</Button>
-                {triageResult && (
-                  <div className="space-y-3">
-                    <DescriptionList columns={1} items={[
-                      { label: '工单 ID', value: triageResult.ticket_id },
-                      { label: '类别 / 优先级', value: <span className="flex gap-2"><Badge variant="secondary">{categoryLabel(triageResult.category)}</Badge><PriorityBadge priority={triageResult.priority} /></span> },
-                      { label: '状态', value: <StatusBadge status={triageResult.status} /> },
-                      { label: '护栏', value: triageResult.guardrail_tripped ? <Badge variant="danger">已触发</Badge> : <Badge variant="success">未触发</Badge> },
-                      { label: '交接路径', value: triageResult.handoff_path.join(' → ') || '—' },
-                    ]} />
-                    <div>
-                      <p className="text-sm font-medium">回复草稿</p>
-                      <p className="mt-2 rounded-lg border bg-muted/40 p-3 text-sm leading-6">{triageResult.draft}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {triageResult.policy_ids.map((policy) => <Badge key={policy} variant="outline">政策 {policy}</Badge>)}
-                      {triageResult.matched_rules.map((rule) => <Badge key={rule} variant="muted">{rule}</Badge>)}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </SectionCard>
-          </div>
-        </>
+      {deepError && (
+        <Alert variant="warning" className="mt-3">
+          <TriangleAlert className="h-4 w-4" />
+          <AlertTitle>客服深化数据未取到</AlertTitle>
+          <AlertDescription>{deepError}。工单主流程不受影响，可稍后重新加载深化数据。</AlertDescription>
+          <Button variant="outline" size="sm" className="mt-2" onClick={() => void loadDeep()}>重新加载</Button>
+        </Alert>
       )}
 
-      <Sheet open={!!detail} onOpenChange={(open) => { if (!open) setDetail(null); }}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
-          <SheetHeader>
-            <SheetTitle>工单详情</SheetTitle>
-            <SheetDescription>核对客户原文、政策依据与草稿后批准发送；批准动作会写入后端审批记录。</SheetDescription>
-          </SheetHeader>
-          {detail && (
-            <div className="mt-5 space-y-4">
-              <DescriptionList items={[
-                { label: '客户', value: detail.customer ?? '—' },
-                { label: '工单 ID', value: detail.id },
-                { label: '类别', value: <Badge variant="secondary">{categoryLabel(detail.category)}</Badge> },
-                { label: '优先级', value: <PriorityBadge priority={detail.priority} /> },
-                { label: '状态', value: <StatusBadge status={detail.status} /> },
-                { label: '数据来源', value: <ProvenanceBadge item={detail} /> },
-                { label: '创建时间', value: fmtTime(detail.created_at) },
-                { label: '首响', value: detail.first_response_minutes == null ? '—' : `${detail.first_response_minutes} 分钟` },
-                { label: '审批人', value: detail.approved_by ?? '—' },
-                { label: '审批时间', value: fmtTime(detail.approved_at) },
-              ]} />
-              <div>
-                <p className="text-sm font-medium">客户原文</p>
-                <p className="mt-2 rounded-lg border bg-muted/40 p-3 text-sm leading-6">{detail.text}</p>
-              </div>
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium">回复草稿</p>
-                  <Button variant="outline" size="sm" onClick={() => void copyDraft(detail)}><Copy /> 复制草稿</Button>
+      {loading ? <div className="mt-4"><LoadingState label="正在加载客服工单…" variant="table" /></div>
+        : error ? <div className="mt-4"><ErrorState text={error} onRetry={() => void load()} /></div> : (
+          <div className="mt-4 grid items-start gap-4 xl:grid-cols-[330px_minmax(0,1fr)_310px]">
+            {/* 左：会话队列 */}
+            <SectionCard title="会话队列" contentClassName="p-3">
+              <div className="space-y-3">
+                <SegmentedControl value={scope} onChange={setScope} options={[
+                  { value: 'real', label: '真实工单' },
+                  { value: 'seed', label: '示例工单（演示数据）' },
+                  { value: 'all', label: '全部' },
+                ]} />
+                <SavedViewTabs
+                  active={statusView}
+                  onChange={setStatusView}
+                  views={[
+                    { key: 'pending_approval', label: '待批准', count: counts.pending, tone: counts.pending ? 'warning' : 'default' },
+                    { key: 'pending_send', label: '待发送', count: counts.pendingSend },
+                    { key: 'sent', label: '已发送', count: counts.sent },
+                    { key: 'all', label: '全部' },
+                  ]}
+                />
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input placeholder="搜索买家/内容/草稿…" value={search} onChange={(event) => setSearch(event.target.value)} className="w-full pl-8" />
                 </div>
-                <p className="mt-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-blue-950">{detail.draft || '暂无草稿'}</p>
-                <p className="mt-2 text-xs text-muted-foreground">草稿由后端生成；批准发送将按此文本执行并记录审批人。如需改写，请先复制到渠道侧复核后再发送。</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {detail.policy_ids.length ? detail.policy_ids.map((policy) => <Badge key={policy} variant="outline">政策 {policy}</Badge>) : <Badge variant="muted">无政策引用</Badge>}
-              </div>
-              {detail.status === 'pending_approval' && (
-                <div className="flex flex-wrap gap-2">
-                  <Button disabled={busy === detail.id} onClick={() => void decide(detail, true)}><Send /> 批准发送</Button>
-                  <Button variant="destructive" disabled={busy === detail.id} onClick={() => void decide(detail, false)}><X /> 拒绝</Button>
+                {selectedIds.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-2">
+                    <span className="text-sm">已选 {selectedIds.length}，待批准 {selectedPending.length}</span>
+                    <Button size="sm" disabled={!selectedPending.length || busy === 'batch'} onClick={() => void decideBatch(true)}>
+                      <Check /> 批量批准
+                    </Button>
+                    <Button size="sm" variant="destructive" disabled={!selectedPending.length || busy === 'batch'} onClick={() => void decideBatch(false)}>
+                      <X /> 批量拒绝
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>清空</Button>
+                  </div>
+                )}
+                <div className="max-h-[560px] space-y-2 overflow-y-auto pr-1">
+                  {filtered.length ? filtered.map((ticket) => {
+                    const overdue = overdueMap.get(ticket.id);
+                    const isActive = activeTicket?.id === ticket.id;
+                    return (
+                      <div key={ticket.id}
+                        className={`rounded-lg border p-3 ${isActive ? 'border-primary bg-blue-50/70' : 'bg-background hover:bg-muted/40'}`}>
+                        <div className="flex items-start gap-2">
+                          <Checkbox
+                            checked={selectedIds.includes(ticket.id)}
+                            aria-label={`选择工单 ${ticket.id}`}
+                            onCheckedChange={() => setSelectedIds((current) => current.includes(ticket.id)
+                              ? current.filter((id) => id !== ticket.id) : [...current, ticket.id])}
+                          />
+                          <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setActiveId(ticket.id)}>
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium">{ticket.customer ?? '未标识联系人'}</span>
+                              {ticket.is_demo && <Badge variant="muted">示例数据</Badge>}
+                              <PriorityBadge priority={ticket.priority} />
+                              {overdue && <Badge variant="danger">超时 {Math.round(overdue.age_minutes)} 分钟</Badge>}
+                              {escalatedIds.has(ticket.id) && <Badge variant="warning">已升级</Badge>}
+                            </span>
+                            <span className="mt-1 line-clamp-2 block text-sm leading-5 text-muted-foreground">{ticket.text}</span>
+                            <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                              <Badge variant="secondary">{categoryLabel(ticket.category)}</Badge>
+                              <StatusBadge status={ticket.status} />
+                              <span>{fmtTime(ticket.created_at)}</span>
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }) : (
+                    <EmptyState
+                      title={scope === 'real' ? '暂无真实工单' : '当前筛选下没有工单'}
+                      description={scope === 'real' ? '真实客户队列为空，可用下方「新消息分流」粘贴一条客户消息生成首条工单。' : '放宽状态筛选或刷新队列。'}
+                      action={{ label: '查看全部', onClick: () => { setScope('all'); setStatusView('all'); setSearch(''); } }}
+                    />
+                  )}
                 </div>
+                <div className="rounded-lg border p-3">
+                  <p className="text-sm font-medium">新消息分流</p>
+                  <FormField label="客户消息" error={triageError} hint={`${triageText.length}/500`}>
+                    <Textarea rows={3} maxLength={500} value={triageText} onChange={(event) => setTriageText(event.target.value)} />
+                  </FormField>
+                  <Button className="mt-2 w-full" disabled={busy === 'triage'} onClick={() => void runTriage()}>
+                    <Send /> 分流并生成草稿
+                  </Button>
+                  {triageResult && (
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                      已生成工单 {triageResult.ticket_id} · {categoryLabel(triageResult.category)} · 已在中间栏打开
+                    </p>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">快捷键：J/K 上下切换 · 空格勾选 · A 批准 · R 拒绝</p>
+              </div>
+            </SectionCard>
+
+            {/* 中：对话与草稿审批 */}
+            <SectionCard
+              title={activeTicket ? `对话 · ${buyerLabelOf(activeTicket, profile)}` : '对话'}
+              extra={activeTicket ? <StatusBadge status={activeTicket.status} /> : undefined}
+            >
+              {activeTicket ? (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <Badge variant="secondary">{categoryLabel(activeTicket.category)}</Badge>
+                    <PriorityBadge priority={activeTicket.priority} />
+                    {activeTicket.is_demo && <Badge variant="muted">示例工单（演示数据）</Badge>}
+                    <span className="text-muted-foreground">工单 {activeTicket.id} · {fmtTime(activeTicket.created_at)}</span>
+                    <span className="text-muted-foreground">首响：{activeTicket.first_response_minutes == null ? '—' : `${activeTicket.first_response_minutes} 分钟`}</span>
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-medium">买家消息</p>
+                    <p className="mt-2 rounded-lg border bg-muted/40 p-3 text-sm leading-6">{activeTicket.text}</p>
+                  </div>
+
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-medium">回复草稿{activeTicket.status === 'pending_approval' ? '（可修改后批准）' : ''}</p>
+                      <Button variant="outline" size="sm" onClick={() => void copyDraft(draftEdit)}><Copy /> 复制草稿</Button>
+                    </div>
+                    <Textarea
+                      rows={4}
+                      value={draftEdit}
+                      readOnly={activeTicket.status !== 'pending_approval'}
+                      onChange={(event) => setDraftEdit(event.target.value)}
+                      className="mt-2 border-blue-200 bg-blue-50/60"
+                    />
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {activePolicyNames.length
+                        ? activePolicyNames.map((name) => <Badge key={name} variant="outline">依据政策《{name}》</Badge>)
+                        : <Badge variant="muted">无匹配政策，转人工处理</Badge>}
+                      {deepDetail?.predicted_category && deepDetail.predicted_category !== activeTicket.category && (
+                        <Badge variant="warning">系统预测：{categoryLabel(String(deepDetail.predicted_category))}（已人工改类）</Badge>
+                      )}
+                      {deepDetail?.reuse_of && (
+                        <Badge variant="success">复用历史回复（相似度 {Math.round(deepDetail.reuse_of.similarity * 100)}%）</Badge>
+                      )}
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {activeTicket.status === 'pending_approval' && (
+                        <>
+                          <Button disabled={busy === activeTicket.id} onClick={() => void decide(activeTicket, true)}>
+                            <Send /> 批准草稿
+                          </Button>
+                          <Button variant="destructive" disabled={busy === activeTicket.id} onClick={() => void decide(activeTicket, false)}>
+                            <X /> 拒绝
+                          </Button>
+                        </>
+                      )}
+                      {activeTicket.status === 'pending_send' && (
+                        <Button disabled={busy === `sent-${activeTicket.id}`} onClick={() => void confirmSent(activeTicket)}>
+                          <Check /> 已粘贴发送，确认回执
+                        </Button>
+                      )}
+                      {activeTicket.status === 'sent' && (
+                        <Button variant="outline" disabled={busy === `resolve-${activeTicket.id}`} onClick={() => void resolve(activeTicket)}>
+                          <Check /> 标记已解决
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg border p-3">
+                    <p className="flex items-center gap-2 text-sm font-medium"><Sparkles className="h-4 w-4" /> 相似工单复用推荐</p>
+                    {similarLoading ? <p className="mt-2 text-sm text-muted-foreground">正在检索历史已批准回复…</p>
+                      : similar?.recommendations.length ? (
+                        <ul className="mt-3 space-y-3">
+                          {similar.recommendations.map((rec) => (
+                            <li key={rec.ticket_id} className="rounded-md border bg-muted/40 p-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Badge variant="success">相似度 {Math.round(rec.similarity * 100)}%</Badge>
+                                <span className="text-xs text-muted-foreground">{categoryLabel(rec.category)} · {fmtTime(rec.created_at)}</span>
+                              </div>
+                              <p className="mt-2 text-xs leading-5 text-muted-foreground">原问题：{rec.source_text}</p>
+                              <p className="mt-1 text-sm leading-6">{rec.reply_text}</p>
+                              {activeTicket.status === 'pending_approval' && (
+                                <Button size="sm" className="mt-2" disabled={busy === `reuse-${rec.ticket_id}`} onClick={() => void adoptReuse(rec.ticket_id)}>
+                                  <History /> 采用为当前草稿
+                                </Button>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          {similar ? `无达到阈值（${Math.round(similar.threshold * 100)}%）的推荐；最高相似度 ${Math.round(similar.best_similarity * 100)}%，候选历史回复 ${similar.candidate_count} 条。` : '复用检索暂无结果。'}
+                        </p>
+                      )}
+                  </div>
+
+                  <div className="rounded-lg border p-3">
+                    <p className="text-sm font-medium">分类回填</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">改类后草稿按新类政策重出；选当前类别即确认无误。</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Select value={recatCategory} onValueChange={setRecatCategory}>
+                        <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {ALL_CATEGORIES.map((cat) => <SelectItem key={cat} value={cat}>{categoryLabel(cat)}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <Button size="sm" variant="outline" disabled={busy === 'recat' || !recatCategory} onClick={() => void recategorize()}>
+                        {recatCategory === activeTicket.category ? '确认分类无误' : '改类并重出草稿'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-2 text-sm font-medium">会话时间线{timeline?.buyer_reply_count ? `（含客户回复 ${timeline.buyer_reply_count} 条）` : ''}</p>
+                    {timeline?.events.length ? (
+                      <ol className="space-y-3 border-l pl-4">
+                        {timeline.events.map((event, index) => {
+                          const meta = TIMELINE_KIND_LABELS[event.kind] ?? TIMELINE_KIND_LABELS.event;
+                          return (
+                            <li key={index} className="relative text-sm">
+                              <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-primary" />
+                              <span className="flex flex-wrap items-center gap-2">
+                                <Badge variant={meta.variant}>{meta.label}</Badge>
+                                <span className="text-xs text-muted-foreground">{fmtTime(event.at)} · {event.actor}</span>
+                              </span>
+                              <span className="mt-1 block leading-6">{event.text}</span>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    ) : <EmptyState compact title="暂无工单事件" description="该工单产生状态变更、回复或备注后，事件会记录在这里。" />}
+                  </div>
+                </div>
+              ) : (
+                <EmptyState title="暂无会话" description="左侧队列为空时，可用「新消息分流」粘贴一条客户消息开始处理。" />
               )}
+            </SectionCard>
+
+            {/* 右：买家画像 */}
+            <div className="space-y-4">
+              <SectionCard title="买家画像" extra={<UserRound className="h-4 w-4 text-muted-foreground" />}>
+                {!activeTicket ? <EmptyState compact title="尚未选择会话" description="选择左侧会话后，这里会显示买家画像。" />
+                  : !profile ? (
+                      <div className="space-y-2" aria-busy="true" aria-label="正在加载买家画像…">
+                        <div className="h-3.5 w-2/3 animate-pulse rounded bg-primary/10" aria-hidden="true" />
+                        <div className="h-3.5 w-1/2 animate-pulse rounded bg-primary/10" aria-hidden="true" />
+                        <div className="h-3.5 w-3/5 animate-pulse rounded bg-primary/10" aria-hidden="true" />
+                      </div>
+                    )
+                    : !profile.identified ? (
+                      <div className="space-y-2">
+                        <Badge variant="muted">未识别买家</Badge>
+                        <p className="text-sm leading-6 text-muted-foreground">{profile.missing_reason}</p>
+                        <p className="text-xs text-muted-foreground">画像不编造数据：关联订单号后将自动聚合购买记录。</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        <DescriptionList columns={1} items={[
+                          { label: '买家', value: profile.buyer_label ?? '—' },
+                          { label: '等级', value: <Badge variant="info">{profile.level_label}</Badge> },
+                          { label: '历史订单', value: `${profile.order_count ?? 0} 单 · 累计 ${money(profile.total_amount)}` },
+                          ...(profile.linked_order ? [{
+                            label: '关联订单',
+                            value: `${profile.linked_order.order_no} · ${profile.linked_order.product_name} · ${money(profile.linked_order.amount)} · ${profile.linked_order.status_label}`,
+                          }] : []),
+                        ]} />
+                        <p className="text-xs text-muted-foreground">{profile.level_basis}</p>
+                        {profile.risk_flags.length > 0 && (
+                          <div>
+                            <p className="mb-2 text-sm font-medium">风险标注</p>
+                            <ul className="space-y-2">
+                              {profile.risk_flags.map((flag) => (
+                                <li key={flag.kind} className="rounded-md border border-amber-200 bg-amber-50 p-2 text-sm">
+                                  <span className="font-medium">{flag.label}</span>
+                                  <span className="block text-xs text-muted-foreground">{flag.detail}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        <div>
+                          <p className="mb-2 text-sm font-medium">最近订单</p>
+                          {profile.recent_orders.length ? (
+                            <ul className="space-y-2 text-sm">
+                              {profile.recent_orders.map((order) => (
+                                <li key={order.id} className="rounded-md border p-2">
+                                  <span className="flex flex-wrap items-center gap-2">
+                                    <span className="font-medium">{order.order_no}</span>
+                                    <Badge variant="secondary">{order.platform_label}</Badge>
+                                    <span>{money(order.amount)}</span>
+                                  </span>
+                                  <span className="mt-1 block text-xs text-muted-foreground">{order.product_name} · {order.status_label} · {fmtTime(order.ordered_at)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : <EmptyState compact title="暂无关联订单" description="该买家暂无关联订单记录。" />}
+                        </div>
+                        <div>
+                          <p className="mb-2 text-sm font-medium">最近咨询</p>
+                          {profile.recent_consultations.length ? (
+                            <ul className="space-y-2 text-sm">
+                              {profile.recent_consultations.map((item) => (
+                                <li key={item.ticket_id} className="rounded-md border p-2">
+                                  <span className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="secondary">{item.category_label}</Badge>
+                                    <span className="text-xs text-muted-foreground">{item.status_label} · {fmtTime(item.created_at)}</span>
+                                  </span>
+                                  <span className="mt-1 block leading-5 text-muted-foreground">{item.text}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : <p className="text-sm text-muted-foreground">无其他咨询记录。</p>}
+                        </div>
+                      </div>
+                    )}
+              </SectionCard>
+
+              <SectionCard title="分类质量">
+                {overview?.category_stats ? (
+                  <div className="space-y-2 text-sm">
+                    <p>分类准确率：{overview.category_stats.accuracy == null ? '暂无复核' : `${Math.round(overview.category_stats.accuracy * 100)}%（${overview.category_stats.correct_count}/${overview.category_stats.total_reviewed}）`}</p>
+                    {overview.category_stats.confusion_pairs.slice(0, 3).map((pair) => (
+                      <p key={`${pair.original}-${pair.corrected}`} className="flex items-center justify-between rounded-md border px-2 py-1">
+                        <span>{categoryLabel(pair.original)} → {categoryLabel(pair.corrected)}</span>
+                        <Badge variant="warning">{pair.count} 张</Badge>
+                      </p>
+                    ))}
+                    <p className="text-xs text-muted-foreground">政策库：{overview.policies.map((p) => `《${p.title}》`).join('、') || '暂无'}</p>
+                  </div>
+                ) : <p className="text-sm text-muted-foreground">完成一次改类/确认后这里会更新。</p>}
+              </SectionCard>
             </div>
-          )}
-        </SheetContent>
-      </Sheet>
-    </PageShell>
+          </div>
+        )}
+    </div>
   );
 }

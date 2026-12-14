@@ -46,6 +46,9 @@ import {
   normalizeTrace,
   normalizeTraceEvent,
 } from './types';
+import { installMockTransport, isMockSession, mockDispatchJson, mockDispatchText, mockHealth } from './mock';
+
+installMockTransport();
 
 /** 后端选品结论状态：ok 可下结论；insufficient_data 拒绝结论；offline_seed 显式离线种子模式。 */
 export type SelectionStatus = 'ok' | 'insufficient_data' | 'offline_seed';
@@ -66,7 +69,10 @@ export interface SelectionSearchResult {
   sample_total: number;
 }
 
-const BASE: string = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ?? 'http://localhost:8000';
+// 生产构建默认同源相对路径（经反代访问 /api）；仅本地 dev 才直连 8000。
+// 禁止把 localhost:8000 烘进生产包：用户设备上的 localhost 指向其自身，会导致全站连不上后端。
+const BASE: string = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE
+  ?? (import.meta.env.DEV ? 'http://localhost:8000' : '');
 export const API_BASE = BASE;
 export let liveMode = false;
 export let healthInfo: Health | null = null;
@@ -82,24 +88,79 @@ export class ApiError extends Error {
 }
 
 function requireLive() {
+  if (isMockSession()) return;
   if (!liveMode) {
-    throw new ApiError(`后端未连接（${BASE}）。请启动后端服务后重试，页面不会展示本地样本数据。`);
+    throw new ApiError('服务暂时连不上，请稍后重试');
   }
 }
 
+// 运营端错误口径：永远不把异常原文（状态码、路径、JSON、堆栈、英文报错）抛给用户。
+// 后端业务文案（中文短句）可直接展示；其余一律映射为友好提示，细节只进控制台日志。
+const STATUS_FRIENDLY: Record<number, string> = {
+  400: '填写内容有误，请检查后重试',
+  401: '登录已失效，请重新登录',
+  403: '当前账号没有这个权限',
+  404: '要找的内容不存在或已被删除',
+  409: '操作冲突，请刷新后重试',
+  422: '填写内容有误，请检查后重试',
+  429: '操作太频繁，请稍后再试',
+};
+
+/** 按 HTTP 状态映射友好文案（全站直连 fetch 入口共用同一口径）。 */
+export function statusFriendlyMessage(status: number): string {
+  if (STATUS_FRIENDLY[status]) return STATUS_FRIENDLY[status];
+  if (status >= 500) return '服务暂时不可用，请稍后重试';
+  return '操作失败，请稍后重试';
+}
+
+function statusFriendly(status: number): string {
+  return statusFriendlyMessage(status);
+}
+
+/**
+ * 中文业务文案才直显：含汉字、长度适中，且不含技术痕迹
+ * （状态码、路径、堆栈、JSON、环境变量名、内部接线措辞）。
+ * 全站直连 fetch 入口共用此判定，避免各组件自创口径把技术细节抛给用户。
+ */
+export function isUserFacingMessage(text: string): boolean {
+  const t = text.trim();
+  if (!/[\u4e00-\u9fff]/.test(t) || t.length > 80) return false;
+  if (/[{}<>]|Traceback|Error:|http|\/api\/|\[object|localhost|Failed to fetch|TypeError|NetworkError/i.test(t)) return false;
+  if (/（\d{3}）|\(\d{3}\)|HTTP\s*\d|返回\s*\d{3}|未接线|未合并|端点|_router|接口尚未|接口未就绪/.test(t)) return false;
+  if (/[A-Z][A-Z0-9_]*(_KEY|_SECRET|_TOKEN|_SK)\b/.test(t)) return false;
+  return true;
+}
+
 async function readError(response: Response): Promise<string> {
-  const fallback = `HTTP ${response.status}`;
   try {
     const data = (await response.clone().json()) as { detail?: unknown; message?: unknown; error?: unknown };
     // 后端统一错误体：{ error: { code, message } }
     const nested = data.error && typeof data.error === 'object' ? (data.error as { message?: unknown }).message : undefined;
     const detail = nested ?? data.detail ?? data.message ?? (typeof data.error === 'string' ? data.error : undefined);
-    if (typeof detail === 'string' && detail.trim()) return `${fallback}：${detail}`;
-    if (detail && typeof detail === 'object') return `${fallback}：${JSON.stringify(detail)}`;
+    if (typeof detail === 'string' && isUserFacingMessage(detail.trim())) return detail.trim();
+    console.warn('[api] error detail suppressed for user:', response.status, detail);
   } catch {
-    // 非 JSON 错误响应使用状态码兜底。
+    // 非 JSON 错误响应走状态映射。
   }
+  return statusFriendly(response.status);
+}
+
+/** 把任意异常转成可直接展示给运营用户的文案；原始细节只进控制台。 */
+export function friendlyError(error: unknown, fallback = '操作失败，请稍后重试'): string {
+  if (error instanceof ApiError) return error.message;
+  // 后端中文业务文案直显（如登录失败原因）；含任何技术痕迹一律走友好兜底，
+  // 与 readError 共用 isUserFacingMessage 判定，保证全站同一口径。
+  if (error instanceof Error && isUserFacingMessage(error.message)) {
+    return error.message.trim();
+  }
+  console.warn('[ui] unexpected error:', error);
   return fallback;
+}
+
+function networkFriendly(error: unknown): string {
+  if (error instanceof DOMException && error.name === 'AbortError') return '请求超时，请稍后重试';
+  console.warn('[api] network error:', error);
+  return '网络连接不稳定，请检查网络后重试';
 }
 
 /** 会话失效（后端 401）时通知应用壳清除本地会话并回到登录页。 */
@@ -109,20 +170,81 @@ function notifyUnauthorized() {
   window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
 }
 
-// GET 短时缓存（30s stale-while-revalidate）：慢连接下路由切换先渲染缓存、后台静默刷新。
-const GET_CACHE_TTL_MS = 30000;
+// GET 缓存（stale-while-revalidate + localStorage 持久化）：打开页面先毫秒级渲染
+// 上次真实数据，后台静默刷新替换。缓存只存真实接口响应，刷新失败保留旧数据并明示。
+const GET_CACHE_FRESH_MS = 30000;
+const GET_CACHE_STALE_MS = 10 * 60 * 1000;
+const GET_CACHE_KEY = 'cp-get-cache-v1';
 const getCache = new Map<string, { at: number; data: unknown }>();
 const getInflight = new Map<string, Promise<unknown>>();
 
+function persistGetCache() {
+  try {
+    const entries = [...getCache.entries()].slice(-40);
+    localStorage.setItem(GET_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // 存储不可用时仅内存缓存。
+  }
+}
+
+function hydrateGetCache() {
+  try {
+    const raw = localStorage.getItem(GET_CACHE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, { at: number; data: unknown }>;
+    for (const [path, entry] of Object.entries(parsed)) {
+      if (entry && typeof entry.at === 'number' && Date.now() - entry.at < GET_CACHE_STALE_MS) {
+        getCache.set(path, entry);
+      }
+    }
+    // 有上次真实数据缓存时乐观进入 live 态，首屏不等健康探针；探针与刷新会校正。
+    if (getCache.size > 0) liveMode = true;
+  } catch {
+    // 缓存损坏忽略。
+  }
+}
+
+hydrateGetCache();
+
+// HTML 内嵌 bootstrap（/app-shell 登录态注入）：种入 GET 缓存且时间戳新鲜，
+// 首屏 bootstrap 调用直接命中缓存，零额外网络请求。
+function seedEmbeddedBootstrap() {
+  try {
+    const seeded = (window as unknown as { __CP_BOOTSTRAP__?: { path?: string; data?: unknown } }).__CP_BOOTSTRAP__;
+    if (seeded && typeof seeded.path === 'string' && seeded.data) {
+      getCache.set(seeded.path, { at: Date.now(), data: seeded.data });
+      liveMode = true;
+      persistGetCache();
+    }
+  } catch {
+    // 注入数据异常时忽略，走正常请求路径。
+  }
+}
+
+seedEmbeddedBootstrap();
+
+export const CACHE_UPDATED_EVENT = 'cp:cache-updated';
+
+function setGetCache(path: string, data: unknown) {
+  getCache.set(path, { at: Date.now(), data });
+  persistGetCache();
+  window.dispatchEvent(new CustomEvent(CACHE_UPDATED_EVENT, { detail: path }));
+}
+
+export function hasCachedGet(path: string): boolean {
+  return getCache.has(path);
+}
+
 async function req<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promise<T> {
+  if (isMockSession()) return mockDispatchJson<T>(path, init);
   const isGet = !init?.method || init.method.toUpperCase() === 'GET';
   if (isGet) {
     const hit = getCache.get(path);
-    if (hit && Date.now() - hit.at < GET_CACHE_TTL_MS) {
-      // 后台刷新，不阻塞渲染。
-      if (!getInflight.has(path)) {
+    if (hit && Date.now() - hit.at < GET_CACHE_STALE_MS) {
+      // 命中缓存立即返回（毫秒级渲染）；超过新鲜期则后台刷新并广播更新。
+      if (Date.now() - hit.at >= GET_CACHE_FRESH_MS && !getInflight.has(path)) {
         const refresh = reqRaw<T>(path, init, timeoutMs)
-          .then((data) => { getCache.set(path, { at: Date.now(), data }); return data; })
+          .then((data) => { setGetCache(path, data); return data; })
           .catch(() => hit.data as T)
           .finally(() => getInflight.delete(path));
         getInflight.set(path, refresh);
@@ -132,7 +254,7 @@ async function req<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promi
     const inflight = getInflight.get(path);
     if (inflight) return inflight as Promise<T>;
     const promise = reqRaw<T>(path, init, timeoutMs)
-      .then((data) => { getCache.set(path, { at: Date.now(), data }); return data; })
+      .then((data) => { setGetCache(path, data); return data; })
       .finally(() => getInflight.delete(path));
     getInflight.set(path, promise);
     return promise;
@@ -157,16 +279,14 @@ async function reqRaw<T>(path: string, init?: RequestInit, timeoutMs = 8000): Pr
     return (await response.json()) as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new ApiError(`请求超时：${path}`);
-    }
-    throw new ApiError(error instanceof Error ? error.message : `请求失败：${path}`);
+    throw new ApiError(networkFriendly(error));
   } finally {
     clearTimeout(timer);
   }
 }
 
 async function reqText(path: string, timeoutMs = 15000): Promise<string> {
+  if (isMockSession()) return mockDispatchText(path);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -183,14 +303,18 @@ async function reqText(path: string, timeoutMs = 15000): Promise<string> {
     return response.text();
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    if (error instanceof DOMException && error.name === 'AbortError') throw new ApiError(`请求超时：${path}`);
-    throw new ApiError(error instanceof Error ? error.message : `请求失败：${path}`);
+    throw new ApiError(networkFriendly(error));
   } finally {
     clearTimeout(timer);
   }
 }
 
 export async function probeHealth(): Promise<boolean> {
+  if (isMockSession()) {
+    healthInfo = mockHealth() as Health;
+    liveMode = true;
+    return true;
+  }
   try {
     healthInfo = await req<Health>('/api/health', undefined, 2500);
     liveMode = true;
@@ -391,7 +515,7 @@ export const api = {
       if (error instanceof ApiError && error.status === 404) {
         const result = await api.refreshSources();
         const hit = result.results[0];
-        return hit ? { ok: hit.ok, count: hit.count, error: hit.error } : { ok: false, count: 0, error: '后端未返回刷新结果' };
+        return hit ? { ok: hit.ok, count: hit.count, error: hit.error } : { ok: false, count: 0, error: '刷新结果暂未返回，请稍后重试' };
       }
       throw error;
     }
@@ -532,7 +656,7 @@ export const api = {
     requireLive();
     await req(`/api/automation/proposals/${encodeURIComponent(id)}/decide`, {
       method: 'POST',
-      body: JSON.stringify({ decision }),
+      body: JSON.stringify({ decision: decision === 'approve' ? 'approved' : 'rejected' }),
     }, 30000);
     return api.automationProposals();
   },
@@ -574,6 +698,27 @@ export const api = {
   async createUser(username: string, password: string, role: 'admin' | 'operator'): Promise<{ id: number; username: string; role: string }> {
     requireLive();
     return req('/api/auth/users', { method: 'POST', body: JSON.stringify({ username, password, role }) });
+  },
+
+  // ---- 账号体系（deep2-accounts）：矩阵化用户管理与注册开关 ----
+  async patchAccountUser(userId: string, body: { role?: string; is_active?: boolean }): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/accounts/users/${encodeURIComponent(userId)}`, { method: 'PATCH', body: JSON.stringify(body) }, 60000);
+  },
+
+  async resetUserPassword(userId: string, newPassword: string): Promise<{ reset: boolean; username: string; message: string }> {
+    requireLive();
+    return req(`/api/accounts/users/${encodeURIComponent(userId)}/reset-password`, { method: 'POST', body: JSON.stringify({ new_password: newPassword }) }, 60000);
+  },
+
+  async registrationSetting(): Promise<{ registration_enabled: boolean; source: string; updated_by?: string | null; updated_at?: string | null }> {
+    requireLive();
+    return req('/api/accounts/settings/registration');
+  },
+
+  async setRegistrationSetting(enabled: boolean): Promise<{ registration_enabled: boolean; source: string; updated_by?: string | null; updated_at?: string | null }> {
+    requireLive();
+    return req('/api/accounts/settings/registration', { method: 'PUT', body: JSON.stringify({ enabled }) }, 60000);
   },
 
   // ---- 审计日志与备份（管理端，admin-only）----
@@ -649,12 +794,246 @@ export const api = {
     requireLive();
     return reqText(`/api/listing/materials/${encodeURIComponent(id)}/export?format=${format}`);
   },
+
+  // ---- 深度优化：选品深化（A）----
+  async selectionDeepDistribution(body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/selection/deep/distribution', { method: 'POST', body: JSON.stringify(body) }, 120000);
+  },
+  async selectionDeepCompare(body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/selection/deep/compare', { method: 'POST', body: JSON.stringify(body) }, 120000);
+  },
+  async selectionDeepSensitivity(body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/selection/deep/sensitivity', { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+  async selectionDeepHistory(keyword = ''): Promise<Record<string, any>> {
+    requireLive();
+    const suffix = keyword ? `?keyword=${encodeURIComponent(keyword)}` : '';
+    return req(`/api/selection/deep/history${suffix}`);
+  },
+  async selectionDeepBundle(body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/selection/deep/bundle', { method: 'POST', body: JSON.stringify(body) }, 120000);
+  },
+
+  // ---- 深度优化：客服政策与深化（C）----
+  async supportPolicies(category = '', includeArchived = false): Promise<Record<string, any>> {
+    requireLive();
+    const qs = new URLSearchParams();
+    if (category) qs.set('category', category);
+    if (includeArchived) qs.set('include_archived', 'true');
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return req(`/api/support/policies${suffix}`);
+  },
+  async supportPolicy(id: string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/support/policies/${encodeURIComponent(id)}`);
+  },
+  async createSupportPolicy(body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/support/policies', { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+  async updateSupportPolicy(id: string, body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/support/policies/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }, 60000);
+  },
+  async deleteSupportPolicy(id: string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/support/policies/${encodeURIComponent(id)}`, { method: 'DELETE' }, 60000);
+  },
+  async supportPolicyVersions(id: string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/support/policies/${encodeURIComponent(id)}/versions`);
+  },
+  async supportSimilar(ticketId: string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/support/deep/tickets/${encodeURIComponent(ticketId)}/similar`);
+  },
+  async supportBatchApprove(body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/support/deep/batch-decide', { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+  async supportEscalations(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/support/deep/overview');
+  },
+  async supportEscalationScan(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/support/deep/escalations/scan', { method: 'POST', body: '{}' }, 60000);
+  },
+  async supportRecategorize(ticketId: string, body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/support/deep/tickets/${encodeURIComponent(ticketId)}/recategorize`, { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+  async supportCategoryStats(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/support/deep/category-stats');
+  },
+
+  // ---- 深度优化：复盘深化（D）----
+  async reviewAttribution(body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/review/deep/attribution', { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+  async reviewCategory(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/review/deep/category-review');
+  },
+  async reviewWeekly(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/review/deep/weekly');
+  },
+  async reviewDepositPlaybook(body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/review/deep/conclusions/approve', { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+
+  // ---- 深度优化：分析深化（F）----
+  async analysisTemplates(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/analysis/deep/templates');
+  },
+  async analysisTemplateApply(id: string, body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/analysis/deep/templates/${encodeURIComponent(id)}/apply`, { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+  async analysisDeepStart(body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/analysis/deep/start', { method: 'POST', body: JSON.stringify(body) }, 180000);
+  },
+  async analysisEvidenceChain(aid: string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/analysis/deep/${encodeURIComponent(aid)}/evidence-chain`);
+  },
+  async analysisSensitivityChart(aid: string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/analysis/deep/${encodeURIComponent(aid)}/sensitivity-chart`);
+  },
+
+  // ---- 深度优化：平台底座（G）----
+  async patchUser(userId: string, body: { role?: string; is_active?: boolean }): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/auth/users/${encodeURIComponent(userId)}`, { method: 'PATCH', body: JSON.stringify(body) }, 60000);
+  },
+  async healthDetail(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/health/detail');
+  },
+  async platformLimits(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/platform/limits');
+  },
+
+  // ---- 交易中心：订单管理 ----
+  async ordersList(params: { platform?: string; status?: string; keyword?: string; date_from?: string; date_to?: string } = {}): Promise<Record<string, any>> {
+    requireLive();
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v) qs.set(k, v);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return req(`/api/orders${suffix}`);
+  },
+  async ordersDetail(id: number | string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/orders/${encodeURIComponent(String(id))}`);
+  },
+  async ordersImport(csvText: string, platform = ''): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/orders/import', { method: 'POST', body: JSON.stringify({ csv_text: csvText, platform }) }, 120000);
+  },
+  async ordersCreate(body: Record<string, unknown>): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/orders', { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+  async ordersChangeStatus(id: number | string, status: string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/orders/${encodeURIComponent(String(id))}/status`, { method: 'PUT', body: JSON.stringify({ status }) }, 60000);
+  },
+  async ordersShip(id: number | string, carrier: string, trackingNo: string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/orders/${encodeURIComponent(String(id))}/ship`, { method: 'POST', body: JSON.stringify({ carrier, tracking_no: trackingNo }) }, 60000);
+  },
+  async ordersTagReason(id: number | string, code: string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/orders/${encodeURIComponent(String(id))}/reason`, { method: 'PUT', body: JSON.stringify({ reason_code: code }) }, 60000);
+  },
+  async ordersReasonDictionary(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/orders/reason-dictionary');
+  },
+  async ordersReasonStats(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/orders/reason-stats');
+  },
+  async ordersAddReason(label: string): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/orders/reason-dictionary', { method: 'POST', body: JSON.stringify({ label }) }, 60000);
+  },
+  async ordersAdapters(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/orders/adapters');
+  },
+  async ordersAnomalyScan(body: Record<string, unknown> = {}): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/orders/anomaly-scan', { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+  async ordersAnomalyTicket(orderId: number | string, anomalyType: string): Promise<Record<string, any>> {
+    requireLive();
+    return req(`/api/orders/${encodeURIComponent(String(orderId))}/anomaly-ticket`, { method: 'POST', body: JSON.stringify({ anomaly_type: anomalyType }) }, 60000);
+  },
+
+  // ---- Agent 团队中心 / 渠道 ----
+  async teamChannels(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/team/channels');
+  },
+  async teamOverview(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/team/overview');
+  },
+  async teamApprovals(): Promise<{ groups: { class: string; class_label: string; count: number; expired_count: number; items: { id: string; title: string; detail: string; agent: string; created_at: string | null; age_days: number | null; expired: boolean }[] }[]; total: number; expired_total: number; expire_days: number }> {
+    requireLive();
+    return req('/api/team/approvals');
+  },
+  async teamRunning(): Promise<{ tasks: { kind: string; id: string; title: string; agent: string; current_stage: string; progress: string; started_at: string | null; elapsed_ms: number | null }[]; count: number }> {
+    requireLive();
+    return req('/api/team/running');
+  },
+  async approvalsBatchDecide(cls: string, ids: string[], decision: 'approve' | 'reject'): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/team/approvals/batch-decide', { method: 'POST', body: JSON.stringify({ class_: cls, ids, decision }) }, 60000);
+  },
+  async priceWatchScan(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/products/price-watch/scan', { method: 'POST', body: JSON.stringify({}) }, 60000);
+  },
+  async inventoryForecast(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/inventory/forecast');
+  },
+  async alertsScan(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/alerts/scan', { method: 'POST', body: JSON.stringify({}) }, 60000);
+  },
+  async alerts(): Promise<{ items: { id: string; title?: string; detail?: string; suggestion?: string; status?: string; created_at?: string }[] }> {
+    requireLive();
+    return req('/api/alerts');
+  },
+  async hotspotsList(): Promise<Record<string, any>> {
+    requireLive();
+    return req('/api/hotspots?page=1&page_size=20');
+  },
 };
 
 export function subscribeAnalysisEvents(
   id: string,
   handlers: { onEvent: (event: TraceEvent) => void; onOpen?: () => void; onFallback: (reason: string) => void },
 ): () => void {
+  if (isMockSession()) {
+    const timer = setTimeout(() => handlers.onFallback('演示模式：实时事件已降级为静态数据'), 0);
+    return () => clearTimeout(timer);
+  }
   let closed = false;
   let errors = 0;
   let gotEvent = false;

@@ -74,7 +74,7 @@ export interface MerchantCostConfig {
 export interface MerchantCostImportResult {
   imported: number; skipped: number; errors: { row: number; error: string }[]; configs: MerchantCostConfig[];
 }
-export interface BackendUser { id: number; username: string; email?: string; role: 'admin' | 'operator'; is_active: boolean; is_superuser?: boolean; created_at: string; }
+export interface BackendUser { id: number; username: string; email?: string; role: 'owner' | 'admin' | 'operator'; is_active: boolean; is_superuser?: boolean; created_at: string; }
 export interface AuditLogItem {
   id: number; actor: string; role: string; action: string; target_type: string; target_id: string;
   detail: Record<string, unknown>; ip: string; request_id: string; created_at: string;
@@ -615,6 +615,13 @@ export function normalizeEvalTrends(rawIn: unknown): EvalTrendPoint[] {
   }
   return points.filter((p) => p.ts && p.suite);
 }
+const DETAIL_KEY_LABELS: Record<string, string> = {
+  count: '出现次数', examples: '典型案例', suggested_fix: '建议修复', mining: '挖掘方式',
+  pattern: '失败模式', status: '状态', runner: '评估方式', recall_at_5: '检索召回率',
+  citation_precision: '引用精确率', gate_passed: '门禁', note: '说明', analysis_id: '分析编号',
+  total: '总数', created: '新建', updated: '更新', skipped: '跳过', errors: '错误',
+};
+
 const fmtDetail = (v: unknown): string => {
   if (typeof v === 'string') return v;
   if (v == null) return '';
@@ -625,11 +632,20 @@ const fmtDetail = (v: unknown): string => {
     const parts: string[] = lead ? [lead] : [];
     for (const [k, val] of Object.entries(o)) {
       if (['summary', 'message', 'error', 'detail'].includes(k)) continue;
-      if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') parts.push(`${k}：${val}`);
-      else if (Array.isArray(val)) parts.push(`${k}：${val.length} 项`);
+      const label = DETAIL_KEY_LABELS[k];
+      if (k === 'examples' && Array.isArray(val) && val.length) {
+        const first = val[0] as Raw;
+        const text = typeof val[0] === 'string' ? String(val[0]) : asStr(first?.detail ?? first?.text ?? first?.summary);
+        if (text) parts.push(`典型案例：${text}`);
+        continue;
+      }
+      if (!label) continue; // 未知英文字段不外抛给用户
+      if (typeof val === 'boolean') parts.push(`${label}：${val ? '通过' : '未通过'}`);
+      else if (typeof val === 'string' || typeof val === 'number') parts.push(`${label}：${val}`);
+      else if (Array.isArray(val)) parts.push(`${label}：${val.length} 项`);
       if (parts.length >= 4) break;
     }
-    return parts.length ? parts.join(' · ').slice(0, 200) : '（无详情）';
+    return parts.length ? parts.join(' · ').slice(0, 260) : '（无详情）';
   }
   return '';
 };
@@ -660,13 +676,23 @@ const fmtEvalResult = (v: unknown): string => {
   }
   return '';
 };
+const PATTERN_LABELS: Record<string, string> = {
+  data_quality: '数据质量', evidence_insufficient: '证据不足', caliber_mismatch: '口径不一致',
+  survivor_bias: '幸存者偏差', price_band_misread: '价格带误读', ticket_rejected: '工单被驳回',
+  tool_failure: '工具调用失败', timeout: '超时', low_confidence: '低置信度',
+};
+
 export function normalizeProposals(rawIn: unknown): EvolutionProposal[] {
   const raw = (rawIn ?? {}) as Raw;
   const list = Array.isArray(rawIn) ? rawIn : asArr<Raw>(raw.items ?? raw.proposals);
   return list.map((p, i) => {
     const r = p as Raw;
+    let title = asStr(r.title, '进化提案');
+    for (const [code, label] of Object.entries(PATTERN_LABELS)) {
+      title = title.replaceAll(code, label);
+    }
     return {
-      id: asStr(r.id, `proposal-${i + 1}`), title: asStr(r.title, '进化提案'),
+      id: asStr(r.id, `proposal-${i + 1}`), title,
       rationale: fmtDetail(r.rationale ?? r.reason ?? r.detail ?? r.change ?? r.proposal), eval_result: fmtEvalResult(r.eval_result ?? r.evaluation),
       status: asStr(r.status, 'pending'),
     };

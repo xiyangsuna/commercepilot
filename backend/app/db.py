@@ -10,7 +10,7 @@ def conn():
     c.row_factory = sqlite3.Row
     # WAL：并发写调优（压测实测默认日志模式会出现 database is locked）
     c.execute("PRAGMA journal_mode=WAL")
-    c.execute("PRAGMA busy_timeout=5000")
+    c.execute("PRAGMA busy_timeout=30000")
     _ensure_schema(c)
     return c
 
@@ -233,6 +233,11 @@ def get_pipeline(pid):
 def next_trace_seq(run_id):
     c=conn(); r=c.execute("SELECT COALESCE(MAX(seq),0) FROM trace_events WHERE run_id=?",(run_id,)).fetchone(); c.close()
     return (r[0] or 0) + 1
+
+def last_trace_at(run_id):
+    """同运行最近一条轨迹的 created_at（供派生 duration_ms）。"""
+    c=conn(); r=c.execute("SELECT created_at FROM trace_events WHERE run_id=? ORDER BY seq DESC LIMIT 1",(run_id,)).fetchone(); c.close()
+    return r[0] if r else None
 
 def cache_tool_result(cache_key, tool_name, result, created_at):
     c=conn(); c.execute("INSERT OR REPLACE INTO tool_result_cache VALUES(?,?,?,?)",

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Copy, Download, FlaskConical, Plus, Search, ShoppingCart, TriangleAlert } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
-import { api, isRealCandidate, type SelectionSearchResult } from '../api';
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
+import { api, isRealCandidate, type SelectionSearchResult, friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { loadSession } from '../auth';
 import type { Candidate, CandidateScores, ProfitInput, ProfitResult, Scores } from '../types';
 import RadarView, { SCORE_LABELS } from './RadarView';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -31,6 +32,7 @@ const DEFAULT_PROFIT: ProfitInput = {
 
 const COST_BASIS_LABELS: Record<string, string> = {
   merchant_manual: '商家手录成本',
+  merchant_default: '默认成本参数（待确认）',
   merchant_csv: '供应商 CSV 成本',
   factory_1688: '1688 工厂价',
   missing: '成本缺失',
@@ -38,11 +40,44 @@ const COST_BASIS_LABELS: Record<string, string> = {
   supplier_quote: '供应商报价',
 };
 
+const COST_MATCH_LABELS: Record<string, string> = {
+  product: '按产品匹配', category: '按类目匹配', platform_default: '平台默认配置',
+  factory_median: '工厂中位价', exact: '精确匹配',
+};
+
+const COST_PLATFORM_LABELS: Record<string, string> = {
+  taobao: '淘宝', tmall: '天猫', jd: '京东', pinduoduo: '拼多多', douyin: '抖音', '1688': '1688',
+};
+
+function formatCostDetail(detail: Record<string, unknown>): string {
+  const source = typeof detail.source === 'string' ? detail.source : null;
+  if (!source) return '未配置商家成本';
+  const parts: string[] = [];
+  if (source === '1688') {
+    parts.push('1688 工厂价');
+    if (typeof detail.count === 'number') parts.push(`样本 ${detail.count} 个`);
+  } else {
+    parts.push(source === 'csv_import' ? '供应商报价导入' : source === 'default' ? '系统默认成本（待确认）' : '商家成本配置');
+    const matched = typeof detail.matched_by === 'string' ? COST_MATCH_LABELS[detail.matched_by] : undefined;
+    if (matched) parts.push(matched);
+    if (typeof detail.supplier === 'string' && detail.supplier) parts.push(`供应商：${detail.supplier}`);
+    if (typeof detail.platform === 'string' && detail.platform) parts.push(`平台：${COST_PLATFORM_LABELS[detail.platform] ?? detail.platform}`);
+    if (typeof detail.category === 'string' && detail.category && detail.category !== '*') parts.push(`类目：${detail.category}`);
+  }
+  return parts.join(' · ');
+}
+
 function provField(candidate: Candidate, field: string): string {
   const provenance = candidate.provenance as unknown;
   if (provenance && typeof provenance === 'object') {
     const value = (provenance as Record<string, unknown>)[field];
-    return value == null ? '' : String(value);
+    if (value == null) return '';
+    if (typeof value === 'object') {
+      if (field === 'cost_detail') return formatCostDetail(value as Record<string, unknown>);
+      console.warn('[selection] non-scalar provenance field suppressed:', field);
+      return '';
+    }
+    return String(value);
   }
   return '';
 }
@@ -50,6 +85,34 @@ function provField(candidate: Candidate, field: string): string {
 function costBasisLabel(candidate: Candidate): string {
   const basis = provField(candidate, 'cost_basis');
   return COST_BASIS_LABELS[basis] ?? (basis || '—');
+}
+
+// deep-placement：成本口径只读指示。口径来自候选 provenance.cost_basis；
+// /api/merchant/costs 为 admin-only，选品页不为指示调用该接口。
+const COST_BASIS_META: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'muted'; implication: string }> = {
+  merchant_manual: { label: '商家已确认（手录）', variant: 'success', implication: '成本来自商家手录配置，利润结论可直接采信；报价变化时请及时更新配置后重算。' },
+  merchant_default: { label: '默认参数·待确认', variant: 'warning', implication: '成本来自系统默认参数，尚未经商家确认；结论仅供参考，确认真实成本后应重算再下单。' },
+  merchant_csv: { label: '供应商 CSV', variant: 'success', implication: '成本来自供应商报价 CSV 导入，可信度较高；注意报价时效与最小起订量。' },
+  factory_1688: { label: '1688 工厂价', variant: 'info', implication: '成本来自 1688 工厂价样本；未叠加商家实际运费与费率时，利润为估算值。' },
+  supplier_quote: { label: '供应商报价', variant: 'info', implication: '手工录入的供应商报价，按录入值测算；请核对报价有效期。' },
+  missing: { label: '成本缺失', variant: 'danger', implication: '缺少成本数据，系统已拒绝或降级结论；补齐商家成本后再下结论。' },
+  demo_estimate: { label: '演示估算', variant: 'muted', implication: '离线演示估算，只能验证测算流程，不可作为下单依据。' },
+};
+
+function costBasisMeta(candidate: Candidate): { basis: string; label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'muted'; implication: string } {
+  const basis = provField(candidate, 'cost_basis');
+  const meta = COST_BASIS_META[basis];
+  return meta
+    ? { basis, ...meta }
+    : { basis, label: basis ? costBasisLabel(candidate) : '未标注', variant: 'muted', implication: '该候选未标注成本来源，利润结论请谨慎采信。' };
+}
+
+/** 成本确认入口：admin 显示去管理后台确认成本；operator 只显示位置提示。 */
+function CostConfirmAction({ onNavigateCosts }: { onNavigateCosts: () => void }) {
+  if (loadSession()?.user.role === 'admin') {
+    return <Button size="sm" onClick={onNavigateCosts}>去管理后台确认成本</Button>;
+  }
+  return <span className="text-sm text-muted-foreground">成本确认在管理后台（商家成本配置），请联系管理员确认后重算。</span>;
 }
 
 type ProvenanceKind = 'real' | 'manual' | 'seed';
@@ -63,12 +126,133 @@ function provenanceBadge(candidate: Candidate) {
   const kind = provenanceKind(candidate);
   if (kind === 'real') return <Badge variant="success">真实数据</Badge>;
   if (kind === 'manual') return <Badge variant="info">手工报价</Badge>;
-  return <Badge variant="muted">离线种子</Badge>;
+  return <Badge variant="muted">离线演示</Badge>;
 }
 
 function clampScore(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
+
+/**
+ * 后端缺失说明净化：把数据源状态里的技术细节（环境变量名、源 ID、注册地址）
+ * 转成商家语言再上屏，原始文本只进控制台。运营用户只需要知道「哪类数据未配置」，
+ * 配置动作在管理后台完成。
+ */
+function cleanTechText(text: string): string {
+  const cleaned = text
+    .replace(/[A-Z][A-Z0-9_]*(_KEY|_SECRET|_TOKEN|_SK|_ID)\b/g, '密钥')
+    .replace(/taobao-affiliate/g, '淘宝联盟')
+    .replace(/jd-union/g, '京东联盟')
+    .replace(/pdd-ddk/g, '多多进宝')
+    .replace(/API Key/g, '密钥')
+    .replace(/tbk\.[a-z.]+/g, '联盟接口')
+    .replace(/（[^）]*(注册|填入|pub\.|union\.)[^）]*）/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned !== text) console.warn('[selection] backend note sanitized for user:', text);
+  return cleaned;
+}
+
+/** 深度选品接口（deep-selection）：组件内 fetch 相对路径，协调者合并 api.ts 后可替换为 api 方法。 */
+async function deepFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...init,
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    });
+  } catch (error) {
+    console.warn('[selection-deep] network error:', path, error);
+    throw new Error('网络连接不稳定，请检查网络后重试');
+  }
+  if (!response.ok) {
+    let detail = '';
+    try {
+      const data = (await response.json()) as { detail?: unknown; error?: { message?: unknown } };
+      const raw = data.error?.message ?? data.detail;
+      detail = typeof raw === 'string' ? raw : '';
+    } catch { /* 非 JSON 错误走状态映射 */ }
+    if (detail && isUserFacingMessage(detail)) throw new Error(detail.trim());
+    console.warn('[selection-deep] error detail suppressed for user:', path, response.status, detail);
+    throw new Error(response.status === 404 ? '该功能暂时不可用，请稍后重试' : statusFriendlyMessage(response.status));
+  }
+  return (await response.json()) as T;
+}
+
+interface DeepBucket { index: number; low: number; high: number; label: string; count: number; share: number; shop_count: number; kind: 'blank' | 'sparse' | 'occupied' }
+interface DeepBand { low: number; high: number; label: string; count: number; share: number; position?: string; note: string }
+interface DeepDistribution {
+  status: string;
+  buckets: DeepBucket[];
+  blank_bands: DeepBand[];
+  sparse_bands: DeepBand[];
+  basis: { sample_total: number; priced_count: number; note: string };
+  summary_lines?: string[];
+  insufficient_note?: string;
+  missing_items?: string[];
+  real_error?: string;
+}
+interface DeepCompareRow {
+  keyword: string;
+  rank: number | null;
+  rank_reason: string;
+  missing_items: string[];
+  sample_total: number;
+  priced_total: number;
+  best_candidate: {
+    name: string; verdict: string; total_score: number | null; confidence: number | null;
+    scores: Record<string, number | null>; margin_rate: number | null; unit_profit: number | null;
+    breakeven_units: number | null;
+  } | null;
+}
+interface DeepCompare {
+  status: string;
+  rows: DeepCompareRow[];
+  ranking: string[];
+  dimension_leaders: Record<string, { keyword: string; score?: number; margin_rate?: number }>;
+  recommendation: { keyword: string; action: string; reason: string } | null;
+  insufficient_note?: string | null;
+}
+interface DeepFlip { value: number; from_verdict: string; to_verdict: string }
+interface DeepSensitivity {
+  status: string;
+  base?: { verdict: string; total_score: number | null; profit: { margin_rate: number; unit_profit: number } };
+  scans?: {
+    return_rate: { flip: DeepFlip | null; points: { value: number; margin_rate: number; verdict: string }[] };
+    price: { flip: DeepFlip | null };
+    cost: { flip: DeepFlip | null };
+  } | null;
+  thresholds?: {
+    return_rate_max_for_go: number | null;
+    return_rate_breakeven: number | null;
+    price_floor_for_go: number | null;
+    cost_ceiling_for_go: number | null;
+  } | null;
+  summary_lines: string[];
+  insufficient_note?: string;
+  missing_items?: string[];
+}
+interface DeepHistoryCase {
+  case_id: string; verdict: string | null; created_at: string | null;
+  outcome_status: string; conclusion_excerpt: string;
+  outcome: { actual_gross_profit: number | null; listed: boolean | null } | null;
+}
+interface DeepHistory {
+  status: string;
+  matched_count: number; pending_count: number; hit_count: number; miss_count: number;
+  hit_rate: number | null;
+  badge: { label: string; tone: string; detail: string };
+  cases: DeepHistoryCase[];
+}
+
+const OUTCOME_BADGES: Record<string, { label: string; variant: 'success' | 'danger' | 'warning' | 'info' | 'muted' }> = {
+  hit: { label: '命中', variant: 'success' },
+  miss: { label: '未命中', variant: 'danger' },
+  pending_outcome: { label: '待回填', variant: 'warning' },
+  filled_no_profit: { label: '已回填未记毛利', variant: 'warning' },
+  filled_non_go: { label: '已回填（非 go）', variant: 'info' },
+};
 
 function weightedTotal(scores: CandidateScores, weights: Scores): number {
   const keys = (Object.keys(weights) as (keyof Scores)[]).filter((key) => scores[key] != null);
@@ -179,11 +363,38 @@ export default function SelectionLab({
   const [manualErrors, setManualErrors] = useState<Partial<Record<keyof ManualValues, string>>>({});
   const [verdictFilter, setVerdictFilter] = useState('all');
   const [provenanceFilter, setProvenanceFilter] = useState('all');
+  // 深度选品（deep-selection）
+  const [distribution, setDistribution] = useState<DeepDistribution | null>(null);
+  const [distLoading, setDistLoading] = useState(false);
+  const [distError, setDistError] = useState('');
+  const [compareInput, setCompareInput] = useState('');
+  const [compareResult, setCompareResult] = useState<DeepCompare | null>(null);
+  const [compareLoading, setCompareLoading] = useState(false);
+  const [compareError, setCompareError] = useState('');
+  const [sensitivity, setSensitivity] = useState<DeepSensitivity | null>(null);
+  const [sensLoading, setSensLoading] = useState(false);
+  const [sensError, setSensError] = useState('');
+  const [history, setHistory] = useState<DeepHistory | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
   const profitTimer = useRef<number | null>(null);
 
   const candidates = useMemo(() => [...manualCandidates, ...(result?.candidates ?? [])], [manualCandidates, result]);
   const selected = useMemo(() => candidates.find((candidate) => candidate.id === selectedId) ?? candidates[0] ?? null, [candidates, selectedId]);
   const selectedKind = selected ? provenanceKind(selected) : null;
+  // 成本口径聚合：当前候选集的成本来源分布（只读指示，不调用 admin-only 成本接口）。
+  const costBasisStats = useMemo(() => {
+    const counts = new Map<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'muted'; count: number }>();
+    for (const candidate of candidates) {
+      const meta = costBasisMeta(candidate);
+      const key = meta.basis || 'unlabeled';
+      const entry = counts.get(key) ?? { label: meta.label, variant: meta.variant, count: 0 };
+      entry.count += 1;
+      counts.set(key, entry);
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count);
+  }, [candidates]);
+  const selectedCostMeta = selected ? costBasisMeta(selected) : null;
 
   const runSearch = useCallback(async (nextKeyword: string, nextMarket: string, nextBudget: number, nextWeights = weights) => {
     if (nextKeyword.trim().length < 2) {
@@ -205,7 +416,7 @@ export default function SelectionLab({
       setCheckedIds(firstReal ? [firstReal.id] : []);
       setProfitInput((current) => ({ ...current, fixed_cost_cny: nextBudget }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : '选品搜索失败');
+      setError(friendlyError(err, '选品搜索失败'));
       setResult(null);
     } finally {
       setLoading(false);
@@ -221,6 +432,97 @@ export default function SelectionLab({
     // seed.nonce 是跨页跳转触发器。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed.nonce]);
+
+  // 历史联动：每次选品查询后自动查该关键词历史结论回填状态（只读）。
+  const loadHistory = useCallback(() => {
+    if (keyword.trim().length < 2) return;
+    setHistoryLoading(true);
+    setHistoryError('');
+    void deepFetch<DeepHistory>(`/api/selection/deep/history?keyword=${encodeURIComponent(keyword.trim())}`)
+      .then(setHistory)
+      .catch((err) => { setHistory(null); setHistoryError(friendlyError(err, '历史联动查询失败')); })
+      .finally(() => setHistoryLoading(false));
+  }, [keyword]);
+
+  useEffect(() => {
+    if (!result) return;
+    loadHistory();
+    // result 变化即新一轮查询完成。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+
+  const runDistribution = useCallback(async () => {
+    setDistLoading(true);
+    setDistError('');
+    try {
+      const data = await deepFetch<DeepDistribution>('/api/selection/deep/distribution', {
+        method: 'POST',
+        body: JSON.stringify({ keyword: keyword.trim(), market: queryMarket, budget_cny: budget, weights }),
+      });
+      setDistribution(data);
+    } catch (err) {
+      setDistribution(null);
+      setDistError(friendlyError(err, '价格分布查询失败'));
+    } finally {
+      setDistLoading(false);
+    }
+  }, [budget, keyword, queryMarket, weights]);
+
+  const runCompare = useCallback(async () => {
+    const keywords = compareInput.split(/[,，、\s]+/).map((item) => item.trim()).filter(Boolean);
+    if (keywords.length < 2 || keywords.length > 4) {
+      setCompareError('请输入 2-4 个关键词（逗号分隔）');
+      return;
+    }
+    setCompareLoading(true);
+    setCompareError('');
+    try {
+      const data = await deepFetch<DeepCompare>('/api/selection/deep/compare', {
+        method: 'POST',
+        body: JSON.stringify({ keywords, market: queryMarket, budget_cny: budget, weights }),
+      });
+      setCompareResult(data);
+    } catch (err) {
+      setCompareResult(null);
+      setCompareError(friendlyError(err, '多关键词对比失败'));
+    } finally {
+      setCompareLoading(false);
+    }
+  }, [budget, compareInput, queryMarket, weights]);
+
+  const runSensitivity = useCallback(async () => {
+    if (!selected) return;
+    setSensLoading(true);
+    setSensError('');
+    try {
+      const goEligible = selectedKind === 'manual'
+        ? true
+        : (selected.profit.assumptions_missing?.length ?? 0) === 0;
+      const data = await deepFetch<DeepSensitivity>('/api/selection/deep/sensitivity', {
+        method: 'POST',
+        body: JSON.stringify({
+          price_cny: profitInput.price_cny,
+          cost_cny: profitInput.cost_cny,
+          shipping_cny: profitInput.shipping_cny,
+          platform_fee_rate: profitInput.platform_fee_rate,
+          ad_rate: profitInput.ad_rate,
+          return_rate: profitInput.return_rate,
+          return_loss_rate: profitInput.return_loss_rate,
+          fixed_cost_cny: profitInput.fixed_cost_cny,
+          scores: selected.scores,
+          weights,
+          confidence: selected.confidence ?? null,
+          go_eligible: goEligible,
+        }),
+      });
+      setSensitivity(data);
+    } catch (err) {
+      setSensitivity(null);
+      setSensError(friendlyError(err, '敏感度分析失败'));
+    } finally {
+      setSensLoading(false);
+    }
+  }, [profitInput, selected, selectedKind, weights]);
 
   useEffect(() => {
     if (!selected) return;
@@ -243,7 +545,7 @@ export default function SelectionLab({
       setProfitError('');
       void api.profit(profitInput)
         .then(setProfit)
-        .catch((err) => setProfitError(err instanceof Error ? err.message : '利润测算失败'))
+        .catch((err) => setProfitError(friendlyError(err, '利润测算失败')))
         .finally(() => setProfitLoading(false));
     }, 350);
     return () => {
@@ -293,7 +595,7 @@ export default function SelectionLab({
       risk: selected?.scores.risk ?? 75,
       url: selected?.url ?? '',
       note: selectedKind === 'seed'
-        ? '由离线种子候选转入，请替换为真实供应商报价后再下结论'
+        ? '由离线演示候选转入，请替换为真实供应商报价后再下结论'
         : selected?.verdict === 'insufficient_data'
           ? `由数据不足候选转入（缺失：${(selected.missing_signals ?? []).join('、') || '关键信号'}），请补真实报价`
           : '',
@@ -355,7 +657,7 @@ export default function SelectionLab({
       setManualOpen(false);
       toast.success('手工候选已加入，可继续测算并生成结论');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '手工候选测算失败');
+      toast.error(friendlyError(err, '手工候选测算失败'));
     }
   };
 
@@ -364,7 +666,7 @@ export default function SelectionLab({
     const verdictText = effectiveVerdict === 'insufficient_data' ? '数据不足（拒绝结论）' : effectiveVerdict.toUpperCase();
     const text = [
       `选品结论：${selected.name}（${selected.category}）`,
-      `数据来源：${selectedKind === 'real' ? '真实数据' : selectedKind === 'manual' ? '手工报价' : '离线种子，不可下单'}；成本口径：${costBasisLabel(selected)}`,
+      `数据来源：${selectedKind === 'real' ? '真实数据' : selectedKind === 'manual' ? '手工报价' : '离线演示，不可下单'}；成本口径：${costBasisLabel(selected)}`,
       `总分：${effectiveTotal == null ? '无信号' : effectiveTotal.toFixed(1)}；置信度：${selected.confidence == null ? '—' : selected.confidence.toFixed(2)}；结论：${verdictText}`,
       `样本 ${selected.sample_count ?? '—'} 条（带价 ${selected.priced_count ?? '—'} 条，店铺 ${selected.shop_count ?? '—'} 家）`,
       `售价 ${money(profitInput.price_cny)}，货源价 ${money(profitInput.cost_cny)}，单件利润 ${money(profit.unit_profit)}，毛利率 ${percent(profit.margin_rate)}，回本 ${profit.breakeven_units} 单`,
@@ -508,7 +810,7 @@ export default function SelectionLab({
     <PageShell
       title="选品决策"
       description="一屏完成查竞品、算利润、下结论。真实商品源未接通时，页面会明确提示，并允许用供应商报价手工测算。"
-      breadcrumb={['CommercePilot', '今日运营', '选品决策']}
+      breadcrumb={['商品中心', '选品决策']}
       workflow="输入关键词查竞品（1 步）→ 点候选测算（1 步）→ 调利润参数即时出结论 → 送入上架物料（1 步）"
       extra={(
         <>
@@ -556,29 +858,56 @@ export default function SelectionLab({
             {result.selection_status === 'ok'
               ? '真实数据可支撑选品结论'
               : result.selection_status === 'offline_seed'
-                ? '离线种子模式（非真实结论）'
+                ? '离线演示模式（非真实结论）'
                 : '数据不足：已拒绝选品结论'}
           </AlertTitle>
           <AlertDescription>
             <div className="space-y-2">
-              <p>{result.notice}</p>
+              <p>{cleanTechText(result.notice)}</p>
               <p className="text-sm">
                 聚类候选 {result.candidates.length} 个（真实 {result.real_count} 个），样本 {result.sample_total} 条、带价 {result.priced_total} 条，手工候选 {manualCandidates.length} 条。
                 {result.selection_status === 'insufficient_data' && result.missing_items.length > 0 && (
-                  <>缺失：{result.missing_items.map((item) => <Badge key={item} variant="warning" className="mx-0.5">{item}</Badge>)}</>
+                  <>缺失：{result.missing_items.map((item) => <Badge key={item} variant="warning" className="mx-0.5 max-w-full whitespace-normal break-words text-left">{cleanTechText(item)}</Badge>)}</>
                 )}
               </p>
-              {result.data_notes.length > 0 && <p className="text-xs text-muted-foreground">{result.data_notes.join('；')}</p>}
+              {result.data_notes.length > 0 && <p className="text-xs text-muted-foreground">{result.data_notes.map(cleanTechText).join('；')}</p>}
               {result.selection_status === 'insufficient_data' && (
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={onNavigateCosts}>去管理端补商家成本</Button>
-                  <Button size="sm" variant="outline" onClick={onNavigateSources}>去数据源配联盟 Key</Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <CostConfirmAction onNavigateCosts={onNavigateCosts} />
+                  <Button size="sm" variant="outline" onClick={onNavigateSources}>去数据源配置联盟密钥</Button>
                   <Button size="sm" variant="outline" onClick={openManualFromSelected}>录入供应商报价</Button>
                 </div>
               )}
             </div>
           </AlertDescription>
         </Alert>
+      )}
+
+      {candidates.length > 0 && (
+        <SectionCard title="成本口径（只读）" description="当前候选集的成本来源分布；成本配置在管理后台维护，本页只指示口径对结论可信度的影响" className="mt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium">候选集成本来源：</span>
+            {costBasisStats.map((stat) => (
+              <Badge key={stat.label} variant={stat.variant}>{stat.label} ×{stat.count}</Badge>
+            ))}
+          </div>
+          {selected && selectedCostMeta && (
+            <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-medium">当前选中候选成本来源</span>
+                  <Badge variant={selectedCostMeta.variant}>{selectedCostMeta.label}</Badge>
+                  <span className="text-muted-foreground">{selected.name} · {selected.category}</span>
+                </p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">{selectedCostMeta.implication}</p>
+                {provField(selected, 'cost_detail') && <p className="mt-1 text-xs leading-5 text-muted-foreground">成本说明：{provField(selected, 'cost_detail')}</p>}
+              </div>
+              {(selectedCostMeta.basis === 'merchant_default' || selectedCostMeta.basis === 'missing') && (
+                <div className="shrink-0"><CostConfirmAction onNavigateCosts={onNavigateCosts} /></div>
+              )}
+            </div>
+          )}
+        </SectionCard>
       )}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-5">
@@ -600,12 +929,12 @@ export default function SelectionLab({
                 <SelectItem value="all">全部来源</SelectItem>
                 <SelectItem value="real">真实数据</SelectItem>
                 <SelectItem value="manual">手工报价</SelectItem>
-                <SelectItem value="seed">离线种子</SelectItem>
+                <SelectItem value="seed">离线演示</SelectItem>
               </SelectContent>
             </Select>
             <span className="text-sm text-muted-foreground">已选 {checkedIds.length} 条用于对比/导出</span>
           </div>
-          {loading ? <LoadingState label="正在查询竞品候选…" /> : error ? <ErrorState text={error} onRetry={() => void runSearch(keyword, queryMarket, budget)} /> : filteredCandidates.length ? (
+          {loading ? <LoadingState label="正在查询竞品候选…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void runSearch(keyword, queryMarket, budget)} /> : filteredCandidates.length ? (
             <DataTable
               columns={columns}
               data={filteredCandidates}
@@ -655,13 +984,24 @@ export default function SelectionLab({
                 </div>
               )}
             />
-          ) : <EmptyState text="暂无候选商品，请调整关键词或手工录入供应商报价" action={<Button onClick={openManualFromSelected}><Plus /> 手工录入候选</Button>} />}
+          ) : candidates.length ? (
+              <EmptyState title="没有符合筛选条件的候选" description="试试放宽结论或数据来源筛选。" action={{ label: '清除筛选', onClick: () => { setVerdictFilter('all'); setProvenanceFilter('all'); } }} />
+            ) : (
+              <EmptyState title="暂无候选商品" description="调整关键词重新查询，或手工录入供应商报价后做利润测算。" action={<Button onClick={openManualFromSelected}><Plus /> 手工录入候选</Button>} />
+            )}
         </SectionCard>
 
         <div className="xl:col-span-2">
           <div className="xl:sticky xl:top-20">
             <SectionCard title="利润测算与结论" description="选中候选后自动带入价格；利润由后端接口实时计算">
-              {!selected ? <EmptyState text="请选择一个候选商品" /> : (
+              {!selected ? (
+                <EmptyState
+                  compact
+                  title="尚未选中候选"
+                  description="在左侧候选列表点击一行，这里自动带入价格做利润测算并给出结论；没有合适候选时可手工录入供应商报价。"
+                  action={{ label: '手工录入候选', onClick: openManualFromSelected }}
+                />
+              ) : (
                 <div className="space-y-4">
                   <DescriptionList items={[
                     { label: '候选', value: <span className="flex flex-wrap items-center gap-2"><strong>{selected.name}</strong>{provenanceBadge(selected)}</span>, span: true },
@@ -670,14 +1010,29 @@ export default function SelectionLab({
                     { label: '综合分', value: effectiveTotal == null ? '无信号' : effectiveTotal.toFixed(1) },
                     { label: '置信度', value: selected.confidence == null ? '—' : selected.confidence.toFixed(2) },
                     { label: '样本', value: `${selected.sample_count ?? '—'} 条 · 带价 ${selected.priced_count ?? '—'} · 店铺 ${selected.shop_count ?? '—'}` },
-                    { label: '成本口径', value: costBasisLabel(selected) },
-                    { label: '后端结论', value: <StatusBadge status={selected.verdict} /> },
+                    { label: '成本口径', value: selectedCostMeta ? <Badge variant={selectedCostMeta.variant}>{selectedCostMeta.label}</Badge> : costBasisLabel(selected) },
+                    { label: '选品结论', value: <StatusBadge status={selected.verdict} /> },
+                    {
+                      label: '历史联动',
+                      value: historyLoading ? <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><span className="h-3.5 w-16 animate-pulse rounded bg-primary/10" aria-hidden="true" />查询中</span> : history ? (
+                        <span className="flex flex-wrap items-center gap-2">
+                          <Badge variant={history.badge.tone === 'success' ? 'success' : history.badge.tone === 'warning' ? 'warning' : history.badge.tone === 'info' ? 'info' : 'muted'}>{history.badge.label}</Badge>
+                          <span className="text-xs text-muted-foreground">{history.badge.detail}</span>
+                        </span>
+                      ) : historyError ? <span className="text-xs text-muted-foreground">{historyError}</span> : '—',
+                    },
                   ]} />
+                  {selectedCostMeta && (
+                    <p className="rounded-lg border bg-muted/40 p-3 text-sm leading-6 text-muted-foreground">
+                      成本口径影响：{selectedCostMeta.implication}
+                      {provField(selected, 'cost_detail') ? `（${provField(selected, 'cost_detail')}）` : ''}
+                    </p>
+                  )}
                   {(selected.price_cny == null || selected.cost_cny == null) && selectedKind !== 'manual' && (
                     <Alert variant="warning">
                       <TriangleAlert className="h-4 w-4" />
                       <AlertTitle>利润面板为假设测算</AlertTitle>
-                      <AlertDescription>该候选缺{selected.price_cny == null ? '真实售价' : ''}{selected.price_cny == null && selected.cost_cny == null ? '与' : ''}{selected.cost_cny == null ? '拿货价' : ''}，下方滑杆使用面板假设值做 what-if 测算，不改变后端结论。</AlertDescription>
+                      <AlertDescription>该候选缺{selected.price_cny == null ? '真实售价' : ''}{selected.price_cny == null && selected.cost_cny == null ? '与' : ''}{selected.cost_cny == null ? '拿货价' : ''}，下方滑杆使用面板假设值做 what-if 测算，不改变选品结论。</AlertDescription>
                     </Alert>
                   )}
 
@@ -745,20 +1100,20 @@ export default function SelectionLab({
                     <TriangleAlert className="h-4 w-4" />
                     <AlertTitle>
                       {selectedKind === 'seed'
-                        ? '离线种子：不能直接下单'
+                        ? '离线演示：不能直接下单'
                         : effectiveVerdict === 'insufficient_data'
-                          ? '数据不足：后端已拒绝结论'
+                          ? '数据不足：已拒绝出结论'
                           : `选品结论：${effectiveVerdict.toUpperCase()}`}
                     </AlertTitle>
                     <AlertDescription>
                       {selectedKind === 'seed' ? (
-                        '当前候选来自离线种子模式，只能验证测算流程。请录入真实供应商报价或接通商品数据源后，再生成上架结论。'
+                        '当前候选来自离线演示模式，只能验证测算流程。请录入真实供应商报价或接通商品数据源后，再生成上架结论。'
                       ) : effectiveVerdict === 'insufficient_data' ? (
                         <span className="space-y-2">
                           <span className="block">{selected.verdict_reason}</span>
-                          <span className="flex flex-wrap gap-2">
-                            <Button size="sm" onClick={onNavigateCosts}>去管理端补商家成本</Button>
-                            <Button size="sm" variant="outline" onClick={onNavigateSources}>去数据源配联盟 Key</Button>
+                          <span className="flex flex-wrap items-center gap-2">
+                            <CostConfirmAction onNavigateCosts={onNavigateCosts} />
+                            <Button size="sm" variant="outline" onClick={onNavigateSources}>去数据源配置联盟密钥</Button>
                             <Button size="sm" variant="outline" onClick={openManualFromSelected}>录入供应商报价</Button>
                           </span>
                         </span>
@@ -769,7 +1124,7 @@ export default function SelectionLab({
                   </Alert>
 
                   <div className="flex flex-wrap gap-2">
-                    <Button disabled={!canCreateListing} title={selectedKind === 'seed' ? '离线种子数据不能生成上架结论' : effectiveVerdict === 'insufficient_data' ? '数据不足，补齐成本与带价样本后再上架' : effectiveVerdict === 'no_go' ? '当前结论为 NO-GO，不建议进入上架' : ''} onClick={() => onCreateListing(selected.category || selected.name, selected.market, profitInput.fixed_cost_cny, true, {
+                    <Button disabled={!canCreateListing} title={selectedKind === 'seed' ? '离线演示数据不能生成上架结论' : effectiveVerdict === 'insufficient_data' ? '数据不足，补齐成本与带价样本后再上架' : effectiveVerdict === 'no_go' ? '当前结论为 NO-GO，不建议进入上架' : ''} onClick={() => onCreateListing(selected.category || selected.name, selected.market, profitInput.fixed_cost_cny, true, {
                       name: selected.name, category: selected.category, price_cny: selected.price_cny,
                       cost_cny: selected.cost_cny, verdict: selected.verdict, total_score: selected.total_score,
                       confidence: selected.confidence, platforms: selected.platforms,
@@ -786,6 +1141,226 @@ export default function SelectionLab({
           </div>
         </div>
       </div>
+
+      <SectionCard
+        title="深度选品"
+        description="价格分布与空白带、多关键词对比、结论敏感度翻转点、历史结论联动。样本不足时明示拒绝，不回退演示数据。"
+        className="mt-4"
+      >
+        <div className="grid gap-6 xl:grid-cols-2">
+          <div>
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold">竞品价格分布</h3>
+              <Button size="sm" variant="outline" disabled={distLoading || keyword.trim().length < 2} onClick={() => void runDistribution()}>
+                {distLoading ? '查询中…' : '查价格分布'}
+              </Button>
+              {distribution && distribution.status === 'ok' && (
+                <span className="text-xs text-muted-foreground">
+                  带价样本 {distribution.basis.priced_count}/{distribution.basis.sample_total} 条
+                </span>
+              )}
+            </div>
+            {distError ? <ErrorState text={distError} onRetry={() => void runDistribution()} /> : !distribution ? (
+              <EmptyState compact title="尚未查看价格分布" description="点击「查价格分布」查看竞品价格分桶与空白价格带。" />
+            ) : distribution.status !== 'ok' ? (
+              <Alert variant="warning">
+                <TriangleAlert className="h-4 w-4" />
+                <AlertTitle>数据不足：拒绝分布结论</AlertTitle>
+                <AlertDescription>
+                  {cleanTechText(distribution.insufficient_note ?? '带价样本不足，无法输出价格分布与空白带。')}
+                  {distribution.real_error ? ` 真实源状态：${cleanTechText(distribution.real_error)}。` : ''}
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <div className="space-y-3">
+                <ResponsiveContainer width="100%" height={200}>
+                  <BarChart data={distribution.buckets.map((bucket) => ({ name: `¥${bucket.low}`, count: bucket.count, share: bucket.share, kind: bucket.kind, label: bucket.label, shops: bucket.shop_count }))} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                    <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tick={{ fill: '#667085', fontSize: 11 }} />
+                    <YAxis tick={{ fill: '#667085', fontSize: 11 }} allowDecimals={false} />
+                    <ChartTooltip formatter={(value, _name, item) => [`${value} 条（占比 ${percent((item?.payload as { share?: number })?.share)}，店铺 ${(item?.payload as { shops?: number })?.shops ?? 0} 家）`, (item?.payload as { label?: string })?.label ?? '样本']} />
+                    <Bar dataKey="count" name="样本数" radius={[4, 4, 0, 0]}>
+                      {distribution.buckets.map((bucket) => (
+                        <Cell key={bucket.index} fill={bucket.kind === 'blank' ? '#d0d5dd' : bucket.kind === 'sparse' ? '#f79009' : '#175cd3'} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+                <p className="text-xs text-muted-foreground">蓝色=有竞品段，橙色=稀疏段（占比&lt;5%），灰色=空白段（样本内未观察到）。{cleanTechText(distribution.basis.note)}</p>
+                {(distribution.summary_lines ?? []).map((line) => <p key={line} className="text-sm">{line}</p>)}
+                {distribution.blank_bands.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {distribution.blank_bands.map((band) => (
+                      <Badge key={band.label} variant={band.position === 'interior' ? 'warning' : 'muted'}>
+                        {band.position === 'interior' ? '内部空白' : '边缘空白'} {band.label}
+                      </Badge>
+                    ))}
+                    {distribution.sparse_bands.map((band) => (
+                      <Badge key={band.label} variant="info">稀疏 {band.label}（{band.count} 条）</Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold">结论敏感度</h3>
+              <Button size="sm" variant="outline" disabled={sensLoading || !selected} onClick={() => void runSensitivity()}>
+                {sensLoading ? '扫描中…' : '跑敏感度（当前候选）'}
+              </Button>
+              {selected && effectiveVerdict === 'insufficient_data' && (
+                <span className="text-xs text-muted-foreground">当前候选数据不足，敏感度为面板参数 what-if，不改变选品结论</span>
+              )}
+            </div>
+            {sensError ? <ErrorState text={sensError} onRetry={() => void runSensitivity()} /> : !sensitivity ? (
+              <EmptyState compact title="尚未运行敏感度分析" description="选中候选后点击「跑敏感度」，查看售价、拿货价与退货率的结论翻转点。" />
+            ) : sensitivity.status !== 'ok' ? (
+              <Alert variant="warning">
+                <TriangleAlert className="h-4 w-4" />
+                <AlertTitle>数据不足：拒绝敏感度结论</AlertTitle>
+                <AlertDescription>{cleanTechText(sensitivity.insufficient_note ?? '缺售价或拿货价，无法做敏感度扫描。')}</AlertDescription>
+              </Alert>
+            ) : (
+              <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">退货率翻转点</p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums">{sensitivity.scans?.return_rate.flip ? percent(sensitivity.scans.return_rate.flip.value) : '60% 内未翻转'}</p>
+                    <p className="text-xs text-muted-foreground">保 go 上限 {percent(sensitivity.thresholds?.return_rate_max_for_go)} · 盈亏平衡 {percent(sensitivity.thresholds?.return_rate_breakeven)}</p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">售价下限（保 go）</p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums">{money(sensitivity.thresholds?.price_floor_for_go)}</p>
+                    <p className="text-xs text-muted-foreground">翻转价 {sensitivity.scans?.price.flip ? money(sensitivity.scans.price.flip.value) : '扫描内未翻转'}</p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">拿货价上限（保 go）</p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums">{money(sensitivity.thresholds?.cost_ceiling_for_go)}</p>
+                    <p className="text-xs text-muted-foreground">翻转价 {sensitivity.scans?.cost.flip ? money(sensitivity.scans.cost.flip.value) : '扫描内未翻转'}</p>
+                  </div>
+                </div>
+                {sensitivity.scans && (
+                  <ResponsiveContainer width="100%" height={160}>
+                    <LineChart data={sensitivity.scans.return_rate.points.map((point) => ({ rr: Math.round(point.value * 100), margin: Math.round(point.margin_rate * 1000) / 10 }))} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                      <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
+                      <XAxis dataKey="rr" tick={{ fill: '#667085', fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
+                      <YAxis tick={{ fill: '#667085', fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
+                      <ChartTooltip formatter={(value) => [`${value}%`, '毛利率']} labelFormatter={(value) => `退货率 ${value}%`} />
+                      <Line type="monotone" dataKey="margin" name="毛利率" stroke="#175cd3" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
+                {sensitivity.summary_lines.map((line) => <p key={line} className="text-sm">{line}</p>)}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <h3 className="mb-2 text-sm font-semibold">多关键词横向对比</h3>
+            <div className="flex flex-wrap items-end gap-2">
+              <FormField label="对比关键词（2-4 个，逗号分隔）" className="min-w-[260px] flex-1">
+                <Input value={compareInput} onChange={(event) => setCompareInput(event.target.value)} placeholder="车载收纳, 车载香薰, 后备箱收纳" />
+              </FormField>
+              <Button variant="outline" disabled={compareLoading} onClick={() => void runCompare()}>{compareLoading ? '对比中…' : '开始对比'}</Button>
+            </div>
+            {compareError && <p className="mt-2 text-sm text-destructive">{compareError}</p>}
+            {compareResult && (
+              <div className="mt-3 space-y-3">
+                {compareResult.recommendation ? (
+                  <Alert variant="success">
+                    <TriangleAlert className="h-4 w-4" />
+                    <AlertTitle>{compareResult.recommendation.action}：{compareResult.recommendation.keyword}</AlertTitle>
+                    <AlertDescription>{cleanTechText(compareResult.recommendation.reason)}</AlertDescription>
+                  </Alert>
+                ) : (
+                  <Alert variant="warning">
+                    <TriangleAlert className="h-4 w-4" />
+                    <AlertTitle>无法排序</AlertTitle>
+                    <AlertDescription>{cleanTechText(compareResult.insufficient_note ?? '全部关键词数据不足。')}</AlertDescription>
+                  </Alert>
+                )}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left text-xs text-muted-foreground">
+                        <th className="py-2 pr-2">名次</th><th className="py-2 pr-2">关键词</th><th className="py-2 pr-2">结论</th>
+                        <th className="py-2 pr-2">总分</th><th className="py-2 pr-2">需求</th><th className="py-2 pr-2">竞争</th>
+                        <th className="py-2 pr-2">毛利</th><th className="py-2 pr-2">趋势</th><th className="py-2 pr-2">风险</th>
+                        <th className="py-2 pr-2">毛利率</th><th className="py-2">置信度</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {compareResult.rows.map((row) => (
+                        <tr key={row.keyword} className="border-b last:border-0">
+                          <td className="py-2 pr-2 tabular-nums">{row.rank ?? '—'}</td>
+                          <td className="py-2 pr-2 font-medium">{row.keyword}</td>
+                          <td className="py-2 pr-2">{row.best_candidate ? <StatusBadge status={row.best_candidate.verdict} /> : <Badge variant="warning">数据不足</Badge>}</td>
+                          <td className="py-2 pr-2 tabular-nums">{row.best_candidate?.total_score?.toFixed(1) ?? '—'}</td>
+                          <td className="py-2 pr-2 tabular-nums">{row.best_candidate?.scores.demand?.toFixed(0) ?? '—'}</td>
+                          <td className="py-2 pr-2 tabular-nums">{row.best_candidate?.scores.competition?.toFixed(0) ?? '—'}</td>
+                          <td className="py-2 pr-2 tabular-nums">{row.best_candidate?.scores.margin?.toFixed(0) ?? '—'}</td>
+                          <td className="py-2 pr-2 tabular-nums">{row.best_candidate?.scores.trend?.toFixed(0) ?? '—'}</td>
+                          <td className="py-2 pr-2 tabular-nums">{row.best_candidate?.scores.risk?.toFixed(0) ?? '—'}</td>
+                          <td className="py-2 pr-2 tabular-nums">{percent(row.best_candidate?.margin_rate)}</td>
+                          <td className="py-2 tabular-nums">{row.best_candidate?.confidence?.toFixed(2) ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {compareResult.rows.filter((row) => row.rank === null).map((row) => (
+                  <p key={row.keyword} className="text-xs text-muted-foreground">{row.keyword}：{cleanTechText(row.rank_reason)}</p>
+                ))}
+                {Object.keys(compareResult.dimension_leaders).length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(SCORE_LABELS) as (keyof Scores)[]).map((key) => compareResult.dimension_leaders[key] ? (
+                      <Badge key={key} variant="info">{SCORE_LABELS[key]}领先：{compareResult.dimension_leaders[key].keyword}</Badge>
+                    ) : null)}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <h3 className="mb-2 text-sm font-semibold">历史结论联动</h3>
+            {historyLoading ? <LoadingState label="正在查询历史结论…" variant="list" /> : historyError ? (
+              <ErrorState text={historyError} onRetry={loadHistory} />
+            ) : !history ? (
+              <EmptyState compact title="暂无历史结论" description="完成一次选品查询后，这里展示该关键词的历史结论回填状态。" />
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={history.badge.tone === 'success' ? 'success' : history.badge.tone === 'warning' ? 'warning' : history.badge.tone === 'info' ? 'info' : 'muted'}>{history.badge.label}</Badge>
+                  <span className="text-sm text-muted-foreground">
+                    匹配 {history.matched_count} 条 · 命中 {history.hit_count} · 未命中 {history.miss_count} · 待回填 {history.pending_count}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">{history.badge.detail} 命中口径与经营复盘一致（go 且回填实际毛利为正）。</p>
+                {history.cases.slice(0, 5).map((item) => {
+                  const badge = OUTCOME_BADGES[item.outcome_status] ?? OUTCOME_BADGES.pending_outcome;
+                  return (
+                    <div key={item.case_id} className="flex flex-wrap items-center gap-2 border-b pb-2 last:border-0">
+                      {item.verdict && <StatusBadge status={item.verdict} />}
+                      <Badge variant={badge.variant}>{badge.label}</Badge>
+                      <span className="text-sm">{item.conclusion_excerpt || '（无结论文本）'}</span>
+                      {item.outcome?.actual_gross_profit != null && (
+                        <span className="text-xs text-muted-foreground">实际毛利 {money(item.outcome.actual_gross_profit)}</span>
+                      )}
+                      <span className="text-xs text-muted-foreground">{item.created_at?.slice(0, 10) ?? ''}</span>
+                    </div>
+                  );
+                })}
+                {history.pending_count > 0 && (
+                  <p className="text-sm">有 {history.pending_count} 条历史结论待回填，去经营复盘补实际毛利后命中率会自动更新。</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </SectionCard>
 
       <Sheet open={manualOpen} onOpenChange={setManualOpen}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">

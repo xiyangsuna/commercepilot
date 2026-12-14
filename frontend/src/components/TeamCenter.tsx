@@ -1,0 +1,1654 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bot, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Coins, FileOutput,
+  GitBranch, History, ListChecks, Pause, Play, Radio, RefreshCw, RotateCcw, StepBack,
+  StepForward, Users, Wrench,
+} from 'lucide-react';
+import { API_BASE, api, friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import ApprovalsQueue from './ApprovalsQueue';
+import RunningTasks from './RunningTasks';
+import { AGENT_LABELS } from '../types';
+import type { RunListItem } from '../types';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Slider } from '@/components/ui/slider';
+import { cn } from '@/lib/utils';
+import {
+  DescriptionList, EmptyState, ErrorState, LoadingState, MetricCard, PageShell,
+  SectionCard, StatusBadge, fmtTime, money,
+} from './shared';
+import AnalysisStudio from './AnalysisStudio';
+import KnowledgePanel from './KnowledgePanel';
+import MyRuns from './MyRuns';
+import TaskCenter from './taskcenter/TaskCenter';
+import OfficePack from './OfficePack';
+import type { AnalysisSeed } from '../App';
+
+// ============================================================
+// Agent 团队中心（domain-team-center-ui）
+// 一等域页面：团队总览 / 协作流水线 / 协作图 / 运行回放 /
+// 深度分析（既有组件插槽）/ 知识库（既有组件插槽）/ 我的运行（既有组件插槽）。
+// 数据来自后端团队接口（/api/team/*）；接口未就绪时真实空状态 + 明示，
+// 不造假数据。组件内 fetch 封装（参考 AnalysisStudio 的 chainFetch 写法），
+// 错误统一经 friendlyError，原始异常（状态码/路径/堆栈）只进控制台。
+// ============================================================
+
+export type TeamTabKey = 'overview' | 'tasks' | 'office' | 'approvals' | 'pipelines' | 'graph' | 'replay' | 'analysis' | 'knowledge' | 'runs';
+
+export interface TeamCenterProps {
+  market: string;
+  /** 深度分析插槽种子；协调者接线时传入 App 的 analysisSeed。 */
+  analysisSeed?: AnalysisSeed;
+  onSelection?: (keyword: string, market?: string, budget?: number) => void;
+  onListing?: (category: string, market?: string, budget?: number, autoStart?: boolean) => void;
+  /** 我的运行插槽「去深度分析」回调；协调者接线时传入 App 的 goAnalysis。 */
+  onAnalysis?: (question: string) => void;
+  /** 驻场卡跳转时传入：直达对应 Tab。 */
+  initialTab?: TeamTabKey;
+  /** 驻场卡跳转时传入：自动打开该 Agent 工作台。 */
+  initialAgentId?: string;
+  /** 直达运行回放并选中该运行。 */
+  initialRunId?: string;
+  /** 跨域导航（如我的运行「去今日行动」）；协调者接线时传入 navigate。 */
+  onNavigate?: (route: string) => void;
+}
+
+const TABS: { key: TeamTabKey; label: string }[] = [
+  { key: 'overview', label: '团队总览' },
+  { key: 'tasks', label: '任务中心' },
+  { key: 'office', label: '办公能力包' },
+  { key: 'approvals', label: '待批准集合' },
+  { key: 'pipelines', label: '协作流水线' },
+  { key: 'graph', label: '协作图' },
+  { key: 'replay', label: '运行回放' },
+  { key: 'analysis', label: '深度分析' },
+  { key: 'knowledge', label: '知识库' },
+  { key: 'runs', label: '我的运行' },
+];
+
+// ---------------- 组件内 fetch 封装（不改 api.ts） ----------------
+
+class TeamFetchError extends Error {
+  status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'TeamFetchError';
+    this.status = status;
+  }
+}
+
+async function teamFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  let resp: Response;
+  try {
+    resp = await fetch(`${API_BASE}${path}`, {
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+      ...init,
+    });
+  } catch (error) {
+    console.warn('[team] network error:', path, error);
+    throw new TeamFetchError('网络连接不稳定，请检查网络后重试');
+  }
+  if (!resp.ok) {
+    let msg = '';
+    try {
+      const data = (await resp.clone().json()) as { error?: { message?: string }; detail?: unknown; message?: unknown };
+      const candidate = data.error?.message ?? (typeof data.detail === 'string' ? data.detail : undefined) ?? (typeof data.message === 'string' ? data.message : undefined);
+      // 后端中文业务文案可直显；其余（英文/技术特征）走友好兜底（全站共用判定）。
+      if (candidate && isUserFacingMessage(candidate)) {
+        msg = candidate.trim();
+      } else {
+        console.warn('[team] error detail suppressed for user:', path, resp.status, candidate);
+      }
+    } catch {
+      console.warn('[team] non-json error response:', path, resp.status);
+    }
+    throw new TeamFetchError(msg || statusFriendlyMessage(resp.status), resp.status);
+  }
+  return (await resp.json()) as T;
+}
+
+const isNotReady = (error: unknown): boolean => error instanceof TeamFetchError && error.status === 404;
+
+// ---------------- 归一化工具（防御式，容忍别名字段与缺失） ----------------
+
+type Raw = Record<string, unknown>;
+const asRaw = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {});
+const asStr = (v: unknown, d = ''): string => (typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : d);
+const asNumOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const firstNum = (...vs: unknown[]): number | null => { for (const v of vs) { const n = asNumOrNull(v); if (n != null) return n; } return null; };
+const firstStr = (...vs: unknown[]): string => { for (const v of vs) { const s = asStr(v); if (s) return s; } return ''; };
+const listOf = (raw: Raw, ...keys: string[]): Raw[] => {
+  for (const key of keys) {
+    if (Array.isArray(raw[key])) return raw[key] as Raw[];
+  }
+  return [];
+};
+
+export const DOMAIN_LABELS: Record<string, string> = {
+  today: '今日运营', products: '商品中心', product: '商品中心', selection: '选品决策',
+  listing: '上架物料', orders: '交易中心', order: '交易中心', inventory: '库存履约',
+  customers: '客户中心', customer: '客户中心', marketing: '营销中心', support: '客服处理',
+  hotspots: '市场洞察', hotspot: '市场洞察', market: '市场洞察', review: '数据分析',
+  data: '数据分析', analysis: '深度分析', knowledge: '知识库', brand: '品牌分析',
+  trend: '趋势分析', report: '经营报告', supervisor: '总控调度', team: 'Agent 团队',
+};
+const domainLabel = (d: string): string => DOMAIN_LABELS[d] ?? d;
+
+const AGENT_STATUS_META: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'muted' }> = {
+  running: { label: '运行中', variant: 'info' },
+  busy: { label: '忙碌中', variant: 'info' },
+  working: { label: '工作中', variant: 'info' },
+  online: { label: '在岗', variant: 'success' },
+  active: { label: '在岗', variant: 'success' },
+  idle: { label: '空闲', variant: 'muted' },
+  offline: { label: '离线', variant: 'muted' },
+  awaiting_approval: { label: '待审批', variant: 'warning' },
+  pending_approval: { label: '待审批', variant: 'warning' },
+  completed: { label: '已完成', variant: 'success' },
+  done: { label: '已完成', variant: 'success' },
+  failed: { label: '异常', variant: 'danger' },
+  error: { label: '异常', variant: 'danger' },
+  blocked: { label: '已阻断', variant: 'danger' },
+};
+function AgentStatusBadge({ status }: { status: string }) {
+  const meta = AGENT_STATUS_META[status] ?? { label: status || '未知', variant: 'muted' as const };
+  return <Badge variant={meta.variant}>{meta.label}</Badge>;
+}
+
+function fmtDuration(ms: number | null | undefined): string {
+  if (ms == null || !Number.isFinite(ms)) return '—';
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
+  return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
+}
+
+function fmtCost(cny: number | null, usd: number | null): string {
+  if (cny != null) return money(cny);
+  if (usd != null) return `$${usd.toFixed(4)}`;
+  return '—';
+}
+
+function payloadText(v: unknown): string {
+  if (v == null) return '';
+  if (typeof v === 'string') return v;
+  try {
+    return JSON.stringify(v, null, 2);
+  } catch {
+    return String(v);
+  }
+}
+
+// ---------------- 团队总览 ----------------
+
+interface TeamAgent {
+  id: string;
+  name: string;
+  label: string;
+  role: string;
+  responsibility: string;
+  domains: string[];
+  status: string;
+  todayOutputs: number | null;
+  pendingApprovals: number | null;
+  currentAction: string;
+  lastOutput: string;
+  todayCostCny: number | null;
+}
+
+interface TeamOverview {
+  agents: TeamAgent[];
+  onlineAgents: number | null;
+  todayCompleted: number | null;
+  pendingApprovals: number | null;
+  todayCostCny: number | null;
+  todayCostUsd: number | null;
+}
+
+function normalizeAgent(raw: Raw, idx: number): TeamAgent {
+  const name = firstStr(raw.name, raw.agent, raw.agent_name, raw.id, raw.agent_id);
+  const domainsRaw = raw.domains ?? raw.responsible_domains ?? raw.domain ?? raw.responsible_domain;
+  const domains = Array.isArray(domainsRaw) ? domainsRaw.map((d) => asStr(d)).filter(Boolean) : asStr(domainsRaw) ? [asStr(domainsRaw)] : [];
+  const lastOutputRaw = raw.last_output ?? raw.latest_output ?? raw.recent_output;
+  const lastOutput = typeof lastOutputRaw === 'string' ? lastOutputRaw : firstStr(asRaw(lastOutputRaw).title, asRaw(lastOutputRaw).summary, asRaw(lastOutputRaw).name);
+  return {
+    id: firstStr(raw.id, raw.agent_id, name) || `agent-${idx + 1}`,
+    name: name || `Agent ${idx + 1}`,
+    label: firstStr(raw.label, raw.display_name, raw.title, AGENT_LABELS[name] ?? ''),
+    role: firstStr(raw.role, raw.role_name, raw.title),
+    responsibility: firstStr(raw.responsibility, raw.duty, raw.description, raw.responsibilities, raw.summary),
+    domains,
+    // 后端 status 为对象 { state, ... }：取 state，避免把对象渲染成 [object Object]。
+    status: firstStr(asRaw(raw.status).state, typeof raw.status === 'string' ? raw.status : '', raw.state, 'idle'),
+    todayOutputs: firstNum(raw.today_outputs, raw.outputs_today, raw.today_output_count, raw.output_count_today, raw.today_completed),
+    pendingApprovals: firstNum(raw.pending_approvals, raw.pending_count, raw.pending_approval_count, raw.awaiting_approval),
+    currentAction: firstStr(raw.current_action, raw.doing, raw.current_task, raw.now_doing),
+    lastOutput,
+    // 后端 cost_today 为对象 { cost_cny, ... }：取嵌套值。
+    todayCostCny: firstNum(raw.today_cost_cny, raw.cost_today_cny, raw.cost_cny, asRaw(raw.cost_today).cost_cny),
+  };
+}
+
+function normalizeOverview(rawIn: unknown): TeamOverview {
+  const raw = asRaw(rawIn);
+  const agents = listOf(raw, 'agents', 'items', 'team', 'members').map(normalizeAgent);
+  const summary = asRaw(raw.summary ?? raw.totals ?? raw.stats);
+  const onlineFromAgents = agents.length ? agents.filter((a) => ['running', 'busy', 'working', 'online', 'active'].includes(a.status)).length : null;
+  const pendingFromAgents = agents.length && agents.every((a) => a.pendingApprovals != null)
+    ? agents.reduce((sum, a) => sum + (a.pendingApprovals ?? 0), 0)
+    : null;
+  return {
+    agents,
+    onlineAgents: firstNum(summary.online_agents, summary.active_agents, summary.on_duty, summary.online, raw.online_agents) ?? onlineFromAgents,
+    todayCompleted: firstNum(summary.today_completed, summary.completed_today, summary.today_outputs, summary.completed, raw.today_completed),
+    pendingApprovals: firstNum(summary.pending_approvals, summary.pending_approval_count, summary.awaiting_approval, raw.pending_approvals) ?? pendingFromAgents,
+    todayCostCny: firstNum(summary.today_cost_cny, summary.cost_today_cny, summary.total_cost_cny, raw.today_cost_cny),
+    todayCostUsd: firstNum(summary.today_cost_usd, summary.cost_today_usd, summary.total_cost_usd),
+  };
+}
+
+interface SupervisorTodo {
+  id: string;
+  title: string;
+  agent: string;
+  priority: string;
+  status: string;
+  createdAt: string;
+  detail: string;
+}
+
+function normalizeTodos(rawIn: unknown): SupervisorTodo[] {
+  const raw = asRaw(rawIn);
+  const list = Array.isArray(rawIn) ? (rawIn as Raw[]) : listOf(raw, 'todos', 'items', 'pending');
+  return list.map((t, i) => ({
+    id: firstStr(t.id, t.todo_id) || `todo-${i + 1}`,
+    title: firstStr(t.title, t.summary, t.action, '待办事项'),
+    agent: firstStr(t.agent, t.agent_name, t.owner),
+    priority: firstStr(t.priority, '中'),
+    status: firstStr(t.status, 'pending'),
+    createdAt: firstStr(t.created_at, t.ts, t.time),
+    detail: firstStr(t.detail, t.description, t.reason),
+  }));
+}
+
+interface TeamChannel {
+  id: string;
+  label: string;
+  status: string;
+  configured: boolean | null;
+}
+
+function normalizeChannels(rawIn: unknown): TeamChannel[] {
+  const raw = asRaw(rawIn);
+  const list = Array.isArray(rawIn) ? (rawIn as Raw[]) : listOf(raw, 'channels', 'items');
+  return list.map((c, i) => ({
+    id: firstStr(c.id, c.platform, c.name) || `channel-${i + 1}`,
+    label: firstStr(c.label, c.name, c.platform, '通知频道'),
+    status: firstStr(c.status, c.state, c.configured === true ? 'connected' : 'not_configured'),
+    configured: typeof c.configured === 'boolean' ? c.configured : null,
+  }));
+}
+
+function NotReadyState({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return (
+    <EmptyState
+      title={`${what}暂时不可用`}
+      description="该数据暂时不可用，恢复后这里会显示真实数据；当前不会用演示数字填充。"
+      action={{ label: '重新加载', onClick: onRetry, icon: <RefreshCw className="h-4 w-4" /> }}
+    />
+  );
+}
+
+function OverviewTab({ onOpenWorkbench }: { onOpenWorkbench: (agent: TeamAgent) => void }) {
+  const [overview, setOverview] = useState<TeamOverview | null>(null);
+  const [todos, setTodos] = useState<SupervisorTodo[] | null>(null);
+  const [channels, setChannels] = useState<TeamChannel[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notReady, setNotReady] = useState(false);
+  const [sideNote, setSideNote] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    setNotReady(false);
+    setSideNote('');
+    try {
+      const raw = await teamFetch<unknown>('/api/team/overview');
+      setOverview(normalizeOverview(raw));
+    } catch (err) {
+      if (isNotReady(err)) setNotReady(true);
+      else setError(friendlyError(err, '团队总览加载失败，请稍后重试'));
+      setOverview(null);
+      setLoading(false);
+      return;
+    }
+    // 侧栏数据（待办/频道）失败不阻塞总览，降级明示。
+    const notes: string[] = [];
+    try {
+      setTodos(normalizeTodos(await teamFetch<unknown>('/api/team/supervisor/todos')));
+    } catch (err) {
+      console.warn('[team] supervisor todos unavailable:', err);
+      setTodos(null);
+      notes.push(isNotReady(err) ? 'Supervisor 待办汇总暂时不可用' : 'Supervisor 待办暂时加载失败');
+    }
+    try {
+      setChannels(normalizeChannels(await teamFetch<unknown>('/api/team/channels')));
+    } catch (err) {
+      console.warn('[team] channels unavailable:', err);
+      setChannels(null);
+      notes.push(isNotReady(err) ? '通知频道状态暂时不可用' : '通知频道状态暂时加载失败');
+    }
+    setSideNote(notes.join('；'));
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  if (loading) return <LoadingState label="正在加载团队总览…" variant="cards" />;
+  if (notReady) return <NotReadyState what="团队总览" onRetry={() => void load()} />;
+  if (error) return <ErrorState text={error} onRetry={() => void load()} />;
+  if (!overview) return null;
+
+  return (
+    <div className="space-y-4">
+      <RunningTasks />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard title="在岗 Agent" value={overview.onlineAgents ?? '—'} suffix={overview.agents.length ? `/ ${overview.agents.length}` : undefined} hint="运行中或在岗状态的 Agent 数" icon={<Users />} />
+        <MetricCard title="今日完成" value={overview.todayCompleted ?? '—'} hint="团队今日完成的任务/产出数" icon={<ListChecks />} tone="success" />
+        <MetricCard title="待批准" value={overview.pendingApprovals ?? '—'} hint="等待你批准的事项总数" icon={<CircleAlert />} tone={overview.pendingApprovals ? 'warning' : 'default'} />
+        <MetricCard title="今日成本" value={fmtCost(overview.todayCostCny, overview.todayCostUsd)} hint="团队今日模型调用成本归集" icon={<Coins />} />
+      </div>
+
+      {channels && channels.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Radio className="h-4 w-4" /> 通知频道</span>
+          {channels.map((channel) => (
+            <Badge key={channel.id} variant={channel.status === 'connected' || channel.configured ? 'success' : channel.status === 'failed' ? 'danger' : 'warning'}>
+              {channel.label}：{channel.status === 'connected' || channel.configured ? '已连接' : channel.status === 'failed' ? '连接失败' : '待配置'}
+            </Badge>
+          ))}
+        </div>
+      )}
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="xl:col-span-2">
+          <SectionCard
+            title="Agent 团队"
+            description="点击任意 Agent 进入其工作台，查看工作记录、产出物、待批准事项与成本归集。"
+            extra={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw /> 刷新</Button>}
+          >
+            {overview.agents.length === 0 ? (
+              <EmptyState title="暂无 Agent 数据" description="当前没有可展示的 Agent。团队运行产生数据后，这里会逐卡展示每个 Agent 的状态与产出。" compact />
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {overview.agents.map((agent) => (
+                  <Card
+                    key={agent.id}
+                    className="cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`打开 ${agent.name} 工作台`}
+                    onClick={() => onOpenWorkbench(agent)}
+                    onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpenWorkbench(agent); } }}
+                  >
+                    <CardContent className="space-y-2.5 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><Bot className="h-5 w-5" /></span>
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold">{agent.label ? `${agent.name} · ${agent.label}` : agent.name}</p>
+                            <p className="truncate text-xs text-muted-foreground">{agent.role || '团队成员'}</p>
+                          </div>
+                        </div>
+                        <AgentStatusBadge status={agent.status} />
+                      </div>
+                      {agent.responsibility && <p className="line-clamp-2 text-sm leading-5 text-muted-foreground">{agent.responsibility}</p>}
+                      {agent.domains.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {agent.domains.map((d) => <Badge key={d} variant="secondary">{domainLabel(d)}</Badge>)}
+                        </div>
+                      )}
+                      {agent.currentAction && (
+                        <p className="flex items-start gap-1.5 text-xs leading-5 text-blue-700"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> 正在：{agent.currentAction}</p>
+                      )}
+                      <div className="grid grid-cols-3 gap-2 border-t pt-2.5 text-center">
+                        <div><p className="text-base font-semibold tabular-nums">{agent.todayOutputs ?? '—'}</p><p className="text-xs text-muted-foreground">今日产出</p></div>
+                        <div><p className={cn('text-base font-semibold tabular-nums', agent.pendingApprovals ? 'text-amber-600' : undefined)}>{agent.pendingApprovals ?? '—'}</p><p className="text-xs text-muted-foreground">待批准</p></div>
+                        <div><p className="text-base font-semibold tabular-nums">{agent.todayCostCny != null ? money(agent.todayCostCny) : '—'}</p><p className="text-xs text-muted-foreground">今日成本</p></div>
+                      </div>
+                      {agent.lastOutput && <p className="truncate text-xs text-muted-foreground">最近产出：{agent.lastOutput}</p>}
+                      <p className="text-xs font-medium text-primary">进入工作台 →</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </SectionCard>
+        </div>
+
+        <SectionCard title="Supervisor 待办" description="总控汇总的待处理事项；批准动作在对应业务页面完成。">
+          {sideNote && (
+            <Alert className="mb-3">
+              <CircleAlert className="h-4 w-4" />
+              <AlertTitle>部分数据暂不可用</AlertTitle>
+              <AlertDescription>{sideNote}。总览其余数据不受影响。</AlertDescription>
+            </Alert>
+          )}
+          {todos === null ? (
+            <EmptyState title="待办暂不可用" description="待办汇总恢复后，这里会汇总全团队等待你处理的事项。" compact />
+          ) : todos.length === 0 ? (
+            <EmptyState title="暂无待办" description="当前没有等待处理的团队事项。新的待批准事项产生后会出现在这里。" compact />
+          ) : (
+            <ul className="space-y-2">
+              {todos.map((todo) => (
+                <li key={todo.id} className="rounded-lg border p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 text-sm font-medium leading-5">{todo.title}</p>
+                    <Badge variant={todo.priority === '高' || todo.priority === 'high' ? 'danger' : todo.priority === '低' || todo.priority === 'low' ? 'muted' : 'warning'}>{todo.priority === 'high' ? '高' : todo.priority === 'low' ? '低' : todo.priority}</Badge>
+                  </div>
+                  {todo.detail && <p className="mt-1 text-xs leading-5 text-muted-foreground">{todo.detail}</p>}
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    {todo.agent && <Badge variant="outline">{AGENT_LABELS[todo.agent] ? `${todo.agent} · ${AGENT_LABELS[todo.agent]}` : todo.agent}</Badge>}
+                    <StatusBadge status={todo.status} />
+                    {todo.createdAt && <span>{fmtTime(todo.createdAt)}</span>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- 单 Agent 工作台抽屉 ----------------
+
+interface WorkRecord { id: string; action: string; status: string; createdAt: string; detail: string; durationMs: number | null }
+interface ArtifactItem { id: string; title: string; kind: string; createdAt: string; summary: string }
+interface PendingItem { id: string; title: string; kind: string; createdAt: string; detail: string }
+interface AgentRunItem { id: string; goal: string; status: string; createdAt: string }
+interface CostBucket { label: string; costCny: number | null; costUsd: number | null; calls: number | null }
+interface Workbench {
+  agent: TeamAgent | null;
+  records: WorkRecord[];
+  artifacts: ArtifactItem[];
+  pending: PendingItem[];
+  runs: AgentRunItem[];
+  costTotalCny: number | null;
+  costTotalUsd: number | null;
+  costBuckets: CostBucket[];
+}
+
+function normalizeWorkbench(rawIn: unknown, fallback: TeamAgent): Workbench {
+  const raw = asRaw(rawIn);
+  const agentRaw = asRaw(raw.agent ?? raw.profile);
+  const merged = Object.keys(agentRaw).length ? normalizeAgent({ ...fallback, ...agentRaw } as unknown as Raw, 0) : fallback;
+  // 工作台档案缺字段时回填总览卡片已知值，不把已知数值丢成「—」。
+  const agent: TeamAgent = {
+    ...merged,
+    id: merged.id || fallback.id,
+    name: merged.name || fallback.name,
+    label: merged.label || fallback.label,
+    role: merged.role || fallback.role,
+    responsibility: merged.responsibility || fallback.responsibility,
+    domains: merged.domains.length ? merged.domains : fallback.domains,
+    todayOutputs: merged.todayOutputs ?? fallback.todayOutputs,
+    pendingApprovals: merged.pendingApprovals ?? fallback.pendingApprovals,
+    currentAction: merged.currentAction || fallback.currentAction,
+    lastOutput: merged.lastOutput || fallback.lastOutput,
+    todayCostCny: merged.todayCostCny ?? fallback.todayCostCny,
+  };
+  const records = listOf(raw, 'work_records', 'records', 'activities', 'work_log', 'history').map((r, i) => ({
+    id: firstStr(r.id) || `rec-${i + 1}`,
+    action: firstStr(r.action, r.title, r.summary, '工作记录'),
+    status: firstStr(r.status, 'completed'),
+    createdAt: firstStr(r.created_at, r.ts, r.time, r.finished_at, r.started_at),
+    detail: firstStr(r.detail, r.conclusion, r.description, r.evidence),
+    durationMs: firstNum(r.duration_ms, r.duration),
+  }));
+  const artifacts = listOf(raw, 'artifacts', 'outputs', 'deliverables', 'products').map((a, i) => ({
+    id: firstStr(a.id, a.artifact_id) || `art-${i + 1}`,
+    title: firstStr(a.title, a.name, '产出物'),
+    kind: firstStr(a.kind, a.type, a.category),
+    createdAt: firstStr(a.created_at, a.ts, a.time),
+    summary: firstStr(a.summary, a.detail, a.description, a.markdown, a.content),
+  }));
+  const pending = listOf(raw, 'pending_approvals', 'pending', 'approvals', 'pending_items').map((p, i) => ({
+    id: firstStr(p.id, p.ref_id) || `pen-${i + 1}`,
+    title: firstStr(p.title, p.summary, p.action, '待批准事项'),
+    kind: firstStr(p.kind, p.type),
+    createdAt: firstStr(p.created_at, p.ts, p.time),
+    detail: firstStr(p.detail, p.description, p.reason),
+  }));
+  const runs = listOf(raw, 'runs', 'history_runs', 'recent_runs').map((r, i) => ({
+    id: firstStr(r.run_id, r.id) || `run-${i + 1}`,
+    goal: firstStr(r.goal, r.title, r.question, '团队运行'),
+    status: firstStr(r.status, 'completed'),
+    createdAt: firstStr(r.created_at, r.ts),
+  }));
+  const costsRaw = asRaw(raw.costs ?? raw.cost_summary ?? raw.cost);
+  const bucketList = (v: unknown, prefix: string): CostBucket[] => {
+    if (Array.isArray(v)) {
+      return (v as Raw[]).map((b, i) => ({
+        label: firstStr(b.label, b.model, b.date, b.key, b.name) || `${prefix} ${i + 1}`,
+        costCny: firstNum(b.cost_cny, b.total_cny, b.cny),
+        costUsd: firstNum(b.cost_usd, b.total_usd, b.usd),
+        calls: firstNum(b.calls, b.call_count, b.count),
+      }));
+    }
+    if (v && typeof v === 'object') {
+      return Object.entries(v as Raw).map(([label, b]) => {
+        const bucket = asRaw(b);
+        return {
+          label,
+          costCny: firstNum(bucket.cost_cny, bucket.total_cny),
+          costUsd: firstNum(bucket.cost_usd, bucket.total_usd),
+          calls: firstNum(bucket.calls, bucket.call_count, bucket.count),
+        };
+      });
+    }
+    return [];
+  };
+  const byModel = bucketList(costsRaw.by_model ?? raw.cost_by_model, '模型');
+  const byDay = bucketList(costsRaw.by_day ?? raw.cost_by_day, '日期');
+  return {
+    agent,
+    records,
+    artifacts,
+    pending,
+    runs,
+    costTotalCny: firstNum(costsRaw.total_cny, costsRaw.cost_cny, asRaw(costsRaw.total).cost_cny, raw.cost_total_cny, agent.todayCostCny),
+    costTotalUsd: firstNum(costsRaw.total_usd, costsRaw.cost_usd, asRaw(costsRaw.total).cost_usd),
+    costBuckets: [...byModel, ...byDay],
+  };
+}
+
+function WorkbenchSection({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h3 className="flex items-center gap-2 text-sm font-semibold"><span className="text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function AgentWorkbench({
+  agent,
+  open,
+  onOpenChange,
+  onReplayRun,
+}: {
+  agent: TeamAgent | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onReplayRun: (runId: string) => void;
+}) {
+  const [bench, setBench] = useState<Workbench | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [notReady, setNotReady] = useState(false);
+  const [expandedArtifact, setExpandedArtifact] = useState('');
+
+  const load = useCallback(async () => {
+    if (!agent) return;
+    setLoading(true);
+    setError('');
+    setNotReady(false);
+    try {
+      const raw = await teamFetch<unknown>(`/api/team/agents/${encodeURIComponent(agent.id)}/workbench`);
+      setBench(normalizeWorkbench(raw, agent));
+    } catch (err) {
+      if (isNotReady(err)) setNotReady(true);
+      else setError(friendlyError(err, '工作台加载失败，请稍后重试'));
+      setBench(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [agent]);
+
+  useEffect(() => {
+    if (open && agent) void load();
+  }, [open, agent, load]);
+
+  const shown = bench?.agent ?? agent;
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
+        <SheetHeader>
+          <SheetTitle className="flex flex-wrap items-center gap-2 pr-8">
+            <Bot className="h-5 w-5 text-blue-700" />
+            {shown ? `${shown.name}${shown.label ? ` · ${shown.label}` : ''} 工作台` : 'Agent 工作台'}
+            {shown && <AgentStatusBadge status={shown.status} />}
+          </SheetTitle>
+          <SheetDescription>
+            {shown?.responsibility || '该 Agent 的工作记录、产出物、待批准事项、历史运行与成本归集。'}
+          </SheetDescription>
+        </SheetHeader>
+
+        <div className="mt-5 space-y-6">
+          {shown && (
+            <DescriptionList
+              columns={2}
+              items={[
+                { label: '角色', value: shown.role || '团队成员' },
+                { label: '负责域', value: shown.domains.length ? shown.domains.map(domainLabel).join('、') : '—' },
+                { label: '今日产出', value: shown.todayOutputs ?? '—' },
+                { label: '待批准', value: shown.pendingApprovals ?? '—' },
+                ...(shown.currentAction ? [{ label: '正在做', value: shown.currentAction, span: true }] : []),
+              ]}
+            />
+          )}
+
+          {loading ? (
+            <LoadingState label="正在加载工作台…" variant="list" />
+          ) : notReady ? (
+            <NotReadyState what="Agent 工作台" onRetry={() => void load()} />
+          ) : error ? (
+            <ErrorState text={error} onRetry={() => void load()} />
+          ) : bench ? (
+            <>
+              <WorkbenchSection title={`工作记录（${bench.records.length}）`} icon={<History />}>
+                {bench.records.length === 0 ? (
+                  <EmptyState title="暂无工作记录" description="该 Agent 完成任务后，工作记录会出现在这里。" compact />
+                ) : (
+                  <ol className="relative space-y-3 border-l pl-4">
+                    {bench.records.map((record) => (
+                      <li key={record.id} className="relative">
+                        <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-blue-500" />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-medium">{record.action}</p>
+                          <StatusBadge status={record.status} />
+                          {record.durationMs != null && <span className="text-xs text-muted-foreground">{fmtDuration(record.durationMs)}</span>}
+                          {record.createdAt && <span className="text-xs text-muted-foreground">{fmtTime(record.createdAt)}</span>}
+                        </div>
+                        {record.detail && <p className="mt-1 text-sm leading-6 text-muted-foreground">{record.detail}</p>}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </WorkbenchSection>
+
+              <WorkbenchSection title={`产出物（${bench.artifacts.length}）`} icon={<FileOutput />}>
+                {bench.artifacts.length === 0 ? (
+                  <EmptyState title="暂无产出物" description="该 Agent 的报告、物料与结论产出会出现在这里。" compact />
+                ) : (
+                  <ul className="space-y-2">
+                    {bench.artifacts.map((artifact) => (
+                      <li key={artifact.id} className="rounded-lg border p-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-medium">{artifact.title}</p>
+                          {artifact.kind && <Badge variant="secondary">{artifact.kind}</Badge>}
+                          {artifact.createdAt && <span className="text-xs text-muted-foreground">{fmtTime(artifact.createdAt)}</span>}
+                          {artifact.summary && (
+                            <Button variant="ghost" size="sm" className="ml-auto h-7" onClick={() => setExpandedArtifact(expandedArtifact === artifact.id ? '' : artifact.id)}>
+                              {expandedArtifact === artifact.id ? <ChevronDown /> : <ChevronRight />} {expandedArtifact === artifact.id ? '收起' : '查看摘要'}
+                            </Button>
+                          )}
+                        </div>
+                        {expandedArtifact === artifact.id && artifact.summary && (
+                          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-xs leading-5 text-slate-700">{artifact.summary}</pre>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </WorkbenchSection>
+
+              <WorkbenchSection title={`待批准事项（${bench.pending.length}）`} icon={<CircleAlert />}>
+                {bench.pending.length === 0 ? (
+                  <EmptyState title="暂无待批准事项" description="该 Agent 当前没有等待你批准的动作。" compact />
+                ) : (
+                  <ul className="space-y-2">
+                    {bench.pending.map((item) => (
+                      <li key={item.id} className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-medium">{item.title}</p>
+                          {item.kind && <Badge variant="warning">{item.kind}</Badge>}
+                          {item.createdAt && <span className="text-xs text-muted-foreground">{fmtTime(item.createdAt)}</span>}
+                        </div>
+                        {item.detail && <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.detail}</p>}
+                        <p className="mt-1 text-xs text-muted-foreground">批准或拒绝请到今日行动的待办队列处理。</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </WorkbenchSection>
+
+              <WorkbenchSection title={`历史运行（${bench.runs.length}）`} icon={<Play />}>
+                {bench.runs.length === 0 ? (
+                  <EmptyState title="暂无历史运行" description="该 Agent 参与的团队运行会出现在这里，可点开回放。" compact />
+                ) : (
+                  <ul className="space-y-2">
+                    {bench.runs.map((run) => (
+                      <li key={run.id}>
+                        <button
+                          type="button"
+                          className="flex w-full flex-wrap items-center gap-2 rounded-lg border p-3 text-left transition-colors hover:bg-slate-50"
+                          onClick={() => onReplayRun(run.id)}
+                        >
+                          <span className="min-w-0 flex-1 truncate text-sm font-medium">{run.goal}</span>
+                          <StatusBadge status={run.status} />
+                          {run.createdAt && <span className="text-xs text-muted-foreground">{fmtTime(run.createdAt)}</span>}
+                          <span className="text-xs font-medium text-primary">回放 →</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </WorkbenchSection>
+
+              <WorkbenchSection title="成本归集" icon={<Coins />}>
+                {bench.costTotalCny == null && bench.costTotalUsd == null && bench.costBuckets.length === 0 ? (
+                  <EmptyState title="暂无成本数据" description="规则模式或未产生模型调用时没有成本归集；产生调用后这里会按模型/日期汇总。" compact />
+                ) : (
+                  <div className="space-y-2">
+                    <DescriptionList items={[{ label: '成本合计', value: fmtCost(bench.costTotalCny, bench.costTotalUsd) }]} columns={1} />
+                    {bench.costBuckets.length > 0 && (
+                      <div className="overflow-hidden rounded-lg border">
+                        <table className="w-full text-sm">
+                          <thead><tr className="bg-slate-50 text-left text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">归集维度</th><th className="px-3 py-2 font-medium">成本</th><th className="px-3 py-2 font-medium">调用数</th></tr></thead>
+                          <tbody>
+                            {bench.costBuckets.map((bucket, i) => (
+                              <tr key={`${bucket.label}-${i}`} className="border-t">
+                                <td className="px-3 py-2">{bucket.label}</td>
+                                <td className="px-3 py-2 tabular-nums">{fmtCost(bucket.costCny, bucket.costUsd)}</td>
+                                <td className="px-3 py-2 tabular-nums">{bucket.calls ?? '—'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </WorkbenchSection>
+            </>
+          ) : null}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+// ---------------- 协作流水线 ----------------
+
+interface PipelineStep {
+  id: string;
+  agent: string;
+  action: string;
+  status: string;
+  durationMs: number | null;
+  output: string;
+  input: string;
+  evidence: string;
+}
+interface TeamPipeline {
+  id: string;
+  title: string;
+  status: string;
+  createdAt: string;
+  steps: PipelineStep[];
+}
+
+function normalizePipelines(rawIn: unknown): TeamPipeline[] {
+  const raw = asRaw(rawIn);
+  const list = Array.isArray(rawIn) ? (rawIn as Raw[]) : listOf(raw, 'pipelines', 'items', 'chains');
+  return list.map((p, pi) => {
+    const stepsRaw = listOf(p, 'steps', 'nodes', 'stages');
+    return {
+      id: firstStr(p.id, p.pipeline_id, p.run_id) || `pipeline-${pi + 1}`,
+      title: firstStr(p.title, p.name, p.goal, p.question, `协作流水线 ${pi + 1}`),
+      status: firstStr(p.status, 'running'),
+      createdAt: firstStr(p.created_at, p.ts, p.started_at),
+      steps: stepsRaw.map((s, si) => ({
+        id: firstStr(s.id) || `step-${si + 1}`,
+        agent: firstStr(s.agent, s.agent_name, s.node, s.name, 'Agent'),
+        action: firstStr(s.action, s.label, s.title, s.task, '执行步骤'),
+        status: firstStr(s.status, s.state, 'pending'),
+        durationMs: firstNum(s.duration_ms, s.duration),
+        output: firstStr(s.output_summary, s.conclusion, s.summary, typeof s.output === 'string' ? s.output : ''),
+        input: firstStr(s.input_summary, typeof s.input === 'string' ? s.input : ''),
+        evidence: firstStr(s.evidence, s.evidence_ref, s.evidence_summary),
+      })),
+    };
+  });
+}
+
+const STEP_STATUS_STYLE: Record<string, { card: string; dot: string }> = {
+  completed: { card: 'border-emerald-200 bg-emerald-50/60', dot: 'bg-emerald-500' },
+  done: { card: 'border-emerald-200 bg-emerald-50/60', dot: 'bg-emerald-500' },
+  success: { card: 'border-emerald-200 bg-emerald-50/60', dot: 'bg-emerald-500' },
+  running: { card: 'border-blue-300 bg-blue-50 shadow-sm', dot: 'bg-blue-500 animate-pulse' },
+  awaiting_approval: { card: 'border-amber-300 bg-amber-50', dot: 'bg-amber-500' },
+  pending_approval: { card: 'border-amber-300 bg-amber-50', dot: 'bg-amber-500' },
+  failed: { card: 'border-red-200 bg-red-50/60', dot: 'bg-red-500' },
+  error: { card: 'border-red-200 bg-red-50/60', dot: 'bg-red-500' },
+  blocked: { card: 'border-red-200 bg-red-50/60', dot: 'bg-red-500' },
+  pending: { card: 'border-slate-200 bg-white', dot: 'bg-slate-300' },
+};
+
+function PipelinesTab() {
+  const [pipelines, setPipelines] = useState<TeamPipeline[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notReady, setNotReady] = useState(false);
+  const [expanded, setExpanded] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    setNotReady(false);
+    try {
+      setPipelines(normalizePipelines(await teamFetch<unknown>('/api/team/pipelines')));
+    } catch (err) {
+      if (isNotReady(err)) setNotReady(true);
+      else setError(friendlyError(err, '协作流水线加载失败，请稍后重试'));
+      setPipelines(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  if (loading) return <LoadingState label="正在加载协作流水线…" variant="list" />;
+  if (notReady) return <NotReadyState what="协作流水线" onRetry={() => void load()} />;
+  if (error) return <ErrorState text={error} onRetry={() => void load()} />;
+
+  return (
+    <SectionCard
+      title="协作流水线"
+      description="多 Agent 协作链路：每条流水线从左到右依次执行，节点颜色表示每步状态。"
+      extra={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw /> 刷新</Button>}
+    >
+      {!pipelines || pipelines.length === 0 ? (
+        <EmptyState title="暂无协作流水线" description="团队运行后，这里会展示每次协作的链路与每步状态。可以先在今日行动发起一次团队运行。" compact />
+      ) : (
+        <div className="space-y-4">
+          {pipelines.map((pipeline) => (
+            <div key={pipeline.id} className="rounded-lg border p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <GitBranch className="h-4 w-4 text-blue-700" />
+                <p className="min-w-0 flex-1 truncate font-medium">{pipeline.title}</p>
+                <StatusBadge status={pipeline.status} />
+                {pipeline.createdAt && <span className="text-xs text-muted-foreground">{fmtTime(pipeline.createdAt)}</span>}
+                <Button variant="ghost" size="sm" className="h-7" onClick={() => setExpanded(expanded === pipeline.id ? '' : pipeline.id)}>
+                  {expanded === pipeline.id ? <ChevronDown /> : <ChevronRight />} {expanded === pipeline.id ? '收起明细' : '步骤明细'}
+                </Button>
+              </div>
+
+              {pipeline.steps.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">该流水线暂无步骤记录。</p>
+              ) : (
+                <div className="mt-3 flex items-stretch gap-0 overflow-x-auto pb-1">
+                  {pipeline.steps.map((step, index) => {
+                    const style = STEP_STATUS_STYLE[step.status] ?? STEP_STATUS_STYLE.pending;
+                    return (
+                      <div key={step.id} className="flex shrink-0 items-center">
+                        {index > 0 && (
+                          <div className="flex w-10 shrink-0 items-center" aria-hidden>
+                            <span className={cn('h-0.5 flex-1', step.status === 'pending' ? 'bg-slate-200' : 'bg-blue-300')} />
+                            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                          </div>
+                        )}
+                        <div className={cn('w-44 rounded-lg border p-3', style.card)}>
+                          <div className="flex items-center gap-2">
+                            <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', style.dot)} />
+                            <p className="min-w-0 truncate text-sm font-semibold">{AGENT_LABELS[step.agent] ? `${step.agent} · ${AGENT_LABELS[step.agent]}` : step.agent}</p>
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{step.action}</p>
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <StatusBadge status={step.status} />
+                            {step.durationMs != null && <span className="text-xs tabular-nums text-muted-foreground">{fmtDuration(step.durationMs)}</span>}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {expanded === pipeline.id && pipeline.steps.length > 0 && (
+                <div className="mt-3 space-y-2 border-t pt-3">
+                  {pipeline.steps.map((step, index) => (
+                    <div key={step.id} className="rounded-md bg-slate-50 p-3 text-sm">
+                      <p className="font-medium">{index + 1}. {step.agent} — {step.action} <span className="ml-1"><StatusBadge status={step.status} /></span></p>
+                      {step.input && <p className="mt-1 leading-6 text-muted-foreground">输入：{step.input}</p>}
+                      {step.output && <p className="mt-1 leading-6 text-muted-foreground">产出：{step.output}</p>}
+                      {step.evidence && <p className="mt-1 leading-6 text-muted-foreground">证据：{step.evidence}</p>}
+                      {!step.input && !step.output && !step.evidence && <p className="mt-1 text-muted-foreground">该步未记录输入/产出摘要。</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+// ---------------- 协作图（LangGraph SVG） ----------------
+
+interface GraphNode {
+  id: string;
+  label: string;
+  agent: string;
+  status: string;
+  responsibility: string;
+  lastRun: string;
+  x: number | null;
+  y: number | null;
+}
+interface GraphEdge { from: string; to: string; label: string }
+
+function normalizeGraph(rawIn: unknown): { nodes: GraphNode[]; edges: GraphEdge[] } {
+  const raw = asRaw(rawIn);
+  const graphRaw = asRaw(raw.graph);
+  const nodesRaw = listOf(raw, 'nodes').length ? listOf(raw, 'nodes') : listOf(graphRaw, 'nodes');
+  const edgesRaw = listOf(raw, 'edges').length ? listOf(raw, 'edges') : listOf(graphRaw, 'edges');
+  const nodes = nodesRaw.map((n, i) => {
+    const id = firstStr(n.id, n.name, n.agent, n.node) || `node-${i + 1}`;
+    const pos = asRaw(n.position ?? n.pos);
+    return {
+      id,
+      label: firstStr(n.label, n.title, n.display_name, AGENT_LABELS[id] ? `${id} · ${AGENT_LABELS[id]}` : id),
+      agent: firstStr(n.agent, n.agent_name, id),
+      status: firstStr(n.status, n.state, 'idle'),
+      responsibility: firstStr(n.responsibility, n.duty, n.description),
+      lastRun: firstStr(n.last_run, n.last_run_id, n.recent_run),
+      x: firstNum(n.x, pos.x),
+      y: firstNum(n.y, pos.y),
+    };
+  });
+  const edges = edgesRaw.map((e) => ({
+    from: firstStr(e.from, e.source, e.start, e.source_id),
+    to: firstStr(e.to, e.target, e.end, e.target_id),
+    label: firstStr(e.label, e.condition, e.name),
+  })).filter((e) => e.from && e.to);
+  return { nodes, edges };
+}
+
+const NODE_W = 168;
+const NODE_H = 60;
+const NODE_GAP_X = 72;
+const NODE_GAP_Y = 36;
+
+function layoutGraph(nodes: GraphNode[], edges: GraphEdge[]): { pos: Map<string, { x: number; y: number }>; width: number; height: number } {
+  const pos = new Map<string, { x: number; y: number }>();
+  const hasBackendPos = nodes.length > 0 && nodes.every((n) => n.x != null && n.y != null);
+  if (hasBackendPos) {
+    const minX = Math.min(...nodes.map((n) => n.x ?? 0));
+    const minY = Math.min(...nodes.map((n) => n.y ?? 0));
+    nodes.forEach((n) => pos.set(n.id, { x: (n.x ?? 0) - minX + 16, y: (n.y ?? 0) - minY + 16 }));
+    const width = Math.max(...nodes.map((n) => (pos.get(n.id)?.x ?? 0) + NODE_W)) + 16;
+    const height = Math.max(...nodes.map((n) => (pos.get(n.id)?.y ?? 0) + NODE_H)) + 16;
+    return { pos, width, height };
+  }
+  // 无后端坐标：按拓扑分层（最长路径深度），同层纵向排列；环边用迭代上限兜底。
+  const depth = new Map<string, number>(nodes.map((n) => [n.id, 0]));
+  for (let iter = 0; iter < nodes.length + 2; iter += 1) {
+    let changed = false;
+    for (const edge of edges) {
+      const next = (depth.get(edge.from) ?? 0) + 1;
+      if (next > (depth.get(edge.to) ?? 0) && next <= nodes.length) {
+        depth.set(edge.to, next);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  const layers = new Map<number, GraphNode[]>();
+  nodes.forEach((n) => {
+    const d = depth.get(n.id) ?? 0;
+    layers.set(d, [...(layers.get(d) ?? []), n]);
+  });
+  let maxLayerSize = 1;
+  layers.forEach((layer, d) => {
+    maxLayerSize = Math.max(maxLayerSize, layer.length);
+    layer.forEach((n, i) => pos.set(n.id, { x: 16 + d * (NODE_W + NODE_GAP_X), y: 16 + i * (NODE_H + NODE_GAP_Y) }));
+  });
+  const width = 32 + (layers.size ? (Math.max(...layers.keys()) + 1) * (NODE_W + NODE_GAP_X) - NODE_GAP_X : NODE_W);
+  const height = 32 + maxLayerSize * (NODE_H + NODE_GAP_Y) - NODE_GAP_Y;
+  return { pos, width, height };
+}
+
+const GRAPH_NODE_STYLE: Record<string, { fill: string; stroke: string; text: string }> = {
+  running: { fill: '#eff4ff', stroke: '#175cd3', text: '#175cd3' },
+  busy: { fill: '#eff4ff', stroke: '#175cd3', text: '#175cd3' },
+  completed: { fill: '#ecfdf3', stroke: '#027a48', text: '#027a48' },
+  done: { fill: '#ecfdf3', stroke: '#027a48', text: '#027a48' },
+  success: { fill: '#ecfdf3', stroke: '#027a48', text: '#027a48' },
+  awaiting_approval: { fill: '#fffaeb', stroke: '#b54708', text: '#b54708' },
+  pending_approval: { fill: '#fffaeb', stroke: '#b54708', text: '#b54708' },
+  failed: { fill: '#fef3f2', stroke: '#b42318', text: '#b42318' },
+  error: { fill: '#fef3f2', stroke: '#b42318', text: '#b42318' },
+  blocked: { fill: '#fef3f2', stroke: '#b42318', text: '#b42318' },
+  idle: { fill: '#ffffff', stroke: '#d0d5dd', text: '#667085' },
+  pending: { fill: '#ffffff', stroke: '#d0d5dd', text: '#667085' },
+};
+
+function GraphTab({ onOpenWorkbenchById }: { onOpenWorkbenchById: (agentId: string) => void }) {
+  const [graph, setGraph] = useState<{ nodes: GraphNode[]; edges: GraphEdge[] } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notReady, setNotReady] = useState(false);
+  const [selectedId, setSelectedId] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    setNotReady(false);
+    try {
+      const normalized = normalizeGraph(await teamFetch<unknown>('/api/team/graph'));
+      setGraph(normalized);
+      setSelectedId((prev) => prev || normalized.nodes[0]?.id || '');
+    } catch (err) {
+      if (isNotReady(err)) setNotReady(true);
+      else setError(friendlyError(err, '协作图加载失败，请稍后重试'));
+      setGraph(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const layout = useMemo(() => (graph ? layoutGraph(graph.nodes, graph.edges) : null), [graph]);
+  const selected = graph?.nodes.find((n) => n.id === selectedId) ?? null;
+
+  if (loading) return <LoadingState label="正在加载协作图…" variant="chart" />;
+  if (notReady) return <NotReadyState what="协作图" onRetry={() => void load()} />;
+  if (error) return <ErrorState text={error} onRetry={() => void load()} />;
+
+  return (
+    <SectionCard
+      title="协作图（LangGraph）"
+      description="团队编排图结构：节点颜色表示当前状态，点击节点查看详情。边上的标注为条件边（如有）。"
+      extra={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw /> 刷新</Button>}
+    >
+      {!graph || graph.nodes.length === 0 || !layout ? (
+        <EmptyState title="暂无协作图数据" description="当前没有可展示的协作节点。团队产生编排运行后，这里会展示真实的图结构与节点状态。" compact />
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-blue-500" /> 运行中</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> 已完成</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> 待审批</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-red-500" /> 异常</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-slate-300" /> 空闲/待执行</span>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border bg-slate-50/50 p-2">
+            <svg viewBox={`0 0 ${layout.width} ${layout.height}`} style={{ minWidth: Math.min(layout.width, 960) }} className="block w-full" role="img" aria-label="LangGraph 协作图">
+              <defs>
+                <marker id="team-graph-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#98a2b3" />
+                </marker>
+              </defs>
+              {graph.edges.map((edge, i) => {
+                const from = layout.pos.get(edge.from);
+                const to = layout.pos.get(edge.to);
+                if (!from || !to) return null;
+                const x1 = from.x + NODE_W;
+                const y1 = from.y + NODE_H / 2;
+                const x2 = to.x;
+                const y2 = to.y + NODE_H / 2;
+                const midX = (x1 + x2) / 2;
+                const midY = (y1 + y2) / 2;
+                const fromStatus = graph.nodes.find((n) => n.id === edge.from)?.status ?? '';
+                const flowing = fromStatus === 'running' || fromStatus === 'busy';
+                return (
+                  <g key={`${edge.from}-${edge.to}-${i}`}>
+                    <path
+                      d={`M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`}
+                      fill="none"
+                      stroke={flowing ? '#175cd3' : '#d0d5dd'}
+                      strokeWidth={flowing ? 2.5 : 1.5}
+                      markerEnd="url(#team-graph-arrow)"
+                      className={flowing ? 'edge-flow' : ''}
+                    />
+                    {edge.label && (
+                      <text x={midX} y={midY - 4} textAnchor="middle" fill="#667085" fontSize="10">{edge.label.slice(0, 16)}</text>
+                    )}
+                  </g>
+                );
+              })}
+              {graph.nodes.map((node) => {
+                const p = layout.pos.get(node.id) ?? { x: 16, y: 16 };
+                const style = GRAPH_NODE_STYLE[node.status] ?? GRAPH_NODE_STYLE.idle;
+                const isSelected = node.id === selectedId;
+                const statusLabel = AGENT_STATUS_META[node.status]?.label ?? node.status;
+                return (
+                  <g
+                    key={node.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`节点 ${node.label}，状态 ${statusLabel}`}
+                    className="cursor-pointer"
+                    onClick={() => setSelectedId(node.id)}
+                    onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedId(node.id); } }}
+                  >
+                    <rect
+                      x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={10}
+                      fill={style.fill}
+                      stroke={isSelected ? '#175cd3' : style.stroke}
+                      strokeWidth={isSelected ? 3 : 1.8}
+                    />
+                    <text x={p.x + NODE_W / 2} y={p.y + 24} textAnchor="middle" fill="#101828" fontSize="12.5" fontWeight="700">
+                      {node.label.slice(0, 18)}
+                    </text>
+                    <text x={p.x + NODE_W / 2} y={p.y + 43} textAnchor="middle" fill={style.text} fontSize="11">
+                      {statusLabel}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          {selected && (
+            <div className="rounded-lg border p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-semibold">{selected.label}</p>
+                <AgentStatusBadge status={selected.status} />
+                <Button variant="outline" size="sm" className="ml-auto" onClick={() => onOpenWorkbenchById(selected.agent || selected.id)}>
+                  进入该 Agent 工作台 →
+                </Button>
+              </div>
+              <DescriptionList
+                className="mt-3"
+                columns={2}
+                items={[
+                  { label: '节点 / Agent', value: selected.agent || selected.id },
+                  { label: '最近运行', value: selected.lastRun || '—' },
+                  { label: '职责', value: selected.responsibility || '暂无职责说明', span: true },
+                  { label: '出边', value: graph.edges.filter((e) => e.from === selected.id).map((e) => e.label ? `${e.to}（${e.label}）` : e.to).join('、') || '无' },
+                  { label: '入边', value: graph.edges.filter((e) => e.to === selected.id).map((e) => e.from).join('、') || '无' },
+                ]}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+// ---------------- 运行回放 ----------------
+
+interface ReplayStep {
+  id: string;
+  seq: number;
+  agent: string;
+  action: string;
+  type: string;
+  status: string;
+  tool: string;
+  toolStatus: string;
+  durationMs: number | null;
+  costCny: number | null;
+  costUsd: number | null;
+  input: string;
+  output: string;
+  ts: string;
+}
+
+function normalizeReplayStep(s: Raw, i: number): ReplayStep {
+  const toolRaw = s.tool_call ?? s.tool;
+  const toolObj = asRaw(toolRaw);
+  const payload = asRaw(s.payload);
+  return {
+    id: firstStr(s.id) || `step-${i + 1}`,
+    seq: firstNum(s.seq, s.sequence, s.index) ?? i + 1,
+    agent: firstStr(s.agent, s.agent_name, payload.agent, 'Agent'),
+    action: firstStr(s.action, s.title, s.label, s.summary, payload.action, '执行步骤'),
+    type: firstStr(s.type, s.event_type, payload.type),
+    status: firstStr(s.status, s.state, 'completed'),
+    tool: typeof toolRaw === 'string' ? toolRaw : firstStr(toolObj.name, toolObj.tool, s.tool_name, payload.tool),
+    toolStatus: firstStr(toolObj.status, toolObj.result, s.tool_status, payload.decision),
+    durationMs: firstNum(s.duration_ms, payload.duration_ms, toolObj.duration_ms),
+    costCny: firstNum(s.cost_cny, payload.cost_cny, asRaw(s.cost).cost_cny, asRaw(s.usage).cost_cny),
+    costUsd: firstNum(s.cost_usd, payload.cost_usd, asRaw(s.cost).cost_usd, asRaw(s.usage).cost_usd),
+    input: payloadText(s.input ?? payload.input ?? s.input_summary),
+    output: payloadText(s.output ?? payload.output ?? s.conclusion ?? s.detail ?? s.output_summary),
+    ts: firstStr(s.ts, s.created_at, s.timestamp, s.time),
+  };
+}
+
+function normalizeReplay(rawIn: unknown): ReplayStep[] {
+  const raw = asRaw(rawIn);
+  const list = Array.isArray(rawIn) ? (rawIn as Raw[]) : listOf(raw, 'steps', 'events', 'timeline', 'trace', 'items');
+  return list.map(normalizeReplayStep).sort((a, b) => a.seq - b.seq);
+}
+
+function ReplayTab({ initialRunId }: { initialRunId?: string }) {
+  const [runs, setRuns] = useState<RunListItem[]>([]);
+  const [runsLoading, setRunsLoading] = useState(true);
+  const [runsError, setRunsError] = useState('');
+  const [runId, setRunId] = useState(initialRunId ?? '');
+  const [steps, setSteps] = useState<ReplayStep[]>([]);
+  const [stepsLoading, setStepsLoading] = useState(false);
+  const [rerunning, setRerunning] = useState(false);
+  const [rerunNote, setRerunNote] = useState('');
+  const [stepsError, setStepsError] = useState('');
+  const [fallbackNote, setFallbackNote] = useState('');
+  const [cursor, setCursor] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const timerRef = useRef<number | null>(null);
+
+  const loadRuns = useCallback(async () => {
+    setRunsLoading(true);
+    setRunsError('');
+    try {
+      const result = await api.runs();
+      setRuns(result.items);
+      setRunId((prev) => prev || result.items[0]?.run_id || '');
+    } catch (err) {
+      setRunsError(friendlyError(err, '运行列表加载失败，请稍后重试'));
+    } finally {
+      setRunsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadRuns(); }, [loadRuns]);
+
+  // 一键重跑（P2-22）：以相同目标重新发起团队运行，完成后切换到新运行回放。
+  const rerun = useCallback(async () => {
+    const current = runs.find((r) => r.run_id === runId);
+    if (!current || rerunning) return;
+    setRerunning(true);
+    setRerunNote('');
+    try {
+      const fresh = await api.runTeam(current.goal, 'both');
+      await loadRuns();
+      setRunId(fresh.run_id);
+      setRerunNote(`已按原目标重跑，新运行 ${fresh.run_id.slice(0, 12)}… 状态：${fresh.status}。`);
+    } catch (err) {
+      setRerunNote(friendlyError(err, '重跑未成功，请稍后重试'));
+    } finally {
+      setRerunning(false);
+    }
+  }, [runs, runId, rerunning, loadRuns]);
+  useEffect(() => { if (initialRunId) setRunId(initialRunId); }, [initialRunId]);
+
+  const loadReplay = useCallback(async (id: string) => {
+    if (!id) return;
+    setStepsLoading(true);
+    setStepsError('');
+    setFallbackNote('');
+    setPlaying(false);
+    setCursor(0);
+    setExpanded({});
+    try {
+      const raw = await teamFetch<unknown>(`/api/team/runs/${encodeURIComponent(id)}/replay`);
+      const normalized = normalizeReplay(raw);
+      if (normalized.length === 0) {
+        setSteps([]);
+        setFallbackNote('该运行暂无步骤记录。');
+      } else {
+        setSteps(normalized);
+      }
+    } catch (err) {
+      if (isNotReady(err)) {
+        // 回放接口未就绪：回退既有运行详情 steps，构造步骤级回放并明示口径。
+        try {
+          const detail = await api.runDetail(id);
+          setSteps(detail.steps.map((s, i) => normalizeReplayStep({
+            agent: s.agent, action: s.action, duration_ms: s.duration_ms,
+            output: s.conclusion, evidence: s.evidence, status: 'completed', seq: i + 1,
+          } as unknown as Raw, i)));
+          setFallbackNote('当前为步骤级回放：工具调用与单步成本未记录，显示为「—」。');
+        } catch (detailErr) {
+          setStepsError(friendlyError(detailErr, '运行详情加载失败，请稍后重试'));
+          setSteps([]);
+        }
+      } else {
+        setStepsError(friendlyError(err, '运行回放加载失败，请稍后重试'));
+        setSteps([]);
+      }
+    } finally {
+      setStepsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { if (runId) void loadReplay(runId); }, [runId, loadReplay]);
+
+  useEffect(() => {
+    if (!playing) return;
+    timerRef.current = window.setInterval(() => {
+      setCursor((prev) => {
+        if (prev >= steps.length - 1) {
+          setPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 1400);
+    return () => { if (timerRef.current) window.clearInterval(timerRef.current); };
+  }, [playing, steps.length]);
+
+  const current = steps[cursor] ?? null;
+  const cumulative = useMemo(() => {
+    const upto = steps.slice(0, cursor + 1);
+    const cnyValues = upto.map((s) => s.costCny).filter((v): v is number => v != null);
+    const usdValues = upto.map((s) => s.costUsd).filter((v): v is number => v != null);
+    const durations = upto.map((s) => s.durationMs).filter((v): v is number => v != null);
+    return {
+      costCny: cnyValues.length ? cnyValues.reduce((a, b) => a + b, 0) : null,
+      costUsd: usdValues.length ? usdValues.reduce((a, b) => a + b, 0) : null,
+      durationMs: durations.length ? durations.reduce((a, b) => a + b, 0) : null,
+      toolCalls: upto.filter((s) => s.tool).length,
+    };
+  }, [steps, cursor]);
+
+  const togglePlay = () => {
+    if (!playing && cursor >= steps.length - 1) setCursor(0);
+    setPlaying((prev) => !prev);
+  };
+
+  return (
+    <SectionCard
+      title="运行回放"
+      description="选择一次团队运行，逐步回放每一步的工具调用、耗时与成本；输入/输出可展开查看。"
+      extra={<Button variant="outline" size="sm" onClick={() => void loadRuns()}><RefreshCw /> 刷新运行列表</Button>}
+    >
+      {runsLoading ? (
+        <LoadingState label="正在加载运行列表…" variant="list" />
+      ) : runsError ? (
+        <ErrorState text={runsError} onRetry={() => void loadRuns()} />
+      ) : runs.length === 0 ? (
+        <EmptyState title="暂无团队运行" description="发起一次团队运行后，这里可以逐步回放它的执行过程。" compact />
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="team-replay-run" className="text-sm font-medium">选择运行</label>
+            <select
+              id="team-replay-run"
+              className="h-9 max-w-full flex-1 rounded-md border border-input bg-background px-2 text-sm sm:max-w-md"
+              value={runId}
+              onChange={(event) => setRunId(event.target.value)}
+            >
+              {runs.map((run) => (
+                <option key={run.run_id} value={run.run_id}>
+                  {run.goal.slice(0, 40)} · {run.status} · {fmtTime(run.created_at)}
+                </option>
+              ))}
+            </select>
+            <Button variant="outline" size="sm" onClick={() => runId && void loadReplay(runId)} disabled={stepsLoading}>
+              <RefreshCw /> 重新加载回放
+            </Button>
+            <Button variant="outline" size="sm" disabled={!runId || rerunning} onClick={() => void rerun()}>
+              <RotateCcw /> {rerunning ? '重跑中…' : '一键重跑'}
+            </Button>
+          </div>
+
+          {rerunNote && (
+            <Alert>
+              <CircleAlert className="h-4 w-4" />
+              <AlertTitle>重跑结果</AlertTitle>
+              <AlertDescription>{rerunNote}</AlertDescription>
+            </Alert>
+          )}
+
+          {fallbackNote && (
+            <Alert>
+              <CircleAlert className="h-4 w-4" />
+              <AlertTitle>回放口径说明</AlertTitle>
+              <AlertDescription>{fallbackNote}</AlertDescription>
+            </Alert>
+          )}
+
+          {stepsLoading ? (
+            <LoadingState label="正在加载回放…" variant="list" />
+          ) : stepsError ? (
+            <ErrorState text={stepsError} onRetry={() => runId && void loadReplay(runId)} />
+          ) : steps.length === 0 ? (
+            <EmptyState title="该运行暂无回放步骤" description="这次运行没有记录到可回放的步骤。可以换一次运行查看。" compact />
+          ) : (
+            <>
+              <div className="rounded-lg border p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button size="sm" onClick={togglePlay}>
+                    {playing ? <Pause /> : <Play />} {playing ? '暂停' : cursor >= steps.length - 1 ? '重新播放' : '播放'}
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => { setPlaying(false); setCursor((c) => Math.max(0, c - 1)); }} disabled={cursor <= 0}>
+                    <StepBack /> 上一步
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => { setPlaying(false); setCursor((c) => Math.min(steps.length - 1, c + 1)); }} disabled={cursor >= steps.length - 1}>
+                    下一步 <StepForward />
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => { setPlaying(false); setCursor(0); }}>
+                    <RotateCcw /> 回到开始
+                  </Button>
+                  <span className="ml-auto text-sm tabular-nums text-muted-foreground">第 {cursor + 1} / {steps.length} 步</span>
+                </div>
+                <div className="mt-3">
+                  <Slider
+                    value={[cursor]}
+                    min={0}
+                    max={Math.max(0, steps.length - 1)}
+                    step={1}
+                    onValueChange={(values) => { setPlaying(false); setCursor(values[0] ?? 0); }}
+                    aria-label="回放进度"
+                  />
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                  <div className="rounded-md bg-slate-50 px-2 py-2"><p className="text-sm font-semibold tabular-nums">{fmtDuration(cumulative.durationMs)}</p><p className="text-xs text-muted-foreground">累计耗时</p></div>
+                  <div className="rounded-md bg-slate-50 px-2 py-2"><p className="text-sm font-semibold tabular-nums">{fmtCost(cumulative.costCny, cumulative.costUsd)}</p><p className="text-xs text-muted-foreground">累计成本</p></div>
+                  <div className="rounded-md bg-slate-50 px-2 py-2"><p className="text-sm font-semibold tabular-nums">{cumulative.toolCalls}</p><p className="text-xs text-muted-foreground">工具调用</p></div>
+                  <div className="rounded-md bg-slate-50 px-2 py-2"><p className="truncate text-sm font-semibold">{current ? (AGENT_LABELS[current.agent] ? `${current.agent} · ${AGENT_LABELS[current.agent]}` : current.agent) : '—'}</p><p className="text-xs text-muted-foreground">当前 Agent</p></div>
+                </div>
+              </div>
+
+              <ol className="relative space-y-2 border-l pl-5">
+                {steps.map((step, index) => {
+                  const state = index < cursor ? 'done' : index === cursor ? 'current' : 'upcoming';
+                  const isExpanded = !!expanded[step.id];
+                  return (
+                    <li key={step.id} className="relative">
+                      <span className={cn(
+                        'absolute -left-[27px] top-3 h-3 w-3 rounded-full border-2 border-white',
+                        state === 'done' ? 'bg-emerald-500' : state === 'current' ? 'bg-blue-500 animate-pulse' : 'bg-slate-300',
+                      )} />
+                      <div className={cn(
+                        'rounded-lg border p-3 transition-colors',
+                        state === 'current' ? 'border-blue-300 bg-blue-50/70 shadow-sm' : state === 'done' ? 'bg-white' : 'bg-white opacity-70',
+                      )}>
+                        <button
+                          type="button"
+                          className="flex w-full flex-wrap items-center gap-2 text-left"
+                          onClick={() => { setPlaying(false); setCursor(index); }}
+                          aria-label={`跳到第 ${index + 1} 步`}
+                        >
+                          <span className="text-xs tabular-nums text-muted-foreground">#{step.seq}</span>
+                          <Badge variant="secondary">{AGENT_LABELS[step.agent] ? `${step.agent} · ${AGENT_LABELS[step.agent]}` : step.agent}</Badge>
+                          <span className="min-w-0 flex-1 text-sm font-medium">{step.action}</span>
+                          <StatusBadge status={step.status} />
+                          {step.ts && <span className="text-xs text-muted-foreground">{fmtTime(step.ts)}</span>}
+                        </button>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" /> 耗时 {fmtDuration(step.durationMs)}</span>
+                          <span className="inline-flex items-center gap-1"><Coins className="h-3.5 w-3.5" /> 成本 {fmtCost(step.costCny, step.costUsd)}</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Wrench className="h-3.5 w-3.5" />
+                            {step.tool ? <>工具 {step.tool}{step.toolStatus ? ` · ${step.toolStatus}` : ''}</> : '无工具调用记录'}
+                          </span>
+                          {step.type && <span>类型 {step.type}</span>}
+                          {(step.input || step.output) && (
+                            <Button variant="ghost" size="sm" className="ml-auto h-6 px-1.5" onClick={() => setExpanded((prev) => ({ ...prev, [step.id]: !prev[step.id] }))}>
+                              {isExpanded ? <ChevronDown /> : <ChevronRight />} 输入/输出
+                            </Button>
+                          )}
+                        </div>
+                        {isExpanded && (
+                          <div className="mt-2 grid gap-2 lg:grid-cols-2">
+                            <div>
+                              <p className="mb-1 text-xs font-medium text-muted-foreground">输入</p>
+                              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-2.5 text-xs leading-5 text-slate-700">{step.input || '（未记录）'}</pre>
+                            </div>
+                            <div>
+                              <p className="mb-1 text-xs font-medium text-muted-foreground">输出</p>
+                              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-2.5 text-xs leading-5 text-slate-700">{step.output || '（未记录）'}</pre>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ChevronLeft className="h-3.5 w-3.5" /> 点击任意步骤可跳转到该步；播放按每步约 1.4 秒推进。</p>
+            </>
+          )}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+// ---------------- 团队中心主页 ----------------
+
+const DEFAULT_ANALYSIS_SEED: AnalysisSeed = { question: '宠物智能喂食器现在入场晚不晚', nonce: 0 };
+
+export default function TeamCenter({
+  market,
+  analysisSeed,
+  onSelection,
+  onListing,
+  onAnalysis,
+  initialTab,
+  initialAgentId,
+  initialRunId,
+  onNavigate,
+}: TeamCenterProps) {
+  const [tab, setTab] = useState<TeamTabKey>(initialTab ?? (initialRunId ? 'replay' : 'overview'));
+  const [visitedSlots, setVisitedSlots] = useState<ReadonlySet<TeamTabKey>>(() => new Set());
+  const [workbenchAgent, setWorkbenchAgent] = useState<TeamAgent | null>(null);
+  const [workbenchOpen, setWorkbenchOpen] = useState(false);
+  const [replayRunId, setReplayRunId] = useState(initialRunId ?? '');
+
+  const switchTab = useCallback((next: TeamTabKey) => {
+    setTab(next);
+    if (next === 'analysis' || next === 'knowledge' || next === 'runs') {
+      setVisitedSlots((prev) => (prev.has(next) ? prev : new Set(prev).add(next)));
+    }
+  }, []);
+
+  const openWorkbench = useCallback((agent: TeamAgent) => {
+    setWorkbenchAgent(agent);
+    setWorkbenchOpen(true);
+  }, []);
+
+  const openWorkbenchById = useCallback((agentId: string) => {
+    // 仅有 id 时先以最小信息打开抽屉，工作台接口返回后补齐 Agent 档案。
+    openWorkbench({
+      id: agentId, name: agentId, label: AGENT_LABELS[agentId] ?? '', role: '', responsibility: '',
+      domains: [], status: 'idle', todayOutputs: null, pendingApprovals: null,
+      currentAction: '', lastOutput: '', todayCostCny: null,
+    });
+  }, [openWorkbench]);
+
+  // 驻场卡直达：initialAgentId 变化时自动打开对应工作台。
+  const handledInitialAgent = useRef('');
+  useEffect(() => {
+    if (initialAgentId && handledInitialAgent.current !== initialAgentId) {
+      handledInitialAgent.current = initialAgentId;
+      openWorkbenchById(initialAgentId);
+    }
+  }, [initialAgentId, openWorkbenchById]);
+
+  useEffect(() => {
+    if (initialTab) switchTab(initialTab);
+  }, [initialTab, switchTab]);
+
+  useEffect(() => {
+    if (initialRunId) {
+      setReplayRunId(initialRunId);
+      switchTab('replay');
+    }
+  }, [initialRunId, switchTab]);
+
+  const replayFromWorkbench = useCallback((runId: string) => {
+    setWorkbenchOpen(false);
+    setReplayRunId(runId);
+    switchTab('replay');
+  }, [switchTab]);
+
+  return (
+    <PageShell
+      title="Agent 团队中心"
+      description="团队的在岗状态、协作链路与运行回放都在这里：看每个 Agent 正在做什么、产出了什么、哪些事项等你批准。"
+      breadcrumb={['运营端', 'Agent 团队中心']}
+      workflow="看团队状态 → 进 Agent 工作台 → 查协作链路与运行回放 → 批准待办"
+    >
+      <div className="space-y-4">
+        <div role="tablist" aria-label="团队中心页签" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground">
+          {TABS.map((item) => (
+            <button
+              key={item.key}
+              role="tab"
+              aria-selected={tab === item.key}
+              type="button"
+              onClick={() => switchTab(item.key)}
+              className={cn(
+                'inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium transition-all',
+                tab === item.key ? 'bg-background text-foreground shadow' : 'hover:text-foreground',
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'overview' && <OverviewTab onOpenWorkbench={openWorkbench} />}
+        {tab === 'tasks' && <TaskCenter />}
+        {tab === 'office' && <OfficePack />}
+        {tab === 'approvals' && <ApprovalsQueue />}
+        {tab === 'pipelines' && <PipelinesTab />}
+        {tab === 'graph' && <GraphTab onOpenWorkbenchById={openWorkbenchById} />}
+        {tab === 'replay' && <ReplayTab initialRunId={replayRunId || undefined} />}
+
+        {/* 既有组件插槽：首次访问后保持挂载，切换 Tab 不丢状态 */}
+        {visitedSlots.has('analysis') && (
+          <div className={tab === 'analysis' ? undefined : 'hidden'}>
+            <AnalysisStudio
+              market={market}
+              seed={analysisSeed ?? DEFAULT_ANALYSIS_SEED}
+              onSelection={onSelection ?? (() => undefined)}
+              onListing={onListing ?? (() => undefined)}
+            />
+          </div>
+        )}
+        {visitedSlots.has('knowledge') && (
+          <div className={tab === 'knowledge' ? undefined : 'hidden'}>
+            <KnowledgePanel />
+          </div>
+        )}
+        {visitedSlots.has('runs') && (
+          <div className={tab === 'runs' ? undefined : 'hidden'}>
+            <MyRuns
+              onAnalysis={onAnalysis}
+              onGoToday={onNavigate ? () => onNavigate('today') : undefined}
+            />
+          </div>
+        )}
+      </div>
+
+      <AgentWorkbench
+        agent={workbenchAgent}
+        open={workbenchOpen}
+        onOpenChange={setWorkbenchOpen}
+        onReplayRun={replayFromWorkbench}
+      />
+    </PageShell>
+  );
+}

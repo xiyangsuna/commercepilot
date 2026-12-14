@@ -15,7 +15,10 @@ import time, uuid
 from datetime import datetime, timezone
 from typing import TypedDict
 
-from langgraph.graph import StateGraph, START, END
+# LangGraph 延迟导入：启动不得被重型框架导入阻塞，首次建图时加载
+def _lg():
+    from langgraph.graph import StateGraph, START, END
+    return StateGraph, START, END
 
 from .. import db
 from ..config import engine_mode
@@ -72,6 +75,7 @@ class TraceRecorder:
 
 class AnalysisState(TypedDict, total=False):
     analysis_id: str; question: str; market: str; parent_id: str; parent_keyword: str
+    template_id: str
     plan: dict; keyword: str
     products: list; evidence: list; hotspots: list; playbooks: list; reviews: list; demand: dict
     data_status: str; real_error: str
@@ -155,6 +159,486 @@ def _needs_replan(challenges, state):
     resolvable = [c for c in challenges if c.get("resolvable_by_refetch")]
     return bool(resolvable and reasons), reasons
 
+# ---- 深度分析增强（deep-analysis 变更）：证据链 / 敏感度图表 / 模板库 / 报告导出 ----
+TOOL_BY_KIND = {"product": "domestic_price.search", "price": "domestic_price.search",
+                "hotspot": "hotspots.match", "demand": "bilibili_demand.search",
+                "playbook": "knowledge.search", "review": "domestic_price.detail"}
+
+def build_evidence_chain(claims, evidence, conclusion="", confidence=None):
+    """结构化证据链：结论 → 断言 → 证据条目（来源/工具/时间/置信贡献）。
+
+    置信贡献口径：被引用证据权重 真实=1.0、演示=0.25，贡献 = 权重 /
+    全部被引用证据权重和；未被引用证据贡献 0 并列入 orphan 清单。
+    """
+    ev_by_id = {e["id"]: e for e in evidence}
+    cited_ids = []
+    for c in claims:
+        for eid in c.get("evidence_ids", []):
+            if eid in ev_by_id and eid not in cited_ids:
+                cited_ids.append(eid)
+    weights = {eid: (0.25 if ev_by_id[eid].get("is_demo") else 1.0) for eid in cited_ids}
+    total_w = sum(weights.values()) or 1.0
+    chain_claims, edges = [], []
+    for i, c in enumerate(claims):
+        cid = f"claim-{i+1}"
+        ev_items = []
+        for eid in c.get("evidence_ids", []):
+            e = ev_by_id.get(eid)
+            if not e:
+                continue
+            ev_items.append({"id": e["id"], "kind": e.get("kind"), "title": e.get("title", ""),
+                             "source": e.get("source", ""), "platform": e.get("platform", ""),
+                             "url": e.get("url", ""), "fetched_at": e.get("fetched_at"),
+                             "is_demo": bool(e.get("is_demo")),
+                             "tool": TOOL_BY_KIND.get(e.get("kind"), "unknown"),
+                             "confidence_contribution": round(weights[eid] / total_w, 4)})
+            edges.append({"from": cid, "to": eid, "relation": "cites"})
+        speculated = bool(c.get("speculated")) or not ev_items
+        if speculated:
+            support = "speculated"
+        elif all(not x["is_demo"] for x in ev_items):
+            support = "supported"
+        else:
+            support = "partial"
+        chain_claims.append({"id": cid, "kind": c.get("kind", ""), "agent": c.get("agent", ""),
+                             "text": c.get("text", ""), "speculated": speculated,
+                             "support_level": support,
+                             "evidence_ids": [x["id"] for x in ev_items], "evidence": ev_items})
+    cited_claims = sum(1 for c in chain_claims if c["evidence_ids"])
+    source_counts = {}
+    for e in evidence:
+        source_counts[e.get("source", "unknown")] = source_counts.get(e.get("source", "unknown"), 0) + 1
+    conf = confidence or {}
+    return {
+        "conclusion": {"text": conclusion, "confidence_score": conf.get("score"),
+                       "confidence_level": conf.get("level")},
+        "claims": chain_claims,
+        "edges": edges,
+        "summary": {"claim_count": len(chain_claims), "cited_claim_count": cited_claims,
+                    "coverage": round(cited_claims / len(chain_claims), 3) if chain_claims else 0.0,
+                    "evidence_count": len(evidence), "cited_evidence_count": len(cited_ids),
+                    "orphan_evidence_ids": [e["id"] for e in evidence if e["id"] not in cited_ids],
+                    "source_counts": source_counts,
+                    "contribution_basis": "被引用证据权重：真实 1.0 / 演示 0.25，贡献为权重占比"},
+    }
+
+def _verdict_proxy(unit_profit, margin_rate):
+    if unit_profit > 0 and margin_rate >= 0.15:
+        return "go"
+    if unit_profit > 0:
+        return "watch"
+    return "no_go"
+
+def build_sensitivity_chart(candidate, risk=None, confidence=None):
+    """三变量敏感度图表数据：售价/成本/退货率扰动 → 利润曲线 + 结论翻转区。
+
+    verdict 为利润口径代理（go: 利润>0 且毛利率≥15%；watch: 利润>0；
+    no_go: 利润≤0），非完整选品判定，口径随数据输出。robustness =
+    基础置信度 × (0.5 + 0.5×min(1, max(毛利率,0)/0.30))。
+    无候选返回 None，不编造曲线。
+    """
+    if not candidate or not candidate.get("price_cny") or candidate.get("cost_cny") is None:
+        return None
+    from ..services.selection import calc_profit
+    price, cost = float(candidate["price_cny"]), float(candidate["cost_cny"])
+    base_return = 0.08
+    if risk and (risk.get("return_risk") or {}).get("estimated_rate") is not None:
+        base_return = float(risk["return_risk"]["estimated_rate"])
+    base_conf = float((confidence or {}).get("score", 0.5))
+    fee_rate, ad_rate, loss_rate, fixed = 0.08, 0.10, 0.5, 10000
+
+    def point(x, p, c, ret):
+        r = calc_profit(p, c, round(p * 0.06, 2), fee_rate, ad_rate, ret, loss_rate, fixed)
+        robust = round(base_conf * (0.5 + 0.5 * min(1.0, max(r["margin_rate"], 0.0) / 0.30)), 3)
+        return {"x": x, "unit_profit": r["unit_profit"], "margin_rate": r["margin_rate"],
+                "verdict": _verdict_proxy(r["unit_profit"], r["margin_rate"]), "robustness": robust}
+
+    def series(points, unit_label):
+        flips, no_go = [], []
+        for i in range(1, len(points)):
+            if points[i]["verdict"] != points[i - 1]["verdict"]:
+                flips.append({"from_x": points[i - 1]["x"], "to_x": points[i]["x"],
+                              "from_verdict": points[i - 1]["verdict"], "to_verdict": points[i]["verdict"]})
+        no_go = [p["x"] for p in points if p["verdict"] == "no_go"]
+        zone = {"x_min": min(no_go), "x_max": max(no_go)} if no_go else None
+        summary = ""
+        if flips:
+            f = flips[-1]
+            summary = f"{unit_label}越过 {f['to_x']} 后判定由 {f['from_verdict']} 翻转为 {f['to_verdict']}"
+        return {"points": points, "flip_points": flips, "flip_zone": zone, "flip_summary": summary}
+
+    price_pts = [point(round(price * m, 2), round(price * m, 2), cost, base_return)
+                 for m in [round(0.7 + 0.05 * i, 2) for i in range(15)]]
+    cost_pts = [point(round(cost * m, 2), price, round(cost * m, 2), base_return)
+                for m in [round(0.8 + 0.05 * i, 2) for i in range(11)]]
+    ret_pts = [point(round(0.02 * i, 2), price, cost, round(0.02 * i, 2)) for i in range(21)]
+    denom = 1 - fee_rate - ad_rate - base_return * loss_rate
+    breakeven = round((cost + round(price * 0.06, 2)) / denom, 2) if denom > 0 else None
+    base = calc_profit(price, cost, round(price * 0.06, 2), fee_rate, ad_rate, base_return, loss_rate, fixed)
+    return {
+        "base": {"price": price, "cost": cost, "return_rate": base_return,
+                 "fee_rate": fee_rate, "ad_rate": ad_rate, "return_loss_rate": loss_rate,
+                 "shipping_basis": "售价×6%", "unit_profit": base["unit_profit"],
+                 "margin_rate": base["margin_rate"], "verdict": _verdict_proxy(base["unit_profit"], base["margin_rate"])},
+        "breakeven_price": breakeven,
+        "base_confidence": base_conf,
+        "variables": {
+            "price": {"label": "售价（元）", **series(price_pts, "售价")},
+            "cost": {"label": "拿货成本（元）", **series(cost_pts, "成本")},
+            "return_rate": {"label": "退货率", **series(ret_pts, "退货率")},
+        },
+        "verdict_basis": "利润口径代理：go=利润>0且毛利率≥15%，watch=利润>0，no_go=利润≤0（非完整选品判定）",
+        "robustness_note": "稳健度 = 基础置信度 × (0.5 + 0.5×min(1, max(毛利率,0)/0.30))，利润垫越厚结论越稳健",
+    }
+
+ANALYSIS_TEMPLATES = [
+    {"id": "category_entry", "name": "类目进入", "analysis_type": "entry_timing",
+     "description": "判断一个类目现在能不能进：趋势阶段、价格带空白、头部壁垒、利润垫与退货翻转点。",
+     "default_questions": ["{keyword}现在入场晚不晚，预算1万元先做国内还是跨境？",
+                           "{keyword}这个类目现在还能进吗，头部竞争有多强？",
+                           "{keyword}入场的话利润空间够不够，退货率多高会翻车？"],
+     "plan_skeleton": [
+         ("趋势阶段与热度速度如何（萌芽/上升/高峰/衰退）？", ["hotspot", "trend"], "热点源+趋势序列"),
+         ("价格带分布与空白价格带在哪？", ["product", "price"], "真实商品搜索"),
+         ("头部集中度与入场壁垒如何？", ["product", "brand"], "真实商品+品牌数据"),
+         ("利润空间、盈亏平衡与退货率翻转点如何？", ["price", "profit"], "价格带+利润模型+敏感度"),
+         ("主要风险（价格战/季节性/合规）如何？", ["playbook", "risk"], "知识库+规则评估")],
+     "evidence_checklist": [
+         {"kind": "product", "description": "真实商品样本（带价）", "standard": "≥20 个带价样本", "tool": "domestic_price.search"},
+         {"kind": "hotspot", "description": "类目相关热点与速度", "standard": "≥2 个独立来源佐证", "tool": "hotspots.match"},
+         {"kind": "demand", "description": "内容需求热度（非销量）", "standard": "有则引用，无则明示缺失", "tool": "bilibili_demand.search"},
+         {"kind": "playbook", "description": "入场/合规经验条目", "standard": "≥1 条相关 playbook", "tool": "knowledge.search"}]},
+    {"id": "competitor_compare", "name": "竞品对比", "analysis_type": "feasibility",
+     "description": "拆竞品：价格分层、卖点差异、头部集中度、评价痛点与可切入的缝隙。",
+     "default_questions": ["{keyword}的竞品都在卖多少钱，卖点有什么差异？",
+                           "{keyword}头部店铺集中度多高，新店还有没有缝隙？",
+                           "{keyword}竞品评价里用户最常抱怨什么？"],
+     "plan_skeleton": [
+         ("竞品价格带分布与分层如何？", ["product", "price"], "真实商品搜索"),
+         ("竞品高频卖点词与差异化打法如何？", ["product"], "标题词频统计"),
+         ("店铺集中度与头部打法如何？", ["product", "brand"], "真实商品+店铺统计"),
+         ("评价痛点（VOC）聚类结果如何？", ["review"], "商品详情评价"),
+         ("价格-卖点矩阵下可切入的缝隙在哪？", ["price", "profit"], "价格带+利润模型")],
+     "evidence_checklist": [
+         {"kind": "product", "description": "竞品真实商品样本", "standard": "≥20 个带价样本", "tool": "domestic_price.search"},
+         {"kind": "review", "description": "竞品评价原文", "standard": "≥10 条，不可得时明示 unavailable", "tool": "domestic_price.detail"},
+         {"kind": "price", "description": "价格带统计（中位/P25/P75）", "standard": "基于真实样本计算", "tool": "domestic_price.search"}]},
+    {"id": "price_war", "name": "价格战", "analysis_type": "pricing",
+     "description": "评估价格战烈度与跟价底线：低价密度、盈亏平衡价、成本/退货翻转点与差异化出路。",
+     "default_questions": ["{keyword}现在价格战打得有多凶，降到多少钱就没利润？",
+                           "{keyword}低价区商品占比多高，要不要跟价？",
+                           "{keyword}退货率涨到多少这门生意就不能做了？"],
+     "plan_skeleton": [
+         ("低价密度与价格战信号强度如何？", ["product", "price"], "真实商品搜索"),
+         ("盈亏平衡价与当前利润垫多厚？", ["price", "profit"], "利润模型"),
+         ("成本与退货率的结论翻转点在哪？", ["profit"], "敏感度三变量扫描"),
+         ("头部降价节奏与热点佐证如何？", ["hotspot", "product"], "热点源+真实商品"),
+         ("跟价还是差异化：经验与策略如何？", ["playbook"], "知识库 playbook")],
+     "evidence_checklist": [
+         {"kind": "product", "description": "真实商品样本（带价）", "standard": "≥20 个带价样本", "tool": "domestic_price.search"},
+         {"kind": "price", "description": "低价密度（最低价 10% 区间占比）", "standard": "基于真实样本计算", "tool": "domestic_price.search"},
+         {"kind": "profit", "description": "敏感度三变量（售价/成本/退货率）", "standard": "给出翻转点", "tool": "selection.calc_profit"},
+         {"kind": "playbook", "description": "定价/价格战经验条目", "standard": "≥1 条相关 playbook", "tool": "knowledge.search"}]},
+]
+
+def get_template(template_id):
+    for t in ANALYSIS_TEMPLATES:
+        if t["id"] == template_id:
+            return t
+    return None
+
+def list_templates():
+    return [{"id": t["id"], "name": t["name"], "description": t["description"],
+             "analysis_type": t["analysis_type"], "default_questions": t["default_questions"],
+             "evidence_checklist": t["evidence_checklist"]} for t in ANALYSIS_TEMPLATES]
+
+def apply_template(template_id, keyword, market="both"):
+    """模板一键填充：默认问题 + 计划骨架实例化 + 证据清单。模板不存在返回 None。"""
+    tpl = get_template(template_id)
+    if not tpl:
+        return None
+    kw = (keyword or "").strip() or "该品类"
+    subs = []
+    for i, (sq, ev_types, sources) in enumerate(tpl["plan_skeleton"]):
+        subs.append({"id": f"tpl-{i+1}", "question": sq.replace("{keyword}", kw),
+                     "evidence_types": ev_types, "sources": sources,
+                     "evidence_standard": {"min_real_products": 20 if "product" in ev_types else 0,
+                                           "min_sources": 2}})
+    return {"template_id": tpl["id"], "template_name": tpl["name"],
+            "analysis_type": tpl["analysis_type"], "keyword": kw, "market": market,
+            "question": tpl["default_questions"][0].replace("{keyword}", kw),
+            "default_questions": [q.replace("{keyword}", kw) for q in tpl["default_questions"]],
+            "plan_skeleton": subs, "evidence_checklist": tpl["evidence_checklist"]}
+
+def _report_sections(result):
+    """报告公共数据组装（Markdown/HTML/PDF 共用，保证三格式口径一致）。"""
+    chain = result.get("evidence_chain") or build_evidence_chain(
+        result.get("claims", []), result.get("evidence", []),
+        result.get("conclusion", ""), result.get("confidence"))
+    chart = result.get("sensitivity_chart")
+    if chart is None:
+        chart = build_sensitivity_chart(result.get("candidate"), result.get("risk"), result.get("confidence"))
+    return chain, chart
+
+def build_report_markdown(result):
+    chain, chart = _report_sections(result)
+    conf = result.get("confidence") or {}
+    lines = [f"# 深度分析报告：{result.get('question', '')}", "",
+             f"- 分析 ID：{result.get('id', '')}｜市场：{result.get('market', '')}｜轮次：{result.get('rounds', 0)}",
+             f"- 生成时间：{result.get('created_at', '')}｜数据状态：{result.get('data_status', '')}"
+             + ("（演示回退，结论须谨慎引用）" if result.get("fallback_demo") else ""),
+             f"- 关键词：{result.get('keyword', '')}" + (f"｜模板：{result['template_id']}" if result.get("template_id") else ""), "",
+             "## 结论", "", result.get("conclusion", "（无结论）"), "",
+             f"置信度：{conf.get('score', '—')}（{conf.get('level', '—')}）｜真实证据占比：{conf.get('real_ratio', '—')}", ""]
+    comps = conf.get("components") or {}
+    if comps:
+        lines += ["### 置信度构成", "", "| 组件 | 值 | 权重 | 说明 |", "|---|---|---|---|"]
+        items = comps.items() if isinstance(comps, dict) else [(c.get("key", ""), c) for c in comps]
+        for k, c in items:
+            lines.append(f"| {k} | {c.get('value', '—')} | {c.get('weight', '—')} | {c.get('detail', c.get('note', ''))} |")
+        lines.append("")
+    lines += ["## 证据链", "",
+              f"断言 {chain['summary']['claim_count']} 条（有引用 {chain['summary']['cited_claim_count']} 条，覆盖 {chain['summary']['coverage']:.0%}）；"
+              f"证据 {chain['summary']['evidence_count']} 条，未被引用 {len(chain['summary']['orphan_evidence_ids'])} 条。", ""]
+    for c in chain["claims"]:
+        lines.append(f"### [{c['agent']}] {c['text']}")
+        lines.append(f"- 支撑等级：{c['support_level']}" + ("（推测，无有效引用）" if c["speculated"] else ""))
+        for e in c["evidence"]:
+            lines.append(f"  - {e['id']}《{e['title']}》来源 {e['source']}/{e['platform']}，工具 {e['tool']}，"
+                         f"抓取 {e['fetched_at'] or '—'}，置信贡献 {e['confidence_contribution']:.1%}"
+                         + ("（演示）" if e["is_demo"] else ""))
+        lines.append("")
+    lines += ["## 敏感度分析", ""]
+    if chart:
+        b = chart["base"]
+        lines.append(f"基准：售价 ¥{b['price']}，成本 ¥{b['cost']}，退货率 {b['return_rate']:.0%}，"
+                     f"单件利润 ¥{b['unit_profit']}，毛利率 {b['margin_rate']:.1%}，判定 {b['verdict']}；"
+                     f"盈亏平衡价 ¥{chart['breakeven_price']}。")
+        lines.append(f"判定口径：{chart['verdict_basis']}。{chart['robustness_note']}。")
+        lines.append("")
+        for key, var in chart["variables"].items():
+            lines.append(f"### {var['label']}")
+            if var["flip_summary"]:
+                lines.append(f"- 翻转结论：{var['flip_summary']}")
+            if var["flip_zone"]:
+                lines.append(f"- no_go 翻转区：{var['flip_zone']['x_min']} ~ {var['flip_zone']['x_max']}")
+            lines += ["| x | 单件利润 | 毛利率 | 判定 | 稳健度 |", "|---|---|---|---|---|"]
+            for p in var["points"]:
+                lines.append(f"| {p['x']} | {p['unit_profit']} | {p['margin_rate']:.1%} | {p['verdict']} | {p['robustness']} |")
+            lines.append("")
+    else:
+        lines += ["无选品候选，敏感度数据不可得（不编造曲线）。", ""]
+    lines += ["## Critic 质疑", ""]
+    challenges = (result.get("critic") or {}).get("challenges", [])
+    if challenges:
+        for ch in challenges:
+            lines.append(f"- [{ch.get('severity', '')}/{ch.get('issue_type', '')}] {ch.get('target_claim', '')}："
+                         f"{ch.get('detail', '')}" + ("（已解决）" if ch.get("resolved") else "（未解决）"))
+            if ch.get("suggested_evidence"):
+                lines.append(f"  - 建议补证：{ch['suggested_evidence']}")
+    else:
+        lines.append("Critic 未提出质疑。")
+    lines += ["", "## 下一步行动", ""]
+    for i, a in enumerate(result.get("next_actions", []), 1):
+        lines.append(f"{i}. {a}")
+    lines += ["", "## 数据口径与局限", "",
+              f"- 数据状态：{result.get('data_status', '')}" + (f"，真实源错误：{result['real_error']}" if result.get("real_error") else ""),
+              f"- 置信贡献口径：{chain['summary']['contribution_basis']}。",
+              "- 演示证据带 is_demo 标记，结论引用演示数据时置信度已按规则封顶。"]
+    for lim in result.get("limitations", []):
+        lines.append(f"- 局限：{lim}")
+    lines += ["", "---", "由 CommercePilot 深度分析生成（规则引擎确定性计算，置信度非 LLM 自报）。"]
+    return "\n".join(lines)
+
+def build_report_html(result):
+    import html as _html
+    chain, chart = _report_sections(result)
+    conf = result.get("confidence") or {}
+    esc = _html.escape
+    parts = ["<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">",
+             f"<title>深度分析报告：{esc(str(result.get('question', '')))}</title>",
+             "<style>body{font-family:'Noto Sans CJK SC','Microsoft YaHei',sans-serif;color:#1a202c;max-width:860px;margin:24px auto;padding:0 16px;line-height:1.7}"
+             "h1{font-size:22px}h2{font-size:17px;border-bottom:2px solid #175cd3;padding-bottom:4px;margin-top:28px}h3{font-size:14px}"
+             "table{border-collapse:collapse;width:100%;margin:8px 0;font-size:13px}th,td{border:1px solid #d0d5dd;padding:5px 8px;text-align:left}"
+             "th{background:#eff4ff}.meta{color:#475467;font-size:13px}.badge{display:inline-block;padding:1px 8px;border-radius:10px;background:#eff4ff;font-size:12px}"
+             ".spec{background:#fff4e5}.nogo{color:#b42318;font-weight:600}.go{color:#027a48;font-weight:600}"
+             "@media print{body{margin:0;max-width:none}@page{margin:16mm}h2{page-break-after:avoid}table{page-break-inside:avoid}}</style></head><body>",
+             f"<h1>深度分析报告：{esc(str(result.get('question', '')))}</h1>",
+             f"<p class=\"meta\">分析 ID：{esc(str(result.get('id', '')))}｜市场：{esc(str(result.get('market', '')))}｜"
+             f"轮次：{result.get('rounds', 0)}｜生成：{esc(str(result.get('created_at', '')))}｜数据状态：{esc(str(result.get('data_status', '')))}</p>",
+             "<h2>结论</h2>", f"<p>{esc(str(result.get('conclusion', '（无结论）')))}</p>",
+             f"<p>置信度：<strong>{conf.get('score', '—')}（{esc(str(conf.get('level', '—')))}）</strong>｜真实证据占比：{conf.get('real_ratio', '—')}</p>"]
+    comps = conf.get("components") or {}
+    if comps:
+        items = comps.items() if isinstance(comps, dict) else [(c.get("key", ""), c) for c in comps]
+        parts.append("<table><tr><th>置信度组件</th><th>值</th><th>权重</th><th>说明</th></tr>")
+        for k, c in items:
+            parts.append(f"<tr><td>{esc(str(k))}</td><td>{c.get('value', '—')}</td><td>{c.get('weight', '—')}</td><td>{esc(str(c.get('detail', c.get('note', ''))))}</td></tr>")
+        parts.append("</table>")
+    parts.append("<h2>证据链</h2>")
+    parts.append(f"<p>断言 {chain['summary']['claim_count']} 条（有引用 {chain['summary']['cited_claim_count']} 条，"
+                 f"覆盖 {chain['summary']['coverage']:.0%}）；证据 {chain['summary']['evidence_count']} 条，"
+                 f"未被引用 {len(chain['summary']['orphan_evidence_ids'])} 条。</p>")
+    for c in chain["claims"]:
+        parts.append(f"<h3>[{esc(str(c['agent']))}] {esc(str(c['text']))} <span class=\"badge{' spec' if c['speculated'] else ''}\">{c['support_level']}</span></h3>")
+        if c["evidence"]:
+            parts.append("<table><tr><th>证据</th><th>来源</th><th>工具</th><th>抓取时间</th><th>置信贡献</th></tr>")
+            for e in c["evidence"]:
+                parts.append(f"<tr><td>{esc(str(e['id']))}《{esc(str(e['title']))}》{'（演示）' if e['is_demo'] else ''}</td>"
+                             f"<td>{esc(str(e['source']))}/{esc(str(e['platform']))}</td><td>{esc(str(e['tool']))}</td>"
+                             f"<td>{esc(str(e['fetched_at'] or '—'))}</td><td>{e['confidence_contribution']:.1%}</td></tr>")
+            parts.append("</table>")
+    parts.append("<h2>敏感度分析</h2>")
+    if chart:
+        b = chart["base"]
+        parts.append(f"<p>基准：售价 ¥{b['price']}，成本 ¥{b['cost']}，退货率 {b['return_rate']:.0%}，单件利润 ¥{b['unit_profit']}，"
+                     f"毛利率 {b['margin_rate']:.1%}，判定 {b['verdict']}；盈亏平衡价 ¥{chart['breakeven_price']}。</p>")
+        parts.append(f"<p class=\"meta\">{esc(chart['verdict_basis'])}。{esc(chart['robustness_note'])}。</p>")
+        for var in chart["variables"].values():
+            parts.append(f"<h3>{esc(var['label'])}</h3>")
+            if var["flip_summary"]:
+                parts.append(f"<p>翻转结论：{esc(var['flip_summary'])}</p>")
+            parts.append("<table><tr><th>x</th><th>单件利润</th><th>毛利率</th><th>判定</th><th>稳健度</th></tr>")
+            for p in var["points"]:
+                cls = "nogo" if p["verdict"] == "no_go" else ("go" if p["verdict"] == "go" else "")
+                parts.append(f"<tr><td>{p['x']}</td><td>{p['unit_profit']}</td><td>{p['margin_rate']:.1%}</td><td class=\"{cls}\">{p['verdict']}</td><td>{p['robustness']}</td></tr>")
+            parts.append("</table>")
+    else:
+        parts.append("<p>无选品候选，敏感度数据不可得（不编造曲线）。</p>")
+    parts.append("<h2>Critic 质疑</h2>")
+    challenges = (result.get("critic") or {}).get("challenges", [])
+    if challenges:
+        parts.append("<ul>")
+        for ch in challenges:
+            parts.append(f"<li>[{esc(str(ch.get('severity', '')))}/{esc(str(ch.get('issue_type', '')))}] {esc(str(ch.get('target_claim', '')))}："
+                         f"{esc(str(ch.get('detail', '')))}{'（已解决）' if ch.get('resolved') else '（未解决）'}</li>")
+        parts.append("</ul>")
+    else:
+        parts.append("<p>Critic 未提出质疑。</p>")
+    parts.append("<h2>下一步行动</h2><ol>")
+    for a in result.get("next_actions", []):
+        parts.append(f"<li>{esc(str(a))}</li>")
+    parts.append("</ol><h2>数据口径与局限</h2><ul>")
+    parts.append(f"<li>数据状态：{esc(str(result.get('data_status', '')))}</li>")
+    parts.append(f"<li>置信贡献口径：{esc(chain['summary']['contribution_basis'])}。</li>")
+    for lim in result.get("limitations", []):
+        parts.append(f"<li>局限：{esc(str(lim))}</li>")
+    parts.append("</ul><hr><p class=\"meta\">由 CommercePilot 深度分析生成（规则引擎确定性计算，置信度非 LLM 自报）。本页为 HTML 打印版，浏览器打印可另存 PDF。</p></body></html>")
+    return "".join(parts)
+
+def _char_width(ch, size):
+    import unicodedata
+    return size if unicodedata.east_asian_width(ch) in ("W", "F") else size * 0.55
+
+def _wrap_line(text, size, max_width):
+    lines, cur, w = [], "", 0.0
+    for ch in text:
+        cw = _char_width(ch, size)
+        if w + cw > max_width and cur:
+            lines.append(cur); cur, w = "", 0.0
+        cur += ch; w += cw
+    if cur or not lines:
+        lines.append(cur)
+    return lines
+
+def build_report_pdf(result):
+    """纯 Python 生成的纯文本排版 PDF（PDF 1.4，内置 CJK 字体引用）。
+
+    venv 无 reportlab/weasyprint/fontTools：使用 Type0 CID 字体
+    STSong-Light + UniGB-UCS2-H + ToUnicode CMap，不嵌入字体文件；
+    文本可提取，结构含 xref/trailer。口径在页脚与报告内明示。
+    """
+    import zlib
+    md = build_report_markdown(result)
+    page_w, page_h, margin = 595.28, 841.89, 48.0
+    max_w = page_w - 2 * margin
+    # Markdown → 纯文本行（去标记，保留层级字号）
+    styled = []
+    for raw in md.split("\n"):
+        line = raw.rstrip()
+        if line.startswith("# "):
+            styled += [(t, 17.0) for t in _wrap_line(line[2:], 17.0, max_w)]
+        elif line.startswith("## "):
+            styled += [("", 8.0)] + [(t, 13.5) for t in _wrap_line(line[3:], 13.5, max_w)]
+        elif line.startswith("### "):
+            styled += [(t, 11.5) for t in _wrap_line(line[4:], 11.5, max_w)]
+        elif line.startswith("|---") or line == "---":
+            continue
+        elif line.startswith("|"):
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            styled += [(t, 9.0) for t in _wrap_line(" | ".join(cells), 9.0, max_w)]
+        else:
+            styled += [(t, 10.5) for t in _wrap_line(line, 10.5, max_w)]
+    styled += [("", 8.0), ("口径声明：本 PDF 为纯文本排版（内置 CJK 字体引用 STSong-Light，未嵌入字体文件）；"
+                           "如需精细排版请使用 HTML 打印版另存 PDF。", 8.5)]
+    # 分页
+    pages, cur, y = [], [], page_h - margin
+    for text, size in styled:
+        lh = size * 1.45
+        if y - lh < margin + 18:
+            pages.append(cur); cur, y = [], page_h - margin
+        cur.append((text, size, y)); y -= lh
+    if cur:
+        pages.append(cur)
+    used = sorted({ord(ch) for page in pages for text, _, _ in page for ch in text} |
+                  {ord(ch) for ch in "CommercePilot 深度分析报告 第页/纯文本排版"})
+    def hex16(s):
+        return s.encode("utf-16-be").hex().upper()
+    def stream_obj(data: bytes):
+        comp = zlib.compress(data)
+        return b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(comp) + comp + b"\nendstream"
+    objects = []  # (body bytes) 1-indexed placeholder
+    def add(body):
+        objects.append(body if isinstance(body, bytes) else body.encode("utf-8"))
+        return len(objects)
+    font_desc = add("<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 "
+                    "/FontBBox [0 -200 1000 900] /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>")
+    cid_font = add(f"<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light "
+                   f"/CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> "
+                   f"/FontDescriptor {font_desc} 0 R /DW 1000 >>")
+    cmap_lines = ["/CIDInit /ProcSet findresource begin", "12 dict begin", "begincmap",
+                  "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def",
+                  "/CMapName /Adobe-Identity-UCS def", "/CMapType 2 def",
+                  "1 begincodespacerange", "<0000> <FFFF>", "endcodespacerange"]
+    for i in range(0, len(used), 100):
+        chunk = used[i:i+100]
+        cmap_lines.append(f"{len(chunk)} beginbfchar")
+        for code in chunk:
+            cmap_lines.append(f"<{code:04X}> <{code:04X}>")
+        cmap_lines.append("endbfchar")
+    cmap_lines += ["endcmap", "CMapName currentdict /CMap defineresource pop", "end", "end"]
+    to_unicode = add(stream_obj("\n".join(cmap_lines).encode("ascii")))
+    font = add(f"<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /UniGB-UCS2-H "
+               f"/DescendantFonts [{cid_font} 0 R] /ToUnicode {to_unicode} 0 R >>")
+    page_ids = []
+    for pi, page in enumerate(pages):
+        ops = []
+        for text, size, yy in page:
+            if text:
+                ops.append(f"BT /F1 {size:.1f} Tf {margin:.1f} {yy - size:.1f} Td <{hex16(text)}> Tj ET")
+        footer = f"CommercePilot 深度分析报告 · 第 {pi+1}/{len(pages)} 页 · 纯文本排版 PDF"
+        ops.append(f"BT /F1 8.0 Tf {margin:.1f} {margin - 6:.1f} Td <{hex16(footer)}> Tj ET")
+        content = add(stream_obj("\n".join(ops).encode("ascii")))
+        page_ids.append(add(f"<< /Type /Page /Parent PLACEHOLDER /MediaBox [0 0 {page_w:.2f} {page_h:.2f}] "
+                            f"/Resources << /Font << /F1 {font} 0 R >> >> /Contents {content} 0 R >>"))
+    pages_root = add(f"<< /Type /Pages /Kids [{' '.join(f'{p} 0 R' for p in page_ids)}] /Count {len(page_ids)} >>")
+    for pid in page_ids:
+        objects[pid - 1] = objects[pid - 1].replace(b"PLACEHOLDER", f"{pages_root} 0 R".encode())
+    catalog = add(f"<< /Type /Catalog /Pages {pages_root} 0 R >>")
+    info = add(f"<< /Title <{hex16('深度分析报告：' + str(result.get('question', '')))}> /Producer (CommercePilot) >>")
+    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets = []
+    for i, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n".encode() + body + b"\nendobj\n"
+    xref_at = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    for off in offsets:
+        out += f"{off:010d} 00000 n \n".encode()
+    out += (f"trailer\n<< /Size {len(objects) + 1} /Root {catalog} 0 R /Info {info} 0 R >>\n"
+            f"startxref\n{xref_at}\n%%EOF\n").encode()
+    return bytes(out)
+
 def build_analysis_graph(recorder: TraceRecorder):
     def plan_node(state):
         t0 = time.time()
@@ -164,6 +648,17 @@ def build_analysis_graph(recorder: TraceRecorder):
         if parent_kw and parent_kw not in state["question"] and plan["keyword"] not in parent_kw:
             plan["keyword"] = parent_kw
             plan["keyword_reused_from_parent"] = True
+        # 模板合并（deep-analysis 变更）：模板子问题前置 + 证据清单
+        tpl_applied = apply_template(state.get("template_id"), plan["keyword"],
+                                     state.get("market", "both")) if state.get("template_id") else None
+        if tpl_applied:
+            existing = {s["question"] for s in plan["sub_questions"]}
+            plan["sub_questions"] = tpl_applied["plan_skeleton"] + \
+                [s for s in plan["sub_questions"] if s["question"] not in
+                 {t["question"] for t in tpl_applied["plan_skeleton"]}]
+            plan["template_id"] = tpl_applied["template_id"]
+            plan["template_name"] = tpl_applied["template_name"]
+            plan["evidence_checklist"] = tpl_applied["evidence_checklist"]
         recorder.emit("plan", "Supervisor",
                       {"plan": plan, "followup_of": state.get("parent_id")},
                       node="plan", duration_ms=int((time.time()-t0)*1000))
@@ -493,6 +988,9 @@ def build_analysis_graph(recorder: TraceRecorder):
         recorder.emit("decision", "Reporter",
                       {"conclusion": conclusion, "confidence": confidence, "verdict": verdict},
                       node="synthesize", duration_ms=int((time.time()-t0)*1000))
+        # 深度分析增强：结构化证据链 + 三变量敏感度图表（确定性纯函数）
+        evidence_chain = build_evidence_chain(state.get("claims", []), ev, conclusion, confidence)
+        sensitivity_chart = build_sensitivity_chart(candidate, state.get("risk"), confidence)
         result = {
             "id": state["analysis_id"], "question": state["question"], "market": state.get("market", "both"),
             "parent_id": state.get("parent_id"), "status": "completed", "engine_mode": engine_mode(),
@@ -506,6 +1004,12 @@ def build_analysis_graph(recorder: TraceRecorder):
             "candidate": candidate, "opportunity_explanations": explanations,
             "critic": {"challenges": all_ch, "unresolved": final_challenges},
             "confidence": confidence, "sensitivity": sens,
+            "evidence_chain": evidence_chain, "sensitivity_chart": sensitivity_chart,
+            "template_id": state.get("template_id"),
+            # deep-analysis-chain：旧链路为规则快速路径，明确标注「快速初筛」，
+            # 不得冒充六阶段深度链条结论（深度结论仅认 /api/analysis/chain/* 门槛判定）。
+            "analysis_mode": "quick_screen", "mode_label": "快速初筛",
+            "mode_note": "规则快速路径：同步单轮分析，未经六阶段深度链条（计划确认/逐工具取证/专家并行/Critic 成对质疑/硬门槛）校验，仅供初筛",
             "conclusion": conclusion, "next_actions": next_actions,
             "limitations": [c["detail"] for c in final_challenges],
             "skills": state.get("skills", []),
@@ -516,6 +1020,7 @@ def build_analysis_graph(recorder: TraceRecorder):
         return {"result": result, "confidence": confidence, "sensitivity": sens,
                 "precedents": precedents}
 
+    StateGraph, START, END = _lg()
     g = StateGraph(AnalysisState)
     g.add_node("plan", plan_node)
     g.add_node("gather", gather_node)
@@ -533,11 +1038,11 @@ def build_analysis_graph(recorder: TraceRecorder):
     return g.compile()
 
 def run_analysis(question: str, market: str = "both", parent: dict = None,
-                 analysis_id: str = None) -> dict:
+                 analysis_id: str = None, template_id: str = None) -> dict:
     aid = analysis_id or f"ana-{uuid.uuid4().hex[:10]}"
     recorder = TraceRecorder(aid)
     graph = build_analysis_graph(recorder)
-    init = {"analysis_id": aid, "question": question, "market": market,
+    init = {"analysis_id": aid, "question": question, "market": market, "template_id": template_id,
             "parent_id": parent["id"] if parent else None,
             "parent_keyword": parent.get("keyword") if parent else None,
             "products": list(parent.get("products", [])) if parent else [],

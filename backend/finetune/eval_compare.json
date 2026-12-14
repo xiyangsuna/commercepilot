@@ -307,7 +307,7 @@
     "n": 35,
     "accuracy": 0.2,
     "format_compliance": 0.0,
-    "avg_latency_ms": 3165.4,
+    "avg_latency_ms": 5673.7,
     "by_difficulty": {
       "hard": {
         "n": 20,
@@ -604,35 +604,35 @@
   "finetuned": {
     "name": "lora_v1",
     "n": 35,
-    "accuracy": 0.5714,
-    "format_compliance": 0.8,
-    "avg_latency_ms": 14896.2,
+    "accuracy": 0.9429,
+    "format_compliance": 0.9714,
+    "avg_latency_ms": 16834.7,
     "by_difficulty": {
       "hard": {
         "n": 20,
-        "accuracy": 0.4
+        "accuracy": 0.9
       },
       "easy": {
         "n": 15,
-        "accuracy": 0.8
+        "accuracy": 1.0
       }
     },
     "details": [
       {
         "user": "你好，下单前想确认一下，这款还有库存吗",
         "gold": "pre_sale",
-        "pred": "order_status",
+        "pred": "pre_sale",
         "difficulty": "hard",
         "format_ok": true,
-        "raw": "{\"category\": \"order_status\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并说明已查询库存\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"告知可在物流页凭订单号查看，预计 48 小时内更新轨迹\"]}"
+        "raw": "{\"category\": \"pre_sale\", \"policy_ids\": [\"POL-PRESALE-01\"], \"draft_points\": [\"感谢咨询\", \"引用 POL-PRESALE-01：规格、库存与活动以详情页为准\", \"确认有货并指引查看详情页，邀请继续提问\"]}"
       },
       {
         "user": "在吗，宠物饮水机有货吗，规格是怎样的",
         "gold": "pre_sale",
-        "pred": "order_status",
+        "pred": "pre_sale",
         "difficulty": "easy",
         "format_ok": true,
-        "raw": "{\"category\": \"order_status\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并说明已查询物流进度\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"告知可在物流页凭订单号查看，预计 48 小时内更新轨迹\"]}"
+        "raw": "{\"category\": \"pre_sale\", \"policy_ids\": [\"POL-PRESALE-01\"], \"draft_points\": [\"感谢咨询\", \"引用 POL-PRESALE-01：规格、库存与活动以详情页为准\", \"确认有货并指引查看详情页，邀请继续提问\"]}"
       },
       {
         "user": "你好，我这边迟迟没收到货，能确认一下送到哪一步了吗",
@@ -645,10 +645,10 @@
       {
         "user": "在吗，I am considering buying this, could you tell me more about it?",
         "gold": "pre_sale",
-        "pred": "order_status",
+        "pred": "pre_sale",
         "difficulty": "hard",
         "format_ok": true,
-        "raw": "{\"category\": \"order_status\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并说明已查看商品详情页\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"确认有货并邀请继续提问，轨迹：POL-SHIP-01 - POL-SHIP-04”，预计 48 小时内更新轨迹\"]}"
+        "raw": "{\"category\": \"pre_sale\", \"policy_ids\": [\"POL-PRESALE-01\"], \"draft_points\": [\"感谢咨询\", \"引用 POL-PRESALE-01：规格、库存与活动以详情页为准\", \"确认有货并指引查看详情页，邀请继续提问\"]}"
       },
       {
         "user": "客服你好，地址写错了，能帮我改地址吗",
@@ -664,7 +664,7 @@
         "pred": "move",
         "difficulty": "hard",
         "format_ok": false,
-        "raw": "{\"category\": \"move\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并说明已查询物流进度\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"告知可在物流页凭订单号查看，预计 48 小时内更新轨迹\"]}"
+        "raw": "{\"category\": \"move\", \"policy_ids\": [\"POL-MOVE-01\"], \"draft_points\": [\"确认已收到改地址请求\", \"引用 POL-MOVE-01：未发货可修改地址，已发货协助联系快递转寄\", \"说明将立即更新或协助转寄\"]}"
       },
       {
         "user": "你好，please change my shipping address",
@@ -680,23 +680,23 @@
         "pred": "return",
         "difficulty": "hard",
         "format_ok": true,
-        "raw": "{\"category\": \"return\", \"policy_ids\": [\"POL-RETURN-01\"], \"draft_points\": [\"确认符合退货条件\", \"引用 POL-RETURN-01：签收后 7 天内可无理由退货，退款原路返回”，告知可在下单后 7 天内提交退货申请，并在寄回后 7 天内处理退款\"]}"
+        "raw": "{\"category\": \"return\", \"policy_ids\": [\"POL-RETURN-01\"], \"draft_points\": [\"确认符合退货条件\", \"引用 POL-RETURN-01：签收后 7 天内可无理由退货，退款原路返回\", \"引导在订单页提交退货申请，寄回后及时处理退款\"]}"
       },
       {
         "user": "你好，等了这么久还出问题，我对你们的处理非常失望",
         "gold": "complaint",
-        "pred": "order_status",
+        "pred": "complaint",
         "difficulty": "hard",
         "format_ok": true,
-        "raw": "{\"category\": \"order_status\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"说明已升级处理，专员 48 小时内联系核实\", \"告知可在物流页凭订单号查看，预计 48 小时内更新轨迹\"]}"
+        "raw": "{\"category\": \"complaint\", \"policy_ids\": [\"POL-COMP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-COMP-01：投诉 24 小时内专人回访\", \"说明已升级处理，专员 24 小时内联系核实\"]}"
       },
       {
         "user": "在吗，I am extremely unhappy with this experience and want this escalated",
         "gold": "complaint",
-        "pred": null,
+        "pred": "complaint",
         "difficulty": "hard",
-        "format_ok": false,
-        "raw": "{\"category\": \"order_status\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并说明体验不佳\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"确认已收到投诉，邀请继续提问或提交反馈，轨迹：POL-SHIP-01 后 48 小时内， POL-ORDER-01协助处理，轨迹： POL-SHIP-01 后 48 小时内， POL-ORDER-01 �"
+        "format_ok": true,
+        "raw": "{\"category\": \"complaint\", \"policy_ids\": [\"POL-COMP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-COMP-01：投诉 24 小时内专人回访\", \"说明已升级处理，专员 24 小时内联系核实\"]}"
       },
       {
         "user": "在吗，快递到哪了，能帮我看看物流吗",
@@ -709,10 +709,10 @@
       {
         "user": "客服你好，I am considering buying this, could you tell me more about it?",
         "gold": "pre_sale",
-        "pred": "order_status",
+        "pred": "pre_sale",
         "difficulty": "hard",
         "format_ok": true,
-        "raw": "{\"category\": \"order_status\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并说明已查看详情页\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"确认有货并引导查看详情页，邀请继续提问或提交订单\"]}"
+        "raw": "{\"category\": \"pre_sale\", \"policy_ids\": [\"POL-PRESALE-01\"], \"draft_points\": [\"感谢咨询\", \"引用 POL-PRESALE-01：规格、库存与活动以详情页为准\", \"确认有货并指引查看详情页，邀请继续提问\"]}"
       },
       {
         "user": "在吗，骗子商家，投诉到底",
@@ -733,10 +733,10 @@
       {
         "user": "已经联系过两次都没解决，我要正式表达不满",
         "gold": "complaint",
-        "pred": null,
+        "pred": "complaint",
         "difficulty": "hard",
-        "format_ok": false,
-        "raw": "{\"category\": \"complaint\", \"policy_ids\": [\"POL-COMP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-COMP-01：投诉 24 小时内专人回访\", \"说明已升级处理，专员 24 小时内联系核实\"]]"
+        "format_ok": true,
+        "raw": "{\"category\": \"complaint\", \"policy_ids\": [\"POL-COMP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-COMP-01：投诉 24 小时内专人回访\", \"说明已升级处理，专员 24 小时内联系核实\"]}"
       },
       {
         "user": "客服你好，东西买了一周了，怎么还没送到我手里",
@@ -757,10 +757,10 @@
       {
         "user": "客服你好，等了这么久还出问题，我对你们的处理非常失望",
         "gold": "complaint",
-        "pred": "order_status",
+        "pred": "complaint",
         "difficulty": "hard",
         "format_ok": true,
-        "raw": "{\"category\": \"order_status\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"说明已升级处理，专员 48 小时内联系核实\", \"告知可在物流页凭订单号查看，预计 48 小时内更新轨迹\"]}"
+        "raw": "{\"category\": \"complaint\", \"policy_ids\": [\"POL-COMP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-COMP-01：投诉 24 小时内专人回访\", \"说明已升级处理，专员 24 小时内联系核实\"]}"
       },
       {
         "user": "你好，快递到哪了，能帮我看看物流吗",
@@ -781,18 +781,18 @@
       {
         "user": "您好，我搬家了，东西别寄到原来的地方了",
         "gold": "address_change",
-        "pred": "move",
-        "difficulty": "hard",
-        "format_ok": false,
-        "raw": "{\"category\": \"move\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并说明已查询物流进度\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"告知可在物流页凭订单号查看，预计 48 小时内更新轨迹\"]}"
-      },
-      {
-        "user": "the delivery location I entered is wrong, please send it to my new place",
-        "gold": "address_change",
         "pred": "order_status",
         "difficulty": "hard",
         "format_ok": true,
         "raw": "{\"category\": \"order_status\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并说明已查询物流进度\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"告知可在物流页凭订单号查看，预计 48 小时内更新轨迹\"]}"
+      },
+      {
+        "user": "the delivery location I entered is wrong, please send it to my new place",
+        "gold": "address_change",
+        "pred": "address_change",
+        "difficulty": "hard",
+        "format_ok": true,
+        "raw": "{\"category\": \"address_change\", \"policy_ids\": [\"POL-ADDR-01\"], \"draft_points\": [\"确认已收到改地址请求\", \"引用 POL-ADDR-01：未发货可修改地址，已发货协助联系快递转寄\", \"说明将立即更新或协助转寄\"]}"
       },
       {
         "user": "咨询一下，桌面加湿器适合多大的宠物用",
@@ -800,7 +800,7 @@
         "pred": "pre_sale",
         "difficulty": "easy",
         "format_ok": true,
-        "raw": "{\"category\": \"pre_sale\", \"policy_ids\": [\"POL-PRESALE-01\"], \"draft_points\": [\"感谢咨询\", \"引用 POL-PRESALE-01：规格与活动以详情页为准\", \"确认有货并指引查看详情页，邀请继续提问\"]}"
+        "raw": "{\"category\": \"pre_sale\", \"policy_ids\": [\"POL-PRESALE-01\"], \"draft_points\": [\"感谢咨询\", \"引用 POL-PRESALE-01：规格、库存与活动以详情页为准\", \"确认有货并指引查看详情页，邀请继续提问\"]}"
       },
       {
         "user": "在吗，这件东西我不打算留了，怎么寄回去把钱拿回来",
@@ -813,18 +813,18 @@
       {
         "user": "你好，寄送地点写错了，麻烦换到我现在住的地方",
         "gold": "address_change",
-        "pred": "order_status",
+        "pred": "address_change",
         "difficulty": "hard",
         "format_ok": true,
-        "raw": "{\"category\": \"order_status\", \"policy_ids\": [\"POL-SHIP-01\"], \"draft_points\": [\"致歉并说明已查询物流进度\", \"引用 POL-SHIP-01：下单后 48 小时内发货，轨迹实时更新\", \"告知可在物流页凭订单号查看，预计 48 小时内更新轨迹\"]}"
+        "raw": "{\"category\": \"address_change\", \"policy_ids\": [\"POL-ADDR-01\"], \"draft_points\": [\"确认已收到改地址请求\", \"引用 POL-ADDR-01：未发货可修改地址，已发货协助联系快递转寄\", \"说明将立即更新或协助转寄\"]}"
       },
       {
         "user": "你好，我要投诉，客服态度太差了",
         "gold": "complaint",
-        "pred": null,
+        "pred": "complaint",
         "difficulty": "easy",
-        "format_ok": false,
-        "raw": "{\"category\": \"complaint\", \"policy_ids\": [\"POL-COMP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-COMP-01：投诉 24 小时内专人回访\", \"说明已升级处理，专员 24 小时内联系核实\"]]"
+        "format_ok": true,
+        "raw": "{\"category\": \"complaint\", \"policy_ids\": [\"POL-COMP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-COMP-01：投诉 24 小时内专人回访\", \"说明已升级处理，专员 24 小时内联系核实\"]}"
       },
       {
         "user": "你好，咨询一下，自动喂食器适合多大的宠物用",
@@ -845,10 +845,10 @@
       {
         "user": "在吗，想了解一下这款电动牙刷，适合我家用吗",
         "gold": "pre_sale",
-        "pred": "product_info",
+        "pred": "pre_sale",
         "difficulty": "hard",
-        "format_ok": false,
-        "raw": "{\"category\": \"product_info\", \"policy_ids\": [\"POL-PRODUCT-01\"], \"draft_points\": [\"感谢咨询\", \"引用 POL-PRODUCT-01：规格、型号与实物一致\", \"确认有货并指引查看详情页，邀请继续提问\"]}"
+        "format_ok": true,
+        "raw": "{\"category\": \"pre_sale\", \"policy_ids\": [\"POL-PRESALE-01\"], \"draft_points\": [\"感谢咨询\", \"引用 POL-PRESALE-01：规格、库存与活动以详情页为准\", \"确认有货并指引查看详情页，邀请继续提问\"]}"
       },
       {
         "user": "在吗，发货之后就没消息了，帮我确认一下进度",
@@ -885,10 +885,10 @@
       {
         "user": "客服你好，太差了，东西是垃圾，我要投诉",
         "gold": "complaint",
-        "pred": null,
+        "pred": "complaint",
         "difficulty": "easy",
-        "format_ok": false,
-        "raw": "{\"category\": \"complaint\", \"policy_ids\": [\"POL-COMP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-COMP-01：投诉 24 小时内专人回访\", \"说明已升级处理，专员 24 小时内联系核实\"]]"
+        "format_ok": true,
+        "raw": "{\"category\": \"complaint\", \"policy_ids\": [\"POL-COMP-01\"], \"draft_points\": [\"致歉并承认体验不佳\", \"引用 POL-COMP-01：投诉 24 小时内专人回访\", \"说明已升级处理，专员 24 小时内联系核实\"]}"
       },
       {
         "user": "你好，不想要了，退货流程怎么走",

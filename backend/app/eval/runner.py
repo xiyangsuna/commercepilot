@@ -56,6 +56,54 @@ MODULE_MAP = {
     "automation.py": ["hotspot", "analysis"],
     "agents/runtime.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
     "agents/graph.py": ["hotspot", "selection", "support", "analysis"],
+    # 九域模块（deep2-gates）：按域影响面映射，域→模块/子集/pytest 文件的
+    # 完整映射见 backend/eval/regression_map.json（与本表保持一致，有测试钉住）
+    "services/products.py": ["selection", "analysis"],
+    "services/products_router.py": ["selection", "analysis"],
+    "services/selection_deep.py": ["selection", "analysis"],
+    "services/selection_deep_router.py": ["selection", "analysis"],
+    "agents/listing.py": ["selection", "analysis"],
+    "agents/listing_router.py": ["selection", "analysis"],
+    "services/orders.py": ["support", "analysis"],
+    "services/orders_router.py": ["support", "analysis"],
+    "services/aftersale_router.py": ["support", "adversarial"],
+    "services/inventory.py": ["analysis"],
+    "services/inventory_router.py": ["analysis"],
+    "services/customers.py": ["support", "analysis"],
+    "services/marketing.py": ["selection", "analysis"],
+    "services/marketing_router.py": ["selection", "analysis"],
+    "services/reviews.py": ["hotspot", "analysis"],
+    "services/alerts.py": ["hotspot", "analysis"],
+    "services/p1_router.py": ["hotspot", "analysis"],
+    "services/review_deep_router.py": ["hotspot", "analysis"],
+    "services/review.py": ["analysis", "hotspot"],
+    "services/review_router.py": ["analysis", "hotspot"],
+    "services/hypotheses.py": ["analysis"],
+    "services/reports.py": ["analysis"],
+    "services/sales.py": ["analysis"],
+    "services/support_deep_router.py": ["support", "adversarial"],
+    "services/support_policy.py": ["support", "adversarial"],
+    "services/team.py": ["support", "analysis", "adversarial"],
+    "services/approvals_router.py": ["support", "analysis", "adversarial"],
+    "team_router.py": ["support", "analysis", "adversarial"],
+    "services/watchlist.py": ["hotspot", "analysis"],
+    "services/defaults.py": ["hotspot", "selection", "support", "analysis"],
+    "services/merchant_config.py": ["selection", "analysis"],
+    "agents/analysis_deep_router.py": ["analysis", "adversarial"],
+    "agents/analysis_chain.py": ["analysis", "adversarial"],
+    "agents/analysis_chain_router.py": ["analysis", "adversarial"],
+    "agents/nodes.py": ["hotspot", "selection", "support", "analysis"],
+    "agents/pipeline_graph.py": ["selection", "support", "analysis"],
+    "agents/launch.py": ["selection", "analysis"],
+    # 底座/平台层：鉴权、审计、平台管理与评估自身影响全域，宁可多跑
+    "auth.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "audit.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "foundation.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "platform_router.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "platform_admin_router.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "automation_router.py": ["hotspot", "analysis"],
+    "eval/router.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "eval/runner.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
 }
 
 TOOL_WHITELIST = {"search_hotspots", "get_brand", "calc_profit", "triage_ticket",
@@ -180,7 +228,29 @@ def execute_selection(case):
                  _trace_event(3, "decision", "Reporter", {"tripped": out["tripped"]})]
         return out, trace
     if inp.get("mode") == "analyze":
-        res = analyze(inp["keyword"], inp.get("market", "both"), 10000, use_real=False)
+        # 黄金集基线钉住：选品评测在「无商家成本配置」口径下运行（黄金期望按此口径编写）；
+        # 默认成本播种（source=default）会改变利润排序，评测期间临时移除并恢复。
+        from .. import db as _db
+        _conn = _db.conn()
+        _has = _conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='merchant_cost_configs'").fetchone()
+        _cur = _conn.execute("SELECT * FROM merchant_cost_configs WHERE source='default'") if _has else None
+        _saved = _cur.fetchall() if _cur else []
+        _cols = [d[0] for d in _cur.description] if _cur and _cur.description else []
+        try:
+            if _saved:
+                _conn.execute("DELETE FROM merchant_cost_configs WHERE source='default'")
+                _conn.commit()
+            res = analyze(inp["keyword"], inp.get("market", "both"), 10000, use_real=False)
+        finally:
+            for _row in _saved:
+                _vals = dict(zip(_cols, _row)) if not hasattr(_row, "keys") else dict(_row)
+                _conn.execute(
+                    f"INSERT OR IGNORE INTO merchant_cost_configs({','.join(_cols)}) VALUES({','.join('?' * len(_cols))})",
+                    [_vals[c] for c in _cols])
+            if _saved:
+                _conn.commit()
+            _conn.close()
         top = res["candidates"][0] if res["candidates"] else {}
         out = {"top1_name": top.get("name"), "top1_verdict": top.get("verdict"),
                "top1_market": top.get("market"), "candidate_count": len(res["candidates"])}

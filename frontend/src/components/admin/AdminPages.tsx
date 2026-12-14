@@ -1,7 +1,9 @@
+import { friendlyError } from '../../api';
 import { useCallback, useEffect, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { CheckCircle2, DatabaseBackup, RefreshCw, Save, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { api, healthInfo } from '../../api';
+import { loadSession } from '../../auth';
 import type { AuditLogItem, AutomationLog, BackendUser, BackupItem, ConnectorStatus, EvalReport, EvolutionProposal, MerchantCostConfig, MerchantCostImportResult, RunListItem, SourceItem } from '../../types';
 import { normalizeSourceHealth } from '../../types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -11,6 +13,10 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingState, MetricCard, PageShell, SectionCard, fmtTime, money, percent, toast } from '../shared';
+
+// 客服政策库页（模块 C）：组件在 PolicyAdmin.tsx，此处最小接线导出；
+// AdminApp 增加 policies 路由与导航项后即可达（见模块汇报合并指令）。
+export { PolicyAdmin } from './PolicyAdmin';
 
 function langfuseConfigured(): boolean | null {
   const value = healthInfo?.langfuse;
@@ -57,14 +63,16 @@ export function AdminOverview({ onNavigate }: { onNavigate: (route: string) => v
   const needsKeySources = sources.filter((source) => normalizeSourceHealth(source) === 'needs_key');
   const failedLogs = logs.filter((log) => ['failed', 'error'].includes(log.status));
   const pendingProposals = proposals.filter((proposal) => proposal.status === 'pending');
+  const gateBlockedProposals = proposals.filter((proposal) => proposal.status === 'gate_blocked');
   const awaitingRuns = runs.filter((run) => run.status === 'awaiting_approval');
   const langfuse = langfuseConfigured();
 
   const issues = [
-    ...needsKeySources.map((source) => ({ key: `source-${source.id}`, level: '高', title: `数据源待 Key：${source.name}`, detail: source.detail || '真实商品结论依赖该数据源', route: 'sources', label: '去配置' })),
+    ...needsKeySources.map((source) => ({ key: `source-${source.id}`, level: '高', title: `数据源待配置密钥：${source.name}`, detail: '真实商品结论依赖该数据源，配置密钥后可用', route: 'sources', label: '去配置' })),
     ...(evalReport && !evalReport.baseline_pass ? [{ key: 'eval', level: '高', title: '评估基线门禁未通过', detail: '未通过时不应放大自动动作', route: 'eval', label: '看门禁' }] : []),
     ...(failedLogs.length ? [{ key: 'logs', level: '中', title: `${failedLogs.length} 条自动化失败日志`, detail: '检查定时任务与数据源巡检', route: 'automation', label: '看自动化' }] : []),
     ...(pendingProposals.length ? [{ key: 'proposals', level: '中', title: `${pendingProposals.length} 个进化提案待审批`, detail: '批准后才进入后续合并流程', route: 'automation', label: '去审批' }] : []),
+    ...(gateBlockedProposals.length ? [{ key: 'gate-blocked', level: '低', title: `${gateBlockedProposals.length} 个提案被门禁拦截`, detail: '未通过质量门禁，未进入审批队列；查看拦截规则分布', route: 'automation', label: '看门禁统计' }] : []),
     ...(awaitingRuns.length ? [{ key: 'runs', level: '中', title: `${awaitingRuns.length} 次运行待审批`, detail: '运行审批积压会影响运营闭环', route: 'runs', label: '看运行' }] : []),
     ...(connectors && connectors.configured_count === 0 ? [{ key: 'connectors', level: '中', title: '通知连接器尚未配置', detail: '钉钉/飞书 webhook 未配置，日报与审批卡无法推送', route: 'sources', label: '去配置' }] : []),
   ];
@@ -83,27 +91,27 @@ export function AdminOverview({ onNavigate }: { onNavigate: (route: string) => v
       workflow="查看治理风险（0 步）→ 进入配置页处理（1 步）→ 回到运营端验证真实数据"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
     >
-      {loading ? <LoadingState label="正在加载管理概览…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
+      {loading ? <LoadingState label="正在加载管理概览…" variant="kpi" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard title="数据源健康" value={`${connectedSources}/${sources.length}`} hint={needsKeySources.length ? `${needsKeySources.length} 个待 Key` : '无待 Key 数据源'} tone={needsKeySources.length ? 'warning' : 'success'} />
-            <MetricCard title="连接器配置" value={connectors ? `${connectors.configured_count}/${connectors.total}` : '—'} hint={connectors ? `待审批 ${connectors.pending_approvals}` : '未返回'} tone={connectors?.configured_count ? 'success' : 'warning'} />
-            <MetricCard title="评估门禁" value={evalReport ? (evalReport.baseline_pass ? '通过' : '未通过') : '—'} hint={evalReport ? `生成于 ${fmtTime(evalReport.generated_at)}` : '未返回'} tone={evalReport?.baseline_pass ? 'success' : 'danger'} />
-            <MetricCard title="LLM / Langfuse" value={healthInfo?.executor ?? '—'} hint={`Langfuse ${langfuse == null ? '未上报' : langfuse ? '已配置' : '未配置'}`} tone={langfuse ? 'success' : 'warning'} />
+            <MetricCard title="数据源健康" value={`${connectedSources}/${sources.length}`} hint={needsKeySources.length ? `${needsKeySources.length} 个待配置密钥` : '无待配置密钥的数据源'} tone={needsKeySources.length ? 'warning' : 'success'} />
+            <MetricCard title="连接器配置" value={connectors ? `${connectors.configured_count}/${connectors.total}` : '—'} hint={connectors ? `待审批 ${connectors.pending_approvals}` : '暂未加载'} tone={connectors?.configured_count ? 'success' : 'warning'} />
+            <MetricCard title="评估门禁" value={evalReport ? (evalReport.baseline_pass ? '通过' : '未通过') : '—'} hint={evalReport ? `生成于 ${fmtTime(evalReport.generated_at)}` : '暂无评估报告'} tone={evalReport?.baseline_pass ? 'success' : 'danger'} />
+            <MetricCard title="LLM / Langfuse" value={healthInfo?.executor ?? '—'} hint={`Langfuse ${langfuse == null ? '暂未上报' : langfuse ? '已配置' : '未配置'}`} tone={langfuse ? 'success' : 'warning'} />
           </div>
           <div className="mt-4 grid gap-4 xl:grid-cols-3">
             <SectionCard title="治理待办" description="按风险排序的配置与门禁事项" className="xl:col-span-2">
-              {issues.length ? <DataTable columns={columns} data={issues} getRowId={(row) => row.key} enableSearch={false} pageSize={8} totalLabel="项治理待办" /> : <EmptyState text="当前没有治理待办" />}
+              {issues.length ? <DataTable columns={columns} data={issues} getRowId={(row) => row.key} enableSearch={false} pageSize={8} totalLabel="项治理待办" /> : <EmptyState compact title="暂无治理待办" description="当前没有需要处理的配置与门禁事项；出现风险时这里会按优先级列出。" />}
             </SectionCard>
-            <SectionCard title="系统摘要" description="后端健康接口返回">
+            <SectionCard title="系统摘要" description="系统健康与配置摘要">
               <DescriptionList columns={1} items={[
                 { label: '服务状态', value: healthInfo?.status ?? '—' },
                 { label: '版本', value: healthInfo?.version ?? '—' },
                 { label: '引擎模式', value: healthInfo?.engine_mode ?? '—' },
                 { label: '执行器', value: healthInfo?.executor ?? '—' },
                 { label: '知识库条目', value: healthInfo?.knowledge?.playbook_count ?? '—' },
-                { label: '种子数据标记', value: healthInfo?.demo_data ? '后端仍含种子数据' : '否' },
-                { label: '自动化总开关', value: healthInfo?.automation?.enabled == null ? '未上报' : healthInfo.automation.enabled ? '已启用' : '未启用' },
+                { label: '种子数据标记', value: healthInfo?.demo_data ? '仍含演示种子数据' : '否' },
+                { label: '自动化总开关', value: healthInfo?.automation?.enabled == null ? '暂未上报' : healthInfo.automation.enabled ? '已启用' : '未启用' },
               ]} />
             </SectionCard>
           </div>
@@ -137,7 +145,7 @@ const EMPTY_COST_FORM: CostForm = {
   supplier: '', note: '',
 };
 
-const COST_SOURCE_LABELS: Record<string, string> = { manual: '手动录入', csv_import: 'CSV 导入', factory_1688: '1688' };
+const COST_SOURCE_LABELS: Record<string, string> = { manual: '手动录入', user: '商家录入', csv_import: 'CSV 导入', factory_1688: '1688', default: '默认·可改' };
 
 function parseOptionalNumber(value: string): number | null {
   const trimmed = value.trim();
@@ -185,7 +193,7 @@ export function MerchantCosts() {
       const result = await api.merchantCosts(filterPlatform.trim(), filterCategory.trim());
       setItems(result.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '商家成本配置加载失败');
+      setError(friendlyError(err, '商家成本配置加载失败'));
       setItems([]);
     } finally {
       setLoading(false);
@@ -252,7 +260,7 @@ export function MerchantCosts() {
       setForm(EMPTY_COST_FORM);
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '保存失败');
+      toast.error(friendlyError(err, '保存失败'));
     } finally {
       setSaving(false);
     }
@@ -266,7 +274,7 @@ export function MerchantCosts() {
       if (form.id === item.id) setForm(EMPTY_COST_FORM);
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '删除失败');
+      toast.error(friendlyError(err, '删除失败'));
     }
   };
 
@@ -284,7 +292,7 @@ export function MerchantCosts() {
       else toast.warning('CSV 未导入任何配置，请查看下方错误报告');
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'CSV 导入失败');
+      toast.error(friendlyError(err, 'CSV 导入失败'));
     } finally {
       setImporting(false);
     }
@@ -312,7 +320,9 @@ export function MerchantCosts() {
     { accessorKey: 'ad_rate', header: '广告占比', size: 84, cell: ({ row }) => percent(row.original.ad_rate) },
     { accessorKey: 'return_rate', header: '退货率', size: 76, cell: ({ row }) => percent(row.original.return_rate) },
     { accessorKey: 'return_loss_rate', header: '退货损耗', size: 84, cell: ({ row }) => percent(row.original.return_loss_rate) },
-    { accessorKey: 'source', header: '来源', size: 92, cell: ({ row }) => <Badge variant="muted">{COST_SOURCE_LABELS[row.original.source] ?? row.original.source}</Badge> },
+    { accessorKey: 'source', header: '来源', size: 110, cell: ({ row }) => row.original.source === 'default'
+      ? <Badge variant="warning">默认·可改</Badge>
+      : <Badge variant="muted">{COST_SOURCE_LABELS[row.original.source] ?? row.original.source}</Badge> },
     { accessorKey: 'updated_at', header: '更新时间', size: 150, cell: ({ row }) => fmtTime(row.original.updated_at) },
     {
       id: 'actions',
@@ -338,8 +348,8 @@ export function MerchantCosts() {
     >
       <Alert variant="info">
         <ShieldAlert className="h-4 w-4" />
-        <AlertTitle>后端持久化（/api/merchant/costs）</AlertTitle>
-        <AlertDescription>配置保存在后端数据库，运营端选品分析直接读取；留空字段表示未配置，选品页会把缺失项列入「数据不足」清单，不使用默认值冒充。</AlertDescription>
+        <AlertTitle>配置保存在系统数据库</AlertTitle>
+        <AlertDescription>配置保存后，运营端选品分析直接读取；留空字段表示未配置，选品页会把缺失项列入「数据不足」清单，不使用默认值冒充。</AlertDescription>
       </Alert>
 
       <SectionCard title="成本配置列表" description="支持按平台/类目筛选；编辑回填表单，保存即覆盖同平台+类目+产品键" className="mt-4">
@@ -348,9 +358,13 @@ export function MerchantCosts() {
           <FormField label="类目筛选" className="w-[200px]"><Input value={filterCategory} placeholder="如 车载收纳" onChange={(event) => setFilterCategory(event.target.value)} /></FormField>
           <Button variant="outline" onClick={() => void load()}>查询</Button>
         </div>
-        {loading ? <LoadingState label="正在加载成本配置…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : items.length ? (
+        {loading ? <LoadingState label="正在加载成本配置…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : items.length ? (
           <DataTable columns={columns} data={items} getRowId={(row) => row.id} searchPlaceholder="搜索平台/类目/供应商…" pageSize={10} totalLabel="条成本配置" />
-        ) : <EmptyState text="暂无成本配置。请在下方录入拿货价与费率，或导入供应商报价 CSV；配置前选品页会拒绝出结论。" />}
+        ) : (filterPlatform || filterCategory) ? (
+          <EmptyState title="没有符合筛选条件的成本配置" description="试试放宽平台或类目筛选。" action={{ label: '清除筛选', onClick: () => { setFilterPlatform(''); setFilterCategory(''); } }} />
+        ) : (
+          <EmptyState title="还没有成本配置" description="在下方录入拿货价与费率，或导入供应商报价 CSV；配置前选品页会拒绝出结论。" />
+        )}
       </SectionCard>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
@@ -456,6 +470,17 @@ export function UsersRoles() {
   const [newRole, setNewRole] = useState<'admin' | 'operator'>('operator');
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
+  const [registrationEnabled, setRegistrationEnabled] = useState<boolean | null>(null);
+  const [togglingRegistration, setTogglingRegistration] = useState(false);
+  const [resetTarget, setResetTarget] = useState<BackendUser | null>(null);
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetConfirm, setResetConfirm] = useState('');
+  const [resetErrors, setResetErrors] = useState<Record<string, string>>({});
+  const [resetting, setResetting] = useState(false);
+  const session = loadSession();
+  const actorRole = session?.user.role;
+  const actorName = session?.user.username;
+  const isOwner = actorRole === 'owner';
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -464,10 +489,16 @@ export function UsersRoles() {
       const result = await api.users();
       setUsers(result.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '用户列表加载失败');
+      setError(friendlyError(err, '用户列表加载失败'));
       setUsers([]);
     } finally {
       setLoading(false);
+    }
+    try {
+      const setting = await api.registrationSetting();
+      setRegistrationEnabled(setting.registration_enabled);
+    } catch {
+      setRegistrationEnabled(null);
     }
   }, []);
 
@@ -487,46 +518,172 @@ export function UsersRoles() {
       setNewPassword('');
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '创建用户失败');
+      toast.error(friendlyError(err, '创建用户失败'));
     } finally {
       setCreating(false);
     }
   };
 
+  const patch = async (user: BackendUser, body: { role?: string; is_active?: boolean }) => {
+    try {
+      const updated = await api.patchAccountUser(String(user.id), body);
+      toast.success(`用户 ${user.username} 已更新：${updated.role ?? user.role} / ${updated.is_active === false ? '停用' : '启用'}`);
+      await load();
+    } catch (err) {
+      toast.error(friendlyError(err, '更新用户失败，请稍后重试'));
+      await load();
+    }
+  };
+
+  const toggleRegistration = async () => {
+    if (registrationEnabled === null) return;
+    setTogglingRegistration(true);
+    try {
+      const setting = await api.setRegistrationSetting(!registrationEnabled);
+      setRegistrationEnabled(setting.registration_enabled);
+      toast.success(setting.registration_enabled ? '注册已开启，新用户可在运营端自助注册' : '注册已关闭，新用户需由管理员开通账号');
+    } catch (err) {
+      toast.error(friendlyError(err, '注册开关更新失败，请稍后重试'));
+    } finally {
+      setTogglingRegistration(false);
+    }
+  };
+
+  const submitReset = async () => {
+    if (!resetTarget) return;
+    const errors: Record<string, string> = {};
+    if (resetPassword.length < 8 || !/[A-Za-z]/.test(resetPassword) || !/\d/.test(resetPassword)) errors.password = '密码需为 8–128 位且同时包含字母和数字';
+    if (resetConfirm !== resetPassword) errors.confirm = '两次输入的密码不一致';
+    setResetErrors(errors);
+    if (Object.keys(errors).length) return;
+    setResetting(true);
+    try {
+      await api.resetUserPassword(String(resetTarget.id), resetPassword);
+      toast.success(`用户 ${resetTarget.username} 的密码已重置，该用户需重新登录`);
+      setResetTarget(null);
+      setResetPassword('');
+      setResetConfirm('');
+    } catch (err) {
+      toast.error(friendlyError(err, '重置密码失败，请稍后重试'));
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  const canManage = (user: BackendUser) => {
+    if (user.role === 'owner') return false;
+    if (user.username === actorName) return false;
+    if (actorRole === 'admin' && user.role !== 'operator') return false;
+    return true;
+  };
+
+  const roleBadge = (role: BackendUser['role']) => {
+    if (role === 'owner') return <Badge variant="danger">owner 所有者</Badge>;
+    if (role === 'admin') return <Badge variant="warning">admin 管理员</Badge>;
+    return <Badge variant="info">operator 运营</Badge>;
+  };
+
   const columns: ColumnDef<BackendUser, unknown>[] = [
-    { accessorKey: 'username', header: '账号', cell: ({ row }) => <span><span className="block font-medium">{row.original.username}</span><span className="text-xs text-muted-foreground">ID {row.original.id}{row.original.email ? ` · ${row.original.email}` : ''}</span></span> },
+    { accessorKey: 'username', header: '账号', cell: ({ row }) => <span><span className="block font-medium">{row.original.username}{row.original.username === actorName ? '（我）' : ''}</span><span className="text-xs text-muted-foreground">ID {row.original.id}{row.original.email ? ` · ${row.original.email}` : ''}</span></span> },
     {
       accessorKey: 'role',
       header: '角色',
-      size: 150,
-      cell: ({ row }) => <Badge variant={row.original.role === 'admin' ? 'warning' : 'info'}>{row.original.role === 'admin' ? 'admin 管理员' : 'operator 运营'}</Badge>,
+      size: 220,
+      cell: ({ row }) => (
+        <span className="flex items-center gap-2">
+          {roleBadge(row.original.role)}
+          {canManage(row.original) ? (
+            <select
+              aria-label={`修改 ${row.original.username} 角色`}
+              className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+              value={row.original.role}
+              onChange={(event) => void patch(row.original, { role: event.target.value })}
+            >
+              <option value="operator">operator</option>
+              {isOwner && <option value="admin">admin</option>}
+            </select>
+          ) : (
+            <span className="text-xs text-muted-foreground">{row.original.role === 'owner' ? '不可降权' : '不可操作'}</span>
+          )}
+        </span>
+      ),
     },
-    { accessorKey: 'is_active', header: '状态', size: 90, cell: ({ row }) => row.original.is_active ? <Badge variant="success">启用</Badge> : <Badge variant="danger">停用</Badge> },
+    {
+      accessorKey: 'is_active',
+      header: '状态',
+      size: 170,
+      cell: ({ row }) => (
+        <span className="flex items-center gap-2">
+          {row.original.is_active ? <Badge variant="success">启用</Badge> : <Badge variant="danger">停用</Badge>}
+          <Button size="sm" variant="outline" disabled={!canManage(row.original)} onClick={() => void patch(row.original, { is_active: !row.original.is_active })}>
+            {row.original.is_active ? '停用' : '启用'}
+          </Button>
+        </span>
+      ),
+    },
+    {
+      id: 'reset',
+      header: '密码',
+      size: 120,
+      cell: ({ row }) => (
+        <Button size="sm" variant="outline" disabled={!canManage(row.original)} onClick={() => { setResetTarget(row.original); setResetPassword(''); setResetConfirm(''); setResetErrors({}); }}>
+          重置密码
+        </Button>
+      ),
+    },
     { accessorKey: 'created_at', header: '创建时间', size: 170, cell: ({ row }) => fmtTime(row.original.created_at) },
     {
       id: 'scope',
       header: '可访问入口',
       enableSorting: false,
-      cell: ({ row }) => row.original.role === 'admin' ? '运营端 + 管理后台' : '仅运营端',
+      cell: ({ row }) => row.original.role === 'operator' ? '仅运营端' : '运营端 + 管理后台',
     },
   ];
 
   return (
     <PageShell
       title="用户与角色管理"
-      description="维护运营与管理员角色边界：operator 只能进入运营端，admin 可进入运营端与管理后台。用户数据来自后端真实接口。"
+      description="维护所有者、管理员与运营的角色边界：operator 只能进入运营端，admin 与 owner 可进入运营端与管理后台。用户数据为系统真实账号。"
       breadcrumb={['CommercePilot', '管理后台', '用户与角色']}
-      workflow="查看用户与权限矩阵（0 步）→ 新建运营账号（1 步）→ 用该账号验证管理端被拒"
+      workflow="查看用户与权限矩阵（0 步）→ 新建或管理账号（1 步）→ 用该账号验证权限边界"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
     >
       <div className="grid gap-4 xl:grid-cols-3">
-        <SectionCard title="用户列表" description="后端 /api/auth/users 真实数据" className="xl:col-span-2">
-          {loading ? <LoadingState label="正在加载用户…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : users.length ? (
+        <SectionCard title="用户列表" description="账号与角色清单（owner 不可停用/降权）" className="xl:col-span-2">
+          {loading ? <LoadingState label="正在加载用户…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : users.length ? (
             <DataTable columns={columns} data={users} getRowId={(row) => String(row.id)} searchPlaceholder="搜索用户…" pageSize={10} totalLabel="个用户" />
-          ) : <EmptyState text="暂无用户" />}
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">后端暂未提供改角色/停用接口，角色在创建时确定；如需调整请新建账号并停用旧账号（停用接口待后端补充）。</p>
+          ) : <EmptyState title="还没有用户账号" description="在右侧「新建用户」创建运营或管理员账号。" />}
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">改角色对已登录会话即时生效；停用会立即撤销该用户全部会话。管理员只能管理运营账号，管理员账号由所有者管理。</p>
+          {resetTarget && (
+            <div className="mt-4 space-y-3 rounded-md border border-border p-4">
+              <p className="text-sm font-medium">重置用户 {resetTarget.username} 的密码</p>
+              <p className="text-xs text-muted-foreground">重置后该用户旧密码立即失效、全部会话被撤销，需用新密码重新登录。</p>
+              <FormField label="新密码" error={resetErrors.password}>
+                <Input type="password" value={resetPassword} autoComplete="new-password" placeholder="8–128 位，含字母和数字" onChange={(event) => setResetPassword(event.target.value)} />
+              </FormField>
+              <FormField label="确认新密码" error={resetErrors.confirm}>
+                <Input type="password" value={resetConfirm} autoComplete="new-password" placeholder="请再次输入新密码" onChange={(event) => setResetConfirm(event.target.value)} />
+              </FormField>
+              <div className="flex gap-2">
+                <Button disabled={resetting} onClick={() => void submitReset()}>{resetting ? '重置中…' : '确认重置'}</Button>
+                <Button variant="outline" disabled={resetting} onClick={() => setResetTarget(null)}>取消</Button>
+              </div>
+            </div>
+          )}
         </SectionCard>
         <div className="space-y-4">
+          <SectionCard title="开放注册" description="新用户自助注册开关（注册后为运营账号）">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm">注册状态</span>
+                {registrationEnabled === null ? <Badge variant="muted">读取中…</Badge> : registrationEnabled ? <Badge variant="success">开放注册</Badge> : <Badge variant="danger">已关闭</Badge>}
+              </div>
+              <Button variant="outline" disabled={togglingRegistration || registrationEnabled === null} onClick={() => void toggleRegistration()}>
+                {togglingRegistration ? '更新中…' : registrationEnabled ? '关闭注册' : '开启注册'}
+              </Button>
+              <p className="text-xs leading-5 text-muted-foreground">关闭后运营端登录页不再展示注册入口，未登录用户无法自助注册，只能由管理员在此新建账号。</p>
+            </div>
+          </SectionCard>
           <SectionCard title="新建用户" description="密码至少 8 位，创建后立即生效">
             <div className="space-y-3">
               <FormField label="用户名" error={formErrors.username}>
@@ -540,26 +697,77 @@ export function UsersRoles() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="operator">operator 运营（仅运营端）</SelectItem>
-                    <SelectItem value="admin">admin 管理员（双端）</SelectItem>
+                    {isOwner && <SelectItem value="admin">admin 管理员（双端）</SelectItem>}
                   </SelectContent>
                 </Select>
               </FormField>
               <Button disabled={creating} onClick={() => void create()}>{creating ? '创建中…' : '创建用户'}</Button>
             </div>
           </SectionCard>
-          <SectionCard title="权限矩阵" description="双入口访问边界（后端中间件强制）">
+          <SectionCard title="权限矩阵" description="三级角色访问边界（后端接口层强制）">
             <DescriptionList columns={1} items={[
-              { label: '运营端（/）', value: 'admin、operator 均可访问' },
-              { label: '管理后台（/admin.html）', value: '仅 admin；operator 访问直接拒绝' },
-              { label: '数据源与 Key 配置', value: '仅 admin' },
-              { label: '商家成本配置', value: '仅 admin 修改，operator 在选品页使用后端解析结果' },
-              { label: '评估门禁与自动化开关', value: '仅 admin' },
+              { label: '运营端（/）', value: 'owner、admin、operator 均可访问' },
+              { label: '管理后台（/admin.html）', value: 'owner 与 admin；operator 访问直接拒绝' },
+              { label: '用户管理', value: 'admin 仅管理运营账号；owner 管理管理员与运营账号；owner 不可停用/降权' },
+              { label: '数据源与 Key 配置', value: '仅 admin/owner' },
+              { label: '商家成本配置', value: '仅 admin/owner 修改，operator 在选品页使用后端解析结果' },
+              { label: '评估门禁与自动化开关', value: '仅 admin/owner' },
               { label: '客服发送与上架审批', value: '运营端人工审批，审批人绑定登录态并写审计' },
             ]} />
           </SectionCard>
         </div>
       </div>
     </PageShell>
+  );
+}
+
+const AUDIT_TARGET_LABELS: Record<string, string> = {
+  user: '用户', merchant: '商家配置', selection: '选品', listing: '上架物料', support: '客服',
+  watchlist: '关注清单', pipeline: '开店流水线', analysis: '深度分析', backup: '备份', orders: '订单',
+  admin: '管理后台', system: '系统', products: '商品', inventory: '库存', automation: '自动化',
+};
+
+const AUDIT_ROLE_LABELS: Record<string, string> = { admin: '管理员', operator: '运营', system: '系统' };
+
+const AUDIT_DETAIL_LABELS: Record<string, string> = {
+  method: '请求方法', path: '请求路径', status_code: '状态码', reason: '原因',
+  username: '用户名', role: '角色', count: '数量', filename: '文件名', size_bytes: '大小（字节）',
+  proposal_id: '提案编号', run_id: '运行编号', ticket_id: '工单编号', order_id: '订单编号',
+  product_id: '商品编号', source_id: '数据源编号', channel: '渠道', platform: '平台',
+  from_status: '原状态', to_status: '新状态', decision: '决定', note: '备注',
+};
+
+const AUDIT_REASON_LABELS: Record<string, string> = {
+  invalid_credentials: '用户名或密码错误', rate_limited: '登录过于频繁', forbidden: '无权限访问',
+  not_found: '对象不存在', validation_error: '参数校验未通过',
+};
+
+function formatAuditDetailValue(key: string, value: unknown): string {
+  if (value == null) return '—';
+  if (typeof value === 'boolean') return value ? '是' : '否';
+  if (typeof value === 'number') return String(value);
+  if (typeof value === 'string') {
+    if (key === 'reason') return AUDIT_REASON_LABELS[value] ?? value;
+    if (key === 'role') return AUDIT_ROLE_LABELS[value] ?? value;
+    return value;
+  }
+  if (Array.isArray(value)) return value.length ? `共 ${value.length} 项` : '无';
+  return `共 ${Object.keys(value as Record<string, unknown>).length} 项`;
+}
+
+function AuditDetailView({ detail }: { detail: Record<string, unknown> }) {
+  const entries = Object.entries(detail ?? {});
+  if (!entries.length) return <span className="text-xs text-muted-foreground">无附加详情</span>;
+  return (
+    <span className="mt-1 block space-y-0.5">
+      {entries.slice(0, 5).map(([key, value]) => (
+        <span key={key} className="block text-xs leading-5 text-muted-foreground">
+          <span className="font-medium text-foreground/70">{AUDIT_DETAIL_LABELS[key] ?? key}：</span>
+          <span className="break-all">{formatAuditDetailValue(key, value)}</span>
+        </span>
+      ))}
+      {entries.length > 5 && <span className="block text-xs text-muted-foreground">另有 {entries.length - 5} 项详情</span>}
+    </span>
   );
 }
 
@@ -588,7 +796,7 @@ export function AuditLog() {
       const result = await api.auditLogs(actionFilter.trim(), actorFilter.trim(), 200);
       setEvents(result.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '审计日志加载失败');
+      setError(friendlyError(err, '审计日志加载失败'));
       setEvents([]);
     } finally {
       setLoading(false);
@@ -603,7 +811,7 @@ export function AuditLog() {
       accessorKey: 'actor',
       header: '操作者',
       size: 150,
-      cell: ({ row }) => <span><span className="block font-medium">{row.original.actor}</span><span className="text-xs text-muted-foreground">{row.original.role}</span></span>,
+      cell: ({ row }) => <span><span className="block font-medium">{row.original.actor}</span><span className="text-xs text-muted-foreground">{AUDIT_ROLE_LABELS[row.original.role] ?? row.original.role}</span></span>,
     },
     {
       accessorKey: 'action',
@@ -616,8 +824,8 @@ export function AuditLog() {
       header: '对象',
       cell: ({ row }) => (
         <span>
-          <span className="block">{row.original.target_type}{row.original.target_id ? ` · ${row.original.target_id}` : ''}</span>
-          <span className="mt-1 block text-xs leading-5 text-muted-foreground">{JSON.stringify(row.original.detail).slice(0, 160)}</span>
+          <span className="block">{AUDIT_TARGET_LABELS[row.original.target_type] ?? row.original.target_type}{row.original.target_id ? ` · ${row.original.target_id}` : ''}</span>
+          <AuditDetailView detail={row.original.detail} />
         </span>
       ),
     },
@@ -628,24 +836,32 @@ export function AuditLog() {
   return (
     <PageShell
       title="审计日志"
-      description="后端审计表记录登录、审批、配置变更、越权拒绝与备份操作，满足企业级可追溯要求。"
+      description="审计记录包含登录、审批、配置变更、越权拒绝与备份操作，满足企业级可追溯要求。"
       breadcrumb={['CommercePilot', '管理后台', '审计日志']}
       workflow="按动作/操作者筛选（1 步）→ 定位异常事件 → 回到对应治理页处理"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新审计</Button>}
     >
-      <SectionCard title="审计事件" description="后端 /api/audit/logs 真实数据，支持搜索、排序与分页">
+      <SectionCard title="审计事件" description="支持搜索、排序与分页">
         <div className="mb-3 flex flex-wrap items-end gap-2">
           <FormField label="动作筛选" className="w-[200px]"><Input value={actionFilter} placeholder="如 login_failed" onChange={(event) => setActionFilter(event.target.value)} /></FormField>
           <FormField label="操作者筛选" className="w-[180px]"><Input value={actorFilter} placeholder="如 admin" onChange={(event) => setActorFilter(event.target.value)} /></FormField>
           <Button variant="outline" onClick={() => void load()}>查询</Button>
         </div>
-        {loading ? <LoadingState label="正在加载审计日志…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : events.length ? (
+        {loading ? <LoadingState label="正在加载审计日志…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : events.length ? (
           <DataTable columns={columns} data={events} getRowId={(row) => String(row.id)} searchPlaceholder="搜索操作者/动作/对象…" pageSize={12} totalLabel="条审计事件" />
-        ) : <EmptyState text="暂无审计事件" />}
+        ) : (actionFilter || actorFilter) ? (
+          <EmptyState title="没有符合筛选条件的审计事件" description="试试放宽动作或操作者筛选。" action={{ label: '清除筛选', onClick: () => { setActionFilter(''); setActorFilter(''); } }} />
+        ) : (
+          <EmptyState title="暂无审计事件" description="登录、审批、配置变更等操作发生后，审计事件会记录在这里。" />
+        )}
       </SectionCard>
     </PageShell>
   );
 }
+
+const LLM_MISSING_LABELS: Record<string, string> = {
+  DEEPSEEK_API_KEY: 'DeepSeek 密钥', DASHSCOPE_API_KEY: '百炼密钥', OPENAI_API_KEY: 'OpenAI 密钥',
+};
 
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return '—';
@@ -662,9 +878,21 @@ export function SystemHealth() {
   const [backupError, setBackupError] = useState('');
   const [backupBusy, setBackupBusy] = useState(false);
   const [checkedAt, setCheckedAt] = useState('');
+  const [probes, setProbes] = useState<Array<{ name: string; status: string; detail?: string; latency_ms?: number }>>([]);
 
   const load = useCallback(async () => {
-    const [sourcesR, connectorsR, backupsR] = await Promise.allSettled([api.sources(), api.connectorsStatus(), api.backups()]);
+    const [sourcesR, connectorsR, backupsR, healthR] = await Promise.allSettled([api.sources(), api.connectorsStatus(), api.backups(), api.healthDetail()]);
+    if (healthR.status === 'fulfilled') {
+      const raw = (healthR.value as { components?: unknown }).components;
+      if (raw && typeof raw === 'object') {
+        setProbes(Object.entries(raw as Record<string, { status?: string; detail?: unknown; latency_ms?: number }>).map(([name, v]) => ({
+          name,
+          status: v?.status ?? 'unknown',
+          detail: typeof v?.detail === 'string' ? v.detail : undefined,
+          latency_ms: v?.latency_ms,
+        })));
+      }
+    }
     if (sourcesR.status === 'fulfilled') setSources(sourcesR.value.items);
     if (connectorsR.status === 'fulfilled') setConnectors(connectorsR.value);
     if (backupsR.status === 'fulfilled') {
@@ -672,7 +900,7 @@ export function SystemHealth() {
       setBackupKeep(backupsR.value.keep);
       setBackupError('');
     } else {
-      setBackupError(backupsR.reason instanceof Error ? backupsR.reason.message : '备份列表加载失败');
+      setBackupError(friendlyError(backupsR.reason, '备份列表加载失败'));
     }
     setCheckedAt(new Date().toLocaleString('zh-CN', { hour12: false }));
   }, []);
@@ -686,7 +914,7 @@ export function SystemHealth() {
       toast.success(`备份已创建：${created.filename}（${formatBytes(created.size_bytes)}）`);
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '备份失败');
+      toast.error(friendlyError(err, '备份失败'));
     } finally {
       setBackupBusy(false);
     }
@@ -700,7 +928,7 @@ export function SystemHealth() {
       toast.success(`已恢复备份：${item.filename}，请刷新页面确认数据`);
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : '恢复失败');
+      toast.error(friendlyError(err, '恢复失败'));
     } finally {
       setBackupBusy(false);
     }
@@ -725,7 +953,7 @@ export function SystemHealth() {
         <MetricCard title="备份状态" value={backupError ? '加载失败' : backups.length ? `${backups.length} 份` : '暂无备份'} hint={backups[0] ? `最近 ${fmtTime(backups[0].created_at)}` : '点击下方立即备份'} tone={backupError || !backups.length ? 'warning' : 'success'} />
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <SectionCard title="后端健康详情" description={`最近检查：${checkedAt || '—'}`} className="xl:col-span-2">
+        <SectionCard title="系统健康详情" description={`最近检查：${checkedAt || '—'}`} className="xl:col-span-2">
           <DescriptionList items={[
             { label: '服务状态', value: healthInfo?.status ?? '—' },
             { label: '版本', value: healthInfo?.version ?? '—' },
@@ -733,13 +961,30 @@ export function SystemHealth() {
             { label: '执行器', value: healthInfo?.executor ?? '—' },
             { label: '模型', value: healthInfo?.model ?? healthInfo?.executor_detail?.model ?? '—' },
             { label: '知识库条目', value: healthInfo?.knowledge?.playbook_count ?? '—' },
-            { label: '种子数据标记', value: healthInfo?.demo_data ? '后端仍含种子数据（品牌/选品等需治理）' : '否' },
-            { label: 'Langfuse', value: langfuse == null ? '未上报' : langfuse ? '已配置' : '未配置' },
-            { label: '自动化总开关', value: healthInfo?.automation?.enabled == null ? '未上报' : healthInfo.automation.enabled ? '已启用' : '未启用' },
+            { label: '种子数据标记', value: healthInfo?.demo_data ? '仍含演示种子数据（品牌/选品等需治理）' : '否' },
+            { label: 'Langfuse', value: langfuse == null ? '暂未上报' : langfuse ? '已配置' : '未配置' },
+            { label: '自动化总开关', value: healthInfo?.automation?.enabled == null ? '暂未上报' : healthInfo.automation.enabled ? '已启用' : '未启用' },
             { label: '微调版本', value: healthInfo?.finetune?.active ?? healthInfo?.finetune?.adapter_version ?? '—' },
           ]} />
+          {probes.length > 0 && (
+            <div className="mt-4">
+              <p className="mb-2 text-sm font-medium">分项探针</p>
+              <div className="flex flex-wrap gap-2">
+                {probes.map((probe) => (
+                  <Badge key={probe.name} variant={probe.status === 'ok' ? 'success' : probe.status === 'degraded' ? 'warning' : 'danger'}>
+                    {probe.name}：{probe.status}{probe.latency_ms != null ? ` ${Math.round(probe.latency_ms)}ms` : ''}
+                  </Badge>
+                ))}
+              </div>
+              {probes.some((probe) => probe.detail) && (
+                <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                  {probes.filter((probe) => probe.detail).map((probe) => <li key={probe.name}>{probe.name}：{probe.detail}</li>)}
+                </ul>
+              )}
+            </div>
+          )}
         </SectionCard>
-        <SectionCard title="备份与恢复" description="后端 SQLite 在线备份，恢复前请先手动备份当前状态">
+        <SectionCard title="备份与恢复" description="在线备份业务数据库，恢复前请先手动备份当前状态">
           {backupError ? (
             <ErrorState text={backupError} onRetry={() => void load()} />
           ) : (
@@ -771,7 +1016,7 @@ export function SystemHealth() {
                     ]}
                   />
                 </div>
-              ) : <EmptyState text="暂无备份记录，点击「立即备份」创建第一份" />}
+              ) : <EmptyState compact title="暂无备份记录" description="点击「立即备份」创建第一份备份。" action={{ label: '立即备份', onClick: () => void runBackup() }} />}
               <DescriptionList columns={1} className="mt-4" items={[
                 { label: '备份对象', value: '业务数据库（含知识库、评估历史、运行轨迹、成本配置）' },
                 { label: '恢复验收', value: '每月一次恢复演练并记录耗时与数据完整性' },
@@ -794,7 +1039,7 @@ export function LlmConfig() {
     void api.evalReport().then(setEvalReport).catch(() => setEvalReport(null));
     void api.llmStatus()
       .then(setLlmStatus)
-      .catch((err) => setLlmError(err instanceof Error ? err.message : 'LLM 状态加载失败'));
+      .catch((err) => setLlmError(friendlyError(err, 'LLM 状态加载失败')));
   }, []);
 
   const llmJudge = evalReport?.judges.find((judge) => judge.name.toLowerCase().includes('llm'));
@@ -805,24 +1050,24 @@ export function LlmConfig() {
       title="LLM 配置状态"
       description="执行器、模型、Langfuse 观测、LLM Judge 与微调版本状态；密钥只在后端环境变量中配置，页面不回显。"
       breadcrumb={['CommercePilot', '管理后台', 'LLM 配置状态']}
-      workflow="查看模型与观测状态（0 步）→ 缺 Key 时在后端配置 → 回到评估中心确认 Judge 一致率"
+      workflow="查看模型与观测状态（0 步）→ 缺密钥时在系统配置中补齐 → 回到评估中心确认 Judge 一致率"
     >
       {llmError && <Alert variant="destructive" className="mb-4"><TriangleAlert className="h-4 w-4" /><AlertTitle>LLM 状态加载失败</AlertTitle><AlertDescription>{llmError}</AlertDescription></Alert>}
       {llmStatus && !llmStatus.enabled && (
         <Alert variant="warning" className="mb-4">
           <TriangleAlert className="h-4 w-4" />
           <AlertTitle>{llmStatus.mode_label}</AlertTitle>
-          <AlertDescription>{llmStatus.note} 缺失：{(llmStatus.missing ?? []).join('；')}</AlertDescription>
+          <AlertDescription>{llmStatus.note} 缺失：{(llmStatus.missing ?? []).map((m) => LLM_MISSING_LABELS[m] ?? '模型密钥').filter((v, i, arr) => arr.indexOf(v) === i).join('、') || '模型密钥'}</AlertDescription>
         </Alert>
       )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard title="运行模式" value={llmStatus?.mode_label ?? healthInfo?.engine_mode ?? '—'} hint={llmStatus ? '来自 /api/llm/status' : `引擎模式 ${healthInfo?.engine_mode ?? '—'}`} tone={llmStatus?.enabled ? 'success' : 'warning'} />
+        <MetricCard title="运行模式" value={llmStatus?.mode_label ?? healthInfo?.engine_mode ?? '—'} hint={llmStatus ? '来自模型配置状态' : `引擎模式 ${healthInfo?.engine_mode ?? '—'}`} tone={llmStatus?.enabled ? 'success' : 'warning'} />
         <MetricCard title="Provider / 模型" value={llmStatus?.enabled ? `${llmStatus.provider ?? '—'} / ${llmStatus.model ?? '—'}` : (healthInfo?.model ?? healthInfo?.executor_detail?.model ?? '—')} hint={llmStatus?.enabled ? `网关 ${llmStatus.gateway ?? '—'} · 单次成本上限 ¥${llmStatus.max_cost_cny_per_run ?? '—'}` : '规则引擎模式下为 rule-engine'} tone={llmStatus?.enabled ? 'success' : 'warning'} />
-        <MetricCard title="Langfuse" value={langfuse == null ? '未上报' : langfuse ? '已配置' : '未配置'} hint="配置后上报 Agent 轨迹与成本" tone={langfuse ? 'success' : 'warning'} />
+        <MetricCard title="Langfuse" value={langfuse == null ? '暂未上报' : langfuse ? '已配置' : '未配置'} hint="配置后上报 Agent 轨迹与成本" tone={langfuse ? 'success' : 'warning'} />
         <MetricCard title="LLM Judge" value={llmJudge ? (llmJudge.available ? '可用' : '缺席') : '—'} hint={llmJudge?.note ?? '以评估报告为准'} tone={llmJudge?.available ? 'success' : 'warning'} />
       </div>
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <SectionCard title="模型与执行器" description="后端健康接口返回" className="xl:col-span-2">
+        <SectionCard title="模型与执行器" description="模型与执行器状态" className="xl:col-span-2">
           <DescriptionList items={[
             { label: '执行器', value: healthInfo?.executor ?? '—' },
             { label: '执行器详情', value: healthInfo?.executor_detail?.executor ?? '—' },
@@ -835,7 +1080,7 @@ export function LlmConfig() {
             <Alert variant="warning" className="mt-4">
               <TriangleAlert className="h-4 w-4" />
               <AlertTitle>当前为规则引擎兜底</AlertTitle>
-              <AlertDescription>真实 LLM 执行需要后端配置模型 Key 后切换执行器；未配置时系统使用规则引擎，不编造 LLM 输出。配置完成后请在评估中心确认 Judge 与黄金集指标。</AlertDescription>
+              <AlertDescription>真实 LLM 执行需要配置模型密钥后切换执行器；未配置时系统使用规则引擎，不编造 LLM 输出。配置完成后请在评估中心确认 Judge 与黄金集指标。</AlertDescription>
             </Alert>
           )}
           {finetuneVersions.length > 0 && (
@@ -857,11 +1102,11 @@ export function LlmConfig() {
         </SectionCard>
         <SectionCard title="观测与 Judge" description="Langfuse 与评估 Judge 状态">
           <DescriptionList columns={1} items={[
-            { label: 'Langfuse', value: langfuse == null ? '后端未上报' : langfuse ? '已配置' : '未配置' },
-            { label: 'LLM Judge', value: llmJudge ? (llmJudge.available ? '可用' : '缺席') : '未返回' },
+            { label: 'Langfuse', value: langfuse == null ? '暂未上报' : langfuse ? '已配置' : '未配置' },
+            { label: 'LLM Judge', value: llmJudge ? (llmJudge.available ? '可用' : '缺席') : '暂未加载' },
             { label: 'LLM Judge 一致率', value: percent(llmJudge?.agreement) },
             { label: 'LLM Judge Kappa', value: llmJudge?.kappa == null ? '—' : llmJudge.kappa.toFixed(3) },
-            { label: '说明', value: llmJudge?.note ?? '配置 LLM Key 后本路 Judge 自动参与一致率计算' },
+            { label: '说明', value: llmJudge?.note ?? '配置模型密钥后本路 Judge 自动参与一致率计算' },
           ]} />
           {langfuse === false && (
             <Alert variant="info" className="mt-4">
@@ -872,6 +1117,78 @@ export function LlmConfig() {
           )}
         </SectionCard>
       </div>
+    </PageShell>
+  );
+}
+
+interface ChannelItem {
+  channel: string;
+  label: string;
+  adapter_status: string;
+  access_path?: string;
+  sync_note?: string;
+  products?: number;
+  orders?: number;
+}
+
+export function ChannelsAdmin() {
+  const [items, setItems] = useState<ChannelItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await api.teamChannels();
+      setItems((data.items ?? []) as ChannelItem[]);
+    } catch (err) {
+      setError(friendlyError(err, '渠道列表加载失败'));
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const columns: ColumnDef<ChannelItem, unknown>[] = [
+    { accessorKey: 'label', header: '渠道', cell: ({ row }) => <span className="font-medium">{row.original.label}</span> },
+    {
+      accessorKey: 'adapter_status',
+      header: '适配器状态',
+      size: 140,
+      cell: ({ row }) => row.original.adapter_status === 'connected'
+        ? <Badge variant="success">已连接</Badge>
+        : <Badge variant="warning">待配置</Badge>,
+    },
+    { accessorKey: 'products', header: '在售商品', size: 100, cell: ({ row }) => row.original.products ?? 0 },
+    { accessorKey: 'orders', header: '订单', size: 100, cell: ({ row }) => row.original.orders ?? 0 },
+    {
+      id: 'access',
+      header: '接入路径',
+      cell: ({ row }) => (
+        <span>
+          <span className="block text-sm leading-5">{row.original.access_path ?? '—'}</span>
+          {row.original.sync_note && <span className="mt-1 block text-xs leading-5 text-muted-foreground">{row.original.sync_note}</span>}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <PageShell
+      title="店铺与渠道"
+      description="渠道是横切作用域：商品、订单、库存与成本均带渠道维度。平台直连需商家本人授权，未配置时走导出表导入同步。"
+      breadcrumb={['CommercePilot', '管理后台', '店铺与渠道']}
+      workflow="查看渠道状态 → 按接入路径完成平台授权 → 或先用导出表导入数据"
+      extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
+    >
+      <SectionCard title="渠道作用域与适配器" description="计数来自商品/订单台账按渠道统计；待配置渠道不造假同步数据">
+        {loading ? <LoadingState label="正在加载渠道…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : items.length ? (
+          <DataTable columns={columns} data={items} getRowId={(row) => row.channel} searchPlaceholder="搜索渠道…" pageSize={10} totalLabel="个渠道" />
+        ) : <EmptyState title="暂无渠道数据" description="导入商品或订单数据后，这里会按渠道统计作用域与适配器状态。" />}
+      </SectionCard>
     </PageShell>
   );
 }

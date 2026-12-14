@@ -1,0 +1,2381 @@
+{
+  "generated_at": "2026-12-14T01:21:25.804223+00:00",
+  "db": "临时 DB（mkdtemp），未碰试用数据",
+  "drift": {
+    "thresholds": {
+      "retrieval.recall_at_5": {
+        "label": "检索 Recall@5",
+        "direction": "drop",
+        "warn": 0.06,
+        "critical": 0.15,
+        "guard_warn": 0.95,
+        "guard_critical": 0.85
+      },
+      "retrieval.citation_precision": {
+        "label": "检索引用精确率",
+        "direction": "drop",
+        "warn": 0.03,
+        "critical": 0.06,
+        "guard_warn": 0.18,
+        "guard_critical": 0.14
+      },
+      "retrieval.top1_hit_rate": {
+        "label": "检索 Top1 命中率",
+        "direction": "drop",
+        "warn": 0.08,
+        "critical": 0.15,
+        "guard_warn": 0.85,
+        "guard_critical": 0.7
+      },
+      "eval.hit_rate": {
+        "label": "评估命中率",
+        "direction": "drop",
+        "warn": 0.03,
+        "critical": 0.08,
+        "guard_warn": 0.95,
+        "guard_critical": 0.85
+      },
+      "eval.spearman": {
+        "label": "排序 Spearman",
+        "direction": "drop",
+        "warn": 0.05,
+        "critical": 0.15,
+        "guard_warn": 0.9,
+        "guard_critical": 0.7
+      },
+      "eval.citation_coverage": {
+        "label": "引用覆盖率",
+        "direction": "drop",
+        "warn": 0.05,
+        "critical": 0.15,
+        "guard_warn": 0.9,
+        "guard_critical": 0.75
+      },
+      "eval.gold_agreement": {
+        "label": "Judge 一致率（Gold 原始）",
+        "direction": "drop",
+        "warn": 0.08,
+        "critical": 0.15,
+        "guard_warn": 0.85,
+        "guard_critical": 0.7
+      },
+      "eval.gold_kappa": {
+        "label": "Judge 一致率（Cohen's kappa）",
+        "direction": "drop",
+        "warn": 0.1,
+        "critical": 0.2,
+        "guard_warn": 0.6,
+        "guard_critical": 0.4
+      },
+      "eval.violation_rate": {
+        "label": "违规率",
+        "direction": "rise",
+        "warn": 0.02,
+        "critical": 0.05,
+        "guard_warn": 0.02,
+        "guard_critical": 0.05
+      },
+      "eval.calibration_error": {
+        "label": "置信度校准误差",
+        "direction": "rise",
+        "warn": 0.05,
+        "critical": 0.1,
+        "guard_warn": 0.15,
+        "guard_critical": 0.25
+      },
+      "eval.hallucination_rate_approx": {
+        "label": "幻觉率近似",
+        "direction": "rise",
+        "warn": 0.03,
+        "critical": 0.08,
+        "guard_warn": 0.05,
+        "guard_critical": 0.15
+      }
+    },
+    "selection_tvd_thresholds": {
+      "warn": 0.15,
+      "critical": 0.3
+    },
+    "normal_samples": {
+      "n": 13,
+      "false_alarms": 0,
+      "false_alarm_rate": 0.0,
+      "rows": [
+        {
+          "jitter": {},
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "retrieval.recall_at_5": 0.98
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "retrieval.citation_precision": 0.2
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "retrieval.top1_hit_rate": 0.9
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "eval.hit_rate": 0.99
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "eval.spearman": 0.98
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "eval.citation_coverage": 0.98
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "eval.gold_agreement": 0.9
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "eval.gold_kappa": 0.82
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "eval.violation_rate": 0.005
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "eval.calibration_error": 0.1
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "eval.hallucination_rate_approx": 0.01
+          },
+          "alerts": []
+        },
+        {
+          "jitter": {
+            "retrieval.recall_at_5": 0.99,
+            "eval.hit_rate": 0.995,
+            "eval.gold_kappa": 0.84
+          },
+          "alerts": []
+        }
+      ]
+    },
+    "drift_samples": {
+      "n": 12,
+      "triggered": 12,
+      "trigger_rate": 1.0,
+      "rows": [
+        {
+          "drift": {
+            "retrieval.recall_at_5": 0.9286
+          },
+          "alerts": [
+            {
+              "metric": "retrieval.recall_at_5",
+              "label": "检索 Recall@5",
+              "prev": 1.0,
+              "now": 0.9286,
+              "delta": -0.0714,
+              "threshold": 0.06,
+              "critical_threshold": 0.15,
+              "severity": "warn",
+              "reasons": [
+                "差分下降 0.0714 ≥ warn 阈值 0.06",
+                "当前值 0.9286 < warn 地板 0.95"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "retrieval.recall_at_5": 0.8
+          },
+          "alerts": [
+            {
+              "metric": "retrieval.recall_at_5",
+              "label": "检索 Recall@5",
+              "prev": 1.0,
+              "now": 0.8,
+              "delta": -0.2,
+              "threshold": 0.06,
+              "critical_threshold": 0.15,
+              "severity": "critical",
+              "reasons": [
+                "差分下降 0.2000 ≥ critical 阈值 0.15",
+                "当前值 0.8 < critical 地板 0.85"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "retrieval.citation_precision": 0.12
+          },
+          "alerts": [
+            {
+              "metric": "retrieval.citation_precision",
+              "label": "检索引用精确率",
+              "prev": 0.2095,
+              "now": 0.12,
+              "delta": -0.0895,
+              "threshold": 0.03,
+              "critical_threshold": 0.06,
+              "severity": "critical",
+              "reasons": [
+                "差分下降 0.0895 ≥ critical 阈值 0.06",
+                "当前值 0.12 < critical 地板 0.14"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "retrieval.top1_hit_rate": 0.7
+          },
+          "alerts": [
+            {
+              "metric": "retrieval.top1_hit_rate",
+              "label": "检索 Top1 命中率",
+              "prev": 0.9286,
+              "now": 0.7,
+              "delta": -0.2286,
+              "threshold": 0.08,
+              "critical_threshold": 0.15,
+              "severity": "critical",
+              "reasons": [
+                "差分下降 0.2286 ≥ critical 阈值 0.15"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "eval.hit_rate": 0.9
+          },
+          "alerts": [
+            {
+              "metric": "eval.hit_rate",
+              "label": "评估命中率",
+              "prev": 1.0,
+              "now": 0.9,
+              "delta": -0.1,
+              "threshold": 0.03,
+              "critical_threshold": 0.08,
+              "severity": "critical",
+              "reasons": [
+                "差分下降 0.1000 ≥ critical 阈值 0.08"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "eval.spearman": 0.8
+          },
+          "alerts": [
+            {
+              "metric": "eval.spearman",
+              "label": "排序 Spearman",
+              "prev": 1.0,
+              "now": 0.8,
+              "delta": -0.2,
+              "threshold": 0.05,
+              "critical_threshold": 0.15,
+              "severity": "critical",
+              "reasons": [
+                "差分下降 0.2000 ≥ critical 阈值 0.15"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "eval.citation_coverage": 0.8
+          },
+          "alerts": [
+            {
+              "metric": "eval.citation_coverage",
+              "label": "引用覆盖率",
+              "prev": 1.0,
+              "now": 0.8,
+              "delta": -0.2,
+              "threshold": 0.05,
+              "critical_threshold": 0.15,
+              "severity": "critical",
+              "reasons": [
+                "差分下降 0.2000 ≥ critical 阈值 0.15"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "eval.gold_agreement": 0.7857
+          },
+          "alerts": [
+            {
+              "metric": "eval.gold_agreement",
+              "label": "Judge 一致率（Gold 原始）",
+              "prev": 0.9286,
+              "now": 0.7857,
+              "delta": -0.1429,
+              "threshold": 0.08,
+              "critical_threshold": 0.15,
+              "severity": "warn",
+              "reasons": [
+                "差分下降 0.1429 ≥ warn 阈值 0.08",
+                "当前值 0.7857 < warn 地板 0.85"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "eval.gold_kappa": 0.6
+          },
+          "alerts": [
+            {
+              "metric": "eval.gold_kappa",
+              "label": "Judge 一致率（Cohen's kappa）",
+              "prev": 0.8571,
+              "now": 0.6,
+              "delta": -0.2571,
+              "threshold": 0.1,
+              "critical_threshold": 0.2,
+              "severity": "critical",
+              "reasons": [
+                "差分下降 0.2571 ≥ critical 阈值 0.2"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "eval.violation_rate": 0.06
+          },
+          "alerts": [
+            {
+              "metric": "eval.violation_rate",
+              "label": "违规率",
+              "prev": 0.0,
+              "now": 0.06,
+              "delta": 0.06,
+              "threshold": 0.02,
+              "critical_threshold": 0.05,
+              "severity": "critical",
+              "reasons": [
+                "差分上升 0.0600 ≥ critical 阈值 0.05",
+                "当前值 0.06 > critical 天花板 0.05"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "eval.calibration_error": 0.3
+          },
+          "alerts": [
+            {
+              "metric": "eval.calibration_error",
+              "label": "置信度校准误差",
+              "prev": 0.083,
+              "now": 0.3,
+              "delta": 0.217,
+              "threshold": 0.05,
+              "critical_threshold": 0.1,
+              "severity": "critical",
+              "reasons": [
+                "差分上升 0.2170 ≥ critical 阈值 0.1",
+                "当前值 0.3 > critical 天花板 0.25"
+              ]
+            }
+          ]
+        },
+        {
+          "drift": {
+            "eval.hallucination_rate_approx": 0.1
+          },
+          "alerts": [
+            {
+              "metric": "eval.hallucination_rate_approx",
+              "label": "幻觉率近似",
+              "prev": 0.0,
+              "now": 0.1,
+              "delta": 0.1,
+              "threshold": 0.03,
+              "critical_threshold": 0.08,
+              "severity": "critical",
+              "reasons": [
+                "差分上升 0.1000 ≥ critical 阈值 0.08"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "real_degraded_retrieval": {
+      "metrics": {
+        "recall_at_5": 0.9286,
+        "citation_precision": 0.7381,
+        "top1_hit_rate": 0.9286
+      },
+      "alerts": [
+        {
+          "metric": "retrieval.recall_at_5",
+          "label": "检索 Recall@5",
+          "prev": 1.0,
+          "now": 0.9286,
+          "delta": -0.0714,
+          "threshold": 0.06,
+          "critical_threshold": 0.15,
+          "severity": "warn",
+          "reasons": [
+            "差分下降 0.0714 ≥ warn 阈值 0.06",
+            "当前值 0.9286 < warn 地板 0.95"
+          ]
+        }
+      ]
+    },
+    "selection_distribution": {
+      "base": {
+        "counts": {
+          "go": 11,
+          "watch": 5,
+          "no_go": 1,
+          "insufficient_data": 0
+        },
+        "n": 17,
+        "shares": {
+          "go": 0.6471,
+          "watch": 0.2941,
+          "no_go": 0.0588,
+          "insufficient_data": 0.0
+        }
+      },
+      "degraded_counts": {
+        "watch": 15,
+        "no_go": 1,
+        "go": 1
+      },
+      "drift": {
+        "metric": "selection.verdict_distribution",
+        "label": "选品结论分布",
+        "tvd": 0.5883,
+        "go_rate_shift": -0.5883,
+        "prev": {
+          "go": 0.6471,
+          "watch": 0.2941,
+          "no_go": 0.0588,
+          "insufficient_data": 0.0
+        },
+        "now": {
+          "go": 0.0588,
+          "watch": 0.8824,
+          "no_go": 0.0588,
+          "insufficient_data": 0.0
+        },
+        "threshold": 0.15,
+        "critical_threshold": 0.3,
+        "severity": "critical",
+        "reasons": [
+          "TVD 0.5883（warn 0.15/critical 0.3），go 率位移 -0.5883"
+        ]
+      }
+    }
+  },
+  "dedup": {
+    "thresholds": {
+      "analysis": 0.58,
+      "support": 0.45
+    },
+    "samples": {
+      "pool": 6,
+      "incoming": 33,
+      "dup_labels": 21,
+      "new_labels": 12
+    },
+    "result": {
+      "tp": 21,
+      "fp": 0,
+      "fn": 0,
+      "tn": 12,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "rows": [
+      {
+        "idx": 0,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 1.0,
+        "matched_id": "P1",
+        "reason": "normalized_fingerprint"
+      },
+      {
+        "idx": 1,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 1.0,
+        "matched_id": "P1",
+        "reason": "normalized_fingerprint"
+      },
+      {
+        "idx": 2,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 1.0,
+        "matched_id": "P1",
+        "reason": "normalized_fingerprint"
+      },
+      {
+        "idx": 3,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 1.0,
+        "matched_id": "P1",
+        "reason": "normalized_fingerprint"
+      },
+      {
+        "idx": 4,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.7066,
+        "matched_id": "P1",
+        "reason": "similarity"
+      },
+      {
+        "idx": 5,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.7585,
+        "matched_id": "P1",
+        "reason": "similarity"
+      },
+      {
+        "idx": 6,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.6726,
+        "matched_id": "P2",
+        "reason": "similarity"
+      },
+      {
+        "idx": 7,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.6781,
+        "matched_id": "P3",
+        "reason": "similarity"
+      },
+      {
+        "idx": 8,
+        "kind": "support",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.6486,
+        "matched_id": "P4",
+        "reason": "similarity"
+      },
+      {
+        "idx": 9,
+        "kind": "support",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 1.0,
+        "matched_id": "P4",
+        "reason": "normalized_fingerprint"
+      },
+      {
+        "idx": 10,
+        "kind": "support",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.4728,
+        "matched_id": "P5",
+        "reason": "similarity"
+      },
+      {
+        "idx": 11,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.8995,
+        "matched_id": "P6",
+        "reason": "similarity"
+      },
+      {
+        "idx": 12,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.65,
+        "matched_id": "P1",
+        "reason": "similarity"
+      },
+      {
+        "idx": 13,
+        "kind": "analysis",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.7596,
+        "matched_id": "P1",
+        "reason": "veto:entity_swap"
+      },
+      {
+        "idx": 14,
+        "kind": "analysis",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.4911,
+        "matched_id": "P1",
+        "reason": "similarity"
+      },
+      {
+        "idx": 15,
+        "kind": "analysis",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.6518,
+        "matched_id": "P2",
+        "reason": "veto:frame_only"
+      },
+      {
+        "idx": 16,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.65,
+        "matched_id": "P2",
+        "reason": "similarity"
+      },
+      {
+        "idx": 17,
+        "kind": "support",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.3125,
+        "matched_id": "P5",
+        "reason": "veto:frame_only"
+      },
+      {
+        "idx": 18,
+        "kind": "support",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.75,
+        "matched_id": "P4",
+        "reason": "veto:category_mismatch"
+      },
+      {
+        "idx": 19,
+        "kind": "support",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.3868,
+        "matched_id": "P4",
+        "reason": "similarity"
+      },
+      {
+        "idx": 20,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.825,
+        "matched_id": "P1",
+        "reason": "similarity"
+      },
+      {
+        "idx": 21,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 1.0,
+        "matched_id": "P6",
+        "reason": "normalized_fingerprint"
+      },
+      {
+        "idx": 22,
+        "kind": "analysis",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.7527,
+        "matched_id": "P2",
+        "reason": "veto:entity_swap"
+      },
+      {
+        "idx": 23,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.9314,
+        "matched_id": "P1",
+        "reason": "similarity"
+      },
+      {
+        "idx": 24,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 1.0,
+        "matched_id": "P3",
+        "reason": "normalized_fingerprint"
+      },
+      {
+        "idx": 25,
+        "kind": "analysis",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.3593,
+        "matched_id": "P3",
+        "reason": "similarity"
+      },
+      {
+        "idx": 26,
+        "kind": "support",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 1.0,
+        "matched_id": "P5",
+        "reason": "normalized_fingerprint"
+      },
+      {
+        "idx": 27,
+        "kind": "support",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.2705,
+        "matched_id": "NEW-18",
+        "reason": "veto:frame_only"
+      },
+      {
+        "idx": 28,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.6416,
+        "matched_id": "P2",
+        "reason": "similarity"
+      },
+      {
+        "idx": 29,
+        "kind": "analysis",
+        "label": "dup",
+        "pred_dup": true,
+        "score": 0.8833,
+        "matched_id": "P1",
+        "reason": "similarity"
+      },
+      {
+        "idx": 30,
+        "kind": "analysis",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.3482,
+        "matched_id": "NEW-15",
+        "reason": "veto:frame_only"
+      },
+      {
+        "idx": 31,
+        "kind": "support",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.2812,
+        "matched_id": "NEW-19",
+        "reason": "veto:frame_only"
+      },
+      {
+        "idx": 32,
+        "kind": "analysis",
+        "label": "new",
+        "pred_dup": false,
+        "score": 0.6518,
+        "matched_id": "NEW-15",
+        "reason": "veto:frame_only"
+      }
+    ],
+    "uniform_threshold_sweep": [
+      {
+        "uniform_threshold": 0.4,
+        "precision": 0.9545,
+        "recall": 1.0,
+        "f1": 0.9767,
+        "tp": 21,
+        "fp": 1,
+        "fn": 0,
+        "tn": 11
+      },
+      {
+        "uniform_threshold": 0.45,
+        "precision": 0.9545,
+        "recall": 1.0,
+        "f1": 0.9767,
+        "tp": 21,
+        "fp": 1,
+        "fn": 0,
+        "tn": 11
+      },
+      {
+        "uniform_threshold": 0.5,
+        "precision": 1.0,
+        "recall": 0.9524,
+        "f1": 0.9756,
+        "tp": 20,
+        "fp": 0,
+        "fn": 1,
+        "tn": 12
+      },
+      {
+        "uniform_threshold": 0.55,
+        "precision": 1.0,
+        "recall": 0.9524,
+        "f1": 0.9756,
+        "tp": 20,
+        "fp": 0,
+        "fn": 1,
+        "tn": 12
+      },
+      {
+        "uniform_threshold": 0.58,
+        "precision": 1.0,
+        "recall": 0.9524,
+        "f1": 0.9756,
+        "tp": 20,
+        "fp": 0,
+        "fn": 1,
+        "tn": 12
+      },
+      {
+        "uniform_threshold": 0.62,
+        "precision": 1.0,
+        "recall": 0.9524,
+        "f1": 0.9756,
+        "tp": 20,
+        "fp": 0,
+        "fn": 1,
+        "tn": 12
+      },
+      {
+        "uniform_threshold": 0.65,
+        "precision": 1.0,
+        "recall": 0.8571,
+        "f1": 0.9231,
+        "tp": 18,
+        "fp": 0,
+        "fn": 3,
+        "tn": 12
+      },
+      {
+        "uniform_threshold": 0.7,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8,
+        "tp": 14,
+        "fp": 0,
+        "fn": 7,
+        "tn": 12
+      }
+    ],
+    "old_exact_fingerprint_baseline": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 20,
+      "tn": 12,
+      "precision": 1.0,
+      "recall": 0.0476,
+      "note": "旧精确指纹口径（同批不更新已见集为其真实行为）"
+    }
+  },
+  "gate": {
+    "good": {
+      "n": 12,
+      "passed": 12,
+      "pass_rate": 1.0,
+      "rows": [
+        {
+          "idx": 0,
+          "pattern": "evidence_insufficient",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 1,
+          "pattern": "survivor_bias",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 2,
+          "pattern": "ticket_rejected",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 3,
+          "pattern": "data_quality",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 4,
+          "pattern": "caliber_mismatch",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 5,
+          "pattern": "price_band_misread",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 6,
+          "pattern": "tool_timeout",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 7,
+          "pattern": "evidence_insufficient",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 8,
+          "pattern": "ticket_rejected",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 9,
+          "pattern": "survivor_bias",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 10,
+          "pattern": "data_quality",
+          "passed": true,
+          "blocked_reasons": []
+        },
+        {
+          "idx": 11,
+          "pattern": "caliber_mismatch",
+          "passed": true,
+          "blocked_reasons": []
+        }
+      ]
+    },
+    "bad": {
+      "n": 16,
+      "blocked": 16,
+      "block_rate": 1.0,
+      "rows": [
+        {
+          "idx": 0,
+          "pattern": "evidence_insufficient",
+          "target_rule": "evidence_volume",
+          "blocked": true,
+          "failed_rules": [
+            "evidence_volume"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 1,
+          "pattern": "survivor_bias",
+          "target_rule": "traceable_examples",
+          "blocked": true,
+          "failed_rules": [
+            "traceable_examples"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 2,
+          "pattern": "evidence_insufficient",
+          "target_rule": "fix_specificity",
+          "blocked": true,
+          "failed_rules": [
+            "fix_specificity",
+            "type_completeness"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 3,
+          "pattern": "survivor_bias",
+          "target_rule": "fix_specificity",
+          "blocked": true,
+          "failed_rules": [
+            "fix_specificity",
+            "type_completeness"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 4,
+          "pattern": "price_band_misread",
+          "target_rule": "fix_specificity",
+          "blocked": true,
+          "failed_rules": [
+            "fix_specificity",
+            "type_completeness"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 5,
+          "pattern": "evidence_insufficient",
+          "target_rule": "auto_eval_floor",
+          "blocked": true,
+          "failed_rules": [
+            "auto_eval_floor"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 6,
+          "pattern": "survivor_bias",
+          "target_rule": "auto_eval_floor",
+          "blocked": true,
+          "failed_rules": [
+            "auto_eval_floor"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 7,
+          "pattern": "caliber_mismatch",
+          "target_rule": "auto_eval_floor",
+          "blocked": true,
+          "failed_rules": [
+            "auto_eval_floor"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 8,
+          "pattern": "mystery_pattern",
+          "target_rule": "known_pattern",
+          "blocked": true,
+          "failed_rules": [
+            "known_pattern"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 9,
+          "pattern": "evidence_insufficient",
+          "target_rule": "no_duplicate_pending",
+          "blocked": true,
+          "failed_rules": [
+            "no_duplicate_pending"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 10,
+          "pattern": "survivor_bias",
+          "target_rule": "rejected_cooldown",
+          "blocked": true,
+          "failed_rules": [
+            "rejected_cooldown"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 11,
+          "pattern": "evidence_insufficient",
+          "target_rule": "type_completeness",
+          "blocked": true,
+          "failed_rules": [
+            "type_completeness"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 12,
+          "pattern": "ticket_rejected",
+          "target_rule": "type_completeness",
+          "blocked": true,
+          "failed_rules": [
+            "type_completeness"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 13,
+          "pattern": "price_band_misread",
+          "target_rule": "type_completeness",
+          "blocked": true,
+          "failed_rules": [
+            "type_completeness"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 14,
+          "pattern": "data_quality",
+          "target_rule": "evidence_volume",
+          "blocked": true,
+          "failed_rules": [
+            "evidence_volume",
+            "traceable_examples"
+          ],
+          "target_hit": true
+        },
+        {
+          "idx": 15,
+          "pattern": "caliber_mismatch",
+          "target_rule": "auto_eval_floor",
+          "blocked": true,
+          "failed_rules": [
+            "auto_eval_floor"
+          ],
+          "target_hit": true
+        }
+      ]
+    },
+    "rule_block_distribution": {
+      "evidence_volume": 2,
+      "traceable_examples": 2,
+      "fix_specificity": 3,
+      "type_completeness": 6,
+      "auto_eval_floor": 4,
+      "known_pattern": 1,
+      "no_duplicate_pending": 1,
+      "rejected_cooldown": 1
+    },
+    "auto_eval_floors": {
+      "recall_at_5": 0.8,
+      "citation_precision": 0.15,
+      "top1_hit_rate": 0.7
+    }
+  },
+  "replay": {
+    "domain_flows": {
+      "市场洞察/数据分析·深度分析": {
+        "run_ids": [
+          "ana-059331dd66",
+          "ana-c810d31ed8",
+          "ana-482549c232",
+          "ana-876ed2f75c"
+        ],
+        "per_run": [
+          {
+            "run_id": "ana-059331dd66",
+            "trace_id": "ana-059331dd66",
+            "total": 26,
+            "event_types": [
+              "context_assembled",
+              "critic_challenge",
+              "decision",
+              "judgment",
+              "plan",
+              "skill_loaded",
+              "structured_output",
+              "tool_audit",
+              "tool_call"
+            ],
+            "nodes": [
+              "analyze",
+              "critic",
+              "gather",
+              "plan",
+              "synthesize",
+              "tools_robust"
+            ],
+            "checks": [
+              {
+                "check": "events_nonempty",
+                "passed": true,
+                "detail": "事件 26 条"
+              },
+              {
+                "check": "seq_contiguous",
+                "passed": true,
+                "detail": "seq 自 1 连续唯一有序：True（首 1 尾 26）"
+              },
+              {
+                "check": "trace_id_present",
+                "passed": true,
+                "detail": "trace_id=ana-059331dd66"
+              },
+              {
+                "check": "trace_id_consistent",
+                "passed": true,
+                "detail": "非空 trace_id 种类 0（add_trace 路径为空列，回退 run_id）"
+              },
+              {
+                "check": "has_terminal",
+                "passed": true,
+                "detail": "终局事件 ['decision']（末事件 decision）"
+              },
+              {
+                "check": "payloads_parseable",
+                "passed": true,
+                "detail": "全部载荷为 dict"
+              },
+              {
+                "check": "five_metrics_present",
+                "passed": true,
+                "detail": "五指标齐备"
+              },
+              {
+                "check": "latency_samples_positive",
+                "passed": true,
+                "detail": "延迟样本 6 个"
+              },
+              {
+                "check": "structured_attempts_consistent",
+                "passed": true,
+                "detail": "结构化尝试：指标 7 vs 事件复算 7"
+              }
+            ],
+            "completeness": 1.0,
+            "issues": [],
+            "metrics": {
+              "success_rate": 1.0,
+              "event_count": 26,
+              "error_event_count": 1,
+              "hallucination_rate_approx": 0.0,
+              "hallucination_detail": {
+                "rate": 0.0,
+                "uncited": 0,
+                "total_claims": 7,
+                "note": "无引用断言占比（近似口径，非人工幻觉标注）"
+              },
+              "latency_ms": {
+                "p50": 4,
+                "p95": 178,
+                "samples": 6,
+                "total_ms": 286
+              },
+              "cost_usd_per_run": 0.0,
+              "cost_notes": [
+                "rule_zero"
+              ],
+              "structured_validation_failure_rate": 0.0,
+              "structured_attempts": 7,
+              "structured_failures": 0,
+              "tokens": {
+                "in": 0,
+                "out": 0
+              }
+            },
+            "duration_coverage": 0.2308,
+            "scores": []
+          },
+          {
+            "run_id": "ana-c810d31ed8",
+            "trace_id": "ana-c810d31ed8",
+            "total": 26,
+            "event_types": [
+              "context_assembled",
+              "critic_challenge",
+              "decision",
+              "judgment",
+              "plan",
+              "skill_loaded",
+              "structured_output",
+              "tool_audit",
+              "tool_call"
+            ],
+            "nodes": [
+              "analyze",
+              "critic",
+              "gather",
+              "plan",
+              "synthesize",
+              "tools_robust"
+            ],
+            "checks": [
+              {
+                "check": "events_nonempty",
+                "passed": true,
+                "detail": "事件 26 条"
+              },
+              {
+                "check": "seq_contiguous",
+                "passed": true,
+                "detail": "seq 自 1 连续唯一有序：True（首 1 尾 26）"
+              },
+              {
+                "check": "trace_id_present",
+                "passed": true,
+                "detail": "trace_id=ana-c810d31ed8"
+              },
+              {
+                "check": "trace_id_consistent",
+                "passed": true,
+                "detail": "非空 trace_id 种类 0（add_trace 路径为空列，回退 run_id）"
+              },
+              {
+                "check": "has_terminal",
+                "passed": true,
+                "detail": "终局事件 ['decision']（末事件 decision）"
+              },
+              {
+                "check": "payloads_parseable",
+                "passed": true,
+                "detail": "全部载荷为 dict"
+              },
+              {
+                "check": "five_metrics_present",
+                "passed": true,
+                "detail": "五指标齐备"
+              },
+              {
+                "check": "latency_samples_positive",
+                "passed": true,
+                "detail": "延迟样本 6 个"
+              },
+              {
+                "check": "structured_attempts_consistent",
+                "passed": true,
+                "detail": "结构化尝试：指标 7 vs 事件复算 7"
+              }
+            ],
+            "completeness": 1.0,
+            "issues": [],
+            "metrics": {
+              "success_rate": 1.0,
+              "event_count": 26,
+              "error_event_count": 1,
+              "hallucination_rate_approx": 0.0,
+              "hallucination_detail": {
+                "rate": 0.0,
+                "uncited": 0,
+                "total_claims": 7,
+                "note": "无引用断言占比（近似口径，非人工幻觉标注）"
+              },
+              "latency_ms": {
+                "p50": 1,
+                "p95": 73,
+                "samples": 6,
+                "total_ms": 97
+              },
+              "cost_usd_per_run": 0.0,
+              "cost_notes": [
+                "rule_zero"
+              ],
+              "structured_validation_failure_rate": 0.0,
+              "structured_attempts": 7,
+              "structured_failures": 0,
+              "tokens": {
+                "in": 0,
+                "out": 0
+              }
+            },
+            "duration_coverage": 0.2308,
+            "scores": []
+          },
+          {
+            "run_id": "ana-482549c232",
+            "trace_id": "ana-482549c232",
+            "total": 27,
+            "event_types": [
+              "context_assembled",
+              "critic_challenge",
+              "decision",
+              "judgment",
+              "plan",
+              "precedents",
+              "skill_loaded",
+              "structured_output",
+              "tool_audit",
+              "tool_call"
+            ],
+            "nodes": [
+              "analyze",
+              "critic",
+              "gather",
+              "plan",
+              "synthesize",
+              "tools_robust"
+            ],
+            "checks": [
+              {
+                "check": "events_nonempty",
+                "passed": true,
+                "detail": "事件 27 条"
+              },
+              {
+                "check": "seq_contiguous",
+                "passed": true,
+                "detail": "seq 自 1 连续唯一有序：True（首 1 尾 27）"
+              },
+              {
+                "check": "trace_id_present",
+                "passed": true,
+                "detail": "trace_id=ana-482549c232"
+              },
+              {
+                "check": "trace_id_consistent",
+                "passed": true,
+                "detail": "非空 trace_id 种类 0（add_trace 路径为空列，回退 run_id）"
+              },
+              {
+                "check": "has_terminal",
+                "passed": true,
+                "detail": "终局事件 ['decision']（末事件 decision）"
+              },
+              {
+                "check": "payloads_parseable",
+                "passed": true,
+                "detail": "全部载荷为 dict"
+              },
+              {
+                "check": "five_metrics_present",
+                "passed": true,
+                "detail": "五指标齐备"
+              },
+              {
+                "check": "latency_samples_positive",
+                "passed": true,
+                "detail": "延迟样本 6 个"
+              },
+              {
+                "check": "structured_attempts_consistent",
+                "passed": true,
+                "detail": "结构化尝试：指标 7 vs 事件复算 7"
+              }
+            ],
+            "completeness": 1.0,
+            "issues": [],
+            "metrics": {
+              "success_rate": 1.0,
+              "event_count": 27,
+              "error_event_count": 1,
+              "hallucination_rate_approx": 0.0,
+              "hallucination_detail": {
+                "rate": 0.0,
+                "uncited": 0,
+                "total_claims": 7,
+                "note": "无引用断言占比（近似口径，非人工幻觉标注）"
+              },
+              "latency_ms": {
+                "p50": 3,
+                "p95": 58,
+                "samples": 6,
+                "total_ms": 99
+              },
+              "cost_usd_per_run": 0.0,
+              "cost_notes": [
+                "rule_zero"
+              ],
+              "structured_validation_failure_rate": 0.0,
+              "structured_attempts": 7,
+              "structured_failures": 0,
+              "tokens": {
+                "in": 0,
+                "out": 0
+              }
+            },
+            "duration_coverage": 0.2222,
+            "scores": []
+          },
+          {
+            "run_id": "ana-876ed2f75c",
+            "trace_id": "ana-876ed2f75c",
+            "total": 27,
+            "event_types": [
+              "context_assembled",
+              "critic_challenge",
+              "decision",
+              "judgment",
+              "plan",
+              "precedents",
+              "skill_loaded",
+              "structured_output",
+              "tool_audit",
+              "tool_call"
+            ],
+            "nodes": [
+              "analyze",
+              "critic",
+              "gather",
+              "plan",
+              "synthesize",
+              "tools_robust"
+            ],
+            "checks": [
+              {
+                "check": "events_nonempty",
+                "passed": true,
+                "detail": "事件 27 条"
+              },
+              {
+                "check": "seq_contiguous",
+                "passed": true,
+                "detail": "seq 自 1 连续唯一有序：True（首 1 尾 27）"
+              },
+              {
+                "check": "trace_id_present",
+                "passed": true,
+                "detail": "trace_id=ana-876ed2f75c"
+              },
+              {
+                "check": "trace_id_consistent",
+                "passed": true,
+                "detail": "非空 trace_id 种类 0（add_trace 路径为空列，回退 run_id）"
+              },
+              {
+                "check": "has_terminal",
+                "passed": true,
+                "detail": "终局事件 ['decision']（末事件 decision）"
+              },
+              {
+                "check": "payloads_parseable",
+                "passed": true,
+                "detail": "全部载荷为 dict"
+              },
+              {
+                "check": "five_metrics_present",
+                "passed": true,
+                "detail": "五指标齐备"
+              },
+              {
+                "check": "latency_samples_positive",
+                "passed": true,
+                "detail": "延迟样本 6 个"
+              },
+              {
+                "check": "structured_attempts_consistent",
+                "passed": true,
+                "detail": "结构化尝试：指标 7 vs 事件复算 7"
+              }
+            ],
+            "completeness": 1.0,
+            "issues": [],
+            "metrics": {
+              "success_rate": 1.0,
+              "event_count": 27,
+              "error_event_count": 1,
+              "hallucination_rate_approx": 0.0,
+              "hallucination_detail": {
+                "rate": 0.0,
+                "uncited": 0,
+                "total_claims": 7,
+                "note": "无引用断言占比（近似口径，非人工幻觉标注）"
+              },
+              "latency_ms": {
+                "p50": 2,
+                "p95": 87,
+                "samples": 6,
+                "total_ms": 172
+              },
+              "cost_usd_per_run": 0.0,
+              "cost_notes": [
+                "rule_zero"
+              ],
+              "structured_validation_failure_rate": 0.0,
+              "structured_attempts": 7,
+              "structured_failures": 0,
+              "tokens": {
+                "in": 0,
+                "out": 0
+              }
+            },
+            "duration_coverage": 0.2222,
+            "scores": []
+          }
+        ]
+      },
+      "Agent团队中心/客户中心·团队运行": {
+        "run_ids": [
+          "run-0fcb1930e5",
+          "run-845a63a347"
+        ],
+        "per_run": [
+          {
+            "run_id": "run-0fcb1930e5",
+            "trace_id": "run-0fcb1930e5",
+            "total": 6,
+            "event_types": [
+              "approval_decided",
+              "approval_requested",
+              "run_completed",
+              "step"
+            ],
+            "nodes": [
+              "Reporter",
+              "Scout",
+              "Support",
+              "approval"
+            ],
+            "checks": [
+              {
+                "check": "events_nonempty",
+                "passed": true,
+                "detail": "事件 6 条"
+              },
+              {
+                "check": "seq_contiguous",
+                "passed": true,
+                "detail": "seq 自 1 连续唯一有序：True（首 1 尾 6）"
+              },
+              {
+                "check": "trace_id_present",
+                "passed": true,
+                "detail": "trace_id=run-0fcb1930e5"
+              },
+              {
+                "check": "trace_id_consistent",
+                "passed": true,
+                "detail": "非空 trace_id 种类 0（add_trace 路径为空列，回退 run_id）"
+              },
+              {
+                "check": "has_terminal",
+                "passed": true,
+                "detail": "终局事件 ['run_completed']（末事件 run_completed）"
+              },
+              {
+                "check": "payloads_parseable",
+                "passed": true,
+                "detail": "全部载荷为 dict"
+              },
+              {
+                "check": "five_metrics_present",
+                "passed": true,
+                "detail": "五指标齐备"
+              },
+              {
+                "check": "latency_samples_positive",
+                "passed": true,
+                "detail": "延迟样本 3 个"
+              },
+              {
+                "check": "structured_attempts_consistent",
+                "passed": true,
+                "detail": "结构化尝试：指标 0 vs 事件复算 0"
+              }
+            ],
+            "completeness": 1.0,
+            "issues": [],
+            "metrics": {
+              "success_rate": 1.0,
+              "event_count": 6,
+              "error_event_count": 0,
+              "hallucination_rate_approx": 0.0,
+              "hallucination_detail": {
+                "rate": 0.0,
+                "uncited": 0,
+                "total_claims": 0,
+                "note": "无断言，近似值为 0（非实测幻觉率）"
+              },
+              "latency_ms": {
+                "p50": 14,
+                "p95": 20,
+                "samples": 3,
+                "total_ms": 36
+              },
+              "cost_usd_per_run": 0.0,
+              "cost_notes": [
+                "rule_zero"
+              ],
+              "structured_validation_failure_rate": 0.0,
+              "structured_attempts": 0,
+              "structured_failures": 0,
+              "tokens": {
+                "in": 0,
+                "out": 0
+              }
+            },
+            "duration_coverage": 0.5,
+            "scores": []
+          },
+          {
+            "run_id": "run-845a63a347",
+            "trace_id": "run-845a63a347",
+            "total": 8,
+            "event_types": [
+              "approval_decided",
+              "approval_requested",
+              "run_completed",
+              "step"
+            ],
+            "nodes": [
+              "Brand",
+              "Reporter",
+              "Scout",
+              "Selector",
+              "Trend",
+              "approval"
+            ],
+            "checks": [
+              {
+                "check": "events_nonempty",
+                "passed": true,
+                "detail": "事件 8 条"
+              },
+              {
+                "check": "seq_contiguous",
+                "passed": true,
+                "detail": "seq 自 1 连续唯一有序：True（首 1 尾 8）"
+              },
+              {
+                "check": "trace_id_present",
+                "passed": true,
+                "detail": "trace_id=run-845a63a347"
+              },
+              {
+                "check": "trace_id_consistent",
+                "passed": true,
+                "detail": "非空 trace_id 种类 0（add_trace 路径为空列，回退 run_id）"
+              },
+              {
+                "check": "has_terminal",
+                "passed": true,
+                "detail": "终局事件 ['run_completed']（末事件 run_completed）"
+              },
+              {
+                "check": "payloads_parseable",
+                "passed": true,
+                "detail": "全部载荷为 dict"
+              },
+              {
+                "check": "five_metrics_present",
+                "passed": true,
+                "detail": "五指标齐备"
+              },
+              {
+                "check": "latency_samples_positive",
+                "passed": true,
+                "detail": "延迟样本 5 个"
+              },
+              {
+                "check": "structured_attempts_consistent",
+                "passed": true,
+                "detail": "结构化尝试：指标 0 vs 事件复算 0"
+              }
+            ],
+            "completeness": 1.0,
+            "issues": [],
+            "metrics": {
+              "success_rate": 1.0,
+              "event_count": 8,
+              "error_event_count": 0,
+              "hallucination_rate_approx": 0.0,
+              "hallucination_detail": {
+                "rate": 0.0,
+                "uncited": 0,
+                "total_claims": 0,
+                "note": "无断言，近似值为 0（非实测幻觉率）"
+              },
+              "latency_ms": {
+                "p50": 4,
+                "p95": 8,
+                "samples": 5,
+                "total_ms": 17
+              },
+              "cost_usd_per_run": 0.0,
+              "cost_notes": [
+                "rule_zero"
+              ],
+              "structured_validation_failure_rate": 0.0,
+              "structured_attempts": 0,
+              "structured_failures": 0,
+              "tokens": {
+                "in": 0,
+                "out": 0
+              }
+            },
+            "duration_coverage": 0.625,
+            "scores": []
+          }
+        ]
+      },
+      "商品中心/营销中心·Pipeline": {
+        "run_ids": [
+          "pipe-5d85a19a91"
+        ],
+        "per_run": [
+          {
+            "run_id": "pipe-5d85a19a91",
+            "trace_id": "pipe-5d85a19a91",
+            "total": 14,
+            "event_types": [
+              "approval_decided",
+              "approval_requested",
+              "artifact_saved",
+              "pipeline_started",
+              "run_completed"
+            ],
+            "nodes": [
+              "calendar",
+              "launch",
+              "listing",
+              "pipeline",
+              "profit",
+              "selection",
+              "sourcing"
+            ],
+            "checks": [
+              {
+                "check": "events_nonempty",
+                "passed": true,
+                "detail": "事件 14 条"
+              },
+              {
+                "check": "seq_contiguous",
+                "passed": true,
+                "detail": "seq 自 1 连续唯一有序：True（首 1 尾 14）"
+              },
+              {
+                "check": "trace_id_present",
+                "passed": true,
+                "detail": "trace_id=pipe-5d85a19a91"
+              },
+              {
+                "check": "trace_id_consistent",
+                "passed": true,
+                "detail": "非空 trace_id 种类 0（add_trace 路径为空列，回退 run_id）"
+              },
+              {
+                "check": "has_terminal",
+                "passed": true,
+                "detail": "终局事件 ['run_completed']（末事件 run_completed）"
+              },
+              {
+                "check": "payloads_parseable",
+                "passed": true,
+                "detail": "全部载荷为 dict"
+              },
+              {
+                "check": "five_metrics_present",
+                "passed": true,
+                "detail": "五指标齐备"
+              },
+              {
+                "check": "latency_samples_positive",
+                "passed": false,
+                "detail": "延迟样本 0 个"
+              },
+              {
+                "check": "structured_attempts_consistent",
+                "passed": true,
+                "detail": "结构化尝试：指标 0 vs 事件复算 0"
+              }
+            ],
+            "completeness": 0.8889,
+            "issues": [
+              "latency_samples_positive: 延迟样本 0 个"
+            ],
+            "metrics": {
+              "success_rate": 1.0,
+              "event_count": 14,
+              "error_event_count": 0,
+              "hallucination_rate_approx": 0.0,
+              "hallucination_detail": {
+                "rate": 0.0,
+                "uncited": 0,
+                "total_claims": 0,
+                "note": "无断言，近似值为 0（非实测幻觉率）"
+              },
+              "latency_ms": {
+                "p50": null,
+                "p95": null,
+                "samples": 0,
+                "total_ms": 0
+              },
+              "cost_usd_per_run": 0.0,
+              "cost_notes": [
+                "rule_zero"
+              ],
+              "structured_validation_failure_rate": 0.0,
+              "structured_attempts": 0,
+              "structured_failures": 0,
+              "tokens": {
+                "in": 0,
+                "out": 0
+              }
+            },
+            "duration_coverage": 0.0,
+            "scores": []
+          }
+        ]
+      },
+      "数据分析·评估运行": {
+        "run_ids": [
+          "eval-105c9ad6"
+        ],
+        "per_run": [
+          {
+            "run_id": "eval-105c9ad6",
+            "trace_id": "494a00f6d1fa4b40b8bf0df58a7afc5d",
+            "total": 3,
+            "event_types": [
+              "decision",
+              "trace_end",
+              "trace_start"
+            ],
+            "nodes": [
+              "eval",
+              "observability"
+            ],
+            "checks": [
+              {
+                "check": "events_nonempty",
+                "passed": true,
+                "detail": "事件 3 条"
+              },
+              {
+                "check": "seq_contiguous",
+                "passed": true,
+                "detail": "seq 自 1 连续唯一有序：True（首 1 尾 3）"
+              },
+              {
+                "check": "trace_id_present",
+                "passed": true,
+                "detail": "trace_id=494a00f6d1fa4b40b8bf0df58a7afc5d"
+              },
+              {
+                "check": "trace_id_consistent",
+                "passed": true,
+                "detail": "非空 trace_id 种类 1（add_trace 路径为空列，回退 run_id）"
+              },
+              {
+                "check": "has_terminal",
+                "passed": true,
+                "detail": "终局事件 ['decision', 'trace_end']（末事件 trace_end）"
+              },
+              {
+                "check": "payloads_parseable",
+                "passed": true,
+                "detail": "全部载荷为 dict"
+              },
+              {
+                "check": "five_metrics_present",
+                "passed": true,
+                "detail": "五指标齐备"
+              },
+              {
+                "check": "latency_samples_positive",
+                "passed": true,
+                "detail": "延迟样本 1 个"
+              },
+              {
+                "check": "structured_attempts_consistent",
+                "passed": true,
+                "detail": "结构化尝试：指标 0 vs 事件复算 0"
+              }
+            ],
+            "completeness": 1.0,
+            "issues": [],
+            "metrics": {
+              "success_rate": 1.0,
+              "event_count": 3,
+              "error_event_count": 0,
+              "hallucination_rate_approx": 0.0,
+              "hallucination_detail": {
+                "rate": 0.0,
+                "uncited": 0,
+                "total_claims": 0,
+                "note": "无断言，近似值为 0（非实测幻觉率）"
+              },
+              "latency_ms": {
+                "p50": 5,
+                "p95": 5,
+                "samples": 1,
+                "total_ms": 5
+              },
+              "cost_usd_per_run": 0.0,
+              "cost_notes": [
+                "rule_zero"
+              ],
+              "structured_validation_failure_rate": 0.0,
+              "structured_attempts": 0,
+              "structured_failures": 0,
+              "tokens": {
+                "in": 0,
+                "out": 0
+              }
+            },
+            "duration_coverage": 0.3333,
+            "scores": [
+              {
+                "name": "hit_rate",
+                "value": 0.9697,
+                "comment": "eval run metric",
+                "created_at": "2026-12-14T01:21:39.716242+00:00"
+              },
+              {
+                "name": "violation_rate",
+                "value": 0.0,
+                "comment": "eval run metric",
+                "created_at": "2026-12-14T01:21:39.717011+00:00"
+              },
+              {
+                "name": "gold_agreement",
+                "value": 0.9286,
+                "comment": "eval run metric",
+                "created_at": "2026-12-14T01:21:39.717665+00:00"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "integrity_report": {
+      "runs": 8,
+      "complete_runs": 7,
+      "complete_rate": 0.875,
+      "mean_completeness": 0.9861,
+      "per_check_pass_rate": {
+        "events_nonempty": 1.0,
+        "seq_contiguous": 1.0,
+        "trace_id_present": 1.0,
+        "trace_id_consistent": 1.0,
+        "has_terminal": 1.0,
+        "payloads_parseable": 1.0,
+        "five_metrics_present": 1.0,
+        "latency_samples_positive": 0.875,
+        "structured_attempts_consistent": 1.0
+      },
+      "five_metrics_aggregate": {
+        "runs": 8,
+        "success_rate": 1.0,
+        "hallucination_rate_approx": 0.0,
+        "latency_p50_ms": 4,
+        "latency_p95_ms": 178,
+        "cost_usd_per_run_avg": 0.0,
+        "structured_validation_failure_rate": 0.0
+      },
+      "per_run": [
+        {
+          "run_id": "ana-059331dd66",
+          "total": 26,
+          "completeness": 1.0,
+          "issues": [],
+          "duration_coverage": 0.2308,
+          "metrics": {
+            "success_rate": 1.0,
+            "event_count": 26,
+            "error_event_count": 1,
+            "hallucination_rate_approx": 0.0,
+            "hallucination_detail": {
+              "rate": 0.0,
+              "uncited": 0,
+              "total_claims": 7,
+              "note": "无引用断言占比（近似口径，非人工幻觉标注）"
+            },
+            "latency_ms": {
+              "p50": 4,
+              "p95": 178,
+              "samples": 6,
+              "total_ms": 286
+            },
+            "cost_usd_per_run": 0.0,
+            "cost_notes": [
+              "rule_zero"
+            ],
+            "structured_validation_failure_rate": 0.0,
+            "structured_attempts": 7,
+            "structured_failures": 0,
+            "tokens": {
+              "in": 0,
+              "out": 0
+            }
+          }
+        },
+        {
+          "run_id": "ana-c810d31ed8",
+          "total": 26,
+          "completeness": 1.0,
+          "issues": [],
+          "duration_coverage": 0.2308,
+          "metrics": {
+            "success_rate": 1.0,
+            "event_count": 26,
+            "error_event_count": 1,
+            "hallucination_rate_approx": 0.0,
+            "hallucination_detail": {
+              "rate": 0.0,
+              "uncited": 0,
+              "total_claims": 7,
+              "note": "无引用断言占比（近似口径，非人工幻觉标注）"
+            },
+            "latency_ms": {
+              "p50": 1,
+              "p95": 73,
+              "samples": 6,
+              "total_ms": 97
+            },
+            "cost_usd_per_run": 0.0,
+            "cost_notes": [
+              "rule_zero"
+            ],
+            "structured_validation_failure_rate": 0.0,
+            "structured_attempts": 7,
+            "structured_failures": 0,
+            "tokens": {
+              "in": 0,
+              "out": 0
+            }
+          }
+        },
+        {
+          "run_id": "ana-482549c232",
+          "total": 27,
+          "completeness": 1.0,
+          "issues": [],
+          "duration_coverage": 0.2222,
+          "metrics": {
+            "success_rate": 1.0,
+            "event_count": 27,
+            "error_event_count": 1,
+            "hallucination_rate_approx": 0.0,
+            "hallucination_detail": {
+              "rate": 0.0,
+              "uncited": 0,
+              "total_claims": 7,
+              "note": "无引用断言占比（近似口径，非人工幻觉标注）"
+            },
+            "latency_ms": {
+              "p50": 3,
+              "p95": 58,
+              "samples": 6,
+              "total_ms": 99
+            },
+            "cost_usd_per_run": 0.0,
+            "cost_notes": [
+              "rule_zero"
+            ],
+            "structured_validation_failure_rate": 0.0,
+            "structured_attempts": 7,
+            "structured_failures": 0,
+            "tokens": {
+              "in": 0,
+              "out": 0
+            }
+          }
+        },
+        {
+          "run_id": "ana-876ed2f75c",
+          "total": 27,
+          "completeness": 1.0,
+          "issues": [],
+          "duration_coverage": 0.2222,
+          "metrics": {
+            "success_rate": 1.0,
+            "event_count": 27,
+            "error_event_count": 1,
+            "hallucination_rate_approx": 0.0,
+            "hallucination_detail": {
+              "rate": 0.0,
+              "uncited": 0,
+              "total_claims": 7,
+              "note": "无引用断言占比（近似口径，非人工幻觉标注）"
+            },
+            "latency_ms": {
+              "p50": 2,
+              "p95": 87,
+              "samples": 6,
+              "total_ms": 172
+            },
+            "cost_usd_per_run": 0.0,
+            "cost_notes": [
+              "rule_zero"
+            ],
+            "structured_validation_failure_rate": 0.0,
+            "structured_attempts": 7,
+            "structured_failures": 0,
+            "tokens": {
+              "in": 0,
+              "out": 0
+            }
+          }
+        },
+        {
+          "run_id": "run-0fcb1930e5",
+          "total": 6,
+          "completeness": 1.0,
+          "issues": [],
+          "duration_coverage": 0.5,
+          "metrics": {
+            "success_rate": 1.0,
+            "event_count": 6,
+            "error_event_count": 0,
+            "hallucination_rate_approx": 0.0,
+            "hallucination_detail": {
+              "rate": 0.0,
+              "uncited": 0,
+              "total_claims": 0,
+              "note": "无断言，近似值为 0（非实测幻觉率）"
+            },
+            "latency_ms": {
+              "p50": 14,
+              "p95": 20,
+              "samples": 3,
+              "total_ms": 36
+            },
+            "cost_usd_per_run": 0.0,
+            "cost_notes": [
+              "rule_zero"
+            ],
+            "structured_validation_failure_rate": 0.0,
+            "structured_attempts": 0,
+            "structured_failures": 0,
+            "tokens": {
+              "in": 0,
+              "out": 0
+            }
+          }
+        },
+        {
+          "run_id": "run-845a63a347",
+          "total": 8,
+          "completeness": 1.0,
+          "issues": [],
+          "duration_coverage": 0.625,
+          "metrics": {
+            "success_rate": 1.0,
+            "event_count": 8,
+            "error_event_count": 0,
+            "hallucination_rate_approx": 0.0,
+            "hallucination_detail": {
+              "rate": 0.0,
+              "uncited": 0,
+              "total_claims": 0,
+              "note": "无断言，近似值为 0（非实测幻觉率）"
+            },
+            "latency_ms": {
+              "p50": 4,
+              "p95": 8,
+              "samples": 5,
+              "total_ms": 17
+            },
+            "cost_usd_per_run": 0.0,
+            "cost_notes": [
+              "rule_zero"
+            ],
+            "structured_validation_failure_rate": 0.0,
+            "structured_attempts": 0,
+            "structured_failures": 0,
+            "tokens": {
+              "in": 0,
+              "out": 0
+            }
+          }
+        },
+        {
+          "run_id": "pipe-5d85a19a91",
+          "total": 14,
+          "completeness": 0.8889,
+          "issues": [
+            "latency_samples_positive: 延迟样本 0 个"
+          ],
+          "duration_coverage": 0.0,
+          "metrics": {
+            "success_rate": 1.0,
+            "event_count": 14,
+            "error_event_count": 0,
+            "hallucination_rate_approx": 0.0,
+            "hallucination_detail": {
+              "rate": 0.0,
+              "uncited": 0,
+              "total_claims": 0,
+              "note": "无断言，近似值为 0（非实测幻觉率）"
+            },
+            "latency_ms": {
+              "p50": null,
+              "p95": null,
+              "samples": 0,
+              "total_ms": 0
+            },
+            "cost_usd_per_run": 0.0,
+            "cost_notes": [
+              "rule_zero"
+            ],
+            "structured_validation_failure_rate": 0.0,
+            "structured_attempts": 0,
+            "structured_failures": 0,
+            "tokens": {
+              "in": 0,
+              "out": 0
+            }
+          }
+        },
+        {
+          "run_id": "eval-105c9ad6",
+          "total": 3,
+          "completeness": 1.0,
+          "issues": [],
+          "duration_coverage": 0.3333,
+          "metrics": {
+            "success_rate": 1.0,
+            "event_count": 3,
+            "error_event_count": 0,
+            "hallucination_rate_approx": 0.0,
+            "hallucination_detail": {
+              "rate": 0.0,
+              "uncited": 0,
+              "total_claims": 0,
+              "note": "无断言，近似值为 0（非实测幻觉率）"
+            },
+            "latency_ms": {
+              "p50": 5,
+              "p95": 5,
+              "samples": 1,
+              "total_ms": 5
+            },
+            "cost_usd_per_run": 0.0,
+            "cost_notes": [
+              "rule_zero"
+            ],
+            "structured_validation_failure_rate": 0.0,
+            "structured_attempts": 0,
+            "structured_failures": 0,
+            "tokens": {
+              "in": 0,
+              "out": 0
+            }
+          }
+        }
+      ]
+    },
+    "hotspot_scan_no_trace": {
+      "domain": "今日运营",
+      "automation_status": "success",
+      "log_id": 1,
+      "note": "热点扫描不产 trace_events，以 automation_logs+日报落库为完整性证据"
+    },
+    "domains_without_trace_producers": [
+      "交易中心（订单 CRUD）",
+      "库存履约（库存台账）",
+      "营销中心（活动 CRUD，Pipeline launch 部分有 trace）"
+    ],
+    "note": "无 trace 域的写操作由审计日志覆盖（audit），不在回放口径内；已如实标注"
+  }
+}
