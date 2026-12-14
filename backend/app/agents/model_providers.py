@@ -277,6 +277,22 @@ PRESETS = [
      "billing": "订阅额度内无单次 API 费；仅限本人未修改的 claude 二进制+本人订阅登录（见 docs 取舍），产品化/代他人调用须改走 Anthropic API Key",
      "docs_url": "https://code.claude.com/docs/en/legal-and-compliance",
      "borrow": "自研薄层（subprocess 调官方 claude CLI）｜官方 CLI 本体不可修改｜结论：可选 provider，默认关，限制明示"},
+    {"id": "qoder", "name": "Qoder CLI（官方无头模式）", "category": "本地",
+     "base_url": "qoder-cli://local", "auth_env": "QODER_PERSONAL_ACCESS_TOKEN",
+     "needs_key": True, "litellm_prefix": "qoder", "protocol": "cli",
+     "probe": "qoder",
+     "models": [_m("Auto", tools=False, streaming=False, note="自动路由（默认）"),
+                _m("Ultimate", tools=False, streaming=False, note="旗舰档"),
+                _m("Fast", tools=False, streaming=False, note="快速档"),
+                _m("Efficient", tools=False, streaming=False, note="经济档"),
+                _m("Qwen4-Max", tools=False, streaming=False),
+                _m("Qwen3.8-Max", tools=False, streaming=False),
+                _m("DeepSeek-V4-Pro", tools=False, streaming=False),
+                _m("GLM-5.4", tools=False, streaming=False),
+                _m("Kimi-K3.1-Pro", tools=False, streaming=False)],
+     "billing": "按 credits 计费（CLI 返回 total_credits；token 用量不回传，台账记 credits、USD 记 0 并标注口径）；PAT 在 qoder.com/account/integrations 创建（pt- 前缀），经环境变量 QODER_PERSONAL_ACCESS_TOKEN 注入；工具调用经提示词 JSON 协议映射（可靠性低于原生 tool_calls，失败时按纯文本降级并明示）",
+     "docs_url": "https://docs.qoder.com/cli/run-in-scripts",
+     "borrow": "官方 qodercli 无头模式 -p -o json（docs.qoder.com）｜官方 Python SDK qoder-agent-sdk 亦驱动同一 CLI 且面向 Agent 会话（自有工具集），CP 需单步 chat 契约故用 CLI 薄适配（与 claude_code 同构）｜结论：官方 CLI 薄层"},
     {"id": "muse_bridge", "name": "Muse 桥接（所有者专属）", "category": "所有者",
      "base_url": "http://127.0.0.1:8791/v1", "auth_env": "MUSE_BRIDGE_SOURCE_TOKEN",
      "needs_key": False, "litellm_prefix": "muse_bridge", "protocol": "openai",
@@ -521,6 +537,15 @@ def resolve_provider(provider_id: str, store: dict = None) -> dict:
                 "model": model, "key_source": "cli" if shutil.which("claude") else "none",
                 "key_masked": "", "configured": bool(shutil.which("claude")),
                 "extra": saved.get("extra") or {}}
+    if provider_id == "qoder":
+        # Qoder：CLI 可执行文件 + PAT 两者齐备才算已配置；PAT env 优先、
+        # 页面保存（加密存储）次之，绝不回显明文。
+        exe = find_qoder_cli()
+        return {"provider": provider_id, "base_url": base_url,
+                "api_key": api_key, "model": model,
+                "key_source": key_source, "key_masked": mask_key(api_key),
+                "configured": bool(exe and api_key),
+                "extra": saved.get("extra") or {}}
     configured = bool(base_url and model and (api_key or not preset["needs_key"]))
     if preset["probe"] == "cloud_credentials":
         # 云凭证类（Bedrock/Vertex）：无云凭证环境变量时不算已配置，
@@ -543,6 +568,15 @@ def provider_status(provider_id: str, store: dict = None) -> dict:
               "key_source": r["key_source"], "key_masked": r["key_masked"],
               "base_url": r["base_url"], "model": r["model"],
               "needs_key": preset["needs_key"], "auth_env": preset["auth_env"]}
+    if provider_id == "qoder":
+        exe = find_qoder_cli()
+        status["qoder_cli"] = {
+            "found": bool(exe),
+            "path": exe or "",
+            "token_configured": bool(r["api_key"]),
+            "hint": ("已就绪：经官方 qodercli 无头模式调用" if exe and r["api_key"]
+                     else "需安装 qodercli 并配置 QODER_PERSONAL_ACCESS_TOKEN（见 docs/model-providers.md Qoder 节）"),
+        }
     if provider_id == "muse_bridge":
         # 源头健康与最近延迟（供应商页展示；探活失败明示，不伪造）
         try:
@@ -680,6 +714,27 @@ def test_connection(provider_id: str, api_key: str = None, base_url: str = None,
     base = (base_url or "").strip().rstrip("/") or resolved["base_url"]
     mdl = (model or "").strip() or resolved["model"]
 
+    if preset["probe"] == "qoder":
+        exe = find_qoder_cli()
+        if not exe:
+            return _probe_result(False, "not_configured", model=mdl,
+                                 detail="未检测到 qodercli：npm install -g @qoder-ai/qodercli（或 curl -fsSL https://qoder.com/install | bash）后重试；也可用 QODER_CLI_PATH 指定路径")
+        if not key:
+            return _probe_result(False, "not_configured", model=mdl,
+                                 detail="未配置 Qoder 个人访问令牌：在 qoder.com/account/integrations 创建 PAT（pt- 前缀），填入本页或设环境变量 QODER_PERSONAL_ACCESS_TOKEN")
+        # 真实探活：--list-models 走一次官方 API（验令牌+模型目录），不生成内容
+        t0 = time.time()
+        try:
+            models = qoder_list_models(token=key, timeout_s=max(timeout_s, 60.0))
+        except Exception as e:
+            return _probe_result(False, classify_probe_error(exc=e), model=mdl,
+                                 detail=f"qodercli 探活失败：{e}", key=key)
+        latency = int((time.time() - t0) * 1000)
+        if mdl and models and mdl not in models:
+            return _probe_result(False, "model_not_found", latency, mdl,
+                                 detail=f"模型目录共 {len(models)} 个，未包含「{mdl}」（核对大小写）", key=key)
+        return _probe_result(True, "ok", latency, mdl,
+                             detail=f"qodercli 探活成功：令牌有效，模型目录 {len(models)} 个（{exe}）")
     if preset["probe"] == "cli":
         import shutil
         if shutil.which("claude"):
@@ -876,3 +931,207 @@ def call_claude_cli(messages: list, model: str = "", timeout_s: float = 300.0) -
                          "finish_reason": "stop"}],
             "usage": {"prompt_tokens": int(usage.get("input_tokens") or 0),
                       "completion_tokens": int(usage.get("output_tokens") or 0)}}
+
+
+# ---------------------------------------------------------------- Qoder CLI 薄层
+
+def find_qoder_cli() -> str:
+    """定位 qodercli 可执行文件：QODER_CLI_PATH → PATH(qodercli/qoder)。"""
+    import shutil
+    explicit = (os.environ.get("QODER_CLI_PATH") or "").strip()
+    if explicit and os.path.isfile(explicit) and os.access(explicit, os.X_OK):
+        return explicit
+    return shutil.which("qodercli") or shutil.which("qoder") or ""
+
+
+def _qoder_env(token: str) -> dict:
+    env = dict(os.environ)
+    if token:
+        env["QODER_PERSONAL_ACCESS_TOKEN"] = token
+    return env
+
+
+def qoder_list_models(token: str = "", timeout_s: float = 30.0, runner=None) -> list:
+    """`qodercli --list-models` 真实探活：返回模型名列表。"""
+    exe = find_qoder_cli()
+    if not exe:
+        raise RuntimeError("未检测到 qodercli 可执行文件")
+    tok = token or os.environ.get("QODER_PERSONAL_ACCESS_TOKEN", "")
+    run = runner or _run_subprocess
+    try:
+        proc = run([exe, "--list-models"], timeout_s=timeout_s, env=_qoder_env(tok))
+    except Exception as e:
+        if type(e).__name__ == "TimeoutExpired":
+            raise RuntimeError(f"qodercli --list-models 超时（>{timeout_s:.0f}s，"
+                               "CLI 冷启动较慢，可重试）") from e
+        raise
+    if proc["returncode"] != 0:
+        raise RuntimeError(f"qodercli --list-models 失败（exit {proc['returncode']}）："
+                           f"{(proc['stderr'] or proc['stdout'])[:200]}")
+    names = []
+    for line in (proc["stdout"] or "").splitlines():
+        name = line.strip()
+        if name and name.upper() != "MODEL":
+            names.append(name)
+    return names
+
+
+def _run_subprocess(cmd: list, timeout_s: float, env: dict = None, cwd: str = None) -> dict:
+    import subprocess
+    proc = subprocess.run(cmd, capture_output=True, text=True,
+                          timeout=timeout_s, env=env, cwd=cwd)
+    return {"returncode": proc.returncode, "stdout": proc.stdout or "",
+            "stderr": proc.stderr or ""}
+
+
+def _qoder_prompt(messages: list, tools: list = None):
+    """messages → (system_prompt, prompt)：system 走 --system-prompt，
+    其余按角色拼装；tools 非空时追加 JSON 工具协议指令。"""
+    system_parts, parts = [], []
+    for m in messages or []:
+        role = m.get("role", "user")
+        content = m.get("content") or ""
+        if isinstance(content, list):
+            content = " ".join(c.get("text", "") for c in content if isinstance(c, dict))
+        if role == "system":
+            system_parts.append(content)
+        elif role == "tool":
+            name = m.get("name") or m.get("tool_call_id") or "tool"
+            parts.append(f"[工具结果 {name}] {content}")
+        elif role == "assistant" and m.get("tool_calls"):
+            calls = []
+            for tc in m["tool_calls"]:
+                fn = tc.get("function") or {}
+                calls.append({"name": fn.get("name") or tc.get("name") or "",
+                              "arguments": fn.get("arguments") or tc.get("arguments") or {}})
+            parts.append("[assistant 工具调用] " + json.dumps(
+                {"tool_calls": calls}, ensure_ascii=False))
+            if content:
+                parts.append(f"[assistant] {content}")
+        else:
+            parts.append(f"[{role}] {content}")
+    if tools:
+        specs = []
+        for t in tools:
+            fn = t.get("function") or t
+            specs.append({"name": fn.get("name", ""),
+                          "description": fn.get("description", ""),
+                          "parameters": fn.get("parameters") or {}})
+        parts.append(
+            "【工具协议·严格遵守】你处于无工具运行环境：禁止尝试调用任何内置工具、"
+            "MCP 服务或外部系统，也不要声称工具不可用。需要外部数据时，唯一允许的"
+            "方式是输出工具调用 JSON，由宿主程序执行后把结果以「[工具结果]」回传给你。"
+            "可用工具清单："
+            + json.dumps(specs, ensure_ascii=False)
+            + "。如需调用工具，你的全部输出只能是一个 JSON 对象（不要加任何其他文字、"
+              "不要用代码围栏）："
+              '{"tool_calls":[{"name":"工具名","arguments":{...}}]}；'
+              "对话中已有「[工具结果]」时，直接基于结果输出最终答复文本，"
+              "不要重复调用同一工具；已有足够信息时直接输出最终答复文本"
+              "（纯文本，不要 JSON）。")
+    return "\n\n".join(system_parts), "\n\n".join(parts)
+
+
+def _parse_qoder_tool_calls(text: str):
+    """从模型输出解析工具协议 JSON；失败返回 None（按纯文本降级）。"""
+    t = (text or "").strip()
+    if t.startswith("```"):
+        t = t.strip("`")
+        if t.startswith("json"):
+            t = t[4:]
+        t = t.strip()
+    try:
+        start, end = t.index("{"), t.rindex("}") + 1
+        data = json.loads(t[start:end])
+    except Exception:
+        return None
+    calls = data.get("tool_calls") if isinstance(data, dict) else None
+    if not isinstance(calls, list) or not calls:
+        return None
+    out = []
+    for i, c in enumerate(calls):
+        if not isinstance(c, dict) or not c.get("name"):
+            return None
+        args = c.get("arguments") or {}
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except Exception:
+                args = {}
+        out.append({"id": f"qoder-call-{i}", "type": "function",
+                    "function": {"name": c["name"],
+                                 "arguments": json.dumps(args, ensure_ascii=False)}})
+    return out
+
+
+def call_qoder_cli(messages: list, tools: list = None, model: str = "",
+                   timeout_s: float = 300.0, max_tokens: int = None,
+                   token: str = "", runner=None) -> dict:
+    """经官方 qodercli 无头模式调用（-p -o json），转 OpenAI 形状。
+
+    薄适配：拼 prompt → `qodercli -p ... -o json --permission-mode dont_ask
+    --tools "" --no-session-persistence`（禁用 CLI 自有工具、独立临时
+    工作目录，不触碰用户文件）→ 解析 result。
+    工具调用走提示词 JSON 协议（见 _qoder_prompt）；解析失败按纯文本
+    降级并在 usage.tool_protocol 标注。credits 记入 usage.qoder_credits，
+    token 用量 CLI 不回传（记 0，不编造）。
+    失败抛 RuntimeError 由 LLMClient 统一降级分类。
+    """
+    exe = find_qoder_cli()
+    if not exe:
+        raise RuntimeError("未检测到 qodercli：请先安装（npm install -g @qoder-ai/qodercli）"
+                           "或用 QODER_CLI_PATH 指定路径")
+    tok = token or os.environ.get("QODER_PERSONAL_ACCESS_TOKEN", "")
+    if not tok:
+        raise RuntimeError("未配置 Qoder 个人访问令牌：请在供应商页填写或设环境变量 "
+                           "QODER_PERSONAL_ACCESS_TOKEN（qoder.com/account/integrations 创建）")
+    system_prompt, prompt = _qoder_prompt(messages, tools)
+    cmd = [exe, "-p", prompt, "-o", "json",
+           "--permission-mode", "dont_ask", "--tools", "",
+           # max-turns 留 3：模型偶发尝试自有工具（已被 --tools "" 禁用）
+           # 会消耗轮次，1 轮上限会误杀正常答复（error_max_turns 实测）
+           "--no-session-persistence", "--max-turns", "3"]
+    if system_prompt:
+        cmd += ["--system-prompt", system_prompt]
+    if model:
+        cmd += ["-m", model]
+    run = runner or _run_subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="cp-qoder-") as workdir:
+        try:
+            proc = run(cmd, timeout_s=timeout_s, env=_qoder_env(tok), cwd=workdir)
+        except TimeoutError as e:
+            raise RuntimeError(f"qodercli 调用超时（>{timeout_s:.0f}s）") from e
+        except Exception as e:
+            if type(e).__name__ == "TimeoutExpired":
+                raise RuntimeError(f"qodercli 调用超时（>{timeout_s:.0f}s）") from e
+            raise
+    if proc["returncode"] != 0:
+        raise RuntimeError(f"qodercli 调用失败（exit {proc['returncode']}）："
+                           f"{(proc['stderr'] or proc['stdout'])[:300]}")
+    try:
+        data = json.loads(proc["stdout"])
+    except Exception:
+        data = {}
+    if data.get("is_error"):
+        raise RuntimeError(f"qodercli 返回错误：{str(data.get('result') or data)[:300]}")
+    text = data.get("result") or ""
+    usage_raw = data.get("usage") or {}
+    credits = float(data.get("total_credits") or 0)
+    tool_calls, tool_protocol = [], "none"
+    if tools:
+        parsed = _parse_qoder_tool_calls(text)
+        if parsed:
+            tool_calls, tool_protocol = parsed, "prompt-json"
+        else:
+            # 无工具调用 JSON = 模型选择直接答复（工具协议下的正常完成）
+            tool_protocol = "prompt-json-text"
+    return {"choices": [{"message": {"content": "" if tool_calls else text,
+                                     "tool_calls": tool_calls},
+                         "finish_reason": "tool_calls" if tool_calls else "stop"}],
+            "usage": {"prompt_tokens": int(usage_raw.get("input_tokens") or 0),
+                      "completion_tokens": int(usage_raw.get("output_tokens") or 0),
+                      "qoder_credits": credits,
+                      "tool_protocol": tool_protocol,
+                      "qoder_model": model or "Auto",
+                      "qoder_duration_api_ms": int(data.get("duration_api_ms") or 0)}}

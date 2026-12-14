@@ -167,6 +167,11 @@ export default function ModelProvidersAdmin() {
                     && ` · 待处理 ${p.status.bridge_source.pending_requests}`}
                 </div>
               )}
+              {p.status.qoder_cli && (
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {p.status.qoder_cli.hint}
+                </div>
+              )}
             </button>
           ))}
         </div>
@@ -186,6 +191,12 @@ export default function ModelProvidersAdmin() {
               value: selected.status.bridge_source.healthy
                 ? `健康（${selected.status.bridge_source.base_url}，探活 ${selected.status.bridge_source.latency_ms ?? '—'}ms，最近调用延迟 ${selected.status.bridge_source.last_call_latency_ms ?? '—'}ms，待处理 ${selected.status.bridge_source.pending_requests ?? '—'}）`
                 : `${selected.status.bridge_source.fallback_notice || '桥接源头不可达，已回退规则模式'}（${selected.status.bridge_source.error || '无响应'}）`,
+            }] : []),
+            ...(selected.status.qoder_cli ? [{
+              label: 'qodercli',
+              value: selected.status.qoder_cli.found
+                ? `已检测到（${selected.status.qoder_cli.path}）；令牌${selected.status.qoder_cli.token_configured ? '已配置' : '未配置'}`
+                : '未检测到：npm install -g @qoder-ai/qodercli 后重试（或设 QODER_CLI_PATH）',
             }] : []),
           ]} />
           <div className="mt-4 grid gap-4 md:grid-cols-2">

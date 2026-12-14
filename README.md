@@ -10,13 +10,13 @@
 
 **在线展示**：[运营端](https://xiyangsuna.github.io/commercepilot/) ·
 [管理后台](https://xiyangsuna.github.io/commercepilot/admin.html)（GitHub
-Pages 展示版，Mock 数据明示标注）　|　**仓库**：https://github.com/xiyangsuna/commercepilot
+Pages 展示版，连接真实后端运行）　|　**仓库**：https://github.com/xiyangsuna/commercepilot
 
 CommercePilot 是给**单商家自用开店运营**的多智能体分析产品：一个由
 10 个 Agent 组成的团队，围绕商家每天真实会用的五件闭环工作——
 选品决策、上架物料、客服处理、热点日报、经营复盘。分析结论必须带
 证据链与置信度，数据不足时系统**拒绝出结论并列明缺失项**，不以
-演示数据凑数。
+模拟数据凑数。
 
 > **受益人**：自己开店的中小商家（决策要证据不要拍脑袋，结论事后可验证）；
 > 以及评估多 Agent 编排、证据工程、审批审计与企业级工程能力的面试官。
@@ -64,10 +64,12 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
   办公 python-docx/reportlab/python-pptx/openpyxl、前端
   shadcn/ui + framer-motion + dnd-kit 等，逐项许可证与集成方式见
   [docs/borrow-list.md](docs/borrow-list.md)。
-- **全平台接入**：模型经 LiteLLM 预设覆盖 26 家（OpenAI 含 Codex、
+- **全平台接入**：模型预设覆盖 27 家（OpenAI 含 Codex、
   Anthropic 含 Claude Code、Gemini、Azure、Bedrock、DeepSeek、
   百炼、Kimi、GLM、火山方舟、千帆、混元、MiniMax、阶跃、硅基
-  流动、OpenRouter、Groq、Ollama、自定义 OpenAI 兼容端点）；
+  流动、OpenRouter、Groq、Ollama、自定义 OpenAI 兼容端点，
+  以及 Qoder CLI 官方无头模式——PAT 鉴权、credits 计费，
+  见 [docs/model-providers.md](docs/model-providers.md)）；
   协作/PM 平台统一 Connector 框架（钉钉/飞书/企业微信/Slack/
   Discord/Telegram/Teams/Teambition/Notion/Jira/Trello 等）。
 
@@ -115,7 +117,10 @@ flowchart TB
         PUB["公开源<br/>苏宁 SSR · B站 · 热点 ×6"]
         CONN["协作/PM 连接器<br/>钉钉 · 飞书 · Slack · Jira …"]
     end
-    DB[("SQLite<br/>业务数据 · 推理轨迹 · 审计")]
+    subgraph DATA["企业级数据面"]
+        DB[("PostgreSQL 16 + pgvector<br/>业务数据 · 推理轨迹 · 审计<br/>快拉缓存 · 知识向量")]
+        CKPT[("checkpoint 文件<br/>LangGraph 续跑状态")]
+    end
     OPS --> API
     ADM --> API
     API --> LG
@@ -126,12 +131,21 @@ flowchart TB
     MCP --> ALI
     MCP --> PUB
     MCP --> CONN
-    API --> DB
+    API -->|"DATABASE_URL 连接池"| DB
     LOOP --> DB
+    LG --> CKPT
 ```
 
 关键设计（面试可讲）：
 
+- **企业级数据面**：PostgreSQL 16 + pgvector 为主存储，后端经
+  `DATABASE_URL` + psycopg_pool 连接池访问，`db.conn()` 接口不变、
+  方言在适配层翻译；知识向量落 pgvector 列+索引（无扩展诚实降级），
+  数据源快拉结果带时间戳落 PG 缓存表（核心读 P95 ≤200ms 本机口径、
+  选品首屏 ≤1s）。SQLite 仅作本地快速开发兜底（`DATABASE_URL`
+  未设时）与 LangGraph checkpoint 文件；生产/CI 一律 PG。备份
+  pg_dump、SQLite→PG 迁移、连接池与扩容口径见
+  [docs/enterprise-deploy.md](docs/enterprise-deploy.md) 第 7 节。
 - **两道不同的门**：guardrails 是内容安全门（无证据断言、超政策承诺 →
   拦截降级），LangGraph `interrupt()` 是人工决策门（选品 Go、Listing
   定稿、开店计划由人拍板）。
@@ -149,7 +163,7 @@ flowchart TB
 1. **选品决策**：三家官方联盟 API（淘宝联盟/京东联盟/多多进宝）真实
    价格与销量 → 真实信号五维评分 → 含拿货价/运费/扣点/退货率的
    利润测算 → 做/不做结论。**带价样本不足或未录拿货价时拒绝出结论
-   并列明缺失项**，不以演示数据凑数；敏感度分析给出翻转点（如
+   并列明缺失项**，不以模拟数据凑数；敏感度分析给出翻转点（如
    退货率>26% 时 go→watch、售价下限 ¥162.26）。
 2. **上架物料**：录入产品参数 → LLM 生成标题/卖点/详情成稿（卖点带
    证据引用）→ 护栏拦截绝对化/功效/竞品词（广告法词库）→ 平台标题
@@ -182,7 +196,7 @@ flowchart TB
 真实运行示例（2026-12-13 实测）：「宠物智能喂食器现在入场晚不晚」→ 39 条
 证据（苏宁真实商品 30、B站需求 5、playbook 3、热点 1）、Critic 提出 2 条
 高严重度质疑（带价样本 0/20）、置信度 0.719（中）、盈亏平衡价 ¥99.41。
-六阶段链条验收真跑（车载收纳）：39 条证据（非演示 38）、8 条专家发现、
+六阶段链条验收真跑（车载收纳）：39 条证据（真实源 38）、8 条专家发现、
 4 对质疑-回应、置信度 0.689，带价样本 0 被门槛拦截为
 insufficient_evidence 并列明缺失项
 （backend/evidence/deep-analysis-chain/summary.md）。
@@ -197,12 +211,13 @@ insufficient_evidence 并列明缺失项
 
 | 形态 | 地址 | 说明 |
 |---|---|---|
-| **展示版**（GitHub Pages） | [运营端](https://xiyangsuna.github.io/commercepilot/) · [管理后台](https://xiyangsuna.github.io/commercepilot/admin.html) | 静态展示，数据为自洽 Mock 并明示标注，演示动线完整；无后端，写操作不落库 |
+| **展示版**（GitHub Pages） | [运营端](https://xiyangsuna.github.io/commercepilot/) · [管理后台](https://xiyangsuna.github.io/commercepilot/admin.html) | 静态托管前端，运行时在「连接设置」填写真实后端地址后连接运行；未连接时为真实空状态+连接指引，无模拟数据、无演示账号 |
 | **全栈版**（本地/私有化部署） | 本地启动后访问 | 真实后端+数据库+Agent 运行时，全部闭环真实运行 |
 
-展示版演示账号（公开演示，仅展示版有效）：`admin` / `admin123`
-（管理员）、`operator` / `operator123`（运营）。真实部署无预置
-密码，首次启动用环境变量创建（见下）。
+展示版无演示账号：连接真实后端后在运营端自助注册真实账号登录。
+真实部署无预置密码，首次启动用环境变量创建管理员/所有者账号（见下）。
+后端生产 profile（`CP_PROFILE=production`）演示种子默认关，显式
+`CP_SEED_DEMO=1/0` 可覆盖。
 
 ### 本地运行（Mac 一键，推荐自用）
 
@@ -222,7 +237,26 @@ scripts/run-local.sh stop     # 停止
 性能实测数字、Docker 备选路径与常见问题见
 [docs/local-run.md](docs/local-run.md)。
 
+数据面默认 SQLite 快速路径（零前置）；切企业级 PostgreSQL 模式
+（与生产/CI 同口径，8790 端口不变）：备好 PG（Docker 容器
+`pgvector/pgvector:pg16` 或 `brew install postgresql@16` 二选一）、
+在 `backend/.env` 写 `DATABASE_URL` 后 `CP_USE_PG=1
+scripts/run-local.sh` 启动，脚本会先校验连通性。两种备法与
+SQLite 数据迁移见 [docs/local-run.md](docs/local-run.md)
+「PostgreSQL 模式」。
+
 ### 全栈启动（一条命令，服务器/试用形态）
+
+Docker Compose 全栈（含 PostgreSQL + pgvector，健康检查门禁
+postgres → backend → frontend）：
+
+```bash
+cp .env.example .env   # 填 ADMIN_PASSWORD / JWT_SECRET / OWNER_PASSWORD / POSTGRES_PASSWORD
+docker compose up -d --build
+# 前端 http://localhost:4173 ，后端健康 http://localhost:8000/api/health
+```
+
+服务器常驻形态（Caddy + 就绪门禁）：
 
 ```bash
 deploy/start.sh start    # 后端 → 等就绪探针全过 → 探活守护 → Caddy
@@ -242,6 +276,9 @@ deploy/start.sh stop
 ```bash
 cd backend
 python -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
+# 企业级 PG 口径：先起 PG（docker compose up -d postgres 或本地 postgresql@16），
+# 导出 DATABASE_URL 走 PostgreSQL；不导出则回退 SQLite 快速开发兜底
+DATABASE_URL=postgresql://commercepilot:<强密码>@127.0.0.1:5432/commercepilot \
 ADMIN_USERNAME=admin ADMIN_PASSWORD=请改强密码 JWT_SECRET=至少32字符随机串 \
   OWNER_USERNAME=owner OWNER_PASSWORD=所有者强密码 \
   ../.venv/bin/uvicorn app.main:app --port 8000
@@ -254,11 +291,15 @@ npm run dev   # 运营端 http://localhost:5173/ ，管理后台 /admin.html
 账号：`OWNER_USERNAME/OWNER_PASSWORD` 首次启动幂等创建所有者账号
 （role=owner，含用户管理/角色变更权限，不可停用/降权）；开放注册
 默认开启（新账号默认 operator，可在管理后台关闭）。生产部署
-（Caddy 自动 HTTPS、备份、权限矩阵、PG 迁移路径）见
+（Caddy 自动 HTTPS、PostgreSQL 主存储、pg_dump 备份、权限矩阵、
+SQLite→PG 迁移与扩容）见
 [docs/enterprise-deploy.md](docs/enterprise-deploy.md)。
 
 关键环境变量（完整清单见 `.env.example`）：
 
+- 数据面：`DATABASE_URL`（PostgreSQL 连接串，生产/CI 必设；未设
+  回退 SQLite 本地兜底）、`CP_PROFILE`（production/development/test）、
+  `POSTGRES_*`（compose PG 服务参数）、`CP_DB_POOL_MIN/MAX`（连接池）
 - 账号：`ADMIN_USERNAME` / `ADMIN_PASSWORD` / `JWT_SECRET`（初始管理员）
 - 真实价格/销量：`TAOBAO_APP_KEY/SECRET/ADZONE_ID`、`JD_APP_KEY/SECRET`、
   `PDD_CLIENT_ID/SECRET/PID`（三家联盟，个人实名免费注册）
@@ -324,10 +365,13 @@ PASSED 7/7 零漂移。观测：Langfuse env 门控上报+本地 trace 回放，
 自动、保留 7 份）、审计表+JSON 结构化日志（request_id 贯穿）、
 Postgres 迁移实测 26 表 all_match、限流三档与健康五探针。
 
-## 诚实标注：Mock、needs_key 与已知限制
+## 诚实标注：零模拟数据、needs_key 与已知限制
 
-- **展示版 Mock**：GitHub Pages 展示版使用自洽 Mock 数据并在界面
-  明示标注，演示账号仅对展示版有效；全栈版无演示数据回退。
+- **零模拟数据**：产品路径不含模拟数据层与演示账号；GitHub Pages
+  展示版在「连接设置」填写真实后端地址后连接运行，未连接时只呈现
+  真实空状态与连接指引。后端生产 profile 演示种子默认关
+  （`CP_PROFILE=production`，`CP_SEED_DEMO` 显式覆盖），数据不足时
+  拒绝结论并列明缺失，不以模拟数据凑数。
 - **needs_key（配置即跑，接入点已落地）**：三家联盟 API（真实价格/
   销量）、DeepSeek 等 LLM key（真实生成与直连 Judge）、个体户执照
   （1688 批发价）、钉钉/飞书等 webhook（日报真推+卡片审批）、
@@ -433,7 +477,7 @@ OpenSpec 规格：`openspec/specs/`（规格先行；变更归档后合并）。
 
 **Live showcase**: [Operations app](https://xiyangsuna.github.io/commercepilot/) ·
 [Admin console](https://xiyangsuna.github.io/commercepilot/admin.html)
-(GitHub Pages, clearly-labeled mock data) · **Repository**:
+(GitHub Pages showcase that connects to a real backend) · **Repository**:
 https://github.com/xiyangsuna/commercepilot
 
 CommercePilot is a multi-agent analysis product for a single merchant
@@ -494,29 +538,40 @@ back to demo data.
 
 #### Architecture
 
-LangGraph owns outer control flow (typed state, SQLite checkpoint,
+LangGraph owns outer control flow (typed state, checkpoint file,
 `interrupt()` human approval, conditional edges and replan loops); the
 autonomous loop agent owns inner reasoning over a shared MCP tool
 registry. Deterministic logic (profit math, scoring, confidence,
 sensitivity) is always pure Python — the LLM never touches numbers.
-Every reasoning step is persisted as an auditable trace. The stack
-starts as one unit: the frontend is served only after backend
+Every reasoning step is persisted as an auditable trace. The
+enterprise data plane is PostgreSQL 16 + pgvector as the primary
+store (psycopg3 connection pool via `DATABASE_URL`, knowledge vectors
+in a pgvector column, timestamped fetch cache in PostgreSQL with a
+P95 ≤200ms local budget for core reads); SQLite remains only as a
+local quick-development fallback when `DATABASE_URL` is unset. The
+stack starts as one unit: the frontend is served only after backend
 readiness probes (database, migrations/defaults, scheduler, queue,
 key config) all pass.
 
 #### Quick start
 
 ```bash
+docker compose up -d --build   # PostgreSQL+pgvector → backend → frontend (health-gated)
+# or the resident server form:
 deploy/start.sh start    # backend → readiness probes → watchdog → Caddy
 deploy/start.sh status
 deploy/start.sh stop
 ```
 
 For local development: `pip install -r backend/requirements.txt`, set
-`ADMIN_USERNAME` / `ADMIN_PASSWORD` / `JWT_SECRET` (and optionally
-`OWNER_USERNAME` / `OWNER_PASSWORD`), run
-`uvicorn app.main:app --port 8000`; then `npm install && npm run dev`
-in `frontend/`. The Pages showcase uses public demo accounts
+`DATABASE_URL` to a PostgreSQL 16 instance (enterprise data plane;
+unset falls back to local SQLite), set `ADMIN_USERNAME` /
+`ADMIN_PASSWORD` / `JWT_SECRET` (and optionally `OWNER_USERNAME` /
+`OWNER_PASSWORD`), run `uvicorn app.main:app --port 8000`; then
+`npm install && npm run dev` in `frontend/`. On a Mac,
+`scripts/run-local.sh` runs the whole stack on port 8790, with
+`CP_USE_PG=1` switching to PostgreSQL mode (see
+[docs/local-run.md](docs/local-run.md)). The Pages showcase uses public demo accounts
 `admin`/`admin123` and `operator`/`operator123` (showcase only); a
 real deployment has no preset passwords. Full instructions:
 [docs/enterprise-deploy.md](docs/enterprise-deploy.md).
@@ -537,7 +592,10 @@ fault-injection five scenarios green; load test at concurrency 5 with
 
 #### Honest labeling
 
-The Pages showcase runs on clearly-labeled mock data. Capabilities
+The Pages showcase contains no mock data: configure a real backend
+URL in Connection Settings to run it; without a backend it shows real
+empty states with connection guidance, and the production profile
+disables demo seeding by default (`CP_PROFILE=production`). Capabilities
 that need user keys or a business license (alliance APIs, DeepSeek,
 1688, Sorftime/Shopme, notification/PM credentials, LLM-Judge live
 runs) are marked `needs_key` with one-click hookup points. Known

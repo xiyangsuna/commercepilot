@@ -14,11 +14,15 @@ export interface BridgeSourceStatus {
   // 源头不可达时的回退明示（文件队列 / 规则模式），后端按部署形态给出
   fallback_notice?: string;
 }
+export interface QoderCliStatus {
+  found: boolean; path: string; token_configured: boolean; hint: string;
+}
 export interface ProviderStatus {
   provider: string; configured: boolean; key_source: string;
   key_masked: string; base_url: string; model: string;
   needs_key: boolean; auth_env: string;
   bridge_source?: BridgeSourceStatus;
+  qoder_cli?: QoderCliStatus;
 }
 export interface ProviderPreset {
   id: string; name: string; category: string; base_url: string;

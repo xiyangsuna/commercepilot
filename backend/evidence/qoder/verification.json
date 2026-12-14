@@ -1,0 +1,36 @@
+{
+ "date": "2026-12-14",
+ "cli_version": "1.1.111",
+ "install": "npm @qoder-ai/qodercli (~/workspace/tools/qoder)",
+ "auth": "QODER_PERSONAL_ACCESS_TOKEN (pt- PAT, env only)",
+ "plain_call": {
+  "wall_s": 18.9,
+  "api_ms": 4100,
+  "credits": 0.0225,
+  "model": "Auto"
+ },
+ "tool_protocol": {
+  "round1": "tool_calls parsed (hotspots.list_hotspots)",
+  "round2": "text answer from tool results"
+ },
+ "probe": {
+  "list_models_s": 20.8,
+  "models": 17,
+  "ok": true
+ },
+ "listing_chain": {
+  "generation_mode": "llm",
+  "elapsed_s": 68.1,
+  "llm_latency_ms": 45128,
+  "credits": 0.1767,
+  "title": "防漏防掉车载座椅缝隙收纳盒 免安装车内收纳"
+ },
+ "note": "max-turns=1 实测 error_max_turns 误杀，已改 3",
+ "loop_analysis": {
+  "elapsed_s": 149.8,
+  "status": "blocked_by_critic",
+  "mode": "llm",
+  "tool_calls_in_planner_rounds": 5,
+  "note": "工具协议在循环内真实触发取证；Critic 诚实拦截（联盟 key 未配、带价样本不足）；credits 台账经 pop_usage_delta 修复后入账"
+ }
+}

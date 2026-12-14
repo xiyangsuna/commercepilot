@@ -16,7 +16,7 @@ REQUIRED_IDS = {
     "deepseek", "dashscope", "moonshot", "zhipu", "volcengine_ark",
     "qianfan", "hunyuan", "minimax", "stepfun", "siliconflow", "openrouter",
     "groq", "together", "fireworks", "ollama", "lmstudio", "vllm",
-    "custom", "muse_bridge",
+    "custom", "muse_bridge", "qoder",
 }
 
 
@@ -37,7 +37,7 @@ def test_preset_coverage_and_shape():
     for p in mp.PRESETS:
         assert p["name"] and p["category"] and p["litellm_prefix"]
         assert p["auth_env"] and p["billing"] and p["borrow"]
-        assert p["probe"] in ("models", "chat", "cloud", "bridge", "cli")
+        assert p["probe"] in ("models", "chat", "cloud", "bridge", "cli", "qoder")
         if p["id"] != "custom":
             assert p["models"], p["id"]
         for m in p["models"]:

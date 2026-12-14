@@ -47,9 +47,29 @@ def _env_flag(name: str, default: bool) -> bool:
     return default
 
 
+def profile() -> str:
+    """运行 profile（CP_PROFILE）：production / development / test，未设置按 development。"""
+    return os.environ.get("CP_PROFILE", "").strip().lower() or "development"
+
+
+def is_production_profile() -> bool:
+    """是否为生产 profile（production/prod）。"""
+    return profile() in ("production", "prod")
+
+
 def seed_demo_enabled() -> bool:
-    """演示种子数据开关（CP_SEED_DEMO，默认开）：关则不播种演示工单。"""
-    return _env_flag("CP_SEED_DEMO", True)
+    """演示种子数据开关（去 Mock，enterprise-pg-demock B 线）。
+
+    语义：显式 CP_SEED_DEMO=1/0 优先；未显式设置时由 profile 决定——
+    生产 profile（CP_PROFILE=production）默认关（不播种演示工单、不进入
+    演示热点/品牌/离线种子候选），开发 profile 默认开（保留可开关的联调数据）。
+    """
+    raw = os.environ.get("CP_SEED_DEMO", "").strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    return not is_production_profile()
 
 
 def warmup_enabled() -> bool:
@@ -95,6 +115,18 @@ def db_path() -> Path:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     return DATA_DIR / "commercepilot.db"
 
+def database_url() -> str:
+    """PostgreSQL 连接串（企业级主存储）。未配置返回空串 → SQLite 本地兜底。"""
+    return os.environ.get("DATABASE_URL", "").strip()
+
+def is_postgres() -> bool:
+    u = database_url().lower()
+    return u.startswith("postgresql://") or u.startswith("postgres://")
+
+def db_identity() -> str:
+    """当前数据库身份键（schema 记忆/缓存隔离用）：PG 用连接串，SQLite 用文件路径。"""
+    return database_url() if is_postgres() else str(db_path())
+
 def checkpoint_path() -> Path:
     p = os.environ.get("COMMERCEPILOT_CHECKPOINT_PATH")
     if p: return Path(p)
@@ -133,11 +165,16 @@ _PROVIDER_DEFAULTS = {
                     "model": "muse-spark-1.3-bridge",
                     "litellm_prefix": "muse_bridge",
                     "price_in_per_1k": 0.0, "price_out_per_1k": 0.0},
+    # Qoder：官方 qodercli 无头模式（PAT 鉴权，credits 计费，
+    # token 用量不回传故单价记 0、台账记 credits）
+    "qoder": {"base_url": "qoder-cli://local", "model": "Auto",
+              "litellm_prefix": "qoder",
+              "price_in_per_1k": 0.0, "price_out_per_1k": 0.0},
 }
 
 # provider 解析优先级（主 provider 在前，其余已配置的依次作 fallback）
 _PROVIDER_ORDER = ["custom", "deepseek", "dashscope", "openai",
-                   "muse_bridge", "ollama"]
+                   "qoder", "muse_bridge", "ollama"]
 
 import contextvars
 
@@ -249,6 +286,16 @@ def _provider_entry(provider: str):
         return {"base_url": bridge_base_url(),
                 "api_key": os.environ.get("MUSE_BRIDGE_SOURCE_TOKEN", "").strip(),
                 "model": os.environ.get("MUSE_BRIDGE_MODEL", "") or "muse-spark-1.3-bridge"}
+    if provider == "qoder" and os.environ.get("QODER_PERSONAL_ACCESS_TOKEN"):
+        import shutil
+        exe = (os.environ.get("QODER_CLI_PATH") or "").strip()
+        found = (exe and os.path.isfile(exe)) or shutil.which("qodercli") \
+            or shutil.which("qoder")
+        if not found:
+            return None
+        return {"base_url": "qoder-cli://local",
+                "api_key": os.environ["QODER_PERSONAL_ACCESS_TOKEN"],
+                "model": os.environ.get("QODER_MODEL", "") or os.environ.get("LLM_MODEL", "")}
     if provider == "ollama" and (os.environ.get("OLLAMA_MODEL") or os.environ.get("OLLAMA_BASE_URL")):
         return {"base_url": os.environ.get("OLLAMA_BASE_URL", ""),
                 "api_key": "",
@@ -383,6 +430,21 @@ def llm_status() -> dict:
                         "成本记 0；仅限所有者本人触发，"
                         "他人请配置 DeepSeek/百炼等 API key；"
                         "配真实 key 后自动切换为实时 LLM"}
+    if cfg.enabled and cfg.provider == "qoder":
+        return {"enabled": True, "mode": "llm",
+                "mode_label": "Qoder CLI（官方无头模式）",
+                "provider": cfg.provider, "model": cfg.model,
+                "base_url": cfg.base_url,
+                "max_cost_cny_per_run": cfg.max_cost_cny,
+                "timeout_s": cfg.timeout_s, "max_retries": cfg.max_retries,
+                "gateway": "qodercli（官方 CLI 无头模式）",
+                "litellm_model": cfg.litellm_model,
+                "fallbacks": [f["provider"] for f in (cfg.fallbacks or [])],
+                "rpm": cfg.rpm,
+                "note": "经官方 qodercli -p 无头模式作答（PAT 鉴权）；"
+                        "工具调用走提示词 JSON 协议，解析失败按纯文本降级；"
+                        "按 credits 计费（台账记 credits，token 不回传）；"
+                        "数值结论由确定性服务计算"}
     if cfg.enabled:
         return {"enabled": True, "mode": "llm", "mode_label": "LLM 模式",
                 "provider": cfg.provider, "model": cfg.model,

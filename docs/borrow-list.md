@@ -8,6 +8,7 @@
 |---|---|---|---|---|
 | 模型网关 | LiteLLM（BerriAI/litellm）provider 目录全量 | MIT | 26 家预设注册表商家化封装（基址/鉴权/能力标记/中文探活/场景路由） | docs/model-providers.md |
 | Claude Code | Anthropic 官方 API（主）+ 本地 claude CLI（可选 provider） | — | 双路径，CLI 限制明示 | docs/model-providers.md |
+| Qoder | 官方 qodercli 无头模式 `-p -o json`（PAT 鉴权） | 官方 CLI（npm @qoder-ai/qodercli） | 薄适配层：官方 SDK qoder-agent-sdk 面向 Agent 会话不适用单步 chat，故用 CLI 脚本面；工具走提示词 JSON 协议、credits 台账 | docs/model-providers.md |
 | 通知·Slack | slack_sdk 3.51.0（官方） | MIT | WebhookClient+Block Kit+验签 | docs/connectors/borrow-decisions.md |
 | 通知·WhatsApp | pywa 4.7.0 | MIT | Cloud API 发送，回调验签按官方文档薄实现 | 同上 |
 | 通知·Discord | discord-webhook 1.4.1 + cryptography | MIT / Apache-2.0+BSD | 发送/embeds+Ed25519 验签 | 同上 |

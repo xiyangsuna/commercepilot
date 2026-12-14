@@ -359,7 +359,10 @@ class LLMPlanner:
                  "tool_calls": cur.get("tool_calls", 0) - prev.get("tool_calls", 0),
                  "model": cur.get("model"), "gateway": cur.get("gateway"),
                  "provider": cur.get("provider"), "fallback_used": cur.get("fallback_used"),
-                 "bridge_transport": cur.get("bridge_transport")}
+                 "bridge_transport": cur.get("bridge_transport"),
+                 "qoder_credits": round(float(cur.get("qoder_credits") or 0)
+                                        - float(prev.get("qoder_credits") or 0), 6),
+                 "tool_protocol": cur.get("tool_protocol")}
         return delta
 
     def _state_summary(self, state, reflection):

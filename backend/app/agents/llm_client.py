@@ -106,6 +106,19 @@ class LLMClient:
             return self._transport(messages, tools, max_tokens)
         if entry.get("provider") == "muse_bridge":
             return self._call_bridge(entry, messages, tools, max_tokens)
+        if entry.get("provider") == "qoder":
+            # Qoder：官方 qodercli 无头模式薄层（工具走提示词 JSON 协议，
+            # 解析失败按纯文本降级并在 usage 标注；限制见 docs/model-providers.md）
+            from .model_providers import call_qoder_cli
+            try:
+                return call_qoder_cli(
+                    messages, tools=tools,
+                    model=entry["litellm_model"].split("/", 1)[-1],
+                    timeout_s=max(self.config.timeout_s, 180.0),
+                    max_tokens=max_tokens,
+                    token=entry.get("api_key") or "")
+            except Exception as e:
+                raise LLMUnavailable(str(e)) from e
         if entry.get("provider") == "claude_code":
             # deep2-models 可选 provider：官方 claude CLI 薄层（限制见 docs）
             from .model_providers import call_claude_cli
@@ -294,6 +307,14 @@ class LLMClient:
         ct = int(usage.get("completion_tokens") or 0)
         self.usage["prompt_tokens"] += pt
         self.usage["completion_tokens"] += ct
+        if usage.get("qoder_credits"):
+            # Qoder 按 credits 计费、token 不回传：台账记 credits，USD 不编造
+            self.usage["qoder_credits"] = round(
+                float(self.usage.get("qoder_credits") or 0)
+                + float(usage["qoder_credits"]), 6)
+            self.usage["cost_note"] = "qoder credits 计费（token 不回传）"
+        if usage.get("tool_protocol"):
+            self.usage["tool_protocol"] = usage["tool_protocol"]
         # 成本：LiteLLM completion_cost（USD）优先，失败回退配置单价表
         cost_usd = None
         if _litellm_available() and self._transport is None:
@@ -399,7 +420,9 @@ def record_usage(run_id: str, agent: str, usage: dict,
                      tokens_in=usage.get("prompt_tokens", 0),
                      tokens_out=usage.get("completion_tokens", 0),
                      cost_usd=usage.get("cost_usd", 0.0),
-                     cost_note=f"cny={usage.get('cost_cny', 0.0)}")
+                     cost_note=(f"cny={usage.get('cost_cny', 0.0)}"
+                                + (f"; qoder_credits={usage.get('qoder_credits')}"
+                                   if usage.get("qoder_credits") else "")))
     except Exception:
         pass
 
