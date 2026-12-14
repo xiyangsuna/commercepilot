@@ -17,6 +17,9 @@ QUESTION_STOP_PHRASES = [
     "现在做", "还来得及吗", "还来得及", "有没有市场", "卖多少钱", "定价多少", "怎么样",
     "如何", "吗", "呢", "？", "?", "，", ",", "。", "请分析", "分析一下", "帮我看看", "看看",
     "这个", "现在", "入场", "选品", "可行性",
+    # 指令性套话（perf-2026-12-14 链路修复）：不剥离会被误当品类词去拉源
+    "请基于", "基于真实", "基于", "真实竞品", "竞品价格", "需求证据", "给出结论",
+    "给出", "结论", "证据", "请给出", "帮我", "请问", "是否", "值得入场",
 ]
 
 def detect_analysis_type(question: str) -> dict:
@@ -27,12 +30,36 @@ def detect_analysis_type(question: str) -> dict:
     return {"type": "general", "label": "通用分析", "matched_keywords": []}
 
 def extract_keyword(question: str) -> str:
+    question = question or ""
+    # 优先真实品类词表（种子类目映射 + 关注词）：问题里出现品类词时，
+    # 取包含该词的最长片段作为检索词，避免指令套话被误当品类词
+    # （perf-2026-12-14：规则模式曾以「请基于真实竞品…」拉源导致零证据）。
+    vocab = set()
+    try:
+        from ..seed import KEYWORD_MAP
+        vocab.update(KEYWORD_MAP.keys())
+        for cats in KEYWORD_MAP.values():
+            vocab.update(cats)
+    except Exception:
+        pass
+    try:
+        from .watchlist import list_items
+        vocab.update(it.get("term") for it in list_items().get("items", []))
+    except Exception:
+        pass
+    vocab.discard(None)
+    hits = [v for v in vocab if v and len(v) >= 2 and v in question]
     kw = question
     for p in sorted(QUESTION_STOP_PHRASES, key=len, reverse=True):
         kw = kw.replace(p, " ")
     kw = re.sub(r"\s+", " ", kw).strip()
-    # 取最长的连续中文/字母片段作为品类词（确定性规则）
     parts = re.findall(r"[\u4e00-\u9fffA-Za-z0-9]{2,}", kw)
+    if hits:
+        containing = [p for p in parts if any(h in p for h in hits)]
+        if containing:
+            return max(containing, key=len)
+        return max(hits, key=len)
+    # 取最长的连续中文/字母片段作为品类词（确定性规则）
     if parts:
         return max(parts, key=len)
     return kw[:12] or question[:12]

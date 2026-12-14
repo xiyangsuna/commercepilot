@@ -1039,6 +1039,8 @@ export function LlmConfig() {
   const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
   const [llmStatus, setLlmStatus] = useState<import('../../types').LlmStatus | null>(null);
   const [llmError, setLlmError] = useState('');
+  const [chainHealth, setChainHealth] = useState<import('../../api').ChainHealthResult | null>(null);
+  const [chainChecking, setChainChecking] = useState(false);
   const langfuse = langfuseConfigured();
 
   useEffect(() => {
@@ -1046,7 +1048,19 @@ export function LlmConfig() {
     void api.llmStatus()
       .then(setLlmStatus)
       .catch((err) => setLlmError(friendlyError(err, 'LLM 状态加载失败')));
+    void api.chainHealth().then(setChainHealth).catch(() => setChainHealth(null));
   }, []);
+
+  const runChainCheck = async () => {
+    setChainChecking(true);
+    try {
+      setChainHealth(await api.runChainHealth());
+    } catch {
+      // 自检接口失败时保留上次结果，页面不抛原始异常。
+    } finally {
+      setChainChecking(false);
+    }
+  };
 
   const llmJudge = evalReport?.judges.find((judge) => judge.name.toLowerCase().includes('llm'));
   const finetuneVersions = healthInfo?.finetune?.versions ?? [];
@@ -1130,6 +1144,26 @@ export function LlmConfig() {
               <AlertTitle>本地轨迹兜底中</AlertTitle>
               <AlertDescription>Langfuse 未配置时轨迹与指标在本地回放，不阻塞运行。配置 LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY（可选 LANGFUSE_HOST / LANGFUSE_PROJECT_ID）后自动切换为主通道上报；云端免费版或自托管步骤见 docs/langfuse-integration.md。Langfuse 恢复后可用管理接口把离线轨迹补传。</AlertDescription>
             </Alert>
+          )}
+        </SectionCard>
+      </div>
+      <div className="mt-4">
+        <SectionCard
+          title="核心 Agent 链路自检"
+          description="桥接源头 / 工具注册表 / 最近运行 / 执行器四件只读探活（不消耗 LLM 额度）"
+          extra={<Button size="sm" variant="outline" disabled={chainChecking} onClick={() => void runChainCheck()}>{chainChecking ? '自检中…' : '立即复检'}</Button>}
+        >
+          {chainHealth ? (
+            <DescriptionList columns={2} items={[
+              { label: '自检结论', value: chainHealth.ok ? '链路健康' : '存在异常（见下）' },
+              { label: '自检时间', value: new Date(chainHealth.checked_at).toLocaleString('zh-CN', { hour12: false }) },
+              { label: '桥接源头', value: chainHealth.checks.bridge?.source_healthy ? `健康（${chainHealth.checks.bridge.latency_ms ?? '—'}ms）` : (chainHealth.checks.bridge?.note ?? '不可达，已回退文件队列') },
+              { label: '工具注册表', value: `${chainHealth.checks.tools?.registered ?? '—'} 个工具 · 冒烟 ${chainHealth.checks.tools?.smoke?.ok ? '通过' : '失败'}` },
+              { label: '最近一次运行', value: chainHealth.checks.last_run?.has_run ? `${chainHealth.checks.last_run.status ?? '—'}（${chainHealth.checks.last_run.steps ?? '—'} 步，${chainHealth.checks.last_run.stop_reason ?? '—'}）` : (chainHealth.checks.last_run?.note ?? '暂无') },
+              { label: '执行器', value: chainHealth.checks.llm?.mode_label ?? chainHealth.checks.llm?.executor ?? '—' },
+            ]} />
+          ) : (
+            <p className="text-sm text-muted-foreground">自检结果暂未加载，可点击「立即复检」探活。</p>
           )}
         </SectionCard>
       </div>

@@ -218,7 +218,9 @@ def startup():
             wl = _watchlist_items()
             terms = [it.get("term") for it in (wl.get("items") or [])] \
                 if isinstance(wl, dict) else []
-            terms = [t for t in terms if t][:8]
+            # 运营端选品页默认落地词一并预热，首开即缓存命中
+            terms = ["宠物智能喂食器"] + [t for t in terms if t]
+            terms = list(dict.fromkeys(terms))[:8]
             if terms:
                 prewarm_selection(terms)
         except Exception:

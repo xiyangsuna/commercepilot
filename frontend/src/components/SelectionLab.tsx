@@ -3,6 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Copy, Download, FlaskConical, Plus, Search, ShoppingCart, TriangleAlert } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 import { api, isRealCandidate, type SelectionSearchResult, friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { isMockSession } from '../mock';
 import { loadSession } from '../auth';
 import type { Candidate, CandidateScores, ProfitInput, ProfitResult, Scores } from '../types';
 import RadarView, { SCORE_LABELS } from './RadarView';
@@ -24,9 +25,9 @@ const DEFAULT_PROFIT: ProfitInput = {
   cost_cny: 120,
   shipping_cny: 6,
   platform_fee_rate: 0.05,
-  ad_rate: 0.1,
-  return_rate: 0.08,
-  return_loss_rate: 0.5,
+  ad_rate: 0.08,
+  return_rate: 0.07,
+  return_loss_rate: 0.3,
   fixed_cost_cny: 10000,
 };
 
@@ -100,11 +101,12 @@ const COST_BASIS_META: Record<string, { label: string; variant: 'success' | 'war
 };
 
 function costBasisMeta(candidate: Candidate): { basis: string; label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'muted'; implication: string } {
-  const basis = provField(candidate, 'cost_basis');
+  const rawBasis = provField(candidate, 'cost_basis');
+  const basis = rawBasis === '演示供应商报价' ? 'demo_estimate' : rawBasis;
   const meta = COST_BASIS_META[basis];
-  return meta
-    ? { basis, ...meta }
-    : { basis, label: basis ? costBasisLabel(candidate) : '未标注', variant: 'muted', implication: '该候选未标注成本来源，利润结论请谨慎采信。' };
+  if (meta) return { basis, ...meta };
+  if (basis) return { basis, label: costBasisLabel(candidate), variant: 'info', implication: `成本来源已标注为「${costBasisLabel(candidate)}」，请结合该来源的时效与完整度判断利润结论可信度。` };
+  return { basis, label: '未标注', variant: 'muted', implication: '该候选未标注成本来源，利润结论请谨慎采信。' };
 }
 
 /** 成本确认入口：admin 显示去管理后台确认成本；operator 只显示位置提示。 */
@@ -378,6 +380,7 @@ export default function SelectionLab({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const profitTimer = useRef<number | null>(null);
+  const searchToken = useRef(0);
 
   const candidates = useMemo(() => [...manualCandidates, ...(result?.candidates ?? [])], [manualCandidates, result]);
   const selected = useMemo(() => candidates.find((candidate) => candidate.id === selectedId) ?? candidates[0] ?? null, [candidates, selectedId]);
@@ -396,7 +399,7 @@ export default function SelectionLab({
   }, [candidates]);
   const selectedCostMeta = selected ? costBasisMeta(selected) : null;
 
-  const runSearch = useCallback(async (nextKeyword: string, nextMarket: string, nextBudget: number, nextWeights = weights) => {
+  const runSearch = useCallback(async (nextKeyword: string, nextMarket: string, nextBudget: number, nextWeights = weights, forceRefresh = false) => {
     if (nextKeyword.trim().length < 2) {
       setQueryError('关键词至少 2 个字');
       return;
@@ -408,20 +411,30 @@ export default function SelectionLab({
     setQueryError('');
     setLoading(true);
     setError('');
+    const token = ++searchToken.current;
     try {
-      const searchResult = await api.selectionSearch(nextKeyword.trim(), nextMarket, nextBudget, nextWeights);
+      const searchResult = await api.selectionSearch(nextKeyword.trim(), nextMarket, nextBudget, nextWeights, forceRefresh);
+      if (token !== searchToken.current) return; // 已取消：丢弃过期结果
       setResult(searchResult);
       const firstReal = searchResult.candidates.find(isRealCandidate) ?? searchResult.candidates[0];
       setSelectedId(firstReal?.id ?? '');
       setCheckedIds(firstReal ? [firstReal.id] : []);
       setProfitInput((current) => ({ ...current, fixed_cost_cny: nextBudget }));
     } catch (err) {
+      if (token !== searchToken.current) return;
       setError(friendlyError(err, '选品搜索失败'));
       setResult(null);
     } finally {
-      setLoading(false);
+      if (token === searchToken.current) setLoading(false);
     }
   }, [weights]);
+
+  // perf-2026-12-14：骨架屏超时兜底——取消丢弃在途结果；重试强制刷新绕过缓存。
+  const cancelSearch = useCallback(() => {
+    searchToken.current += 1;
+    setLoading(false);
+    setError('已取消本次查询，可修改条件后重新查询。');
+  }, []);
 
   useEffect(() => {
     setKeyword(seed.keyword);
@@ -526,13 +539,20 @@ export default function SelectionLab({
 
   useEffect(() => {
     if (!selected) return;
-    // 候选缺真实售价/拿货价时保留面板当前假设值，不写入 null。
+    // 与候选后端利润口径同步：售价/拿货价 + 商家成本假设，避免面板与结论三套数字。
+    const a = selected.profit.assumptions ?? {};
     setProfitInput((current) => ({
       ...current,
       price_cny: selected.price_cny ?? current.price_cny,
       cost_cny: selected.cost_cny ?? current.cost_cny,
+      shipping_cny: a.shipping_cny ?? current.shipping_cny,
+      platform_fee_rate: a.platform_fee_rate ?? current.platform_fee_rate,
+      ad_rate: a.ad_rate ?? current.ad_rate,
+      return_rate: a.return_rate ?? current.return_rate,
+      return_loss_rate: a.return_loss_rate ?? current.return_loss_rate,
+      fixed_cost_cny: a.fixed_cost_cny ?? budget,
     }));
-  }, [selected?.id]);
+  }, [selected?.id, budget]);
 
   useEffect(() => {
     if (!selected) {
@@ -570,7 +590,7 @@ export default function SelectionLab({
     if (selectedKind === 'manual') return verdictFrom(effectiveTotal ?? 0, profit);
     return selected.verdict;
   }, [effectiveTotal, profit, selected, selectedKind]);
-  const canCreateListing = !!selected && selectedKind !== 'seed' && (effectiveVerdict === 'go' || effectiveVerdict === 'watch');
+  const canCreateListing = !!selected && (selectedKind !== 'seed' || isMockSession()) && (effectiveVerdict === 'go' || effectiveVerdict === 'watch');
 
   const filteredCandidates = useMemo(() => candidates.filter((candidate) => {
     if (verdictFilter !== 'all' && candidate.verdict !== verdictFilter) return false;
@@ -586,9 +606,9 @@ export default function SelectionLab({
       category: selected?.category ?? keyword,
       platform: selected?.platforms[0] ?? '淘宝',
       market: selected?.market === 'cross_border' ? 'cross_border' : 'domestic',
-      price: profitInput.price_cny,
-      cost: profitInput.cost_cny,
-      shipping: profitInput.shipping_cny,
+      price: selectedKind === 'seed' || selected?.verdict === 'insufficient_data' ? 0 : profitInput.price_cny,
+      cost: selectedKind === 'seed' || selected?.verdict === 'insufficient_data' ? 0 : profitInput.cost_cny,
+      shipping: selectedKind === 'seed' || selected?.verdict === 'insufficient_data' ? 0 : profitInput.shipping_cny,
       demand: selected?.scores.demand ?? 70,
       competition: selected?.scores.competition ?? 65,
       trend: selected?.scores.trend ?? 70,
@@ -725,7 +745,7 @@ export default function SelectionLab({
         </span>
       ),
     },
-    { accessorKey: 'market', header: '市场', size: 70, cell: ({ row }) => <MarketBadge m={row.original.market} /> },
+    { accessorKey: 'market', header: '市场', size: 70, meta: { className: 'hidden md:table-cell' }, cell: ({ row }) => <MarketBadge m={row.original.market} /> },
     { accessorKey: 'price_cny', header: '售价', size: 78, cell: ({ row }) => money(row.original.price_cny) },
     {
       accessorKey: 'cost_cny',
@@ -756,6 +776,7 @@ export default function SelectionLab({
       accessorFn: (row) => row.confidence,
       header: '置信度',
       size: 76,
+      meta: { className: 'hidden lg:table-cell' },
       cell: ({ row }) => <span className="tabular-nums">{row.original.confidence == null ? '—' : row.original.confidence.toFixed(2)}</span>,
     },
     {
@@ -773,7 +794,7 @@ export default function SelectionLab({
       cell: ({ row }) => percent(row.original.id === selected?.id && profit ? profit.margin_rate : row.original.profit.margin_rate),
     },
     { accessorKey: 'verdict', header: '结论', size: 84, cell: ({ row }) => <StatusBadge status={row.original.verdict} /> },
-    { id: 'provenance', header: '数据来源', size: 96, enableSorting: false, cell: ({ row }) => provenanceBadge(row.original) },
+    { id: 'provenance', header: '数据来源', size: 96, meta: { className: 'hidden md:table-cell' }, enableSorting: false, cell: ({ row }) => provenanceBadge(row.original) },
     {
       id: 'actions',
       header: '操作',
@@ -837,6 +858,7 @@ export default function SelectionLab({
           </FormField>
           <div className="w-[170px]"><NumberField label="启动预算" value={budget} min={100} step={1000} prefix="¥" onChange={setBudget} /></div>
           <Button disabled={loading} onClick={() => void runSearch(keyword, queryMarket, budget)}><Search /> 查竞品</Button>
+          {loading && <Button variant="outline" onClick={() => { searchToken.current += 1; setLoading(false); }}>取消查询</Button>}
           <Button variant="ghost" onClick={() => setShowWeights((value) => !value)}>{showWeights ? '收起权重' : '评分权重'}</Button>
         </div>
         {showWeights && (
@@ -871,6 +893,20 @@ export default function SelectionLab({
                 )}
               </p>
               {result.data_notes.length > 0 && <p className="text-xs text-muted-foreground">{result.data_notes.map(cleanTechText).join('；')}</p>}
+              {result.cache ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span>
+                    数据时间：{new Date(result.cache.data_time).toLocaleString('zh-CN', { hour12: false })}
+                    {result.cache.stale
+                      ? '（缓存结果，后台正在刷新最新数据）'
+                      : result.cache.hit ? '（缓存，2 分钟内有效）' : '（本次实时查询）'}
+                  </span>
+                  <Button size="sm" variant="outline" disabled={loading} onClick={() => void runSearch(keyword, queryMarket, budget, weights, true)}>刷新最新数据</Button>
+                  {result.source_status && result.source_status.length > 0 ? (
+                    <span>数据源：{result.source_status.map((s) => `${s.source} ${s.status === 'ok' ? `${s.items} 条` : s.status}`).join(' · ')}</span>
+                  ) : null}
+                </div>
+              ) : null}
               {result.selection_status === 'insufficient_data' && (
                 <div className="flex flex-wrap items-center gap-2">
                   <CostConfirmAction onNavigateCosts={onNavigateCosts} />
@@ -934,7 +970,7 @@ export default function SelectionLab({
             </Select>
             <span className="text-sm text-muted-foreground">已选 {checkedIds.length} 条用于对比/导出</span>
           </div>
-          {loading ? <LoadingState label="正在查询竞品候选…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void runSearch(keyword, queryMarket, budget)} /> : filteredCandidates.length ? (
+          {loading ? <LoadingState label="正在查询竞品候选（真实源较慢时可取消后改用手工报价）…" variant="table" onRetry={() => void runSearch(keyword, queryMarket, budget, weights, true)} onCancel={cancelSearch} /> : error ? <ErrorState text={error} onRetry={() => void runSearch(keyword, queryMarket, budget)} /> : filteredCandidates.length ? (
             <DataTable
               columns={columns}
               data={filteredCandidates}
@@ -1100,14 +1136,14 @@ export default function SelectionLab({
                     <TriangleAlert className="h-4 w-4" />
                     <AlertTitle>
                       {selectedKind === 'seed'
-                        ? '离线演示：不能直接下单'
+                        ? (isMockSession() ? '演示候选：可走上架演示' : '离线演示：不能直接下单')
                         : effectiveVerdict === 'insufficient_data'
                           ? '数据不足：已拒绝出结论'
                           : `选品结论：${effectiveVerdict.toUpperCase()}`}
                     </AlertTitle>
                     <AlertDescription>
                       {selectedKind === 'seed' ? (
-                        '当前候选来自离线演示模式，只能验证测算流程。请录入真实供应商报价或接通商品数据源后，再生成上架结论。'
+                        isMockSession() ? '当前为展示版演示候选，可继续走上架物料演示；真实经营结论仍需录入真实供应商报价或接通商品数据源。' : '当前候选来自离线演示模式，只能验证测算流程。请录入真实供应商报价或接通商品数据源后，再生成上架结论。'
                       ) : effectiveVerdict === 'insufficient_data' ? (
                         <span className="space-y-2">
                           <span className="block">{selected.verdict_reason}</span>
@@ -1124,7 +1160,7 @@ export default function SelectionLab({
                   </Alert>
 
                   <div className="flex flex-wrap gap-2">
-                    <Button disabled={!canCreateListing} title={selectedKind === 'seed' ? '离线演示数据不能生成上架结论' : effectiveVerdict === 'insufficient_data' ? '数据不足，补齐成本与带价样本后再上架' : effectiveVerdict === 'no_go' ? '当前结论为 NO-GO，不建议进入上架' : ''} onClick={() => onCreateListing(selected.category || selected.name, selected.market, profitInput.fixed_cost_cny, true, {
+                    <Button disabled={!canCreateListing} title={selectedKind === 'seed' && !isMockSession() ? '离线演示数据不能生成上架结论' : effectiveVerdict === 'insufficient_data' ? '数据不足，补齐成本与带价样本后再上架' : effectiveVerdict === 'no_go' ? '当前结论为 NO-GO，不建议进入上架' : ''} onClick={() => onCreateListing(selected.category || selected.name, selected.market, profitInput.fixed_cost_cny, true, {
                       name: selected.name, category: selected.category, price_cny: selected.price_cny,
                       cost_cny: selected.cost_cny, verdict: selected.verdict, total_score: selected.total_score,
                       confidence: selected.confidence, platforms: selected.platforms,

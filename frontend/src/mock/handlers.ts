@@ -116,6 +116,23 @@ function getStore(): Store {
     registrationEnabled: true,
     seq: 100,
   };
+  try {
+    const saved = JSON.parse(localStorage.getItem('cp_mock_store_v1') ?? 'null') as AnyRec | null;
+    if (saved && saved.version === 1) {
+      if (Array.isArray(saved.tickets)) store.tickets = saved.tickets;
+      if (Array.isArray(saved.orders)) store.orders = saved.orders;
+      if (Array.isArray(saved.pipelines)) store.pipelines = saved.pipelines;
+      if (Array.isArray(saved.priceProposals)) store.priceProposals = saved.priceProposals;
+      if (Array.isArray(saved.runs)) store.runs = saved.runs;
+      if (Array.isArray(saved.proposals)) store.proposals = saved.proposals;
+      if (Array.isArray(saved.notifications)) store.notifications = saved.notifications;
+      if (Array.isArray(saved.materials)) store.materials = new Map(saved.materials);
+      if (Array.isArray(saved.chains)) store.chains = new Map(saved.chains);
+      if (Array.isArray(saved.analyses)) store.analyses = new Map(saved.analyses);
+      if (Array.isArray(saved.loops)) store.loops = new Map(saved.loops);
+      if (typeof saved.seq === 'number') store.seq = saved.seq;
+    }
+  } catch { /* 演示持久化恢复失败时用默认数据集 */ }
   store.analyses.set('mock-ana-01', buildAnalysis('mock-ana-01', '宠物智能喂食器现在入场晚不晚'));
   store.analyses.set('mock-ana-02', buildAnalysis('mock-ana-02', '全自动猫砂盆退货率怎么降'));
   return store;
@@ -203,22 +220,26 @@ function ordersSummary(list: MockOrder[]): AnyRec {
   for (const code of Object.keys(ORDER_STATUS_LABELS)) { byStatus[code] = 0; byLabel[ORDER_STATUS_LABELS[code]] = 0; }
   const byPlatformMap = new Map<string, AnyRec>();
   let settlement = 0;
+  // 已付口径：销售额只计已付款订单（排除待付款/已取消），与后端 summary.paid_* 一致
+  const paid = list.filter((o) => !['pending_pay', 'cancelled'].includes(o.status));
   for (const o of list) {
     byStatus[o.status] = (byStatus[o.status] ?? 0) + 1;
     byLabel[ORDER_STATUS_LABELS[o.status] ?? o.status] = (byLabel[ORDER_STATUS_LABELS[o.status] ?? o.status] ?? 0) + 1;
     settlement += orderSettlement(o) ?? 0;
     const p = productById(o.product_id);
     const plat = p?.platform ?? 'taobao';
-    const cur = byPlatformMap.get(plat) ?? { platform: plat, platform_label: PLATFORM_LABELS[plat], order_count: 0, total_amount: 0, settlement_amount: 0 };
+    const cur = byPlatformMap.get(plat) ?? { platform: plat, platform_label: PLATFORM_LABELS[plat], order_count: 0, total_amount: 0, settlement_amount: 0, paid_count: 0, paid_amount: 0 };
     cur.order_count += 1; cur.total_amount += orderAmount(o); cur.settlement_amount += orderSettlement(o) ?? 0;
+    if (!['pending_pay', 'cancelled'].includes(o.status)) { cur.paid_count += 1; cur.paid_amount += orderAmount(o); }
     byPlatformMap.set(plat, cur);
   }
   return {
     order_count: list.length, total_amount: sumAmount(list),
+    paid_count: paid.length, paid_amount: sumAmount(paid),
     goods_amount: Math.round(list.reduce((s, o) => s + orderGoods(o), 0) * 100) / 100,
     goods_amount_coverage: 1, settlement_amount: Math.round(settlement * 100) / 100,
     by_status: byStatus, by_status_label: byLabel,
-    by_platform: [...byPlatformMap.values()].map((x) => ({ ...x, count: x.order_count, amount: Math.round(x.total_amount * 100) / 100, total_amount: Math.round(x.total_amount * 100) / 100, settlement_amount: Math.round(x.settlement_amount * 100) / 100 })),
+    by_platform: [...byPlatformMap.values()].map((x) => ({ ...x, count: x.order_count, amount: Math.round(x.total_amount * 100) / 100, total_amount: Math.round(x.total_amount * 100) / 100, settlement_amount: Math.round(x.settlement_amount * 100) / 100, paid_amount: Math.round(x.paid_amount * 100) / 100 })),
     basis: '演示数据（Mock）：筛选口径内演示订单现算汇总',
   };
 }
@@ -230,7 +251,10 @@ function filterOrders(s: Store, q: URLSearchParams): MockOrder[] {
   const keyword = (q.get('q') ?? q.get('keyword') ?? '').trim();
   const from = q.get('date_from') ?? '';
   const to = q.get('date_to') ?? '';
-  if (view && view !== 'all') list = list.filter((o) => o.status === view);
+  if (view === 'anomaly') {
+    const ids = new Set(mockAnomalies(s).flatMap((a) => (a.order_ids as number[] | undefined) ?? (a.order_id != null ? [a.order_id as number] : [])));
+    list = list.filter((o) => ids.has(o.id));
+  } else if (view && view !== 'all') list = list.filter((o) => o.status === view);
   if (status) list = list.filter((o) => o.status === status);
   if (platform) list = list.filter((o) => productById(o.product_id)?.platform === platform);
   if (keyword) list = list.filter((o) => `${o.order_no}${productById(o.product_id)?.name ?? ''}${customerByKey(o.customer_key).nick}`.includes(keyword));
@@ -317,7 +341,7 @@ function ticketView(t: MockTicket): AnyRec {
     policy_ids: t.policy_ids, draft: t.draft, created_at: mockAt(t.daysAgo, t.hour, t.minute),
     first_response_minutes: t.first_response_minutes, approved_by: t.approved_by,
     approved_at: t.approved_by ? mockAt(t.daysAgo, t.hour, t.minute + 5) : null,
-    is_demo: false, final_reply: t.final_reply, draft_source: 'mock_demo', order_id: t.order_id, source: 'mock_demo',
+    is_demo: true, final_reply: t.final_reply, draft_source: 'mock_demo', order_id: t.order_id, source: 'mock_demo',
     predicted_category: t.predicted_category ?? t.category, escalation_level: t.escalation_level ?? 0,
   };
 }
@@ -373,7 +397,7 @@ function pipelineView(p: MockPipeline): AnyRec {
     id: p.id, category: p.category, market: p.market, budget_cny: p.budget, status: p.status,
     current_stage: p.current_stage, is_demo: true, created_at: mockAt(p.daysAgo, 10),
     stages: p.stages.map((st) => ({ key: st.key, label: stageLabels[st.key], status: st.status, artifact: st.artifact ?? null, gate_key: gateByStage[st.key] ?? null })),
-    gates: p.gates,
+    gates: (() => { let seenPending = false; return p.gates.map((g) => { if (g.status !== 'pending') return g; if (p.status === 'awaiting_approval' && !seenPending) { seenPending = true; return g; } return { ...g, status: 'upcoming' }; }); })(),
   };
 }
 function advancePipeline(p: MockPipeline): MockPipeline {
@@ -422,10 +446,9 @@ function approvalsView(s: Store): AnyRec {
   }));
   groups.push({ class: 'support_drafts', class_label: '客服草稿', count: ticketItems.length, expired_count: 0, items: ticketItems });
   const gateItems: AnyRec[] = [];
-  for (const p of s.pipelines.filter((x) => x.status !== 'completed')) {
-    for (const g of p.gates.filter((x) => x.status === 'pending')) {
-      gateItems.push({ class: 'pipeline_gates', class_label: '流水线审批门', id: p.id, title: `${g.label} · ${p.category}`, detail: `流水线当前阶段 ${p.current_stage}，等待审批（演示）`, agent: 'Listing', created_at: mockAt(p.daysAgo, 10), age_days: p.daysAgo, expired: false, gate: g.key });
-    }
+  for (const p of s.pipelines.filter((x) => x.status === 'awaiting_approval')) {
+    const g = p.gates.find((x) => x.status === 'pending');
+    if (g) gateItems.push({ class: 'pipeline_gates', class_label: '流水线审批门', id: p.id, title: `${g.label} · ${p.category}`, detail: `流水线当前阶段 ${p.current_stage}，等待审批（演示）`, agent: 'Listing', created_at: mockAt(p.daysAgo, 10), age_days: p.daysAgo, expired: false, gate: g.key });
   }
   groups.push({ class: 'pipeline_gates', class_label: '流水线审批门', count: gateItems.length, expired_count: 0, items: gateItems });
   const runItems = s.runs.filter((r) => r.status === 'awaiting_approval').map((r) => ({
@@ -551,7 +574,7 @@ route(R('/api/health/detail'), ['GET'], ({ s }) => ok({
 }));
 route(R('/api/auth/me'), ['GET'], () => ok({ username: mockUsername(), role: mockRole(), frontends: mockRole() === 'operator' ? ['ops'] : ['ops', 'admin'], demo: true }));
 route(R('/api/auth/logout'), ['POST'], () => demoOk());
-route(R('/api/auth/register/status'), ['GET'], ({ s }) => ok({ registration_enabled: s.registrationEnabled, demo: true }));
+route(R('/api/auth/register/status'), ['GET'], ({ s }) => ok({ enabled: s.registrationEnabled, registration_enabled: s.registrationEnabled, demo: true }));
 route(R('/api/auth/register'), ['POST'], () => ({ status: 403, json: { error: { code: 'forbidden', message: '演示模式下不开放注册，请使用演示账号登录' } } }));
 
 route(R('/api/overview/bootstrap'), ['GET'], ({ s, q }) => ok({
@@ -614,18 +637,23 @@ route(R('/api/selection/profit'), ['POST'], ({ body }) => ok(profitCalc(body)));
 route(R('/api/selection/deep/distribution'), ['POST'], ({ body }) => {
   const cands = selectionCandidates(String(body.keyword ?? '宠物智能喂食器'));
   const price = cands[0]?.price_cny ?? 299;
+  const total = cands[0]?.priced_count ?? 85;
+  const weights = [6, 14, 26, 22, 12, 0];
+  const wSum = weights.reduce((a, b) => a + b, 0);
+  let assigned = 0;
   const buckets = Array.from({ length: 6 }, (_, i) => {
     const low = Math.round(price * (0.5 + i * 0.18));
     const high = Math.round(price * (0.5 + (i + 1) * 0.18));
-    const count = [6, 14, 26, 22, 12, 5][i];
-    return { index: i, low, high, label: `¥${low}-${high}`, count, share: Math.round((count / 85) * 1000) / 1000, shop_count: Math.round(count * 0.6), kind: i === 0 ? 'sparse' : i === 5 ? 'blank' : 'occupied' };
+    const count = i === 5 ? 0 : i === 4 ? total - assigned : Math.round((weights[i] / wSum) * total);
+    assigned += count;
+    return { index: i, low, high, label: `¥${low}-${high}`, count, share: total ? Math.round((count / total) * 1000) / 1000 : 0, shop_count: Math.round(count * 0.6), kind: count === 0 ? 'blank' : i === 0 ? 'sparse' : 'occupied' };
   });
   return ok({
     status: 'ok', buckets,
-    blank_bands: [{ low: buckets[5].low, high: buckets[5].high, label: buckets[5].label, count: 5, share: 0.06, position: '高价带', note: '演示：高价带样本稀疏，差异化空间待验证' }],
-    sparse_bands: [{ low: buckets[0].low, high: buckets[0].high, label: buckets[0].label, count: 6, share: 0.07, note: '演示：低价带以引流款为主' }],
-    basis: { sample_total: 85, priced_count: 85, note: '演示数据（Mock）：价格带分布为展示用演示样本' },
-    summary_lines: ['演示结论：中位价格带竞争最集中', '演示结论：高价带存在空白，适合差异化定价'],
+    blank_bands: [{ low: buckets[5].low, high: buckets[5].high, label: buckets[5].label, count: 0, share: 0, position: '高价带', note: '演示：高价带无带价样本，差异化空间待验证' }],
+    sparse_bands: [{ low: buckets[0].low, high: buckets[0].high, label: buckets[0].label, count: buckets[0].count, share: buckets[0].share, note: '演示：低价带以引流款为主' }],
+    basis: { sample_total: total, priced_count: total, note: '演示数据（Mock）：价格带分布为展示用演示样本' },
+    summary_lines: ['演示结论：中位价格带竞争最集中', '演示结论：高价带无样本，适合差异化定价'],
   });
 });
 route(R('/api/selection/deep/compare'), ['POST'], ({ body }) => {
@@ -640,40 +668,77 @@ route(R('/api/selection/deep/compare'), ['POST'], ({ body }) => {
   }).sort((a, b) => (b.best_candidate.total_score ?? 0) - (a.best_candidate.total_score ?? 0)).map((r, i) => ({ ...r, rank: i + 1 }));
   return ok({
     status: 'ok', rows, ranking: rows.map((r) => r.keyword),
-    dimension_leaders: { demand: { keyword: rows[0].keyword, score: 86 }, margin: { keyword: rows[0].keyword, margin_rate: rows[0].best_candidate.margin_rate ?? 0.4 } },
+    dimension_leaders: (() => { const demandRow = [...rows].sort((a, b) => (b.best_candidate.scores?.demand ?? 0) - (a.best_candidate.scores?.demand ?? 0))[0]; const marginRow = [...rows].sort((a, b) => (b.best_candidate.margin_rate ?? 0) - (a.best_candidate.margin_rate ?? 0))[0]; return { demand: { keyword: demandRow.keyword, score: demandRow.best_candidate.scores?.demand ?? 0 }, margin: { keyword: marginRow.keyword, margin_rate: marginRow.best_candidate.margin_rate ?? 0 } }; })(),
     recommendation: { keyword: rows[0].keyword, action: '优先推进', reason: '演示结论：总分与毛利空间领先' },
     insufficient_note: null, demo: true,
   });
 });
+// 退货率翻转点（毛利率跌破 25%）现算，与敏感度接口同一 profitCalc 口径
+function mockReturnFlipPct(question: string): number {
+  const cand = selectionCandidates(question.includes('猫砂盆') ? '全自动猫砂盆' : '宠物智能喂食器')[0];
+  for (let i = 0; i <= 90; i += 1) {
+    const rr = i / 100;
+    const p = profitCalc({ price_cny: cand?.price_cny ?? 299, cost_cny: cand?.cost_cny ?? 148, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: rr, return_loss_rate: 0.3, fixed_cost_cny: 10000 });
+    if (p.margin_rate < 0.25) return i;
+  }
+  return 90;
+}
 route(R('/api/selection/deep/sensitivity'), ['POST'], ({ body }) => {
-  const base = profitCalc({ price_cny: body.price_cny ?? 299, cost_cny: body.cost_cny ?? 148, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 10000 });
+  const price = Number(body.price_cny ?? 299);
+  const cost = Number(body.cost_cny ?? 148);
+  const calc = (patch: AnyRec) => profitCalc({ price_cny: price, cost_cny: cost, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 10000, ...patch });
+  const base = calc({});
   const points = [0, 0.05, 0.1, 0.15, 0.2, 0.3].map((rr) => {
-    const p = profitCalc({ price_cny: body.price_cny ?? 299, cost_cny: body.cost_cny ?? 148, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: rr, return_loss_rate: 0.3, fixed_cost_cny: 10000 });
+    const p = calc({ return_rate: rr });
     return { value: rr, margin_rate: p.margin_rate, verdict: p.margin_rate >= 0.25 ? 'go' : p.margin_rate >= 0.1 ? 'watch' : 'no_go' };
   });
+  // 翻转点全部现算（与 points 同一 profitCalc 口径），不再硬编码三处不一
+  const scanFlip = (values: number[], make: (v: number) => AnyRec, threshold: number) => {
+    for (const v of values) { if (make(v).margin_rate < threshold) return v; }
+    return null;
+  };
+  const rrValues = Array.from({ length: 91 }, (_, i) => Math.round(i * 0.01 * 100) / 100);
+  const rrFlip = scanFlip(rrValues, (v) => calc({ return_rate: v }), 0.25);
+  const rrBreakeven = scanFlip(rrValues, (v) => calc({ return_rate: v }), 0);
+  const priceValues = Array.from({ length: Math.max(1, Math.floor(price)) }, (_, i) => price - i);
+  const priceFlip = scanFlip(priceValues, (v) => calc({ price_cny: v }), 0.25);
+  const costValues = Array.from({ length: 400 }, (_, i) => cost + i);
+  const costFlip = scanFlip(costValues, (v) => calc({ cost_cny: v }), 0.25);
+  const rrMaxForGo = rrFlip != null ? Math.round((rrFlip - 0.01) * 100) / 100 : null;
   return ok({
     status: 'ok',
-    base: { verdict: 'go', total_score: 82, profit: { margin_rate: base.margin_rate, unit_profit: base.unit_profit } },
+    base: { verdict: base.margin_rate >= 0.25 ? 'go' : base.margin_rate >= 0.1 ? 'watch' : 'no_go', total_score: 82, profit: { margin_rate: base.margin_rate, unit_profit: base.unit_profit } },
     scans: {
-      return_rate: { flip: { value: 0.3, from_verdict: 'go', to_verdict: 'watch' }, points },
-      price: { flip: { value: 219, from_verdict: 'go', to_verdict: 'watch' } },
-      cost: { flip: { value: 196, from_verdict: 'go', to_verdict: 'watch' } },
+      return_rate: { flip: rrFlip != null ? { value: rrFlip, from_verdict: 'go', to_verdict: 'watch' } : null, points },
+      price: { flip: priceFlip != null ? { value: priceFlip, from_verdict: 'go', to_verdict: 'watch' } : null },
+      cost: { flip: costFlip != null ? { value: costFlip, from_verdict: 'go', to_verdict: 'watch' } : null },
     },
-    thresholds: { return_rate_max_for_go: 0.24, return_rate_breakeven: 0.52, price_floor_for_go: 219, cost_ceiling_for_go: 196 },
-    summary_lines: ['演示结论：退货率升至 24% 以上结论翻转为 Watch', '演示结论：售价底线 ¥219、成本上限 ¥196'],
+    thresholds: { return_rate_max_for_go: rrMaxForGo, return_rate_breakeven: rrBreakeven, price_floor_for_go: priceFlip != null ? priceFlip + 1 : null, cost_ceiling_for_go: costFlip != null ? costFlip - 1 : null },
+    summary_lines: [
+      rrFlip != null ? `演示结论：退货率升至 ${(rrFlip * 100).toFixed(0)}% 以上结论翻转为 Watch` : '演示结论：退货率扫描范围内结论保持 Go',
+      `演示结论：售价底线 ¥${priceFlip != null ? priceFlip + 1 : '—'}、成本上限 ¥${costFlip != null ? costFlip - 1 : '—'}`,
+    ],
   });
 });
 route(R('/api/selection/deep/history'), ['GET'], ({ s, q }) => {
   const keyword = q.get('keyword') ?? '';
   const matched = s.hypotheses.filter((h) => !keyword || h.product.includes(keyword.replace('宠物', '').slice(0, 3)) || keyword.includes(h.product.slice(0, 3)));
-  const cases = (matched.length ? matched : s.hypotheses).map((h) => ({
-    case_id: `mock-case-${h.id}`, verdict: 'go', created_at: mockAt(h.daysAgo, 10),
-    outcome_status: h.status, conclusion_excerpt: h.conclusion,
-    outcome: { actual_gross_profit: h.actual_margin_rate != null ? Math.round(h.actual_margin_rate * 20000) : null, listed: true },
-  }));
-  const hit = cases.filter((c) => c.outcome_status === 'verified_true').length;
-  const miss = cases.filter((c) => c.outcome_status === 'verified_false').length;
-  const pending = cases.filter((c) => c.outcome_status === 'pending').length;
+  const cases = (matched.length ? matched : s.hypotheses).map((h) => {
+    const product = PRODUCTS.find((p) => p.name.includes(h.product.slice(0, 4)));
+    // outcome_status 与后端 _outcome_status 同口径：hit/miss/pending_outcome
+    const outcomeStatus = h.status === 'verified_true' ? 'hit' : h.status === 'verified_false' ? 'miss' : 'pending_outcome';
+    const actualGross = h.actual_margin_rate != null && h.actual_units != null && product
+      ? Math.round(h.actual_units * product.price * h.actual_margin_rate) : null;
+    return {
+      case_id: `mock-case-${h.id}`, verdict: 'go', created_at: mockAt(h.daysAgo, 10),
+      outcome_status: outcomeStatus, hit: outcomeStatus === 'hit' ? true : outcomeStatus === 'miss' ? false : null,
+      conclusion_excerpt: h.conclusion,
+      outcome: h.status === 'pending' ? null : { actual_gross_profit: actualGross, actual_units: h.actual_units, listed: true },
+    };
+  });
+  const hit = cases.filter((c) => c.outcome_status === 'hit').length;
+  const miss = cases.filter((c) => c.outcome_status === 'miss').length;
+  const pending = cases.filter((c) => c.outcome_status === 'pending_outcome').length;
   return ok({
     status: 'ok', matched_count: cases.length, pending_count: pending, hit_count: hit, miss_count: miss,
     hit_rate: hit + miss > 0 ? Math.round((hit / (hit + miss)) * 1000) / 1000 : null,
@@ -681,20 +746,28 @@ route(R('/api/selection/deep/history'), ['GET'], ({ s, q }) => {
     cases,
   });
 });
-route(R('/api/selection/deep/bundle'), ['POST'], ({ body }) => ok({
-  status: 'ok', demo: true,
-  bundles: [
-    { name: `${body.keyword ?? '宠物智能喂食器'} + 滤芯组合装`, items: ['宠物智能喂食器 Pro', '滤芯 3 片装'], bundle_price: 319, margin_rate: 0.44, note: '演示组合：耗材带动复购' },
-    { name: '喂食饮水套装', items: ['宠物智能喂食器 Pro', '宠物自动饮水机 2L'], bundle_price: 429, margin_rate: 0.41, note: '演示组合：套装提升客单' },
-  ],
-  summary_lines: ['演示结论：组合装毛利率高于单品，建议大促主推套装'],
-}));
+route(R('/api/selection/deep/bundle'), ['POST'], ({ body }) => {
+  const bundleMargin = (price: number, cost: number) => profitCalc({ price_cny: price, cost_cny: cost, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 0 }).margin_rate;
+  const feeder = PRODUCTS.find((p) => p.id === 'mp-1001') ?? PRODUCTS[0];
+  const drinker = PRODUCTS.find((p) => p.id === 'mp-1002') ?? PRODUCTS[1];
+  const b1 = bundleMargin(319, feeder.cost + 18);
+  const b2 = bundleMargin(429, feeder.cost + drinker.cost);
+  return ok({
+    status: 'ok', demo: true,
+    bundles: [
+      { name: `${body.keyword ?? '宠物智能喂食器'} + 滤芯组合装`, items: ['宠物智能喂食器 Pro', '滤芯 3 片装'], bundle_price: 319, margin_rate: b1, note: '演示组合：耗材带动复购（毛利率现算）' },
+      { name: '喂食饮水套装', items: ['宠物智能喂食器 Pro', '宠物自动饮水机 2L'], bundle_price: 429, margin_rate: b2, note: '演示组合：套装提升客单（毛利率现算）' },
+    ],
+    summary_lines: [`演示结论：组合装毛利率 ${(Math.max(b1, b2) * 100).toFixed(1)}% 与单品同口径测算，建议大促主推套装`],
+  });
+});
 
 // ---------------------------------------------------------------- 订单
 route(R('/api/orders'), ['GET'], ({ s, q }) => {
   const list = filterOrders(s, q);
   const page = paginate(list, q, 20);
-  const views = [{ key: 'all', label: '全部', count: s.orders.length }, ...Object.entries(ORDER_STATUS_LABELS).map(([key, label]) => ({ key, label, count: s.orders.filter((o) => o.status === key).length }))];
+  const anomalyIds = new Set(mockAnomalies(s).flatMap((a) => (a.order_ids as number[] | undefined) ?? (a.order_id != null ? [a.order_id as number] : [])));
+  const views = [{ key: 'all', label: '全部', count: s.orders.length }, ...Object.entries(ORDER_STATUS_LABELS).map(([key, label]) => ({ key, label, count: s.orders.filter((o) => o.status === key).length })), { key: 'anomaly', label: '异常', count: s.orders.filter((o) => anomalyIds.has(o.id)).length }];
   return ok({ items: page.items.map(orderView), total: page.total, page: page.page, page_size: page.page_size, total_pages: page.total_pages, views, summary: ordersSummary(list), demo: true });
 });
 route(R('/api/orders/reason-dictionary'), ['GET'], () => ok({ items: REASON_DICTIONARY, demo: true }));
@@ -721,13 +794,61 @@ route(R('/api/orders'), ['POST'], ({ s, body }) => {
   s.orders.unshift(o);
   return ok(orderView(o));
 });
+// 异常判定与后端 anomaly_scan 同口径：超时未发货（>48h）/ 地址异常 / 退款激增
+function mockAnomalies(s: Store): AnyRec[] {
+  const anomalies: AnyRec[] = [];
+  const ageHours = (o: MockOrder) => o.daysAgo * 24 + (10 - o.hour);
+  for (const o of s.orders) {
+    const p = productById(o.product_id);
+    const platform = p?.platform ?? 'taobao';
+    if (o.status === 'pending_ship' && ageHours(o) > 48) {
+      anomalies.push({
+        type: 'overdue_ship', type_label: '超时未发货', severity: ageHours(o) > 96 ? 'high' : 'medium',
+        order_id: o.id, order_no: o.order_no, platform, platform_label: PLATFORM_LABELS[platform] ?? platform,
+        product_name: p?.name ?? '',
+        evidence: { age_hours: Math.round(ageHours(o) * 10) / 10, threshold_hours: 48 },
+        basis: `待发货且下单距今 ${Math.round(ageHours(o) * 10) / 10} 小时 > 阈值 48 小时（演示）`,
+        suggestion: '优先安排发货；如缺货，主动联系买家说明并提供等待补偿或退款选项，避免投诉升级。',
+      });
+    }
+    if (!['cancelled', 'refunded'].includes(o.status)) {
+      const cust = CUSTOMERS.find((c) => c.key === o.customer_key);
+      if (!cust?.province || !cust?.city) {
+        anomalies.push({
+          type: 'address_anomaly', type_label: '地址异常', severity: 'medium',
+          order_id: o.id, order_no: o.order_no, platform, platform_label: PLATFORM_LABELS[platform] ?? platform,
+          product_name: p?.name ?? '',
+          evidence: { province: cust?.province ?? '', city: cust?.city ?? '', marks: [] },
+          basis: '收货省市缺失或含异常标记，物流可能无法派送（演示）',
+          suggestion: '发货前核对收货地址，联系买家确认省市信息后再出库。',
+        });
+      }
+    }
+  }
+  const recent = s.orders.filter((o) => o.daysAgo < 7);
+  const prior = s.orders.filter((o) => o.daysAgo >= 7 && o.daysAgo < 14);
+  const rRef = recent.filter((o) => ['refunding', 'refunded'].includes(o.status));
+  const pRef = prior.filter((o) => ['refunding', 'refunded'].includes(o.status));
+  const rRate = recent.length ? rRef.length / recent.length : 0;
+  const pRate = prior.length ? pRef.length / prior.length : 0;
+  const spike = recent.length >= 3 && rRef.length > 0 && (prior.length && pRate > 0
+    ? rRate >= pRate * 1.5 && rRate - pRate >= 0.05
+    : rRef.length >= 2 && rRate >= 0.2);
+  if (spike) {
+    anomalies.push({
+      type: 'refund_spike', type_label: '退款激增', severity: 'high',
+      order_id: rRef[0]?.id ?? null, order_no: rRef[0]?.order_no ?? '', order_ids: rRef.map((o) => o.id),
+      platform: '', platform_label: '全渠道', product_name: '',
+      evidence: { window_days: 7, recent: { orders: recent.length, refunds: rRef.length, rate: Math.round(rRate * 10000) / 10000 }, prior: { orders: prior.length, refunds: pRef.length, rate: Math.round(pRate * 10000) / 10000 } },
+      basis: `近 7 天退款率 ${(rRate * 100).toFixed(1)}% 显著高于前一周期 ${(pRate * 100).toFixed(1)}%（演示）`,
+      suggestion: '复核退款主因类目，优先处理退款中订单并同步详情页说明。',
+    });
+  }
+  return anomalies;
+}
 route(R('/api/orders/anomaly-scan'), ['POST'], ({ s }) => {
-  const overdue = s.orders.filter((o) => o.status === 'pending_ship');
-  const refunding = s.orders.filter((o) => o.status === 'refunding');
-  return ok({ scanned: s.orders.length, anomalies: [
-    ...overdue.map((o) => ({ order_id: o.id, type: 'ship_overdue', label: '待发货提醒', detail: `订单 ${o.order_no} 待发货（演示）` })),
-    ...refunding.map((o) => ({ order_id: o.id, type: 'refunding', label: '退款处理中', detail: `订单 ${o.order_no} 退款原因：${reasonLabel(o.reason_code)}（演示）` })),
-  ], created: overdue.length + refunding.length, demo: true, note: '演示数据（Mock）：异常扫描由演示订单现算' });
+  const anomalies = mockAnomalies(s);
+  return ok({ scanned: s.orders.length, anomalies, created: anomalies.length, demo: true, note: '演示数据（Mock）：异常扫描按后端同口径由演示订单现算' });
 });
 route(R('/api/orders/batch-ship'), ['POST'], ({ s, body }) => {
   const ids: number[] = Array.isArray(body.order_ids) ? body.order_ids.map(Number) : [];
@@ -774,7 +895,7 @@ route(R('/api/orders/(\\d+)/notes'), ['POST'], ({ s, body }, m) => {
 route(R('/api/orders/(\\d+)/anomaly-ticket'), ['POST'], ({ s, body }, m) => {
   const o = s.orders.find((x) => x.id === Number(m[1]));
   if (!o) return notFound('订单不存在（演示数据中无此单）');
-  const t: MockTicket = { id: nextId('MOCK-TKT'), customer_key: o.customer_key, order_id: o.id, text: `订单异常跟进：${String(body.anomaly_type ?? 'ship_overdue')}（演示工单）`, category: 'order_status', priority: 'normal', status: 'pending_approval', policy_ids: ['POL-SHIP-01'], draft: '您好，您的订单我们正在加急处理，最新进展会第一时间同步给您。（演示回复草稿）', daysAgo: 0, hour: 10, minute: 30, first_response_minutes: 1, approved_by: null, final_reply: null };
+  const t: MockTicket = { id: nextId('MOCK-TKT'), customer_key: o.customer_key, order_id: o.id, text: `订单异常跟进：${String(body.anomaly_type ?? 'overdue_ship')}（演示工单）`, category: 'order_status', priority: 'normal', status: 'pending_approval', policy_ids: ['POL-SHIP-01'], draft: '您好，您的订单我们正在加急处理，最新进展会第一时间同步给您。（演示回复草稿）', daysAgo: 0, hour: 10, minute: 30, first_response_minutes: 1, approved_by: null, final_reply: null };
   s.tickets.unshift(t);
   return demoOk({ ticket_id: t.id, ticket: ticketView(t) });
 });
@@ -814,7 +935,12 @@ route(R('/api/products/price-watch/proposals'), ['GET'], ({ s, q }) => {
     id: p.id, product_id: p.product_id, product_name: p.product_name, channel_label: p.channel_label,
     current_price: p.current_price, suggested_price: p.suggested_price, basis: p.basis,
     evidence: { priced_count: 64, sample_source: '演示价格带样本', price_band: { min: Math.round(p.current_price * 0.72), p25: Math.round(p.current_price * 0.86), median: p.current_price, p75: Math.round(p.current_price * 1.18), max: Math.round(p.current_price * 1.45) } },
-    margin_impact: { status: 'ok', margin_rate_now: 0.42, margin_rate_suggested: 0.38, note: '演示测算' },
+    margin_impact: (() => {
+      const prod = productById(p.product_id);
+      const cost = prod?.cost ?? Math.round(p.current_price * 0.5);
+      const calc = (price: number) => profitCalc({ price_cny: price, cost_cny: cost, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 0 }).margin_rate;
+      return { status: 'ok', margin_rate_now: calc(p.current_price), margin_rate_suggested: calc(p.suggested_price), note: '演示测算（现算）' };
+    })(),
     status: p.status, created_at: mockAt(p.daysAgo, 9),
   }));
   return ok({ items, pending_count: s.priceProposals.filter((p) => p.status === 'pending').length, demo: true });
@@ -1097,7 +1223,7 @@ route(R('/api/customers'), ['GET'], ({ s, q }) => {
 route(R('/api/customers/unlinked-consultations'), ['GET'], ({ s, q }) => {
   const items = s.tickets.filter((t) => t.order_id == null).map((t) => ({
     ticket_id: t.id, category: t.category, status: t.status, text: t.text, order_id: null,
-    created_at: mockAt(t.daysAgo, t.hour, t.minute), is_demo: false, unlinked_reason: '未关联订单（演示）',
+    created_at: mockAt(t.daysAgo, t.hour, t.minute), is_demo: true, unlinked_reason: '未关联订单（演示）',
   }));
   const page = paginate(items, q, 20);
   return ok({ ...page, notice: items.length ? '演示数据（Mock）：未关联咨询' : '演示数据（Mock）：暂无未关联咨询，工单均已关联演示订单', link_rule: '按订单号/买家昵称关联（演示口径）', data_as_of: mockAt(0, 9) });
@@ -1141,7 +1267,7 @@ route(R('/api/customers/(.+)'), ['GET'], ({ s }, m) => {
     created_at: mockAt(o.daysAgo, o.hour), status: o.status, is_refund: ['refunding', 'refunded'].includes(o.status),
     items: [{ product_name: productById(o.product_id)?.name ?? '', sku_code: o.sku_code, quantity: o.quantity }],
   }));
-  const tickets = (_tickets as MockTicket[]).map((t) => ({ id: t.id, category: t.category, status: t.status, text: t.text, order_id: t.order_id != null ? String(t.order_id) : null, created_at: mockAt(t.daysAgo, t.hour, t.minute), is_demo: false }));
+  const tickets = (_tickets as MockTicket[]).map((t) => ({ id: t.id, category: t.category, status: t.status, text: t.text, order_id: t.order_id != null ? String(t.order_id) : null, created_at: mockAt(t.daysAgo, t.hour, t.minute), is_demo: true }));
   const timeline = [
     ...orders.map((o) => ({ type: 'order', at: o.created_at, title: `订单 ${o.id}`, detail: `金额 ¥${o.amount}（演示）`, ref_id: o.id })),
     ...tickets.map((t) => ({ type: 'ticket', at: t.created_at, title: `工单 ${t.id}`, detail: t.text, ref_id: t.id })),
@@ -1235,7 +1361,7 @@ function aftersaleCases(s: Store): AnyRec[] {
       payment_status_label: '已付款', fulfillment_status_label: '已发货',
       stage, stage_label: stage === 'refund' ? '退款中' : '退货中',
       ticket_ids: tickets.map((t) => t.id), ticket_count: tickets.length, open_ticket_count: tickets.filter((t) => t.status === 'pending_approval').length,
-      latest_at: mockAt(o.daysAgo, o.hour), ordered_at: mockAt(o.daysAgo, o.hour), is_demo: false,
+      latest_at: mockAt(o.daysAgo, o.hour), ordered_at: mockAt(o.daysAgo, o.hour), is_demo: true,
       reason_code: o.reason_code, reason_label: reasonLabel(o.reason_code), reason_source: 'order', has_evidence: tickets.length > 0,
       evidence: tickets.map((t) => ({ ticket_id: t.id, text: t.text })), evidence_note: '演示数据（Mock）：售后案例由演示订单与工单现算',
     });
@@ -1246,7 +1372,7 @@ route(R('/api/aftersale'), ['GET'], ({ s, q }) => {
   let items = aftersaleCases(s);
   const stage = q.get('stage') ?? '';
   const keyword = (q.get('keyword') ?? '').trim();
-  if (stage) items = items.filter((x) => x.stage === stage);
+  if (stage && stage !== 'all') items = items.filter((x) => x.stage === stage);
   if (keyword) items = items.filter((x) => `${x.order_no}${x.product_name}${x.buyer_label}`.includes(keyword));
   const all = aftersaleCases(s);
   return ok({
@@ -1316,10 +1442,41 @@ route(R('/api/support/tickets/(.+)/resolve'), ['POST'], ({ s }, m) => {
   t.status = 'resolved';
   return demoOk({ ticket: ticketView(t) });
 });
+
+function mockCategoryStats(s: Store): AnyRec {
+  const perCategory: Record<string, AnyRec> = {};
+  const confusion = new Map<string, number>();
+  let corrections = 0;
+  for (const t of s.tickets) {
+    const predicted = t.predicted_category ?? t.category;
+    const entry = perCategory[predicted] ?? { predicted_reviewed: 0, corrected_away: 0, corrected_to: 0, precision: 1 };
+    entry.predicted_reviewed += 1;
+    if (predicted !== t.category) {
+      corrections += 1;
+      entry.corrected_away += 1;
+      const to = perCategory[t.category] ?? { predicted_reviewed: 0, corrected_away: 0, corrected_to: 0, precision: 1 };
+      to.corrected_to += 1;
+      perCategory[t.category] = to;
+      const key = `${predicted}->${t.category}`;
+      confusion.set(key, (confusion.get(key) ?? 0) + 1);
+    }
+    perCategory[predicted] = entry;
+  }
+  for (const entry of Object.values(perCategory)) {
+    entry.precision = entry.predicted_reviewed ? Math.round(((entry.predicted_reviewed - entry.corrected_away) / entry.predicted_reviewed) * 1000) / 1000 : 1;
+  }
+  const total = s.tickets.length;
+  return {
+    total_reviewed: total, correction_count: corrections, correct_count: total - corrections,
+    accuracy: total ? Math.round(((total - corrections) / total) * 1000) / 1000 : 1,
+    confusion_pairs: [...confusion.entries()].map(([key, count]) => { const [original, corrected] = key.split('->'); return { original, corrected, count }; }),
+    per_category: perCategory,
+  };
+}
 route(R('/api/support/deep/overview'), ['GET'], ({ s }) => {
   const pending = s.tickets.filter((t) => t.status === 'pending_approval');
   const overdue = pending.filter((t) => (t.escalation_level ?? 0) >= 1).map((t) => ({
-    ticket_id: t.id, status: t.status, category: t.category, age_minutes: 75, level: t.escalation_level ?? 1, already_escalated: false, is_demo: false,
+    ticket_id: t.id, status: t.status, category: t.category, age_minutes: Math.max(0, Math.round((Date.parse(mockAt(0, 10)) - Date.parse(mockAt(t.daysAgo, t.hour, t.minute))) / 60000)), level: t.escalation_level ?? 1, already_escalated: false, is_demo: true,
   }));
   const perCategory: Record<string, AnyRec> = {};
   for (const t of s.tickets) {
@@ -1329,9 +1486,9 @@ route(R('/api/support/deep/overview'), ['GET'], ({ s }) => {
   return ok({
     pending_count: pending.length, pending_approval_count: pending.length,
     sent_count: s.tickets.filter((t) => t.status === 'sent' || t.status === 'resolved').length,
-    demo_pending_count: 0, demo_total: 0, real_total: s.tickets.length,
+    demo_pending_count: pending.length, demo_total: s.tickets.length, real_total: 0,
     overdue, overdue_count: overdue.length, escalated_ticket_ids: overdue.map((x) => x.ticket_id),
-    category_stats: { total_reviewed: s.tickets.length, correction_count: 1, correct_count: s.tickets.length - 1, accuracy: Math.round(((s.tickets.length - 1) / Math.max(1, s.tickets.length)) * 1000) / 1000, confusion_pairs: [{ original: 'quality', corrected: 'return', count: 1 }], per_category: perCategory },
+    category_stats: mockCategoryStats(s),
     policies: s.policies.map((p) => ({ id: p.id, category: p.category, title: p.title, version: p.version, updated_by: '演示管理员', updated_at: mockAt(2, 9) })),
     similarity_threshold: 0.6, demo: true, note: '演示数据（Mock）：客服概览由演示工单现算',
   });
@@ -1342,7 +1499,7 @@ route(R('/api/support/deep/category-stats'), ['GET'], ({ s }) => {
     perCategory[t.category] = perCategory[t.category] ?? { predicted_reviewed: 0, corrected_away: 0, corrected_to: 0, precision: 0.9 };
     perCategory[t.category].predicted_reviewed += 1;
   }
-  return ok({ total_reviewed: s.tickets.length, correction_count: 1, correct_count: s.tickets.length - 1, accuracy: 0.88, confusion_pairs: [{ original: 'quality', corrected: 'return', count: 1 }], per_category: perCategory, demo: true });
+  return ok({ ...mockCategoryStats(s), demo: true });
 });
 route(R('/api/support/deep/batch-decide'), ['POST'], ({ s, body }) => {
   const ids: string[] = Array.isArray(body.ticket_ids) ? body.ticket_ids.map(String) : [];
@@ -1393,7 +1550,7 @@ route(R('/api/support/deep/tickets/(.+)/similar'), ['GET'], ({ s }, m) => {
   const recs = s.tickets.filter((x) => x.id !== t.id && x.category === t.category).map((x, i) => ({
     ticket_id: x.id, similarity: Math.round((0.82 - i * 0.07) * 100) / 100, category: x.category, status: x.status,
     source_text: x.text, reply_text: x.final_reply ?? x.draft, policy_ids: x.policy_ids, policy_version: 2,
-    created_at: mockAt(x.daysAgo, x.hour, x.minute), is_demo: false,
+    created_at: mockAt(x.daysAgo, x.hour, x.minute), is_demo: true,
   }));
   return ok({ ticket_id: t.id, recommendations: recs, threshold: 0.6, best_similarity: recs[0]?.similarity ?? 0, candidate_count: recs.length, demo: true });
 });
@@ -1565,10 +1722,12 @@ route(R('/api/marketing/pricing/suggest'), ['POST'], ({ body }) => {
 });
 route(R('/api/marketing/promo/plans'), ['GET'], ({ q }) => {
   const campaignId = q.get('campaign_id') ?? '';
-  const items = [{ id: 'mock-plan-01', name: '大促满减方案（演示）', campaign_id: 'mock-camp-01', campaign_name: '年终大促·宠物专场', status: 'active', cost_note: '演示口径', created_at: mockAt(3, 10), summary: { baseline_margin_rate: 0.42, schemes: [{ label: '满 299 减 30', margin_rate: 0.38 }], combined_margin_rate: 0.36 } }].filter((x) => !campaignId || x.campaign_id === campaignId);
+  const feeder = PRODUCTS.find((p) => p.id === 'mp-1001') ?? PRODUCTS[0];
+  const calcM = (price: number) => profitCalc({ price_cny: price, cost_cny: feeder.cost, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 0 }).margin_rate;
+  const items = [{ id: 'mock-plan-01', name: '大促满减方案（演示）', campaign_id: 'mock-camp-01', campaign_name: '年终大促·宠物专场', status: 'active', cost_note: '演示口径', created_at: mockAt(3, 10), summary: { baseline_margin_rate: calcM(feeder.price), schemes: [{ label: '满 299 减 30', margin_rate: calcM(feeder.price - 30) }], combined_margin_rate: calcM(feeder.price - 40) } }].filter((x) => !campaignId || x.campaign_id === campaignId);
   return ok({ items, total: items.length, demo: true });
 });
-route(R('/api/marketing/promo/plans'), ['POST'], ({ body }) => ok({ id: nextId('mock-plan'), name: String(body.name ?? '演示方案'), campaign_id: body.campaign_id ?? null, campaign_name: null, status: 'draft', cost_note: '演示口径', created_at: mockAt(0, 10), summary: { baseline_margin_rate: 0.42, schemes: [], combined_margin_rate: null }, demo: true }));
+route(R('/api/marketing/promo/plans'), ['POST'], ({ body }) => ok({ id: nextId('mock-plan'), name: String(body.name ?? '演示方案'), campaign_id: body.campaign_id ?? null, campaign_name: null, status: 'draft', cost_note: '演示口径', created_at: mockAt(0, 10), summary: { baseline_margin_rate: profitCalc({ price_cny: 299, cost_cny: 148, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 0 }).margin_rate, schemes: [], combined_margin_rate: null }, demo: true }));
 route(R('/api/marketing/promo/plans/(.+)'), ['DELETE'], () => demoOk({ deleted: true }));
 route(R('/api/marketing/ads/import'), ['POST'], () => ok({ imported: 0, skipped: 0, errors: [], demo: true, notice: '演示模式：广告导入已本地模拟' }));
 route(R('/api/marketing/ads/diagnosis'), ['GET'], () => ok({
@@ -1717,11 +1876,16 @@ route(R('/api/reports/objects'), ['GET'], ({ s }) => {
   ];
   return ok({ items, total: items.length, sources: [{ source: 'mock_demo', label: '演示数据集', available: true, count: items.length, note: '演示数据（Mock）' }], notice: '演示数据（Mock）：报告对象为展示用演示记录', demo: true });
 });
-route(R('/api/reports/daily'), ['GET'], ({ s }) => ok({
-  date: mockDateStr(0),
-  markdown: ['# 今日运营日报（演示数据）', '', `- 待批准事项 ${approvalsView(s).total} 项（工单 ${pendingTicketCount(s.tickets)}、调价 ${s.priceProposals.filter((p) => p.status === 'pending').length}）`, `- 今日订单 ${s.orders.filter((o) => o.daysAgo === 0).length} 单，销售额 ¥${sumAmount(s.orders.filter((o) => o.daysAgo === 0))}`, '- 热点首位：宠物智能喂食器走红（演示）', '- 动作：批准客服草稿、处理低库存补货、复核猫砂盆退货'].join('\n'),
-  demo: true,
-}));
+route(R('/api/reports/daily'), ['GET'], ({ s }) => {
+  const av = approvalsView(s);
+  const breakdown = av.groups.map((g: AnyRec) => `${g.class_label} ${g.count}`).join('、');
+  const todayPaid = paidOrders(s.orders.filter((o) => o.daysAgo === 0));
+  return ok({
+    date: mockDateStr(0),
+    markdown: ['# 今日运营日报（演示数据）', '', `- 待批准事项 ${av.total} 项（${breakdown}）`, `- 今日已付订单 ${todayPaid.length} 单，销售额 ¥${sumAmount(todayPaid)}（已付口径）`, '- 热点首位：宠物智能喂食器走红（演示）', '- 动作：批准客服草稿、处理低库存补货、复核猫砂盆退货'].join('\n'),
+    demo: true,
+  });
+});
 const ALERT_LEVEL_LABELS: Record<string, string> = { high: '高', medium: '中', low: '低' };
 const ALERT_DOMAIN_LABELS: Record<string, string> = { inventory: '库存履约', orders: '交易中心', products: '商品中心', market: '市场洞察', sources: '数据分析' };
 function alertView(a: AnyRec): AnyRec {
@@ -1922,7 +2086,7 @@ route(R('/api/team/pipelines'), ['GET'], () => {
 function agentPendingItems(s: Store, agentId: string): AnyRec[] {
   if (agentId === 'Support') return s.tickets.filter((t) => t.status === 'pending_approval').map((t) => ({ id: t.id, type: 'support_drafts', title: `工单草稿 · ${t.category}`, detail: t.draft, status: t.status, created_at: mockAt(t.daysAgo, t.hour, t.minute) }));
   if (agentId === 'Selector') return s.priceProposals.filter((p) => p.status === 'pending').map((p) => ({ id: p.id, type: 'price_watch', title: `调价提议 · ${p.product_name}`, detail: `${p.basis}（¥${p.current_price} → ¥${p.suggested_price}）`, status: p.status, created_at: mockAt(p.daysAgo, 9) }));
-  if (agentId === 'Listing') return s.pipelines.filter((p) => p.status !== 'completed').flatMap((p) => p.gates.filter((g) => g.status === 'pending').map((g) => ({ id: p.id, type: 'pipeline_gates', title: `${g.label} · ${p.category}`, detail: `当前阶段 ${p.current_stage}（演示）`, status: g.status, gate: g.key, created_at: mockAt(p.daysAgo, 10) })));
+  if (agentId === 'Listing') return s.pipelines.filter((p) => p.status === 'awaiting_approval').flatMap((p) => { const g = p.gates.find((x) => x.status === 'pending'); return g ? [{ id: p.id, type: 'pipeline_gates', title: `${g.label} · ${p.category}`, detail: `当前阶段 ${p.current_stage}（演示）`, status: g.status, gate: g.key, created_at: mockAt(p.daysAgo, 10) }] : []; });
   if (agentId === 'Supervisor') return s.runs.filter((r) => r.status === 'awaiting_approval').map((r) => ({ id: r.run_id, type: 'team_runs', title: r.goal, detail: r.conclusions, status: r.status, created_at: mockAt(r.daysAgo, r.hour) }));
   return [];
 }
@@ -2103,11 +2267,16 @@ route(R('/api/analysis/chain/plan'), ['POST'], ({ body }) => {
   return ok({ understanding: chainUnderstanding(question), plan: chainPlanView(question), question, demo: true });
 });
 function chainEvidenceView(a: AnyRec): AnyRec[] {
+  // 证据数字全部由演示源数据现算，与热点/订单/选品页同源（bugsweep M7）
+  const cand = selectionCandidates(chainKeyword(a.question))[0];
+  const hs = HOTSPOTS[0];
+  const paid = paidOrders(ORDERS);
+  const refunds = paid.filter((o) => ['refunding', 'refunded'].includes(o.status)).length;
   const meta: Record<string, AnyRec> = {
-    'mock-ev-1': { kind: 'price', kind_label: '价格证据', platform: 'taobao', platform_label: '淘宝', tool: 'selection.analyze', tool_label: '选品分析', sample_count: 128, key_numbers: { median: 299, priced_count: 128, top3_share: 0.41 }, key_number_labels: { median: '中位价', priced_count: '带价样本数', top3_share: '头部三家占比' }, sub_question_ids: ['sq-1', 'sq-2'], independent: true },
-    'mock-ev-2': { kind: 'hotspot', kind_label: '热点证据', platform: 'douyin', platform_label: '抖音', tool: 'search_hotspots', tool_label: '热点搜索', sample_count: 8, key_numbers: { velocity: 0.62, heat: 86 }, key_number_labels: { velocity: '增长速度', heat: '热度' }, sub_question_ids: ['sq-1'], independent: true },
-    'mock-ev-3': { kind: 'orders', kind_label: '订单证据', platform: 'taobao', platform_label: '淘宝', tool: 'query_orders', tool_label: '订单查询', sample_count: 24, key_numbers: { sales: 24, return_rate_est: 0.07 }, key_number_labels: { sales: '订单数', return_rate_est: '预估退货率' }, sub_question_ids: ['sq-3'], independent: false },
-    'mock-ev-4': { kind: 'cost', kind_label: '成本证据', platform: '1688', platform_label: '1688', tool: 'calc_profit', tool_label: '利润测算', sample_count: 1, key_numbers: { cost_cny: 148, margin_rate: 0.42 }, key_number_labels: { cost_cny: '成本（元）', margin_rate: '毛利率' }, sub_question_ids: ['sq-2'], independent: false },
+    'mock-ev-1': { kind: 'price', kind_label: '价格证据', platform: 'taobao', platform_label: '淘宝', tool: 'selection.analyze', tool_label: '选品分析', sample_count: cand?.priced_count ?? 128, key_numbers: { median: cand?.price_cny ?? 299, priced_count: cand?.priced_count ?? 128, top3_share: 0.41 }, key_number_labels: { median: '中位价', priced_count: '带价样本数', top3_share: '头部三家占比' }, sub_question_ids: ['sq-1', 'sq-2'], independent: true },
+    'mock-ev-2': { kind: 'hotspot', kind_label: '热点证据', platform: 'douyin', platform_label: '抖音', tool: 'search_hotspots', tool_label: '热点搜索', sample_count: HOTSPOTS.length, key_numbers: { velocity: hs.velocity, heat: hs.heat }, key_number_labels: { velocity: '增长速度', heat: '热度' }, sub_question_ids: ['sq-1'], independent: true },
+    'mock-ev-3': { kind: 'orders', kind_label: '订单证据', platform: 'taobao', platform_label: '淘宝', tool: 'query_orders', tool_label: '订单查询', sample_count: ORDERS.length, key_numbers: { sales: ORDERS.length, return_rate_est: paid.length ? Math.round((refunds / paid.length) * 1000) / 1000 : 0 }, key_number_labels: { sales: '订单数', return_rate_est: '退款占比（已付口径）' }, sub_question_ids: ['sq-3'], independent: false },
+    'mock-ev-4': { kind: 'cost', kind_label: '成本证据', platform: '1688', platform_label: '1688', tool: 'calc_profit', tool_label: '利润测算', sample_count: 1, key_numbers: { cost_cny: cand?.cost_cny ?? 148, margin_rate: cand?.profit.margin_rate ?? 0 }, key_number_labels: { cost_cny: '成本（元）', margin_rate: '毛利率' }, sub_question_ids: ['sq-2'], independent: false },
   };
   return (a.evidence as AnyRec[]).map((e) => {
     const m = meta[e.id] ?? { kind: e.kind, kind_label: '演示证据', platform: 'taobao', platform_label: '淘宝', tool: 'search_hotspots', tool_label: '热点搜索', sample_count: 1, key_numbers: {}, key_number_labels: {}, sub_question_ids: ['sq-1'], independent: false };
@@ -2172,17 +2341,35 @@ function chainRunView(s: Store, c: AnyRec): AnyRec {
     })) : [],
     conclusion: completed ? {
       verdict: 'go', verdict_label: '建议入场（演示）', conclusion: a.conclusion,
-      confidence: {
-        score: 0.78, level: 'high', real_ratio: 0,
-        components: {
-          evidence: { value: 0.82, weight: 0.4, detail: '演示：4 路证据覆盖三子问题' },
-          consistency: { value: 0.76, weight: 0.3, detail: '演示：价格带与热点一致' },
-          critic: { value: 0.74, weight: 0.3, detail: '演示：1 条质疑已解决、1 条需补证' },
-        },
-      },
-      gate: { passed: true, reasons: [], independent_source_count: 2, independent_sources: ['演示源·价格带样本', '演示源·电商观察'], priced_count: 128, critic_completed: true, rule: '演示门禁：证据≥3 路、独立来源≥2、Critic 已跑完' },
+      confidence: (() => {
+        // 与后端 compute_confidence 同公式同权重（演示证据真实占比为 0，分档如实为中）
+        const evTotal = evidence.length;
+        const sources = new Set(evidence.map((e) => e.source)).size;
+        const priced = selectionCandidates(chainKeyword(c.question))[0]?.priced_count ?? 0;
+        const comps = {
+          evidence_volume: { value: Math.round(Math.min(1, evTotal / 20) * 1000) / 1000, weight: 0.2, detail: `证据 ${evTotal} 条（满分基准 20 条）` },
+          source_diversity: { value: Math.round(Math.min(1, sources / 4) * 1000) / 1000, weight: 0.2, detail: `独立来源 ${sources} 个（满分基准 4 个）` },
+          real_ratio: { value: 0, weight: 0.25, detail: `真实证据占比 0%（真实 0/${evTotal}，演示数据）` },
+          sample_adequacy: { value: Math.round(Math.min(1, priced / 10) * 1000) / 1000, weight: 0.2, detail: `带价样本 ${priced}/10` },
+          challenge_penalty: { value: 1, weight: 0.15, detail: '未决质疑 1 条（高风险 0 条）' },
+        };
+        const score = Math.round(Object.values(comps).reduce((sum, x) => sum + x.value * x.weight, 0) * 1000) / 1000;
+        return { score, level: score >= 0.75 ? '高' : score >= 0.45 ? '中' : '低', real_ratio: 0, components: comps };
+      })(),
+      gate: { passed: true, reasons: [], independent_source_count: 2, independent_sources: ['演示源·价格带样本', '演示源·电商观察'], priced_count: selectionCandidates(chainKeyword(c.question))[0]?.priced_count ?? 0, critic_completed: true, rule: '演示门禁：证据≥3 路、独立来源≥2、Critic 已跑完' },
       missing_items: [],
-      sensitivity: { status: 'ok', summary_lines: ['售价下探 8% 时毛利率仍高于 25%（演示敏感度）'], thresholds: null },
+      sensitivity: (() => {
+        const cand = selectionCandidates(chainKeyword(c.question))[0];
+        const p = profitCalc({ price_cny: Math.round((cand?.price_cny ?? 299) * 0.92), cost_cny: cand?.cost_cny ?? 148, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 10000 });
+        const calc = (patch: AnyRec) => profitCalc({ price_cny: cand?.price_cny ?? 299, cost_cny: cand?.cost_cny ?? 148, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 10000, ...patch });
+        const scan = (vals: number[], make: (v: number) => AnyRec, th: number) => { for (const v of vals) { if (make(v).margin_rate < th) return v; } return null; };
+        const rrVals = Array.from({ length: 91 }, (_, i) => Math.round(i * 0.01 * 100) / 100);
+        const rrFlip = scan(rrVals, (v) => calc({ return_rate: v }), 0.25);
+        const rrBe = scan(rrVals, (v) => calc({ return_rate: v }), 0);
+        const priceFlip = scan(Array.from({ length: Math.max(1, Math.floor(cand?.price_cny ?? 299)) }, (_, i) => (cand?.price_cny ?? 299) - i), (v) => calc({ price_cny: v }), 0.25);
+        const costFlip = scan(Array.from({ length: 400 }, (_, i) => (cand?.cost_cny ?? 148) + i), (v) => calc({ cost_cny: v }), 0.25);
+        return { status: 'ok', summary_lines: [`售价下探 8% 时毛利率约 ${(p.margin_rate * 100).toFixed(1)}%（演示敏感度现算）`], thresholds: { return_rate_max_for_go: rrFlip != null ? Math.round((rrFlip - 0.01) * 100) / 100 : null, return_rate_breakeven: rrBe, price_floor_for_go: priceFlip != null ? priceFlip + 1 : null, cost_ceiling_for_go: costFlip != null ? costFlip - 1 : null } };
+      })(),
       sensitivity_chart: null,
       next_actions: a.next_actions,
       risks_and_unknowns: ['真实拿货价未确认（演示默认口径）', '低价竞品促销可能压缩毛利'],
@@ -2219,8 +2406,8 @@ route(R('/api/analysis/(.+)/followup'), ['POST'], ({ s, body }, m) => {
   if (!a) return notFound('分析不存在（演示数据中无此分析）');
   return ok({
     analysis_id: a.id, question: String(body.question ?? '演示追问'),
-    answer: '演示回答（Mock）：基于当前演示证据，结论维持 go；若退货率升至 15% 以上需重新评估备货量。',
-    evidence_ids: a.evidence.map((e: AnyRec) => e.id), confidence: 0.72, demo: true,
+    answer: `演示回答（Mock）：基于当前演示证据，结论维持 go；敏感度现算显示退货率升至 ${mockReturnFlipPct(a.question)}% 以上结论翻转为 Watch，届时需重新评估备货量。`,
+    evidence_ids: a.evidence.map((e: AnyRec) => e.id), confidence: 0.59, demo: true,
   });
 });
 route(R('/api/analysis/(.+)'), ['GET'], ({ s }, m) => {
@@ -2252,8 +2439,8 @@ route(R('/api/loop/runs/(.+)'), ['GET'], ({ s }, m) => {
     rounds,
     conclusion: completed ? {
       verdict: 'go', verdict_label: '建议 go（演示）',
-      conclusion: '演示结论（Mock）：证据充足，宠物智能喂食器 Pro 建议上架并备货 300 台，退货率升至 15% 时复评。',
-      confidence: { score: 0.78, level: 'high', calibrated_score: 0.75 },
+      conclusion: `演示结论（Mock）：证据充足，宠物智能喂食器 Pro 建议上架并备货 300 台；敏感度现算退货率升至 ${mockReturnFlipPct(loop.question)}% 时结论翻转，届时复评。`,
+      confidence: { score: 0.59, level: '中', calibrated_score: 0.59 },
       gate: { passed: true, reasons: [] },
       loop: { mode_label: '规则版循环（演示）', within_budget: true, degraded: false, degrade_reason: null },
     } : null,
@@ -2481,6 +2668,18 @@ function connectorStatusView(): AnyRec {
     demo: true,
   };
 }
+function chainHealthView(): AnyRec {
+  return {
+    checked_at: new Date().toISOString(), ok: true, demo: true,
+    checks: {
+      bridge: { ok: true, source_healthy: true, latency_ms: 42, note: '演示数据（Mock）：源头健康示意' },
+      tools: { ok: true, registered: 12, smoke: { ok: true, latency_ms: 18, detail: '冒烟调用成功（演示）' } },
+      last_run: { ok: true, has_run: true, status: 'completed', stop_reason: 'sufficient', steps: 4, created_at: new Date().toISOString() },
+      llm: { ok: true, mode_label: '演示模式（Mock）', executor: 'mock' },
+    },
+  };
+}
+
 function llmStatusView(): AnyRec {
   return { enabled: true, mode: 'llm', mode_label: '演示模式（Mock）', provider: 'mock', model: '演示模型（Mock）', base_url: null, max_cost_cny_per_run: 5, timeout_s: 60, max_retries: 1, gateway: 'mock', fallbacks: [], missing: [], note: '演示数据（Mock）：不调用真实模型' };
 }
@@ -2589,6 +2788,8 @@ route(R('/api/admin/backups'), ['POST'], ({ s }) => {
 });
 route(R('/api/admin/backups/restore'), ['POST'], () => demoOk({ restored: true, message: '演示模式：未真实恢复备份' }));
 route(R('/api/llm/status'), ['GET'], () => ok(llmStatusView()));
+route(R('/api/observability/chain-health'), ['GET'], () => ok(chainHealthView()));
+route(R('/api/observability/chain-health/run'), ['POST'], () => ok(chainHealthView()));
 route(R('/api/llm/costs'), ['GET'], ({ q }) => {
   const limit = Math.max(1, Number(q.get('limit') ?? 50) || 50);
   const summary = llmCostsSummary(LLM_COST_ENTRIES.slice(0, limit));
@@ -3005,13 +3206,13 @@ route(R('/api/governance/usage/quotas'), ['DELETE'], ({ q }) => {
   return demoOk({ deleted: true });
 });
 route(R('/api/governance/stats'), ['GET'], ({ s }) => {
-  const series = trendSeries().slice(-7).map((p: AnyRec) => ({ date: p.date, orders: p.orders, amount: p.amount, runs: s.runs.filter((r) => mockDateStr(r.daysAgo) === p.date).length }));
-  return ok({ series, feature_usage: [{ feature: '选品分析', calls: 18 }, { feature: '客服草稿', calls: 26 }, { feature: '深度分析', calls: 9 }, { feature: '热点日报', calls: 12 }], total_runs: s.runs.length, demo: true });
+  const series = trendSeries().slice(-7).map((p: AnyRec) => { const runs = s.runs.filter((r) => mockDateStr(r.daysAgo) === p.date).length; const costs = LLM_COST_ENTRIES.filter((e) => mockDateStr(e.daysAgo ?? 0) === p.date); return { date: p.date, orders: p.orders, amount: p.amount, runs, calls: costs.length, cost_cny: Number(costs.reduce((sum, e) => sum + Number(e.cost_cny ?? 0), 0).toFixed(2)) }; });
+  return ok({ series, feature_usage: [{ action: '选品分析', count: 18 }, { action: '客服草稿', count: 26 }, { action: '深度分析', count: 9 }, { action: '热点日报', count: 12 }], active_users: s.users.length, basis: '演示数据（Mock）：按演示订单与运行记录聚合', total_runs: s.runs.length, total_users: s.users.length, total_cost_cny: Number(LLM_COST_ENTRIES.reduce((sum, e) => sum + Number(e.cost_cny ?? 0), 0).toFixed(2)), total_calls: LLM_COST_ENTRIES.length, demo: true });
 });
 route(R('/api/governance/audit/search'), ['GET'], ({ q }) => {
   const kw = (q.get('q') ?? '').toLowerCase(); const action = q.get('action') ?? ''; const actor = q.get('actor') ?? '';
   const items = AUDIT_LOGS.map(auditView).filter((a) => (!kw || `${a.actor} ${a.action} ${a.target_id}`.toLowerCase().includes(kw)) && (!action || a.action === action) && (!actor || a.actor === actor));
-  return ok({ items, total: items.length, demo: true });
+  return ok({ items, total: items.length, sensitive_count: items.filter((a: AnyRec) => a.sensitive || /password|secret|token|key|密钥|密码/i.test(`${a.action} ${a.target_type}`)).length, demo: true });
 });
 route(R('/api/governance/audit/export.csv'), ['GET'], () => textOk(csvText(['id', 'actor', 'action', 'target_type', 'target_id', 'created_at'], AUDIT_LOGS.map((a) => [a.id, a.actor, a.action, a.target_type, a.target_id, a.created_at])), 'text/csv; charset=utf-8'));
 route(R('/api/governance/stats/report.csv'), ['GET'], () => textOk(csvText(['date', 'orders', 'amount'], trendSeries().map((p: AnyRec) => [p.date, p.orders, p.amount])), 'text/csv; charset=utf-8'));
@@ -3118,7 +3319,7 @@ route(R('/api/gap/activity'), ['GET'], ({ s, q }) => {
   const targetType = q.get('target_type') ?? ''; const targetId = q.get('target_id') ?? ''; const limit = Math.max(1, Number(q.get('limit') ?? 20) || 20);
   const auditItems = AUDIT_LOGS.map((a) => ({ at: a.created_at, actor: a.actor, action_label: a.action, detail: `${a.target_type}:${a.target_id}（演示）`, source: 'audit', target_type: a.target_type, target_id: a.target_id }));
   const orderItems = s.orders.slice(0, 5).map((o) => ({ at: mockAt(o.daysAgo, o.hour), actor: '演示系统', action_label: '订单状态更新', detail: `${o.order_no} ${o.status}（演示）`, source: 'orders', target_type: 'order', target_id: String(o.id) }));
-  const items = [...auditItems, ...orderItems].filter((x) => (!targetType || x.target_type === targetType) && (!targetId || x.target_id === targetId)).slice(0, limit);
+  const items = [...auditItems, ...orderItems].filter((x) => (!targetType || targetType === 'global' || x.target_type === targetType) && (!targetId || x.target_id === targetId)).slice(0, limit);
   return ok({ items, total: items.length, notice: '演示数据（Mock）', target_label: targetType || '全部活动', demo: true });
 });
 route(R('/api/gap/settings'), ['GET'], () => ok({ settings: extraState.shopSettings, is_default: true, meta: { shop_name: { label: '店铺名称', source: 'mock_demo' }, default_carrier: { label: '默认快递', source: 'mock_demo' } }, options: { carriers: ['中通快递', '圆通速递', '顺丰速运'], service_hours: ['09:00-21:00', '08:00-22:00'] }, notice: '演示数据（Mock）：店铺设置为展示口径', demo: true }));
@@ -3156,7 +3357,15 @@ function tcRoute(body: AnyRec): AnyRec {
   return { suite_id: suite.id, suite_label: suite.label, template_id: template?.id ?? body.template_id ?? null, matched_rule: matched, route_source: body.suite_id ? 'user' : template ? 'template' : 'rule', llm_used: false, llm_note: '演示路由：规则匹配（Mock）', confidence: 0.9, fallback_note: '', loop_kind: suite.loop_kind, agents: suite.agents, skills: suite.skills, disabled_skills: [], tools: suite.tools };
 }
 function tcTaskView(t: AnyRec): AnyRec { return { ...t, demo: true }; }
-route(R('/api/taskcenter/overview'), ['GET'], ({ s }) => ok({ suites: extraState.tcSuites.length, skills: extraState.skills.length, tasks: extraState.tcTasks.length, schedules: extraState.tcSchedules.length, im_bindings: extraState.imBindings.length, connectors: CONNECTORS.length + extraState.sources.length, templates: extraState.tcTemplates.length, pending_tasks: extraState.tcTasks.filter((t: AnyRec) => t.approval_status === 'pending').length, pending_approvals: totalPendingApprovals(s.tickets, s.priceProposals as typeof PRICE_PROPOSALS, s.pipelines, s.runs), demo: true }));
+route(R('/api/taskcenter/overview'), ['GET'], ({ s }) => ok({
+  suites: { total: extraState.tcSuites.length, enabled: extraState.tcSuites.filter((x: AnyRec) => x.enabled !== false).length },
+  skills: { total: extraState.skills.length, enabled: extraState.skills.filter((x: AnyRec) => x.enabled !== false).length },
+  tasks: { total: extraState.tcTasks.length, pending_approval: extraState.tcTasks.filter((t: AnyRec) => t.approval_status === 'pending').length, running: extraState.tcTasks.filter((t: AnyRec) => ['queued', 'running'].includes(t.status)).length },
+  schedules: { total: extraState.tcSchedules.length, enabled: extraState.tcSchedules.filter((x: AnyRec) => x.enabled !== false).length },
+  im_bindings: { total: extraState.imBindings.length, enabled: extraState.imBindings.filter((x: AnyRec) => x.enabled !== false).length },
+  connectors: { im_configured: extraState.imBindings.filter((x: AnyRec) => x.configured).length, data_source_total: CONNECTORS.length + extraState.sources.length },
+  templates: extraState.tcTemplates.length,
+  pending_approvals: totalPendingApprovals(s.tickets, s.priceProposals as typeof PRICE_PROPOSALS, s.pipelines, s.runs), demo: true }));
 route(R('/api/taskcenter/tasks'), ['GET'], ({ q }) => { const limit = Math.max(1, Number(q.get('limit') ?? 50) || 50); return ok({ items: extraState.tcTasks.slice(0, limit).map(tcTaskView), total: extraState.tcTasks.length, demo: true }); });
 route(R('/api/taskcenter/tasks'), ['POST'], ({ s, body }) => {
   const routeInfo = tcRoute(body);
@@ -3542,7 +3751,7 @@ function providerStatus(p: AnyRec): AnyRec {
   const configured = p.id === 'mock';
   return { provider: p.id, configured, key_source: configured ? 'mock_demo' : 'unset', key_masked: configured ? 'mock••••demo' : '', base_url: p.base_url, model: p.models[0]?.id ?? '', needs_key: p.needs_key && !configured, auth_env: p.auth_env };
 }
-route(R('/api/admin/model-providers/presets'), ['GET'], () => ok({ items: MODEL_PROVIDERS.map((p) => ({ ...p, status: providerStatus(p) })), scenes: ['selection', 'support', 'analysis', 'hotspot', 'listing', 'review'], counts: { total: MODEL_PROVIDERS.length, configured: 1, needs_key: MODEL_PROVIDERS.filter((p) => p.needs_key).length }, encryption: { enabled: true, note: '演示数据：真实模式密钥加密保存' }, routes: extraState.modelRoutes, demo: true }));
+route(R('/api/admin/model-providers/presets'), ['GET'], () => ok({ items: MODEL_PROVIDERS.map((p) => ({ ...p, status: providerStatus(p) })), scenes: ['selection', 'support', 'analysis', 'hotspot', 'listing', 'review'], counts: { total: MODEL_PROVIDERS.length, providers: MODEL_PROVIDERS.length, models: MODEL_PROVIDERS.reduce((sum, p) => sum + (p.models?.length ?? 0), 0), configured: 1, needs_key: MODEL_PROVIDERS.filter((p) => p.needs_key).length }, encryption: { enabled: true, note: '演示数据：真实模式密钥加密保存' }, routes: extraState.modelRoutes, demo: true }));
 route(R('/api/admin/model-providers/status'), ['GET'], () => ok({ effective_mode: 'llm', llm: llmStatusView(), scenes: Object.entries(extraState.modelRoutes).map(([scene, provider]) => ({ scene, provider, model: '演示模型（Mock）', status: 'mock_demo' })), note: '演示数据（Mock）：模型状态为展示口径', demo: true }));
 route(R('/api/admin/model-providers/config'), ['POST'], ({ body }) => ok({ provider: bodyStr(body, 'provider', 'mock'), configured: true, key_source: 'mock_demo', key_masked: 'mock••••demo', base_url: bodyStr(body, 'base_url', ''), model: bodyStr(body, 'model', 'mock-demo'), needs_key: false, auth_env: '', demo: true, message: '演示模式：未保存真实密钥' }));
 route(R('/api/admin/model-providers/config/([^/]+)'), ['DELETE'], (_ctx, m) => demoOk({ provider: decodeURIComponent(m[1]), deleted: true }));
@@ -3558,6 +3767,18 @@ function parseBody(bodyText?: string | null): AnyRec {
   if (!bodyText) return {};
   try { const parsed = JSON.parse(bodyText) as unknown; return parsed && typeof parsed === 'object' ? parsed as AnyRec : {}; } catch { return {}; }
 }
+function persistMockStore(): void {
+  try {
+    const s = getStore();
+    localStorage.setItem('cp_mock_store_v1', JSON.stringify({
+      version: 1, tickets: s.tickets, orders: s.orders, pipelines: s.pipelines,
+      priceProposals: s.priceProposals, runs: s.runs, proposals: s.proposals,
+      notifications: s.notifications, materials: [...s.materials.entries()],
+      chains: [...s.chains.entries()], analyses: [...s.analyses.entries()],
+      loops: [...s.loops.entries()], seq: s.seq,
+    }));
+  } catch { /* localStorage 不可用时演示进度不持久化 */ }
+}
 export function mockDispatch(method: string, pathWithQuery: string, bodyText?: string | null): MockResponse {
   const upperMethod = method.toUpperCase();
   const [rawPath, rawQuery = ''] = pathWithQuery.split('?');
@@ -3568,7 +3789,7 @@ export function mockDispatch(method: string, pathWithQuery: string, bodyText?: s
     const match = path.match(item.pattern);
     if (!match) continue;
     if (!item.methods.includes(upperMethod)) { methodMismatch = true; continue; }
-    try { return item.handler(ctx, match); } catch (error) { console.warn('[mock] handler failed', path, error); return { status: 200, json: { items: [], total: 0, demo: true, notice: '演示数据（Mock）：该演示接口已降级为空结果', error_recovered: true } }; }
+    try { const result = item.handler(ctx, match); if (upperMethod !== 'GET' && result.status < 400) persistMockStore(); return result; } catch (error) { console.warn('[mock] handler failed', path, error); return { status: 200, json: { items: [], total: 0, demo: true, notice: '演示数据（Mock）：该演示接口已降级为空结果', error_recovered: true } }; }
   }
   if (path.includes('download') || path.includes('export') || path.endsWith('.csv')) return textOk(csvText(['演示字段', '演示值'], [['mode', 'mock_demo'], ['path', path]]), 'text/csv; charset=utf-8');
   if (methodMismatch) return { status: 405, json: { error: { code: 'method_not_allowed', message: '演示模式：该操作暂不支持' }, demo: true } };

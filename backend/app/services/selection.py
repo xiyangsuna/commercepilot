@@ -37,6 +37,11 @@ def calc_profit(price, cost, shipping=0, fee_rate=0, ad_rate=0, return_rate=0, r
     breakeven = int(math.ceil(fixed / unit)) if unit > 0 else None
     return {"unit_profit": round(unit, 2), "margin_rate": round(margin_rate, 4),
             "breakeven_units": breakeven, "loss_warning": unit <= 0,
+            "assumptions": {"shipping_cny": round(shipping, 2),
+                            "platform_fee_rate": fee_rate, "ad_rate": ad_rate,
+                            "return_rate": return_rate,
+                            "return_loss_rate": return_loss_rate,
+                            "fixed_cost_cny": fixed},
             "breakdown": {"price": round(price, 2), "cost": round(cost, 2), "shipping": round(shipping, 2),
                           "platform_fee": round(platform_fee, 2), "ad_cost": round(ad_cost, 2),
                           "return_loss": round(return_loss, 2)}}
@@ -273,33 +278,54 @@ def _confidence(stats, scores, cost_basis, rate_missing):
 
 
 def _fetch_real(keyword, market):
-    """经 DomesticPriceProvider 回退链取真实商品。
-    返回 (retail_products, data_status, error, factory, data_notes, demand, provider)。"""
+    """经 DomesticPriceProvider 回退链取真实商品（perf-2026-12-14 三路并行）。
+    返回 (retail_products, data_status, error, factory, data_notes, demand, provider, source_status)。
+    零售源/1688 工厂源/B站需求证据互不依赖，并行拉取；单路失败降级为该路缺失。"""
+    from concurrent.futures import ThreadPoolExecutor
+
     from ..sources import domestic_price
     factory = {"available": False, "median_price_cny": None, "count": 0,
                "price_note": "1688 工厂价不可得（官方 API 需企业认证，needs_license；批发价走商家成本配置）"}
-    demand = None
-    if market in ("domestic", "both"):
+
+    def _demand():
+        if market not in ("domestic", "both"):
+            return None
         try:
             from ..sources import bilibili_demand
-            demand = bilibili_demand.search_demand(keyword, limit=5)
+            return bilibili_demand.search_demand(keyword, limit=5)
         except Exception:
-            demand = None
+            return None
+
     if market == "cross_border":
         return [], "unreachable_fallback", "跨境真实商品源未接入（Sorftime needs_key），覆盖有限", \
-            factory, ["跨境真实商品源未接入"], demand, None
-    res = domestic_price.search_with_fallback(keyword, platform=None, limit=50)
+            factory, ["跨境真实商品源未接入"], _demand(), None, []
+
+    from concurrent.futures import TimeoutError as _FuturesTimeout
+    pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="cp-sel-fetch")
+    try:
+        f_retail = pool.submit(domestic_price.search_with_fallback, keyword, platform=None, limit=50)
+        f_factory = pool.submit(domestic_price.search_with_fallback, keyword, platform="1688", limit=20)
+        f_demand = pool.submit(_demand)
+        res = f_retail.result()
+        fac = f_factory.result()
+        try:
+            # 需求证据是辅助信号：等待上限 6 秒，超时降级为缺失，不拖住选品结论
+            demand = f_demand.result(timeout=6.0)
+        except _FuturesTimeout:
+            demand = None
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
     products = [p for p in res["items"] if p.get("platform") != "1688"]
-    fac = domestic_price.search_with_fallback(keyword, platform="1688", limit=20)
     if fac["items"]:
         band = price_band(fac["items"])
         factory = {"available": True, "median_price_cny": band["median"] if band else None,
                    "count": len(fac["items"]), "price_note": "工厂价口径（1688 批发/工厂报价，非终端零售价）"}
-    return products, res["data_status"], res["error"], factory, res.get("data_notes", []), demand, res.get("provider")
+    return products, res["data_status"], res["error"], factory, res.get("data_notes", []), \
+        demand, res.get("provider"), res.get("source_status", [])
 
 
 def _analyze_real(keyword, market, budget_cny, w):
-    products, data_status, real_error, factory, data_notes, demand_ev, provider = _fetch_real(keyword, market)
+    products, data_status, real_error, factory, data_notes, demand_ev, provider, source_status = _fetch_real(keyword, market)
     band = price_band(products) if products else None
     fetched_at = products[0]["fetched_at"] if products else None
     clusters = cluster_products(products) if products else []
@@ -381,6 +407,7 @@ def _analyze_real(keyword, market, budget_cny, w):
             "shop_count": stats["shop_count"], "price_band": stats["price_band"],
             "profit": {"unit_profit": profit["unit_profit"], "margin_rate": profit["margin_rate"],
                        "breakeven_units": profit["breakeven_units"],
+                       "assumptions": profit.get("assumptions", {}),
                        "assumptions_missing": profit.get("assumptions_missing", [])},
             "verdict": verdict, "verdict_reason": reason, "approval_status": approval,
             "is_demo": False,
@@ -405,7 +432,7 @@ def _analyze_real(keyword, market, budget_cny, w):
               "use_real": True, "data_status": data_status, "fallback_demo": False,
               "selection_status": selection_status, "missing_items": missing_union,
               "real_products": products[:30], "price_band": band, "factory_price": factory,
-              "data_notes": data_notes,
+              "data_notes": data_notes, "source_status": source_status,
               "demand_evidence": ({"num_results": demand_ev["num_results"],
                                    "num_results_capped": demand_ev["num_results_capped"],
                                    "total_play_top": demand_ev["total_play_top"],
@@ -460,6 +487,7 @@ def _analyze_seed(keyword, market, budget_cny, w):
                     "missing_signals": ["真实商品样本", "真实信号"],
                     "profit": {"unit_profit": profit["unit_profit"], "margin_rate": profit["margin_rate"],
                                "breakeven_units": profit["breakeven_units"],
+                               "assumptions": profit.get("assumptions", {}),
                                "assumptions_missing": profit.get("assumptions_missing", [])},
                     "verdict": verdict, "verdict_reason": reason,
                     "approval_status": "pending_approval" if verdict == "go" else "not_required",
@@ -477,8 +505,144 @@ def _analyze_seed(keyword, market, budget_cny, w):
             "demand_evidence": None}
 
 
-def analyze(keyword, market="both", budget_cny=10000, weights=None, use_real=True):
+# ---- 选品结果缓存（perf-2026-12-14）：缓存优先 + 过期后台刷新（SWR）----
+# 新鲜期（默认 120s）直接出缓存；过期但未超陈旧上限（默认 1800s）先出旧结果并
+# 标注 stale + 后台单飞刷新；force_refresh 强制重算。结果带 cache.data_time
+# 供前端明示数据时间，绝不把旧数据冒充实时。
+import copy as _copy
+import json as _json
+import os as _os
+import threading as _threading
+import time as _time
+from datetime import datetime as _datetime, timezone as _timezone
+
+_cache_lock = _threading.Lock()
+_result_cache = {}   # key -> (computed_at_epoch, result)
+_refreshing = set()  # 正在后台刷新的 key（单飞）
+
+
+def _cache_fresh_s():
+    try:
+        return max(0.0, float(_os.environ.get("CP_SELECTION_CACHE_FRESH_S", "120")))
+    except ValueError:
+        return 120.0
+
+
+def _cache_stale_s():
+    try:
+        return max(_cache_fresh_s(), float(_os.environ.get("CP_SELECTION_CACHE_STALE_S", "1800")))
+    except ValueError:
+        return 1800.0
+
+
+def _cache_key(keyword, market, budget_cny, w):
+    # 按 DB 路径隔离（与 perf_cache 同口径）：商家成本配置随库变化，
+    # 不同库的同词结果不可混用；测试 tmp 库互不污染。
+    from ..config import db_path
+    return _json.dumps({"db": str(db_path()), "k": keyword, "m": market,
+                        "b": budget_cny, "w": w},
+                       ensure_ascii=False, sort_keys=True)
+
+
+def _with_cache_meta(result, computed_at, hit, stale, refreshing):
+    out = _copy.deepcopy(result)
+    out["cache"] = {
+        "hit": hit, "stale": stale, "refreshing": refreshing,
+        "data_time": _datetime.fromtimestamp(computed_at, _timezone.utc).isoformat(),
+        "age_s": round(max(0.0, _time.time() - computed_at), 1),
+    }
+    return out
+
+
+def _compute_and_store(key, keyword, market, budget_cny, w):
+    result = _analyze_real(keyword, market, budget_cny, w)
+    computed_at = _time.time()
+    with _cache_lock:
+        _result_cache[key] = (computed_at, result)
+        _refreshing.discard(key)
+    return computed_at, result
+
+
+def _background_refresh(key, keyword, market, budget_cny, w):
+    with _cache_lock:
+        if key in _refreshing:
+            return
+        _refreshing.add(key)
+
+    def _run():
+        try:
+            _compute_and_store(key, keyword, market, budget_cny, w)
+        except Exception:
+            with _cache_lock:
+                _refreshing.discard(key)
+
+    _threading.Thread(target=_run, daemon=True, name="cp-sel-refresh").start()
+
+
+_inflight = {}  # key -> threading.Event（冷计算单飞：并发同词共享一次拉源）
+
+
+def _compute_single_flight(key, keyword, market, budget_cny, w):
+    with _cache_lock:
+        event = _inflight.get(key)
+        if event is None:
+            event = _threading.Event()
+            _inflight[key] = event
+            owner = True
+        else:
+            owner = False
+    if not owner:
+        # 已有同词计算在途：等它落缓存后直接复用，不重复拉源
+        event.wait(timeout=60)
+        with _cache_lock:
+            hit = _result_cache.get(key)
+        if hit is not None:
+            computed_at, result = hit
+            return _with_cache_meta(result, computed_at, True,
+                                    _time.time() - computed_at > _cache_fresh_s(),
+                                    False)
+    try:
+        computed_at, result = _compute_and_store(key, keyword, market, budget_cny, w)
+        return _with_cache_meta(result, computed_at, False, False, False)
+    finally:
+        with _cache_lock:
+            _inflight.pop(key, None)
+        event.set()
+
+
+def analyze(keyword, market="both", budget_cny=10000, weights=None, use_real=True,
+            force_refresh=False):
     w = normalize_weights(weights or dict(DEFAULT_WEIGHTS))
     if not use_real:
         return _analyze_seed(keyword, market, budget_cny, w)
-    return _analyze_real(keyword, market, budget_cny, w)
+    key = _cache_key(keyword, market, budget_cny, w)
+    if not force_refresh:
+        with _cache_lock:
+            hit = _result_cache.get(key)
+        if hit is not None:
+            computed_at, result = hit
+            age = _time.time() - computed_at
+            if age <= _cache_fresh_s():
+                return _with_cache_meta(result, computed_at, True, False, False)
+            if age <= _cache_stale_s():
+                _background_refresh(key, keyword, market, budget_cny, w)
+                return _with_cache_meta(result, computed_at, True, True, True)
+    return _compute_single_flight(key, keyword, market, budget_cny, w)
+
+
+def prewarm_selection(keywords, market="both", budget_cny=10000):
+    """预热关注词候选池：后台逐词重算并写入缓存（启动/定时调用，不阻塞请求）。"""
+    w = normalize_weights(dict(DEFAULT_WEIGHTS))
+
+    def _run():
+        for kw in keywords:
+            kw = (kw or "").strip()
+            if len(kw) < 2:
+                continue
+            try:
+                _compute_and_store(_cache_key(kw, market, budget_cny, w),
+                                   kw, market, budget_cny, w)
+            except Exception:
+                continue
+
+    _threading.Thread(target=_run, daemon=True, name="cp-sel-prewarm").start()

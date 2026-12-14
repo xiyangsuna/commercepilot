@@ -53,6 +53,32 @@ installMockTransport();
 /** 后端选品结论状态：ok 可下结论；insufficient_data 拒绝结论；offline_seed 显式离线种子模式。 */
 export type SelectionStatus = 'ok' | 'insufficient_data' | 'offline_seed';
 
+export interface ChainHealthResult {
+  checked_at: string;
+  ok: boolean;
+  checks: {
+    bridge?: { ok: boolean; source_healthy?: boolean; latency_ms?: number | null; note?: string; error?: string | null };
+    tools?: { ok: boolean; registered?: number; smoke?: { ok: boolean; latency_ms?: number; detail?: string } };
+    last_run?: { ok: boolean; has_run?: boolean; status?: string; stop_reason?: string; steps?: number; created_at?: string; note?: string };
+    llm?: { ok: boolean; mode_label?: string; executor?: string };
+  };
+}
+
+export interface SelectionCacheMeta {
+  hit: boolean;
+  stale: boolean;
+  refreshing: boolean;
+  data_time: string;
+  age_s: number;
+}
+
+export interface SelectionSourceStatus {
+  source: string;
+  status: string;
+  items: number;
+  detail?: string;
+}
+
 export interface SelectionSearchResult {
   candidates: Candidate[];
   selection_status: SelectionStatus;
@@ -67,6 +93,8 @@ export interface SelectionSearchResult {
   seed_count: number;
   priced_total: number;
   sample_total: number;
+  cache?: SelectionCacheMeta;
+  source_status?: SelectionSourceStatus[];
 }
 
 // 生产构建默认同源相对路径（经反代访问 /api）；仅本地 dev 才直连 8000。
@@ -165,6 +193,9 @@ function networkFriendly(error: unknown): string {
 
 /** 会话失效（后端 401）时通知应用壳清除本地会话并回到登录页。 */
 export const UNAUTHORIZED_EVENT = 'cp:unauthorized';
+/** 待批准计数变化事件：审批动作成功后派发，各计数展示（角标/驻场卡/待办）监听重算。 */
+export const PENDING_CHANGED_EVENT = 'cp:pending-changed';
+export function notifyPendingChanged(): void { try { window.dispatchEvent(new CustomEvent(PENDING_CHANGED_EVENT)); } catch { /* 非浏览器环境忽略 */ } }
 
 function notifyUnauthorized() {
   window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
@@ -262,6 +293,29 @@ async function req<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promi
   return reqRaw<T>(path, init, timeoutMs);
 }
 
+interface JobHandle { task_id: string; status?: string; poll_url?: string }
+interface JobStatus { status?: string; result?: unknown; error?: { message?: string } }
+
+function isJobHandle(value: unknown): value is JobHandle {
+  return Boolean(value && typeof value === 'object'
+    && typeof (value as JobHandle).task_id === 'string'
+    && ['queued', 'running'].includes(String((value as JobHandle).status ?? '')));
+}
+
+async function pollJobResult<T>(handle: JobHandle, deadline: number): Promise<T> {
+  const pollPath = handle.poll_url?.startsWith('/api/') ? handle.poll_url : `/api/jobs/${encodeURIComponent(handle.task_id)}`;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => window.setTimeout(resolve, 1000));
+    const job = await reqRaw<JobStatus>(pollPath, undefined, Math.max(1000, Math.min(8000, deadline - Date.now())));
+    if (job.status === 'completed') return job.result as T;
+    if (job.status === 'failed' || job.status === 'interrupted') {
+      const message = job.error?.message;
+      throw new ApiError(message && isUserFacingMessage(message) ? message : statusFriendly(500), 500);
+    }
+  }
+  throw new ApiError('请求超时，请稍后重试');
+}
+
 async function reqRaw<T>(path: string, init?: RequestInit, timeoutMs = 8000): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -276,7 +330,14 @@ async function reqRaw<T>(path: string, init?: RequestInit, timeoutMs = 8000): Pr
       if (response.status === 401) notifyUnauthorized();
       throw new ApiError(await readError(response), response.status);
     }
-    return (await response.json()) as T;
+    const data = (await response.json()) as T;
+    // 长任务软超时：后端 202 返回任务句柄，前端轮询到终态再交回业务结果。
+    // 轮询预算独立于首请求超时（perf-2026-12-14）：拿到句柄后给足 120 秒，
+    // 不再被首请求剩余时间误杀；超时仍给出明确错误而非无限转圈。
+    if (response.status === 202 && isJobHandle(data)) {
+      return pollJobResult<T>(data, Date.now() + 120_000);
+    }
+    return data;
   } catch (error) {
     if (error instanceof ApiError) throw error;
     throw new ApiError(networkFriendly(error));
@@ -361,6 +422,14 @@ function normalizeCandidate(raw: Record<string, unknown>): Candidate {
       unit_profit: numOrNull(profitRaw.unit_profit),
       margin_rate: numOrNull(profitRaw.margin_rate),
       breakeven_units: numOrNull(profitRaw.breakeven_units),
+      assumptions: (() => {
+        const a = (profitRaw.assumptions ?? {}) as Record<string, unknown>;
+        return {
+          shipping_cny: numOrNull(a.shipping_cny), platform_fee_rate: numOrNull(a.platform_fee_rate),
+          ad_rate: numOrNull(a.ad_rate), return_rate: numOrNull(a.return_rate),
+          return_loss_rate: numOrNull(a.return_loss_rate), fixed_cost_cny: numOrNull(a.fixed_cost_cny),
+        };
+      })(),
       assumptions_missing: Array.isArray(profitRaw.assumptions_missing) ? (profitRaw.assumptions_missing as string[]) : [],
     },
     verdict,
@@ -401,6 +470,10 @@ function selectionResult(raw: Record<string, unknown>): SelectionSearchResult {
     seed_count: candidates.length - realCount,
     priced_total: pricedTotal,
     sample_total: sampleTotal,
+    cache: (raw.cache && typeof raw.cache === 'object')
+      ? (raw.cache as SelectionCacheMeta) : undefined,
+    source_status: Array.isArray(raw.source_status)
+      ? (raw.source_status as SelectionSourceStatus[]) : undefined,
   };
 }
 
@@ -451,17 +524,17 @@ export const api = {
     return req(`/api/brands/${encodeURIComponent(name)}`);
   },
 
-  async analyze(keyword: string, market: string, budget: number, weights?: Partial<Scores>): Promise<SelectionSearchResult> {
+  async analyze(keyword: string, market: string, budget: number, weights?: Partial<Scores>, forceRefresh = false): Promise<SelectionSearchResult> {
     requireLive();
     const raw = await req<Record<string, unknown>>('/api/selection/analyze', {
       method: 'POST',
-      body: JSON.stringify({ keyword, market, budget_cny: budget, weights }),
+      body: JSON.stringify({ keyword, market, budget_cny: budget, weights, force_refresh: forceRefresh }),
     }, 60000);
     return selectionResult(raw);
   },
 
-  async selectionSearch(keyword: string, market: string, budget = 10000, weights?: Partial<Scores>): Promise<SelectionSearchResult> {
-    return api.analyze(keyword, market, budget, weights);
+  async selectionSearch(keyword: string, market: string, budget = 10000, weights?: Partial<Scores>, forceRefresh = false): Promise<SelectionSearchResult> {
+    return api.analyze(keyword, market, budget, weights, forceRefresh);
   },
 
   async profit(input: ProfitInput): Promise<ProfitResult> {
@@ -481,10 +554,12 @@ export const api = {
 
   async approveTicket(id: string, approver: string, ok: boolean): Promise<unknown> {
     requireLive();
-    return req(`/api/support/tickets/${encodeURIComponent(id)}/${ok ? 'approve' : 'reject'}`, {
+    const result = await req(`/api/support/tickets/${encodeURIComponent(id)}/${ok ? 'approve' : 'reject'}`, {
       method: 'POST',
       body: JSON.stringify({ approver }),
     });
+    notifyPendingChanged();
+    return result;
   },
 
   async sources(): Promise<{ items: SourceItem[] }> {
@@ -754,6 +829,17 @@ export const api = {
   async llmCosts(limit = 200): Promise<LlmCosts> {
     requireLive();
     return req(`/api/llm/costs?limit=${limit}`);
+  },
+
+  // ---- 核心 Agent 链路自检（admin-only）----
+  async chainHealth(): Promise<ChainHealthResult> {
+    requireLive();
+    return req('/api/observability/chain-health');
+  },
+
+  async runChainHealth(): Promise<ChainHealthResult> {
+    requireLive();
+    return req('/api/observability/chain-health/run', { method: 'POST' }, 30000);
   },
 
   // ---- 上架物料（运营端）----

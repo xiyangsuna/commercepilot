@@ -154,7 +154,7 @@ export function MetricCard({
         {noData ? (
           <p className="mt-2 text-[20px] font-semibold leading-none text-muted-foreground">暂无数据</p>
         ) : (
-          <p className={cn('mt-2 text-[26px] font-semibold leading-none tabular-nums', toneClass)}>
+          <p className={cn('mt-2 break-all text-[26px] font-semibold leading-none tabular-nums', toneClass)}>
             {/* deep2-dynamic：数值型 KPI 滚动动画（reduced-motion 直达），文本值原样渲染。 */}
             {typeof value === 'number'
               ? <AnimatedNumber value={value} decimals={Number.isInteger(value) ? 0 : 2} />
@@ -289,6 +289,25 @@ export function StatusBadge({ status }: { status: string }) {
     not_configured: { label: '未配置', variant: 'muted' },
     unavailable: { label: '不可用', variant: 'danger' },
     degraded: { label: '已降级', variant: 'warning' },
+    pending_send: { label: '待发送', variant: 'info' },
+    sent: { label: '已发送', variant: 'success' },
+    resolved: { label: '已解决', variant: 'success' },
+    upcoming: { label: '未到达', variant: 'muted' },
+    blocked_by_critic: { label: '门禁拦截', variant: 'danger' },
+    mock_demo: { label: '演示生成', variant: 'muted' },
+    open: { label: '进行中', variant: 'info' },
+    closed: { label: '已关闭', variant: 'muted' },
+    active: { label: '生效中', variant: 'success' },
+    expired: { label: '已过期', variant: 'muted' },
+    published: { label: '已发布', variant: 'success' },
+    verified_true: { label: '已命中', variant: 'success' },
+    verified_false: { label: '未命中', variant: 'danger' },
+    insufficient_evidence: { label: '证据不足', variant: 'warning' },
+    skipped: { label: '已跳过', variant: 'muted' },
+    queued: { label: '排队中', variant: 'muted' },
+    paused: { label: '已暂停', variant: 'muted' },
+    enabled: { label: '已启用', variant: 'success' },
+    disabled: { label: '已停用', variant: 'muted' },
   };
   const item = map[status] ?? { label: status || '未知', variant: 'muted' as const };
   return <Badge variant={item.variant}>{item.label}</Badge>;
@@ -349,7 +368,27 @@ export type LoadingVariant = 'page' | 'kpi' | 'table' | 'chart' | 'list' | 'card
  * 加载骨架：variant 决定占位形状（与目标布局接近，慢连接下先出骨架而非转圈）。
  * 默认 page 为整页骨架，Suspense 兜底与各页首屏直接受益。
  */
-export function LoadingState({ label = '正在加载真实数据…', variant = 'page' }: { label?: string; variant?: LoadingVariant }) {
+export function LoadingState({ label = '正在加载真实数据…', variant = 'page', onRetry, onCancel, slowHintMs = 8000, timeoutMs = 45000 }: {
+  label?: string;
+  variant?: LoadingVariant;
+  /** 超时兜底：给出重试入口（不传则只显示提示）。 */
+  onRetry?: () => void;
+  /** 超时兜底：给出取消入口。 */
+  onCancel?: () => void;
+  slowHintMs?: number;
+  timeoutMs?: number;
+}) {
+  // perf-2026-12-14：骨架屏带真实耗时；慢时明示仍在查询，超时给重试/取消，
+  // 绝不无限转圈让用户猜。
+  const [elapsedMs, setElapsedMs] = useState(0);
+  useEffect(() => {
+    const started = Date.now();
+    const timer = window.setInterval(() => setElapsedMs(Date.now() - started), 500);
+    return () => window.clearInterval(timer);
+  }, []);
+  const seconds = Math.floor(elapsedMs / 1000);
+  const timedOut = elapsedMs >= timeoutMs;
+  const slow = elapsedMs >= slowHintMs;
   return (
     <div role="status" aria-label={label} aria-busy="true" className="space-y-3">
       {variant === 'page' && <PageSkeleton />}
@@ -363,7 +402,21 @@ export function LoadingState({ label = '正在加载真实数据…', variant = 
           <Skeleton className="h-40 w-full" />
         </div>
       )}
-      <p className="text-center text-sm text-muted-foreground">{label}</p>
+      <p className="text-center text-sm text-muted-foreground">
+        {label}
+        {seconds >= 2 ? `（已等待 ${seconds} 秒）` : ''}
+      </p>
+      {timedOut ? (
+        <div className="mx-auto max-w-md space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-center text-sm text-amber-900">
+          <p>查询时间较长，真实数据源可能繁忙。可以继续等待，或取消后重试；已查到的缓存结果会在重试时优先返回。</p>
+          <div className="flex justify-center gap-2">
+            {onRetry ? <Button size="sm" onClick={onRetry}>重试查询</Button> : null}
+            {onCancel ? <Button size="sm" variant="outline" onClick={onCancel}>取消</Button> : null}
+          </div>
+        </div>
+      ) : slow ? (
+        <p className="text-center text-xs text-muted-foreground">真实源响应较慢，正在并行查询多个数据源，请稍候…</p>
+      ) : null}
     </div>
   );
 }
@@ -531,12 +584,12 @@ export function DataTable<TData>({
       )}
 
       <div className="enterprise-table-wrap">
-        <Table style={{ minWidth: effectiveColumns.reduce((sum, column) => sum + (column.size ?? 150), 0) }}>
+        <Table style={{ minWidth: effectiveColumns.filter((column) => !String((column.meta as { className?: string } | undefined)?.className ?? '').includes('hidden')).reduce((sum, column) => sum + (column.size ?? 150), 0) }}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}>
+                  <TableHead key={header.id} className={(header.column.columnDef.meta as { className?: string } | undefined)?.className} style={{ width: header.getSize() !== 150 ? header.getSize() : undefined }}>
                     {header.isPlaceholder ? null : header.column.getCanSort() ? (
                       <button type="button" className="inline-flex items-center gap-1 font-semibold hover:text-foreground" onClick={header.column.getToggleSortingHandler()}>
                         {flexRender(header.column.columnDef.header, header.getContext())}
@@ -557,7 +610,7 @@ export function DataTable<TData>({
                   onClick={() => onRowClick?.(row.original)}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                    <TableCell key={cell.id} className={(cell.column.columnDef.meta as { className?: string } | undefined)?.className}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
                   ))}
                 </TableRow>
                 {renderExpanded && row.getIsExpanded() && (

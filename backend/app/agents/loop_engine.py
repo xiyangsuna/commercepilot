@@ -35,6 +35,7 @@
 """
 import hashlib
 import json
+import os
 import threading
 import time
 import uuid
@@ -67,6 +68,15 @@ class LoopConfig:
     max_cost_cny: float = None          # None → 取 llm_config().max_cost_cny
     no_evidence_patience: int = NO_EVIDENCE_PATIENCE
     mode: str = "auto"                  # auto | llm | rule
+    max_wall_seconds: float = None      # None → env CP_LOOP_MAX_WALL_S（默认 600）
+
+    def wall_cap_s(self) -> float:
+        if self.max_wall_seconds is not None:
+            return float(self.max_wall_seconds)
+        try:
+            return max(30.0, float(os.environ.get("CP_LOOP_MAX_WALL_S", "600")))
+        except ValueError:
+            return 600.0
 
     def cost_cap(self) -> float:
         return float(self.max_cost_cny) if self.max_cost_cny is not None \
@@ -1319,7 +1329,13 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                                      "max_cost_cny": config.cost_cap(),
                                      "no_evidence_patience": config.no_evidence_patience},
                           "tools": sorted(by_name)})
+    _loop_started = time.monotonic()
     while True:
+        if time.monotonic() - _loop_started >= config.wall_cap_s():
+            # 缰绳0 墙钟上限（perf-2026-12-14）：防单步长等待叠加成无限长跑；
+            # 已取证据照常进入合成/Critic，结论诚实标注超时停止。
+            stop_reason = "wall_clock_timeout"
+            break
         if state.steps >= config.max_steps:                    # 缰绳1 步数预算
             stop_reason = "step_budget"
             break
@@ -1398,6 +1414,7 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
         zero_streak = zero_streak + 1 if round_delta == 0 else 0
         reins = {"step_budget": state.steps >= config.max_steps,
                  "cost_cap": state.cost_cny >= config.cost_cap(),
+                 "wall_clock_timeout": time.monotonic() - _loop_started >= config.wall_cap_s(),
                  "no_new_evidence_streak": zero_streak}
         record = {"round": state.steps,
                   "plan": {"action": "tool", "rationale": action.rationale,

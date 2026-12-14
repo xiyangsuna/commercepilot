@@ -58,6 +58,48 @@ def get_providers():
         return PROVIDERS
     return _providers()
 
+def _provider_timeout_s() -> float:
+    import os
+    try:
+        return max(1.0, min(30.0, float(os.environ.get("CP_PROVIDER_TIMEOUT_S", "6"))))
+    except ValueError:
+        return 6.0
+
+
+def _search_all_providers(keyword: str, platform, limit: int):
+    """全部真实源并行拉取（perf-2026-12-14）：单源超时降级为该源不可达，
+    其余源结果照常合并；按 PROVIDERS 顺序回收保证结果确定性。
+    返回 [(provider, items|None, exception|None)]。"""
+    from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
+    providers = get_providers()
+    timeout_s = _provider_timeout_s()
+    outcomes = [None] * len(providers)
+    if not providers:
+        return outcomes
+    pool = ThreadPoolExecutor(max_workers=min(8, len(providers)),
+                              thread_name_prefix="cp-price-src")
+    try:
+        import time as _time
+        deadline = _time.monotonic() + timeout_s  # 全局截止：逐个 result 的超时不得串行叠加
+        futures = {pool.submit(p.search, keyword, platform=platform, limit=limit): i
+                   for i, p in enumerate(providers)}
+        for fut, i in futures.items():
+            try:
+                outcomes[i] = (providers[i],
+                               fut.result(timeout=max(0.0, deadline - _time.monotonic())),
+                               None)
+            except FuturesTimeout:
+                outcomes[i] = (providers[i], None,
+                               ProviderUnavailable("unreachable",
+                                                   f"源响应超时（>{timeout_s:.0f}s，已降级跳过）"))
+            except Exception as e:  # ProviderUnavailable 与源实现异常统一在上层分类
+                outcomes[i] = (providers[i], None, e)
+    finally:
+        # 不等卡死的源线程：超时源已降级，残余线程自行结束（daemon 语义由进程退出兜底）。
+        pool.shutdown(wait=False, cancel_futures=True)
+    return outcomes
+
+
 def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) -> dict:
     """合并全部真实源结果；返回 {items, data_status, provider, error, data_notes}。
 
@@ -73,9 +115,14 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) ->
     merged = []
     seen = set()
     providers_used = []
-    for p in get_providers():
+    source_status = []  # 每源状态（前端/证据展示「先出部分结果+来源状态」）
+    for p, items, exc in _search_all_providers(keyword, platform, limit):
         try:
-            items = p.search(keyword, platform=platform, limit=limit)
+            if exc is not None:
+                raise exc
+            source_status.append({"source": p.name,
+                                  "status": "ok" if items else "empty",
+                                  "items": len(items or [])})
             if items:
                 providers_used.append(p.name)
                 for it in items:
@@ -90,6 +137,8 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) ->
                     notes.append(f"{p.name}: {note}")
                 errors.append(f"{p.name}: 返回 0 条")
         except ProviderUnavailable as e:
+            source_status.append({"source": p.name, "status": e.reason_code,
+                                  "items": 0, "detail": e.message})
             errors.append(f"{p.name}: {e.message}")
             if e.reason_code == "needs_key":
                 saw_needs_key = True
@@ -132,11 +181,12 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20) ->
         status = "real" if unpriced == 0 else "real_partial"
         return {"items": merged[:limit] if limit else merged, "data_status": status,
                 "provider": "+".join(providers_used), "error": None,
-                "data_notes": notes, "priced_count": len(priced)}
+                "data_notes": notes, "priced_count": len(priced),
+                "source_status": source_status}
     status = "needs_key_fallback" if saw_needs_key else "unreachable_fallback"
     return {"items": [], "data_status": status, "provider": None,
             "error": "; ".join(errors) if errors else "无可用真实源",
-            "data_notes": notes, "priced_count": 0}
+            "data_notes": notes, "priced_count": 0, "source_status": source_status}
 
 def detail_with_fallback(product_id: str = None, url: str = None, platform: str = None) -> dict:
     errors = []

@@ -2215,6 +2215,26 @@ def observability_backfill(run_id: str, request: Request, force: bool = False):
     return result
 
 
+@router.get("/api/observability/chain-health")
+def observability_chain_health(request: Request):
+    """核心 Agent 链路最近一次自检（源头/工具/最近运行/执行器）。"""
+    if (deny := _require_admin(request)):
+        return deny
+    from .agents.chain_health import last_chain_health
+    return last_chain_health()
+
+
+@router.post("/api/observability/chain-health/run")
+def observability_chain_health_run(request: Request):
+    """立即复检核心 Agent 链路（只读探活，不消耗 LLM 额度）。"""
+    if (deny := _require_admin(request)):
+        return deny
+    from .agents.chain_health import run_chain_health_check
+    result = run_chain_health_check()
+    _audit(request, "chain_health_check", "agent-chain", {"ok": result.get("ok")})
+    return result
+
+
 @router.post("/api/observability/datasets/sync")
 def observability_datasets_sync(request: Request):
     """黄金集同步为 Langfuse Dataset（未配置时 enabled=False）。"""

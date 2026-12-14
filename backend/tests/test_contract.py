@@ -24,7 +24,8 @@ def test_hotspots_contract(client):
     r = client.get("/api/hotspots", params={"market": "all", "page": 1, "page_size": 5})
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"items", "total", "page", "page_size"}
+    # data_time 为 perf-2026-12-14 新增契约字段（热点缓存数据时间，供前端明示）
+    assert set(body) == {"items", "total", "page", "page_size", "data_time"}
     item = body["items"][0]
     for key in ("id", "topic", "market", "heat", "velocity", "baseline_missing",
                 "corroboration_score", "source_count", "evidence", "is_demo"):

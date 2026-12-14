@@ -1,16 +1,17 @@
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
 
 class ProfitRequest(BaseModel):
-    price_cny: float
-    cost_cny: float
-    shipping_cny: float = 0
-    platform_fee_rate: float = 0
-    ad_rate: float = 0
-    return_rate: float = 0
-    return_loss_rate: float = 0
-    fixed_cost_cny: float = 0
+    model_config = ConfigDict(extra="forbid")
+    price_cny: float = Field(gt=0, le=100_000_000)
+    cost_cny: float = Field(ge=0, le=100_000_000)
+    shipping_cny: float = Field(0, ge=0, le=100_000_000)
+    platform_fee_rate: float = Field(0, ge=0, le=1)
+    ad_rate: float = Field(0, ge=0, le=1)
+    return_rate: float = Field(0, ge=0, le=1)
+    return_loss_rate: float = Field(0, ge=0, le=1)
+    fixed_cost_cny: float = Field(0, ge=0, le=1_000_000_000_000)
 
 class Weights(BaseModel):
     demand: float = 0.25
@@ -22,9 +23,10 @@ class Weights(BaseModel):
 class SelectionRequest(BaseModel):
     keyword: str
     market: str = "both"
-    budget_cny: float = 10000
+    budget_cny: float = Field(10000, ge=0, le=1_000_000_000_000)
     weights: Optional[Weights] = None
     use_real: bool = True
+    force_refresh: bool = False  # True 时绕过选品结果缓存强制重算
 
 class TriageRequest(BaseModel):
     text: str
@@ -69,7 +71,7 @@ class KnowledgeImportRequest(BaseModel):
 class PipelineStartRequest(BaseModel):
     category: str
     market: str = "both"
-    budget_cny: float = 10000
+    budget_cny: float = Field(10000, ge=0, le=1_000_000_000_000)
 
 class PipelineApproveRequest(BaseModel):
     gate: str
