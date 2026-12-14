@@ -1652,18 +1652,17 @@ def start_loop_task(task_kind, payload, config=None, wait=False):
 
     # actor 传播（桥接守卫）：后台线程须继承发起请求的登录操作者，
     # 否则非 owner 的循环会以 system 身份绕过 Muse 桥接所有者守卫。
-    from ..config import current_actor
-    _actor = current_actor.get()
+    # 用 copy_context 整体传播（actor + 观测 trace 上下文一并继承）。
+    import contextvars
+    _ctx = contextvars.copy_context()
 
     def _bg():
-        if _actor:
-            current_actor.set(_actor)
         try:
             _execute(state, tools, planner, reflect, conclude, config)
         except Exception:
             pass  # 失败已落库（status=failed），轮询可见
 
-    threading.Thread(target=_bg, daemon=True).start()
+    threading.Thread(target=lambda: _ctx.run(_bg), daemon=True).start()
     return {"run_id": state.run_id, "task_kind": task_kind, "status": "running",
             "mode": state.mode}
 

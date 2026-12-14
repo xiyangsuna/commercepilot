@@ -41,8 +41,10 @@ def test_bridge_config_enabled(bridge_env):
     assert cfg.enabled is True
     st = llm_status()
     assert st["enabled"] is True
-    assert "临时桥接" in st["mode_label"]
+    assert "桥接（源头服务）" in st["mode_label"]
     assert st["gateway"].startswith("muse-bridge")
+    assert st["base_url"] == "http://127.0.0.1:8791/v1"
+    assert "bridge_source" in st
 
 
 def test_bridge_roundtrip(bridge_env):
@@ -134,7 +136,7 @@ def test_bridge_multi_tenant_disabled(bridge_env, monkeypatch):
 
 def test_operator_listing_blocked_by_bridge_guard(client, operator_client,
                                                   bridge_env, monkeypatch):
-    """API 层：operator 触发物料生成时桥接守卫拒绝，返回 needs_llm 明示。"""
+    """API 层：operator 触发物料生成时桥接守卫拒绝入队，降级规则模板草稿。"""
     monkeypatch.setenv("MUSE_BRIDGE_OWNER", "__owner__")
     r = operator_client.post("/api/listing/materials", json={
         "params": {"product_name": "宠物喂食器", "category": "宠物用品",
@@ -143,7 +145,7 @@ def test_operator_listing_blocked_by_bridge_guard(client, operator_client,
                    "target_platform": "taobao"}})
     assert r.status_code == 200
     d = r.json()
-    assert d["status"] == "needs_llm"
+    assert d["generation_mode"] == "rule_template" and d["title_cn"]
     assert muse_bridge.pending_requests() == []
 
 
@@ -197,15 +199,15 @@ def test_loop_background_thread_inherits_actor(bridge_env, monkeypatch):
     from app.agents import loop_engine
     from app.config import current_actor
 
-    seen = {}
+    seen = {"usernames": []}
 
     def fake_submit(messages, tools=None, max_tokens=None, model=None,
-                    timeout_s=None):
+                    timeout_s=None, poll_s=None, transport=None):
         actor = current_actor.get() or {}
-        seen["username"] = actor.get("username")
+        seen["usernames"].append(actor.get("username"))
         raise muse_bridge.BridgeForbidden("需配置自己的模型密钥（测试）")
 
-    monkeypatch.setattr(muse_bridge, "submit", fake_submit)
+    monkeypatch.setattr(muse_bridge, "submit_preferred", fake_submit)
     token = _set_actor(monkeypatch, "op-loop", "operator")
     try:
         started = loop_engine.start_loop_task(
@@ -220,7 +222,9 @@ def test_loop_background_thread_inherits_actor(bridge_env, monkeypatch):
             if run and run["status"] != "running":
                 break
             _time.sleep(0.5)
-        assert seen.get("username") == "op-loop", \
+        # 全量套件下其他测试的后台线程可能交错调用 fake_submit，
+        # 只锁定「本循环的调用带 op-loop」这一守卫前提
+        assert "op-loop" in seen["usernames"], \
             f"后台线程未继承 actor：{seen}"
         # 桥接被拒后循环降级规则版继续取证（可能仍在 running），
         # 本回归只锁定 actor 传播这一守卫前提
