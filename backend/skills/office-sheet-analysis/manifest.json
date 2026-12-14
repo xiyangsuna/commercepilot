@@ -1,0 +1,44 @@
+{
+  "name": "office-sheet-analysis",
+  "version": "1.0.0",
+  "title": "表格分析与回填",
+  "description": "上传订单/库存/竞品表格后清洗、透视、异常标注、图表建议，人工确认后走既有导入路径回填",
+  "category": "execution",
+  "tools": [
+    "office_analyze_sheet"
+  ],
+  "prompt_points": [
+    "分析零写入，回填必须人工确认",
+    "异常用 IQR 与负数/缺失规则标注并说明处置",
+    "回填只走订单/库存/销售既有导入路径"
+  ],
+  "eval_cases": [
+    {
+      "id": "os-1",
+      "input": {
+        "csv_text": "商品,金额\nA,10\nB,20"
+      },
+      "expect": {
+        "has_pivots": true
+      }
+    },
+    {
+      "id": "os-2",
+      "input": {
+        "csv_text": "日期,销量\n2026-12-01,5"
+      },
+      "expect": {
+        "has_charts": true
+      }
+    },
+    {
+      "id": "os-3",
+      "input": {
+        "csv_text": "SKU,库存\nX1,-3"
+      },
+      "expect": {
+        "has_anomalies": true
+      }
+    }
+  ]
+}

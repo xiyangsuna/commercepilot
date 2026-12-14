@@ -1,0 +1,9 @@
+{
+  "status_code": 409,
+  "body": {
+    "error": {
+      "code": "conflict",
+      "message": "该订单已退款完成，不可重复同意退款"
+    }
+  }
+}

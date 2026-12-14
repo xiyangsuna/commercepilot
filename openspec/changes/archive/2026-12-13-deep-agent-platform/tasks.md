@@ -1,0 +1,12 @@
+# Tasks
+- [x] OpenSpec 变更 validate --strict 通过
+- [x] 后端 platform_admin_router.py：MCP 管理（列表/工具/启停/试调用/自定义）
+- [x] 后端：Skill 管理（列表/启停/试运行/导入预览/导入/日志）
+- [x] 后端：Agent 团队（名册/配置/运行记录）
+- [x] 后端：工具目录（清单+真实统计/调用审计）
+- [x] 后端：Prompt 模板库（CRUD/预览）
+- [x] 后端：工作流（列表/触发）
+- [x] pytest backend/tests/test_agent_platform.py 六模块覆盖全绿
+- [x] 前端 AgentPlatform.tsx 六模块 Tab + build 通过
+- [x] 验收证据落 backend/evidence/deep-agent-platform/（MCP 一致性对照/Skill 试运行/工具统计样本）
+- [x] 归档变更 archive -y

@@ -1,0 +1,19 @@
+{
+  "active": "v1",
+  "versions": [
+    {
+      "version": "v1",
+      "adapter_path": "adapters/v1",
+      "data_version": "sft-v1",
+      "eval_report": "eval_compare.json",
+      "ollama_model": "commercepilot-support:v1"
+    },
+    {
+      "version": "v2",
+      "adapter_path": "adapters/v2",
+      "data_version": "sft-v2",
+      "eval_report": "eval_compare.json",
+      "ollama_model": "commercepilot-support:v2"
+    }
+  ]
+}

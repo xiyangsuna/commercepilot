@@ -1,0 +1,44 @@
+{
+  "off-search-service": {
+    "status": 200,
+    "seconds": 2.4,
+    "bytes": 410,
+    "count": 358,
+    "n": 3,
+    "sample": [
+      {
+        "code": "00000024",
+        "name": "Croccante con pistacchi e miele"
+      },
+      {
+        "code": "0012970425035",
+        "name": "Nutella"
+      },
+      {
+        "code": "0042285009330",
+        "name": "Nutella"
+      }
+    ]
+  },
+  "off-v2-search": {
+    "status": 200,
+    "seconds": 1.86,
+    "bytes": 270,
+    "count": 4965312,
+    "n": 3,
+    "sample": [
+      {
+        "code": "3274080005003",
+        "name": "isabelle"
+      },
+      {
+        "code": "7622210449283",
+        "name": "Prince"
+      },
+      {
+        "code": "3760049798609",
+        "name": "Pain de mie grandes tranches Seigle & Graines 500g"
+      }
+    ]
+  }
+}

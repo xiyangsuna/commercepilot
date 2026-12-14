@@ -1,20 +1,85 @@
-# CommercePilot trial/production static server: compressed assets, immutable
-# caching for hashed files, API reverse proxy. Run from repo root:
-#   caddy run --config deploy/Caddyfile
-:4173 {
+# CommercePilot 统一入口（deep2-ready 就绪门禁）：后端完全就绪前，
+# 所有页面请求只返回「系统启动中」占位页；就绪后自动切正常应用。
+# 从仓库根目录运行（start.sh / systemd 均如此）：
+#   caddy run --config deploy/Caddyfile --adapter caddyfile
+#
+# 门禁双保险：
+#   1) reverse_proxy 主动健康检查 health_uri=/api/health/ready：
+#      后端未就绪/崩溃时上游被标记不健康，代理请求走 handle_errors。
+#   2) ready 标记文件 matcher：deploy/ready-watcher.sh 每 2 秒探活
+#      就绪探针并维护 $CP_FLAG_DIR/ready.flag；标记缺失时静态页面
+#      一律返回占位页，不 serve 旧应用页面。
+# 环境变量（start.sh / systemd 注入，缺省为试用栈口径）：
+#   CP_SITE_ADDR     监听地址（默认 :4173）
+#   CP_BACKEND_ADDR  后端地址（默认 127.0.0.1:8000）
+#   CP_FLAG_DIR      ready 标记目录（默认 /tmp/commercepilot-ready）
+{$CP_SITE_ADDR::4173} {
 	encode zstd gzip
 
+	# 站点根仅供 @ready 文件 matcher 定位标记文件；各 handle 自行设 root。
+	root * {$CP_FLAG_DIR:/tmp/commercepilot-ready}
+	@ready file /ready.flag
+
+	# API 始终反代后端；后端未就绪时由 handle_errors 返回友好提示。
 	handle /api/* {
-		reverse_proxy 127.0.0.1:8000
+		reverse_proxy {$CP_BACKEND_ADDR:127.0.0.1:8000} {
+			health_uri /api/health/ready
+			health_interval 2s
+			health_timeout 2s
+			unhealthy_status 503
+			flush_interval -1
+		}
 	}
 
+	# 就绪态：正常应用（外壳经后端注入首屏数据，静态资源强缓存）。
+	handle @ready {
+		@shell path / /index.html
+		handle @shell {
+			rewrite * /app-shell
+			reverse_proxy {$CP_BACKEND_ADDR:127.0.0.1:8000} {
+				health_uri /api/health/ready
+				health_interval 2s
+				health_timeout 2s
+				unhealthy_status 503
+			}
+		}
+
+		handle {
+			root * frontend/dist
+			@assets path /assets/*
+			header @assets Cache-Control "public, max-age=31536000, immutable"
+			@html path /admin.html
+			header @html Cache-Control "no-cache"
+			try_files {path} {path}.html /index.html
+			file_server
+		}
+	}
+
+	# 未就绪态：所有页面请求只见占位页（占位页自带探活自动切换）。
 	handle {
-		root * frontend/dist
-		@assets path /assets/*
-		header @assets Cache-Control "public, max-age=31536000, immutable"
-		@html path / /index.html /admin.html
-		header @html Cache-Control "no-cache"
-		try_files {path} {path}.html /index.html
-		file_server
+		root * deploy
+		header Cache-Control "no-cache"
+		rewrite * /placeholder.html
+		file_server {
+			status 503
+		}
+	}
+
+	# 兜底：代理失败（后端崩溃瞬间标记未及更新等）同样只见占位页/
+	# 友好提示，绝不透传代理层原始错误页。
+	handle_errors {
+		@api path /api/*
+		handle @api {
+			header Content-Type "application/json; charset=utf-8"
+			respond `{"error":{"code":"starting","message":"系统启动中，请稍候再试"}}` 503
+		}
+		handle {
+			root * deploy
+			header Cache-Control "no-cache"
+			rewrite * /placeholder.html
+			file_server {
+				status 503
+			}
+		}
 	}
 }

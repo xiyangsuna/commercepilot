@@ -1,0 +1,1 @@
+{"error":{"code":"validation_error","message":"[{'type': 'missing', 'loc': ('body', 'params', 'product_name'), 'msg': 'Field required', 'input': {'name': '宠物智能喂食器', 'category': '宠物用品', 'price_cny': 199, 'market': 'both'}}]"}}

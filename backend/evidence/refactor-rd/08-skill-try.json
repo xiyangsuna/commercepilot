@@ -1,0 +1,62 @@
+{
+  "skill": "competitor-teardown",
+  "version": "1.0.0",
+  "source": "registry",
+  "mode": "eval_cases",
+  "passed": 3,
+  "total": 3,
+  "pass_rate": 1.0,
+  "details": [
+    {
+      "case": "ct-1",
+      "status": "passed",
+      "note": "kinds=['playbook', 'price_band', 'profit', 'risk', 'trend']",
+      "output": {
+        "claim_kinds": [
+          "playbook",
+          "price_band",
+          "profit",
+          "risk",
+          "trend"
+        ],
+        "claim_count": 5,
+        "conclusion": "「宠物用品竞品价格带」通用分析结论：趋势「高峰」，候选判定 go，置信度 0.289（低）。真实数据不足，结论以演示数据为主，须谨慎引用。"
+      },
+      "error": ""
+    },
+    {
+      "case": "ct-2",
+      "status": "passed",
+      "note": "kinds=['playbook', 'price_band', 'profit', 'risk', 'trend']",
+      "output": {
+        "claim_kinds": [
+          "playbook",
+          "price_band",
+          "profit",
+          "risk",
+          "trend"
+        ],
+        "claim_count": 5,
+        "conclusion": "「蓝牙耳机竞品集中度」通用分析结论：趋势「unknown」，候选判定 go，置信度 0.493（中）。（参考先例：case-ana-c6f75db850）"
+      },
+      "error": ""
+    },
+    {
+      "case": "ct-3",
+      "status": "passed",
+      "note": "claims=5",
+      "output": {
+        "claim_kinds": [
+          "playbook",
+          "price_band",
+          "profit",
+          "risk",
+          "trend"
+        ],
+        "claim_count": 5,
+        "conclusion": "「瑜伽垫卖点词频」通用分析结论：趋势「unknown」，候选判定 go，置信度 0.372（低）。"
+      },
+      "error": ""
+    }
+  ]
+}

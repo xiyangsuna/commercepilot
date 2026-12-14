@@ -1,0 +1,1 @@
+{"enabled":false,"mode":"rule","mode_label":"规则模式（未配置 LLM）","provider":null,"model":null,"base_url":null,"max_cost_cny_per_run":1.0,"timeout_s":30.0,"max_retries":2,"missing":["DEEPSEEK_API_KEY / DASHSCOPE_API_KEY / OPENAI_API_KEY / LLM_API_KEY+LLM_BASE_URL / OLLAMA_MODEL 任一"],"note":"未配置 LLM：专家结论由规则引擎产出，上架物料生成需配置 LLM 后可用"}

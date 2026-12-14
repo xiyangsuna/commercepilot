@@ -1,0 +1,1 @@
+{"items":[],"total":0,"page":1,"page_size":20,"total_pages":0,"notice":"暂无未关联咨询：所有工单均已关联到客户。","link_rule":"关联规则：优先工单联系人字段，其次经工单订单号匹配订单买家；两者皆无则进入未关联咨询队列。","data_as_of":"2026-12-14T02:50:18.569985+00:00","orders_ready":true,"orders_notice":null,"order_count":0,"ticket_count":0,"demo_tickets_excluded":10,"generated_at":"2026-12-14T02:50:18.569985+00:00"}

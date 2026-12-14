@@ -14,7 +14,7 @@ def test_complaint_high_priority(client):
 def test_return_policy_cited(client):
     r=client.post("/api/support/triage", json={"text":"收到货想退货"})
     assert "POL-RETURN-01" in r.json()["policy_ids"]
-    assert "POL-RETURN-01" in r.json()["draft"]
+    assert "七天无理由退货" in r.json()["draft"]
     assert r.json()["handoff_path"]==["triage","return_specialist"]
 
 def test_approve_flow_and_conflict(client):

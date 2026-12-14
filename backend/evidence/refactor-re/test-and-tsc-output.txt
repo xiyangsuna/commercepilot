@@ -1,0 +1,4 @@
+.............                                                            [100%]
+13 passed in 7.78s
+---tsc---
+tsc: OK (no errors)

@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-14T01:17:51.596919+00:00",
+  "bridge": {
+    "status": "completed",
+    "mode": "llm",
+    "stop_reason": "sufficient",
+    "steps": 2,
+    "verdict": "go",
+    "latency_ms": 206084.2,
+    "cost_cny": 0.0,
+    "ledger_total": {
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.0,
+      "cost_cny": 0.0,
+      "calls": 2
+    },
+    "degraded": false,
+    "degrade_reason": null,
+    "tools": [
+      [
+        "selection.analyze",
+        "hotspots.list_hotspots",
+        "brands.list_brands",
+        "knowledge.search"
+      ],
+      [
+        "analysis.competitor_breakdown",
+        "analysis.trend_lifecycle",
+        "analysis.risk_analysis",
+        "merchant_config.calc_profit"
+      ]
+    ]
+  }
+}

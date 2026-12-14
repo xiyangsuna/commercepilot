@@ -20,7 +20,9 @@ def test_b_routers(client, monkeypatch):
     result = run_analysis("宠物用品能做吗", "both")
     with TestClient(_app()) as c:
         r = c.get("/api/skills")
-        assert r.status_code == 200 and r.json()["total"] == 4
+        # 技能库随办公/任务中心扩充（原 4 个核心技能仍在）
+        assert r.status_code == 200 and r.json()["total"] >= 4
+        assert any(s["name"] == "support-returns" for s in r.json()["items"])
         r = c.post("/api/skills/support-returns/eval")
         assert r.status_code == 200 and r.json()["passed"] == 3
 
@@ -32,8 +34,9 @@ def test_b_routers(client, monkeypatch):
         assert r.status_code == 200
         r = c.get("/api/automation/proposals")
         assert r.status_code == 200
-        if r.json()["items"]:
-            pid = r.json()["items"][0]["id"]
+        pending = [p for p in r.json()["items"] if p.get("status") == "pending"]
+        if pending:
+            pid = pending[0]["id"]
             r2 = c.post(f"/api/automation/proposals/{pid}/decide",
                         json={"decision": "approved", "decided_by": "tester"})
             assert r2.status_code == 200 and r2.json()["status"] == "approved"

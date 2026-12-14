@@ -1,0 +1,1 @@
+{"by_status":{"pending":0,"approved":0,"rejected":0,"gate_blocked":0},"gate_block_rule_distribution":{},"auto_eval_floors":{"recall_at_5":0.8,"citation_precision":0.15,"top1_hit_rate":0.7}}

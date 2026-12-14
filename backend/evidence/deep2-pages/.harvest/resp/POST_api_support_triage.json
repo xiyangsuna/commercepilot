@@ -1,0 +1,1 @@
+{"ticket_id":"TKT-3c71b9f6","category":"return","priority":"normal","matched_rules":["退货"],"policy_ids":["POL-RETURN-01"],"draft":"您好，符合退货条件（政策《七天无理由退货》：签收后 7 天内可申请无理由退货，退款原路返回）。请在订单页提交退货申请，寄回后我们将及时处理退款。","status":"pending_approval","handoff_path":["triage","return_specialist"],"guardrail_tripped":false,"executor":"rule","executor_note":null}

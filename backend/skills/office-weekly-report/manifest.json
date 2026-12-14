@@ -1,0 +1,46 @@
+{
+  "name": "office-weekly-report",
+  "version": "1.0.0",
+  "title": "经营周报生成",
+  "description": "用站内销售/订单/库存/客户/复盘数据生成可下载周报（Markdown/Word/PDF），数字可溯源",
+  "category": "execution",
+  "tools": [
+    "office_generate_report",
+    "office_data_snapshot"
+  ],
+  "prompt_points": [
+    "所有数字必须来自站内数据快照，空域明示缺项不编造",
+    "报告注明数据窗口与来源，关键结论留人工复核",
+    "无大模型密钥时标注规则版模板口径"
+  ],
+  "eval_cases": [
+    {
+      "id": "ow-1",
+      "input": {
+        "kind": "weekly"
+      },
+      "expect": {
+        "has_report_id": true
+      }
+    },
+    {
+      "id": "ow-2",
+      "input": {
+        "kind": "review"
+      },
+      "expect": {
+        "has_report_id": true
+      }
+    },
+    {
+      "id": "ow-3",
+      "input": {
+        "kind": "selection",
+        "keyword": "宠物用品"
+      },
+      "expect": {
+        "has_report_id": true
+      }
+    }
+  ]
+}

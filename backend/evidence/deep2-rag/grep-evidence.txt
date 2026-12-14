@@ -1,0 +1,13 @@
+== 证据卡 key_numbers 直显（应仅剩迭代+标签渲染） ==
+frontend/src/components/AnalysisStudio.tsx:1089:                        {Object.entries(ev.key_numbers).slice(0, 4).map(([k, v]) => (
+frontend/src/components/AnalysisStudio.tsx:1102:                          {Object.keys(ev.key_numbers).length > 0 && (
+== detail 原始 JSON 直显（运营端证据卡应为 0） ==
+== ev.kind/tool/source/platform 直显 ==
+1050:                              <li key={`${t.tool}-${i}`} className="flex flex-wrap items-center gap-2">
+== priced_count 等字段名 JSX 直显 ==
+109:  total_score: '综合评分', verdict: '判定结论', margin_rate: '毛利率', unit_profit: '单件利润',
+110:  priced_count: '带价样本数', price_cny: '价格（元）', sales: '销量', shop: '店铺', status: '状态',
+111:  blank_bands: '价格空白带数', sparse_bands: '价格稀疏带数', top3_share: '头部三家占比',
+153:  go: '建议做', watch: '观察', no_go: '不建议做', insufficient_data: '数据不足', ok: '正常',
+== 后端注册表覆盖 ==
+analysis_chain key_numbers 键数: 31 ['blank_bands', 'brand_count', 'concentration_basis', 'corroboration_score', 'cost_cny', 'distinct_shops', 'heat', 'margin_rate', 'max', 'median', 'min', 'p25', 'p75', 'price_cny', 'price_war_level', 'priced_count', 'sales', 'scene', 'shop', 'sparse_bands', 'status', 'steps', 'top3_share', 'top_brand', 'top_sov', 'total_score', 'unit_profit', 'velocity', 'verdict', 'voc_status', 'watchlist_matched']

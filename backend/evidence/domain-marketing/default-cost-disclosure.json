@@ -1,0 +1,35 @@
+{
+  "cost_basis": "merchant_default",
+  "cost_note": "使用默认成本参数（待确认）",
+  "costs_used": {
+    "purchase_cost_cny": 18.0,
+    "shipping_cny": 6.0,
+    "platform_fee_rate": 0.05,
+    "ad_rate": 0.08,
+    "return_rate": 0.08,
+    "return_loss_rate": 0.5
+  },
+  "baseline": {
+    "received_cny": 50.0,
+    "unit_profit": 17.5,
+    "margin_rate": 0.35,
+    "breakeven_units": null,
+    "breakdown": {
+      "received": 50.0,
+      "purchase_cost": 18.0,
+      "shipping": 6.0,
+      "platform_fee": 2.5,
+      "ad_cost": 4.0,
+      "return_loss": 2.0
+    },
+    "key": "baseline",
+    "label": "不促销",
+    "triggered": true,
+    "notes": [],
+    "warnings": []
+  },
+  "agent_risks": [
+    "成本口径为默认参数（待确认）：建议结论仅供参考，确认真实拿货价后须重算"
+  ],
+  "verified": true
+}

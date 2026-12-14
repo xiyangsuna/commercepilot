@@ -1,0 +1,64 @@
+{
+  "sku": {
+    "id": "sku-3893782bb3",
+    "sku_code": "SKU-A",
+    "product_name": "车载收纳盒",
+    "spec": "",
+    "quantity": 8,
+    "alert_threshold": 5,
+    "warehouse": "",
+    "channel": "",
+    "source": "manual",
+    "created_at": "2026-12-13T15:36:29.165444+00:00",
+    "updated_at": "2026-12-13T15:36:30.352590+00:00",
+    "low_stock": false,
+    "shortage_to_threshold": 0,
+    "on_hand": 8,
+    "committed": 1,
+    "in_transit": 5,
+    "available": 7,
+    "sales_qty_30d": 3.0,
+    "daily_avg_30d": 0.1,
+    "sellable_days": 80.0,
+    "sellable_note": null
+  },
+  "layer_basis": "数量口径：在手=台账库存；已占用=待发货订单匹配数量（按 SKU 编码/商品名匹配）；在途=已下单未到货采购数量；可用=在手−已占用。可售天数=在手÷近30日日均销量，无销量数据时不显示天数。",
+  "timeline": [
+    {
+      "at": "2026-12-13T15:36:30.352648+00:00",
+      "type": "stocktake_adjust",
+      "type_label": "盘点调整",
+      "qty_before": 10,
+      "qty_after": 8,
+      "qty_delta": -2,
+      "note": "盘点调整（盘点单 stk-32afa4779f）",
+      "ref": "stk-32afa4779f"
+    },
+    {
+      "at": "2026-12-13T15:36:29.166393+00:00",
+      "type": "create",
+      "type_label": "建档",
+      "qty_before": 0,
+      "qty_after": 10,
+      "qty_delta": 10,
+      "note": "手工建 SKU",
+      "ref": ""
+    }
+  ],
+  "turnover": {
+    "ready": true,
+    "sales_qty_window": 3.0,
+    "daily_avg": 0.1,
+    "sellable_days": 80.0,
+    "turnover_days": 80.0,
+    "safety_stock": 1,
+    "target_stock": 2,
+    "basis": "近30日订单销量÷30=日均；可售天数=在手÷日均；安全库存=日均×提前期7天；目标库存=日均×（提前期+复核期7天）。"
+  },
+  "restock": {
+    "status": "充足",
+    "suggested_reorder_qty": 0,
+    "next_action": "库存覆盖目标天数，暂无需补货"
+  },
+  "data_as_of": "2026-12-13T15:36:30.861833+00:00"
+}

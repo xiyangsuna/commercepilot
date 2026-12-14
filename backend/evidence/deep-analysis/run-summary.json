@@ -1,0 +1,62 @@
+{
+  "analysis_id": "ana-d964cbfd00",
+  "question": "车载香氛现在价格战打得有多凶，降到多少钱就没利润",
+  "template_id": "price_war",
+  "data_status": "real",
+  "rounds": 0,
+  "confidence": 0.92,
+  "confidence_level": "高",
+  "evidence_chain_summary": {
+    "claim_count": 7,
+    "cited_claim_count": 6,
+    "coverage": 0.857,
+    "evidence_count": 27,
+    "cited_evidence_count": 8,
+    "orphan_evidence_ids": [
+      "ev-prod-6",
+      "ev-prod-7",
+      "ev-prod-8",
+      "ev-prod-9",
+      "ev-prod-10",
+      "ev-prod-11",
+      "ev-prod-12",
+      "ev-prod-13",
+      "ev-prod-14",
+      "ev-prod-15",
+      "ev-prod-16",
+      "ev-prod-17",
+      "ev-prod-18",
+      "ev-prod-19",
+      "ev-prod-20",
+      "ev-prod-21",
+      "ev-prod-22",
+      "ev-prod-23",
+      "ev-prod-24"
+    ],
+    "source_counts": {
+      "fake": 24,
+      "文档": 1,
+      "帖子": 2
+    },
+    "contribution_basis": "被引用证据权重：真实 1.0 / 演示 0.25，贡献为权重占比"
+  },
+  "sensitivity_base": {
+    "price": 189.0,
+    "cost": 20.0,
+    "return_rate": 0.1,
+    "fee_rate": 0.08,
+    "ad_rate": 0.1,
+    "return_loss_rate": 0.5,
+    "shipping_basis": "售价×6%",
+    "unit_profit": 114.19,
+    "margin_rate": 0.6042,
+    "verdict": "go"
+  },
+  "flip_summaries": {
+    "price": "",
+    "cost": "",
+    "return_rate": ""
+  },
+  "pdf_bytes": 10069,
+  "pdf_header": "%PDF-1.4"
+}

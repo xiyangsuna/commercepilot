@@ -21,13 +21,17 @@ export default defineConfig({
         admin: path.resolve(__dirname, 'admin.html'),
       },
       output: {
-        manualChunks(id: string) {
-          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-') || id.includes('node_modules/victory-vendor')) return 'charts';
-          if (id.includes('node_modules/framer-motion') || id.includes('node_modules/motion-dom') || id.includes('node_modules/motion-utils')) return 'motion';
-          // vendor 独立 chunk：业务代码变更不使 react/radix 缓存失效。
-          if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) return 'vendor-react';
-          if (id.includes('node_modules/@radix-ui')) return 'vendor-radix';
-          return undefined;
+        // Rolldown 分包组（带优先级）：React 系优先级最高，防止 recharts 的
+        // 依赖闭包把 React 副本拉进 charts 分包、拖累首屏加载整个图表包。
+        // tiny-invariant / use-sync-external-store 被首屏表格与 recharts 共用，
+        // 钉进 vendor-react 同理。
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-react', test: /node_modules\/(react|react-dom|react-is|scheduler|tiny-invariant|use-sync-external-store)\//, priority: 30 },
+            { name: 'vendor-radix', test: /node_modules\/@radix-ui\//, priority: 20 },
+            { name: 'charts', test: /node_modules\/(recharts|d3-|victory-vendor|redux|@reduxjs|react-redux|reselect|immer|es-toolkit|eventemitter3|decimal\.js-light)/, priority: 10 },
+            { name: 'motion', test: /node_modules\/(framer-motion|motion-dom|motion-utils)\//, priority: 10 },
+          ],
         },
       },
     },

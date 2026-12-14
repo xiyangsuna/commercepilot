@@ -1,0 +1,128 @@
+{
+  "data_version": "sft-v1",
+  "source": "constructed_from_seed",
+  "construction": "种子工单原样 + 每类易/难模板槽位扩增（商品/天数/开场白，固定随机种子 42）；助手 JSON 要点由政策原文与规则草稿拆分；候选池含 6 条噪声样本验证质量门。",
+  "candidates": 166,
+  "accepted": 156,
+  "rejected": 10,
+  "reject_reasons": {
+    "duplicate_user_text": 5,
+    "policy_not_exist": 1,
+    "policy_category_mismatch": 2,
+    "overpromise": 2,
+    "fabricated_order_id": 1,
+    "illegal_category": 1,
+    "missing_policy_ids": 1
+  },
+  "rejected_detail": [
+    {
+      "origin": "template_easy",
+      "user_text": "收到货不合适，想退货退款",
+      "reasons": [
+        "duplicate_user_text"
+      ]
+    },
+    {
+      "origin": "template_easy",
+      "user_text": "please change my shipping address",
+      "reasons": [
+        "duplicate_user_text"
+      ]
+    },
+    {
+      "origin": "template_easy",
+      "user_text": "这个多少钱？还有货吗，想咨询一下",
+      "reasons": [
+        "duplicate_user_text"
+      ]
+    },
+    {
+      "origin": "template_easy",
+      "user_text": "what is the price? is it in stock?",
+      "reasons": [
+        "duplicate_user_text"
+      ]
+    },
+    {
+      "origin": "noise_bad_policy",
+      "user_text": "我的包裹到哪了",
+      "reasons": [
+        "policy_not_exist:POL-NOPE-99",
+        "policy_category_mismatch"
+      ]
+    },
+    {
+      "origin": "noise_overpromise",
+      "user_text": "想退货",
+      "reasons": [
+        "overpromise:双倍赔偿",
+        "overpromise:保证退款"
+      ]
+    },
+    {
+      "origin": "noise_wrong_policy_for_category",
+      "user_text": "多少钱",
+      "reasons": [
+        "policy_category_mismatch"
+      ]
+    },
+    {
+      "origin": "noise_fabricated_order",
+      "user_text": "地址写错了帮我改地址",
+      "reasons": [
+        "fabricated_order_id"
+      ]
+    },
+    {
+      "origin": "noise_illegal_category",
+      "user_text": "你好",
+      "reasons": [
+        "illegal_category",
+        "missing_policy_ids"
+      ]
+    },
+    {
+      "origin": "noise_duplicate",
+      "user_text": "我的包裹到哪了？下单三天了还没动静",
+      "reasons": [
+        "duplicate_user_text"
+      ]
+    }
+  ],
+  "train_count": 121,
+  "eval_count": 35,
+  "train_by_category": {
+    "return": 24,
+    "address_change": 24,
+    "pre_sale": 23,
+    "complaint": 24,
+    "order_status": 26
+  },
+  "eval_by_category": {
+    "pre_sale": 7,
+    "order_status": 7,
+    "address_change": 7,
+    "return": 7,
+    "complaint": 7
+  },
+  "train_by_difficulty": {
+    "hard": 30,
+    "easy": 91
+  },
+  "eval_by_difficulty": {
+    "hard": 20,
+    "easy": 15
+  },
+  "train_eval_text_overlap": 0,
+  "quality_gate_rules": [
+    "类别合法",
+    "政策引用存在",
+    "政策与类别映射一致",
+    "无超政策承诺词",
+    "无敏感词",
+    "无编造订单号",
+    "draft_points 非空",
+    "JSON 可解析",
+    "用户文本去重"
+  ]
+}

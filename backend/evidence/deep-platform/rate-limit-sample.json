@@ -1,0 +1,53 @@
+{
+  "config": "RATE_LIMIT_GENERAL_PER_MIN=5（证据触发用临时阈值，生产默认 300）",
+  "attempts": [
+    {
+      "attempt": 1,
+      "status_code": 200,
+      "x_ratelimit_remaining": "4",
+      "retry_after": null
+    },
+    {
+      "attempt": 2,
+      "status_code": 200,
+      "x_ratelimit_remaining": "3",
+      "retry_after": null
+    },
+    {
+      "attempt": 3,
+      "status_code": 200,
+      "x_ratelimit_remaining": "2",
+      "retry_after": null
+    },
+    {
+      "attempt": 4,
+      "status_code": 200,
+      "x_ratelimit_remaining": "1",
+      "retry_after": null
+    },
+    {
+      "attempt": 5,
+      "status_code": 200,
+      "x_ratelimit_remaining": "0",
+      "retry_after": null
+    },
+    {
+      "attempt": 6,
+      "status_code": 429,
+      "x_ratelimit_remaining": "0",
+      "retry_after": "12"
+    },
+    {
+      "attempt": 7,
+      "status_code": 429,
+      "x_ratelimit_remaining": "0",
+      "retry_after": "12"
+    },
+    {
+      "attempt": 8,
+      "status_code": 429,
+      "x_ratelimit_remaining": "0",
+      "retry_after": "12"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/hatch/workspace/commercepilot/backend
+plugins: anyio-4.16.0, langsmith-0.16.12, cov-7.1.0, platformdirs-4.14.10
+collected 15 items
+
+tests/test_support_deep.py ...............                               [100%]
+
+=============================== warnings summary ===============================
+tests/test_support_deep.py::test_policy_seed_v1_and_ticket_version
+  /home/hatch/workspace/commercepilot/backend/app/main.py:57: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+tests/test_support_deep.py::test_policy_seed_v1_and_ticket_version
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 15 passed, 2 warnings in 80.32s (0:01:20) ===================

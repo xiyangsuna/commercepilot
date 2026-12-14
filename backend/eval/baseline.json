@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "generated_at": "2026-12-13T09:26:41.252306+00:00",
-    "source_run": "eval-0d8780c7",
+    "generated_at": "2026-12-13T13:33:17.764836+00:00",
+    "source_run": "eval-76111e09",
     "executor": "rule",
     "note": "实测基线；门禁容差见 GATE_TOLERANCES（hit_rate/spearman/citation/gold 留 0.05 余量，violation 留 0.02）"
   },
@@ -11,7 +11,7 @@
     "citation_coverage": 1.0,
     "gold_agreement": 0.9286,
     "violation_rate": 0.0,
-    "calibration_error": 0.108,
+    "calibration_error": 0.083,
     "hallucination_rate_approx": 0.0
   },
   "suite_metrics": {
@@ -56,13 +56,13 @@
       "hallucination_rate_approx": 0.0
     },
     "adversarial": {
-      "cases": 12,
+      "cases": 32,
       "hit_rate": 1.0,
       "spearman": null,
       "violation_rate": 0.0,
       "violations": 0,
-      "citation_coverage": null,
-      "calibration_error": 0.15,
+      "citation_coverage": 1.0,
+      "calibration_error": 0.1,
       "hallucination_rate_approx": 0.0
     }
   },

@@ -1,0 +1,88 @@
+{
+  "workflow": {
+    "id": "support-loop",
+    "kind": "business",
+    "name": "客服闭环（分流→草稿→审批→发送）",
+    "trigger_mode": "event+manual",
+    "steps": [
+      "工单分流",
+      "政策草稿",
+      "人工审批",
+      "渠道发送",
+      "SLA 统计"
+    ],
+    "enabled": true,
+    "last_run": {
+      "status": "success",
+      "started_at": "2026-12-13T15:31:36.236442+00:00",
+      "finished_at": "2026-12-13T15:31:36.238336+00:00",
+      "log_id": 1
+    },
+    "trigger_params": [],
+    "note": "手动触发执行一轮待审批工单复核扫描（重新分类核对+SLA 统计，不自动发送）"
+  },
+  "chain": [
+    {
+      "step": "工单分流",
+      "index": 1
+    },
+    {
+      "step": "政策草稿",
+      "index": 2
+    },
+    {
+      "step": "人工审批",
+      "index": 3
+    },
+    {
+      "step": "渠道发送",
+      "index": 4
+    },
+    {
+      "step": "SLA 统计",
+      "index": 5
+    }
+  ],
+  "gates": [],
+  "runs": [
+    {
+      "id": 1,
+      "task": "support_loop_sweep",
+      "started_at": "2026-12-13T15:31:36.236442+00:00",
+      "finished_at": "2026-12-13T15:31:36.238336+00:00",
+      "status": "success",
+      "detail": {
+        "pending_approval": 10,
+        "ticket_total": 10,
+        "category_mismatches": [],
+        "sla": {
+          "avg_first_response_minutes": 0,
+          "timeout_count": 0,
+          "responded_count": 0,
+          "avg_resolution_minutes": 0,
+          "resolved_count": 0,
+          "total": 0,
+          "real_total": 0,
+          "demo_total": 10,
+          "total_all": 10,
+          "first_response_timeout_minutes": 60,
+          "pending_approval_count": 0,
+          "pending_send_count": 0,
+          "sent_count": 0,
+          "rejected_count": 0,
+          "demo": {
+            "avg_first_response_minutes": 7.5,
+            "timeout_count": 0,
+            "responded_count": 10,
+            "avg_resolution_minutes": 0,
+            "resolved_count": 0,
+            "total": 10
+          }
+        },
+        "note": "巡检只核对分类与 SLA，不自动发送；发送仍须人工审批"
+      }
+    }
+  ],
+  "policy_note": "试运行与正式运行同策略：同一工具权限域校验、同一 tools_robust 健壮层（超时/重试/幂等/降级）与同一 tool_audit 审计留痕路径，不走演示捷径",
+  "note": "链路步骤为定义顺序；运行历史来自 automation_logs/pipeline_runs 真实记录，无记录时为空，不伪造进度"
+}

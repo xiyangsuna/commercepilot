@@ -1,0 +1,61 @@
+{
+  "identified": true,
+  "buyer_label": "买***",
+  "missing_reason": null,
+  "level_label": "复购客户",
+  "level_basis": "按历史订单数与累计金额分档：高价值=订单≥5 或累计≥¥2000；复购=订单≥2；新客=订单=1",
+  "order_count": 2,
+  "total_amount": 158.0,
+  "recent_orders": [
+    {
+      "id": 2,
+      "order_no": "EV-1002",
+      "platform_label": "淘宝",
+      "product_name": "座椅缝隙收纳盒",
+      "amount": 59.0,
+      "status_label": "退款中",
+      "ordered_at": "2026-12-10T10:00:00+00:00"
+    },
+    {
+      "id": 1,
+      "order_no": "EV-1001",
+      "platform_label": "淘宝",
+      "product_name": "座椅缝隙收纳盒",
+      "amount": 99.0,
+      "status_label": "已退款",
+      "ordered_at": "2026-12-10T10:00:00+00:00"
+    }
+  ],
+  "recent_consultations": [
+    {
+      "ticket_id": "TKT-2c08d20e",
+      "category_label": "售前咨询",
+      "status_label": "待批准",
+      "text": "还是没收到，帮我催一下",
+      "created_at": "2026-12-13T15:34:16.356735+00:00"
+    },
+    {
+      "ticket_id": "TKT-528f6d32",
+      "category_label": "订单状态",
+      "status_label": "已发送",
+      "text": "包裹到哪了",
+      "created_at": "2026-12-13T15:34:16.273381+00:00"
+    }
+  ],
+  "risk_flags": [
+    {
+      "kind": "refunding_orders",
+      "label": "有 1 笔订单退款中",
+      "detail": "EV-1002"
+    }
+  ],
+  "linked_order": {
+    "id": 1,
+    "order_no": "EV-1001",
+    "platform_label": "淘宝",
+    "product_name": "座椅缝隙收纳盒",
+    "amount": 99.0,
+    "status_label": "已退款"
+  },
+  "demo_tickets_excluded": 0
+}

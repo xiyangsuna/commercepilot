@@ -1,0 +1,32 @@
+{
+ "deepseek": {
+  "ok": false,
+  "category": "auth_invalid",
+  "category_label": "密钥无效",
+  "message": "密钥无效：检查 API Key 是否复制完整、是否属于该平台/地域，重新粘贴后重试",
+  "recovery": "检查 API Key 是否复制完整、是否属于该平台/地域，重新粘贴后重试",
+  "latency_ms": 7862,
+  "model_checked": "deepseek-v4-pro",
+  "detail": "HTTP 401：{\"error\":{\"message\":\"Authentication Fails, Your api key: ****0000 is invalid (request_id: 0e6d5c2a-0c2e-467b-93b6-e62d4c98349b)\",\"type\":\"authentication_error\",\"param\":null,\"code\":\"authentication_error"
+ },
+ "openai": {
+  "ok": false,
+  "category": "auth_invalid",
+  "category_label": "密钥无效",
+  "message": "密钥无效：检查 API Key 是否复制完整、是否属于该平台/地域，重新粘贴后重试",
+  "recovery": "检查 API Key 是否复制完整、是否属于该平台/地域，重新粘贴后重试",
+  "latency_ms": 13486,
+  "model_checked": "gpt-5.6-sol",
+  "detail": "HTTP 401：{\n  \"error\": {\n    \"message\": \"Incorrect API key provided: sk-inval*************0000. You can find your API key at https://platform.openai.com/account/api-keys.\",\n    \"type\": \"invalid_request_error\",\n"
+ },
+ "ollama": {
+  "ok": false,
+  "category": "network",
+  "category_label": "网络不通",
+  "message": "网络不通：检查基址是否可达（本地服务是否启动、代理/防火墙），稍后重试",
+  "recovery": "检查基址是否可达（本地服务是否启动、代理/防火墙），稍后重试",
+  "latency_ms": null,
+  "model_checked": "qwen3:8b",
+  "detail": "ConnectError: [Errno 111] Connection refused"
+ }
+}

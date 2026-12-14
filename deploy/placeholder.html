@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>系统启动中 · CommercePilot</title>
+<noscript><meta http-equiv="refresh" content="5"></noscript>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f7fa; color: #1f2937; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .card {
+    background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+    padding: 44px 40px; max-width: 440px; width: 100%; text-align: center;
+  }
+  .brand { font-size: 15px; font-weight: 600; color: #2563eb; letter-spacing: .04em; }
+  .spinner {
+    width: 44px; height: 44px; margin: 28px auto 22px;
+    border: 4px solid #dbeafe; border-top-color: #2563eb; border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 12px; }
+  p { font-size: 14.5px; line-height: 1.7; color: #4b5563; }
+  .slow { display: none; margin-top: 14px; color: #6b7280; font-size: 13.5px; }
+  .slow.show { display: block; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">CommercePilot</div>
+    <div class="spinner" aria-hidden="true"></div>
+    <h1>系统启动中</h1>
+    <p>正在为您准备好一切，请稍候片刻。<br>准备好后将自动进入，无需刷新页面。</p>
+    <p class="slow" id="slow">启动未完成，正在继续处理中……<br>如果长时间没有进入，可以稍后再来看看。</p>
+  </div>
+<script>
+  var startedAt = Date.now();
+  function check() {
+    if (Date.now() - startedAt > 30000) {
+      document.getElementById('slow').className = 'slow show';
+    }
+    fetch('/api/health/ready', { cache: 'no-store' })
+      .then(function (r) { if (r.ok) { window.location.replace('/'); } })
+      .catch(function () { /* 静默重试，不打扰用户 */ })
+      .finally(function () { setTimeout(check, 3000); });
+  }
+  check();
+</script>
+</body>
+</html>

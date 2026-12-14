@@ -1,0 +1,10 @@
+{
+  "id": "exp-b30d7d4e36",
+  "domain": "customers",
+  "filename": "客户档案导出.csv",
+  "rows": 1,
+  "filter_desc": "全部客户",
+  "created_at": "2026-12-13T15:36:31.640238+00:00",
+  "download_path": "/api/exports/exp-b30d7d4e36/download",
+  "notice": "已导出 1 位客户"
+}

@@ -1,0 +1,140 @@
+{
+  "mode": "sqlite-simulated",
+  "source": "/tmp/platform-evidence-6cjwoolx/evidence.db",
+  "target": "/tmp/platform-evidence-6cjwoolx/sim-target.db",
+  "generated_at": "2026-12-13T13:38:52.870644+00:00",
+  "fk_cycle_fallback": false,
+  "tables": {
+    "analysis_runs": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "apscheduler_jobs": {
+      "source_rows": 2,
+      "target_rows": 2,
+      "match": true
+    },
+    "artifacts": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "audit_log": {
+      "source_rows": 19,
+      "target_rows": 19,
+      "match": true
+    },
+    "automation_logs": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "backups": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "cases": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "eval_metrics_history": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "evidence": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "imports": {
+      "source_rows": 1,
+      "target_rows": 1,
+      "match": true
+    },
+    "pipeline_runs": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "playbooks": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "product_cache": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "proposals": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "reports": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "runs": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "scheduler_state": {
+      "source_rows": 1,
+      "target_rows": 1,
+      "match": true
+    },
+    "sessions": {
+      "source_rows": 1,
+      "target_rows": 1,
+      "match": true
+    },
+    "source_status": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "structured_counters": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tasks": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tickets": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tool_idempotency": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "tool_result_cache": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "trace_events": {
+      "source_rows": 0,
+      "target_rows": 0,
+      "match": true
+    },
+    "users": {
+      "source_rows": 2,
+      "target_rows": 2,
+      "match": true
+    }
+  },
+  "all_match": true
+}

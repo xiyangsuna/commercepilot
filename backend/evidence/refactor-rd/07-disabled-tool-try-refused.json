@@ -1,0 +1,7 @@
+{
+  "status_code": 409,
+  "error": {
+    "code": "conflict",
+    "message": "工具 list_brands 已停用（工具级开关），请先在工具清单中启用再试调用"
+  }
+}

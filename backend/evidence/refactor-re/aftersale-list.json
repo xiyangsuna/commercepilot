@@ -1,0 +1,80 @@
+{
+  "items": [
+    {
+      "id": "order:1",
+      "kind": "order",
+      "order_id": 1,
+      "order_no": "EV-1001",
+      "platform": "taobao",
+      "platform_label": "淘宝",
+      "buyer_label": "买***",
+      "product_name": "座椅缝隙收纳盒",
+      "sku": "",
+      "amount": 99.0,
+      "refund_amount": 99.0,
+      "order_status": "refunding",
+      "order_status_label": "退款中",
+      "payment_status_label": "退款中",
+      "fulfillment_status_label": "售后中",
+      "stage": "negotiating",
+      "stage_label": "协商中",
+      "ticket_ids": [
+        "TKT-6e3d5dd7"
+      ],
+      "ticket_count": 1,
+      "open_ticket_count": 1,
+      "latest_at": "2026-12-13T15:34:16.246620+00:00",
+      "ordered_at": "2026-12-10T10:00:00+00:00",
+      "is_demo": false,
+      "reason_code": "quality",
+      "reason_label": "质量问题",
+      "reason_source": "订单原因标注",
+      "has_evidence": false,
+      "evidence": [],
+      "evidence_note": "买家未上传凭证"
+    },
+    {
+      "id": "order:2",
+      "kind": "order",
+      "order_id": 2,
+      "order_no": "EV-1002",
+      "platform": "taobao",
+      "platform_label": "淘宝",
+      "buyer_label": "买***",
+      "product_name": "座椅缝隙收纳盒",
+      "sku": "",
+      "amount": 59.0,
+      "refund_amount": 59.0,
+      "order_status": "refunding",
+      "order_status_label": "退款中",
+      "payment_status_label": "退款中",
+      "fulfillment_status_label": "售后中",
+      "stage": "refund",
+      "stage_label": "退款",
+      "ticket_ids": [],
+      "ticket_count": 0,
+      "open_ticket_count": 0,
+      "latest_at": "2026-12-13T15:34:15.056631+00:00",
+      "ordered_at": "2026-12-10T10:00:00+00:00",
+      "is_demo": false,
+      "reason_code": "",
+      "reason_label": "未标注退款原因",
+      "reason_source": "暂无标注（可在订单页打标）",
+      "has_evidence": false,
+      "evidence": [],
+      "evidence_note": "买家未上传凭证"
+    }
+  ],
+  "total": 2,
+  "views": {
+    "all": 2,
+    "refund": 1,
+    "return": 0,
+    "negotiating": 1
+  },
+  "stage_labels": {
+    "refund": "退款",
+    "return": "退货",
+    "negotiating": "协商中"
+  }
+}

@@ -1,0 +1,19 @@
+[Unit]
+Description=CommercePilot frontend (Caddy, readiness-gated)
+Requires=commercepilot-backend.service commercepilot-ready-watcher.service
+After=network.target commercepilot-backend.service commercepilot-ready-watcher.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/commercepilot
+Environment=CP_BACKEND_ADDR=127.0.0.1:8000
+Environment=CP_FLAG_DIR=/tmp/commercepilot-ready
+# 后端完全就绪（/api/health/ready 五分项全过）前不启动 Caddy；
+# 等待超时则本单元失败并按 Restart 策略重试，不产生半启动前端。
+ExecStartPre=/bin/bash /home/hatch/workspace/commercepilot/deploy/wait-ready.sh 120
+ExecStart=/home/hatch/workspace/tools/caddy/caddy-bin run --config /home/hatch/workspace/commercepilot/deploy/Caddyfile --adapter caddyfile
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

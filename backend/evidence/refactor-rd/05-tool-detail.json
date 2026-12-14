@@ -1,0 +1,80 @@
+{
+  "tool": {
+    "name": "search_hotspots",
+    "description": "按市场检索热点话题与证据",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "market": {
+          "type": "string",
+          "enum": [
+            "all",
+            "domestic",
+            "cross_border"
+          ],
+          "description": "市场范围"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "返回条数，默认 5"
+        }
+      },
+      "required": []
+    },
+    "permission_scope": [
+      "Supervisor",
+      "Scout",
+      "Trend"
+    ],
+    "idempotent": false,
+    "category": "perception",
+    "audit": true,
+    "timeout_s": 10.0,
+    "max_retries": 2,
+    "executable": true,
+    "server_id": "builtin-tools",
+    "source": "builtin_api",
+    "server_name": "内置工具服务（CommercePilot 本地工具）",
+    "server_status": "connected",
+    "server_enabled": true,
+    "enabled": true,
+    "authorized": true,
+    "health": "healthy",
+    "call_count": 2,
+    "error_count": 0,
+    "error_rate": 0.0,
+    "avg_latency_ms": 31.5,
+    "last_called_at": "2026-12-13T15:31:19.857661+00:00",
+    "stats_note": "统计来自 trace_events tool_audit 真实记录"
+  },
+  "recent_calls": [
+    {
+      "run_id": "platform-try-1eb8fdfc",
+      "seq": 1,
+      "agent": "Supervisor",
+      "outcome": "ok",
+      "retries": 0,
+      "degraded": false,
+      "reason": "",
+      "duration_ms": 7,
+      "created_at": "2026-12-13T15:31:19.857661+00:00"
+    },
+    {
+      "run_id": "platform-try-4465616d",
+      "seq": 1,
+      "agent": "Scout",
+      "outcome": "ok",
+      "retries": 0,
+      "degraded": false,
+      "reason": "",
+      "duration_ms": 56,
+      "created_at": "2026-12-13T15:31:19.654485+00:00"
+    }
+  ],
+  "metrics_basis": "统计窗口：trace_events 中全部 tool_audit 记录累计（自审计启用起，无滚动窗口）；错误率 = 非 ok/deduped 结果数 ÷ 调用总数；平均延迟为有耗时记录的算术平均；无记录的工具标 0 并注明，非估算",
+  "policy_note": "试运行与正式运行同策略：同一工具权限域校验、同一 tools_robust 健壮层（超时/重试/幂等/降级）与同一 tool_audit 审计留痕路径，不走演示捷径",
+  "sample_args": {
+    "market": "all",
+    "limit": 5
+  }
+}

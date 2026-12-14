@@ -1,0 +1,48 @@
+{
+  "agent": {
+    "id": "Scout",
+    "role": "证据侦察",
+    "responsibilities": "盘点数据源、采集价格带/商品/热点证据并标注来源与演示占比",
+    "service_capabilities": [
+      "evidence_gather"
+    ],
+    "default_tools": [
+      "analyze_selection",
+      "estimate_price",
+      "estimate_time",
+      "list_data_sources",
+      "maps_around_search",
+      "maps_direction_driving",
+      "maps_geo",
+      "maps_regeocode",
+      "maps_text_search",
+      "maps_weather",
+      "query_amap_poi",
+      "query_connector_status",
+      "query_express",
+      "query_trace",
+      "query_weather",
+      "query_weather_qweather",
+      "search_hotspots"
+    ],
+    "tools": [
+      "search_hotspots",
+      "list_data_sources"
+    ],
+    "tools_configured": true,
+    "model_pref": "",
+    "model_routing": {
+      "mode": "rule",
+      "provider": null,
+      "model": "rule-engine",
+      "mode_label": "规则引擎",
+      "note": "LLM 未配置：专家节点走确定性规则引擎；配置 LLM_API_KEY 等后自动切换"
+    },
+    "config_updated_at": "2026-12-13T15:31:19.045986+00:00",
+    "config_updated_by": "admin",
+    "current_version": 1
+  },
+  "version": 1,
+  "version_summary": "首次保存配置（基线为权限域默认工具）；移除工具：analyze_selection、estimate_price、estimate_time、maps_around_search、maps_direction_driving、maps_geo、maps_regeocode、maps_text_search、maps_weather、query_amap_poi、query_connector_status、query_express、query_trace、query_weather、query_weather_qweather",
+  "note": "配置已落库并建新版本；新运行使用新版本，进行中的运行固定其启动版本；运行时权限域以工具注册表 permission_scope 为准"
+}

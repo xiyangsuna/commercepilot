@@ -1,0 +1,1 @@
+{"categories":[],"unmapped_cases":0,"sampled_go_cases":0,"strength_rule":"强类目=毛利率≥25% 且命中率≥50%（命中率缺失时仅按毛利率）；弱类目=毛利率<10% 或命中率<50%；无成本数据不可判定","note":"命中率按 outcome 商品映射销售类目，映射不到计入 unmapped_cases"}

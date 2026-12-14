@@ -1,0 +1,70 @@
+{
+  "params": {
+    "product_name": "车载座椅缝隙收纳盒",
+    "category": "车载收纳",
+    "material": "ABS+植绒内衬",
+    "specs": {
+      "尺寸": "32×12×8cm",
+      "容量": "双格大容量"
+    },
+    "scenarios": [
+      "主驾座椅缝隙",
+      "副驾收纳手机钥匙",
+      "长途自驾随手取放"
+    ],
+    "core_selling_points": [
+      "防滑底座不晃动",
+      "大容量可放两部手机",
+      "缝隙填充防掉落",
+      "植绒内衬不刮花"
+    ],
+    "forbidden_words": [
+      "清仓甩卖"
+    ],
+    "target_platform": "taobao",
+    "price_cny": 49.9,
+    "brand": ""
+  },
+  "context": {
+    "competitor_keywords": [
+      {
+        "word": "缝隙收纳",
+        "count": 18
+      },
+      {
+        "word": "防掉落",
+        "count": 12
+      },
+      {
+        "word": "大容量",
+        "count": 9
+      }
+    ],
+    "price_band": {
+      "min": 29.9,
+      "median": 49.9,
+      "max": 89.9,
+      "count": 24
+    },
+    "evidence": [
+      {
+        "id": "ev-gap-pain",
+        "kind": "note",
+        "title": "座椅缝隙掉物痛点（竞品评论高频）",
+        "is_demo": false
+      }
+    ],
+    "brand_names": [
+      "竞品牌甲",
+      "竞品牌乙"
+    ],
+    "candidate": {}
+  },
+  "versions": [
+    "functional",
+    "scenario",
+    "value"
+  ],
+  "started_at": "2026-12-13T13:27:14.210334+00:00",
+  "bridge_env": "1"
+}

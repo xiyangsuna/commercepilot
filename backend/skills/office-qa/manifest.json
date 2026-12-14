@@ -1,0 +1,45 @@
+{
+  "name": "office-qa",
+  "version": "1.0.0",
+  "title": "办公问答助手",
+  "description": "基于站内知识库与数据快照的引用式问答，无依据时明示",
+  "category": "perception",
+  "tools": [
+    "office_qa",
+    "office_data_snapshot"
+  ],
+  "prompt_points": [
+    "每条事实带引用（playbook 标题/来源或数据口径）",
+    "无命中明示无依据，不编造",
+    "复杂任务转循环引擎办公任务进入待批准集合"
+  ],
+  "eval_cases": [
+    {
+      "id": "oq-1",
+      "input": {
+        "question": "退款售后怎么回复"
+      },
+      "expect": {
+        "grounded_or_honest": true
+      }
+    },
+    {
+      "id": "oq-2",
+      "input": {
+        "question": "近7天销售金额多少"
+      },
+      "expect": {
+        "grounded_or_honest": true
+      }
+    },
+    {
+      "id": "oq-3",
+      "input": {
+        "question": "火星基地怎么建"
+      },
+      "expect": {
+        "grounded_or_honest": true
+      }
+    }
+  ]
+}

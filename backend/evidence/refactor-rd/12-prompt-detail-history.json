@@ -1,0 +1,46 @@
+{
+  "prompt": {
+    "id": "selection-analysis",
+    "scene": "selection",
+    "name": "选品分析结论",
+    "template": "针对「{{keyword}}」给出结论，预算 ¥{{budget_cny}}。",
+    "variables": [
+      "budget_cny",
+      "keyword"
+    ],
+    "version": 2,
+    "source": "default",
+    "is_default": true,
+    "created_by": "system",
+    "updated_by": "admin",
+    "created_at": "2026-12-13T15:31:36.448272+00:00",
+    "updated_at": "2026-12-13T15:31:36.536834+00:00"
+  },
+  "history": [
+    {
+      "version": 1,
+      "scene": "selection",
+      "name": "选品分析结论",
+      "template": "你是选品分析专家。针对关键词「{{keyword}}」（市场：{{market}}，预算 ¥{{budget_cny}}），基于五维评分（需求/竞争/利润/趋势/风险）给出 Go/Watch/No-Go 结论：利润必须用确定性模型计算，样本不足时下调置信度并明示缺口，不许口头估算毛利率。",
+      "variables": [
+        "keyword",
+        "market",
+        "budget_cny"
+      ],
+      "actor": "admin",
+      "created_at": "2026-12-13T15:31:36.471836+00:00"
+    }
+  ],
+  "variable_details": [
+    {
+      "name": "budget_cny",
+      "occurrences": 1
+    },
+    {
+      "name": "keyword",
+      "occurrences": 1
+    }
+  ],
+  "policy_note": "试运行与正式运行同策略：同一工具权限域校验、同一 tools_robust 健壮层（超时/重试/幂等/降级）与同一 tool_audit 审计留痕路径，不走演示捷径",
+  "note": "每次更新把旧版本快照入历史；预览试运行与正式渲染同一变量替换路径"
+}

@@ -27,7 +27,7 @@ def reset_registry() -> None:
     _instances.clear()
 
 
-def get_connector(connector_id: str) -> Connector:
+def get_connector(connector_id: str, config: dict = None) -> Connector:
     if connector_id not in _instances:
         for cls in _CONNECTOR_CLASSES:
             if cls.id == connector_id:
@@ -35,6 +35,9 @@ def get_connector(connector_id: str) -> Connector:
                 break
         else:
             raise KeyError(f"未知连接器: {connector_id}")
+    if config is not None:
+        # deep2-notify：连接器配置中心注入（键为 env 名，优先于环境变量）
+        _instances[connector_id].apply_config(config)
     return _instances[connector_id]
 
 

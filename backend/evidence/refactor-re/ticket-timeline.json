@@ -1,0 +1,42 @@
+{
+  "ticket_id": "TKT-528f6d32",
+  "events": [
+    {
+      "at": "2026-12-13T15:34:16.273381+00:00",
+      "kind": "created",
+      "actor": "manual",
+      "text": "工单创建",
+      "status_label": "待批准"
+    },
+    {
+      "at": "2026-12-13T15:34:16.336481+00:00",
+      "kind": "approved",
+      "actor": "运营负责人",
+      "text": "审批通过，待发送",
+      "status_label": "待发送"
+    },
+    {
+      "at": "2026-12-13T15:34:16.341625+00:00",
+      "kind": "sent",
+      "actor": "运营负责人",
+      "text": "经 manual_copy 发送确认",
+      "status_label": "已发送"
+    },
+    {
+      "at": "2026-12-13T15:34:16.341625+00:00",
+      "kind": "send_receipt",
+      "actor": "运营负责人",
+      "text": "回复已发送（渠道：manual_copy），等待买家确认",
+      "status_label": "已发送"
+    },
+    {
+      "at": "2026-12-13T15:34:16.356735+00:00",
+      "kind": "buyer_reply",
+      "actor": "买***",
+      "text": "还是没收到，帮我催一下",
+      "status_label": "客户回复",
+      "ticket_id": "TKT-2c08d20e"
+    }
+  ],
+  "buyer_reply_count": 1
+}

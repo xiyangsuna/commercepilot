@@ -1,0 +1,16 @@
+{
+  "rssforever": {
+    "status": 503,
+    "seconds": 2.47,
+    "bytes": 5882,
+    "count": 0,
+    "priced_count": 0,
+    "sample": []
+  },
+  "slarker": {
+    "error": "The read operation timed out"
+  },
+  "pseudoyu": {
+    "error": "Server disconnected without sending a response."
+  }
+}

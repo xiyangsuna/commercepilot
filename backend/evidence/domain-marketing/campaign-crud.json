@@ -1,0 +1,53 @@
+{
+  "seed_report": {
+    "seeded": 3,
+    "skipped": 0
+  },
+  "created": {
+    "id": "camp-926b6a88bf",
+    "name": "双11大促",
+    "platform": "taobao",
+    "start_date": "2026-11-01",
+    "end_date": "2026-11-11",
+    "campaign_type": "major_sale",
+    "target_gmv_cny": 50000.0,
+    "target_orders": 800,
+    "status": "preparing",
+    "note": "主推车载收纳",
+    "created_at": "2026-12-13T14:24:53.242359+00:00",
+    "updated_at": "2026-12-13T14:24:53.242359+00:00",
+    "campaign_type_label": "大促",
+    "status_label": "筹备中"
+  },
+  "list_preparing_total": 1,
+  "updated": {
+    "id": "camp-926b6a88bf",
+    "name": "双11大促",
+    "platform": "taobao",
+    "start_date": "2026-11-01",
+    "end_date": "2026-11-11",
+    "campaign_type": "major_sale",
+    "target_gmv_cny": 60000.0,
+    "target_orders": 800,
+    "status": "ongoing",
+    "note": "主推车载收纳",
+    "created_at": "2026-12-13T14:24:53.242359+00:00",
+    "updated_at": "2026-12-13T14:24:53.256672+00:00",
+    "campaign_type_label": "大促",
+    "status_label": "进行中"
+  },
+  "review_data_no_orders": {
+    "campaign_id": "camp-926b6a88bf",
+    "campaign_name": "双11大促",
+    "platform": "taobao",
+    "start_date": "2026-11-01",
+    "end_date": "2026-11-11",
+    "status": "ongoing",
+    "target_gmv_cny": 60000.0,
+    "target_orders": 800,
+    "has_order_data": false,
+    "aggregates": null,
+    "attainment": null,
+    "note": "暂无订单数据：订单域尚未接入（未发现订单表），复盘结论不可得；接入订单数据后本接口将自动聚合活动期间订单。"
+  }
+}

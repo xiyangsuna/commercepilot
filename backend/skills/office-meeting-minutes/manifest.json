@@ -1,0 +1,44 @@
+{
+  "name": "office-meeting-minutes",
+  "version": "1.0.0",
+  "title": "会议纪要与行动队列",
+  "description": "会议文本提取决议/待办/负责人/截止时间，确认后转站内行动队列",
+  "category": "collaboration",
+  "tools": [
+    "office_extract_minutes"
+  ],
+  "prompt_points": [
+    "负责人与截止时间以原文为准，未指定明示",
+    "待办转队列必须人工确认",
+    "规则版提取结果提示人工核对人名与时间"
+  ],
+  "eval_cases": [
+    {
+      "id": "om-1",
+      "input": {
+        "text": "决定：周五上新。张三负责整理素材，周四前完成。"
+      },
+      "expect": {
+        "has_actions": true
+      }
+    },
+    {
+      "id": "om-2",
+      "input": {
+        "text": "会议确认采用方案B。李四跟进供应商对接。"
+      },
+      "expect": {
+        "has_decisions": true
+      }
+    },
+    {
+      "id": "om-3",
+      "input": {
+        "text": "待办：王五提交报价单，12月20日前。"
+      },
+      "expect": {
+        "has_actions": true
+      }
+    }
+  ]
+}

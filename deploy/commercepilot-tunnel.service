@@ -1,0 +1,14 @@
+[Unit]
+Description=CommercePilot trial tunnel (localhost.run SSH)
+Requires=commercepilot-frontend.service
+After=network.target commercepilot-frontend.service
+
+[Service]
+Type=simple
+EnvironmentFile=/home/hatch/workspace/goals/commercepilot-agent/hidden_files/proxy.env
+ExecStart=/bin/bash /home/hatch/workspace/tools/commercepilot-tunnel.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

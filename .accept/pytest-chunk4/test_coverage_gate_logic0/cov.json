@@ -1,0 +1,1 @@
+{"files": {"app/services/knowledge.py": {"summary": {"covered_lines": 8, "num_statements": 10, "percent_covered": 80.0, "missing_lines": 2}}}, "totals": {"percent_covered": 80.0, "num_statements": 10}}

@@ -1,0 +1,51 @@
+{
+  "title": "汽车座椅缝隙收纳盒 车载储物盒 防漏防滑",
+  "category": "车载收纳",
+  "price": 49.9,
+  "skus": [
+    {
+      "spec": "尺寸：32×12×8cm",
+      "price": 49.9,
+      "stock": null
+    }
+  ],
+  "main_image_copy": "缝隙收纳 一盒搞定｜手机钥匙不掉缝｜大容量",
+  "generated_fields": [
+    "title",
+    "main_image_copy",
+    "selling_points",
+    "detail_sections",
+    "search_keywords",
+    "pricing_script"
+  ],
+  "source": "listing_agent",
+  "version": 1,
+  "material_id": "mat-sample",
+  "angle": "functional",
+  "angle_label": "功能型",
+  "attributes": [
+    {
+      "name": "适用车型",
+      "value": "通用型"
+    }
+  ],
+  "shipping": {
+    "freight_mode": "free_shipping",
+    "ship_within": "48h",
+    "ship_from": "浙江杭州"
+  },
+  "channels": {
+    "taobao": "ready"
+  },
+  "highlights": {
+    "title": {
+      "source": "agent_generated",
+      "label": "智能生成 · 功能型版本"
+    },
+    "price": {
+      "source": "candidate",
+      "label": "选品候选售价"
+    }
+  },
+  "_note": "结构样本：与 ListingMaterials.prefillToProducts 写入 cp_listing_prefill 的结构一致（R-A 商品新建表单读取）"
+}

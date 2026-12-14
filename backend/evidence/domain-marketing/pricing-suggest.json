@@ -1,0 +1,98 @@
+{
+  "target_margin_rate": 0.35,
+  "costs_used": {
+    "purchase_cost_cny": 18.0,
+    "shipping_cny": 6.0,
+    "platform_fee_rate": 0.05,
+    "ad_rate": 0.08,
+    "return_rate": 0.08,
+    "return_loss_rate": 0.5
+  },
+  "cost_detail": {
+    "basis": "merchant_default",
+    "matched_by": "category",
+    "config_id": "mcfg-8ecdac3a02",
+    "config_source": "default",
+    "config_platform": "taobao",
+    "config_category": "汽车用品"
+  },
+  "cost_note": "使用默认成本参数（待确认）",
+  "assumptions_missing": [],
+  "engine": "deterministic",
+  "scope_note": "定价引擎管日常售价；活动让利请用优惠测算（promo/calc）在建议价基础上叠加。",
+  "status": "ok",
+  "missing_items": [],
+  "suggested_price_cny": 50.0,
+  "breakeven_price_cny": 28.92,
+  "tiers": [
+    {
+      "label": "保本价（毛利率 0%）",
+      "margin_rate": 0.0,
+      "price_cny": 28.92
+    },
+    {
+      "label": "目标-5pp",
+      "margin_rate": 0.3,
+      "price_cny": 45.28
+    },
+    {
+      "label": "目标价",
+      "margin_rate": 0.35,
+      "price_cny": 50.0
+    },
+    {
+      "label": "目标+5pp",
+      "margin_rate": 0.4,
+      "price_cny": 55.81
+    }
+  ],
+  "price_band": {
+    "min": 30.0,
+    "p25": 40.0,
+    "median": 48.0,
+    "p75": 65.0,
+    "max": 80.0,
+    "count": 12
+  },
+  "price_band_position": {
+    "position": "median_p75",
+    "label": "中高价带（真实样本中位-P75）",
+    "vs_median_pct": 0.0417,
+    "band": {
+      "min": 30.0,
+      "p25": 40.0,
+      "median": 48.0,
+      "p75": 65.0,
+      "max": 80.0,
+      "count": 12
+    }
+  },
+  "price_band_note": null,
+  "channels": [
+    {
+      "platform": "taobao",
+      "platform_fee_rate": 0.05,
+      "suggested_price_cny": 50.0,
+      "spread_vs_base_cny": 0.0,
+      "spread_vs_base_pct": 0.0,
+      "note": null
+    },
+    {
+      "platform": "jd",
+      "platform_fee_rate": 0.08,
+      "suggested_price_cny": 53.33,
+      "spread_vs_base_cny": 3.33,
+      "spread_vs_base_pct": 0.0666,
+      "note": null
+    }
+  ],
+  "agent_advice": {
+    "basis": "rule",
+    "basis_label": "规则生成（定价引擎，数字来自确定性计算）",
+    "summary": "建议价 ¥50.00 位于中高价带（真实样本中位-P75），相对真实样本中位价 +4.2%；渠道间建议价差超过 5%：建议按渠道分别定价，或用渠道专属规格/赠品隔离价差，避免串价投诉",
+    "actions": [
+      "确认真实成本后锁定日常价，再用优惠测算评估活动让利空间"
+    ]
+  },
+  "note": "定价公式：售价=(拿货价+运费)/(1-平台扣点-广告占比-退货率×损耗率-目标毛利率)。"
+}

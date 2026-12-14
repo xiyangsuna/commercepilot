@@ -1,0 +1,36 @@
+{
+  "status": 200,
+  "bytes": 179181,
+  "parts": [
+    [
+      "0070977076",
+      "12428260154"
+    ],
+    [
+      "0010327809",
+      "12447027681"
+    ],
+    [
+      "0010327809",
+      "12447027683"
+    ],
+    [
+      "0070976641",
+      "12085558417"
+    ],
+    [
+      "0070976641",
+      "12085558753"
+    ]
+  ],
+  "scripts": [
+    "//image5.suning.cn/uimg/asbs/ad/1471598193968_pc_search.jpg",
+    "//res.suning.cn/project/search/common/js/abtest.js?v=17956917035459",
+    "//res.suning.cn/project/search/common/jslib/jquery-1.7.2.min.js",
+    "//res.suning.cn/project/search/common/jslib/jquery_cookie.js?v=17956917035459",
+    "//res.suning.cn/project/search/searchpage_new/v1/js/result.bundle.js?v=17956917035459",
+    "//res.suning.cn/project/search/searchpage_new/v1/sa/click_da.js?v=17956917035459",
+    "//res.suning.cn/project/search/searchpage_new/v1/sa/collect_da.js?v=17956917035459",
+    "//res.suning.cn??/project/cmsWeb/suning/public/base/public/v3/js/jquery.js,/project/cmsWeb/suning/public/base/public/v3/js/sn_lazyload.js,/project/cmsWeb/suning/public/base/public/v3/js/lazyelem.min.js,/project/cmsWeb/suning/public/base/public/v3/js/SFE.base.min.js,/project/cmsWeb/suning/public/base/public/v3/js/assist-toolbar.js,/project/cmsWeb/suning/public/base/public/v3/js/search.min.js,/project/cmsWeb/suning/public/base/public/sidebar/build/js/sn-sidebar.min.js,/project/yunxin/js/chatCompat_mini.js?v=20263112051"
+  ]
+}

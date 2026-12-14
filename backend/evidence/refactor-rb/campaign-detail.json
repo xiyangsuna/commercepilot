@@ -1,0 +1,87 @@
+{
+  "id": "camp-833a5b6a88",
+  "name": "双11大促",
+  "platform": "taobao",
+  "start_date": "2026-12-10",
+  "end_date": "2026-12-13",
+  "campaign_type": "major_sale",
+  "target_gmv_cny": 1000.0,
+  "target_orders": 10,
+  "status": "ongoing",
+  "note": null,
+  "created_at": "2026-12-13T15:36:29.671736+00:00",
+  "updated_at": "2026-12-13T15:36:29.671736+00:00",
+  "campaign_type_label": "大促",
+  "status_label": "进行中",
+  "plans": [
+    {
+      "id": "plan-19c7dafc15",
+      "name": "满200减30方案",
+      "campaign_id": "camp-833a5b6a88",
+      "created_at": "2026-12-13T15:36:29.838776+00:00",
+      "updated_at": "2026-12-13T15:36:29.838776+00:00",
+      "status": "ok",
+      "cost_note": null,
+      "summary": {
+        "baseline_margin_rate": 0.92,
+        "schemes": [
+          {
+            "label": "满200减30",
+            "margin_rate": 0.9091,
+            "unit_profit": 200.0
+          }
+        ],
+        "combined_margin_rate": null
+      },
+      "campaign_name": "双11大促"
+    }
+  ],
+  "effect_review": {
+    "campaign_id": "camp-833a5b6a88",
+    "campaign_name": "双11大促",
+    "platform": "taobao",
+    "start_date": "2026-12-10",
+    "end_date": "2026-12-13",
+    "status": "ongoing",
+    "status_label": "进行中",
+    "target_gmv_cny": 1000.0,
+    "target_orders": 10,
+    "has_order_data": true,
+    "aggregates": {
+      "order_count": 3,
+      "sales_cny": 600.0,
+      "units": 3,
+      "avg_order_value_cny": 200.0,
+      "source_table": "orders",
+      "basis": "口径：活动日期窗口内订单（排除已取消/已退款），平台列存在时按活动平台过滤；销售额为订单实收合计。"
+    },
+    "discount": {
+      "estimable": true,
+      "discount_cost_cny": 60.0,
+      "triggered_orders": 2,
+      "scheme_labels": [
+        "满200减30"
+      ],
+      "basis": "估算口径：按关联优惠方案规则对活动期订单逐单反推让利（实收视为优惠后金额；多方案取单笔最大让利）。实际让利以平台结算为准。"
+    },
+    "gross": {
+      "available": true,
+      "partial": false,
+      "gross_profit_cny": 525.0,
+      "gross_margin_rate": 0.875,
+      "product_cost_cny": 75.0,
+      "cost_coverage_rate": 1.0,
+      "missing_products": [],
+      "margin_impact_cny": -60.0,
+      "basis": "毛利口径：销售额（实收）−商品成本（拿货价+运费，按商家成本配置逐单解析）；毛利影响=相对不促销的让利成本（负值）。未计平台佣金/广告/退货损耗，完整利润请看经营复盘。",
+      "next_action": null
+    },
+    "attainment": {
+      "gmv_rate": 0.6,
+      "orders_rate": 0.3
+    },
+    "data_as_of": "2026-12-13T15:36:31.355243+00:00",
+    "window": "2026-12-10 至 2026-12-13",
+    "note": "效果回看基于真实订单聚合；让利为方案规则估算，毛利为成本配置口径，口径见各区 basis。"
+  }
+}
