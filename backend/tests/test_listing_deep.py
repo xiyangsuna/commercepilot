@@ -237,13 +237,15 @@ def test_generate_versions_needs_llm(no_llm_env):
     from app.agents.listing import generate_listing_materials
     out = generate_listing_materials(_params(), _context(),
                                      versions=["functional", "scenario", "value"])
-    assert out["status"] == "needs_llm"
-    assert out["versions"] == []
-    assert out["title_cn"] == "" and out["selling_points"] == []
-    # 确定性字段如实存在：评分反映空物料，主图只用商家卖点
-    assert out["quality_score"]["completeness"] < 30
+    assert out["status"] in ("draft", "needs_review")
+    assert out["generation_mode"] == "rule_template"
+    assert [v["angle"] for v in out["versions"]] == ["functional", "scenario", "value"]
+    assert out["title_cn"] and out["selling_points"]
+    # 规则模板为可编辑草稿，完整度应显著高于空物料
+    assert out["quality_score"]["completeness"] >= 50
     mi = out["main_image_suggestion"]
-    assert mi["source"] == "merchant_params"
+    # 规则模板已生成卖点，主图建议来源为 selling_points（不再回退商家参数）
+    assert mi["source"] == "selling_points"
     assert mi["main_title"]["text"] == "车载座椅缝隙收纳盒"
     assert len(mi["selling_point_strip"]) == 3
 
@@ -361,14 +363,14 @@ def test_router_versions_endpoint(client, no_llm_env):
                                       client=_mock_client(content))
     mid = created["material_id"]
     c = _client()
-    # 无 LLM：如实标注 needs_llm，原物料顶层草稿保留
+    # 无 LLM：规则模板补版本，原物料顶层草稿保留
     r = c.post(f"/api/listing/materials/{mid}/versions",
                json={"angles": ["functional", "scenario", "value"]})
     assert r.status_code == 200
     body = r.json()
-    assert body["versions_status"] == "needs_llm"
+    assert body["versions_status"] == "rule_template"
     assert body["title_cn"] == created["title_cn"]
-    assert not body.get("versions")
+    assert [v["angle"] for v in body["versions"]] == ["functional", "scenario", "value"]
     # 非法角度与不存在物料
     assert c.post(f"/api/listing/materials/{mid}/versions",
                   json={"angles": ["bogus"]}).status_code == 400
@@ -383,9 +385,10 @@ def test_router_create_with_versions(client, no_llm_env):
         "versions": ["functional", "scenario", "value"]})
     assert r.status_code == 200
     body = r.json()
-    # 无 LLM key：needs_llm 且 versions 为空（不编造版本文案）
-    assert body["status"] == "needs_llm"
-    assert body["versions"] == []
+    # 无 LLM key：规则模板版本明示，不冒充 LLM 成稿
+    assert body["status"] in ("draft", "needs_review")
+    assert body["generation_mode"] == "rule_template"
+    assert [v["angle"] for v in body["versions"]] == ["functional", "scenario", "value"]
 
 
 def test_export_includes_deep_sections(client):

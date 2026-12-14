@@ -18,10 +18,38 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
+FAILURE_MESSAGE = "分析执行失败，请稍后重试；如持续出现，请联系管理员。"
+
+
+def _save_failed_analysis(aid: str, question: str, market: str):
+    existing = db.get_analysis(aid) or {}
+    created = existing.get("created_at") or _now()
+    payload = {
+        **existing,
+        "id": aid,
+        "question": existing.get("question") or question,
+        "market": existing.get("market") or market,
+        "status": "failed",
+        "created_at": created,
+        "error": {"code": "internal_error", "message": FAILURE_MESSAGE},
+        "failure_reason": FAILURE_MESSAGE,
+    }
+    db.save_analysis(aid, payload["question"], payload["market"], "failed",
+                     existing.get("parent_id"), payload, created, _now())
+    return payload
+
+
 def run_analysis_job(ctx, aid: str, question: str, market: str):
     """命名任务：Arq 模式由 worker 执行，兜底模式本地队列执行同一函数。"""
     from .agents.analysis_graph import run_analysis
-    return run_analysis(question, market, analysis_id=aid)
+    try:
+        return run_analysis(question, market, analysis_id=aid)
+    except Exception:
+        import logging
+        logging.getLogger("commercepilot.analysis_async").exception(
+            "异步分析执行失败 analysis_id=%s", aid)
+        _save_failed_analysis(aid, question, market)
+        raise RuntimeError(FAILURE_MESSAGE) from None
 
 
 register_task_function("run_analysis_job", run_analysis_job)
@@ -48,17 +76,41 @@ async def submit_analysis(question: str, market: str = "both") -> dict:
     return {"analysis_id": aid, "task_id": tid, "status": "queued"}
 
 
+def reconcile_analysis_status(analysis_id: str):
+    """队列已终态而分析占位仍 queued/running 时，回写分析终态。
+
+    覆盖旧版本遗留记录、Arq worker 异常及任务层先落终态的竞态，避免前端永久轮询。
+    """
+    payload = db.get_analysis(analysis_id)
+    qs = get_queue().status(analysis_id)
+    if not payload:
+        return None, qs
+    queue_status = (qs or {}).get("status")
+    if queue_status in ("failed", "interrupted") and payload.get("status") in ("queued", "running"):
+        created = payload.get("created_at") or _now()
+        payload = {**payload, "status": queue_status}
+        if queue_status == "failed":
+            payload["error"] = {"code": "internal_error", "message": FAILURE_MESSAGE}
+            payload["failure_reason"] = FAILURE_MESSAGE
+        else:
+            payload["interrupted_reason"] = "进程重启，任务中断，可重跑"
+        db.save_analysis(analysis_id, payload.get("question", ""), payload.get("market", "both"),
+                         queue_status, payload.get("parent_id"), payload, created, _now())
+    return payload, qs
+
+
 def analysis_status(analysis_id: str):
     q = get_queue()
-    qs = q.status(analysis_id)
-    payload = db.get_analysis(analysis_id)
+    payload, qs = reconcile_analysis_status(analysis_id)
     if not payload and not qs:
         return None
+    status = (payload or {}).get("status") or (qs or {}).get("status")
     return {"analysis_id": analysis_id,
-            "status": (payload or {}).get("status") or (qs or {}).get("status"),
+            "status": status,
             "queue": qs,
             "queue_stats": q.stats(),
-            "result_ready": bool(payload and payload.get("status") == "completed")}
+            "result_ready": bool(payload and payload.get("status") == "completed"),
+            "terminal": status in ("completed", "failed", "interrupted", "rejected_queue_full")}
 
 
 router = APIRouter(tags=["analysis-async"])

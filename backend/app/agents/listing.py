@@ -12,7 +12,7 @@
 主图文案层级建议、完整度/合规/证据覆盖三项质量评分。后三者为
 确定性计算，不依赖 LLM。
 
-无 LLM 配置时明确返回 needs_llm，不以模板拼接文案冒充生成。
+无 LLM 配置时以商家参数规则模板生成可编辑草稿，并明示 generation_mode=rule_template，不冒充 LLM 成稿。
 物料可人工编辑保存（落 artifacts）并导出 Markdown/纯文本。
 """
 import re
@@ -791,6 +791,139 @@ def _draft_to_listing(draft: ListingDraft, params: ProductParams,
                                     platform=platform)
 
 
+
+def _clean_text(value, limit=80):
+    text = " ".join(str(value or "").split())
+    return text[:limit].strip()
+
+
+def _unique_texts(values, limit=12):
+    out = []
+    for value in values:
+        text = _clean_text(value, 60)
+        if text and text not in out:
+            out.append(text)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _rule_template_draft(params: ProductParams, context: SelectionContext,
+                         angle: str | None = None) -> ListingDraft:
+    """规则模板草稿：只使用商家参数与选品上下文中的事实。
+
+    这不是 LLM 成稿；调用方会标注 generation_mode=rule_template，商家须人工定稿。
+    无参数支撑的功效/销量/材质不编造，缺失项在详情中明示待补充。
+    """
+    name = _clean_text(params.product_name, 40) or _clean_text(params.category, 40) or "商品"
+    category = _clean_text(params.category, 30)
+    material = _clean_text(params.material, 30)
+    specs = []
+    for key, value in (params.specs or {}).items():
+        k = _clean_text(key, 20)
+        v = _clean_text(value, 40)
+        if k and v:
+            specs.append(f"{k}：{v}")
+    scenarios = _unique_texts(params.scenarios or [], 4)
+    merchant_points = _unique_texts(params.core_selling_points or [], 6)
+    competitor_words = _unique_texts([
+        w.get("word") if isinstance(w, dict) else w
+        for w in (context.competitor_keywords or [])], 8)
+    price_band = context.price_band or {}
+    price = params.price_cny or price_band.get("median")
+
+    title_parts = [name]
+    if angle == "scenario" and scenarios:
+        title_parts.append(scenarios[0])
+    elif angle == "value" and price:
+        title_parts.append(f"参考价¥{price:g}")
+    if merchant_points:
+        title_parts.append(merchant_points[0])
+    if specs:
+        title_parts.append(specs[0].split("：", 1)[-1])
+    if category and category not in name:
+        title_parts.append(category)
+    title_cn = " ".join(_unique_texts(title_parts, 5))[:60]
+    title_en = _clean_text(name, 80)
+    if not any("a" <= ch.lower() <= "z" for ch in title_en):
+        title_en = "Product Listing Draft"
+
+    points = []
+    for text in merchant_points:
+        points.append({"text": text, "evidence_ids": ["product-params"]})
+    for spec in specs[:3]:
+        points.append({"text": f"规格参数：{spec}", "evidence_ids": ["product-params"]})
+    if material:
+        points.append({"text": f"材质：{material}（以商家录入参数为准）", "evidence_ids": ["product-params"]})
+    for word in competitor_words[:2]:
+        points.append({"text": f"可参考竞品高频词「{word}」优化表达，发布前请结合实物复核",
+                       "evidence_ids": ["competitor-keywords"]})
+    if scenarios:
+        points.append({"text": f"适用场景：{'、'.join(scenarios)}", "evidence_ids": ["product-params"]})
+    if not points:
+        points.append({"text": f"{name}：请补充核心卖点与规格参数后定稿", "evidence_ids": ["product-params"]})
+    points = points[:6]
+
+    spec_text = "；".join(specs) if specs else "规格参数待商家补充（请填写容量、尺寸、重量等可验证信息）"
+    scenario_text = "、".join(scenarios) if scenarios else "使用场景待商家补充（请填写目标人群与典型使用情境）"
+    material_text = material or "材质待商家补充"
+    detail_sections = [
+        {"section": "首屏卖点", "content": f"{name}，{merchant_points[0] if merchant_points else '核心卖点待商家补充'}。本页为规则模板草稿，发布前请按实物与店铺政策复核。"},
+        {"section": "功能参数", "content": f"类目：{category or '待补充'}；材质：{material_text}；规格：{spec_text}。"},
+        {"section": "使用场景", "content": f"适用场景：{scenario_text}。请补充真实使用照片或实测说明后再发布。"},
+        {"section": "售后保障", "content": "售后政策请按店铺实际退换货规则填写；如涉及保修、运费或安装服务，请在发布前逐项确认。"},
+        {"section": "常见问题", "content": "常见问题待商家补充：请填写清洁保养、适配范围、发货时效与注意事项，避免无依据承诺。"},
+    ]
+    pricing_script = []
+    if price:
+        pricing_script.append(f"参考售价 ¥{price:g}（来自商家参数或竞品价格带中位），请结合拿货价、运费与平台费用复核后再定价。")
+    else:
+        pricing_script.append("售价待定：请先完成选品利润测算，再填写价格梯度与活动让利空间。")
+    if price_band.get("min") is not None and price_band.get("max") is not None:
+        pricing_script.append(f"竞品价格带参考：¥{price_band.get('min'):g}–¥{price_band.get('max'):g}，仅作定价参考，不代表销量承诺。")
+    keywords = _unique_texts([name, category, *merchant_points, *competitor_words, *scenarios], 12)
+    return ListingDraft(title_cn=title_cn, title_en=title_en,
+                        selling_points=points, detail_sections=detail_sections,
+                        pricing_script=pricing_script, search_keywords=keywords)
+
+
+def _rule_template_result(params: ProductParams, context: SelectionContext,
+                          angles: list | None = None, reason: str = "") -> dict:
+    from ..config import llm_status
+    platform = _resolve_platform(params.target_platform)
+    pool = _evidence_pool(context)
+    angles = angles or []
+    note = ("规则模板草稿：未配置或未成功调用智能生成服务时，基于商家录入参数与选品上下文生成可编辑物料；"
+            "不冒充 LLM 成稿，发布前须人工定稿并补齐缺失参数。")
+    if reason:
+        note += f" 智能生成未完成：{reason}。"
+    if not angles:
+        listing = _draft_to_listing(_rule_template_draft(params, context), params,
+                                    context, platform, pool, {})
+        listing["generation_mode"] = "rule_template"
+        listing["executor"] = "rule"
+        listing["llm_status"] = llm_status()
+        listing["note"] = note
+        return listing
+    built = []
+    for angle in angles:
+        version = _draft_to_listing(_rule_template_draft(params, context, angle=angle),
+                                    params, context, platform, pool, {})
+        version["generation_mode"] = "rule_template"
+        version["executor"] = "rule"
+        version["llm_status"] = llm_status()
+        version["note"] = note
+        version["angle"] = angle
+        version["angle_label"] = VERSION_ANGLES[angle]["label"]
+        built.append(version)
+    result = dict(built[0])
+    result["versions"] = built
+    result["version_angles"] = [v["angle"] for v in built]
+    result["versions_status"] = "rule_template"
+    result["note"] = note
+    return result
+
+
 _DRAFT_JSON_SHAPE = (
     "{\"title_cn\": \"中文标题\", \"title_en\": \"英文标题\", "
     "\"selling_points\": [{\"text\": \"卖点文案\", \"evidence_ids\": [\"证据id\"]}], "
@@ -802,8 +935,8 @@ def generate_listing_materials(params: ProductParams, context: SelectionContext 
                                client=None, versions=None) -> dict:
     """企业级物料生成：LLM 成稿 + 护栏 + 证据引用校验。
 
-    无 LLM 配置 → needs_llm 明示；LLM 失败 → needs_llm 附失败原因
-    （不回退模板文案）。versions 给定时一次调用生成多角度版本
+    无 LLM 配置或 LLM 失败 → 规则模板草稿（明示 rule_template）；
+    versions 给定时一次调用生成多角度版本
     （功能型/场景型/性价比型），顶层字段镜像第一版，全部版本在
     versions 数组中逐版附规则命中/质量评分/主图建议。
     """
@@ -815,11 +948,13 @@ def generate_listing_materials(params: ProductParams, context: SelectionContext 
     if client is None:
         cfg = llm_config()
         if not cfg.enabled:
-            return _needs_llm_result(params, versions_requested=bool(angles))
+            return _rule_template_result(params, context, angles=angles,
+                                         reason="未配置 LLM")
         from .llm_client import LLMClient
         client = LLMClient(cfg)
     elif not client.enabled:
-        return _needs_llm_result(params, versions_requested=bool(angles))
+        return _rule_template_result(params, context, angles=angles,
+                                     reason="LLM 客户端未启用")
 
     platform = params.target_platform if params.target_platform in PLATFORM_RULES else DEFAULT_PLATFORM
     rule = PLATFORM_RULES[platform]
@@ -858,9 +993,9 @@ def generate_listing_materials(params: ProductParams, context: SelectionContext 
     try:
         out = client.chat_json([{"role": "system", "content": system},
                                 {"role": "user", "content": user}])
-    except LLMError as e:
-        result = _needs_llm_result(params, versions_requested=bool(angles))
-        result["note"] = f"LLM 生成失败：{e}。未产出模板文案，请检查 LLM 配置后重试。"
+    except LLMError:
+        result = _rule_template_result(params, context, angles=angles,
+                                       reason="智能生成服务调用失败")
         result["usage"] = dict(client.usage)
         return result
     payload = out.get("json") or {}
@@ -869,16 +1004,16 @@ def generate_listing_materials(params: ProductParams, context: SelectionContext 
     if not angles:
         checked = validate_and_repair(payload, ListingDraft, schema_name="ListingDraft")
         if not checked.ok or not checked.value.title_cn:
-            result = _needs_llm_result(params)
-            result["note"] = f"LLM 输出结构不合规（修正后仍失败）：{checked.errors[:2]}"
+            result = _rule_template_result(params, context,
+                                           reason="智能生成输出结构不合规")
             result["usage"] = usage
             return result
         return _draft_to_listing(checked.value, params, context, platform, pool, usage)
 
     raw_versions = payload.get("versions") if isinstance(payload, dict) else None
     if not isinstance(raw_versions, list) or not raw_versions:
-        result = _needs_llm_result(params, versions_requested=True)
-        result["note"] = "LLM 多版本输出结构不合规（缺 versions 数组），未产出模板文案，请重试。"
+        result = _rule_template_result(params, context, angles=angles,
+                                       reason="智能生成多版本输出结构不合规")
         result["usage"] = usage
         return result
     by_angle = {}
@@ -900,8 +1035,8 @@ def generate_listing_materials(params: ProductParams, context: SelectionContext 
         version["angle_label"] = VERSION_ANGLES[angle]["label"]
         built.append(version)
     if not built:
-        result = _needs_llm_result(params, versions_requested=True)
-        result["note"] = f"LLM 多版本输出均不合规（丢弃角度：{dropped}），未产出模板文案，请重试。"
+        result = _rule_template_result(params, context, angles=angles,
+                                       reason="智能生成多版本输出均不合规")
         result["usage"] = usage
         return result
     result = dict(built[0])
@@ -919,7 +1054,7 @@ def generate_listing(keyword: str, candidate: dict = None, breakdown: dict = Non
                      params: ProductParams = None, llm_client=None) -> dict:
     """兼容入口（Pipeline 调用）：组装参数与选品上下文走企业级生成。
 
-    无 LLM 时返回 needs_llm（不再模板拼字）；有 LLM 时返回成稿并保留
+    无 LLM 时返回规则模板草稿并明示；有 LLM 时返回成稿并保留
     旧字段形状（detail_structure 与 detail_sections 并存）。
     """
     context = selection_context_from_breakdown(breakdown, evidence=evidence,
@@ -983,7 +1118,9 @@ def generate_versions_for_material(material_id: str, angles=None, client=None):
     else:
         updated["versions"] = result.get("versions", [])
         updated["version_angles"] = result.get("version_angles", [])
-        updated["versions_status"] = "ok"
+        updated["versions_status"] = result.get("versions_status") or "ok"
+        if result.get("generation_mode") == "rule_template":
+            updated["versions_note"] = result.get("note", "")
         updated.pop("versions_note", None)
         if result.get("versions_dropped"):
             updated["versions_dropped"] = result["versions_dropped"]

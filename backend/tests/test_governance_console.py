@@ -331,7 +331,9 @@ def test_publish_flow_and_sanitize(admin):
                    json={"status": "offline", "confirm": True})
     assert r.status_code == 200
     r = admin.get(pub["share_path"])
-    assert r.status_code == 422
+    # 已下线分享页按 404 返回（扫荡 F13：请求本身合法，不再误用 422），
+    # message 明示下线状态，内容不外泄。
+    assert r.status_code == 404
     assert "下线" in r.json()["error"]["message"]
 
 

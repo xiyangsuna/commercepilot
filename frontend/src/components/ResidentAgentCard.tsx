@@ -51,6 +51,11 @@ export default function ResidentAgentCard({ domain, onNavigate, onOpenWorkbench,
   }, [domain]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const onPending = () => { void load(); };
+    window.addEventListener('cp:pending-changed', onPending);
+    return () => window.removeEventListener('cp:pending-changed', onPending);
+  }, [load]);
 
   // 无待批准且无运行中任务：不显形。
   if (!data || !data.visible) return null;
@@ -129,7 +134,7 @@ export default function ResidentAgentCard({ domain, onNavigate, onOpenWorkbench,
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
                 <span className="font-medium">{task.agent}</span>
                 <span className="min-w-0 truncate">{task.current_tool}：{task.task}</span>
-                <span className="ml-auto shrink-0 text-muted-foreground">已耗时 {fmtElapsed(task.elapsed_seconds)}</span>
+                <span className="ml-auto shrink-0 text-muted-foreground">{task.elapsed_seconds == null ? '耗时未知' : `已耗时 ${fmtElapsed(task.elapsed_seconds)}`}</span>
               </li>
             ))}
           </ul>

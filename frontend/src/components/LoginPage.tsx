@@ -44,6 +44,7 @@ export default function LoginPage({
           setPassword('');
           setRegisteredName(name);
           setSubmitError('');
+          setErrors({});
           setMode('login');
         }}
       />
@@ -99,17 +100,19 @@ export default function LoginPage({
               <AlertDescription>{submitError}</AlertDescription>
             </Alert>
           )}
+          <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
           <FormField label="用户名" error={errors.username}>
             <Input value={username} autoComplete="username" onChange={(event) => setUsername(event.target.value)} placeholder="请输入用户名" onKeyDown={(event) => { if (event.key === 'Enter') void submit(); }} />
           </FormField>
           <FormField label="密码" error={errors.password}>
             <Input type="password" value={password} autoComplete="current-password" onChange={(event) => setPassword(event.target.value)} placeholder="请输入密码" onKeyDown={(event) => { if (event.key === 'Enter') void submit(); }} />
           </FormField>
-          <Button className="w-full" disabled={busy} onClick={() => void submit()}>
+          <Button type="submit" className="w-full" disabled={busy}>
             <LogIn /> {busy ? '登录中…' : '登录'}
           </Button>
+          </form>
           {variant === 'operator' && registerOpen !== false && (
-            <Button variant="outline" className="w-full" disabled={busy} onClick={() => setMode('register')}>
+            <Button variant="outline" className="w-full" disabled={busy} onClick={() => { setErrors({}); setSubmitError(''); setMode('register'); }}>
               <UserPlus /> 还没有账号？立即注册
             </Button>
           )}

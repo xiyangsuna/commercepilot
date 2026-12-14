@@ -233,13 +233,17 @@ def test_campaign_lifecycle_regression(client):
 
 
 def test_promo_calc_regression(client):
+    # 规范字段：purchase_cost_cny + schemes（前端 MarketingCenter 同口径）；
+    # 旧字段 cost_cny/discount_rate 自扫荡 F18 起按未知字段 422，
+    # 由 test_bugsweep_20261214::test_promo_calc_unknown_field_422 钉住。
     r = client.post("/api/marketing/promo/calc", json={
-        "price_cny": 100, "cost_cny": 60, "discount_rate": 0.2})
+        "price_cny": 100, "purchase_cost_cny": 60,
+        "schemes": [{"type": "discount", "rate": 0.8}]})
     assert r.status_code == 200, r.text
     body = r.json()
     assert body  # 结构由 test_marketing 深测；此处钉住端点可通且非空
     r = client.post("/api/marketing/promo/calc", json={
-        "price_cny": -5, "cost_cny": 60})
+        "price_cny": -5, "purchase_cost_cny": 60})
     assert r.status_code == 422
 
 

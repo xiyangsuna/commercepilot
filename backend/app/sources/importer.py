@@ -15,4 +15,13 @@ def import_records(source_name: str, records: list):
             errors.append({"index":i,"reason":"likes 类型错误"}); continue
         clean={"platform":rec["platform"],"title":rec["title"],"url":rec["url"],"likes":rec.get("likes"),"comments":rec.get("comments"),"ts":rec.get("ts"),"source_name":source_name,"market":rec.get("market","domestic"),"category":"导入","excerpt":"导入证据"}
         db.add_import(source_name, clean, now); imported+=1
+    if imported:
+        # 热点全量缓存（20s TTL）须在写入后失效，否则导入条目在 TTL
+        # 窗口内不可见（扫荡终验 test_import_mixed 暴露）。失效失败不
+        # 影响导入结果，缓存最迟 TTL 后自愈。
+        try:
+            from ..services.hotspots import invalidate_hotspots_cache
+            invalidate_hotspots_cache()
+        except Exception:
+            pass
     return {"imported":imported,"errors":errors}

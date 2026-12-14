@@ -68,7 +68,7 @@ export function clearSession() {
 
 function mockLogin(username: string, password: string): Session {
   const hit = MOCK_USERS[username];
-  if (!hit || hit.password !== password) throw new Error('用户名或密码错误（本地契约 Mock）');
+  if (!hit || hit.password !== password) throw new Error('用户名或密码错误');
   return { token: `mock-${username}`, user: hit.user, frontends: frontendsFor(hit.user.role), source: 'contract-mock', loggedInAt: new Date().toISOString() };
 }
 

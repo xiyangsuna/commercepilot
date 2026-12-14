@@ -120,6 +120,16 @@ export default function AdminApp() {
     window.location.hash = next;
   }, []);
 
+  // 浏览器后退/手动改 hash 时同步路由。
+  useEffect(() => {
+    const onHash = () => {
+      const hash = window.location.hash.replace('#', '') as AdminRoute;
+      if (ADMIN_ROUTES.includes(hash)) setRoute(hash);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   // 治理控制台菜单（deep2-governance）：按参考菜单六分组，既有页面归位不重写。
   const navGroups: ShellNavGroup[] = useMemo(() => [
     {

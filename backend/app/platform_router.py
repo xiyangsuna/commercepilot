@@ -169,7 +169,8 @@ def _rate_config():
     return {
         "enabled": os.environ.get("RATE_LIMIT_ENABLED", "1") != "0",
         "general_per_min": _int("RATE_LIMIT_GENERAL_PER_MIN", 300),
-        "write_per_min": _int("RATE_LIMIT_WRITE_PER_MIN", 60),
+        "write_per_min": _int("RATE_LIMIT_WRITE_PER_MIN", 180),
+        "bulk_write_per_min": _int("RATE_LIMIT_BULK_WRITE_PER_MIN", 600),
         "login_per_min": _int("RATE_LIMIT_LOGIN_PER_MIN", 20),
     }
 
@@ -243,8 +244,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if path == "/api/auth/login" and request.method == "POST":
             tier, per_min, key = "login", cfg["login_per_min"], f"login:{ip}"
         elif request.method in _WRITE_METHODS:
-            tier, per_min = "write", cfg["write_per_min"]
-            key = f"write:{ip}:{username}"
+            if any(marker in path for marker in ("/batch", "/import", "/bulk")):
+                tier, per_min = "bulk_write", cfg["bulk_write_per_min"]
+            else:
+                tier, per_min = "write", cfg["write_per_min"]
+            key = f"{tier}:{ip}:{username}"
         else:
             tier, per_min = "general", cfg["general_per_min"]
             key = f"general:{ip}:{username}"
@@ -358,10 +362,11 @@ def platform_limits(request: Request):
             "enabled": cfg["enabled"],
             "tiers_per_min": {"general": cfg["general_per_min"],
                               "write": cfg["write_per_min"],
+                              "bulk_write": cfg["bulk_write_per_min"],
                               "login": cfg["login_per_min"]},
             "dimension": "IP+用户（登录为 IP）",
             "exempt_paths": list(_RATE_EXEMPT),
-            "login_failure_lockout": "同 IP+用户名连续失败 5 次锁定 5 分钟（auth 既有）",
+            "login_failure_lockout": "同 IP+用户名连续失败达阈值后错误密码指数退避（封顶 15 分钟）；正确密码可立即解锁",
         },
         "body_limits": {
             "default_bytes": max_body_bytes("/api/"),

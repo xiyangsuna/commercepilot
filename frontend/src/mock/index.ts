@@ -6,6 +6,8 @@ import { isMockSession } from './session';
 export { isMockSession, mockHealth };
 
 let installed = false;
+let noBackend = false;
+let backendKnown: Promise<void> | null = null;
 let originalFetch: typeof fetch | null = null;
 let OriginalEventSource: typeof EventSource | null = null;
 let originalOpen: typeof window.open | null = null;
@@ -69,6 +71,11 @@ class MockEventSource {
   dispatchEvent(): boolean { return true; }
 }
 
+/** 静态展示环境判定：GitHub Pages 等纯静态托管没有后端，登录前接口需本地兜底。 */
+function isStaticShowcase(): boolean {
+  try { return window.location.hostname.endsWith('github.io'); } catch { return false; }
+}
+
 function openMockDownload(path: string): boolean {
   const result = mockDispatch('GET', path, '');
   const body = result.text ?? JSON.stringify(result.json ?? {}, null, 2);
@@ -86,13 +93,58 @@ export function installMockTransport(): void {
   OriginalEventSource = window.EventSource;
   originalOpen = window.open.bind(window);
 
+  const ensureBackendKnown = async (): Promise<void> => {
+    if (isStaticShowcase()) { noBackend = true; return; }
+    if (!backendKnown) {
+      backendKnown = (async () => {
+        try {
+          const resp = await originalFetch!('/api/health', { credentials: 'include' });
+          if ([404, 405, 501].includes(resp.status)) noBackend = true;
+        } catch { noBackend = true; }
+      })();
+    }
+    await backendKnown;
+  };
+
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const path = pathFromUrl(urlFrom(input));
     if (isMockSession() && path?.startsWith('/api/')) {
       const bodyText = await bodyTextFrom(input, init);
       return responseFromMock(mockDispatch(methodFrom(input, init), path, bodyText));
     }
+    if (path?.startsWith('/api/health')) {
+      try {
+        const response = await originalFetch!(input, init);
+        if ([404, 405, 501].includes(response.status)) noBackend = true;
+        return response;
+      } catch (error) {
+        noBackend = true;
+        throw error;
+      }
+    }
+    if (path?.startsWith('/api/auth/register/status') || path?.startsWith('/api/auth/register') || path?.startsWith('/api/live/events')) {
+      await ensureBackendKnown();
+      if (isStaticShowcase() || noBackend) {
+        const bodyText = await bodyTextFrom(input, init);
+        return responseFromMock(mockDispatch(methodFrom(input, init), path, bodyText));
+      }
+      try {
+        const response = await originalFetch!(input, init);
+        if ([404, 405, 501].includes(response.status)) {
+          const bodyText = await bodyTextFrom(input, init);
+          return responseFromMock(mockDispatch(methodFrom(input, init), path, bodyText));
+        }
+        return response;
+      } catch {
+        const bodyText = await bodyTextFrom(input, init);
+        return responseFromMock(mockDispatch(methodFrom(input, init), path, bodyText));
+      }
+    }
     if (path?.startsWith('/api/auth/login')) {
+      await ensureBackendKnown();
+      if (isStaticShowcase() || noBackend) {
+        return new Response(JSON.stringify({ error: { code: 'not_found', message: '静态展示环境无登录接口' } }), { status: 404, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
       try {
         const response = await originalFetch!(input, init);
         if ([404, 405, 501].includes(response.status)) {
@@ -107,7 +159,7 @@ export function installMockTransport(): void {
   };
 
   const MockOrRealEventSource = function (url: string, eventSourceInitDict?: EventSourceInit): EventSource {
-    if (isMockSession() && pathFromUrl(url)?.startsWith('/api/')) return new MockEventSource(url) as unknown as EventSource;
+    if ((isMockSession() || isStaticShowcase() || noBackend) && pathFromUrl(url)?.startsWith('/api/')) return new MockEventSource(url) as unknown as EventSource;
     return new OriginalEventSource!(url, eventSourceInitDict);
   } as unknown as typeof EventSource;
   window.EventSource = MockOrRealEventSource;

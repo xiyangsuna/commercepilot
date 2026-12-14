@@ -43,6 +43,11 @@ def test_dashboard_candidates_cached(client):
     _dashboard_sel_cache.clear()
     r1 = client.get("/api/dashboard/summary")
     assert r1.status_code == 200
+    # 非阻塞重算：首请求触发后台计算，等待缓存填充后第二次命中缓存
+    import time as _time
+    deadline = _time.time() + 120
+    while "all" not in _dashboard_sel_cache and _time.time() < deadline:
+        _time.sleep(0.5)
     assert "all" in _dashboard_sel_cache
     cached_at, cached_sel = _dashboard_sel_cache["all"]
     r2 = client.get("/api/dashboard/summary")
@@ -50,4 +55,5 @@ def test_dashboard_candidates_cached(client):
     # 第二次命中缓存：时间戳与对象不变，go 计数一致
     assert _dashboard_sel_cache["all"][0] == cached_at
     assert _dashboard_sel_cache["all"][1] is cached_sel
-    assert r1.json()["kpis"]["go_candidates"] == r2.json()["kpis"]["go_candidates"]
+    r3 = client.get("/api/dashboard/summary")
+    assert r2.json()["kpis"]["go_candidates"] == r3.json()["kpis"]["go_candidates"]

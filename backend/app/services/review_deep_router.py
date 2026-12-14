@@ -4,8 +4,8 @@
     from .services.review_deep_router import router as _review_deep_router
     app.include_router(_review_deep_router)
 """
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import reports as reports_svc
 from . import review as review_svc
@@ -33,13 +33,14 @@ class SeedRequest(BaseModel):
 
 
 class CardActionRequest(BaseModel):
-    action: str
-    topic: str
-    keyword: str = ""
-    market: str = "domestic"
-    kind: str = "keyword"
-    term: str = ""
-    source: str = "card"
+    model_config = ConfigDict(extra="forbid")
+    action: str = Field(min_length=1, max_length=40)
+    topic: str = Field(min_length=1, max_length=200)
+    keyword: str = Field("", max_length=200)
+    market: str = Field("domestic", max_length=20)
+    kind: str = Field("keyword", max_length=20)
+    term: str = Field("", max_length=200)
+    source: str = Field("card", max_length=40)
 
 
 class PredictionRequest(BaseModel):
@@ -86,7 +87,7 @@ def _ranked(limit: int):
 # ---------------- 热点深化 ----------------
 
 @router.get("/api/hotspots/deep/explained")
-def hotspots_explained(limit: int = 10):
+def hotspots_explained(limit: int = Query(10, ge=1, le=100)):
     """带命中解释的商家化热点（为什么推给你）。"""
     return _ranked(limit)
 
@@ -110,7 +111,7 @@ def hotspot_seed(req: SeedRequest):
 
 
 @router.get("/api/hotspots/deep/seed-events")
-def hotspot_seed_events(limit: int = 50):
+def hotspot_seed_events(limit: int = Query(50, ge=1, le=200)):
     return {"items": watchlist_svc.list_seed_events(limit)}
 
 
@@ -139,7 +140,7 @@ def hotspot_card_action_post(req: CardActionRequest):
 
 
 @router.get("/api/hotspots/deep/card-action")
-def hotspot_card_action_get(action: str, topic: str, keyword: str = "",
+def hotspot_card_action_get(action: str = Query(..., min_length=1, max_length=40), topic: str = Query(..., min_length=1, max_length=200), keyword: str = "",
                             market: str = "domestic", kind: str = "keyword",
                             term: str = ""):
     """钉钉 actionURL 回调入口（GET）。"""
@@ -152,7 +153,7 @@ def hotspot_card_action_get(action: str, topic: str, keyword: str = "",
 
 
 @router.get("/api/hotspots/deep/action-events")
-def hotspot_action_events(limit: int = 50):
+def hotspot_action_events(limit: int = Query(50, ge=1, le=200)):
     return {"items": watchlist_svc.list_action_events(limit)}
 
 

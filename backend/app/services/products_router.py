@@ -7,7 +7,7 @@
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import products as svc
 
@@ -15,34 +15,37 @@ router = APIRouter(tags=["products"])
 
 
 class ProductCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     name: str = ""
     title: str = ""
     platform: str = "other"
     url: str = ""
-    price_cny: Optional[float] = None
-    cost_cny: Optional[float] = None
+    price_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
+    cost_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
     category: str = ""
     status: str = "on_sale"
     lifecycle: str = "new"
-    stock: Optional[int] = None
+    stock: Optional[int] = Field(None, ge=0, le=100_000_000)
     image_url: str = ""
     skus: list = Field(default_factory=list)
 
 
 class SkuCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     sku_code: str = ""
     spec: str = ""
-    price_cny: Optional[float] = None
-    cost_cny: Optional[float] = None
-    stock: Optional[int] = None
+    price_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
+    cost_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
+    stock: Optional[int] = Field(None, ge=0, le=100_000_000)
 
 
 class SkuUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     sku_code: Optional[str] = None
     spec: Optional[str] = None
-    price_cny: Optional[float] = None
-    cost_cny: Optional[float] = None
-    stock: Optional[int] = None
+    price_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
+    cost_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
+    stock: Optional[int] = Field(None, ge=0, le=100_000_000)
 
 
 class PriceWatchScanRequest(BaseModel):
@@ -57,15 +60,16 @@ class ProposalDecideRequest(BaseModel):
 
 
 class ProductUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     name: Optional[str] = None
     category: Optional[str] = None
     platform: Optional[str] = None
     url: Optional[str] = None
-    price_cny: Optional[float] = None
-    cost_cny: Optional[float] = None
+    price_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
+    cost_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
     status: Optional[str] = None
     lifecycle: Optional[str] = None
-    stock: Optional[int] = None
+    stock: Optional[int] = Field(None, ge=0, le=100_000_000)
     image_url: Optional[str] = None
 
 
@@ -75,6 +79,7 @@ class ImportRequest(BaseModel):
 
 
 class FromSelectionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     candidate: Optional[dict] = None
     selection_id: str = ""
     case_id: str = ""
@@ -82,8 +87,8 @@ class FromSelectionRequest(BaseModel):
     keyword: str = ""
     platform: str = ""
     url: str = ""
-    price_cny: Optional[float] = None
-    cost_cny: Optional[float] = None
+    price_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
+    cost_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
     category: str = ""
     status: str = "on_sale"
     lifecycle: str = "new"
@@ -94,8 +99,20 @@ class BatchStatusRequest(BaseModel):
     status: str = "on_sale"
 
 
+class BatchPriceItem(BaseModel):
+    # 批量改价是逐条部分成功语义：单条价格不合法只让该条失败，
+    # 不能在模型层用 gt/le 把整批请求打成 422。模型层只做类型与
+    # 未知字段校验，价格范围由 svc.batch_price 逐条校验并计入 failed。
+    model_config = ConfigDict(extra="forbid")
+    product_id: str = ""
+    id: str = ""
+    price_cny: Optional[float] = None
+    price: Optional[float] = None
+
+
 class BatchPriceRequest(BaseModel):
-    items: list = Field(default_factory=list)
+    model_config = ConfigDict(extra="forbid")
+    items: list[BatchPriceItem] = Field(default_factory=list, max_length=1000)
 
 
 class ProductNoteRequest(BaseModel):
@@ -112,13 +129,14 @@ class ProductExportRequest(BaseModel):
 
 
 class FromListingRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     material_id: str = ""
     listing_id: str = ""
     name: str = ""
     platform: str = ""
     url: str = ""
-    price_cny: Optional[float] = None
-    cost_cny: Optional[float] = None
+    price_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
+    cost_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
     category: str = ""
     status: str = "on_sale"
     lifecycle: str = "new"
@@ -152,7 +170,7 @@ def products_batch_status(req: BatchStatusRequest):
 
 @router.post("/api/products/batch-price")
 def products_batch_price(req: BatchPriceRequest):
-    return _call(lambda: svc.batch_price(req.items))
+    return _call(lambda: svc.batch_price([it.model_dump(exclude_none=True) for it in req.items]))
 
 
 @router.get("/api/products/price-history")

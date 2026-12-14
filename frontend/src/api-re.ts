@@ -4,6 +4,7 @@
  * 错误以 Error 抛出（携带后端中文 message），组件侧一律 friendlyError。
  */
 
+import { notifyPendingChanged } from './api';
 import { isUserFacingMessage, statusFriendlyMessage } from './api';
 
 async function reFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -233,14 +234,20 @@ export const supportReApi = {
       '/api/support/deep/escalations/scan', {
         method: 'POST', body: JSON.stringify({ timeout_minutes: 60, notify: true }),
       }),
-  confirmSent: (ticketId: string, sender: string) =>
-    reFetch<Record<string, unknown>>(`/api/support/tickets/${encodeURIComponent(ticketId)}/confirm-sent`, {
+  confirmSent: async (ticketId: string, sender: string) => {
+    const result = await reFetch<Record<string, unknown>>(`/api/support/tickets/${encodeURIComponent(ticketId)}/confirm-sent`, {
       method: 'POST', body: JSON.stringify({ sender, channel: 'manual_copy' }),
-    }),
-  resolve: (ticketId: string, resolver: string) =>
-    reFetch<Record<string, unknown>>(`/api/support/tickets/${encodeURIComponent(ticketId)}/resolve`, {
+    });
+    notifyPendingChanged();
+    return result;
+  },
+  resolve: async (ticketId: string, resolver: string) => {
+    const result = await reFetch<Record<string, unknown>>(`/api/support/tickets/${encodeURIComponent(ticketId)}/resolve`, {
       method: 'POST', body: JSON.stringify({ resolver }),
-    }),
+    });
+    notifyPendingChanged();
+    return result;
+  },
 };
 
 /** 政策展示名：优先后端 policy_names，其次政策引用标题，绝不外露编号。 */

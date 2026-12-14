@@ -430,9 +430,18 @@ def dispatch_card_action(action: str, topic: str, keyword: str = "",
     to_selection→记录带入事件并返回选品参数；ignore→记录忽略事件；
     add_watchlist→真实写入 watchlist 并记录事件。未知动作抛 ValueError。
     """
+    action = (action or "").strip()
     if action not in CARD_ACTIONS:
-        raise ValueError(f"未知卡片动作: {action!r}（支持 {CARD_ACTIONS}）")
+        raise ValueError("未知卡片动作，请使用 to_selection、ignore 或 add_watchlist")
     topic = (topic or "").strip()
+    if not topic:
+        raise ValueError("热点话题不能为空")
+    market = (market or "domestic").strip()
+    if market not in ("domestic", "cross_border", "both"):
+        raise ValueError("market 必须是 domestic、cross_border 或 both")
+    kind = (kind or "keyword").strip()
+    if kind not in KINDS:
+        raise ValueError("kind 必须是 category、keyword 或 competitor")
     if action == "to_selection":
         seed = record_seed_event(topic, keyword or topic, market, source=source)
         ev = record_action_event(action, topic, {"keyword": seed["selection_params"]["keyword"]})
@@ -441,6 +450,6 @@ def dispatch_card_action(action: str, topic: str, keyword: str = "",
         ev = record_action_event(action, topic, {"note": "商家忽略该热点"})
         return {"action": action, "ok": True, "action_event": ev,
                 "note": "已记录忽略，后续日报可据此降权"}
-    added = add_item(kind if kind in KINDS else "keyword", (term or keyword or topic).strip())
+    added = add_item(kind, (term or keyword or topic).strip())
     ev = record_action_event(action, topic, {"watchlist": added})
     return {"action": action, "ok": True, "watchlist": added, "action_event": ev}

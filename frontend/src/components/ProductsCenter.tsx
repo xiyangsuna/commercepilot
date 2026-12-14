@@ -46,7 +46,7 @@ const COLUMNS: ColumnDef[] = [
   { key: 'channel', label: '渠道' },
   { key: 'price', label: '售价', locked: true },
   { key: 'cost', label: '成本价' },
-  { key: 'margin', label: '毛利率' },
+  { key: 'margin', label: '售价毛利率（未扣费）' },
   { key: 'stock', label: '库存' },
   { key: 'sellable', label: '可售天数' },
   { key: 'status', label: '状态', locked: true },
@@ -831,7 +831,7 @@ export default function ProductsCenter() {
                     {visible('channel') && <TableHead>渠道</TableHead>}
                     <TableHead className="text-right">售价</TableHead>
                     {visible('cost') && <TableHead className="text-right">成本价</TableHead>}
-                    {visible('margin') && <TableHead className="text-right">毛利率</TableHead>}
+                    {visible('margin') && <TableHead className="text-right">售价毛利率（未扣费）</TableHead>}
                     {visible('stock') && <TableHead className="text-right">库存</TableHead>}
                     {visible('sellable') && <TableHead className="text-right">可售天数</TableHead>}
                     <TableHead>状态</TableHead>
@@ -992,7 +992,7 @@ export default function ProductsCenter() {
 
           <SectionCard
             title="渠道价表"
-            description="当前筛选口径下的渠道售价与成本价，可直接改价（写价格历史）。口径：售价为档案价，毛利率按（售价-成本价）/售价。"
+            description="当前筛选口径下的渠道售价与成本价，可直接改价（写价格历史）。口径：售价为档案价，售价毛利率按（售价-成本价）/售价，未扣平台费/运费/广告/退货损失；选品页为扣费后净毛利口径。"
             extra={(
               <Button size="sm" variant="outline" disabled={busy} onClick={() => void runScan()}>
                 <RefreshCw className={busy ? 'animate-spin' : ''} /> 价格巡检
@@ -1024,7 +1024,7 @@ export default function ProductsCenter() {
                     <TableHead>商品</TableHead><TableHead>渠道</TableHead>
                     <TableHead className="text-right">售价</TableHead>
                     <TableHead className="text-right">成本价</TableHead>
-                    <TableHead className="text-right">毛利率</TableHead>
+                    <TableHead className="text-right">售价毛利率（未扣费）</TableHead>
                     <TableHead className="text-right">改价</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1172,7 +1172,7 @@ export default function ProductsCenter() {
                   { label: '生命周期', value: detail.lifecycle_label },
                   { label: '来源', value: detail.source_label },
                   { label: '类目', value: detail.category || '-' },
-                  { label: '毛利率', value: percent(marginRate(detail)) },
+                  { label: '售价毛利率（未扣费）', value: percent(marginRate(detail)) },
                   { label: '库存', value: detail.stock == null ? '未维护' : detail.stock },
                   { label: '可售天数', value: detail.sellable_days == null ? `-（${detail.sellable_basis}）` : `${detail.sellable_days} 天（近30日销量 ${detail.sales_30d}）` },
                   { label: '更新时间', value: fmtTime(detail.updated_at) },

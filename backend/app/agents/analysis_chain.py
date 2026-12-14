@@ -1340,6 +1340,10 @@ def synthesize(ctx, evidence, findings, critic_out, critic_completed=True):
         missing_items.append("逐项解决未决质疑（至少降至 2 类以下）后重跑")
     for m in ctx.get("missing_evidence") or []:
         missing_items.append(m["reason"])
+    # 选品层算出的缺失项（如拿货价未确认）必须透传到结论缺失清单，
+    # 否则结论被门禁拦截时用户看不到「缺什么」（bugsweep 线4 观察项1）
+    for m in ctx.get("selection_missing") or []:
+        missing_items.append(str(m))
     for ch in unresolved:
         if ch.get("severity") == "high":
             missing_items.append(f"未决高严重度质疑：{ch.get('detail')}")
@@ -1538,7 +1542,11 @@ def run_chain(run_id):
                          output_json=json.dumps(_jsonable(out), ensure_ascii=False),
                          evidence_refs_json=json.dumps(refs, ensure_ascii=False))
             _run_write(run_id, updated_at=_now())
-        _run_write(run_id, status="completed", updated_at=_now(), finished_at=_now(),
+        # 终态语义与自主循环一致：门禁未通过 → blocked_by_critic，
+        # 不再无条件 completed（bugsweep 线4 观察项2）
+        _gate = (state.get("conclusion") or {}).get("gate") or {}
+        _final_status = "completed" if _gate.get("passed") else "blocked_by_critic"
+        _run_write(run_id, status=_final_status, updated_at=_now(), finished_at=_now(),
                    conclusion_json=json.dumps(_jsonable(state["conclusion"]),
                                               ensure_ascii=False))
     except Exception:

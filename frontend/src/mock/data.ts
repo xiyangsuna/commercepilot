@@ -116,7 +116,7 @@ export const ORDERS: MockOrder[] = [
   order(13, 'mp-1001', 'PF-PRO-WHT', 'cust-11', 1, 'shipped', 1, 9, { carrier: '中通快递', tracking_no: 'MOCKZT1013', shippedDaysAgo: 0 }),
   order(14, 'mp-1004', 'LS-150-BLK', 'cust-12', 1, 'shipped', 1, 11, { carrier: '极兔速递', tracking_no: 'MOCKJT1014', shippedDaysAgo: 0 }),
   order(15, 'mp-1003', 'LB-AUTO-01', 'cust-02', 1, 'refunding', 1, 14, { reason_code: 'noise', carrier: '京东物流', tracking_no: 'MOCKJD1015', shippedDaysAgo: 0 }),
-  order(16, 'mp-1008', 'FD-CAT-500', 'cust-05', 3, 'pending_ship', 0, 8),
+  order(16, 'mp-1008', 'FD-CAT-500', 'cust-05', 3, 'pending_ship', 3, 8),
   order(17, 'mp-1001', 'PF-PRO-WHT', 'cust-07', 1, 'pending_ship', 0, 9),
   order(18, 'mp-1006', 'WP-80-01', 'cust-01', 2, 'pending_ship', 0, 10),
   order(19, 'mp-1002', 'WD-2L-WHT', 'cust-04', 1, 'pending_pay', 0, 10),
@@ -185,7 +185,7 @@ function evidence(topic: string, n: number) {
   return [1, 2].slice(0, n).map((i) => ({
     source: i === 1 ? '演示源·电商观察' : '演示源·社媒热榜',
     title: `${topic} 相关报道${i}`,
-    url: `https://example.com/demo/hotspot/${topic.length}/${i}`,
+    url: '',
     excerpt: `演示摘录：${topic} 热度上升，多平台提及量增长（演示数据）。`,
     ts: at(1, 8), is_demo: true,
   }));
@@ -237,7 +237,7 @@ export const RUNS: MockRun[] = [
   { run_id: 'mock-run-01', goal: '评估宠物智能喂食器是否值得加码备货', status: 'completed', daysAgo: 1, hour: 9,
     steps: [
       { agent: 'Scout', action: '采集价格带与热点证据', duration_ms: 4200, evidence: '演示证据：价格带 ¥199-399，样本 128 条', conclusion: '中位价带竞争适中' },
-      { agent: 'Selector', action: '五维评分与利润测算', duration_ms: 3100, evidence: '演示证据：毛利率约 42%', conclusion: '结论 Go，建议备货 300 台' },
+      { agent: 'Selector', action: '五维评分与利润测算', duration_ms: 3100, evidence: '演示证据：毛利率约 33.4%', conclusion: '结论 Go，建议备货 300 台' },
       { agent: 'Critic', action: '质疑退货率假设', duration_ms: 1800, evidence: '演示证据：类目退货率 6%-9%', conclusion: '按 8% 退货率复算仍为 Go' },
     ],
     conclusions: '宠物智能喂食器结论 Go：毛利空间充足、热点增速靠前，建议备货 300 台并监控退货率（演示结论）。',
@@ -245,7 +245,7 @@ export const RUNS: MockRun[] = [
   { run_id: 'mock-run-02', goal: '复核全自动猫砂盆退货原因与定价', status: 'awaiting_approval', daysAgo: 0, hour: 8,
     steps: [
       { agent: 'Scout', action: '汇总近 7 天退货工单', duration_ms: 2600, evidence: '演示证据：退货 2 单，主因噪音与异响', conclusion: '噪音是主要退货原因' },
-      { agent: 'Selector', action: '提出降价与详情页补充建议', duration_ms: 2400, evidence: '演示证据：降价 ¥30 后毛利率约 38%', conclusion: '建议降价并补充夜间模式说明，待批准' },
+      { agent: 'Selector', action: '提出降价与详情页补充建议', duration_ms: 2400, evidence: '演示证据：降价 ¥30 后毛利率约 26.5%', conclusion: '建议降价并补充夜间模式说明，待批准' },
     ],
     conclusions: '猫砂盆建议：售价下调 ¥30 并在详情页补充噪音说明，待商家批准后执行（演示结论）。',
     approvals: [{ type: 'price_change', status: 'pending', ref_id: 'mock-run-02' }] },
@@ -280,9 +280,9 @@ export interface MockPipeline {
 export const PIPELINES: MockPipeline[] = [
   { id: 'mock-pipe-01', category: '宠物智能喂食器', market: 'both', budget: 10000, status: 'awaiting_approval', current_stage: 'listing', daysAgo: 1,
     stages: [
-      { key: 'selection', status: 'done', artifact: { title: '选品分析报告', summary: '结论 Go，毛利率约 42%（演示）', markdown: '# 选品分析（演示）\n宠物智能喂食器结论 Go。' } },
+      { key: 'selection', status: 'done', artifact: { title: '选品分析报告', summary: '结论 Go，毛利率约 33.4%（演示）', markdown: '# 选品分析（演示）\n宠物智能喂食器结论 Go。' } },
       { key: 'sourcing', status: 'done', artifact: { title: '货源确认', summary: '演示供应商 2 家，拿货价 ¥148', markdown: '# 货源确认（演示）\n拿货价 ¥148，起订 100 台。' } },
-      { key: 'profit', status: 'done', artifact: { title: '利润复核', summary: '单台利润约 ¥86，回本约 117 台（演示）', markdown: '# 利润复核（演示）\n单台利润约 ¥86。' } },
+      { key: 'profit', status: 'done', artifact: { title: '利润复核', summary: '单台利润约 ¥99.9，回本约 101 台（演示）', markdown: '# 利润复核（演示）\n单台利润约 ¥99.9。' } },
       { key: 'listing', status: 'awaiting_approval', artifact: { title: 'Listing 策略', summary: '标题与卖点已生成，待定稿审批（演示）', markdown: '# Listing 策略（演示）\n标题：宠物智能喂食器 Pro 大容量远程投喂。' } },
       { key: 'launch', status: 'pending' },
       { key: 'calendar', status: 'pending' },
@@ -296,7 +296,7 @@ export const PIPELINES: MockPipeline[] = [
     stages: [
       { key: 'selection', status: 'done', artifact: { title: '选品分析报告', summary: '结论 Go（演示）', markdown: '# 选品分析（演示）' } },
       { key: 'sourcing', status: 'done', artifact: { title: '货源确认', summary: '拿货价 ¥72（演示）', markdown: '# 货源确认（演示）' } },
-      { key: 'profit', status: 'done', artifact: { title: '利润复核', summary: '单台利润约 ¥47（演示）', markdown: '# 利润复核（演示）' } },
+      { key: 'profit', status: 'done', artifact: { title: '利润复核', summary: '单台利润约 ¥57.0（演示）', markdown: '# 利润复核（演示）' } },
       { key: 'listing', status: 'done', artifact: { title: 'Listing 策略', summary: '已定稿（演示）', markdown: '# Listing 策略（演示）' } },
       { key: 'launch', status: 'done', artifact: { title: '开店可行性', summary: '可上架（演示）', markdown: '# 开店可行性（演示）' } },
       { key: 'calendar', status: 'done', artifact: { title: '30 天日历', summary: '上架后 30 天运营节奏（演示）', markdown: '# 30 天日历（演示）\n第 1 周上架测款，第 2-4 周放量。' } },

@@ -13,8 +13,8 @@ AGENT_ROSTER（11 个 Agent），本模块只叠加业务域归属映射。
 purchase_drafts。Supervisor 批准不自动发送客服回复、不自动下单、
 不自动批准选品链审批门。
 
-日期口径：created_at 均为 UTC ISO 存储，「今日」按 UTC 日期前缀
-（substr(created_at,1,10)）统计，响应 date_basis 明示。
+日期口径：created_at 均为 UTC ISO 存储，「今日」按 Asia/Shanghai 业务日
+（date(datetime(created_at,'+8 hours'))）统计，响应 date_basis 明示。
 """
 import json
 import uuid
@@ -107,7 +107,7 @@ GATE_LABEL = {"selection_go": "选品 Go/No-Go 审批", "listing_final": "上架
 
 COST_BASIS = ("成本台账 trace_events.llm_usage 按 agent 字段归集"
               "（与 /api/llm/costs 同口径）；规则引擎模式 cost=0（rule_zero）如实呈现")
-DATE_BASIS = "今日按 UTC 日期前缀统计（created_at 存储口径）"
+DATE_BASIS = "今日按 Asia/Shanghai 业务日统计（created_at 为 UTC 存储，统计时换算）"
 
 
 class TeamNotFound(Exception):
@@ -123,11 +123,21 @@ def _now():
 
 
 def today_str():
-    return datetime.now(timezone.utc).date().isoformat()
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat()
 
 
 def _is_today(ts):
-    return bool(ts) and str(ts)[:10] == today_str()
+    if not ts:
+        return False
+    try:
+        from zoneinfo import ZoneInfo
+        dt = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(ZoneInfo("Asia/Shanghai")).date().isoformat() == today_str()
+    except Exception:
+        return str(ts)[:10] == today_str()
 
 
 def _loads(v, default=None):
@@ -287,10 +297,10 @@ def _trace_agent_stats():
                  "cost_today": _zero_cost(), "cost_total": _zero_cost()}
              for a in AGENT_IDS}
     rows = _rows(
-        "SELECT agent, COUNT(DISTINCT CASE WHEN substr(created_at,1,10)=? THEN run_id END) AS tr,"
-        " SUM(CASE WHEN substr(created_at,1,10)=? THEN 1 ELSE 0 END) AS te,"
+        "SELECT agent, COUNT(DISTINCT CASE WHEN date(datetime(created_at,'+8 hours'))=? THEN run_id END) AS tr,"
+        " SUM(CASE WHEN date(datetime(created_at,'+8 hours'))=? THEN 1 ELSE 0 END) AS te,"
         " COUNT(*) AS tot, MAX(created_at) AS last_at,"
-        " SUM(CASE WHEN substr(created_at,1,10)=? AND event_type='step' THEN 1 ELSE 0 END) AS steps"
+        " SUM(CASE WHEN date(datetime(created_at,'+8 hours'))=? AND event_type='step' THEN 1 ELSE 0 END) AS steps"
         " FROM trace_events GROUP BY agent", (today, today, today))
     for r in rows:
         a = r.get("agent")
@@ -300,7 +310,7 @@ def _trace_agent_stats():
                              "today_steps": r["steps"] or 0})
     # 今日分事件类型计数（产出口径：judgment/structured_output 等专家产出事件）
     for r in _rows("SELECT agent, event_type, COUNT(*) AS n FROM trace_events"
-                   " WHERE substr(created_at,1,10)=? GROUP BY agent, event_type",
+                   " WHERE date(datetime(created_at,'+8 hours'))=? GROUP BY agent, event_type",
                    (today,)):
         if r["agent"] in stats:
             stats[r["agent"]].setdefault("today_event_types", {})[r["event_type"]] = r["n"]
@@ -311,11 +321,11 @@ def _trace_agent_stats():
         " COALESCE(SUM(tokens_in),0) AS ti, COALESCE(SUM(tokens_out),0) AS to_,"
         " COALESCE(SUM(cost_usd),0) AS usd,"
         " COALESCE(SUM(CAST(json_extract(payload_json,'$.cost_cny') AS REAL)),0) AS cny,"
-        " SUM(CASE WHEN substr(created_at,1,10)=? THEN 1 ELSE 0 END) AS t_calls,"
-        " COALESCE(SUM(CASE WHEN substr(created_at,1,10)=? THEN tokens_in ELSE 0 END),0) AS t_ti,"
-        " COALESCE(SUM(CASE WHEN substr(created_at,1,10)=? THEN tokens_out ELSE 0 END),0) AS t_to,"
-        " COALESCE(SUM(CASE WHEN substr(created_at,1,10)=? THEN cost_usd ELSE 0 END),0) AS t_usd,"
-        " COALESCE(SUM(CASE WHEN substr(created_at,1,10)=?"
+        " SUM(CASE WHEN date(datetime(created_at,'+8 hours'))=? THEN 1 ELSE 0 END) AS t_calls,"
+        " COALESCE(SUM(CASE WHEN date(datetime(created_at,'+8 hours'))=? THEN tokens_in ELSE 0 END),0) AS t_ti,"
+        " COALESCE(SUM(CASE WHEN date(datetime(created_at,'+8 hours'))=? THEN tokens_out ELSE 0 END),0) AS t_to,"
+        " COALESCE(SUM(CASE WHEN date(datetime(created_at,'+8 hours'))=? THEN cost_usd ELSE 0 END),0) AS t_usd,"
+        " COALESCE(SUM(CASE WHEN date(datetime(created_at,'+8 hours'))=?"
         " THEN CAST(json_extract(payload_json,'$.cost_cny') AS REAL) ELSE 0 END),0) AS t_cny"
         " FROM trace_events WHERE event_type='llm_usage' GROUP BY agent",
         (today, today, today, today, today))

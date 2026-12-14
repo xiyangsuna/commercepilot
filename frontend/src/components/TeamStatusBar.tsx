@@ -39,6 +39,7 @@ interface StatusSummary {
   totalAgents: number | null;
   todayCompleted: number | null;
   pendingApprovals: number | null;
+  pendingBreakdown: string;
   running: RunningLine[];
   asOf: string;
 }
@@ -72,6 +73,7 @@ function normalizeSummary(rawIn: unknown): StatusSummary {
     totalAgents: firstNum(summary.total_agents, summary.agent_count) ?? (agents.length ? agents.length : null),
     todayCompleted: firstNum(summary.today_completed_runs, summary.today_completed, summary.completed_today, summary.completed, raw.today_completed),
     pendingApprovals: firstNum(summary.pending_total, summary.pending_approvals, summary.pending_approval_count, summary.awaiting_approval, raw.pending_approvals) ?? pendingFromAgents,
+    pendingBreakdown: (() => { const labels: Record<string, string> = { Support: '客服草稿', Selector: '调价提议', Listing: '流水线审批门', Supervisor: '团队运行' }; const parts = agents.map((a) => { const n = firstNum(a.pending_approvals, a.pending_count) ?? 0; return n > 0 ? `${labels[asStr(a.id)] ?? asStr(a.id)} ${n}` : ''; }).filter(Boolean); return parts.length ? `（${parts.join(' · ')}）` : ''; })(),
     running,
     asOf: asStr(raw.generated_at),
   };
@@ -120,6 +122,11 @@ export default function TeamStatusBar({ onNavigate, className }: TeamStatusBarPr
 
   useEffect(() => { void load(); }, [load]);
   useLiveEvent('approvals.count_changed', () => { void load(); });
+  useEffect(() => {
+    const onPending = () => { void load(); };
+    window.addEventListener('cp:pending-changed', onPending);
+    return () => window.removeEventListener('cp:pending-changed', onPending);
+  }, [load]);
   useLiveEvent('agent.progress', () => { void load(); });
 
   const goTeam = () => onNavigate('team');
@@ -157,9 +164,10 @@ export default function TeamStatusBar({ onNavigate, className }: TeamStatusBarPr
               <CircleAlert className={cn('h-4 w-4', summary.pendingApprovals ? 'text-amber-600' : 'text-muted-foreground')} />
               待批准 <strong className={cn('tabular-nums', summary.pendingApprovals ? 'text-amber-600' : undefined)}>{summary.pendingApprovals != null ? <AnimatedNumber value={summary.pendingApprovals} /> : '—'}</strong>
               {summary.pendingApprovals != null && summary.pendingApprovals > 0 && <Badge variant="warning">需处理</Badge>}
+              {summary.pendingBreakdown && <span className="text-xs text-muted-foreground">{summary.pendingBreakdown}</span>}
             </span>
             <span className="text-[11px] text-muted-foreground">
-              口径：今日（UTC 日期）团队运行/分析链/选品链汇总 · 来源：团队运行汇总{summary.asOf ? ` · 截至 ${summary.asOf.slice(0, 19).replace('T', ' ')}` : ''}
+              口径：今日（上海时区业务日）团队运行/分析链/选品链汇总 · 来源：团队运行汇总{summary.asOf ? ` · 截至 ${summary.asOf.slice(0, 19).replace('T', ' ')}` : ''}
             </span>
           </>
         ) : null}
@@ -171,7 +179,7 @@ export default function TeamStatusBar({ onNavigate, className }: TeamStatusBarPr
                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
                 进行中：<strong>{task.agent}</strong>
                 <span className="truncate">{task.currentTool}{task.task ? ` · ${task.task}` : ''}</span>
-                <span className="shrink-0 text-muted-foreground">已耗时 {fmtElapsed(task.elapsedSeconds)}</span>
+                <span className="shrink-0 text-muted-foreground">{task.elapsedSeconds == null ? '耗时未知' : `已耗时 ${fmtElapsed(task.elapsedSeconds)}`}</span>
               </span>
             ))}
             {summary.running.length > 3 && <span className="text-muted-foreground">另有 {summary.running.length - 3} 个运行中任务</span>}

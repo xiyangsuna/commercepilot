@@ -69,14 +69,16 @@ def deep_template_apply(template_id: str, req: TemplateApplyRequest):
 
 
 @router.post("/api/analysis/deep/start")
-def deep_start(req: DeepStartRequest):
+async def deep_start(req: DeepStartRequest):
     question = req.question.strip()
     if len(question) < 6:
         return _err("validation_error", "问题至少 6 个字", 422)
     if req.template_id and not get_template(req.template_id):
         return _err("not_found", "模板不存在", 404)
     market = req.market if req.market in ("domestic", "cross_border", "both") else "both"
-    return run_analysis(question, market=market, template_id=req.template_id)
+    from ..async_jobs import run_job_soft
+    return await run_job_soft("analysis_deep_job",
+        (question, market, req.template_id), meta={"kind": "analysis_deep"})
 
 
 def _load(aid):

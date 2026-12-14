@@ -23,7 +23,7 @@ from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import customers as customers_svc
 from . import inventory as inventory_svc
@@ -32,18 +32,20 @@ router = APIRouter(tags=["inventory-customers"])
 
 
 class SkuCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     sku_code: str
     product_name: str
     spec: str = ""
-    quantity: int = 0
-    alert_threshold: int = 0
+    quantity: int = Field(0, ge=0, le=100_000_000)
+    alert_threshold: int = Field(0, ge=0, le=100_000_000)
     warehouse: str = ""
     channel: str = ""
 
 
 class SkuUpdateRequest(BaseModel):
-    quantity: Optional[int] = None
-    alert_threshold: Optional[int] = None
+    model_config = ConfigDict(extra="forbid")
+    quantity: Optional[int] = Field(None, ge=0, le=100_000_000)
+    alert_threshold: Optional[int] = Field(None, ge=0, le=100_000_000)
     product_name: Optional[str] = None
     spec: Optional[str] = None
     warehouse: Optional[str] = None
@@ -68,18 +70,20 @@ class SupplierUpdateRequest(BaseModel):
 
 
 class PurchaseCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     sku_id: str
-    quantity: int
-    unit_price: Optional[float] = None
+    quantity: int = Field(gt=0, le=100_000_000)
+    unit_price: Optional[float] = Field(None, ge=0, le=100_000_000)
     supplier_id: Optional[str] = None
     note: str = ""
 
 
 class PurchaseUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     status: Optional[str] = None
     supplier_id: Optional[str] = None
-    quantity: Optional[int] = None
-    unit_price: Optional[float] = None
+    quantity: Optional[int] = Field(None, gt=0, le=100_000_000)
+    unit_price: Optional[float] = Field(None, ge=0, le=100_000_000)
     note: Optional[str] = None
 
 
@@ -100,17 +104,19 @@ class InventoryImportRequest(BaseModel):
 
 
 class DeductItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     sku_code: str = ""
     product_name: str = ""
-    quantity: float = 1
+    quantity: float = Field(1, gt=0, le=100_000_000)
     order_id: str = ""
     shipment_id: str = ""
 
 
 class DeductRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     order_id: Optional[str] = None
     shipment_id: Optional[str] = None
-    items: Optional[list] = None
+    items: Optional[list[DeductItem]] = Field(None, max_length=1000)
     dry_run: bool = False
 
 
@@ -264,14 +270,7 @@ def inventory_shipments(limit: int = 500):
 
 @router.post("/api/inventory/deduct-by-order")
 def inventory_deduct(req: DeductRequest):
-    items = None
-    if req.items:
-        items = []
-        for it in req.items:
-            if isinstance(it, dict):
-                items.append(it)
-            else:
-                items.append(it.model_dump() if hasattr(it, "model_dump") else dict(it))
+    items = [it.model_dump() for it in req.items] if req.items else None
     return inventory_svc.deduct_by_order(
         order_id=req.order_id, shipment_id=req.shipment_id, items=items,
         dry_run=req.dry_run)

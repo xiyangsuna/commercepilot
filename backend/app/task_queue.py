@@ -40,6 +40,17 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def public_task_error(exc: Exception) -> str:
+    """对外任务错误：保留业务中文文案，隐藏原始异常类名与堆栈细节。"""
+    message = str(getattr(exc, "public_message", "") or "").strip()
+    if message:
+        return message[:300]
+    message = str(exc).strip()
+    if message and any("\u4e00" <= ch <= "\u9fff" for ch in message):
+        return message[:300]
+    return "任务执行失败，请稍后重试；如持续出现，请联系管理员。"
+
+
 class QueueFullError(Exception):
     """队列满：调用方应返回 HTTP 429 并明示。"""
     status_code = 429
@@ -127,7 +138,8 @@ class AnalysisTaskQueue:
                 rec["result"] = result
                 rec["status"] = "completed"
             except Exception as e:
-                rec["error"] = f"{type(e).__name__}: {e}"
+                logger.exception("任务执行失败 task_id=%s", tid)
+                rec["error"] = public_task_error(e)
                 rec["status"] = "failed"
             finally:
                 self._running_now -= 1
@@ -289,9 +301,10 @@ def _arq_wrap(name, fn):
             if asyncio.iscoroutine(result):
                 result = await result
         except Exception as e:
+            logger.exception("Arq 任务执行失败 task_id=%s", tid)
             try:
                 db.update_task(tid, status="failed",
-                               error=f"{type(e).__name__}: {e}", finished_at=_now())
+                               error=public_task_error(e), finished_at=_now())
             except Exception:
                 logger.exception("Arq 任务失败状态落库失败 task_id=%s", tid)
             raise

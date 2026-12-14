@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.agents.analysis_chain import (
-    STAGE_KEYS, get_run, list_runs, make_plan, start_chain, understand,
+    STAGE_KEYS, get_run, list_runs, make_plan, start_chain, synthesize, understand,
 )
 from app.agents.analysis_chain_router import router as chain_router
 from tests.fakes import FakeProvider, install_fake
@@ -79,7 +79,8 @@ def test_edited_plan_drives_tools(chain_env):
 def test_gate_insufficient_when_no_real_source(chain_env):
     install_fake(chain_env, FakeProvider(mode="needs_key"))
     run = start_chain("车载收纳现在入场晚不晚", wait=True)
-    assert run["status"] == "completed"
+    # 终态语义与自主循环一致：门禁拦截 → blocked_by_critic（bugsweep 线4 观察项2）
+    assert run["status"] == "blocked_by_critic"
     assert [s["stage"] for s in run["stages"]] == STAGE_KEYS
     assert all(s["status"] == "completed" for s in run["stages"])
     assert all(s["duration_ms"] is not None for s in run["stages"])
@@ -144,11 +145,13 @@ def test_background_start_polling(chain_env):
     run = None
     while time.time() < deadline:
         run = get_run(started["run_id"])
-        if run["status"] in ("completed", "failed"):
+        if run["status"] in ("completed", "failed", "blocked_by_critic"):
             break
         time.sleep(0.2)
-    assert run and run["status"] == "completed"
+    assert run and run["status"] in ("completed", "blocked_by_critic")
     assert run["conclusion"] is not None
+    # 终态与门禁一致：gate.passed ⇔ completed
+    assert (run["status"] == "completed") == bool(run["conclusion"]["gate"]["passed"])
 
 
 # ---------------------------------------------------------------- 路由
@@ -172,7 +175,8 @@ def test_chain_router(chain_env):
             "question": "车载收纳现在入场晚不晚", "sub_questions": subs, "wait": True})
         assert r.status_code == 200
         run = r.json()
-        assert run["status"] == "completed"
+        assert run["status"] in ("completed", "blocked_by_critic")
+        assert (run["status"] == "completed") == bool(run["conclusion"]["gate"]["passed"])
         assert run["conclusion"]["verdict"] in ("go", "watch", "no_go", "insufficient_evidence")
 
         r = c.get(f"/api/analysis/chain/{run['run_id']}")
@@ -198,3 +202,17 @@ def test_quick_screen_label(chain_env):
     assert result["mode_label"] == "快速初筛"
     assert "六阶段" in result["mode_note"]
     assert result["conclusion"]  # 既有字段兼容
+
+
+# ---------------------------------------------------------------- bugsweep 回归
+def test_synthesize_passes_selection_missing(chain_env):
+    """选品层缺失项（拿货价等）必须透传到结论 missing_items（bugsweep 线4 观察项1）。"""
+    ctx = {
+        "keyword": "车载收纳", "independent_source_count": 3, "priced_count": 10,
+        "candidate": {"verdict": "insufficient_data", "name": "候选A"},
+        "selection_missing": ["拿货价未确认（商家成本未配置该品类）"],
+        "missing_evidence": [], "trend": {"stage": "growth"},
+    }
+    out = synthesize(ctx, [], [], {"unresolved": []}, critic_completed=True)
+    assert out["verdict"] == "insufficient_evidence"
+    assert any("拿货价" in m for m in out["missing_items"]), out["missing_items"]

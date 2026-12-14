@@ -364,9 +364,9 @@ def test_login_lockout_expires(anon, monkeypatch):
     for _ in range(2):
         assert anon.post("/api/auth/login", json={
             "username": ADMIN_USER, "password": "bad-pass-1"}).status_code == 401
+    # F9 修复：锁定期内错误密码仍 429，但正确密码立即解锁（防同 IP 连带锁死合法管理员）
     assert anon.post("/api/auth/login", json={
-        "username": ADMIN_USER, "password": ADMIN_PASS}).status_code == 429
-    time.sleep(1.2)
+        "username": ADMIN_USER, "password": "bad-pass-1"}).status_code == 429
     _login(anon, ADMIN_USER, ADMIN_PASS)
 
 

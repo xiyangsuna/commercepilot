@@ -1,4 +1,5 @@
 import type { Hotspot } from '../types';
+import { isMockSession } from '../mock/session';
 
 const SENSITIVE_TERMS = [
   '公祭日',
@@ -78,10 +79,10 @@ export function hotspotAction(hotspot: Hotspot): { label: string; action: 'selec
   return { label: '持续观察', action: 'watch', reason: '商业相关性不足，暂不投入选品动作。' };
 }
 
-export function actionableHotspots(items: Hotspot[]): Hotspot[] {
+export function actionableHotspots(items: Hotspot[], includeDemo = isMockSession()): Hotspot[] {
   const byTopic = new Map<string, Hotspot>();
   for (const item of items) {
-    if (item.is_demo || isSensitiveTopic(item.topic)) continue;
+    if ((!includeDemo && item.is_demo) || isSensitiveTopic(item.topic)) continue;
     const key = item.topic.trim().toLowerCase();
     const existing = byTopic.get(key);
     if (!existing || item.heat > existing.heat) byTopic.set(key, item);

@@ -89,6 +89,7 @@ export default function RegisterPage({
               </AlertDescription>
             </Alert>
           )}
+          <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
           <FormField label="用户名" error={errors.username}>
             <Input value={username} autoComplete="username" onChange={(event) => setUsername(event.target.value)} placeholder="3–64 位字母、数字、下划线、点或连字符" onKeyDown={(event) => { if (event.key === 'Enter') void submit(); }} />
           </FormField>
@@ -105,9 +106,10 @@ export default function RegisterPage({
           <FormField label="确认密码" error={errors.confirm}>
             <Input type="password" value={confirm} autoComplete="new-password" onChange={(event) => setConfirm(event.target.value)} placeholder="请再次输入密码" onKeyDown={(event) => { if (event.key === 'Enter') void submit(); }} />
           </FormField>
-          <Button className="w-full" disabled={busy} onClick={() => void submit()}>
+          <Button type="submit" className="w-full" disabled={busy}>
             <UserPlus /> {busy ? '注册中…' : '注册'}
           </Button>
+          </form>
           <Button variant="ghost" className="w-full" disabled={busy} onClick={onBackToLogin}>
             <ArrowLeft /> 返回登录
           </Button>

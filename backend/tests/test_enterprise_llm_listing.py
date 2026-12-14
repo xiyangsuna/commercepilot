@@ -1,7 +1,7 @@
 """企业级 P0-6/P0-4：LLM 执行层 + 上架物料（mock LLM 全链路）。
 
 覆盖：配置解析三路、客户端重试/成本熔断、执行器工具取证与证据引用
-校验、降级明示、物料生成护栏全覆盖、无 key 明示 needs_llm、
+校验、降级明示、物料生成护栏全覆盖、无 key 规则模板草稿明示、
 人工编辑保存与导出、路由端点。
 """
 import json
@@ -251,9 +251,10 @@ _CLEAN_DRAFT = {
 def test_listing_needs_llm_without_key(no_llm_env):
     from app.agents.listing import generate_listing_materials
     out = generate_listing_materials(_params(), _context())
-    assert out["status"] == "needs_llm"
-    assert out["title_cn"] == "" and out["selling_points"] == []
-    assert "需配置 LLM" in out["note"]
+    assert out["status"] in ("draft", "needs_review")
+    assert out["generation_mode"] == "rule_template"
+    assert out["title_cn"] and out["selling_points"] and out["detail_sections"]
+    assert "规则模板草稿" in out["note"]
 
 
 def test_listing_mock_full_chain(client):
@@ -318,10 +319,10 @@ def test_listing_router_endpoints(client, no_llm_env):
     st = c.get("/api/llm/status").json()
     assert st["mode"] == "rule" and "规则模式" in st["mode_label"]
     r = c.post("/api/listing/materials", json={"params": _params().model_dump()})
-    assert r.status_code == 200 and r.json()["status"] == "needs_llm"
+    assert r.status_code == 200 and r.json()["generation_mode"] == "rule_template"
     mid = r.json()["material_id"]
     exp = c.get(f"/api/listing/materials/{mid}/export", params={"format": "txt"})
-    assert "需配置 LLM" in exp.text
+    assert "【标题】" in exp.text and "宠物" in exp.text
     assert c.get("/api/listing/materials/nope").status_code == 404
 
 

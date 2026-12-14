@@ -53,11 +53,11 @@ export default function StatsAdmin() {
       {loading ? <LoadingState label="正在加载统计…" variant="chart" /> : error || !data ? <ErrorState text={error || '加载失败'} onRetry={() => void load()} /> : (
         <>
           <div className="mb-4 grid gap-4 sm:grid-cols-3">
-            <MetricCard title="活跃用户" value={data.active_users} hint={`窗口内登录去重 · 全部用户 ${data.total_users}`} />
-            <MetricCard title="Agent 运行总数" value={data.total_runs} hint="团队运行记录" />
-            <MetricCard title="窗口成本" value={`¥${data.series.reduce((s, x) => s + x.cost_cny, 0).toFixed(2)}`} hint={`窗口调用 ${data.series.reduce((s, x) => s + x.calls, 0)} 次`} />
+            <MetricCard title="活跃用户" value={data.active_users ?? 0} hint={`窗口内登录去重 · 全部用户 ${data.total_users ?? '—'}`} />
+            <MetricCard title="Agent 运行总数" value={data.total_runs ?? 0} hint="团队运行记录" />
+            <MetricCard title="窗口成本" value={`¥${data.series.reduce((s, x) => s + (x.cost_cny ?? 0), 0).toFixed(2)}`} hint={`窗口调用 ${data.series.reduce((s, x) => s + (x.calls ?? 0), 0)} 次`} />
           </div>
-          <SectionCard title="成本与运行趋势" description={data.basis}>
+          <SectionCard title="成本与运行趋势" description={data.basis ?? '按窗口内运行与成本记录聚合'}>
             <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={data.series}>

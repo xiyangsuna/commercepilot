@@ -40,7 +40,7 @@ export default function AuditAdmin() {
     try {
       const result = await govApi.auditSearch(params());
       setItems(result.items);
-      setSensitiveCount(result.sensitive_count);
+      setSensitiveCount(result.sensitive_count ?? result.items.filter((a) => a.sensitive).length);
     } catch (err) {
       setError(friendlyError(err, '审计日志加载失败'));
     } finally {
@@ -70,8 +70,8 @@ export default function AuditAdmin() {
       ),
     },
     { id: 'target', header: '对象', cell: ({ row }: { row: { original: AuditItem } }) => `${row.original.target_type}${row.original.target_id ? ` · ${row.original.target_id}` : ''}` },
-    { accessorKey: 'ip', header: 'IP', size: 130 },
-    { accessorKey: 'request_id', header: '请求 ID', size: 150, cell: ({ row }: { row: { original: AuditItem } }) => <span className="text-xs">{row.original.request_id || '—'}</span> },
+    { accessorKey: 'ip', header: 'IP', size: 130, meta: { className: 'hidden md:table-cell' } },
+    { accessorKey: 'request_id', header: '请求 ID', size: 150, meta: { className: 'hidden lg:table-cell' }, cell: ({ row }: { row: { original: AuditItem } }) => <span className="text-xs">{row.original.request_id || '—'}</span> },
   ];
 
   return (

@@ -50,7 +50,8 @@ export interface Scores { demand: number; competition: number; margin: number; t
 /** 候选五维分数：缺失信号为 null（前端显示「无信号」，不得当 0 分）。 */
 export interface CandidateScores { demand: number | null; competition: number | null; margin: number | null; trend: number | null; risk: number | null; }
 export type CandidateVerdict = 'go' | 'watch' | 'no_go' | 'insufficient_data';
-export interface Profit { unit_profit: number | null; margin_rate: number | null; breakeven_units: number | null; assumptions_missing?: string[]; }
+export interface ProfitAssumptions { shipping_cny?: number | null; platform_fee_rate?: number | null; ad_rate?: number | null; return_rate?: number | null; return_loss_rate?: number | null; fixed_cost_cny?: number | null; }
+export interface Profit { unit_profit: number | null; margin_rate: number | null; breakeven_units: number | null; assumptions?: ProfitAssumptions; assumptions_missing?: string[]; }
 export interface PriceBandStats { count: number; min: number; p25: number; median: number; p75: number; max: number; low_band_share?: number; top3_concentration?: number | null; }
 export interface Candidate {
   id: string; name: string; category: string; market: string; platforms: string[]; price_cny: number | null; cost_cny: number | null;

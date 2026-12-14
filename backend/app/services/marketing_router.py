@@ -7,7 +7,7 @@
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import marketing as mkt
 
@@ -39,20 +39,21 @@ class CampaignPatch(BaseModel):
 
 
 class PromoCalcIn(BaseModel):
-    price_cny: float
-    quantity: int = 1
-    purchase_cost_cny: Optional[float] = None
+    model_config = ConfigDict(extra="forbid")
+    price_cny: float = Field(gt=0, le=100_000_000)
+    quantity: int = Field(1, gt=0, le=100_000_000)
+    purchase_cost_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
     platform: str = ""
     category: str = ""
     product_name: str = ""
-    shipping_cny: Optional[float] = None
-    platform_fee_rate: Optional[float] = None
-    ad_rate: Optional[float] = None
-    return_rate: Optional[float] = None
-    return_loss_rate: Optional[float] = None
-    fixed_cost_cny: Optional[float] = None
-    margin_floor_rate: Optional[float] = None
-    schemes: list = []
+    shipping_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
+    platform_fee_rate: Optional[float] = Field(None, ge=0, le=1)
+    ad_rate: Optional[float] = Field(None, ge=0, le=1)
+    return_rate: Optional[float] = Field(None, ge=0, le=1)
+    return_loss_rate: Optional[float] = Field(None, ge=0, le=1)
+    fixed_cost_cny: Optional[float] = Field(None, ge=0, le=1_000_000_000_000)
+    margin_floor_rate: Optional[float] = Field(None, ge=0, le=1)
+    schemes: list = Field(default_factory=list, max_length=50)
 
 
 class PlanIn(BaseModel):
@@ -210,11 +211,11 @@ class PricingIn(BaseModel):
     platform: str = ""
     category: str = ""
     product_name: str = ""
-    shipping_cny: Optional[float] = None
-    platform_fee_rate: Optional[float] = None
-    ad_rate: Optional[float] = None
-    return_rate: Optional[float] = None
-    return_loss_rate: Optional[float] = None
+    shipping_cny: Optional[float] = Field(None, ge=0, le=100_000_000)
+    platform_fee_rate: Optional[float] = Field(None, ge=0, le=1)
+    ad_rate: Optional[float] = Field(None, ge=0, le=1)
+    return_rate: Optional[float] = Field(None, ge=0, le=1)
+    return_loss_rate: Optional[float] = Field(None, ge=0, le=1)
     channels: list = []
     keyword: str = ""
     products: Optional[list] = None

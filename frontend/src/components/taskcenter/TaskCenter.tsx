@@ -57,12 +57,12 @@ export default function TaskCenter({ initialTab = 'new-task' }: { initialTab?: T
           <ErrorState text={error} onRetry={() => void load()} />
         ) : overview && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            <MetricCard title="待批准任务" value={overview.tasks.pending_approval} hint={`共 ${overview.tasks.total} 个任务`} />
-            <MetricCard title="执行中" value={overview.tasks.running} hint="循环执行中" />
-            <MetricCard title="专家套件" value={`${overview.suites.enabled}/${overview.suites.total}`} hint="已启用/总数" />
-            <MetricCard title="可用技能" value={`${overview.skills.enabled}/${overview.skills.total}`} hint="已启用/总数" />
-            <MetricCard title="定时任务" value={`${overview.schedules.enabled}/${overview.schedules.total}`} hint="已启用/总数" />
-            <MetricCard title="IM 绑定" value={`${overview.im_bindings.enabled}/${overview.im_bindings.total}`} hint={`IM 已配置 ${overview.connectors.im_configured} 个`} />
+            <MetricCard title="待批准任务" value={overview.tasks?.pending_approval ?? 0} hint={`共 ${overview.tasks?.total ?? 0} 个任务`} />
+            <MetricCard title="执行中" value={overview.tasks?.running ?? 0} hint="循环执行中" />
+            <MetricCard title="专家套件" value={`${overview.suites?.enabled ?? 0}/${overview.suites?.total ?? 0}`} hint="已启用/总数" />
+            <MetricCard title="可用技能" value={`${overview.skills?.enabled ?? 0}/${overview.skills?.total ?? 0}`} hint="已启用/总数" />
+            <MetricCard title="定时任务" value={`${overview.schedules?.enabled ?? 0}/${overview.schedules?.total ?? 0}`} hint="已启用/总数" />
+            <MetricCard title="IM 绑定" value={`${overview.im_bindings?.enabled ?? 0}/${overview.im_bindings?.total ?? 0}`} hint={`IM 已配置 ${overview.connectors?.im_configured ?? 0} 个`} />
           </div>
         )}
         <div className="flex flex-wrap gap-1 border-b pb-2">

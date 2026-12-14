@@ -18,6 +18,18 @@ export default class ErrorBoundary extends Component<
 
   componentDidCatch(error: unknown) {
     console.warn('[ui] render error caught by boundary:', error);
+    // 发版后旧会话的懒加载 chunk 哈希失效：自动整页刷新一次自愈（防循环标记）。
+    const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+    if (/dynamically imported module|ChunkLoadError|Loading chunk|Failed to fetch/i.test(text)) {
+      try {
+        const key = 'cp_chunk_reload_at';
+        const last = Number(sessionStorage.getItem(key) ?? 0);
+        if (Date.now() - last > 30000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          window.location.reload();
+        }
+      } catch { /* sessionStorage 不可用时保留手动刷新入口 */ }
+    }
   }
 
   render() {

@@ -60,7 +60,17 @@ class LiveClient {
     return () => { this.listeners.get(type)?.delete(fn); };
   }
 
+  private hasSession(): boolean {
+    try { return Boolean(localStorage.getItem('cp_session')); } catch { return false; }
+  }
+
   private connect() {
+    // 未登录不建 SSE 连接，避免登录页 401 重连风暴；登录后自动恢复。
+    if (!this.hasSession()) {
+      this.setStatus('closed');
+      this.retryTimer = window.setTimeout(() => { if (this.started) this.connect(); }, 3000);
+      return;
+    }
     this.setStatus(this.retry === 0 ? 'connecting' : 'reconnecting');
     try {
       this.source = new EventSource(`${API_BASE}/api/live/events`, { withCredentials: true });
@@ -86,6 +96,7 @@ class LiveClient {
     this.source.addEventListener('error', () => {
       this.source?.close();
       this.source = null;
+      if (!this.hasSession()) { this.setStatus('closed'); this.retryTimer = window.setTimeout(() => { if (this.started) this.connect(); }, 3000); return; }
       if (this.started) this.scheduleRetry();
     });
   }

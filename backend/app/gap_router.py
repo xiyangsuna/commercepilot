@@ -11,7 +11,7 @@
         DELETE /exports/{id}
   导入：POST /imports/preview、POST /imports/commit、GET /imports/batches
   设置：GET /settings、PUT /settings（admin）
-  令牌：GET /tokens、POST /tokens、DELETE /tokens/{id}、POST /tokens/verify
+  令牌：GET /tokens、POST /tokens、DELETE /tokens/{id}（admin）、POST /tokens/verify
   备份：GET /backups、POST /backups、POST /backups/restore（admin+确认）
   日志：GET /activity
   接入：GET /integrations/status（needs_key 状态显形）
@@ -23,7 +23,7 @@ admin（处理器内强制，不依赖 ADMIN_ONLY 表；协调者可把 /api/gap
 """
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import audit, db
 from .services import (gap_activity, gap_exports, gap_imports,
@@ -171,8 +171,9 @@ def settings_put(payload: dict, request: Request):
 # ---- API 令牌 ----
 
 class TokenCreateRequest(BaseModel):
-    name: str
-    expires_days: int = 90
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=40)
+    expires_days: int = Field(90, ge=1, le=365)
 
 
 class TokenVerifyRequest(BaseModel):
@@ -181,20 +182,25 @@ class TokenVerifyRequest(BaseModel):
 
 @router.get("/api/gap/tokens")
 def tokens_list(request: Request):
-    return gap_settings.list_tokens(actor=_actor(request),
-                                    is_admin=_is_admin(request))
+    if not _is_admin(request):
+        return _err("forbidden", "API 令牌管理限 admin", 403)
+    return gap_settings.list_tokens(actor=_actor(request), is_admin=True)
 
 
 @router.post("/api/gap/tokens")
 def tokens_create(req: TokenCreateRequest, request: Request):
+    if not _is_admin(request):
+        return _err("forbidden", "API 令牌管理限 admin", 403)
     return _guard(lambda: gap_settings.create_token(
         req.name, actor=_actor(request), expires_days=req.expires_days))
 
 
 @router.delete("/api/gap/tokens/{token_id}")
 def tokens_revoke(token_id: int, request: Request):
+    if not _is_admin(request):
+        return _err("forbidden", "API 令牌管理限 admin", 403)
     return _guard(lambda: gap_settings.revoke_token(
-        token_id, actor=_actor(request), is_admin=_is_admin(request)))
+        token_id, actor=_actor(request), is_admin=True))
 
 
 @router.post("/api/gap/tokens/verify")

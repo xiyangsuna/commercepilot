@@ -381,6 +381,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
   const buildParams = (): ProductParamsInput | null => {
     const errors: Record<string, string> = {};
     if (!productName.trim()) errors.productName = '请输入产品名称';
+    if (!category.trim()) errors.category = '请输入类目';
     const priceValue = price.trim() ? Number(price) : null;
     if (price.trim() && (priceValue == null || !Number.isFinite(priceValue) || priceValue < 0)) errors.price = '售价须为非负数字';
     setFormErrors(errors);
@@ -437,7 +438,8 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
           : await api.createListingMaterial(params)) as DeepMaterial;
       }
       applyMaterial(result);
-      if (result.status === 'needs_llm') toast.warning('需先配置智能生成服务，未生成模板文案');
+      if (result.status === 'needs_llm') toast.warning('需先补充产品参数或配置智能生成服务');
+      else if (result.generation_mode === 'rule_template') toast.warning('已生成规则模板草稿，请人工定稿并补齐缺失参数');
       else toast.success(`物料已生成（${result.material_id}）${result.versions?.length ? `，含 ${result.versions.length} 个版本` : ''}，请人工定稿后导出`);
     } catch (err) {
       setError(friendlyError(err, '物料生成失败'));
@@ -455,7 +457,8 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
         { method: 'POST', body: JSON.stringify({ angles: VERSION_ANGLES.map((item) => item.value) }) },
         300000);
       applyMaterial(updated);
-      if (updated.versions_status === 'needs_llm') toast.warning('需先配置智能生成服务，未生成版本文案');
+      if (updated.versions_status === 'needs_llm') toast.warning('版本生成未完成，请补充参数后重试');
+      else if (updated.versions_status === 'rule_template') toast.warning('已生成规则模板版本，请人工挑选定稿');
       else toast.success(`已生成 ${updated.versions?.length ?? 0} 个版本，可切换挑选`);
     } catch (err) {
       toast.error(friendlyError(err, '版本生成失败'));
@@ -662,7 +665,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
   return (
     <SectionCard
       title="第②步 · 生成物料与版本"
-      description="录入产品事实参数后智能生成标题/卖点/详情成稿，做版本挑选与质量评分后预填到商品编辑，保存才落库。未配置智能生成服务时如实提示，不产出模板文案。"
+      description="录入产品事实参数后生成标题/卖点/详情草稿，做版本挑选与质量评分后预填到商品编辑，保存才落库。未配置智能生成服务时生成规则模板草稿并明示，发布前须人工定稿。"
     >
       {llmStatus ? (
         <Alert variant={llmStatus.enabled ? 'success' : 'warning'}>
@@ -671,7 +674,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
           <AlertDescription>
             {llmStatus.enabled
               ? '物料由智能生成服务基于下方产品参数生成，卖点引用证据校验，保存时复检护栏。'
-              : '需配置智能生成服务后才能生成，请联系管理员在管理后台配置。当前不会展示模板文案。'}
+              : '当前为规则模式：将基于商家参数生成规则模板草稿并明示，配置智能生成服务后可生成更完整的成稿。'}
           </AlertDescription>
         </Alert>
       ) : llmStatusNote ? (
@@ -692,7 +695,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
         <FormField label="产品名称" error={formErrors.productName}>
           <Input value={productName} placeholder="如 座椅缝隙收纳盒" onChange={(event) => setProductName(event.target.value)} />
         </FormField>
-        <FormField label="类目">
+        <FormField label="类目" error={formErrors.category}>
           <Input value={category} placeholder="如 车载收纳" onChange={(event) => setCategory(event.target.value)} />
         </FormField>
         <FormField label="材质">
@@ -817,7 +820,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
             <AlertTitle>需配置智能生成服务</AlertTitle>
             <AlertDescription>
               <p>{material.note || '未配置 LLM，未生成任何模板文案。'}</p>
-              <p className="mt-1">物料记录 {material.material_id} 已保存产品参数；请联系管理员在管理后台配置智能生成服务后重新生成。</p>
+              <p className="mt-1">物料记录 {material.material_id} 已保存产品参数；请补充产品名称、类目与卖点后重新生成，或联系管理员配置智能生成服务。</p>
             </AlertDescription>
           </Alert>
           {material.main_image_suggestion?.main_title?.text && (
@@ -834,7 +837,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
           <DescriptionList items={[
             { label: '物料 ID', value: material.material_id },
             { label: '状态', value: <StatusBadge status={material.status} /> },
-            { label: '生成模式', value: material.generation_mode },
+            { label: '生成模式', value: material.generation_mode === 'rule_template' ? '规则模板草稿' : material.generation_mode === 'llm' ? '智能生成' : material.generation_mode },
             { label: '目标平台', value: PLATFORMS.find((item) => item.value === material.target_platform)?.label ?? material.target_platform },
             { label: '引用证据', value: material.evidence_ids.length ? material.evidence_ids.join('、') : '无（卖点将标注推测）', span: true },
             ...(material.note ? [{ label: '说明', value: material.note, span: true }] : []),
@@ -921,7 +924,10 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
                   <Layers /> {generatingVersions ? '生成中…' : '生成三版本（功能/场景/性价比）'}
                 </Button>
                 {material.versions_status === 'needs_llm' && (
-                  <span className="text-sm text-muted-foreground">需配置 LLM 后才能生成版本：{material.versions_note}</span>
+                  <span className="text-sm text-muted-foreground">版本生成未完成：{material.versions_note}</span>
+                )}
+                {material.versions_status === 'rule_template' && (
+                  <span className="text-sm text-muted-foreground">当前为规则模板版本，配置智能生成服务后可重新生成成稿版本。</span>
                 )}
               </div>
             )}

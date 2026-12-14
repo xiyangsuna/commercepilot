@@ -67,10 +67,12 @@ def test_selection_candidate_carries_default_note(client, monkeypatch):
     ]
 
     def fake_fetch(keyword, market):
-        return products, "ok", None, {"available": False}, [], None, "test"
+        # _fetch_real 现返回 8 元组（perf 三路并行新增 source_status）
+        return products, "ok", None, {"available": False}, [], None, "test", []
 
     monkeypatch.setattr(selection, "_fetch_real", fake_fetch)
-    result = selection.analyze("车载收纳", "domestic", 10000)
+    # force_refresh 绕过选品结果缓存，保证走 fake 拉源路径
+    result = selection.analyze("车载收纳", "domestic", 10000, force_refresh=True)
     cands = [c for c in result["candidates"] if c.get("cost_note")]
     assert cands, "默认成本结论应带 cost_note 明示"
     assert cands[0]["cost_note"] == "使用默认成本参数（待确认）"

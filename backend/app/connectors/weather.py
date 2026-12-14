@@ -27,6 +27,14 @@ WMO_LABELS = {
 }
 
 
+class WeatherUpstreamError(Exception):
+    """Open-Meteo 上游不可用；调用方应降级为结构化 502，而非裸 500。"""
+
+    def __init__(self, message="天气服务暂时不可用，请稍后重试", status_code=None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
 def _get_json(url: str, params: dict, client: Optional[httpx.Client]) -> dict:
     from .http_client import make_client
     own = client is None
@@ -34,7 +42,19 @@ def _get_json(url: str, params: dict, client: Optional[httpx.Client]) -> dict:
     try:
         resp = client.get(url, params=params)
         resp.raise_for_status()
-        return resp.json()
+        data = resp.json()
+        if not isinstance(data, dict):
+            raise WeatherUpstreamError("天气服务返回格式异常，请稍后重试")
+        return data
+    except WeatherUpstreamError:
+        raise
+    except httpx.HTTPStatusError as e:
+        status = e.response.status_code if e.response is not None else None
+        if status == 429:
+            raise WeatherUpstreamError("天气服务请求过于频繁，请稍后再试", status) from None
+        raise WeatherUpstreamError("天气服务暂时不可用，请稍后重试", status) from None
+    except (httpx.HTTPError, ValueError) as e:
+        raise WeatherUpstreamError("天气服务暂时不可用，请稍后重试") from None
     finally:
         if own:
             client.close()

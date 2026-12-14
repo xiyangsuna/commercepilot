@@ -137,7 +137,18 @@ def load_jsonl(path):
     return rows
 
 
+def validate_suites(suites):
+    """校验 suite 名；未知项抛 ValueError 并列出可用项，避免 KeyError 500。"""
+    if suites is None:
+        return None
+    unknown = [suite for suite in suites if suite not in SUITE_FILES]
+    if unknown:
+        raise ValueError(f"未知评估套件：{', '.join(map(str, unknown))}；可用套件：{', '.join(sorted(SUITE_FILES))}")
+    return list(dict.fromkeys(suites))
+
+
 def load_suite(suite, eval_dir=None):
+    validate_suites([suite])
     return load_jsonl(Path(eval_dir or EVAL_DIR) / SUITE_FILES[suite])
 
 
@@ -768,7 +779,7 @@ def run_suite(suite, cases=None, repeats=1):
 
 
 def run_eval(suites=None, repeats=1, persist=True, eval_dir=None):
-    suites = suites or ["hotspot", "selection", "support", "analysis", "adversarial"]
+    suites = validate_suites(suites) or ["hotspot", "selection", "support", "analysis", "adversarial"]
     started = _now()
     suite_reports, all_failures, all_flaky = {}, [], []
     for suite in suites:

@@ -188,7 +188,9 @@ def test_role_change_effective_on_existing_session(pclient, panon):
 def test_operator_costs_readonly_platform_app(poperator):
     r = poperator.get("/api/llm/costs")
     assert r.status_code == 200, r.text
-    assert poperator.get("/api/llm/costs/some-run").status_code == 200
+    # 不存在的运行记录返回 404（扫荡 F14：不再以 200 空结果冒充存在）；
+    # 存在记录的明细读取由 listing 深测覆盖，此处钉住只读+404 语义。
+    assert poperator.get("/api/llm/costs/some-run").status_code == 404
     # LLM 状态与写操作仍 admin-only
     assert poperator.get("/api/llm/status").status_code == 403
     assert poperator.post("/api/llm/status", json={}).status_code == 403

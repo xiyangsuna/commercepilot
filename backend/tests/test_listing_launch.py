@@ -22,7 +22,7 @@ def test_apply_guardrails_rewrites_and_marks():
     assert len(out["guardrail_flags"]) >= 3
 
 def test_generate_listing_bilingual_with_evidence(monkeypatch):
-    """企业级契约：无 LLM 明示 needs_llm；mock LLM 时生成双语成稿且卖点带证据。"""
+    """企业级契约：无 LLM 时规则模板草稿明示；mock LLM 时生成双语成稿且卖点带证据。"""
     import json as _json
     for k in ("OPENAI_API_KEY", "DEEPSEEK_API_KEY", "LLM_API_KEY", "LLM_BASE_URL"):
         monkeypatch.delenv(k, raising=False)
@@ -31,7 +31,8 @@ def test_generate_listing_bilingual_with_evidence(monkeypatch):
     evidence = [{"id": "ev-prod-1", "kind": "product"}, {"id": "ev-pb-3", "kind": "playbook"}]
     no_llm = generate_listing("宠物喂食器", candidate={"price_cny": 259}, breakdown=breakdown,
                               evidence=evidence, playbooks=[{"id": 3, "steps": ["先测三档价格"]}])
-    assert no_llm["status"] == "needs_llm" and no_llm["title_cn"] == ""
+    assert no_llm["status"] in ("draft", "needs_review") and no_llm["generation_mode"] == "rule_template"
+    assert "宠物喂食器" in no_llm["title_cn"] and no_llm["selling_points"]
 
     from app.agents.llm_client import LLMClient
     from app.config import LLMConfig

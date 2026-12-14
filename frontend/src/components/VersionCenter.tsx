@@ -362,10 +362,10 @@ export default function VersionCenter() {
       )}
     >
       <div className="grid gap-4 md:grid-cols-4">
-        <MetricCard title="版本化资产" value={metrics.total} />
-        <MetricCard title="待审批发布" value={metrics.pending} />
-        <MetricCard title="草稿版本" value={metrics.drafts} />
-        <MetricCard title="源内容漂移" value={metrics.drift} />
+        <MetricCard title="版本化资产" value={loading ? '—' : metrics.total} hint={loading ? '正在加载版本资产…' : undefined} />
+        <MetricCard title="待审批发布" value={loading ? '—' : metrics.pending} />
+        <MetricCard title="草稿版本" value={loading ? '—' : metrics.drafts} />
+        <MetricCard title="源内容漂移" value={loading ? '—' : metrics.drift} />
       </div>
 
       <div className="mt-4 flex gap-2">

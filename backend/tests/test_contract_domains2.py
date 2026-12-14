@@ -6,11 +6,10 @@ hotspots/deep/explained）；本文件补齐这 4 个并系统化钉住契约层
 
 - 空状态口径：空库下每域返回空集合 + 0 计数 + 诚实提示/口径字段，
   不编造数据（库存预测 ready=false 明示缺订单、命中率 null 明示样本不足）。
-- 错误形状现状（重要）：域路由（products/orders/inventory/customers/
-  marketing/p1）业务错误为 {"detail": str}；aftersale/team/auth 与
-  请求校验错误为统一信封 {"error": {code, message}}。两种形状并存是
-  已知不一致（见 deep2-gates 证据报告，待协调者派修统一）；本文件按域
-  钉住现状，任一域形状漂移都会使测试失败并触发复核。
+- 错误形状（2026-12-14 扫荡 F8/F11 已统一）：全部 HTTP 错误走统一
+  信封 {"error": {code, message}}，业务中文 detail 由全局处理器透传
+  为 message；框架英文默认文案换成中文兜底。本文件钉住统一契约，
+  任一域形状漂移都会使测试失败并触发复核。
 - 角色门控：九域运营端点 operator 放行；管理端门禁端点
   （eval run/release-check、结论沉淀审批、platform 管理）operator 403。
 - 未登录：九域端点一律 401 unauthorized 信封。
@@ -338,36 +337,27 @@ def test_team_graph_contract(client):
     assert {"START", "Scout"} <= node_ids
 
 
-# ---------- 错误契约：404 / 422 形状按域钉住 ----------
+# ---------- 错误契约：404 / 422 统一信封钉住 ----------
 
-DETAIL_404 = [
+ALL_404 = [
     "/api/products/nope", "/api/inventory/nope/detail", "/api/customers/nope",
     "/api/marketing/campaigns/nope", "/api/marketing/promo/plans/nope",
     "/api/inventory/stocktakes/nope",
     "/api/products/export/nope/download", "/api/orders/export/nope/download",
     "/api/exports/nope/download",  # 补未覆盖端点：通用导出下载 404
-]
-
-ENVELOPE_404 = [
     "/api/aftersale/nope", "/api/team/agents/nope/workbench",
 ]
 
 
-@pytest.mark.parametrize("path", DETAIL_404)
-def test_domain_404_detail_shape(client, path):
-    """域路由业务 404 现状为 {"detail": str}（与统一信封并存，见文件头）。"""
+@pytest.mark.parametrize("path", ALL_404)
+def test_domain_404_unified_shape(client, path):
+    """全部域业务 404 统一信封：code=not_found + 中文 message（扫荡 F11）。"""
     r = client.get(path)
     assert r.status_code == 404, (path, r.text)
     body = r.json()
-    assert set(body) == {"detail"} and isinstance(body["detail"], str) and body["detail"]
-
-
-@pytest.mark.parametrize("path", ENVELOPE_404)
-def test_envelope_404_shape(client, path):
-    r = client.get(path)
-    assert r.status_code == 404, (path, r.text)
-    err = r.json()["error"]
-    assert err["code"] == "not_found" and err["message"]
+    assert set(body) == {"error"}, (path, body)
+    err = body["error"]
+    assert err["code"] == "not_found" and isinstance(err["message"], str) and err["message"]
 
 
 def test_validation_422_envelope_contract(client):
@@ -385,8 +375,8 @@ def test_validation_422_envelope_contract(client):
         assert r.json()["error"]["code"] == "validation_error", (method, path)
 
 
-def test_domain_422_detail_shape(client):
-    """域内业务校验 422 现状为 {"detail": str}，且文案可读（中文原因）。"""
+def test_domain_422_unified_shape(client):
+    """域内业务校验 422 统一信封，message 保留中文原因（扫荡 F8/F11）。"""
     cases = [
         ("post", "/api/products", {"json": {}}, "商品名"),
         ("post", "/api/marketing/campaigns", {"json": {}}, "活动名称"),
@@ -397,7 +387,9 @@ def test_domain_422_detail_shape(client):
     for method, path, kw, needle in cases:
         r = getattr(client, method)(path, **kw)
         assert r.status_code == 422, (method, path, r.text)
-        assert needle in r.json()["detail"], (method, path, r.text)
+        err = r.json()["error"]
+        assert err["code"] == "validation_error", (method, path, r.text)
+        assert needle in err["message"], (method, path, r.text)
 
 
 def test_aftersale_invalid_stage_and_decision_contract(client):
@@ -409,7 +401,7 @@ def test_aftersale_invalid_stage_and_decision_contract(client):
 
 def test_alerts_ack_unknown_contract(client):
     r = client.put("/api/alerts/99999/ack", json={"action": "ack"})
-    assert r.status_code == 404 and r.json()["detail"]
+    assert r.status_code == 404 and r.json()["error"]["message"]
     r = client.put("/api/alerts/99999/ack", json={"action": "bogus"})
     assert r.status_code in (404, 422)  # 不存在优先或动作校验优先均可，但不得 200/500
 

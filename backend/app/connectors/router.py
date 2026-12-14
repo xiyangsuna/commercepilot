@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from . import approvals, service
 from .base import ConnectorError
 from .registry import get_connector
-from .weather import query_weather
+from .weather import WeatherUpstreamError, query_weather
 
 router = APIRouter(prefix="/api/connectors", tags=["connectors"])
 
@@ -122,4 +122,10 @@ def url_approve(token: str, approver: str = "url-approver"):
 
 @router.get("/weather")
 def weather(city: str = "杭州"):
-    return query_weather(city)
+    city = (city or "").strip()
+    if not city:
+        return _err("validation_error", "city 不能为空", 422)
+    try:
+        return query_weather(city)
+    except WeatherUpstreamError as e:
+        return _err("connector_error", str(e), 502)

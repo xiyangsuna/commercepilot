@@ -17,7 +17,7 @@ export const AGENTS: AnyRec[] = [
 export function agentPending(agentId: string, tickets = TICKETS, proposals = PRICE_PROPOSALS, pipelines = PIPELINES, runs = RUNS): number {
   const pendingTickets = tickets.filter((t) => t.status === 'pending_approval').length;
   const pendingProposals = proposals.filter((p) => p.status === 'pending').length;
-  const pendingGates = pipelines.reduce((s, p) => s + p.gates.filter((g) => g.status === 'pending' && p.status !== 'completed').length, 0);
+  const pendingGates = pipelines.filter((p) => p.status === 'awaiting_approval').reduce((s, p) => s + (p.gates.some((g) => g.status === 'pending') ? 1 : 0), 0);
   const awaitingRuns = runs.filter((r) => r.status === 'awaiting_approval').length;
   switch (agentId) {
     case 'Support': return pendingTickets;
@@ -152,14 +152,14 @@ export function llmCostsSummary(entries = LLM_COST_ENTRIES) {
 }
 
 export const PLAYBOOKS: AnyRec[] = [
-  { id: 'mock-pb-01', scene: '选品', title: '用评论挖需求：关键词聚类定选品方向', steps: ['批量拉类目代表商品评论并清洗', '高频词聚类成需求类别', '情感极性定位痛点', '痛点转成选品与卖点假设'], source_url: 'https://example.com/demo/playbook/1', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
-  { id: 'mock-pb-02', scene: '选品', title: '1688 选店先于选货：店铺维度筛供应商', steps: ['按类目搜店拉表', '回头客占比/发货时效/起订量过滤', '同款至少留 2-3 家备选比价'], source_url: 'https://example.com/demo/playbook/2', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
-  { id: 'mock-pb-03', scene: '定价', title: '价格带空白定价法', steps: ['拉竞品价格分布', '找空白/稀疏价格带', '用利润测算验证带内定价'], source_url: 'https://example.com/demo/playbook/3', source_type: '演示帖子', market: '通用', evidence: 'high', origin: 'curated', is_demo: true },
-  { id: 'mock-pb-04', scene: 'Listing', title: '标题关键词布局与合规自查', steps: ['核心词前置', '避开绝对化用语', '卖点与证据一一对应'], source_url: 'https://example.com/demo/playbook/4', source_type: '演示帖子', market: '通用', evidence: 'high', origin: 'curated', is_demo: true },
-  { id: 'mock-pb-05', scene: '客服', title: '退货工单先安抚再给方案', steps: ['先确认问题与订单', '引用政策给可选方案', '批准后再发送并确认送达'], source_url: 'https://example.com/demo/playbook/5', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
-  { id: 'mock-pb-06', scene: '广告', title: '小预算测款投放节奏', steps: ['日预算封顶测 3 天', '看点击与转化再放量', '差评归因同步修详情页'], source_url: 'https://example.com/demo/playbook/6', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
-  { id: 'mock-pb-07', scene: '物流', title: '大促前备货与发货预案', steps: ['按近 30 日销量算安全库存', '提前与快递确认揽收', '超时订单自动告警'], source_url: 'https://example.com/demo/playbook/7', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
-  { id: 'mock-pb-08', scene: '复购', title: '耗材订阅与复购提醒', steps: ['识别耗材类商品', '按消耗周期提醒复购', '组合装提升客单'], source_url: 'https://example.com/demo/playbook/8', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
+  { id: 'mock-pb-01', scene: '选品', title: '用评论挖需求：关键词聚类定选品方向', steps: ['批量拉类目代表商品评论并清洗', '高频词聚类成需求类别', '情感极性定位痛点', '痛点转成选品与卖点假设'], source_url: '', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
+  { id: 'mock-pb-02', scene: '选品', title: '1688 选店先于选货：店铺维度筛供应商', steps: ['按类目搜店拉表', '回头客占比/发货时效/起订量过滤', '同款至少留 2-3 家备选比价'], source_url: '', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
+  { id: 'mock-pb-03', scene: '定价', title: '价格带空白定价法', steps: ['拉竞品价格分布', '找空白/稀疏价格带', '用利润测算验证带内定价'], source_url: '', source_type: '演示帖子', market: '通用', evidence: 'high', origin: 'curated', is_demo: true },
+  { id: 'mock-pb-04', scene: 'Listing', title: '标题关键词布局与合规自查', steps: ['核心词前置', '避开绝对化用语', '卖点与证据一一对应'], source_url: '', source_type: '演示帖子', market: '通用', evidence: 'high', origin: 'curated', is_demo: true },
+  { id: 'mock-pb-05', scene: '客服', title: '退货工单先安抚再给方案', steps: ['先确认问题与订单', '引用政策给可选方案', '批准后再发送并确认送达'], source_url: '', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
+  { id: 'mock-pb-06', scene: '广告', title: '小预算测款投放节奏', steps: ['日预算封顶测 3 天', '看点击与转化再放量', '差评归因同步修详情页'], source_url: '', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
+  { id: 'mock-pb-07', scene: '物流', title: '大促前备货与发货预案', steps: ['按近 30 日销量算安全库存', '提前与快递确认揽收', '超时订单自动告警'], source_url: '', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
+  { id: 'mock-pb-08', scene: '复购', title: '耗材订阅与复购提醒', steps: ['识别耗材类商品', '按消耗周期提醒复购', '组合装提升客单'], source_url: '', source_type: '演示帖子', market: '通用', evidence: 'medium', origin: 'curated', is_demo: true },
 ];
 
 export const AUTOMATION_LOGS: AnyRec[] = [
@@ -226,7 +226,7 @@ export function profitCalc(input: AnyRec) {
   const fixed = Number(input.fixed_cost_cny ?? 0);
   const platformFee = price * feeRate;
   const adCost = price * adRate;
-  const returnLoss = returnRate * (cost + shipping) * returnLossRate;
+  const returnLoss = price * returnRate * returnLossRate;
   const unit = price - cost - shipping - platformFee - adCost - returnLoss;
   return {
     unit_profit: Math.round(unit * 100) / 100,
@@ -248,11 +248,12 @@ function candidate(id: string, name: string, category: string, price: number, co
   return {
     id, name, category, market: 'domestic', platforms: ['淘宝', '抖音'], price_cny: price, cost_cny: cost,
     scores, total_score: total,
-    profit: { unit_profit: profit.unit_profit, margin_rate: profit.margin_rate, breakeven_units: profit.breakeven_units, assumptions_missing: [] },
+    profit: { unit_profit: profit.unit_profit, margin_rate: profit.margin_rate, breakeven_units: profit.breakeven_units, assumptions_missing: [],
+      assumptions: { shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 10000 } },
     verdict, verdict_reason: reason, approval_status: verdict === 'go' ? 'pending' : 'not_required',
     is_demo: true, fallback_demo: true, confidence: 0.72, missing_signals: [],
-    priced_count: priced, shop_count: shops, sample_count: priced + shops * 3,
-    provenance: { source: 'demo_seed', is_demo: true, sample_count: priced + shops * 3, priced_count: priced, price_basis: '演示价格带样本', cost_basis: '演示供应商报价' },
+    priced_count: priced, shop_count: shops, sample_count: priced,
+    provenance: { source: 'demo_seed', is_demo: true, sample_count: priced, priced_count: priced, price_basis: '演示价格带样本', cost_basis: '演示供应商报价' },
     price_band_stats: { count: priced, min: Math.round(price * 0.72), p25: Math.round(price * 0.86), median: price, p75: Math.round(price * 1.18), max: Math.round(price * 1.45), low_band_share: 0.24, top3_concentration: 0.41 },
     score_reasons: { demand: '演示信号：类目搜索与热点增速靠前', competition: '演示信号：头部集中度中等', margin: '演示信号：毛利空间充足', trend: '演示信号：近 14 天热度上行', risk: '演示信号：退货率需监控' },
   };
@@ -261,12 +262,15 @@ function candidate(id: string, name: string, category: string, price: number, co
 export function selectionCandidates(keyword: string) {
   const kw = keyword || '宠物智能喂食器';
   if (/喂食|宠物|猫|狗/.test(kw)) {
-    return [
+    const all = [
       candidate('mock-cand-01', '宠物智能喂食器 Pro', '宠物用品', 299, 148, { demand: 86, competition: 68, margin: 84, trend: 88, risk: 74 }, 'go', '演示结论：需求与趋势靠前、毛利空间充足，建议 Go 并备货 300 台', 128, 46),
       candidate('mock-cand-02', '宠物自动饮水机 2L', '宠物用品', 159, 72, { demand: 82, competition: 62, margin: 80, trend: 79, risk: 78 }, 'go', '演示结论：复购耗材带动长期价值，建议 Go', 96, 38),
       candidate('mock-cand-03', '全自动猫砂盆', '宠物用品', 499, 268, { demand: 78, competition: 55, margin: 66, trend: 83, risk: 52 }, 'watch', '演示结论：需求强但退货风险偏高，先处理噪音问题再放量', 64, 22),
       candidate('mock-cand-04', '宠物烘干箱', '宠物用品', 699, 385, { demand: 64, competition: 58, margin: 60, trend: 71, risk: 63 }, 'watch', '演示结论：测评热度上升但客单高、转化待验证', 41, 15),
     ];
+    // 关键词命中的候选排第一（多关键词对比取 [0] 时不再串品）
+    const hit = /饮水/.test(kw) ? 'mock-cand-02' : /猫砂/.test(kw) ? 'mock-cand-03' : /烘干/.test(kw) ? 'mock-cand-04' : 'mock-cand-01';
+    return [...all.filter((c) => c.id === hit), ...all.filter((c) => c.id !== hit)];
   }
   const seed = [...kw].reduce((s, ch) => s + ch.charCodeAt(0), 0);
   const price = 80 + (seed % 220);
@@ -283,13 +287,25 @@ export function buildAnalysis(id: string, question: string) {
   const product = PRODUCTS.find((p) => p.name.includes(kw.replace('宠物', '').slice(0, 3))) ?? PRODUCTS[0];
   const profit = profitCalc({ price_cny: product.price, cost_cny: product.cost, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 10000 });
   const evidence = [
-    { id: 'mock-ev-1', kind: 'price_band', source: '演示源·价格带样本', title: `${kw}价格带样本`, url: 'https://example.com/demo/evidence/1', excerpt: `演示证据：带价样本中位价 ¥${product.price}，头部集中度 41%。`, ts: mockAt(1, 9), is_demo: true },
-    { id: 'mock-ev-2', kind: 'hotspot', source: '演示源·电商观察', title: `${kw}热点增速`, url: 'https://example.com/demo/evidence/2', excerpt: '演示证据：近 14 天热度上行，相关热点居类目前列。', ts: mockAt(1, 9), is_demo: true },
+    { id: 'mock-ev-1', kind: 'price_band', source: '演示源·价格带样本', title: `${kw}价格带样本`, url: '', excerpt: `演示证据：带价样本中位价 ¥${product.price}，头部集中度 41%。`, ts: mockAt(1, 9), is_demo: true },
+    { id: 'mock-ev-2', kind: 'hotspot', source: '演示源·电商观察', title: `${kw}热点增速`, url: '', excerpt: '演示证据：近 14 天热度上行，相关热点居类目前列。', ts: mockAt(1, 9), is_demo: true },
     { id: 'mock-ev-3', kind: 'orders', source: '演示订单聚合', title: '近 7 天订单与退货', url: '', excerpt: '演示证据：近 7 天订单 24 单，退货主因为噪音与尺寸。', ts: mockAt(0, 8), is_demo: true },
     { id: 'mock-ev-4', kind: 'cost', source: '演示成本配置', title: '商家成本口径', url: '', excerpt: `演示证据：拿货价 ¥${product.cost}，平台费率 5%，退货率按 7% 估算。`, ts: mockAt(2, 9), is_demo: true },
   ];
+  // 结论按问题意图分支：退货类问题不再答「建议入场」（bugsweep M12）
+  const intent = /退货|售后|差评|噪音/.test(question) ? 'returns' : /竞品|价格|定价|对手/.test(question) ? 'competitor' : 'entry';
+  const intentClaim = intent === 'returns'
+    ? `${kw}退货主因为噪音与尺寸：详情页前置说明 + 夜间模式引导可降退货（演示结论）`
+    : intent === 'competitor'
+      ? `${kw}价格带中位 ¥${product.price}、头部集中度 41%，中位价竞争适中（演示结论）`
+      : `${kw}当前入场不晚：热点增速靠前且价格带中位竞争适中（演示结论）`;
+  const intentConclusion = intent === 'returns'
+    ? `${kw}退货率优化（演示结论）：主因噪音与尺寸，先在详情页补充夜间模式与尺寸对照、客服草稿先安抚给方案，观察两周退货率变化后再决定是否放量。`
+    : intent === 'competitor'
+      ? `${kw}竞品格局（演示结论）：中位价 ¥${product.price}、头部集中度 41%，建议以中位价带切入并用耗材复购做差异化。`
+      : `${kw}建议入场（演示结论）：需求与毛利成立，先以 300 台备货测款，同步处理退货主因；两周后按实际退货率复核是否放量。`;
   const claims = [
-    { text: `${kw}当前入场不晚：热点增速靠前且价格带中位竞争适中（演示结论）`, evidence_ids: ['mock-ev-1', 'mock-ev-2'], confidence_note: '演示置信：两路证据一致', expert: 'Selector' },
+    { text: intentClaim, evidence_ids: ['mock-ev-1', 'mock-ev-2'], confidence_note: '演示置信：两路证据一致', expert: 'Selector' },
     { text: `按演示成本口径单台利润约 ¥${profit.unit_profit}，毛利率约 ${Math.round(profit.margin_rate * 100)}%，回本约 ${profit.breakeven_units} 台（演示测算）`, evidence_ids: ['mock-ev-4'], confidence_note: '演示置信：成本为演示默认·待确认', expert: 'Selector' },
     { text: '退货风险需前置处理：近 7 天退货主因为噪音与尺寸，详情页应补充说明（演示结论）', evidence_ids: ['mock-ev-3'], confidence_note: '演示置信：订单样本 24 单', expert: 'Support' },
   ];
@@ -304,7 +320,7 @@ export function buildAnalysis(id: string, question: string) {
       stop_conditions: ['证据增量停滞', 'Critic 门禁通过', '步数预算上限'],
       evidence_standard: '每条结论至少一路证据支撑（演示口径）',
     },
-    conclusion: `${kw}建议入场（演示结论）：需求与毛利成立，先以 300 台备货测款，同步处理退货主因；两周后按实际退货率复核是否放量。`,
+    conclusion: intentConclusion,
     claims,
     experts: [
       { expert: 'Selector', summary: '选品视角：五维评分靠前，结论 Go（演示）', claims: claims.slice(0, 2) },
@@ -313,20 +329,25 @@ export function buildAnalysis(id: string, question: string) {
     ],
     evidence,
     counter_evidence: [
-      { id: 'mock-ev-c1', kind: 'counter', source: '演示源·社媒热榜', title: '低价竞品促销', url: 'https://example.com/demo/evidence/c1', excerpt: '演示反例：低价竞品大促可能压缩毛利，需监控价格带下沿。', ts: mockAt(1, 10), is_demo: true },
+      { id: 'mock-ev-c1', kind: 'counter', source: '演示源·社媒热榜', title: '低价竞品促销', url: '', excerpt: '演示反例：低价竞品大促可能压缩毛利，需监控价格带下沿。', ts: mockAt(1, 10), is_demo: true },
     ],
     critic: [
       { target_claim: claims[1].text, issue_type: '证据不足', severity: 'medium', detail: '成本为演示默认口径，真实拿货价未确认时结论需降级（演示质疑）', suggested_evidence: '供应商正式报价单', resolved: true },
       { target_claim: claims[0].text, issue_type: '样本偏差', severity: 'low', detail: '热点样本以演示源为主，真实模式需联盟数据复核（演示质疑）', suggested_evidence: '联盟价格带样本', resolved: false },
     ],
-    confidence: {
-      score: 0.78, level: 'high',
-      components: [
-        { key: 'evidence', label: '证据覆盖', value: 0.82, weight: 0.4, note: '演示：4 路证据' },
-        { key: 'consistency', label: '多源一致', value: 0.76, weight: 0.3, note: '演示：价格带与热点一致' },
-        { key: 'critic', label: '质疑通过', value: 0.74, weight: 0.3, note: '演示：1 条质疑已解决' },
-      ],
-    },
+    confidence: (() => {
+      // 与后端 compute_confidence 同公式同权重：演示证据真实占比 0，分档如实为中
+      const priced = selectionCandidates(kw)[0]?.priced_count ?? 0;
+      const comps = [
+        { key: 'evidence_volume', label: '证据量', value: Math.round(Math.min(1, evidence.length / 20) * 1000) / 1000, weight: 0.2, note: `演示：证据 ${evidence.length} 条（满分基准 20 条）` },
+        { key: 'source_diversity', label: '来源多样性', value: 1, weight: 0.2, note: '演示：独立来源 4 个（满分基准 4 个）' },
+        { key: 'real_ratio', label: '真实数据占比', value: 0, weight: 0.25, note: '演示：真实证据占比 0%（演示数据）' },
+        { key: 'sample_adequacy', label: '样本充足度', value: Math.round(Math.min(1, priced / 10) * 1000) / 1000, weight: 0.2, note: `演示：带价样本 ${priced}/10` },
+        { key: 'challenge_penalty', label: '质疑扣分', value: 1, weight: 0.15, note: '演示：未决质疑 1 条（高风险 0 条）' },
+      ];
+      const score = Math.round(comps.reduce((sum, x) => sum + x.value * x.weight, 0) * 1000) / 1000;
+      return { score, level: score >= 0.75 ? '高' : score >= 0.45 ? '中' : '低', components: comps };
+    })(),
     sensitivity: {
       breakeven_price: Math.round(product.cost * 1.35),
       series: [0.85, 0.92, 1, 1.08, 1.15].map((f) => {
@@ -349,23 +370,25 @@ export function analysisTrace(id: string) {
     { id: `${id}-t1`, type: 'plan', agent: 'Supervisor', title: '制定调查计划', detail: '拆解为需求、利润、风险三个子问题（演示轨迹）', ts: mockAt(0, 10, 0), seq: 1, duration_ms: 900 },
     { id: `${id}-t2`, type: 'tool_call', agent: 'Scout', title: '采集价格带证据', detail: '工具 search_hotspots 返回演示样本 128 条', ts: mockAt(0, 10, 1), seq: 2, duration_ms: 2100, tool: 'search_hotspots' },
     { id: `${id}-t3`, type: 'tool_call', agent: 'Selector', title: '利润测算', detail: '工具 calc_profit 计算单台利润与回本单数（演示）', ts: mockAt(0, 10, 2), seq: 3, duration_ms: 300, tool: 'calc_profit' },
-    { id: `${id}-t4`, type: 'judgment', agent: 'Selector', title: '形成初步结论', detail: '结论 Go，置信度 0.74（演示）', ts: mockAt(0, 10, 3), seq: 4, duration_ms: 1200 },
+    { id: `${id}-t4`, type: 'judgment', agent: 'Selector', title: '形成初步结论', detail: '初步结论 Go（演示）', ts: mockAt(0, 10, 3), seq: 4, duration_ms: 1200 },
     { id: `${id}-t5`, type: 'critic_challenge', agent: 'Critic', title: '质疑成本口径', detail: '成本为演示默认，需供应商报价复核（演示质疑）', ts: mockAt(0, 10, 4), seq: 5, duration_ms: 800 },
     { id: `${id}-t6`, type: 'replan', agent: 'Supervisor', title: '重规划补证', detail: '补充退货样本后重新评估（演示）', ts: mockAt(0, 10, 5), seq: 6, duration_ms: 600 },
-    { id: `${id}-t7`, type: 'decision', agent: 'Supervisor', title: '最终结论', detail: '结论 Go，置信度 0.78，Critic 门禁通过（演示）', ts: mockAt(0, 10, 6), seq: 7, duration_ms: 500 },
+    { id: `${id}-t7`, type: 'decision', agent: 'Supervisor', title: '最终结论', detail: '结论 Go，置信度 0.59（演示口径），Critic 门禁通过（演示）', ts: mockAt(0, 10, 6), seq: 7, duration_ms: 500 },
   ];
 }
 
 export function loopRounds(question: string) {
   const kw = question.includes('猫砂盆') ? '全自动猫砂盆' : '宠物智能喂食器';
   const cap = 5;
+  const kwProduct = PRODUCTS.find((p) => p.name.includes(kw.replace('宠物', '').slice(0, 3))) ?? PRODUCTS[0];
+  const kwProfit = profitCalc({ price_cny: kwProduct.price, cost_cny: kwProduct.cost, shipping_cny: 6, platform_fee_rate: 0.05, ad_rate: 0.08, return_rate: 0.07, return_loss_rate: 0.3, fixed_cost_cny: 10000 });
   return [
     {
       round: 1,
       plan: { action: 'gather', rationale: `把「${kw}是否值得上架」拆为需求、利润、风险三问，先取价格带与热点两路证据（演示轮次）`, tool_calls: ['search_hotspots', 'selection.analyze'] },
       tool_results: [
         { tool: 'search_hotspots', status: 'ok', duration_ms: 1200, summary: '演示：热点样本 8 条，喂食器增速居类目前列', evidence_delta: 1, new_evidence_ids: ['mock-ev-2'] },
-        { tool: 'selection.analyze', status: 'ok', duration_ms: 1800, summary: '演示：价格带中位 ¥299，带价样本 128 条', evidence_delta: 1, new_evidence_ids: ['mock-ev-1'] },
+        { tool: 'selection.analyze', status: 'ok', duration_ms: 1800, summary: `演示：价格带中位 ¥${kwProduct.price}，带价样本 ${selectionCandidates(kw)[0]?.priced_count ?? 0} 条`, evidence_delta: 1, new_evidence_ids: ['mock-ev-1'] },
       ],
       evidence_delta: 2, evidence_total: 2, new_evidence_ids: ['mock-ev-1', 'mock-ev-2'],
       reflection: { present_kinds: ['price', 'hotspot'], missing_kinds: ['orders', 'cost'], sufficient: false, note: '价格与需求两路已齐，还缺订单退货与成本口径，继续取证（演示反思）', gate_forecast: { independent_source_count: 2, evidence_count: 2, blockers: ['缺成本口径'] } },
@@ -377,7 +400,7 @@ export function loopRounds(question: string) {
       round: 2,
       plan: { action: 'gather', rationale: '补利润测算与成本口径，验证毛利门槛（演示轮次）', tool_calls: ['calc_profit'] },
       tool_results: [
-        { tool: 'calc_profit', status: 'ok', duration_ms: 300, summary: '演示：单台利润约 ¥86，毛利率约 42%，回本约 116 台', evidence_delta: 1, new_evidence_ids: ['mock-ev-4'] },
+        { tool: 'calc_profit', status: 'ok', duration_ms: 300, summary: `演示：单台利润约 ¥${kwProfit.unit_profit}，毛利率约 ${(kwProfit.margin_rate * 100).toFixed(1)}%，回本约 ${kwProfit.breakeven_units} 台`, evidence_delta: 1, new_evidence_ids: ['mock-ev-4'] },
       ],
       evidence_delta: 1, evidence_total: 3, new_evidence_ids: ['mock-ev-4'],
       reflection: { present_kinds: ['price', 'hotspot', 'cost'], missing_kinds: ['orders'], sufficient: false, note: '利润成立；退货风险未核实，补订单样本后进门禁（演示反思）', gate_forecast: { independent_source_count: 2, evidence_count: 3, blockers: ['缺退货样本'] } },
@@ -453,13 +476,42 @@ export function buildListingMaterial(id: string, params: AnyRec) {
       source: 'mock_demo', notes: ['演示数据（Mock）主图建议'],
     },
     title_metrics: { char_count: title.length, hanzi_count: [...title].filter((c) => /[\u4e00-\u9fff]/.test(c)).length, weight: title.length * 2, weight_limit: 120, limit_desc: '演示口径：标题权重上限 120', keyword_density: { 喂食器: 0.08 } },
-    versions: ['functional', 'scenario', 'value'].map((angle, i) => ({
-      material_id: id, status: 'draft', generation_mode: 'mock_demo', keyword: name, target_platform: String(params.target_platform || 'taobao'),
-      product_params: params, title_cn: i === 0 ? title : i === 1 ? `${name} 出差托管神器 远程投喂` : `${name} 高性价比 大容量`,
-      title_en: 'Smart Pet Feeder Pro', selling_points: [], detail_sections: [], pricing_script: [], search_keywords: [],
-      evidence_ids: [], guardrail_flags: [], created_at: mockAt(0, 10), updated_at: mockAt(0, 10),
-      angle, angle_label: ['功能型', '场景型', '性价比型'][i],
-    })),
+    versions: ['functional', 'scenario', 'value'].map((angle, i) => {
+      const anglePoints = [
+        [
+          { text: '远程 App 定时定量投喂，出差也不断粮（演示卖点）', evidence_ids: ['mock-ev-2'], supported: true },
+          { text: '双供电设计，断电自动切电池（演示卖点）', evidence_ids: ['mock-ev-1'], supported: true },
+          { text: '4L 大容量粮仓，密封防潮（演示卖点）', evidence_ids: [], supported: false },
+        ],
+        [
+          { text: '出差托管：远程查看余粮并一键投喂（演示卖点）', evidence_ids: ['mock-ev-2'], supported: true },
+          { text: '多猫家庭分时定量，减少抢食（演示卖点）', evidence_ids: [], supported: false },
+          { text: '夜间静音出粮，不吵睡眠（演示卖点）', evidence_ids: [], supported: false },
+        ],
+        [
+          { text: '大容量少加粮，单日成本更低（演示卖点）', evidence_ids: ['mock-ev-1'], supported: true },
+          { text: '双供电免换电池焦虑（演示卖点）', evidence_ids: ['mock-ev-1'], supported: true },
+          { text: '食品级材质易清洗，维护成本低（演示卖点）', evidence_ids: [], supported: false },
+        ],
+      ][i];
+      const angleSections = [
+        { section: '产品亮点', content: ['演示文案：远程投喂、双供电、大容量三点解决出差喂养焦虑。', '演示文案：以出差托管与多猫家庭场景切入，强调省心。', '演示文案：以大容量与低维护成本切入，强调划算。'][i] },
+        { section: '规格参数', content: '演示文案：容量 4L，适用干粮直径 2-12mm，USB/电池双供电。' },
+        { section: '使用说明', content: '演示文案：首次使用先校准出粮量，粮仓每月清洗一次。' },
+        { section: '售后保障', content: '演示文案：7 天无理由退货，质量问题免费换新。' },
+      ];
+      const supported = anglePoints.filter((p) => p.supported).length;
+      return {
+        material_id: id, status: 'draft', generation_mode: 'mock_demo', keyword: name, target_platform: String(params.target_platform || 'taobao'),
+        product_params: params, title_cn: i === 0 ? title : i === 1 ? `${name} 出差托管神器 远程投喂` : `${name} 高性价比 大容量`,
+        title_en: 'Smart Pet Feeder Pro', selling_points: anglePoints, detail_sections: angleSections,
+        pricing_script: [`日常价 ¥${price}，大促满减叠加店铺券（演示话术）`, '新客首单立减 ¥10（演示话术）'],
+        search_keywords: ['宠物喂食器', '自动喂食器', '智能投喂', '猫狗喂食器', '远程喂食'],
+        evidence_ids: ['mock-ev-1', 'mock-ev-2'], guardrail_flags: [], created_at: mockAt(0, 10), updated_at: mockAt(0, 10),
+        quality_score: { completeness: 0.9, compliance: 0.95, evidence_coverage: Math.round((supported / anglePoints.length) * 100) / 100, overall: [0.88, 0.82, 0.85][i], issues: supported < anglePoints.length ? [{ dimension: 'evidence_coverage', issue: `${anglePoints.length - supported} 条卖点缺证据引用（演示）`, fix: '补充证据或降级表述', severity: 'warning' }] : [], method: '演示评分口径' },
+        angle, angle_label: ['功能型', '场景型', '性价比型'][i],
+      };
+    }),
     version_angles: ['functional', 'scenario', 'value'],
     versions_status: 'ok', versions_note: '演示数据（Mock）：三版本文案（展示用）',
   };

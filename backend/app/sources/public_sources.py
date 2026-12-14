@@ -178,6 +178,7 @@ def _within_ttl(st, ttl):
 def refresh_all(force=False):
     status_map = db.get_source_status()
     results=[]
+    _wrote_evidence = False
     for sid, fn, ttl in FETCHERS:
         st = status_map.get(sid)
         if not force and _within_ttl(st, ttl):
@@ -187,6 +188,7 @@ def refresh_all(force=False):
         try:
             items=fn()
             for it in items: db.add_evidence(it, _now())
+            if items: _wrote_evidence = True
             now=_now()
             db.set_source_status(sid,"connected",now,f"真请求成功，入库 {len(items)} 条",last_ok_at=now,last_count=len(items))
             results.append({"source":sid,"ok":True,"count":len(items),"error":None,"skipped":False,"last_ok_at":now,"ttl_seconds":ttl})
@@ -198,4 +200,11 @@ def refresh_all(force=False):
                 continue
             db.set_source_status(sid,"failed",_now(),str(e)[:200])
             results.append({"source":sid,"ok":False,"count":0,"error":str(e)[:200],"skipped":False,"ttl_seconds":ttl})
+    if _wrote_evidence:
+        # 同 importer：证据池写入后失效热点缓存，避免 TTL 窗口内不可见。
+        try:
+            from ..services.hotspots import invalidate_hotspots_cache
+            invalidate_hotspots_cache()
+        except Exception:
+            pass
     return {"results": results}

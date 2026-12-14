@@ -230,6 +230,11 @@ export default function Overview({
 
   // deep2-dynamic：实时事件驱动静默重载（待批准/Agent/任务/告警/热点变化时页面不刷新自动更新，KPI 数字滚动过渡）。
   useLiveEvent('approvals.count_changed', () => { void load(true); });
+  useEffect(() => {
+    const onPending = () => { void load(true); };
+    window.addEventListener('cp:pending-changed', onPending);
+    return () => window.removeEventListener('cp:pending-changed', onPending);
+  }, [load]);
   useLiveEvent('agent.progress', () => { void load(true); });
   useLiveEvent('tasks.changed', () => { void load(true); });
   useLiveEvent('alerts.changed', () => { void load(true); });
@@ -691,7 +696,7 @@ export default function Overview({
           )}
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard title="今日待办" value={tickets.filter((t) => t.status === 'pending_approval').length + awaitingRuns.length} hint={`行动队列共 ${actions.length} 项（含订单/热点/提案）`} tone="primary" icon={<ListChecks />} caliber="待批准工单+待审批运行，与导航角标同口径" source="工单/运行接口汇总" onClick={() => scrollToQueue('all')} actionLabel="查看行动队列" />
+            <MetricCard title="今日待办" value={tickets.filter((t) => t.status === 'pending_approval').length + awaitingRuns.length + pendingProposals.length + (connectors?.pending_approvals ?? 0)} hint={`行动队列共 ${actions.length} 项（含订单/热点/提案）`} tone="primary" icon={<ListChecks />} caliber="待批准工单+待审批运行+待审批提案+连接器待审批，与导航角标同口径" source="工单/运行接口汇总" onClick={() => scrollToQueue('all')} actionLabel="查看行动队列" />
             <MetricCard title="真实待批工单" value={pendingRealTickets.length} hint={pendingSeedTickets.length ? `另有 ${pendingSeedTickets.length} 条示例工单（演示数据）待核实` : '示例工单不计入真实待办'} tone={pendingRealTickets.length ? 'warning' : 'success'} caliber="状态为待批准的真实客户工单" source="客服工单接口" onClick={() => goQueue('support', { queue: 'pending_approval' })} actionLabel="去客服处理" />
             <MetricCard title="待发货订单" value={ordersMetrics?.pendingShip ?? '—'} noData={ordersMetrics != null && !ordersMetrics.hasOrders} hint={ordersMetrics?.refunding ? `另有 ${ordersMetrics.refunding} 单退款中` : '需及时履约，避免超时'} tone={(ordersMetrics?.pendingShip ?? 0) > 0 ? 'warning' : 'success'} icon={<Truck />} caliber="状态为待发货的订单数" source="订单导入/接口数据" asOf={ordersMetrics?.asOf} onClick={() => goQueue('orders', { status: 'pending_ship' })} actionLabel="去发货" emptyAction={{ label: '去导入订单', onClick: () => goQueue('orders', { action: 'import' }) }} />
             <MetricCard title="可行动热点" value={actionable.length} suffix="条" hint={`数据源健康 ${sources.length ? `${sourceHealth}%（${connectedSources}/${sources.length}）` : '未上报'}`} tone="success" icon={<Flame />} caliber="过滤敏感/重复后达到行动阈值的热点" source="热点接口汇总" onClick={() => onNavigate('hotspots')} actionLabel="打开热点日报" />

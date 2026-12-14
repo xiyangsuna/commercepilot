@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, Bell, Bot, Boxes, ClipboardList, FileText, Flame, Headphones, LayoutDashboard, Megaphone, Package, RotateCcw, ScrollText, Settings, ShoppingBag, Star, TriangleAlert, Truck, Users } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary';
-import { UNAUTHORIZED_EVENT, api, hasCachedGet, probeHealth } from './api';
+import { PENDING_CHANGED_EVENT, UNAUTHORIZED_EVENT, api, hasCachedGet, probeHealth } from './api';
 import { isAdminLike, loadSession, logout, openAdmin, verifySession, type Session } from './auth';
 import { normalizeSourceHealth } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -107,7 +107,10 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(() => loadSession());
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
-  const [route, setRoute] = useState<RouteKey>('today');
+  const [route, setRoute] = useState<RouteKey>(() => {
+    const hash = window.location.hash.replace('#', '') as RouteKey;
+    return ['today','selection','listing','products','orders','aftersale','inventory','shipments','customers','support','reviews','marketing','hotspots','alerts','review','notifications','exports','imports','activity','team'].includes(hash) ? hash : 'today';
+  });
   const [teamTab, setTeamTab] = useState<'overview' | 'pipelines' | 'graph' | 'replay' | 'analysis' | 'knowledge' | 'runs'>('overview');
   const [teamAgentId, setTeamAgentId] = useState<string | undefined>(undefined);
   const [teamNonce, setTeamNonce] = useState(0);
@@ -119,6 +122,11 @@ export default function App() {
   const [listingSeed, setListingSeed] = useState<ListingSeed>({ category: '宠物智能喂食器', market: 'both', budget: 10000, nonce: 0, autoStart: false });
   const [analysisSeed, setAnalysisSeed] = useState<AnalysisSeed>({ question: '宠物智能喂食器现在入场晚不晚', nonce: 0 });
   const [runsKey, setRunsKey] = useState(0);
+  useEffect(() => {
+    const onPending = () => setRunsKey((key) => key + 1);
+    window.addEventListener(PENDING_CHANGED_EVENT, onPending);
+    return () => window.removeEventListener(PENDING_CHANGED_EVENT, onPending);
+  }, []);
   const [llmStatus, setLlmStatus] = useState<import('./types').LlmStatus | null>(null);
   const liveSnapshot = useLiveSnapshot();
   useEffect(() => {
@@ -242,9 +250,22 @@ export default function App() {
 
   const navigate = useCallback((next: RouteKey) => {
     // 旧路由兼容：深度分析/知识库已归入 Agent 团队中心
-    if (next === 'analysis') { setTeamTab('analysis'); setTeamNonce((n) => n + 1); setRoute('team'); return; }
-    if (next === 'knowledge') { setTeamTab('knowledge'); setTeamNonce((n) => n + 1); setRoute('team'); return; }
+    if (next === 'analysis') { setTeamTab('analysis'); setTeamNonce((n) => n + 1); setRoute('team'); window.location.hash = 'team'; return; }
+    if (next === 'knowledge') { setTeamTab('knowledge'); setTeamNonce((n) => n + 1); setRoute('team'); window.location.hash = 'team'; return; }
     setRoute(next);
+    if (window.location.hash.replace('#', '') !== next) window.location.hash = next;
+  }, []);
+
+  // 浏览器后退/手动改 hash/刷新恢复：hash 是路由真源之一。
+  useEffect(() => {
+    const onHash = () => {
+      const hash = window.location.hash.replace('#', '') as RouteKey;
+      if (hash === 'analysis') { setTeamTab('analysis'); setRoute('team'); return; }
+      if (hash === 'knowledge') { setTeamTab('knowledge'); setRoute('team'); return; }
+      if (['today','selection','listing','products','orders','aftersale','inventory','shipments','customers','support','reviews','marketing','hotspots','alerts','review','notifications','exports','imports','activity','team'].includes(hash)) setRoute(hash);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   const goTeam = useCallback((agentId?: string) => {
@@ -252,6 +273,7 @@ export default function App() {
     setTeamAgentId(agentId);
     setTeamNonce((n) => n + 1);
     setRoute('team');
+    window.location.hash = 'team';
   }, []);
 
   // 驻场卡跳转：route='team' 进工作台，其余按 route 跳对应业务域页（R-C 接线要求）。
@@ -277,6 +299,7 @@ export default function App() {
     setTeamTab('analysis');
     setTeamNonce((n) => n + 1);
     setRoute('team');
+    window.location.hash = 'team';
   }, []);
 
   const navGroups: ShellNavGroup[] = useMemo(() => [

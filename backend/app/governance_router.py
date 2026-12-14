@@ -16,7 +16,7 @@ SENSITIVE_ACTIONS）未带 confirm=true 返回 409 要求二次确认。
 import csv
 import io
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
@@ -68,6 +68,51 @@ def _guard(request, point):
     return _err("forbidden", "当前账号没有这个权限（治理控制台限管理员）", 403)
 
 
+def _governance_write_point(path: str) -> str:
+    suffix = path.removeprefix("/api/governance/")
+    if suffix.startswith("brand"):
+        return "gov.brand.manage"
+    if suffix.startswith("org/"):
+        return "gov.org.manage"
+    if suffix.startswith("security/"):
+        return "gov.security.manage"
+    if suffix.startswith("terminals/"):
+        return "gov.terminals.manage"
+    if suffix.startswith("employees/"):
+        return "gov.employees.manage"
+    if suffix.startswith("assets/"):
+        return "gov.assets.manage"
+    if suffix.startswith("publish"):
+        return "gov.publish.manage"
+    if suffix.startswith("usage/quotas"):
+        return "gov.usage.quota"
+    if suffix.startswith("webhooks"):
+        return "gov.openplatform.manage"
+    return "gov.overview.view"
+
+
+def _governance_write_pre_guard(request: Request):
+    """写端点先查权限再校验 body，避免无权用户借 422 探知 schema。"""
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return
+    path = request.url.path
+    if path in ("/api/governance/prefs",) or path.startswith("/api/governance/published/"):
+        return
+    deny = _guard(request, _governance_write_point(path))
+    if deny is not None:
+        message = "当前账号没有这个权限（治理控制台限管理员）"
+        try:
+            import json as _json
+            body = _json.loads(deny.body.decode("utf-8"))
+            message = body.get("error", {}).get("message") or message
+        except Exception:
+            pass
+        raise HTTPException(status_code=deny.status_code, detail=message)
+
+
+router.dependencies.append(Depends(_governance_write_pre_guard))
+
+
 def _confirm_guard(request, action_key, confirm):
     if governance_security.sensitive_confirm_required(action_key) \
             and not confirm:
@@ -86,6 +131,8 @@ def _audit(request, action, target_id="", detail=None):
 def _wrap(fn):
     try:
         return fn()
+    except LookupError as e:
+        return _err("not_found", str(e), 404)
     except ValueError as e:
         return _err("validation_error", str(e), 422)
 

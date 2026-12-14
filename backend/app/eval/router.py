@@ -6,7 +6,7 @@ from typing import Optional
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from .. import observability
 from . import runner
@@ -15,22 +15,29 @@ router = APIRouter(tags=["eval"])
 
 
 class EvalRunRequest(BaseModel):
-    suites: Optional[list] = None
-    modules: Optional[list] = None  # 精准回归：变更模块 → 子集
-    repeats: int = 1
+    model_config = ConfigDict(extra="forbid")
+    suites: Optional[list[str]] = Field(None, max_length=20)
+    modules: Optional[list[str]] = Field(None, max_length=100)  # 精准回归：变更模块 → 子集
+    repeats: int = Field(1, ge=1, le=5)
 
 
 class ReleaseCheckRequest(BaseModel):
-    suites: Optional[list] = None
-    modules: Optional[list] = None
+    model_config = ConfigDict(extra="forbid")
+    suites: Optional[list[str]] = Field(None, max_length=20)
+    modules: Optional[list[str]] = Field(None, max_length=100)
 
 
 def _resolve_suites(suites, modules):
     if modules:
         selected = runner.select_suites(modules)
         if selected:
-            return selected
-    return suites
+            return runner.validate_suites(selected)
+    return runner.validate_suites(suites)
+
+
+def _validation_error(message):
+    return JSONResponse(status_code=422, content={
+        "error": {"code": "validation_error", "message": str(message)}})
 
 
 @router.get("/api/eval/report")
@@ -64,8 +71,11 @@ def eval_trends(limit: int = 50):
 
 @router.post("/api/eval/run")
 def eval_run(req: EvalRunRequest):
-    suites = _resolve_suites(req.suites, req.modules)
-    return runner.run_eval(suites=suites, repeats=max(1, req.repeats))
+    try:
+        suites = _resolve_suites(req.suites, req.modules)
+        return runner.run_eval(suites=suites, repeats=req.repeats)
+    except ValueError as e:
+        return _validation_error(e)
 
 
 @router.get("/api/eval/candidates")
@@ -102,8 +112,11 @@ def eval_ab(k: int = 5, b_mode: str = "no_rewrite"):
 @router.post("/api/eval/release-check")
 def eval_release_check(req: ReleaseCheckRequest):
     """发布门禁：运行评估并对比基线，低于门槛拦截并给差异明细。"""
-    suites = _resolve_suites(req.suites, req.modules)
-    result = runner.release_check(suites=suites)
+    try:
+        suites = _resolve_suites(req.suites, req.modules)
+        result = runner.release_check(suites=suites)
+    except ValueError as e:
+        return _validation_error(e)
     if not result["passed"]:
         return JSONResponse(status_code=409, content=result)
     return result

@@ -269,8 +269,9 @@ function DeepReviewCard() {
 function FinanceViewCard() {
   const [summary, setSummary] = useState<{
     order_count: number; total_amount: number; settlement_amount: number;
+    paid_count?: number; paid_amount?: number;
     by_status_label: Record<string, number>;
-    by_platform: Array<{ platform: string; count: number; amount: number }>;
+    by_platform: Array<{ platform: string; count: number; amount: number; paid_count?: number; paid_amount?: number }>;
   } | null>(null);
   const [error, setError] = useState('');
 
@@ -287,16 +288,19 @@ function FinanceViewCard() {
   useEffect(() => { void loadFinance(); }, [loadFinance]);
 
   const refundCount = summary ? (summary.by_status_label['退款中'] ?? 0) + (summary.by_status_label['已退款'] ?? 0) : 0;
-  const refundRate = summary && summary.order_count > 0 ? refundCount / summary.order_count : null;
+  // 销售收入与退款率统一已付口径（排除待付款/已取消），与周报一致
+  const paidCount = summary ? (summary.paid_count ?? summary.order_count) : 0;
+  const paidAmount = summary ? (summary.paid_amount ?? summary.total_amount) : 0;
+  const refundRate = summary && paidCount > 0 ? refundCount / paidCount : null;
 
   return (
-    <SectionCard title="财务视图" description="销售/结算/退款与渠道构成，来自订单台账真实数据；毛利口径见利润偏差归因与选品测算" className="mt-4">
+    <SectionCard title="财务视图" description="销售/结算/退款与渠道构成，来自订单台账（销售收入为已付口径，不含待付款与已取消）；毛利口径见利润偏差归因与选品测算" className="mt-4">
       {error ? <ErrorState text={error} onRetry={() => void loadFinance()} /> : !summary ? <LoadingState label="正在加载财务视图…" variant="kpi" /> : summary.order_count === 0 ? (
         <EmptyState compact title="暂无订单数据" description="导入平台订单后，这里汇总销售收入、结算金额、退款率与渠道构成。" />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard title="销售收入" value={`¥${summary.total_amount.toFixed(2)}`} hint={`${summary.order_count} 笔订单`} />
+            <MetricCard title="销售收入" value={`¥${paidAmount.toFixed(2)}`} hint={`${paidCount} 笔已付订单`} />
             <MetricCard title="结算金额" value={`¥${summary.settlement_amount.toFixed(2)}`} hint="已结算口径" />
             <MetricCard title="退款率" value={refundRate == null ? '—' : percent(refundRate)} hint={`${refundCount} 笔退款相关`} tone={refundRate != null && refundRate > 0.15 ? 'warning' : 'success'} />
             <MetricCard title="待发货" value={String(summary.by_status_label['待发货'] ?? 0)} hint="需及时履约" tone={(summary.by_status_label['待发货'] ?? 0) > 0 ? 'warning' : 'success'} />
@@ -306,7 +310,7 @@ function FinanceViewCard() {
               <p className="mb-2 text-sm font-medium">渠道构成</p>
               <div className="flex flex-wrap gap-2">
                 {summary.by_platform.map((p) => (
-                  <Badge key={p.platform} variant="secondary">{p.platform}：{p.count} 笔 · ¥{p.amount.toFixed(2)}</Badge>
+                  <Badge key={p.platform} variant="secondary">{p.platform}：{p.paid_count ?? p.count} 笔 · ¥{(p.paid_amount ?? p.amount).toFixed(2)}</Badge>
                 ))}
               </div>
             </div>
@@ -329,6 +333,7 @@ export default function BusinessReview({
   onAnalysis: (question: string) => void;
 }) {
   const [loading, setLoading] = useState(true);
+  const [loadSeconds, setLoadSeconds] = useState(0);
   const [error, setError] = useState('');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [daily, setDaily] = useState<{ date: string; markdown: string } | null>(null);
@@ -337,6 +342,12 @@ export default function BusinessReview({
   const [logs, setLogs] = useState<AutomationLog[]>([]);
   const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
   const [hotspots, setHotspots] = useState<Hotspot[]>([]);
+
+  useEffect(() => {
+    if (!loading) { setLoadSeconds(0); return; }
+    const timer = window.setInterval(() => setLoadSeconds((v) => v + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [loading]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -447,7 +458,7 @@ export default function BusinessReview({
       workflow="打开看复盘结论（0 步）→ 点跟进行动跳转处理（1 步）→ 回到今日行动确认清零"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新复盘</Button>}
     >
-      {loading ? <LoadingState label="正在生成经营复盘…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
+      {loading ? <LoadingState label={loadSeconds < 3 ? '正在生成经营复盘：汇总订单与成本…' : loadSeconds < 7 ? '正在生成经营复盘：核对结论命中与评估门禁…' : `正在生成经营复盘：整理周报与跟进行动…（已等待 ${loadSeconds}s）`} /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="真实待批工单" value={realPendingTickets.length} hint={seedPendingTickets.length ? `示例工单（演示数据） ${seedPendingTickets.length} 条待核实` : '客服队列状态'} tone={realPendingTickets.length ? 'warning' : 'success'} />

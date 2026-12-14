@@ -651,27 +651,41 @@ def list_orders(platform: str = "", status: str = "", date_from: str = "",
     by_status = {s: 0 for s in STATUSES}
     by_platform = {}
     total_amount = goods_amount = settlement_amount = 0.0
+    # 已付口径：销售额只计已付款订单（排除待付款/已取消），供经营指标使用
+    paid_amount = 0.0
+    paid_count = 0
     goods_coverage = 0
     for it in items_all:
         by_status[it["status"]] = by_status.get(it["status"], 0) + 1
         amt = it["amount"] or 0
         total_amount += amt
+        is_paid = it["status"] not in ("pending_pay", "cancelled")
+        if is_paid:
+            paid_amount += amt
+            paid_count += 1
         if it.get("goods_amount") is not None:
             goods_coverage += 1
             goods_amount += it["goods_amount"] or 0
         settlement_amount += it.get("settlement_amount") or 0
         ch = by_platform.setdefault(it["platform"], {
             "platform": it["platform"], "platform_label": it["platform_label"],
-            "order_count": 0, "total_amount": 0.0, "settlement_amount": 0.0})
+            "order_count": 0, "total_amount": 0.0, "settlement_amount": 0.0,
+            "paid_count": 0, "paid_amount": 0.0})
         ch["order_count"] += 1
         ch["total_amount"] += amt
         ch["settlement_amount"] += it.get("settlement_amount") or 0
+        if is_paid:
+            ch["paid_count"] += 1
+            ch["paid_amount"] += amt
     for ch in by_platform.values():
         ch["total_amount"] = round(ch["total_amount"], 2)
         ch["settlement_amount"] = round(ch["settlement_amount"], 2)
+        ch["paid_amount"] = round(ch["paid_amount"], 2)
     summary = {
         "order_count": len(items_all),
         "total_amount": round(total_amount, 2),
+        "paid_count": paid_count,
+        "paid_amount": round(paid_amount, 2),
         "goods_amount": round(goods_amount, 2),
         "goods_amount_coverage": goods_coverage,
         "settlement_amount": round(settlement_amount, 2),

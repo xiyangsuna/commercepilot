@@ -115,7 +115,7 @@ export default function NotificationsCenter() {
                 </div>
                 {!n.read && (
                   <Button variant="ghost" size="sm" onClick={() => void markRead(n.id)}>
-                    <Check className="mr-1 h-3.5 w-3.5" /> 已读
+                    <Check className="mr-1 h-3.5 w-3.5" /> 标为已读
                   </Button>
                 )}
               </li>

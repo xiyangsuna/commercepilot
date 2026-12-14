@@ -152,10 +152,12 @@ def deep_history(keyword: str = ""):
 
 
 @router.post("/api/selection/deep/bundle")
-def deep_bundle(req: BundleRequest):
+async def deep_bundle(req: BundleRequest):
     _check_market(req.market)
     if len((req.keyword or "").strip()) < 2:
         raise HTTPException(status_code=422, detail="keyword 至少 2 个字")
-    return deep.deep_bundle(req.keyword.strip(), req.market, req.budget_cny,
-                            _weights(req), use_real=req.use_real,
-                            candidate_id=req.candidate_id or None)
+    from ..async_jobs import run_job_soft
+    return await run_job_soft("deep_bundle_job",
+        (req.keyword.strip(), req.market, req.budget_cny, _weights(req),
+         req.use_real, req.candidate_id or None),
+        meta={"kind": "deep_bundle", "keyword": req.keyword.strip()})

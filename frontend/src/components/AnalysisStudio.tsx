@@ -602,9 +602,7 @@ export default function AnalysisStudio({
       let analysis: AnalysisResult;
       if (selectedTemplate) {
         try {
-          const resp = await deepFetch('/api/analysis/deep/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: nextQuestion.trim(), market, template_id: selectedTemplate }) });
-          if (!resp.ok) throw new Error('深度分析启动失败，请稍后重试');
-          analysis = normalizeAnalysis(await resp.json(), nextQuestion.trim());
+          analysis = normalizeAnalysis(await api.analysisDeepStart({ question: nextQuestion.trim(), market, template_id: selectedTemplate }), nextQuestion.trim());
           setDeepNote('');
         } catch {
           setDeepNote('模板子问题暂未并入调查计划，已按普通方式启动（模板仅填充问题）。');
@@ -712,10 +710,11 @@ export default function AnalysisStudio({
         const run = await chainFetch<ChainRun>(`/api/analysis/chain/${encodeURIComponent(chainRunId)}`);
         if (cancelled) return;
         setChainRun(run);
-        if (['completed', 'failed'].includes(run.status)) {
+        if (['completed', 'failed', 'blocked_by_critic'].includes(run.status)) {
           setChainRunId('');
           void loadChainHistory();
           if (run.status === 'completed') toast.success('深度链条已完成');
+          else if (run.status === 'blocked_by_critic') toast.success('深度链条已结束：结论被 Critic 门禁拦截，缺失项见结论区');
           else setChainError('深度链条执行失败：某阶段未跑完，可重新生成计划后重试');
         }
       } catch (err) {
@@ -966,7 +965,7 @@ export default function AnalysisStudio({
                 <Button disabled={loopBusy || loopRunning || chainRunning} onClick={() => void startLoopRun()}>
                   <Play /> {loopRunning ? '循环执行中…' : '启动自主循环'}
                 </Button>
-                <span className="text-xs text-muted-foreground">使用上方经营问题与预算；默认步数预算 12 步，无 LLM key 时为规则版循环并明示。</span>
+                <span className="text-xs text-muted-foreground">使用上方经营问题；循环缰绳：步数预算 12 步、单轮成本上限 ¥5.00（与经营预算无关），无 LLM key 时为规则版循环并明示。</span>
               </div>
               {loopError && <ErrorState text={loopError} onRetry={() => void startLoopRun()} />}
               {loopRun && <LoopRoundsView run={loopRun} />}

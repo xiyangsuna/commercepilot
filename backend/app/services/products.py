@@ -1324,6 +1324,8 @@ def batch_price(items):
             price = _parse_price(item.get("price_cny"))
             if price is None or price <= 0:
                 raise ProductError("售价必须大于 0")
+            if price > 100_000_000:
+                raise ProductError("售价超出合理范围（上限 ¥1 亿）")
             edits = {"price_cny": price}
             if "cost_cny" in item:
                 edits["cost_cny"] = item.get("cost_cny")

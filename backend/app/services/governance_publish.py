@@ -178,11 +178,11 @@ def view_publication(slug):
                         "expires_at, views FROM gov_publications WHERE slug=?",
                         (slug,)).fetchone()
         if not row:
-            raise ValueError("分享链接不存在或已被删除")
+            raise LookupError("分享链接不存在或已被删除")
         if row[4] != "published":
-            raise ValueError("该页面已下线，暂不可访问")
+            raise LookupError("该页面已下线，暂不可访问")
         if row[5] and row[5] <= now_iso():
-            raise ValueError("该分享链接已过期")
+            raise LookupError("该分享链接已过期")
         c.execute("UPDATE gov_publications SET views=views+1 WHERE id=?",
                   (row[0],))
         c.commit()

@@ -4,7 +4,7 @@
 - 登录令牌：JWTStrategy 签发，CookieTransport 下发（httponly cookie）
 - 登出失效：服务端 sessions 表存 token 哈希，登出删记录后 JWT 即使未过期也拒绝
 - 登录锁定：同 IP+用户名连续失败达阈值（默认 5 次）锁定（默认 300 秒，
-  login_lockouts 表持久化，429 含剩余时间；env LOGIN_FAIL_LIMIT /
+  login_lockouts 表持久化，错误密码触发指数退避 429，正确密码可解锁；env LOGIN_FAIL_LIMIT /
   LOGIN_LOCK_SECONDS 可调）
 - 角色：owner/admin/operator（role 列，owner/admin 同步 is_superuser；
   owner 为 env 引导的所有者特殊账号，不可停用/降权，见 bootstrap_owner）
@@ -85,6 +85,12 @@ def login_lock_seconds() -> int:
     if os.environ.get("LOGIN_LOCK_SECONDS"):
         return _env_int("LOGIN_LOCK_SECONDS", LOGIN_LOCK_SECONDS)
     return _gov_policy_value("login_lock_seconds", LOGIN_LOCK_SECONDS)
+
+
+def login_lock_max_seconds() -> int:
+    if os.environ.get("LOGIN_LOCK_MAX_SECONDS"):
+        return max(login_lock_seconds(), _env_int("LOGIN_LOCK_MAX_SECONDS", 900))
+    return max(login_lock_seconds(), _gov_policy_value("login_lock_max_seconds", 900))
 
 
 def session_ttl_hours() -> int:
@@ -194,9 +200,26 @@ async def get_user_manager(user_db=Depends(get_user_db)):
     yield UserManager(user_db, password_helper)
 
 
+class _SessionJWTStrategy(JWTStrategy):
+    """每会话唯一 jti：fastapi-users 默认 payload 仅 sub/aud/exp，
+    同一秒内多次登录会生成完全相同的 token 并共用一条会话记录，
+    导致会话列表无法区分、逐个撤销失效（扫荡终验 L4-09 暴露）。
+    加入 jti 后每次登录 token 必不同，会话可逐个定位与撤销。"""
+
+    async def write_token(self, user) -> str:
+        import uuid
+
+        from fastapi_users.jwt import generate_jwt
+
+        data = {"sub": str(user.id), "aud": self.token_audience,
+                "jti": uuid.uuid4().hex}
+        return generate_jwt(data, self.encode_key, self.lifetime_seconds,
+                            algorithm=self.algorithm)
+
+
 def get_jwt_strategy() -> JWTStrategy:
     ttl = session_ttl_hours() * 3600
-    return JWTStrategy(secret=_jwt_secret(), lifetime_seconds=ttl)
+    return _SessionJWTStrategy(secret=_jwt_secret(), lifetime_seconds=ttl)
 
 
 def get_cookie_transport() -> CookieTransport:
@@ -337,8 +360,11 @@ def _record_login_failure(ip: str, username: str) -> int:
         failures += 1
         locked_until = None
         if failures >= login_fail_limit():
-            locked_until = (now + timedelta(
-                seconds=login_lock_seconds())).isoformat()
+            # 指数退避并封顶：持续猜测越久等待越久，但合法用户凭正确密码可立即解锁。
+            exponent = min(10, failures - login_fail_limit())
+            lock_seconds = min(login_lock_max_seconds(),
+                               login_lock_seconds() * (2 ** exponent))
+            locked_until = (now + timedelta(seconds=lock_seconds)).isoformat()
         c.execute(
             "INSERT INTO login_lockouts(ip,username,failures,locked_until,"
             "updated_at) VALUES(?,?,?,?,?) ON CONFLICT(ip,username) DO "
@@ -399,15 +425,6 @@ async def login(req: LoginRequest, request: Request,
                 user_manager: UserManager = Depends(get_user_manager)):
     ip = request.client.host if request.client else ""
     remaining = _lockout_remaining(ip, req.username)
-    if remaining > 0:
-        audit.record(req.username, "", "login_rate_limited", "user",
-                     req.username, {"retry_after_seconds": remaining}, ip=ip)
-        minutes = max(1, -(-remaining // 60))
-        resp = _err("rate_limited",
-                    f"登录失败次数过多，账号已临时锁定，请约 {minutes} 分钟后再试",
-                    429, retry_after_seconds=remaining)
-        resp.headers["Retry-After"] = str(remaining)
-        return resp
     user = await user_manager.authenticate(
         SimpleNamespace(username=req.username, password=req.password))
     if user and not user.is_active:
@@ -416,11 +433,27 @@ async def login(req: LoginRequest, request: Request,
                      {"reason": "account_disabled"}, ip=ip)
         return _err("unauthorized", "该账号已被停用，请联系管理员启用", 401)
     if not user:
+        was_locked = remaining > 0
         _record_login_failure(ip, req.username)
         audit.record(req.username, "", "login_failed", "user", req.username,
-                     {"reason": "invalid_credentials"}, ip=ip)
+                     {"reason": "invalid_credentials", "was_locked": was_locked}, ip=ip)
+        remaining = _lockout_remaining(ip, req.username)
+        # 达到失败上限的本次尝试仍按 401 返回，锁定对后续尝试生效（429）。
+        if was_locked and remaining > 0:
+            audit.record(req.username, "", "login_rate_limited", "user",
+                         req.username, {"retry_after_seconds": remaining}, ip=ip)
+            minutes = max(1, -(-remaining // 60))
+            resp = _err("rate_limited",
+                        f"登录失败次数过多，账号已临时锁定，请约 {minutes} 分钟后再试；使用正确密码可立即解锁",
+                        429, retry_after_seconds=remaining)
+            resp.headers["Retry-After"] = str(remaining)
+            return resp
         return _err("unauthorized", "用户名或密码错误", 401)
+    # 正确密码即解锁：共享出口 IP 下攻击者不能把合法管理员锁在门外。
     _clear_login_failures(ip, req.username)
+    if remaining > 0:
+        audit.record(req.username, user.role, "login_lockout_cleared", "user",
+                     req.username, {"retry_after_seconds": remaining}, ip=ip)
     strategy = get_jwt_strategy()
     backend = get_auth_backend()
     # 先让 backend 生成登录响应（其内部 write_token 决定 Cookie 中的 token），
@@ -638,6 +671,10 @@ ADMIN_ONLY = [
     ("GET", re.compile(r"^/api/pm/")),
     ("POST", re.compile(r"^/api/pm/")),
     ("PUT", re.compile(r"^/api/pm/")),
+    # API 令牌发放/吊销（开放平台凭据管理，仅 admin/owner）
+    ("GET", re.compile(r"^/api/gap/tokens$")),
+    ("POST", re.compile(r"^/api/gap/tokens$")),
+    ("DELETE", re.compile(r"^/api/gap/tokens/[^/]+$")),
     # 模型提供商配置（deep2-models）：/api/admin/ 前缀补 PUT/DELETE
     ("PUT", re.compile(r"^/api/admin/")),
     ("PATCH", re.compile(r"^/api/admin/")),

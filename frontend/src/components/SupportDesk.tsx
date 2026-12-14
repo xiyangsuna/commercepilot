@@ -110,6 +110,11 @@ export default function SupportDesk() {
   }, [loadDeep]);
 
   useEffect(() => { void load(false); }, [load]);
+  useEffect(() => {
+    const onPending = () => { void load(false); };
+    window.addEventListener('cp:pending-changed', onPending);
+    return () => window.removeEventListener('cp:pending-changed', onPending);
+  }, [load]);
 
   const filtered = useMemo(() => tickets.filter((ticket) => {
     if (scope === 'real' && ticket.is_demo) return false;

@@ -61,7 +61,10 @@ def test_manual_create_validation(pclient):
     r = _create(pclient, name="")
     assert r.status_code == 422 and "商品名" in r.json()["detail"]
     r = _create(pclient, cost_cny=-1)
-    assert r.status_code == 422 and "拿货价" in r.json()["detail"]
+    # 负拿货价在请求模型层被拦（ge=0）：独立 app 无 main 的中文映射
+    # 处理器，detail 为 pydantic 列表，须能定位到 cost_cny 字段；
+    # 生产 main app 会映射为「拿货价：不能小于0」（见扫荡回归测试）。
+    assert r.status_code == 422 and "cost_cny" in str(r.json()["detail"])
 
 
 def test_manual_create_dedupe_same_platform_url(pclient):

@@ -64,6 +64,7 @@ def get_llm_status():
 
 @router.get("/api/llm/costs")
 def get_llm_costs(limit: int = 200):
+    limit = min(1000, max(1, int(limit)))
     """成本台账聚合（经营复盘消费）：总量/按 Agent/按模型/明细。"""
     from .llm_client import cost_ledger
     return cost_ledger(limit=limit)
@@ -71,7 +72,14 @@ def get_llm_costs(limit: int = 200):
 
 @router.get("/api/llm/costs/{run_id}")
 def get_llm_costs_by_run(run_id: str):
+    from .. import db
     from .llm_client import cost_ledger
+    # run_id 须对应真实运行/分析/任务/轨迹；拼错 id 不再静默返回全零台账。
+    exists = bool(db.get_run(run_id) or db.get_analysis(run_id)
+                  or db.get_task(run_id) or db.list_trace(run_id))
+    if not exists:
+        return JSONResponse(status_code=404, content={
+            "error": {"code": "not_found", "message": "运行记录不存在"}})
     return cost_ledger(run_id=run_id)
 
 
