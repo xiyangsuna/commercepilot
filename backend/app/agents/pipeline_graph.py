@@ -307,6 +307,9 @@ def approve_pipeline(pid: str, gate: str, decision: str, reason: str = None):
     config = {"configurable": {"thread_id": payload["thread_id"]}}
     _interrupt, Command = _lg_types()
     graph.invoke(Command(resume={"decision": decision, "reason": reason}), config)
+    from ..observability import record_approval
+    record_approval("pipeline_gate", pid, decision == "approve", "operator",
+                    run_id=pid, detail={"gate": gate, "reason": reason})
     return _sync_after_invoke(graph, config, pid, payload["created_at"]), None
 
 def advance_pipeline(pid: str):

@@ -1,5 +1,9 @@
 # 可观测性（v0.3）：Langfuse 上报 + 本地 Trace 回放 + 运行指标
 
+> Langfuse 已升级为全链路主通道（trace 树/generation/scores/Dataset/
+> 审批/离线补传），见 [langfuse-integration.md](langfuse-integration.md)。
+> 本页保留 v0.3 双路 trace 与五指标口径说明。
+
 实现：`backend/app/observability.py`、`backend/app/services/metrics.py`。
 规格：`openspec/changes/add-v03-observability-eval-finetuning/specs/observability-eval/spec.md`。
 

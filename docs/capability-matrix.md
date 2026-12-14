@@ -34,7 +34,7 @@
 | CI/CD 质量门禁 | 28（15%） | CI+评估 baseline 门禁+精准回归 | 已具备 |
 | 微调 | 24（13%） | LoRA v2 CPU 真跑（121 条+hard×2 过采样、2 epoch 计划、step190 检查点）；准确率 0.9429（基座 0.200、规则 0.600、v1 0.571），难子集 0.30→0.90，格式合规 0.9714（backend/evidence/deep-finetune/） | 已具备 |
 | Skill 机制 | 24（13%） | Skill 注册表 4 技能+迷你评估 3/3 | 已具备 |
-| 可观测性 | 21（11%） | Langfuse env 门控+本地 trace 回放+运行五指标（本地回放已实测） | 部分（Langfuse 真上报待 key） |
+| 可观测性 | 21（11%） | Langfuse 正式集成（官方 SDK 3.15.0）：全链路 trace 树（轮次/工具/Critic span）+LLM generation（用量/成本）+评测 scores+黄金集 Dataset 同步+审批 span/score；本地 trace 降级离线兜底（恢复后 backfill 补传）；管理后台观测页 Langfuse 跳转入口；真实 SDK 载荷核查证据 docs/langfuse-integration.md（本机无 Docker，云端/自托管 UI 验收待用户 key 或 Docker 主机） | 已具备（集成完成并载荷验证；真实服务端验收待 key） |
 | 高并发/分布式 | 20（11%） | 异步队列+背压+压测（并发 5 成功率 100%） | 已具备 |
 
 ## 第 1 类 Agent开发（51 JD）
@@ -62,7 +62,7 @@
 | 高并发/分布式 | 13/51 | 异步队列+背压+压测报告 | 已具备 |
 | Skill 机制 | 13/51 | 注册表+4 Skill+版本 trace | 已具备 |
 | 微调 | 12/51 | LoRA v2 真跑 0.9429 超规则 0.600（backend/evidence/deep-finetune/）+Ollama 执行器（主链路 env 切换已接入，mock 实测） | 已具备（Ollama 真实推理待环境，needs_env） |
-| 可观测性 | 9/51 | Langfuse env 门控+本地回放+五指标 | 部分（真上报待 key） |
+| 可观测性 | 9/51 | Langfuse 全链路集成（trace 树/generation/scores/Dataset/审批）+本地兜底回放+五指标；证据 docs/langfuse-integration.md | 已具备（真实服务端验收待 key） |
 | 结构化输出 | JD 明示 | 校验重试修正+失败率指标 | 已具备 |
 | CI/CD | 5/51 | Actions 双工作流+评估门禁 | 已具备 |
 
@@ -149,7 +149,7 @@
 |---|---|---|
 | Shopme 商品搜索数据 | 服务端关闭免 Key（401） | 客户端已实现，配 `SHOPME_API_KEY`（邮件 navi@shopmeagent.com 申请）后启用 |
 | Sorftime 跨境数据 | 数据工具需 Account-SK，工具目录被鉴权闸门隐藏 | 握手已实测，注册免费 Account-SK 配 `SORFTIME_KEY` 后启用 |
-| Langfuse 真上报 | 无 Langfuse 密钥 | 本地同 schema trace 存储+回放已实测；配三件套 env 后上报，自托管见 docker-compose.langfuse.yml |
+| Langfuse 真实服务端验收 | 集成已完成（官方 SDK 全链路+载荷核查）；本机无 Docker 未拉起自托管服务端 | 用户注册云端免费版配 key，或在有 Docker 主机跑 docker-compose.langfuse.yml（已预置项目/key），步骤见 docs/langfuse-integration.md |
 | LLM Judge 一致率 | 直连 LLM API 无 key | 桥接真跑基线已建立（26/26，一致率 1.0/κ 1.0，llm-judge-baseline.md）；直连路径 needs_key：配 DEEPSEEK/OPENAI key 后自动启用并复测基线 |
 | 苏宁商品价格 | 价格异步加载，SSR 内嵌 JSON 提取不到 | 企业级改造后：价格主源已切换三家官方联盟 API（待用户注册 key）；苏宁仅作标题补充，带价样本不足时选品拒绝结论并列缺失，不再回退演示 |
 | 联盟 API 真实价格/销量 | 需用户注册开发者账号 | 三家薄客户端+签名测试已落地；配 TAOBAO/JD/PDD env 后启用，空结果作信号 |
@@ -259,7 +259,7 @@ backend/evidence/ 各目录：
 | 1688 批发价官方 API | needs_license：接口骨架已留 | 个体户执照后启用；执照前商家成本手动/CSV |
 | LLM 真实生成（直连） | needs_key：LiteLLM 层+桥接真跑已实测；26 家预设+场景路由+探活已落地（L 线，backend/evidence/deep2-models/） | 在管理后台「模型配置」填任一家 key（或配 DEEPSEEK_API_KEY 等 env）后一键连接测试 |
 | LLM Judge 直连一致率 | needs_key：桥接基线 1.0 已建立 | 配 key 后自动启用复测 |
-| Langfuse 真上报 | needs_key：本地同 schema trace+回放已实测 | 配三件套 env 或自托管 compose |
+| Langfuse 真实服务端验收 | 集成完成：全链路 trace/generation/scores/Dataset/审批+离线补传，官方 SDK 载荷核查通过（docs/langfuse-integration.md） | 云端免费版配 key 或 Docker 主机跑 docker-compose.langfuse.yml 后做 UI 验收 |
 | Sorftime 跨境数据 / Shopme 搜索 | needs_key：握手/客户端已实测 | 注册 Account-SK / 邮件申请配 env |
 | 高德/快递100 官方 MCP | needs_key：注册表已明示 | 配对应 key 后启用；Open-Meteo 已实测接通 |
 | 钉钉/飞书/企微真实租户推送 | needs_webhook：mock 全链路已实测 | 配群机器人 webhook |

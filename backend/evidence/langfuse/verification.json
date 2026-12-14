@@ -1,0 +1,154 @@
+{
+ "note": "官方 langfuse SDK 3.15.0 真实载荷核查（本地摄入 stub 接收；本机无 Docker 未自托管服务端）",
+ "spans_total": 84,
+ "scores": [
+  {
+   "name": "critic_pass",
+   "value": 0.0,
+   "trace": "e7ac2ac993334640",
+   "observation": "e63f89acd6cb"
+  },
+  {
+   "name": "hit_rate",
+   "value": 0.98,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": ""
+  },
+  {
+   "name": "violation_rate",
+   "value": 0.0,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": ""
+  },
+  {
+   "name": "gold_agreement",
+   "value": 0.9286,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": ""
+  },
+  {
+   "name": "citation_coverage",
+   "value": 1.0,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": ""
+  },
+  {
+   "name": "calibration_error",
+   "value": 0.066,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": ""
+  },
+  {
+   "name": "hallucination_rate_approx",
+   "value": 0.0,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": ""
+  },
+  {
+   "name": "spearman",
+   "value": 1.0,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": ""
+  },
+  {
+   "name": "support:hit_rate",
+   "value": 1.0,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": "2ac4c37d7f15"
+  },
+  {
+   "name": "selection:hit_rate",
+   "value": 0.9412,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": "a36cba83461a"
+  },
+  {
+   "name": "analysis:hit_rate",
+   "value": 1.0,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": "656c5ea616c0"
+  },
+  {
+   "name": "analysis:citation_coverage",
+   "value": 1.0,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": "656c5ea616c0"
+  },
+  {
+   "name": "analysis:calibration_error",
+   "value": 0.066,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": "656c5ea616c0"
+  },
+  {
+   "name": "analysis:hallucination_rate_approx",
+   "value": 0.0,
+   "trace": "4d5dd50bb2444ff6",
+   "observation": "656c5ea616c0"
+  },
+  {
+   "name": "critic_pass",
+   "value": 1.0,
+   "trace": "5884b9ffc1574d4a",
+   "observation": "9cf6197a22a9"
+  },
+  {
+   "name": "conclusion_confidence",
+   "value": 0.82,
+   "trace": "5884b9ffc1574d4a",
+   "observation": "9cf6197a22a9"
+  },
+  {
+   "name": "human_approval",
+   "value": 1.0,
+   "trace": "e4242362e367408b",
+   "observation": "c0a35db48d3a"
+  }
+ ],
+ "datasets": {
+  "commercepilot-hotspot": 17,
+  "commercepilot-selection": 34,
+  "commercepilot-support": 32,
+  "commercepilot-analysis": 34,
+  "commercepilot-adversarial": 32
+ },
+ "span_names": {
+  "LoopEngine:loop_start": 2,
+  "tool:selection.analyze": 2,
+  "LoopEngine:loop_round": 8,
+  "round-1": 2,
+  "tool:hotspots.list_hotspots": 1,
+  "round-2": 1,
+  "tool:knowledge.search": 1,
+  "round-3": 1,
+  "tool:brands.list_brands": 1,
+  "round-4": 1,
+  "tool:analysis.trend_lifecycle": 1,
+  "round-5": 1,
+  "tool:merchant_config.calc_profit": 1,
+  "round-6": 1,
+  "round-7": 1,
+  "tool:selection.expand": 1,
+  "round-8": 1,
+  "LoopEngine:loop_stop": 2,
+  "critic_gate": 2,
+  "LoopEngine:critic_gate": 2,
+  "LoopEngine:loop_conclusion": 2,
+  "loop-analysis": 1,
+  "Evaluator:decision": 1,
+  "suite:support": 1,
+  "suite:selection": 1,
+  "suite:analysis": 1,
+  "eval_run": 1,
+  "llm:mock": 1,
+  "loop-custom": 1,
+  "approval:support_ticket": 2
+ },
+ "generations": [
+  {
+   "name": "llm:mock",
+   "usage": "{\"input\": 210, \"output\": 45}",
+   "cost": "{\"total\": 4.2e-05}"
+  }
+ ]
+}

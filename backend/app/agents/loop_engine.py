@@ -1325,12 +1325,21 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
         if isinstance(planner, LLMPlanner) and planner.cost_cny() >= config.cost_cap():
             stop_reason = "cost_cap"                           # 缰绳2 成本上限
             break
+        # 每轮一个 span（计划/工具/反思/证据增量），Langfuse trace 树层级
+        round_span = trace_ctx.span(
+            f"round-{state.steps + 1}", as_type="span", agent="LoopEngine",
+            node="loop",
+            input={"round": state.steps + 1, "evidence_total": len(state.evidence),
+                   "mode": state.mode}) if trace_ctx is not None else None
         reflection_before = reflect_fn(state)
         try:
             action = planner.plan(state, reflection_before)
         except CostCapExceeded:
             stop_reason = "cost_cap"
             _record_round_cost(state, planner)
+            if round_span is not None:
+                round_span.end(output={"stop": "cost_cap"}, level="WARNING",
+                               status_message="cost cap reached during planning")
             break
         except PlannerDegraded as e:
             _record_round_cost(state, planner)  # 先落失败调用的用量再降级
@@ -1345,6 +1354,9 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
             if action.claims:
                 state.llm_claims = action.claims
             state.planner_note = action.conclusion_text or action.rationale
+            if round_span is not None:
+                round_span.end(output={"finish": True, "stop_reason": stop_reason,
+                                       "rationale": action.rationale})
             break
         tool_results, round_delta, added_all = [], 0, []
         for name, args in action.tool_calls:
@@ -1352,7 +1364,16 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
             if tool is None:
                 tool_results.append({"tool": name, "status": "unknown_tool"})
                 continue
-            outcome, delta, added_ids = _execute_tool(state, tool, args)
+            if trace_ctx is not None:
+                with trace_ctx.span(f"tool:{name}", as_type="tool",
+                                    agent="LoopEngine", node="loop",
+                                    input={"args": _jsonable(args or {})}) as tsp:
+                    outcome, delta, added_ids = _execute_tool(state, tool, args)
+                    tsp.set_output({"ok": outcome.ok, "evidence_delta": delta,
+                                    "summary": outcome.summary,
+                                    "error": outcome.error or None})
+            else:
+                outcome, delta, added_ids = _execute_tool(state, tool, args)
             round_delta += delta
             added_all += added_ids
             tool_results.append({"tool": name,
@@ -1392,6 +1413,12 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                   "reins": reins, "mode": state.mode}
         state.rounds.append(record)
         _trace("loop_round", record, duration_ms=sum(r["duration_ms"] for r in tool_results))
+        if round_span is not None:
+            round_span.end(output={"evidence_delta": round_delta,
+                                   "evidence_total": len(state.evidence),
+                                   "tools": [r["tool"] for r in tool_results],
+                                   "reflection": reflection_after.as_dict(),
+                                   "reins": reins})
         if on_round is not None:
             try:
                 on_round(state)
@@ -1412,7 +1439,24 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                          "cost_cny": round(state.cost_cny, 6),
                          "degraded": state.degraded,
                          "degrade_reason": state.degrade_reason or None})
-    conclusion, gate, status = conclude_fn(state)               # 缰绳4 Critic 门禁
+    if trace_ctx is not None:                                   # 缰绳4 Critic 门禁 span/score
+        with trace_ctx.span("critic_gate", as_type="guardrail", agent="Critic",
+                            node="critic",
+                            input={"evidence_count": len(state.evidence),
+                                   "steps": state.steps}) as gsp:
+            conclusion, gate, status = conclude_fn(state)
+            gsp.set_output({"passed": gate.get("passed"),
+                            "reasons": gate.get("reasons"),
+                            "challenge_count": len(gate.get("challenges") or []),
+                            "verdict": conclusion.get("verdict")})
+            gsp.score("critic_pass", 1.0 if gate.get("passed") else 0.0,
+                      comment="; ".join(gate.get("reasons") or [])[:200] or None)
+            conf = conclusion.get("confidence")
+            if isinstance(conf, (int, float)):
+                gsp.score("conclusion_confidence", float(conf),
+                          comment=f"verdict={conclusion.get('verdict')}")
+    else:
+        conclusion, gate, status = conclude_fn(state)
     _trace("critic_gate", {"passed": gate.get("passed"), "reasons": gate.get("reasons"),
                            "challenge_count": len(gate.get("challenges") or [])})
     loop_meta = {"mode": state.mode, "mode_label": "LLM 规划循环" if state.mode == "llm"
@@ -1536,8 +1580,10 @@ def _execute(state, tools, planner, reflect, conclude, config):
                                    if isinstance(planner, LLMPlanner) else "rule-engine"))
     t0 = time.time()
     try:
-        result = run_loop_core(state, tools, planner, reflect, conclude, config,
-                               trace_ctx=trace_ctx, on_round=_persist_rounds)
+        from ..observability import activate
+        with activate(trace_ctx):  # LLM generation 自动归属本 trace
+            result = run_loop_core(state, tools, planner, reflect, conclude, config,
+                                   trace_ctx=trace_ctx, on_round=_persist_rounds)
     except Exception as e:
         trace_ctx.end(status="failed", output={"error": f"{type(e).__name__}: {e}"})
         _loop_write(state.run_id, status="failed",

@@ -212,6 +212,9 @@ def resume_team(run_id: str, decision: str):
     _trace_steps(run_id, state.get("steps",[]), already=len(payload.get("steps",[])))
     _trace(run_id, "approval_decided", "Supervisor",
            {"decision":decision,"approvals":approvals}, node="approval")
+    from ..observability import record_approval
+    record_approval("team_run", run_id, decision == "approve", "operator",
+                    run_id=run_id, detail={"decision": decision})
     _trace(run_id, "run_completed", "Supervisor", {"status":"completed"}, node="approval")
     # 版本钉住（deep2-versioning）：恢复运行沿用启动时版本；历史运行无版本时补钉当前版本
     if not payload.get("versions"):

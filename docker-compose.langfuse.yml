@@ -1,8 +1,14 @@
-# Langfuse 自托管（可选）：CommercePilot v0.3 可观测层
+# Langfuse 自托管（可选）：CommercePilot 全链路观测主通道的服务端
 # 用法：docker compose -f docker-compose.langfuse.yml up -d
-# 然后在 Langfuse UI（http://localhost:3000）创建项目取得 key，设置环境变量：
-#   LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY / LANGFUSE_HOST=http://localhost:3000
-# 未配置 key 时 CommercePilot 走本地 SQLite trace（同 schema），本文件非必需。
+# 无头初始化已预置组织/项目/API key（下方 LANGFUSE_INIT_*，本地试用默认值，
+# 生产务必改掉）：后端配同值即可直连：
+#   LANGFUSE_PUBLIC_KEY=pk-lf-commercepilot-local
+#   LANGFUSE_SECRET_KEY=sk-lf-commercepilot-local
+#   LANGFUSE_HOST=http://localhost:3000
+#   LANGFUSE_PROJECT_ID=commercepilot-local
+# UI：http://localhost:3000（登录 admin@commercepilot.local / commercepilot-local）
+# 未配置 key 时 CommercePilot 走本地 SQLite trace 兜底（同 schema），本文件非必需。
+# 集成细节与云端试用路径见 docs/langfuse-integration.md。
 services:
   langfuse-web:
     image: langfuse/langfuse:3
@@ -13,6 +19,16 @@ services:
       - NEXTAUTH_SECRET=change-me-local-dev-secret
       - NEXTAUTH_URL=http://localhost:3000
       - SALT=change-me-local-dev-salt
+      # 无头初始化：预置组织/项目/API key/管理员（本地试用默认值，生产必改）
+      - LANGFUSE_INIT_ORG_ID=commercepilot-org
+      - LANGFUSE_INIT_ORG_NAME=CommercePilot
+      - LANGFUSE_INIT_PROJECT_ID=commercepilot-local
+      - LANGFUSE_INIT_PROJECT_NAME=CommercePilot
+      - LANGFUSE_INIT_PROJECT_PUBLIC_KEY=pk-lf-commercepilot-local
+      - LANGFUSE_INIT_PROJECT_SECRET_KEY=sk-lf-commercepilot-local
+      - LANGFUSE_INIT_USER_EMAIL=admin@commercepilot.local
+      - LANGFUSE_INIT_USER_NAME=CommercePilot Admin
+      - LANGFUSE_INIT_USER_PASSWORD=commercepilot-local
       - ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000000000
       - CLICKHOUSE_URL=http://langfuse-clickhouse:8123
       - CLICKHOUSE_USER=clickhouse

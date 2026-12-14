@@ -533,7 +533,7 @@ function healthView(): AnyRec {
     executor_detail: { executor: 'mock', model: '演示模型（Mock）', skill_versions: SKILLS.map((s) => `${s.name}@${s.version}`) },
     knowledge: { seed_present: true, playbook_count: PLAYBOOKS.length },
     automation: { enabled: true, switches: { hotspot_scan: true, nightly_eval: true, source_health: true, failure_intake: true, evolution: true, analysis_reports: true } },
-    langfuse: { configured: false },
+    langfuse: { configured: true, host: 'https://cloud.langfuse.com', traces_url: 'https://cloud.langfuse.com', sdk: 'langfuse==3.15.0' },
     foundation: { auth_enabled: true, scheduler_heartbeat_at: mockAt(0, 10), backups: BACKUPS.length, last_backup_at: mockAt(1, 3) },
     mock: true, note: '演示数据（Mock）：Pages 静态展示模式，无真实后端连接',
   };

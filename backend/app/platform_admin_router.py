@@ -2190,3 +2190,37 @@ def config_status(request: Request, q: str = "", status: str = ""):
     return {"items": items, "total": len(items), "needs_config_count": missing,
             "note": "只暴露 env 变量名与配置状态，不暴露密钥值；影响说明为该配置缺失时"
                     "对应能力的真实降级后果"}
+
+
+# ---------------- Langfuse 观测管理（langfuse-integration） ----------------
+
+@router.get("/api/observability/status")
+def observability_status(request: Request):
+    """Langfuse 观测状态（配置/host/跳转链接；不回显密钥）。"""
+    if (deny := _require_admin(request)):
+        return deny
+    from . import observability
+    return observability.status()
+
+
+@router.post("/api/observability/backfill/{run_id}")
+def observability_backfill(run_id: str, request: Request, force: bool = False):
+    """离线兜底补传：把本地轨迹回放到 Langfuse（恢复后手动触发）。"""
+    if (deny := _require_admin(request)):
+        return deny
+    from . import observability
+    result = observability.backfill_run(run_id, force=force)
+    _audit(request, "observability_backfill", run_id,
+           {"backfilled": result.get("backfilled"), "force": force})
+    return result
+
+
+@router.post("/api/observability/datasets/sync")
+def observability_datasets_sync(request: Request):
+    """黄金集同步为 Langfuse Dataset（未配置时 enabled=False）。"""
+    if (deny := _require_admin(request)):
+        return deny
+    from . import observability
+    result = observability.sync_eval_datasets()
+    _audit(request, "observability_datasets_sync", "golden", {"enabled": result.get("enabled")})
+    return result

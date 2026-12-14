@@ -820,13 +820,40 @@ def run_eval(suites=None, repeats=1, persist=True, eval_dir=None):
         try:
             from .. import observability
             observability.save_eval_run(report["run_id"], suites, agg, report)
-            ctx = observability.start_trace(report["run_id"], name="eval_run",
-                                            metadata={"suites": suites})
+            ctx = observability.start_trace(
+                report["run_id"], name="eval_run",
+                metadata={"suites": suites,
+                          "datasets": [f"commercepilot-{s}" for s in suites]})
             ctx.event("decision", "Evaluator", {"metrics": agg}, node="eval")
-            for name in ("hit_rate", "violation_rate", "gold_agreement"):
+            # 聚合指标全量上报 scores（命中率/违规率/Gold 一致率/引用覆盖/
+            # 校准误差/幻觉近似/Spearman），None 跳过不伪造
+            reported = []
+            for name in ("hit_rate", "violation_rate", "gold_agreement",
+                         "citation_coverage", "calibration_error",
+                         "hallucination_rate_approx", "spearman"):
                 if agg.get(name) is not None:
                     ctx.score(name, agg[name], comment="eval run metric")
+                    reported.append(name)
+            # 每 suite 一个 evaluator span，suite 级分数挂 span 上
+            for suite, srep in suite_reports.items():
+                sm = srep["metrics"]
+                with ctx.span(f"suite:{suite}", as_type="evaluator",
+                              agent="Evaluator", node="eval",
+                              input={"suite": suite, "cases": sm.get("cases")}) as ssp:
+                    ssp.set_output({"hit_rate": sm.get("hit_rate"),
+                                    "violations": sm.get("violations")})
+                    for name in ("hit_rate", "citation_coverage",
+                                 "calibration_error", "hallucination_rate_approx"):
+                        if sm.get(name) is not None:
+                            ssp.score(f"{suite}:{name}", sm[name],
+                                      comment=f"suite {suite} metric")
             ctx.end(status="completed", output={"hit_rate": agg["hit_rate"]})
+            # 黄金集同步为 Langfuse Dataset（未配置时 enabled=False 静默跳过）
+            sync = observability.sync_eval_datasets(suites)
+            report["langfuse"] = {"enabled": observability.langfuse_enabled(),
+                                  "scores_reported": reported,
+                                  "dataset_sync": sync,
+                                  "trace_url": observability.trace_url(ctx.trace_id)}
         except Exception:
             pass  # 持久化失败不影响报告返回（测试环境 DB 路径由 conftest 控制）
     return report

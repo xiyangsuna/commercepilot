@@ -119,14 +119,22 @@ class LLMClient:
         return self._call_httpx(entry, messages, tools, max_tokens)
 
     def _call_bridge(self, entry, messages, tools, max_tokens):
-        """Muse 临时桥接：文件队列异步作答；超时直接判不可用不重试提交。"""
-        from .muse_bridge import BridgeForbidden, BridgeTimeout, submit
+        """Muse 桥接：优先 HTTP 源头（OpenAI 兼容），不可用回退文件队列。
+
+        超时/守卫拒绝直接判不可用不重试提交（避免重复入队）。
+        """
+        from .muse_bridge import (BridgeForbidden, BridgeSourceError,
+                                  BridgeTimeout, submit_preferred)
         model = entry["litellm_model"].split("/", 1)[-1]
         try:
-            return submit(messages, tools=tools, max_tokens=max_tokens,
-                          model=model)
-        except (BridgeTimeout, BridgeForbidden) as e:
+            raw, transport_used = submit_preferred(
+                messages, tools=tools, max_tokens=max_tokens, model=model)
+        except (BridgeTimeout, BridgeForbidden, BridgeSourceError) as e:
             raise LLMUnavailable(str(e)) from e
+        self.usage["bridge_transport"] = transport_used
+        if transport_used == "file-queue":
+            self.usage["fallback_used"] = "file-queue"
+        return raw
 
     def _call_litellm(self, entry, messages, tools, max_tokens):
         import litellm
@@ -216,30 +224,52 @@ class LLMClient:
     def _chat_one_provider(self, entry, messages, tools, max_tokens):
         last_error = ""
         attempts = self.config.max_retries + 1
+        model_name = entry["litellm_model"].split("/", 1)[-1]
         for attempt in range(attempts):
             self._rate_limit()
             t0 = time.time()
+            gen = _start_generation(model_name, messages, entry, attempt)
             try:
                 raw = self._call_provider(entry, messages, tools, max_tokens)
             except httpx.HTTPStatusError as e:
                 last_error = f"HTTP {e.response.status_code}"
+                gen.end(level="ERROR", status_message=last_error,
+                        latency_ms=int((time.time() - t0) * 1000))
                 if e.response.status_code not in (408, 429) and e.response.status_code < 500:
                     raise LLMUnavailable(f"LLM 接口拒绝请求（{last_error}，不重试）") from e
             except LLMError:
+                gen.end(level="ERROR", status_message="LLMError",
+                        latency_ms=int((time.time() - t0) * 1000))
                 raise
             except Exception as e:
                 # LiteLLM 异常（含其 RateLimitError/APIError/Timeout）与传输异常统一重试
                 last_error = f"{type(e).__name__}: {e}"
+                gen.end(level="ERROR", status_message=last_error[:200],
+                        latency_ms=int((time.time() - t0) * 1000))
                 if "authentication" in last_error.lower() or "invalid api key" in last_error.lower():
                     raise LLMUnavailable(f"LLM 鉴权失败（不重试）：{last_error}") from e
             else:
                 self._last_call_ts = time.time()
-                self.usage["latency_ms"] += int((time.time() - t0) * 1000)
+                latency_ms = int((time.time() - t0) * 1000)
+                self.usage["latency_ms"] += latency_ms
                 self.usage["calls"] += 1
                 self.usage["retries"] += attempt
                 self.usage["provider"] = entry["provider"]
-                self.usage["model"] = entry["litellm_model"].split("/", 1)[-1]
-                return self._parse(raw)
+                self.usage["model"] = model_name
+                before = (self.usage["prompt_tokens"], self.usage["completion_tokens"],
+                          self.usage["cost_usd"], self.usage["cost_cny"])
+                parsed = self._parse(raw)
+                gen.end(output=(parsed.get("content") or "")[:2000],
+                        tokens_in=self.usage["prompt_tokens"] - before[0],
+                        tokens_out=self.usage["completion_tokens"] - before[1],
+                        cost_usd=round(self.usage["cost_usd"] - before[2], 6),
+                        cost_cny=round(self.usage["cost_cny"] - before[3], 6),
+                        latency_ms=latency_ms,
+                        metadata={"provider": entry["provider"],
+                                  "gateway": self.gateway,
+                                  "tool_calls": len(parsed.get("tool_calls") or []),
+                                  "finish_reason": parsed.get("finish_reason")})
+                return parsed
             if attempt < attempts - 1:
                 self._sleep(0.5 * (2 ** attempt))
         self.usage["retries"] += attempts - 1
@@ -313,6 +343,25 @@ class LLMClient:
         except Exception as e:
             raise LLMOutputInvalid(f"LLM 输出非 JSON：{text[:200]}") from e
         return out
+
+
+def _start_generation(model_name, messages, entry, attempt):
+    """Langfuse generation 开启（无激活 trace 时为空句柄，零开销）。
+
+    输入做截断摘要（角色 + 前 500 字），避免把完整提示词整包上报。
+    """
+    try:
+        from ..observability import start_generation
+        summary = [{"role": m.get("role"), "content": str(m.get("content") or "")[:500]}
+                   for m in (messages or [])][:12]
+        return start_generation(model_name, input=summary,
+                                metadata={"provider": entry.get("provider"),
+                                          "attempt": attempt})
+    except Exception:
+        class _Null:
+            def end(self, **kw):
+                pass
+        return _Null()
 
 
 # ---------- 成本台账（喂经营复盘） ----------

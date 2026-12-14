@@ -394,8 +394,7 @@ OpenSpec 规格：`openspec/specs/`（规格先行；变更归档后合并）。
 - 用户侧注册（解锁真实数据）：淘宝联盟/京东联盟/多多进宝开发者账号
   （真实价格/销量）、DeepSeek API key（真实 LLM 生成与直连 Judge）、
   个体户执照（解锁 1688 官方 API 批发价）、钉钉/飞书群机器人 webhook
-  （日报推送与卡片审批）、Sorftime Account-SK（跨境）、Langfuse
-  密钥（真上报；本地回放已实测）。
+  （日报推送与卡片审批）、Sorftime Account-SK（跨境）、Langfuse 云端 key（可选；本地 trace 离线兜底可补传）。
 - 已完成（原 P1）：Postgres 迁移实测（26 表 all_match）、
   fastembed+bge 向量路 A/B（未达标保留 TF-IDF）、限流三档与输入
   约束、覆盖率门禁。待续：pgvector 生产切换、Langfuse 自托管真

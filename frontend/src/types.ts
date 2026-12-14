@@ -13,7 +13,7 @@ export interface Health {
   // v0.3（后端并行实现，全部可选，缺失时前端隐藏对应徽章）
   model?: string; executor_detail?: ExecutorDetail; finetune?: FinetuneInfo;
   automation?: { enabled?: boolean; switches?: Record<string, boolean> };
-  langfuse?: { configured?: boolean; enabled?: boolean } | boolean;
+  langfuse?: { configured?: boolean; enabled?: boolean; host?: string; project_id?: string | null; traces_url?: string; sdk?: string } | boolean;
   knowledge?: { seed_present?: boolean; playbook_count?: number };
 }
 export interface ExecutorInfo {

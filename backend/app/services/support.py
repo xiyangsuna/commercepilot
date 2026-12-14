@@ -425,6 +425,10 @@ def approve_ticket(tid, approver, final_text=None, now=None):
     t["approved_at"] = at
     _append_history(t, STATUS_PENDING_SEND, by=approver, now=at, note="审批通过，待发送")
     db.save_ticket(t)
+    from ..observability import record_approval
+    record_approval("support_ticket", tid, True, approver,
+                    detail={"category": t.get("category"),
+                            "guardrail_tripped": t.get("guardrail_tripped")})
     return t
 
 
@@ -443,6 +447,9 @@ def reject_ticket(tid, approver, reason=None, now=None):
     t["rejected_by"] = approver
     t["rejected_at"] = at
     _append_history(t, STATUS_REJECTED, by=approver, now=at, note=reason or "审批驳回")
+    from ..observability import record_approval
+    record_approval("support_ticket", tid, False, approver,
+                    detail={"category": t.get("category"), "reason": reason})
     db.save_ticket(t)
     return t
 

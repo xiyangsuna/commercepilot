@@ -1,14 +1,21 @@
-"""可观测层（v0.3）：Langfuse env 门控上报 + 本地 SQLite trace 同 schema。
+"""可观测层：Langfuse 正式集成（主通道）+ 本地 SQLite trace 离线兜底。
 
-设计（见 openspec design 决策 1）：
+设计（docs/langfuse-integration.md）：
 - 配置 LANGFUSE_PUBLIC_KEY + LANGFUSE_SECRET_KEY（HOST 可选，默认
-  https://cloud.langfuse.com）时，经 langfuse SDK（锁定 3.15.0）上报
-  trace / observation / score；未配置时零依赖路径：不 import langfuse，
-  只写本地 trace_events（与上报同 schema：executor/model/duration_ms/
-  tokens/cost_usd/cost_note/node + trace_id/parent_id 关联）。
-- 双执行器都产 trace；Rule 模式 cost_usd=0 且 cost_note="rule_zero"。
-- 观测失败绝不打断业务运行：Langfuse 调用全部 try/except 吞错并在本地
-  trace 记录 langfuse_error 事件。
+  https://cloud.langfuse.com）时，经官方 langfuse SDK（锁定 3.15.0）上报
+  全链路 trace：运行根 span → 每轮 span → 工具 span / LLM generation
+  （模型/token/成本/延迟）→ Critic 门禁与审批 span/score；评测分数上报
+  scores，黄金集同步为 Langfuse Dataset。
+- 未配置时零依赖路径：不 import langfuse，只写本地 trace_events
+  （与上报同 schema：executor/model/duration_ms/tokens/cost_usd/
+  cost_note/node + trace_id/parent_id 关联），行为与集成前一致，
+  不报错、不阻塞。
+- Langfuse 不可用时本地照常落库并记录 langfuse_error 事件；恢复后
+  backfill_run() 可把本地轨迹回放到 Langfuse（离线兜底→回放补传）。
+- 成本口径：llm_usage 事件是成本/延迟台账（五指标来源）；generation
+  本地事件只作明细（tokens/cost 列为 0，真实用量在 payload 与
+  Langfuse generation 的 usage_details/cost_details），避免双计。
+- 观测失败绝不打断业务运行：Langfuse 调用全部 try/except 吞错。
 
 新表/新列由 ensure_observability_schema() 独立创建（不改 db.py）：
 - trace_events 增列 trace_id / parent_id / observation_type
@@ -16,15 +23,22 @@
 - eval_runs（评估运行历史，供趋势 API）
 协调者接线时在启动处调用一次即可；本模块首次使用时亦会惰性调用。
 """
+import contextvars
+import hashlib
 import json
 import os
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from . import db
 
 LANGFUSE_DEFAULT_HOST = "https://cloud.langfuse.com"
+
+# 当前运行的 TraceContext（LLM generation 归属用；activate() 设置）
+_current_ctx: contextvars.ContextVar = contextvars.ContextVar(
+    "commercepilot_trace_ctx", default=None)
 
 _schema_ready = None  # 已初始化的 DB 路径（测试换库时自动重建）
 _client = None
@@ -64,23 +78,62 @@ def langfuse_enabled() -> bool:
     return bool(os.environ.get("LANGFUSE_PUBLIC_KEY") and os.environ.get("LANGFUSE_SECRET_KEY"))
 
 
+_client_error = None
+
+
+def _build_httpx_client(host):
+    """为 SDK 构造 httpx 客户端（显式代理处理，避开 env NO_PROXY 解析坑）。
+
+    实测：部分环境 NO_PROXY 含 IPv6 条目会让 httpx.Client() 默认构造
+    抛 InvalidURL，导致 SDK 初始化静默失败。故显式读取代理 env：
+    loopback host 直连；其余走 HTTPS_PROXY/HTTP_PROXY（企业出口代理
+    CONNECT 443 场景）；无代理时直连。trust_env=False 避免重复解析。
+    """
+    import httpx
+    from urllib.parse import urlparse
+    hostname = (urlparse(host).hostname or "").lower()
+    proxy = None
+    if hostname not in ("127.0.0.1", "localhost", "::1"):
+        proxy = (os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+                 or os.environ.get("HTTP_PROXY") or os.environ.get("http_proxy"))
+    return httpx.Client(proxy=proxy, trust_env=False, timeout=15.0)
+
+
 def get_langfuse_client():
     """惰性构造 Langfuse 客户端；无 key 或 SDK 缺失时返回 None（零依赖路径）。"""
-    global _client, _client_tried
+    global _client, _client_tried, _client_error
     if _client_tried:
         return _client
     _client_tried = True
     if not langfuse_enabled():
         return None
+    host = os.environ.get("LANGFUSE_HOST") or LANGFUSE_DEFAULT_HOST
     try:
         from langfuse import Langfuse
-        _client = Langfuse(
-            public_key=os.environ["LANGFUSE_PUBLIC_KEY"],
-            secret_key=os.environ["LANGFUSE_SECRET_KEY"],
-            host=os.environ.get("LANGFUSE_HOST") or LANGFUSE_DEFAULT_HOST,
-        )
-    except Exception:
+        # SDK 内部还会自建 httpx.AsyncClient 并解析 env 代理：NO_PROXY 中
+        # 的 IPv6 条目（如 [::1]）会让 httpx 抛 InvalidURL 使初始化失败。
+        # 构造期间临时净化 NO_PROXY（保留主机名/IPv4 条目），构造后恢复。
+        saved = {}
+        for key in ("NO_PROXY", "no_proxy"):
+            if key in os.environ:
+                saved[key] = os.environ[key]
+                kept = [p.strip() for p in os.environ[key].split(",")
+                        if p.strip() and "[" not in p and ":" not in p]
+                os.environ[key] = ",".join(kept)
+        try:
+            _client = Langfuse(
+                public_key=os.environ["LANGFUSE_PUBLIC_KEY"],
+                secret_key=os.environ["LANGFUSE_SECRET_KEY"],
+                host=host,
+                httpx_client=_build_httpx_client(host),
+            )
+        finally:
+            for key, val in saved.items():
+                os.environ[key] = val
+        _client_error = None
+    except Exception as e:
         _client = None
+        _client_error = f"{type(e).__name__}: {e}"[:300]
     return _client
 
 
@@ -89,6 +142,51 @@ def set_client_for_tests(client):
     global _client, _client_tried
     _client = client
     _client_tried = client is not None
+
+
+def langfuse_host() -> str:
+    return os.environ.get("LANGFUSE_HOST") or LANGFUSE_DEFAULT_HOST
+
+
+def status() -> dict:
+    """观测状态（管理后台观测页与状态 API 用；不回显密钥）。"""
+    project_id = os.environ.get("LANGFUSE_PROJECT_ID") or None
+    host = langfuse_host()
+    return {"configured": langfuse_enabled(), "host": host,
+            "project_id": project_id,
+            "traces_url": (f"{host}/project/{project_id}/traces"
+                           if project_id else host),
+            "sdk": "langfuse==3.15.0",
+            "client_ready": get_langfuse_client() is not None
+            if langfuse_enabled() else False,
+            "client_error": _client_error}
+
+
+def trace_url(trace_id):
+    """Langfuse trace 深链（需 LANGFUSE_PROJECT_ID；缺失时返回 None）。"""
+    project_id = os.environ.get("LANGFUSE_PROJECT_ID")
+    if not (trace_id and project_id):
+        return None
+    return f"{langfuse_host()}/project/{project_id}/traces/{trace_id}"
+
+
+def lf_trace_id(run_id) -> str:
+    """由 run_id 派生 Langfuse 合规 trace_id（32 位 hex，确定性）。"""
+    return hashlib.md5(str(run_id).encode("utf-8")).hexdigest()
+
+
+def current_trace_ctx():
+    return _current_ctx.get()
+
+
+@contextmanager
+def activate(ctx):
+    """在当前执行上下文激活 TraceContext（LLM generation 自动归属）。"""
+    token = _current_ctx.set(ctx)
+    try:
+        yield ctx
+    finally:
+        _current_ctx.reset(token)
 
 
 def _next_seq(run_id) -> int:
@@ -119,6 +217,179 @@ def _insert_event(run_id, trace_id, parent_id, observation_type, event_type, age
     return seq
 
 
+class SpanHandle:
+    """嵌套 span 句柄：Langfuse observation（带 parent）+ 本地 span 事件。
+
+    用法：with ctx.span("round-1") as sp: ...; sp.score(...)。
+    本地事件在 span 结束时写入（payload 含 duration_ms；duration_ms 列
+    留空，避免与工具/台账事件在五指标延迟样本中双计）。
+    """
+
+    def __init__(self, ctx, name, as_type="span", input=None, metadata=None,
+                 agent="LoopEngine", node=None, executor="rule", model="rule-engine"):
+        self.ctx = ctx
+        self.name = name
+        self.as_type = as_type
+        self.agent = agent
+        self.node = node
+        self.executor = executor
+        self.model = model
+        self.local_id = f"span-{uuid.uuid4().hex[:12]}"
+        self.parent_local_id = ctx._current_local_parent()
+        self._input = input
+        self._metadata = metadata or {}
+        self._output = None
+        self._level = None
+        self._status_message = None
+        self._started = time.time()
+        self._lf_obs = None
+        self._ended = False
+        lf = get_langfuse_client()
+        if lf is not None:
+            try:
+                tc = {"trace_id": ctx.trace_id}
+                parent_lf = ctx._current_lf_parent()
+                if parent_lf:
+                    tc["parent_span_id"] = parent_lf
+                self._lf_obs = lf.start_observation(
+                    name=name, as_type=as_type, trace_context=tc,
+                    input=input, metadata={**self._metadata, "run_id": ctx.run_id})
+            except Exception as e:
+                ctx._lf_error("span_start", e)
+        ctx._span_stack.append(self)
+
+    @property
+    def lf_id(self):
+        return getattr(self._lf_obs, "id", None)
+
+    def set_output(self, output):
+        self._output = output
+
+    def score(self, name, value, comment=None):
+        return record_score(self.ctx.trace_id, name, value, comment=comment,
+                            run_id=self.ctx.run_id, observation_id=self.lf_id)
+
+    def end(self, output=None, level=None, status_message=None):
+        if self._ended:
+            return
+        self._ended = True
+        if output is not None:
+            self._output = output
+        duration_ms = int((time.time() - self._started) * 1000)
+        if self in self.ctx._span_stack:
+            self.ctx._span_stack.remove(self)
+        _insert_event(self.ctx.run_id, self.ctx.trace_id, self.parent_local_id,
+                      self.as_type, "span", self.agent,
+                      {"name": self.name, "as_type": self.as_type,
+                       "span_id": self.local_id, "duration_ms": duration_ms,
+                       "input": self._input, "output": self._output,
+                       "level": level or self._level,
+                       "status_message": status_message or self._status_message,
+                       **self._metadata},
+                      node=self.node or self.agent, executor=self.executor,
+                      model=self.model)
+        if self._lf_obs is not None:
+            try:
+                self._lf_obs.update(output=self._output,
+                                    level=level or self._level,
+                                    status_message=status_message or self._status_message)
+                self._lf_obs.end()
+            except Exception as e:
+                self.ctx._lf_error("span_end", e)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type is not None:
+            self.end(level="ERROR", status_message=f"{exc_type.__name__}: {exc}"[:200])
+        else:
+            self.end()
+        return False
+
+
+class GenerationHandle:
+    """LLM generation 句柄：调用前开启（真实计时），调用后带用量结束。
+
+    Langfuse generation 带 model/usage_details/cost_details；本地
+    llm_generation 事件 tokens/cost 列为 0（台账仍由 llm_usage 承担，
+    真实用量在 payload），避免五指标双计。
+    """
+
+    def __init__(self, ctx, model, input=None, metadata=None, agent="LLM"):
+        self.ctx = ctx
+        self.model = model
+        self.agent = agent
+        self._input = input
+        self._metadata = metadata or {}
+        self._started = time.time()
+        self._lf_obs = None
+        self._ended = False
+        lf = get_langfuse_client()
+        if lf is not None and ctx is not None:
+            try:
+                tc = {"trace_id": ctx.trace_id}
+                parent_lf = ctx._current_lf_parent()
+                if parent_lf:
+                    tc["parent_span_id"] = parent_lf
+                self._lf_obs = lf.start_observation(
+                    name=f"llm:{model}", as_type="generation", trace_context=tc,
+                    input=input, model=model,
+                    metadata={**self._metadata, "run_id": ctx.run_id})
+            except Exception as e:
+                ctx._lf_error("generation_start", e)
+
+    def end(self, output=None, tokens_in=0, tokens_out=0, cost_usd=0.0,
+            cost_cny=None, latency_ms=None, level=None, status_message=None,
+            metadata=None):
+        if self._ended:
+            return
+        self._ended = True
+        if latency_ms is None:
+            latency_ms = int((time.time() - self._started) * 1000)
+        meta = {**self._metadata, **(metadata or {}),
+                "latency_ms": latency_ms, "cost_cny": cost_cny}
+        if self.ctx is not None:
+            _insert_event(self.ctx.run_id, self.ctx.trace_id,
+                          self.ctx._current_local_parent(), "generation",
+                          "llm_generation", self.agent,
+                          {"model": self.model, "input": self._input,
+                           "output": output, "tokens_in": tokens_in,
+                           "tokens_out": tokens_out, "cost_usd": cost_usd,
+                           "cost_cny": cost_cny, "latency_ms": latency_ms,
+                           "level": level, "status_message": status_message,
+                           **meta},
+                          node="llm_gateway", executor="llm", model=self.model,
+                          tokens_in=0, tokens_out=0, cost_usd=0.0,
+                          cost_note="generation_detail")
+        if self._lf_obs is not None:
+            try:
+                self._lf_obs.update(
+                    output=output, model=self.model,
+                    usage_details={"input": int(tokens_in or 0),
+                                   "output": int(tokens_out or 0)},
+                    cost_details=({"total": float(cost_usd)}
+                                  if cost_usd else None),
+                    level=level, status_message=status_message, metadata=meta)
+                self._lf_obs.end()
+            except Exception as e:
+                if self.ctx is not None:
+                    self.ctx._lf_error("generation_end", e)
+
+
+class _NullGeneration:
+    def end(self, **kw):
+        pass
+
+
+def start_generation(model, input=None, metadata=None, agent="LLM"):
+    """为当前激活 trace 开启 generation；无激活 trace 时返回空句柄。"""
+    ctx = current_trace_ctx()
+    if ctx is None:
+        return _NullGeneration()
+    return GenerationHandle(ctx, model, input=input, metadata=metadata, agent=agent)
+
+
 class TraceContext:
     """一次运行的 trace 上下文：本地落库 + 可选 Langfuse 上报。"""
 
@@ -130,9 +401,39 @@ class TraceContext:
         self.started_at = time.time()
         self._lf_root = None
         self._ended = False
+        self._span_stack = []
+        self.executor = "rule"
+        self.model = "rule-engine"
+
+    # ---- 嵌套父级（Langfuse parent_span_id / 本地 parent_id） ----
+    def _current_lf_parent(self):
+        for sp in reversed(self._span_stack):
+            if sp.lf_id:
+                return sp.lf_id
+        return getattr(self._lf_root, "id", None)
+
+    def _current_local_parent(self):
+        if self._span_stack:
+            return self._span_stack[-1].local_id
+        return "root"
+
+    def _lf_error(self, stage, e):
+        _insert_event(self.run_id, self.trace_id, None, "event", "langfuse_error",
+                      "observability", {"stage": stage, "error": str(e)[:200]},
+                      node="observability", executor=self.executor, model=self.model)
 
     def event(self, event_type, agent, payload=None, **kw):
         return record_event(self, event_type, agent, payload or {}, **kw)
+
+    def span(self, name, as_type="span", input=None, metadata=None,
+             agent="LoopEngine", node=None):
+        return SpanHandle(self, name, as_type=as_type, input=input,
+                          metadata=metadata, agent=agent, node=node,
+                          executor=self.executor, model=self.model)
+
+    def generation(self, model, input=None, metadata=None, agent="LLM"):
+        return GenerationHandle(self, model, input=input, metadata=metadata,
+                                agent=agent)
 
     def score(self, name, value, comment=None):
         return record_score(self.trace_id, name, value, comment=comment, run_id=self.run_id)
@@ -145,10 +446,12 @@ def start_trace(run_id, name="run", trace_id=None, metadata=None,
                 executor="rule", model="rule-engine") -> TraceContext:
     """开启一条 trace：写本地 trace_start 事件；有 key 时同步开 Langfuse observation。"""
     ctx = TraceContext(run_id, name, trace_id=trace_id, metadata=metadata)
-    _insert_event(run_id, ctx.trace_id, None, "trace", "trace_start", "observability",
-                  {"name": name, "metadata": ctx.metadata, "langfuse": langfuse_enabled()},
-                  node="observability", executor=executor, model=model)
+    ctx.executor, ctx.model = executor, model
     lf = get_langfuse_client()
+    _insert_event(run_id, ctx.trace_id, None, "trace", "trace_start", "observability",
+                  {"name": name, "metadata": ctx.metadata, "langfuse": langfuse_enabled(),
+                   "langfuse_client": lf is not None},
+                  node="observability", executor=executor, model=model)
     if lf is not None:
         try:
             ctx._lf_root = lf.start_observation(
@@ -173,6 +476,8 @@ def record_event(ctx_or_run_id, event_type, agent, payload=None, node=None,
     else:
         ctx, run_id, tid = None, ctx_or_run_id, trace_id
     payload = payload or {}
+    if ctx is not None and parent_id is None:
+        parent_id = ctx._current_local_parent()
     seq = _insert_event(run_id, tid, parent_id, observation_type, event_type, agent,
                         payload, node=node, duration_ms=duration_ms, executor=executor,
                         model=model, tokens_in=tokens_in, tokens_out=tokens_out,
@@ -180,16 +485,28 @@ def record_event(ctx_or_run_id, event_type, agent, payload=None, node=None,
     lf = get_langfuse_client()
     if lf is not None and tid:
         try:
-            as_type = "generation" if observation_type == "generation" else "span"
+            as_type = observation_type if observation_type in (
+                "generation", "span", "agent", "tool", "chain", "retriever",
+                "evaluator", "guardrail", "embedding") else "span"
+            tc = {"trace_id": tid}
+            if ctx is not None:
+                parent_lf = ctx._current_lf_parent()
+                if parent_lf:
+                    tc["parent_span_id"] = parent_lf
+            level = "ERROR" if payload.get("error") else None
             obs = lf.start_observation(
                 name=f"{agent}:{event_type}", as_type=as_type,
-                trace_context={"trace_id": tid},
-                input=payload, metadata={"node": node or agent, "seq": seq,
-                                         "executor": executor, "model": model})
+                trace_context=tc,
+                input=payload, level=level,
+                metadata={"node": node or agent, "seq": seq,
+                          "executor": executor, "model": model,
+                          "duration_ms": duration_ms})
             if as_type == "generation":
                 try:
                     obs.update(model=model, usage_details={
-                        "input": tokens_in, "output": tokens_out})
+                        "input": tokens_in, "output": tokens_out},
+                        cost_details=({"total": float(cost_usd)}
+                                      if cost_usd else None))
                 except Exception:
                     pass
             obs.end()
@@ -205,6 +522,10 @@ def end_trace(ctx: TraceContext, status="completed", output=None):
     if ctx._ended:
         return ctx
     ctx._ended = True
+    # 未正常关闭的 span 先收尾（异常路径不丢 Langfuse 观测）
+    for sp in list(reversed(ctx._span_stack)):
+        sp.end(level="WARNING" if status != "completed" else None,
+               status_message=f"trace ended with status={status}")
     duration_ms = int((time.time() - ctx.started_at) * 1000)
     _insert_event(ctx.run_id, ctx.trace_id, None, "trace", "trace_end", "observability",
                   {"name": ctx.name, "status": status, "output": output},
@@ -223,8 +544,13 @@ def end_trace(ctx: TraceContext, status="completed", output=None):
     return ctx
 
 
-def record_score(trace_id, name, value, comment=None, run_id=None):
-    """记录评估分数：本地 trace_scores 落库 + Langfuse scores API 同步。"""
+def record_score(trace_id, name, value, comment=None, run_id=None,
+                 observation_id=None, metadata=None):
+    """记录评估分数：本地 trace_scores 落库 + Langfuse scores API 同步。
+
+    observation_id 给定时分数挂在对应 span/generation 上（如 suite
+    span 的 hit_rate、Critic span 的 critic_pass），否则挂 trace 级。
+    """
     ensure_observability_schema()
     c = db.conn()
     c.execute("INSERT INTO trace_scores(trace_id,run_id,name,value,comment,created_at) "
@@ -234,11 +560,208 @@ def record_score(trace_id, name, value, comment=None, run_id=None):
     lf = get_langfuse_client()
     if lf is not None and trace_id:
         try:
+            kw = {}
+            if observation_id:
+                kw["observation_id"] = observation_id
+            if metadata:
+                kw["metadata"] = metadata
             lf.create_score(name=name, value=float(value), trace_id=trace_id,
-                            comment=comment)
+                            comment=comment, **kw)
         except Exception:
             pass  # 分数已本地落库，上报失败静默（本地为权威回放源）
     return {"trace_id": trace_id, "run_id": run_id, "name": name, "value": float(value)}
+
+
+# ---------------- 人工审批事件（span/score） ----------------
+
+def record_approval(entity, entity_id, approved, actor, run_id=None, detail=None):
+    """人工审批落观测：span + human_approval 分数（1=批准，0=驳回）。
+
+    run_id 给定时挂到该运行的 trace（团队/流水线审批门）；否则以
+    实体为单位开独立 trace（客服工单审批）。观测失败不打断审批动作。
+    """
+    try:
+        detail = detail or {}
+        if run_id:
+            tid = lf_trace_id(run_id)
+            record_event(run_id, "approval", "Approval",
+                         {"entity": entity, "entity_id": str(entity_id),
+                          "approved": bool(approved), "actor": actor, **detail},
+                         node="approval", observation_type="span", trace_id=tid)
+            record_score(tid, "human_approval", 1.0 if approved else 0.0,
+                         comment=f"{entity} {entity_id} by {actor}", run_id=run_id)
+            return {"trace_id": tid, "run_id": run_id}
+        ctx = start_trace(f"approval-{entity}-{entity_id}",
+                          name=f"approval:{entity}",
+                          metadata={"entity": entity, "entity_id": str(entity_id)})
+        with ctx.span(f"approval:{entity}", as_type="guardrail", agent="Approval",
+                      node="approval",
+                      input={"entity_id": str(entity_id), "actor": actor}) as sp:
+            sp.set_output({"approved": bool(approved), **detail})
+            sp.score("human_approval", 1.0 if approved else 0.0,
+                     comment=f"{entity} {entity_id} by {actor}")
+        ctx.end(status="approved" if approved else "rejected",
+                output={"approved": bool(approved), "actor": actor})
+        return {"trace_id": ctx.trace_id, "run_id": ctx.run_id}
+    except Exception:
+        return None
+
+
+# ---------------- 评测集同步为 Langfuse Dataset ----------------
+
+def sync_eval_datasets(suites=None) -> dict:
+    """黄金集同步为 Langfuse Dataset（幂等：item id=suite:case_id）。
+
+    未配置 Langfuse 时返回 enabled=False，不做任何事。单条失败计数
+    errors 并继续（同步是增强，不阻塞评测）。
+    """
+    lf = get_langfuse_client()
+    if lf is None:
+        return {"enabled": False, "datasets": {}}
+    from .eval.runner import SUITE_FILES, load_suite
+    suites = suites or list(SUITE_FILES)
+    out = {}
+    for suite in suites:
+        name = f"commercepilot-{suite}"
+        created, errors = 0, 0
+        try:
+            lf.create_dataset(name=name,
+                              description=f"CommercePilot 黄金集 {suite}（{SUITE_FILES[suite]}）",
+                              metadata={"suite": suite, "source": SUITE_FILES[suite]})
+        except Exception:
+            pass  # 已存在时 create 可能报错，继续同步 items
+        try:
+            cases = load_suite(suite)
+        except Exception as e:
+            out[suite] = {"dataset": name, "items": 0, "errors": 1,
+                          "error": f"{type(e).__name__}: {e}"[:200]}
+            continue
+        for case in cases:
+            try:
+                lf.create_dataset_item(
+                    dataset_name=name, id=f"{suite}:{case.get('id')}",
+                    input=case.get("input"), expected_output=case.get("expected"),
+                    metadata={"kind": case.get("kind"), "note": case.get("note"),
+                              "suite": suite})
+                created += 1
+            except Exception:
+                errors += 1
+        out[suite] = {"dataset": name, "items": created, "errors": errors}
+    try:
+        lf.flush()
+    except Exception:
+        pass
+    return {"enabled": True, "datasets": out}
+
+
+# ---------------- 离线兜底回放补传（backfill） ----------------
+
+def backfill_run(run_id, force=False) -> dict:
+    """把本地轨迹回放到 Langfuse（Langfuse 不可用期间的离线兜底补传）。
+
+    仅补传「记录时 Langfuse 未启用或出现 langfuse_error」的运行；
+    已补传过（存在 langfuse_backfilled 事件）且未 force 时跳过，
+    避免重复观测。回放按本地 parent_id 重建嵌套（root/span 两级+
+    span 内事件归属对应 span）。
+    """
+    lf = get_langfuse_client()
+    if lf is None:
+        return {"run_id": run_id, "backfilled": False, "reason": "langfuse_not_configured"}
+    rep = replay(run_id)
+    events = rep["events"]
+    if not events:
+        return {"run_id": run_id, "backfilled": False, "reason": "no_events"}
+    types = [e["event_type"] for e in events]
+    if "langfuse_backfilled" in types and not force:
+        return {"run_id": run_id, "backfilled": False, "reason": "already_backfilled"}
+    recorded_offline = any(
+        (e["payload"].get("langfuse") is False
+         or e["payload"].get("langfuse_client") is False) for e in events
+        if e["event_type"] == "trace_start") or "langfuse_error" in types \
+        or not any(e["event_type"] == "trace_start" for e in events)
+    if not recorded_offline and not force:
+        return {"run_id": run_id, "backfilled": False, "reason": "already_reported_live"}
+    tid = rep["trace_id"]
+    if not (tid and len(str(tid)) == 32 and all(ch in "0123456789abcdef" for ch in str(tid))):
+        tid = lf_trace_id(run_id)
+    name = next((e["payload"].get("name") for e in events
+                 if e["event_type"] == "trace_start"), f"run:{run_id}")
+    root = lf.start_observation(name=name or f"run:{run_id}", as_type="span",
+                                trace_context={"trace_id": tid},
+                                metadata={"run_id": run_id, "backfill": True})
+    root_id = getattr(root, "id", None)
+    span_lf_ids = {}   # local span_id -> langfuse observation id
+    counts = {"observations": 0, "scores": 0, "errors": 0}
+
+    def _parent_lf(local_parent):
+        if local_parent and local_parent in span_lf_ids:
+            return span_lf_ids[local_parent]
+        return root_id
+
+    # span 事件在本地于 span 结束时落库（seq 晚于其子事件），先建 span
+    # 观测注册父级映射，再回放其余事件，嵌套关系才完整
+    ordered = [e for e in events if e["event_type"] == "span"] + \
+              [e for e in events if e["event_type"] != "span"]
+    for e in ordered:
+        et = e["event_type"]
+        if et in ("trace_start", "trace_end", "langfuse_error", "langfuse_backfilled"):
+            continue
+        try:
+            tc = {"trace_id": tid}
+            plf = _parent_lf(e.get("parent_id"))
+            if plf:
+                tc["parent_span_id"] = plf
+            if et == "span":
+                obs = lf.start_observation(
+                    name=e["payload"].get("name") or "span",
+                    as_type=e["payload"].get("as_type") or "span",
+                    trace_context=tc, input=e["payload"].get("input"),
+                    output=e["payload"].get("output"),
+                    metadata={"backfill": True, "seq": e["seq"]})
+                sid = e["payload"].get("span_id")
+                if sid and getattr(obs, "id", None):
+                    span_lf_ids[sid] = obs.id
+                obs.end()
+            elif et == "llm_generation" or e.get("observation_type") == "generation":
+                p = e["payload"]
+                obs = lf.start_observation(
+                    name=f"llm:{e.get('model') or p.get('model') or 'unknown'}",
+                    as_type="generation", trace_context=tc,
+                    input=p.get("input"), output=p.get("output"),
+                    model=e.get("model") or p.get("model"),
+                    usage_details={"input": int(p.get("tokens_in") or e.get("tokens_in") or 0),
+                                   "output": int(p.get("tokens_out") or e.get("tokens_out") or 0)},
+                    cost_details=({"total": float(p.get("cost_usd") or e.get("cost_usd") or 0)}
+                                  if (p.get("cost_usd") or e.get("cost_usd")) else None),
+                    metadata={"backfill": True, "seq": e["seq"]})
+                obs.end()
+            else:
+                obs = lf.start_observation(
+                    name=f"{e['agent']}:{et}", as_type="span", trace_context=tc,
+                    input=e["payload"],
+                    metadata={"backfill": True, "seq": e["seq"],
+                              "node": e.get("node"), "duration_ms": e.get("duration_ms")})
+                obs.end()
+            counts["observations"] += 1
+        except Exception:
+            counts["errors"] += 1
+    for s in rep["scores"]:
+        try:
+            lf.create_score(name=s["name"], value=float(s["value"]), trace_id=tid,
+                            comment=s.get("comment"))
+            counts["scores"] += 1
+        except Exception:
+            counts["errors"] += 1
+    try:
+        root.end()
+        lf.flush()
+    except Exception:
+        counts["errors"] += 1
+    _insert_event(run_id, tid, None, "event", "langfuse_backfilled", "observability",
+                  {"counts": counts, "trace_url": trace_url(tid)},
+                  node="observability")
+    return {"run_id": run_id, "backfilled": True, "trace_id": tid,
+            "trace_url": trace_url(tid), **counts}
 
 
 def replay(run_id):
@@ -283,7 +806,8 @@ def replay(run_id):
             "scores": [{"name": s[0], "value": s[1], "comment": s[2],
                         "created_at": s[3]} for s in scores],
             "metrics": metrics,
-            "langfuse_enabled": langfuse_enabled()}
+            "langfuse_enabled": langfuse_enabled(),
+            "langfuse_trace_url": trace_url(trace_id) if langfuse_enabled() else None}
 
 
 # ---------------- 轨迹回放完整性校验（deep2-automation） ----------------

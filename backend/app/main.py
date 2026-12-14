@@ -206,7 +206,7 @@ def health():
                           "failure_intake":os.environ.get("AUTOMATION_FAILURE_INTAKE","1")=="1",
                           "evolution":os.environ.get("AUTOMATION_EVOLUTION","1")=="1",
                           "analysis_reports":os.environ.get("AUTOMATION_ANALYSIS_REPORTS","1")=="1"},
-            "langfuse":{"configured":bool(os.environ.get("LANGFUSE_PUBLIC_KEY"))},
+            "langfuse":__import__("app.observability",fromlist=["status"]).status(),
             "foundation":{"auth_enabled":os.environ.get("AUTH_ENABLED","1")!="0",
                           "scheduler_heartbeat_at":(db.get_scheduler_state() or {}).get("heartbeat_at"),
                           "backups":len(db.list_backups()),

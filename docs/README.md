@@ -33,6 +33,7 @@
 | [data-sources.md](data-sources.md) | 数据源覆盖矩阵与验证证据 |
 | [enterprise-deploy.md](enterprise-deploy.md) | 企业级部署：权限矩阵/备份/反代/PG 迁移路径/Muse 桥接 |
 | [observability.md](observability.md) | Langfuse 观测与本地 trace 回放 |
+| [langfuse-integration.md](langfuse-integration.md) | Langfuse 全链路集成：trace 树/generation/scores/Dataset/离线补传、云端与自托管试用 |
 | [shopme-review.md](shopme-review.md) | Shopme 包审查与 401 结论 |
 | [v02-sources-probe.md](v02-sources-probe.md) | Sorftime+公开源探针 |
 | [v02-domestic-price-probe.md](v02-domestic-price-probe.md) | 国内商品价格路线探针 |

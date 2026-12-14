@@ -596,6 +596,9 @@ ADMIN_ONLY = [
     ("POST", re.compile(r"^/api/platform/(mcp|skills|agents|tools|prompts|workflows)")),
     ("PUT", re.compile(r"^/api/platform/(mcp|skills|agents|tools|prompts|workflows)")),
     ("DELETE", re.compile(r"^/api/platform/(mcp|skills|agents|tools|prompts|workflows)")),
+    # Langfuse 观测管理（状态/离线补传/Dataset 同步，仅 admin）
+    ("GET", re.compile(r"^/api/observability/")),
+    ("POST", re.compile(r"^/api/observability/")),
     # 评估门禁
     ("POST", re.compile(r"^/api/eval/(run|release-check)$")),
     ("POST", re.compile(r"^/api/eval/candidates/[^/]+/review$")),

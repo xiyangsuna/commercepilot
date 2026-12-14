@@ -25,6 +25,12 @@ function langfuseConfigured(): boolean | null {
   return value.configured ?? value.enabled ?? null;
 }
 
+function langfuseInfo(): { host?: string; tracesUrl?: string; projectId?: string | null } {
+  const value = healthInfo?.langfuse;
+  if (value == null || typeof value === 'boolean') return {};
+  return { host: value.host, tracesUrl: value.traces_url, projectId: value.project_id };
+}
+
 export function AdminOverview({ onNavigate }: { onNavigate: (route: string) => void }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -1100,19 +1106,29 @@ export function LlmConfig() {
             </div>
           )}
         </SectionCard>
-        <SectionCard title="观测与 Judge" description="Langfuse 与评估 Judge 状态">
+        <SectionCard title="观测与 Judge" description="Langfuse 全链路观测与评估 Judge 状态">
           <DescriptionList columns={1} items={[
-            { label: 'Langfuse', value: langfuse == null ? '暂未上报' : langfuse ? '已配置' : '未配置' },
+            { label: 'Langfuse', value: langfuse == null ? '暂未上报' : langfuse ? '已配置（主通道）' : '未配置（本地兜底）' },
+            { label: 'Langfuse Host', value: langfuseInfo().host ?? '—' },
+            { label: '上报内容', value: '运行 trace 树（轮次/工具/Critic）· LLM generation（模型/用量/成本）· 评测 scores · 黄金集 Dataset' },
             { label: 'LLM Judge', value: llmJudge ? (llmJudge.available ? '可用' : '缺席') : '暂未加载' },
             { label: 'LLM Judge 一致率', value: percent(llmJudge?.agreement) },
             { label: 'LLM Judge Kappa', value: llmJudge?.kappa == null ? '—' : llmJudge.kappa.toFixed(3) },
             { label: '说明', value: llmJudge?.note ?? '配置模型密钥后本路 Judge 自动参与一致率计算' },
           ]} />
-          {langfuse === false && (
+          {langfuse ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a href={langfuseInfo().tracesUrl ?? langfuseInfo().host} target="_blank" rel="noreferrer"
+                 className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+                打开 Langfuse 观测台
+              </a>
+              <span className="self-center text-xs text-muted-foreground">trace 树 / generation 成本 / 评测 scores / Dataset 在 Langfuse 查看；本地回放保留为离线兜底</span>
+            </div>
+          ) : (
             <Alert variant="info" className="mt-4">
               <CheckCircle2 className="h-4 w-4" />
-              <AlertTitle>本地轨迹仍可用</AlertTitle>
-              <AlertDescription>Langfuse 未配置时，分析轨迹与运行指标仍在本地页面回放；配置 Langfuse 后可获得跨运行成本与延迟聚合。</AlertDescription>
+              <AlertTitle>本地轨迹兜底中</AlertTitle>
+              <AlertDescription>Langfuse 未配置时轨迹与指标在本地回放，不阻塞运行。配置 LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY（可选 LANGFUSE_HOST / LANGFUSE_PROJECT_ID）后自动切换为主通道上报；云端免费版或自托管步骤见 docs/langfuse-integration.md。Langfuse 恢复后可用管理接口把离线轨迹补传。</AlertDescription>
             </Alert>
           )}
         </SectionCard>
