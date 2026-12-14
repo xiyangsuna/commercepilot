@@ -5,6 +5,90 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BACKEND_DIR / "data"
 
+
+def load_env_file(path: Path | None = None) -> int:
+    """加载 backend/.env（本地运行口径）：已存在的进程 env 优先，不覆盖。
+
+    本地一键启动（scripts/run-local.sh / 桌面 .command）把账号与模型
+    配置写入 backend/.env，后端启动时在此读入；生产/试用环境用真实
+    环境变量注入时本文件不存在或不覆盖。只解析 KEY=VALUE 行，
+    支持 # 注释与可选引号；返回实际注入的变量数。
+    """
+    env_path = path or Path(os.environ.get("CP_ENV_FILE") or (BACKEND_DIR / ".env"))
+    try:
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return 0
+    injected = 0
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        if key and key not in os.environ:
+            os.environ[key] = value
+            injected += 1
+    return injected
+
+
+load_env_file()
+
+
+def _env_flag(name: str, default: bool) -> bool:
+    raw = os.environ.get(name, "").strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    return default
+
+
+def seed_demo_enabled() -> bool:
+    """演示种子数据开关（CP_SEED_DEMO，默认开）：关则不播种演示工单。"""
+    return _env_flag("CP_SEED_DEMO", True)
+
+
+def warmup_enabled() -> bool:
+    """启动预热开关（CP_WARMUP，默认关）：本地运行开启，预拉热点/关注词。"""
+    return _env_flag("CP_WARMUP", False)
+
+
+def bridge_base_url() -> str:
+    """Muse 桥接源头基址（OpenAI 兼容 /v1）。
+
+    env 别名：MUSE_BRIDGE_BASE_URL 优先，其次 MUSE_BRIDGE_SOURCE_URL；
+    未设置时用本机源头默认 http://127.0.0.1:8791/v1。非本机部署
+    （如 Mac 本地经隧道连源头）填隧道地址即可，缺 /v1 后缀自动补齐。
+    """
+    raw = (os.environ.get("MUSE_BRIDGE_BASE_URL", "").strip()
+           or os.environ.get("MUSE_BRIDGE_SOURCE_URL", "").strip()
+           or "http://127.0.0.1:8791/v1").rstrip("/")
+    if not raw.endswith("/v1"):
+        raw += "/v1"
+    return raw
+
+
+def bridge_queue_fallback_allowed() -> bool:
+    """源头不可达时是否允许回退本地文件队列。
+
+    文件队列靠与源头同机的定时工作者作答：源头在本机（127.0.0.1/
+    localhost）时回退有意义；源头在远端（隧道地址）时本地队列没有
+    工作者，回退只会长等超时——此时直接判源头不可达、回退规则模式。
+    env MUSE_BRIDGE_QUEUE_FALLBACK=1/0 可强制覆盖。
+    """
+    raw = os.environ.get("MUSE_BRIDGE_QUEUE_FALLBACK", "").strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    from urllib.parse import urlparse
+    host = (urlparse(bridge_base_url()).hostname or "").lower()
+    return host in ("127.0.0.1", "localhost", "::1")
+
 def db_path() -> Path:
     p = os.environ.get("COMMERCEPILOT_DB_PATH")
     if p: return Path(p)
@@ -162,8 +246,7 @@ def _provider_entry(provider: str):
                 "api_key": os.environ["OPENAI_API_KEY"],
                 "model": os.environ.get("OPENAI_MODEL", "") or os.environ.get("LLM_MODEL", "")}
     if provider == "muse_bridge" and os.environ.get("MUSE_BRIDGE", "").lower() in ("1", "true", "yes"):
-        return {"base_url": (os.environ.get("MUSE_BRIDGE_SOURCE_URL", "").strip()
-                             or "http://127.0.0.1:8791/v1"),
+        return {"base_url": bridge_base_url(),
                 "api_key": os.environ.get("MUSE_BRIDGE_SOURCE_TOKEN", "").strip(),
                 "model": os.environ.get("MUSE_BRIDGE_MODEL", "") or "muse-spark-1.3-bridge"}
     if provider == "ollama" and (os.environ.get("OLLAMA_MODEL") or os.environ.get("OLLAMA_BASE_URL")):
@@ -276,19 +359,27 @@ def llm_status() -> dict:
             bridge_source = {"configured": bool(cfg.api_key),
                              "healthy": False, "base_url": cfg.base_url,
                              "error": "源头状态探活失败"}
+        if bridge_source.get("healthy"):
+            fallback_note = "源头健康，经 HTTP 源头作答"
+        elif bridge_queue_fallback_allowed():
+            fallback_note = "桥接源头不可达，调用自动回退本地文件队列"
+        else:
+            fallback_note = ("桥接源头不可达，已回退规则模式"
+                             "（分析以规则执行器运行并明示降级）")
         return {"enabled": True, "mode": "llm",
                 "mode_label": "Muse 桥接（源头服务）",
                 "provider": cfg.provider, "model": cfg.model,
                 "base_url": cfg.base_url,
                 "max_cost_cny_per_run": cfg.max_cost_cny,
                 "timeout_s": cfg.timeout_s, "max_retries": cfg.max_retries,
-                "gateway": "muse-bridge-source（HTTP 源头，文件队列兜底）",
+                "gateway": "muse-bridge-source（HTTP 源头）",
                 "litellm_model": cfg.litellm_model,
                 "fallbacks": [f["provider"] for f in (cfg.fallbacks or [])],
                 "rpm": cfg.rpm,
                 "bridge_source": bridge_source,
-                "note": "由所有者本人的 Muse 个人 Agent 经本地源头服务"
-                        "（OpenAI 兼容）作答，源头不可用自动回退文件队列；"
+                "fallback_notice": fallback_note,
+                "note": "由所有者本人的 Muse 个人 Agent 经桥接源头服务"
+                        "（OpenAI 兼容）作答；" + fallback_note + "；"
                         "成本记 0；仅限所有者本人触发，"
                         "他人请配置 DeepSeek/百炼等 API key；"
                         "配真实 key 后自动切换为实时 LLM"}

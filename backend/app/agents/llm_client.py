@@ -119,8 +119,11 @@ class LLMClient:
         return self._call_httpx(entry, messages, tools, max_tokens)
 
     def _call_bridge(self, entry, messages, tools, max_tokens):
-        """Muse 桥接：优先 HTTP 源头（OpenAI 兼容），不可用回退文件队列。
+        """Muse 桥接：优先 HTTP 源头（OpenAI 兼容）。
 
+        源头在本机时不可达回退文件队列；远端源头不可达抛
+        BridgeSourceUnreachable → 本层判 LLMUnavailable，分析链路
+        降级规则执行器并以「桥接源头不可达，已回退规则模式」明示。
         超时/守卫拒绝直接判不可用不重试提交（避免重复入队）。
         """
         from .muse_bridge import (BridgeForbidden, BridgeSourceError,

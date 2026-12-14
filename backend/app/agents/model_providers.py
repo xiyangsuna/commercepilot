@@ -506,9 +506,9 @@ def resolve_provider(provider_id: str, store: dict = None) -> dict:
     if provider_id == "muse_bridge":
         enabled = os.environ.get("MUSE_BRIDGE", "").lower() in ("1", "true", "yes")
         token = os.environ.get("MUSE_BRIDGE_SOURCE_TOKEN", "").strip()
+        from ..config import bridge_base_url
         base_url = (saved.get("base_url") or "").strip().rstrip("/") or (
-            os.environ.get("MUSE_BRIDGE_SOURCE_URL", "").strip()
-            or preset["base_url"])
+            bridge_base_url() or preset["base_url"])
         return {"provider": provider_id, "base_url": base_url,
                 "api_key": token,
                 "model": model,

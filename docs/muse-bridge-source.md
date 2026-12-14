@@ -21,8 +21,19 @@ CommercePilot (LLMClient, provider=muse_bridge)
 源头轮询取回 → 返回标准 OpenAI chat.completion 形状
 ```
 
-源头不可用（健康检查失败/连接错误）时 CommercePilot 自动回退文件
-队列直连（`submit_preferred` → `submit`），守卫语义不变。
+源头不可用时的回退按部署形态区分（`config.bridge_queue_fallback_allowed`，
+env `MUSE_BRIDGE_QUEUE_FALLBACK=1/0` 可强制）：
+
+- **源头在本机**（127.0.0.1/localhost）：回退文件队列直连
+  （`submit_preferred` → `submit`），守卫语义不变；
+- **源头在远端**（隧道地址，如 Mac 本地部署经隧道连源头）：本地
+  队列没有工作者，直接判「桥接源头不可达，已回退规则模式」——
+  分析链路降级规则执行器，运行记录与供应商状态均明示降级原因，
+  不长等超时、不伪装 LLM 在跑。
+
+基址 env：`MUSE_BRIDGE_BASE_URL` 与 `MUSE_BRIDGE_SOURCE_URL`
+互为别名（BASE_URL 优先），缺 `/v1` 后缀自动补齐。Mac 本地运行
+的完整配置示例见 [local-run.md](local-run.md)「模型连接三选一」。
 
 ## Endpoint
 

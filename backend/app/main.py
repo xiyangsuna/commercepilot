@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import engine_mode, executor_name, VERSION
 from . import db
 from .models import ProfitRequest, SelectionRequest, TriageRequest, ApproveRequest, ImportRequest, TeamRunRequest, ResumeRequest, AnalysisStartRequest, AnalysisFollowupRequest, KnowledgeImportRequest, PipelineStartRequest, PipelineApproveRequest
@@ -51,14 +52,131 @@ app.add_middleware(
 def err(code, message, status):
     return JSONResponse(status_code=status, content={"error":{"code":code,"message":message}})
 
+
+def _request_id(request: Request) -> str:
+    try:
+        from .logging_config import request_id_var
+        rid = request_id_var.get()
+        if rid and rid != "-":
+            return rid
+    except Exception:
+        pass
+    return request.headers.get("X-Request-ID") or ""
+
+
+_FIELD_LABELS = {
+    "price_cny": "售价", "cost_cny": "拿货价", "purchase_cost_cny": "拿货价",
+    "name": "商品名", "title": "标题", "quantity": "数量", "stock": "库存",
+    "shipping_cny": "运费", "keyword": "关键词", "market": "市场",
+    "budget_cny": "启动预算", "fixed_cost_cny": "固定成本",
+    "platform_fee_rate": "平台费率", "ad_rate": "广告费率",
+    "return_rate": "退货率", "return_loss_rate": "退货损失率",
+    "username": "用户名", "password": "密码", "city": "城市",
+    "order_id": "订单号", "sku_code": "SKU 编码", "items": "明细",
+    "suites": "评估套件", "repeats": "重复次数", "page": "页码",
+    "page_size": "每页条数", "limit": "条数上限",
+}
+
+
+def _validation_message(exc: RequestValidationError) -> str:
+    """把 pydantic 校验错误映射为中文友好文案，不回显原始输入。"""
+    messages = []
+    for item in exc.errors()[:3]:
+        loc = [str(part) for part in item.get("loc", []) if part not in ("body", "query", "path")]
+        field = ".".join(_FIELD_LABELS.get(part, part) for part in loc) or "请求参数"
+        kind = item.get("type", "")
+        ctx = item.get("ctx") or {}
+        if kind == "missing":
+            reason = "必填"
+        elif kind in ("greater_than", "greater_than_equal"):
+            bound = ctx.get("gt", ctx.get("ge", ""))
+            reason = f"必须大于{bound}" if kind == "greater_than" else f"不能小于{bound}"
+        elif kind in ("less_than", "less_than_equal"):
+            bound = ctx.get("lt", ctx.get("le", ""))
+            reason = f"必须小于{bound}" if kind == "less_than" else f"不能大于{bound}"
+        elif kind in ("string_too_short", "too_short"):
+            reason = f"长度至少 {ctx.get('min_length', '')} 个字符".strip()
+        elif kind in ("string_too_long", "too_long"):
+            reason = f"长度至多 {ctx.get('max_length', '')} 个字符".strip()
+        elif kind in ("int_parsing", "float_parsing", "decimal_parsing"):
+            reason = "必须是数字"
+        elif kind in ("bool_parsing",):
+            reason = "必须是布尔值"
+        elif kind in ("list_type",):
+            reason = "必须是数组"
+        elif kind in ("dict_type", "model_type"):
+            reason = "必须是对象"
+        elif kind in ("extra_forbidden",):
+            reason = "不是可识别字段"
+        elif kind in ("value_error",):
+            reason = "取值不符合要求"
+        else:
+            reason = "格式或取值不符合要求"
+        messages.append(f"{field}：{reason}")
+    return "；".join(messages) or "请求参数不符合要求"
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request: Request, exc: RequestValidationError):
-    return err("validation_error", str(exc.errors()[:2]), 422)
+    return err("validation_error", _validation_message(exc), 422)
+
+
+_HTTP_ERROR_CODES = {
+    400: ("bad_request", "请求参数有误，请检查后重试"),
+    401: ("unauthorized", "登录状态已失效，请重新登录"),
+    403: ("forbidden", "当前账号没有执行此操作的权限"),
+    404: ("not_found", "请求的内容不存在或已被删除"),
+    405: ("method_not_allowed", "该接口不支持当前请求方式"),
+    409: ("conflict", "当前状态下不能执行此操作，请刷新后重试"),
+    422: ("validation_error", "请求参数不符合要求"),
+    429: ("rate_limited", "请求过于频繁，请稍后再试"),
+    502: ("upstream_error", "外部服务暂时不可用，请稍后重试"),
+    503: ("service_unavailable", "服务暂时不可用，请稍后重试"),
+}
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    code, fallback = _HTTP_ERROR_CODES.get(
+        exc.status_code, ("http_error", "请求处理失败，请稍后重试"))
+    detail = exc.detail
+    # 业务代码抛出的中文 detail 可直接透传；框架英文默认文案则换成中文兜底。
+    if isinstance(detail, str) and detail and any("\u4e00" <= ch <= "\u9fff" for ch in detail):
+        message = detail
+    elif isinstance(detail, dict):
+        nested = detail.get("error") if isinstance(detail.get("error"), dict) else detail
+        message = str(nested.get("message") or fallback)
+        code = str(nested.get("code") or code)
+    else:
+        message = fallback
+    response = err(code, message, exc.status_code)
+    if getattr(exc, "headers", None):
+        for key, value in exc.headers.items():
+            response.headers[key] = value
+    return response
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    import logging
+    rid = _request_id(request)
+    logging.getLogger("commercepilot").exception(
+        "unhandled request error", extra={"event": "unhandled_error", "path": request.url.path})
+    response = JSONResponse(status_code=500, content={
+        "error": {"code": "internal_error",
+                  "message": "服务内部错误，请稍后重试；如持续出现，请联系管理员并提供请求编号",
+                  "request_id": rid}})
+    if rid:
+        response.headers["X-Request-ID"] = rid
+    return response
 
 @app.on_event("startup")
 def startup():
     setup_logging()
-    db.init_db(); seed_tickets()
+    db.init_db()
+    from .config import seed_demo_enabled
+    if seed_demo_enabled():
+        seed_tickets()
     from .services.knowledge import load_seed_playbooks
     load_seed_playbooks()
     from .observability import ensure_observability_schema
@@ -88,6 +206,32 @@ def startup():
             _dashboard_candidates("all")
         except Exception:
             pass
+        # perf-2026-12-14：预热热点全量缓存 + 关注词选品候选池，
+        # 首屏与选品页首查不再付冷拉源成本（后台线程，不阻塞启动）。
+        try:
+            list_hotspots("all", 1, 30)
+        except Exception:
+            pass
+        try:
+            from .services.watchlist import list_items as _watchlist_items
+            from .services.selection import prewarm_selection
+            wl = _watchlist_items()
+            terms = [it.get("term") for it in (wl.get("items") or [])] \
+                if isinstance(wl, dict) else []
+            terms = [t for t in terms if t][:8]
+            if terms:
+                prewarm_selection(terms)
+        except Exception:
+            pass
+        # 本地运行预热（CP_WARMUP=1）：关注词热点排名预计算，
+        # 今日运营/热点页首开直接命中缓存（见 app/warmup.py）。
+        from .config import warmup_enabled
+        if warmup_enabled():
+            try:
+                from .warmup import warmup_all
+                warmup_all()
+            except Exception:
+                pass
 
     threading.Thread(target=_warm_dashboard_cache, daemon=True).start()
 
@@ -100,6 +244,7 @@ from .skills_registry import router as _skills_router
 from .automation_router import router as _automation_router
 from .sse import router as _sse_router
 from .analysis_async import router as _analysis_async_router
+from .async_jobs import router as _async_jobs_router
 from .integrations import router as _erp_router
 from .integrations import support_loop_router as _support_loop_router
 from .services.review_router import router as _review_router
@@ -116,6 +261,7 @@ app.include_router(_skills_router)
 app.include_router(_automation_router)
 app.include_router(_sse_router)
 app.include_router(_analysis_async_router)
+app.include_router(_async_jobs_router)
 app.include_router(_erp_router)
 app.include_router(_support_loop_router)
 app.include_router(_review_router)
@@ -215,8 +361,15 @@ def health():
 _dashboard_sel_cache: dict = {}
 
 
+_dashboard_sel_computing: set = set()
+
+
 def _dashboard_candidates(market: str):
-    """选品候选计算较重（真实源尝试），10 分钟缓存：KPI 的 go 计数不需要逐请求重算。"""
+    """选品候选计算较重（真实源尝试），10 分钟缓存 + 非阻塞后台重算。
+
+    冷启动时首个请求不等待真实源抓取（曾达 70s）：缓存未命中立即返回
+    空计数并后台单飞计算，bootstrap 5s TTL 后自动带上真实计数。"""
+    import threading
     import time as _time
 
     now = _time.time()
@@ -224,9 +377,20 @@ def _dashboard_candidates(market: str):
     hit = _dashboard_sel_cache.get(key)
     if hit and now - hit[0] < 600:
         return hit[1]
-    sel = analyze("宠物用品", "both", 10000)["candidates"]
-    _dashboard_sel_cache[key] = (now, sel)
-    return sel
+    if key not in _dashboard_sel_computing:
+        _dashboard_sel_computing.add(key)
+
+        def _compute():
+            try:
+                sel = analyze("宠物用品", "both", 10000)["candidates"]
+                _dashboard_sel_cache[key] = (_time.time(), sel)
+            except Exception:
+                pass
+            finally:
+                _dashboard_sel_computing.discard(key)
+
+        threading.Thread(target=_compute, daemon=True).start()
+    return hit[1] if hit else []
 
 
 @app.get("/api/dashboard/summary")
@@ -245,7 +409,8 @@ def dashboard(market: str = "all"):
             "engine_mode":engine_mode(),"is_demo":True}
 
 @app.get("/api/hotspots")
-def hotspots(market: str = "all", page: int = 1, page_size: int = 20):
+def hotspots(market: str = "all", page: int = Query(1, ge=1),
+             page_size: int = Query(20, ge=1, le=100)):
     return list_hotspots(market, page, page_size)
 
 @app.get("/api/brands")
@@ -269,11 +434,17 @@ def profit(req: ProfitRequest):
     return calc_profit(req.price_cny, req.cost_cny, req.shipping_cny, req.platform_fee_rate, req.ad_rate, req.return_rate, req.return_loss_rate, req.fixed_cost_cny)
 
 @app.post("/api/selection/analyze")
-def selection_analyze(req: SelectionRequest):
+async def selection_analyze(req: SelectionRequest):
     if req.market not in ("cross_border","domestic","both"):
         return err("validation_error","market 必须是 cross_border/domestic/both",422)
+    if not req.keyword or not req.keyword.strip():
+        return err("validation_error","keyword 不能为空",422)
     weights=req.weights.model_dump() if req.weights else None
-    return analyze(req.keyword, req.market, req.budget_cny, weights, use_real=req.use_real)
+    from .async_jobs import run_job_soft
+    return await run_job_soft("selection_analyze_job",
+        (req.keyword.strip(), req.market, req.budget_cny, weights, req.use_real,
+         req.force_refresh),
+        meta={"kind": "selection_analyze", "keyword": req.keyword.strip()})
 
 # 商家成本配置（管理端，admin-only 由 auth 中间件 ADMIN_ONLY 拦截）
 @app.get("/api/merchant/costs")
@@ -533,37 +704,15 @@ def reports_daily():
 
 # ---- v0.2 深度分析 ----
 @app.post("/api/analysis/start")
-def analysis_start(req: AnalysisStartRequest):
+async def analysis_start(req: AnalysisStartRequest):
     if not req.question or not req.question.strip():
         return err("validation_error","question 不能为空",422)
     market = req.market or "both"
     if market not in ("cross_border","domestic","both"):
         return err("validation_error","market 必须是 cross_border/domestic/both",422)
-    from .agents.analysis_graph import run_analysis
-    result = run_analysis(req.question.strip(), market)
-    try:
-        from .services.metrics import compute_run_metrics
-        result["metrics"] = compute_run_metrics("analysis", result.get("id"))
-    except Exception:
-        result["metrics"] = None
-    try:
-        from .automation import generate_analysis_report
-        result["report"] = generate_analysis_report(result.get("id"))
-    except Exception:
-        result["report"] = None
-    try:
-        if _connectors_configured():
-            from .connectors import push_analysis_report
-            result["connector_push"] = push_analysis_report(
-                {"conclusion": result.get("conclusion") or result.get("summary") or "",
-                 "confidence": result.get("confidence"),
-                 "question": req.question.strip(),
-                 "evidence": result.get("evidence") or result.get("evidence_chain") or [],
-                 "run_id": result.get("id")},
-                callback_base_url=os.environ.get("CONNECTOR_CALLBACK_BASE_URL", ""))
-    except Exception:
-        result["connector_push"] = None
-    return result
+    from .async_jobs import run_job_soft
+    return await run_job_soft("analysis_start_job",
+        (req.question.strip(), market), meta={"kind": "analysis_start"})
 
 def _connectors_configured() -> bool:
     return any(os.environ.get(k) for k in
@@ -581,8 +730,10 @@ def _maybe_request_support_approval(ticket: dict):
 
 @app.get("/api/analysis/{aid}")
 def analysis_one(aid: str):
-    payload=db.get_analysis(aid)
+    from .analysis_async import reconcile_analysis_status
+    payload, _queue_status = reconcile_analysis_status(aid)
     if not payload: return err("not_found","分析不存在",404)
+    payload = {**payload, "terminal": payload.get("status") in ("completed", "failed", "interrupted", "rejected_queue_full")}
     return payload
 
 @app.get("/api/analysis/{aid}/trace")
@@ -635,15 +786,17 @@ def knowledge_import(req: KnowledgeImportRequest):
 
 # ---- v0.2 Pipeline 决策链 ----
 @app.post("/api/pipeline/start")
-def pipeline_start(req: PipelineStartRequest):
+async def pipeline_start(req: PipelineStartRequest):
     if not req.category or not req.category.strip():
         return err("validation_error","category 不能为空",422)
     if req.market not in ("cross_border","domestic","both"):
         return err("validation_error","market 必须是 cross_border/domestic/both",422)
     if req.budget_cny<=0:
         return err("validation_error","budget_cny 必须 > 0",422)
-    from .agents.pipeline_graph import start_pipeline
-    return start_pipeline(req.category.strip(), req.market, req.budget_cny)
+    from .async_jobs import run_job_soft
+    return await run_job_soft("pipeline_start_job",
+        (req.category.strip(), req.market, req.budget_cny),
+        meta={"kind": "pipeline_start", "category": req.category.strip()})
 
 @app.get("/api/pipeline/{pid}")
 def pipeline_one(pid: str):
@@ -688,3 +841,9 @@ def pipeline_export(pid: str):
     if not payload: return err("not_found","Pipeline 不存在",404)
     from .agents.pipeline_graph import export_markdown
     return {"pipeline_id":pid,"format":"markdown","markdown":export_markdown(payload)}
+
+# 本地单端口托管（CP_SERVE_FRONTEND=1，Mac 本地运行）：后端同端口托管
+# frontend/dist（读 CP_FRONTEND_DIST），未就绪出占位页；试用栈由 Caddy
+# 托管时不启用。须在全部 API 路由之后注册（SPA 回退最后匹配）。
+from .local_frontend import register_local_frontend
+register_local_frontend(app, app_shell)

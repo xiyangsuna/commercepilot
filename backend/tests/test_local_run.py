@@ -1,0 +1,249 @@
+"""本地运行包测试（Mac 一键启动口径）：
+
+- backend/.env 加载（不覆盖进程 env）；
+- 桥接基址别名 MUSE_BRIDGE_BASE_URL / MUSE_BRIDGE_SOURCE_URL 与 /v1 补齐；
+- 远端源头不可达 → BridgeSourceUnreachable（回退规则模式明示），
+  本机源头不可达 → 文件队列兜底（既有 test_bridge_source 覆盖）；
+- 单端口静态托管（CP_SERVE_FRONTEND）：就绪出外壳、未就绪占位页、
+  /assets 强缓存、/admin.html、SPA 回退、/api 未知路径 JSON 404；
+- CP_SEED_DEMO / CP_WARMUP 开关与预热摘要。
+"""
+import os
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
+from fastapi.testclient import TestClient
+
+from app import config
+from app.agents import muse_bridge
+from app.config import set_current_actor
+
+
+# ---------------------------------------------------------------- .env 加载
+
+def test_load_env_file_injects_without_override(tmp_path, monkeypatch):
+    env = tmp_path / ".env"
+    env.write_text(
+        "# 注释行\n"
+        "CP_TEST_ALPHA=from-file\n"
+        "CP_TEST_BETA='quoted value'\n"
+        'CP_TEST_GAMMA="dq"\n'
+        "CP_TEST_EXISTING=file-value\n"
+        "无等号行\n"
+        "\n", encoding="utf-8")
+    monkeypatch.setenv("CP_TEST_EXISTING", "process-value")
+    monkeypatch.delenv("CP_TEST_ALPHA", raising=False)
+    n = config.load_env_file(env)
+    assert n == 3
+    assert os.environ["CP_TEST_ALPHA"] == "from-file"
+    assert os.environ["CP_TEST_BETA"] == "quoted value"
+    assert os.environ["CP_TEST_GAMMA"] == "dq"
+    assert os.environ["CP_TEST_EXISTING"] == "process-value"
+    for k in ("CP_TEST_ALPHA", "CP_TEST_BETA", "CP_TEST_GAMMA"):
+        monkeypatch.delenv(k, raising=False)
+
+
+def test_load_env_file_missing_returns_zero(tmp_path):
+    assert config.load_env_file(tmp_path / "nope.env") == 0
+
+
+# ---------------------------------------------------------------- 桥接基址别名
+
+def test_bridge_base_url_alias_priority(monkeypatch):
+    monkeypatch.delenv("MUSE_BRIDGE_BASE_URL", raising=False)
+    monkeypatch.delenv("MUSE_BRIDGE_SOURCE_URL", raising=False)
+    assert config.bridge_base_url() == "http://127.0.0.1:8791/v1"
+    monkeypatch.setenv("MUSE_BRIDGE_SOURCE_URL", "https://t.example.com")
+    assert config.bridge_base_url() == "https://t.example.com/v1"
+    monkeypatch.setenv("MUSE_BRIDGE_BASE_URL", "https://b.example.com/v1/")
+    assert config.bridge_base_url() == "https://b.example.com/v1"
+    assert muse_bridge.source_base_url() == "https://b.example.com/v1"
+
+
+def test_bridge_queue_fallback_allowed_logic(monkeypatch):
+    monkeypatch.delenv("MUSE_BRIDGE_QUEUE_FALLBACK", raising=False)
+    monkeypatch.setenv("MUSE_BRIDGE_BASE_URL", "http://127.0.0.1:8791/v1")
+    assert config.bridge_queue_fallback_allowed() is True
+    monkeypatch.setenv("MUSE_BRIDGE_BASE_URL", "https://tunnel.example.com/v1")
+    assert config.bridge_queue_fallback_allowed() is False
+    monkeypatch.setenv("MUSE_BRIDGE_QUEUE_FALLBACK", "1")
+    assert config.bridge_queue_fallback_allowed() is True
+    monkeypatch.setenv("MUSE_BRIDGE_BASE_URL", "http://127.0.0.1:8791/v1")
+    monkeypatch.setenv("MUSE_BRIDGE_QUEUE_FALLBACK", "0")
+    assert config.bridge_queue_fallback_allowed() is False
+
+
+# ---------------------------------------------------------------- 远端源头不可达
+
+@pytest.fixture()
+def remote_bridge_env(monkeypatch, tmp_path):
+    monkeypatch.setenv("MUSE_BRIDGE", "1")
+    monkeypatch.setenv("MUSE_BRIDGE_DIR", str(tmp_path / "bridge"))
+    monkeypatch.setenv("MUSE_BRIDGE_SOURCE_TOKEN", "test-token-123")
+    monkeypatch.setenv("MUSE_BRIDGE_BASE_URL",
+                       "https://bridge-tunnel.example.com/v1")
+    monkeypatch.delenv("MUSE_BRIDGE_SOURCE_URL", raising=False)
+    monkeypatch.delenv("MUSE_BRIDGE_QUEUE_FALLBACK", raising=False)
+    monkeypatch.setenv("MUSE_BRIDGE_OWNER", "sang")
+    muse_bridge._SOURCE_STATUS_CACHE.update({"ts": 0.0, "value": None})
+    yield
+    muse_bridge._SOURCE_STATUS_CACHE.update({"ts": 0.0, "value": None})
+    set_current_actor(None)
+
+
+def _down_transport():
+    def handler(request):
+        raise httpx.ConnectError("connection refused", request=request)
+    return httpx.MockTransport(handler)
+
+
+def test_remote_source_unreachable_raises_rule_fallback(remote_bridge_env):
+    set_current_actor({"username": "sang", "role": "owner"})
+    with pytest.raises(muse_bridge.BridgeSourceUnreachable) as e:
+        muse_bridge.submit_preferred(
+            [{"role": "user", "content": "hi"}],
+            transport=_down_transport(), poll_s=0.05)
+    assert "桥接源头不可达" in str(e.value)
+    assert "已回退规则模式" in str(e.value)
+    # 不入队：远端不可达时本地队列没有工作者，禁止长等
+    assert muse_bridge.pending_requests() == []
+
+
+def test_remote_source_status_fallback_notice(remote_bridge_env):
+    st = muse_bridge.source_status(force=True, transport=_down_transport())
+    assert st["healthy"] is False
+    assert st["fallback_notice"] == "桥接源头不可达，已回退规则模式"
+    assert "test-token-123" not in str(st)
+
+
+def test_llm_client_maps_unreachable_to_unavailable(remote_bridge_env,
+                                                    monkeypatch):
+    from app.agents import llm_client
+    monkeypatch.setattr(
+        muse_bridge, "submit_preferred",
+        lambda *a, **kw: (_ for _ in ()).throw(
+            muse_bridge.BridgeSourceUnreachable(
+                "桥接源头不可达（https://bridge-tunnel.example.com/v1），"
+                "已回退规则模式")))
+    client = llm_client.LLMClient(config.llm_config())
+    with pytest.raises(llm_client.LLMUnavailable) as e:
+        client._call_bridge(
+            {"litellm_model": "muse_bridge/muse-spark-1.3-bridge"},
+            [{"role": "user", "content": "hi"}], None, None)
+    assert "已回退规则模式" in str(e.value)
+
+
+# ---------------------------------------------------------------- 本地开关
+
+def test_seed_and_warmup_flags(monkeypatch):
+    monkeypatch.delenv("CP_SEED_DEMO", raising=False)
+    monkeypatch.delenv("CP_WARMUP", raising=False)
+    assert config.seed_demo_enabled() is True
+    assert config.warmup_enabled() is False
+    monkeypatch.setenv("CP_SEED_DEMO", "0")
+    monkeypatch.setenv("CP_WARMUP", "1")
+    assert config.seed_demo_enabled() is False
+    assert config.warmup_enabled() is True
+
+
+def test_seed_tickets_respects_demo_gate(monkeypatch):
+    from app import db
+    from app.services import support
+    monkeypatch.setenv("CP_SEED_DEMO", "0")
+    before = db.ticket_count()
+    support.seed_tickets()
+    assert db.ticket_count() == before
+
+
+def test_warmup_hotspots_summary(monkeypatch):
+    from app import warmup
+    from app.services import hotspots, watchlist
+    monkeypatch.setattr(hotspots, "top_hotspots",
+                        lambda market, limit: {"items": [{"id": "h1"}]})
+    monkeypatch.setattr(watchlist, "rank_hotspots",
+                        lambda hs, limit=8: {"items": [{"id": "h1"}]})
+    s = warmup.warmup_hotspots()
+    assert s == {"hotspots": 1, "ranked": 1, "error": ""}
+
+    def boom(market, limit):
+        raise RuntimeError("source down")
+    monkeypatch.setattr(hotspots, "top_hotspots", boom)
+    s = warmup.warmup_hotspots()
+    assert s["hotspots"] == 0 and "source down" in s["error"]
+
+
+# ---------------------------------------------------------------- 单端口托管
+
+def _local_app(tmp_path, monkeypatch, ready=True, enabled=True):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text(
+        "<!doctype html><html><head><title>ops</title></head>"
+        "<body>OPS-SHELL</body></html>", encoding="utf-8")
+    (dist / "admin.html").write_text(
+        "<!doctype html><html><body>ADMIN-SHELL</body></html>",
+        encoding="utf-8")
+    (dist / "assets" / "main-abc.js").write_text(
+        "console.log(1)", encoding="utf-8")
+    monkeypatch.setenv("CP_FRONTEND_DIST", str(dist))
+    if enabled:
+        monkeypatch.setenv("CP_SERVE_FRONTEND", "1")
+    else:
+        monkeypatch.delenv("CP_SERVE_FRONTEND", raising=False)
+    from app import local_frontend
+    local_frontend._READY_CACHE.update({"ts": 0.0, "ready": False})
+    app = FastAPI()
+
+    def shell(request):
+        return HTMLResponse("<html><body>OPS-SHELL</body></html>")
+
+    registered = local_frontend.register_local_frontend(
+        app, shell, readiness_fn=lambda: {"ready": ready})
+    return app, registered
+
+
+def test_local_frontend_ready_serves_shell(tmp_path, monkeypatch):
+    app, registered = _local_app(tmp_path, monkeypatch, ready=True)
+    assert registered is True
+    c = TestClient(app)
+    r = c.get("/")
+    assert r.status_code == 200 and "OPS-SHELL" in r.text
+    r = c.get("/admin.html")
+    assert r.status_code == 200 and "ADMIN-SHELL" in r.text
+    assert r.headers.get("cache-control") == "no-cache"
+    r = c.get("/assets/main-abc.js")
+    assert r.status_code == 200
+    assert "immutable" in r.headers.get("cache-control", "")
+    # SPA 回退：非 api 深链回外壳
+    r = c.get("/some/deep/path")
+    assert r.status_code == 200 and "OPS-SHELL" in r.text
+    # /api 未知路径仍是 JSON 404，不被回退吞掉
+    r = c.get("/api/nope")
+    assert r.status_code == 404
+    assert r.json()["error"]["code"] == "not_found"
+
+
+def test_local_frontend_not_ready_placeholder(tmp_path, monkeypatch):
+    app, _ = _local_app(tmp_path, monkeypatch, ready=False)
+    c = TestClient(app)
+    r = c.get("/")
+    assert r.status_code == 503
+    assert "系统启动中" in r.text
+    r = c.get("/admin.html")
+    assert r.status_code == 503 and "系统启动中" in r.text
+
+
+def test_local_frontend_disabled_registers_nothing(tmp_path, monkeypatch):
+    app, registered = _local_app(tmp_path, monkeypatch, enabled=False)
+    assert registered is False
+    c = TestClient(app)
+    assert c.get("/").status_code == 404
+
+
+def test_frontend_dist_dir_default(monkeypatch):
+    from app import local_frontend
+    monkeypatch.delenv("CP_FRONTEND_DIST", raising=False)
+    d = local_frontend.frontend_dist_dir()
+    assert d.name == "dist" and d.parent.name == "frontend"

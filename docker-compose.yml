@@ -1,7 +1,11 @@
-# CommercePilot 私有化一键部署（FDE 交付）
+# CommercePilot 私有化一键部署（FDE 交付 / 本地备选路径）
 # 用法：docker compose up -d --build
 # 访问：前端 http://localhost:4173 ，后端健康检查 http://localhost:8000/api/health
 # 可选密钥：复制 .env.example 为 .env 后填入（无 key 时以规则执行器完整运行）
+# 本地运行首选 scripts/run-local.sh（单端口 8790、二次启动更快）；
+# Docker 路径适合不想装 Python/Node 的环境，见 docs/local-run.md 对比。
+# 首次启动请在 .env 设置 ADMIN_PASSWORD/JWT_SECRET/OWNER_PASSWORD，
+# 未设置时后端按开发默认值运行并打印警告（仅限本机试用）。
 name: commercepilot
 
 services:
@@ -15,9 +19,25 @@ services:
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     environment:
+      # 账号与安全（首次启动在根目录 .env 设置；owner 为所有者特殊账号）
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      OWNER_USERNAME: ${OWNER_USERNAME:-}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
+      # 本地运行口径：启动预热 + 演示数据开关
+      CP_WARMUP: ${CP_WARMUP:-1}
+      CP_SEED_DEMO: ${CP_SEED_DEMO:-1}
+      # Muse 桥接源头（可选，仅所有者本人；远端源头填隧道地址，
+      # MUSE_BRIDGE_BASE_URL 与 MUSE_BRIDGE_SOURCE_URL 互为别名）
+      MUSE_BRIDGE: ${MUSE_BRIDGE:-}
+      MUSE_BRIDGE_BASE_URL: ${MUSE_BRIDGE_BASE_URL:-}
+      MUSE_BRIDGE_SOURCE_URL: ${MUSE_BRIDGE_SOURCE_URL:-}
+      MUSE_BRIDGE_SOURCE_TOKEN: ${MUSE_BRIDGE_SOURCE_TOKEN:-}
       # LLM 执行器（可选；无 key 自动回退确定性 RuleExecutor）
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
       # 数据源（可选；未配置时诚实标注 needs_key 并回退演示数据）
       SHOPME_API_KEY: ${SHOPME_API_KEY:-}

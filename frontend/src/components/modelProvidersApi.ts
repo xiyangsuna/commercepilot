@@ -11,6 +11,8 @@ export interface BridgeSourceStatus {
   latency_ms: number | null; pending_requests: number | null;
   last_call_latency_ms: number | null; last_call_status: string | null;
   error: string;
+  // 源头不可达时的回退明示（文件队列 / 规则模式），后端按部署形态给出
+  fallback_notice?: string;
 }
 export interface ProviderStatus {
   provider: string; configured: boolean; key_source: string;

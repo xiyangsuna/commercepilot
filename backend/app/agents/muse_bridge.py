@@ -33,6 +33,14 @@ class BridgeSourceError(RuntimeError):
     """桥接源头服务返回错误（鉴权/服务异常等，不回退文件队列）。"""
 
 
+class BridgeSourceUnreachable(BridgeSourceError):
+    """桥接源头不可达且无文件队列兜底（远端源头）：调用方回退规则模式。
+
+    与文件队列回退的区别：远端源头（隧道地址）时本地队列没有工作者，
+    长等只会超时；直接判不可达，分析链路降级规则执行器并明示。
+    """
+
+
 def _guard_owner_only() -> str:
     """所有者守卫：Muse 桥接仅限所有者本人单机使用。
 
@@ -176,9 +184,13 @@ _SOURCE_STATUS_CACHE: dict = {"ts": 0.0, "value": None}
 
 
 def source_base_url() -> str:
-    """桥接源头基址（OpenAI 兼容 /v1）；env MUSE_BRIDGE_SOURCE_URL 可改。"""
-    return (os.environ.get("MUSE_BRIDGE_SOURCE_URL", "").strip()
-            or "http://127.0.0.1:8791/v1").rstrip("/")
+    """桥接源头基址（OpenAI 兼容 /v1）。
+
+    env 别名 MUSE_BRIDGE_BASE_URL（优先）/ MUSE_BRIDGE_SOURCE_URL，
+    解析与 /v1 补齐统一走 config.bridge_base_url()。
+    """
+    from ..config import bridge_base_url
+    return bridge_base_url()
 
 
 def source_token() -> str:
@@ -224,8 +236,16 @@ def source_status(force: bool = False, transport=None) -> dict:
             status["last_call_status"] = last.get("status")
         else:
             status["error"] = f"HTTP {resp.status_code}"
-    except Exception as e:  # 源头不可达：明示原因，调用侧回退文件队列
+    except Exception as e:  # 源头不可达：明示原因，调用侧按回退策略处理
         status["error"] = f"{type(e).__name__}: {e}"
+    if status["healthy"]:
+        status["fallback_notice"] = ""
+    else:
+        from ..config import bridge_queue_fallback_allowed
+        status["fallback_notice"] = (
+            "桥接源头不可达，调用自动回退本地文件队列"
+            if bridge_queue_fallback_allowed()
+            else "桥接源头不可达，已回退规则模式")
     _SOURCE_STATUS_CACHE.update({"ts": now, "value": dict(status)})
     return status
 
@@ -289,18 +309,23 @@ def submit_preferred(messages: list, tools: list = None,
                      model: str = "muse-spark-1.3-bridge",
                      timeout_s: float = None, poll_s: float = 2.0,
                      transport=None) -> tuple:
-    """优先 HTTP 源头、不可用回退文件队列；返回 (OpenAI 形状, 传输方式)。
+    """优先 HTTP 源头；不可达时按回退策略处理，返回 (OpenAI 形状, 传输方式)。
 
-    所有者守卫先行（非 owner 直接拒绝且不入队、不发请求）；
-    源头健康检查失败或连接错误时回退文件队列 submit()。
+    所有者守卫先行（非 owner 直接拒绝且不入队、不发请求）。
+    回退策略（config.bridge_queue_fallback_allowed）：
+    - 源头在本机：健康检查失败/连接错误 → 回退文件队列 submit()；
+    - 源头在远端（隧道地址，如 Mac 本地连源头）：本地队列没有工作者，
+      直接抛 BridgeSourceUnreachable，调用方回退规则模式并明示降级，
+      不长等超时、不伪装 LLM 在跑。
+    未配置 token 时保持旧口径：文件队列（本机工作者作答）。
     """
     actor = _guard_owner_only()
     role = ""
     try:
-        from ..config import current_actor
+        from ..config import bridge_queue_fallback_allowed, current_actor
         role = (current_actor.get() or {}).get("role", "")
     except Exception:
-        pass
+        bridge_queue_fallback_allowed = lambda: True  # noqa: E731
     if source_token():
         st = source_status(transport=transport)
         if st["healthy"]:
@@ -310,8 +335,16 @@ def submit_preferred(messages: list, tools: list = None,
                     model=model, timeout_s=timeout_s, actor=actor,
                     role=role, transport=transport)
                 return raw, "source"
-            except ConnectionError:
-                pass  # 源头中途不可达 → 回退文件队列
+            except ConnectionError as e:
+                if not bridge_queue_fallback_allowed():
+                    raise BridgeSourceUnreachable(
+                        f"桥接源头不可达（{source_base_url()}），"
+                        "已回退规则模式") from e
+                # 源头中途不可达 → 回退文件队列
+        elif not bridge_queue_fallback_allowed():
+            raise BridgeSourceUnreachable(
+                f"桥接源头不可达（{source_base_url()}："
+                f"{st.get('error') or '无响应'}），已回退规则模式")
     raw = submit(messages, tools=tools, max_tokens=max_tokens, model=model,
                  timeout_s=timeout_s, poll_s=poll_s)
     return raw, "file-queue"

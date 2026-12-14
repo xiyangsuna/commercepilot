@@ -60,7 +60,11 @@ def ensure_observability_schema():
     cols = {r[1] for r in c.execute("PRAGMA table_info(trace_events)").fetchall()}
     for col, typ in (("trace_id", "TEXT"), ("parent_id", "TEXT"), ("observation_type", "TEXT")):
         if col not in cols:
-            c.execute(f"ALTER TABLE trace_events ADD COLUMN {col} {typ}")
+            try:
+                c.execute(f"ALTER TABLE trace_events ADD COLUMN {col} {typ}")
+            except Exception as exc:  # 并发初始化竞态：另一连接已加列
+                if "duplicate column" not in str(exc):
+                    raise
     c.executescript("""
     CREATE TABLE IF NOT EXISTS trace_scores(
         id INTEGER PRIMARY KEY AUTOINCREMENT, trace_id TEXT, run_id TEXT,

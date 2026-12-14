@@ -31,6 +31,7 @@
 | 文档 | 用途 |
 |---|---|
 | [data-sources.md](data-sources.md) | 数据源覆盖矩阵与验证证据 |
+| [local-run.md](local-run.md) | 本地运行：Mac 一键启动（单端口 8790）/模型三选一/性能实测/Docker 对比/常见问题 |
 | [enterprise-deploy.md](enterprise-deploy.md) | 企业级部署：权限矩阵/备份/反代/PG 迁移路径/Muse 桥接 |
 | [observability.md](observability.md) | Langfuse 观测与本地 trace 回放 |
 | [langfuse-integration.md](langfuse-integration.md) | Langfuse 全链路集成：trace 树/generation/scores/Dataset/离线补传、云端与自托管试用 |

@@ -158,7 +158,9 @@ export default function ModelProvidersAdmin() {
               </div>
               {p.status.bridge_source && (
                 <div className="mt-1 text-xs text-muted-foreground">
-                  源头{p.status.bridge_source.healthy ? '健康' : '不可达（回退文件队列）'}
+                  {p.status.bridge_source.healthy
+                    ? '源头健康'
+                    : (p.status.bridge_source.fallback_notice || '桥接源头不可达，已回退规则模式')}
                   {p.status.bridge_source.last_call_latency_ms != null
                     && ` · 最近延迟 ${p.status.bridge_source.last_call_latency_ms}ms`}
                   {p.status.bridge_source.pending_requests != null
@@ -183,7 +185,7 @@ export default function ModelProvidersAdmin() {
               label: '源头服务',
               value: selected.status.bridge_source.healthy
                 ? `健康（${selected.status.bridge_source.base_url}，探活 ${selected.status.bridge_source.latency_ms ?? '—'}ms，最近调用延迟 ${selected.status.bridge_source.last_call_latency_ms ?? '—'}ms，待处理 ${selected.status.bridge_source.pending_requests ?? '—'}）`
-                : `不可达（${selected.status.bridge_source.error || '无响应'}），调用自动回退文件队列`,
+                : `${selected.status.bridge_source.fallback_notice || '桥接源头不可达，已回退规则模式'}（${selected.status.bridge_source.error || '无响应'}）`,
             }] : []),
           ]} />
           <div className="mt-4 grid gap-4 md:grid-cols-2">

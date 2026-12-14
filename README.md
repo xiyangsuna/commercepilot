@@ -204,7 +204,25 @@ insufficient_evidence 并列明缺失项
 （管理员）、`operator` / `operator123`（运营）。真实部署无预置
 密码，首次启动用环境变量创建（见下）。
 
-### 全栈启动（一条命令）
+### 本地运行（Mac 一键，推荐自用）
+
+在自己 Mac 上跑全栈：单端口 8790 托管前端+API，本地无隧道延迟，
+二次启动 10 秒内可打开页面。
+
+```bash
+git clone https://github.com/xiyangsuna/commercepilot.git
+cd commercepilot
+scripts/run-local.sh          # 首次自动装依赖/构建/生成本地配置
+# 打开 http://127.0.0.1:8790/ （管理后台 /admin.html）
+scripts/run-local.sh stop     # 停止
+```
+
+首次运行会引导设置所有者密码并写入 `backend/.env`（不进仓库）；
+模型三选一（桥接源头 / DeepSeek·百炼 key / 无 key 规则兜底）、
+性能实测数字、Docker 备选路径与常见问题见
+[docs/local-run.md](docs/local-run.md)。
+
+### 全栈启动（一条命令，服务器/试用形态）
 
 ```bash
 deploy/start.sh start    # 后端 → 等就绪探针全过 → 探活守护 → Caddy

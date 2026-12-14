@@ -1,0 +1,46 @@
+{
+  "measured_at": "2026-12-14",
+  "environment": "模拟本地：本机 VM（共享 CPU 约 1.5 vCPU）+ 真实公网数据源，单端口 18790 托管（CP_SERVE_FRONTEND=1），独立数据目录；Mac Apple Silicon 预期更快",
+  "startup": {
+    "first_with_frontend_build_deps_installed_s": 37,
+    "cold_fresh_db_no_build_s": 10,
+    "second_start_s": 4.8
+  },
+  "page": {
+    "index_html_p95_ms": 91.2,
+    "admin_html_p95_ms": 57.4,
+    "authed_shell_with_bootstrap_ms": 282,
+    "main_js_ms": 30
+  },
+  "endpoints_20_samples": {
+    "overview_bootstrap": {"p50_ms": 42.6, "p95_ms": 107.9},
+    "dashboard_summary": {"p50_ms": 24.6, "p95_ms": 93.2},
+    "hotspots": {"p50_ms": 8.7, "p95_ms": 35.5}
+  },
+  "selection": {
+    "first_query_real_source_s": 18.1,
+    "repeat_same_session_s": 0.1,
+    "after_restart_db_cache_s": 6.1,
+    "note": "首次真拉源耗时以源站响应为主；选品首屏候选数据（dashboard_summary）P95 93ms"
+  },
+  "deep_analysis_rule_mode": {
+    "first_round_evidence_s": 18.5,
+    "total_s": 54.6,
+    "steps": 11,
+    "evidence": 36,
+    "verdict": "insufficient_evidence（Critic 门槛拦截，诚实结论）"
+  },
+  "bridge_remote_unreachable": {
+    "llm_status_fallback_notice": "桥接源头不可达，已回退规则模式（分析以规则执行器运行并明示降级）",
+    "loop_degraded": true,
+    "degrade_reason_contains": "桥接源头不可达…已回退规则模式",
+    "run_completed_with_evidence": 36
+  },
+  "checks": {
+    "dist_no_localhost_8000": true,
+    "sqlite_journal_mode": "wal",
+    "bind": "0.0.0.0:18790（局域网可达）",
+    "shellcheck": "clean",
+    "compose_yaml_parse": "ok（本机无 docker 二进制，未做 docker compose config 实跑）"
+  }
+}

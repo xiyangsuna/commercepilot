@@ -344,6 +344,10 @@ def make_ticket(text: str, order_hint=None, draft_override=None, *,
 
 
 def seed_tickets():
+    # 演示数据开关（CP_SEED_DEMO=0 时不播种演示工单，本地真实使用可关）
+    from ..config import seed_demo_enabled
+    if not seed_demo_enabled():
+        return
     # deep2-perf：复用连接做存在性检查（原每请求新建连接计数）
     try:
         n = perf_cache.thread_conn().execute(
