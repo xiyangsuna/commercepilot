@@ -30,7 +30,21 @@ def test_concurrent_analysis_success_and_p95(client, monkeypatch):
         t0 = time.time()
         r = client.post("/api/analysis/start",
                         json={"question": QUESTIONS[i % len(QUESTIONS)], "market": "both"})
-        ok = r.status_code == 200 and r.json().get("status") == "completed"
+        body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        # 产品口径：软等超时返回 202 + poll_url，后台继续执行；并发压测
+        # 按端到端完成计（轮询至终态），不把 202 误判为失败
+        deadline = t0 + 180
+        poll_url = body.get("poll_url") or f"/api/jobs/{body.get('task_id')}"
+        while r.status_code == 202 and time.time() < deadline:
+            time.sleep(0.2)
+            body = client.get(poll_url).json()
+            if body.get("status") == "completed":
+                result = body.get("result") or {}
+                body = {**result, "status": "completed"}
+                break
+            if body.get("status") in ("failed", "interrupted"):
+                break
+        ok = body.get("status") == "completed"
         return ok, (time.time() - t0) * 1000
 
     with ThreadPoolExecutor(max_workers=5) as ex:

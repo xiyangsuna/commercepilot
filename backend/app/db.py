@@ -112,8 +112,11 @@ class _Row(tuple):
 
 
 class _PgCursor:
-    def __init__(self, raw):
+    def __init__(self, raw, owner=None):
         self._raw = raw
+        # 持有 _PgConn 引用：游标存活期间连接不得被 __del__ 提前归还池
+        # （否则池可能把仍在使用的连接发给另一线程）
+        self._owner = owner
         self._pending = None
         self.lastrowid = None
         self._cols = None
@@ -171,24 +174,31 @@ class _PgConn:
             raw.autocommit = True
 
     def cursor(self):
-        return _PgCursor(self._raw.cursor())
+        return _PgCursor(self._raw.cursor(), owner=self)
 
     def execute(self, sql, params=()):
-        cur = _PgCursor(self._raw.cursor())
+        cur = _PgCursor(self._raw.cursor(), owner=self)
         _pg_execute(cur, sql, tuple(params) if params else ())
         return cur
 
     def executescript(self, script):
-        cur = _PgCursor(self._raw.cursor())
+        cur = _PgCursor(self._raw.cursor(), owner=self)
         for stmt in _split_script(script):
             _pg_execute(cur, stmt, ())
         return cur
 
     def executemany(self, sql, seq):
-        cur = _PgCursor(self._raw.cursor())
+        cur = _PgCursor(self._raw.cursor(), owner=self)
         for params in seq:
             _pg_execute(cur, sql, tuple(params))
         return cur
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+        return False
 
     def commit(self):
         self._raw.commit()
@@ -354,9 +364,11 @@ def _bool_fix(sql, params, raw_cursor):
         _info = _registry_for(_t.lower(), raw_cursor)
         if _info:
             bool_names |= _info["bool_cols"]
+    _ident = db_identity()
+    _gen = schema_generation()
     with _registry_lock:
         for (ident, _g, _t), info in _registry.items():
-            if ident == db_identity() and _g == schema_generation():
+            if ident == _ident and _g == _gen:
                 bool_names |= info["bool_cols"]
     if not bool_names:
         # 注册表未覆盖时按 users 表兜底探测
@@ -561,20 +573,89 @@ _INDEXES = [
 ]
 
 
+_indexes_done = {}  # (identity, generation) -> 已建索引名集合
+
+
 def _create_indexes(c):
     """按端点访问模式建索引（幂等；表不存在时跳过，模块懒建表后由
-    ensure_indexes_for 在建表点补建——此处覆盖核心表与已存在表）。"""
+    ensure_indexes_for 在建表点补建——此处覆盖核心表与已存在表）。
+
+    按 (库身份, schema 代次) 缓存已建索引：同一代次内重复调用只补建
+    新出现表的索引，避免每模块每请求重跑 30 条 CREATE INDEX + 逐条提交
+    （PG 测试全量慢的主因之一）。单条失败用 SAVEPOINT 隔离，不连带回滚。
+    """
+    key = (db_identity(), schema_generation())
+    done = _indexes_done.setdefault(key, set())
+    existing = _existing_tables(c)
+    pending = []
     for table, cols in _INDEXES:
         name = "idx_" + table + "_" + re.sub(r"\W+", "_", cols).strip("_")
+        if name in done or table not in existing:
+            continue
+        pending.append((name, table, cols))
+    if not pending:
+        return
+    # psycopg 对事务控制语句不自动 BEGIN：先 SELECT 1 开启事务，
+    # 否则 SAVEPOINT 在事务块外报错、隔离失效
+    try:
+        c.execute("SELECT 1")
+    except Exception:
+        pass
+    created = []
+    for name, table, cols in pending:
         try:
+            c.execute("SAVEPOINT cp_idx")
             c.execute(f"CREATE INDEX IF NOT EXISTS {name} ON {table}({cols})")
-            # 逐个提交：懒建表模块的索引失败 rollback 不得连带回滚已建索引
-            c.commit()
+            c.execute("RELEASE SAVEPOINT cp_idx")
+            created.append(name)
         except Exception:
             try:
-                c.rollback()
+                c.execute("ROLLBACK TO SAVEPOINT cp_idx")
+                c.execute("RELEASE SAVEPOINT cp_idx")
             except Exception:
-                pass
+                try:
+                    c.rollback()
+                    c.execute("SELECT 1")
+                    created = []  # 整事务回滚：已建索引一并撤销，待下轮补建
+                except Exception:
+                    pass
+    try:
+        c.commit()
+        done.update(created)  # 提交成功后才记账，防回滚后误记已建
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+
+
+_wal_ready_paths = set()
+_wal_lock = threading.Lock()
+
+
+def _ensure_wal(c, path):
+    """每库每进程只切一次 WAL（模式持久化在库文件头）。
+
+    journal_mode 切换需要独占锁：每连接重复执行会在并发写（后台线程/
+    测试间残留线程写新库）时报 database is locked（CI coverage #10 与
+    SQLite CI #61-#65 的 setup error 根因）。先设 busy_timeout 再切换，
+    locked 时短重试，成功后本进程内同路径连接跳过。
+    """
+    if path in _wal_ready_paths:
+        return
+    with _wal_lock:
+        if path in _wal_ready_paths:
+            return
+        import time as _time
+        for attempt in range(50):
+            try:
+                c.execute("PRAGMA journal_mode=WAL")
+                break
+            except sqlite3.OperationalError as e:
+                if "locked" not in str(e).lower() or attempt == 49:
+                    raise
+                _time.sleep(0.1)
+        _wal_ready_paths.add(path)
 
 
 def conn(autocommit=False):
@@ -584,11 +665,17 @@ def conn(autocommit=False):
         c = _PgConn(raw, pool, autocommit=autocommit)
         _ensure_schema(c)
         return c
-    c = sqlite3.connect(str(db_path()), check_same_thread=False, timeout=10)
+    c = sqlite3.connect(str(db_path()), check_same_thread=False, timeout=30)
     c.row_factory = sqlite3.Row
-    # WAL：并发写调优（压测实测默认日志模式会出现 database is locked）
-    c.execute("PRAGMA journal_mode=WAL")
+    # busy_timeout 必须先于 journal_mode：切换 WAL 需要独占锁，
+    # 无 busy 等待时并发写直接报 database is locked
     c.execute("PRAGMA busy_timeout=30000")
+    _ensure_wal(c, str(db_path()))
+    from .config import profile as _profile
+    if _profile() == "test":
+        # 测试库为临时文件：NORMAL 同步足够且显著减少 fsync 等待；
+        # 生产/开发保持 SQLite 默认 FULL 耐久口径不变
+        c.execute("PRAGMA synchronous=NORMAL")
     _ensure_schema(c)
     return c
 
@@ -633,6 +720,23 @@ def _existing_tables(c):
         return set()
 
 
+def _core_tables_present(c):
+    """核心表全集是否齐备（定向查询：只查核心表名，替代全表清单扫描）。"""
+    names = sorted(_CORE_TABLES)
+    marks = ",".join("?" * len(names))
+    try:
+        rows = c.execute(
+            f"SELECT name FROM sqlite_master WHERE type='table' AND name IN ({marks})",
+            tuple(names)).fetchall()
+        return len(rows) == len(names)
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        return False
+
+
 def _ensure_schema(c):
     """幂等建表：连接即确保 schema 就绪（全新环境/CI 无需先调 init_db）。
 
@@ -641,32 +745,56 @@ def _ensure_schema(c):
     幂等建表（部分 schema、文件重建、executescript 中途中断均可恢复）。
     """
     path = db_identity()
-    if path in _schema_ready_paths and _CORE_TABLES <= _existing_tables(c):
+    # 每 conn() 校验核心表全集（定向查询只查核心表名）：外部 DDL
+    # （部分 schema 残留/表被删）无代次信号，必须靠实查发现并自愈
+    # （test_schema_recovery 语义）；代次缓存短路会漏检，已回退。
+    if path in _schema_ready_paths and _core_tables_present(c):
         return
     with _schema_lock:
+        # PG 多进程（xdist workers/多实例）并发建表会撞 pg_type 唯一约束
+        # （CREATE OR REPLACE VIEW / CREATE TABLE IF NOT EXISTS 竞态）：
+        # 用专用短连接持会话级 advisory lock 跨进程串行化 DDL 段；
+        # 不用池连接持锁（池会话复用会泄漏锁、阻塞其他进程）。
+        _lock_conn = None
         if is_postgres():
-            c.execute(
-                "CREATE OR REPLACE VIEW sqlite_master AS "
-                "SELECT table_name AS name, 'table' AS type, NULL::text AS sql "
-                "FROM information_schema.tables WHERE table_schema = current_schema()")
-            c.commit()
-        if _CORE_TABLES <= _existing_tables(c):
-            _schema_ready_paths.add(path)
-            return
-        _create_schema(c)
-        if is_postgres():
-            _create_indexes(c)
-            _ensure_pgvector(c)
-        missing = _CORE_TABLES - _existing_tables(c)
-        if missing:
-            # 建表脚本幂等：再跑一次仍缺失则诚实报错，不带病返回
+            _lock_conn = _psycopg.connect(database_url(), autocommit=True)
+            _lock_conn.execute(
+                "SELECT pg_advisory_lock(hashtext('cp_ensure_schema'))")
+        try:
+            if is_postgres():
+                c.execute(
+                    "CREATE OR REPLACE VIEW sqlite_master AS "
+                    "SELECT table_name AS name, 'table' AS type, NULL::text AS sql "
+                    "FROM information_schema.tables WHERE table_schema = current_schema()")
+                c.commit()
+            if _core_tables_present(c):
+                _schema_ready_paths.add(path)
+                return
             _create_schema(c)
+            if is_postgres():
+                _create_indexes(c)
+                _ensure_pgvector(c)
             missing = _CORE_TABLES - _existing_tables(c)
             if missing:
-                raise RuntimeError(
-                    f"核心表建表后仍缺失: {sorted(missing)}")
-        _schema_generations[path] = _schema_generations.get(path, 0) + 1
-        _schema_ready_paths.add(path)
+                # 建表脚本幂等：再跑一次仍缺失则诚实报错，不带病返回
+                _create_schema(c)
+                missing = _CORE_TABLES - _existing_tables(c)
+                if missing:
+                    raise RuntimeError(
+                        f"核心表建表后仍缺失: {sorted(missing)}")
+            _schema_generations[path] = _schema_generations.get(path, 0) + 1
+            _schema_ready_paths.add(path)
+        finally:
+            if _lock_conn is not None:
+                try:
+                    _lock_conn.execute(
+                        "SELECT pg_advisory_unlock(hashtext('cp_ensure_schema'))")
+                except Exception:
+                    pass
+                try:
+                    _lock_conn.close()
+                except Exception:
+                    pass
 
 def _ensure_pgvector(c):
     """pgvector 知识向量表（扩展可用时建表+索引；不可用诚实跳过，检索走 numpy 兜底）。"""
@@ -864,6 +992,28 @@ def upsert_playbook(pb, created_at):
     r=c.execute("SELECT id FROM playbooks WHERE title=? AND source_url=?",(pb["title"],pb.get("source_url",""))).fetchone()
     c.close()
     return r[0] if r else None
+
+def upsert_playbooks_bulk(items, created_at):
+    """种子 playbooks 批量写入：单连接单事务（原逐条 conn+commit，
+    每测试 setup 32 次往返；语义与逐条 upsert 一致）。"""
+    if not items:
+        return 0
+    c = conn()
+    try:
+        for pb in items:
+            params = (pb.get("scene","general"), pb["title"], json.dumps(pb.get("steps",[]),ensure_ascii=False), pb.get("source_url",""),
+                 pb.get("source_type",""), pb.get("market","both"), pb.get("evidence",""), pb.get("origin","curated"),
+                 json.dumps(pb.get("keywords",[]),ensure_ascii=False), created_at)
+            # 双言兼容 upsert：冲突目标 (title,source_url) 次级唯一键
+            # （INSERT OR REPLACE 的 PG 翻译只认主键，种子重跑会撞次级唯一）
+            c.execute(
+                "INSERT INTO playbooks(scene,title,steps_json,source_url,source_type,market,evidence,origin,keywords_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(title,source_url) DO UPDATE SET scene=excluded.scene,steps_json=excluded.steps_json,source_type=excluded.source_type,market=excluded.market,evidence=excluded.evidence,origin=excluded.origin,keywords_json=excluded.keywords_json,created_at=excluded.created_at",
+                params)
+        c.commit()
+    finally:
+        c.close()
+    return len(items)
 
 def _pb_row(r):
     return {"id":r["id"],"scene":r["scene"],"title":r["title"],"steps":json.loads(r["steps_json"] or "[]"),

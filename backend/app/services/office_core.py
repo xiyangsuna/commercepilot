@@ -24,6 +24,11 @@ def _today() -> str:
 
 # ---------------------------------------------------------------- 表结构
 def ensure_office_schema() -> None:
+    from . import perf_cache
+    perf_cache.schema_once("office_core", _create_office_schema)
+
+
+def _create_office_schema() -> None:
     c = db.conn()
     c.executescript("""
     CREATE TABLE IF NOT EXISTS office_reports(

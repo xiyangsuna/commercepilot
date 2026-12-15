@@ -133,6 +133,12 @@ def upsert_config(platform, category, product_key="", purchase_cost_cny=None,
 _configs_cache = perf_cache.TTLCache(ttl=30.0)
 
 
+def invalidate_configs_cache():
+    """外部直写 merchant_cost_configs 表后须调用（绕过 upsert/delete 的
+    失效路径时缓存会继续供旧配置，评测基线钉住即此场景）。"""
+    _configs_cache.invalidate("all")
+
+
 def _all_configs():
     """全量成本配置（TTL 缓存；upsert/delete 时失效）。resolve 高频调用走此路。"""
     hit = _configs_cache.get("all")

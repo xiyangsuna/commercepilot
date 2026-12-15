@@ -4,6 +4,7 @@
 →[门2 Listing定稿]→ 开店可行性 →[门3 开店计划]→ 完成。
 拒绝：记录理由并回退重跑该阶段（advance 触发重跑后再次停门）。
 """
+import os
 import sqlite3, uuid
 from datetime import datetime, timezone
 from typing import TypedDict
@@ -33,7 +34,7 @@ def _make_checkpointer():
         if url not in _saver_cache:
             from langgraph.checkpoint.postgres import PostgresSaver
             from psycopg_pool import ConnectionPool
-            pool = ConnectionPool(url, min_size=1, max_size=5, open=True,
+            pool = ConnectionPool(url, min_size=1, max_size=int(os.environ.get("CP_SAVER_POOL_MAX", "5")), open=True,
                                   kwargs={"autocommit": True})
             saver = PostgresSaver(pool)
             saver.setup()

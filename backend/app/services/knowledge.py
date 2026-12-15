@@ -54,13 +54,15 @@ def load_seed_playbooks(path=None) -> dict:
         return {"present": True, "loaded": 0, "skipped": 0, "detail": f"种子文件解析失败: {e}"}
     items = data if isinstance(data, list) else data.get("playbooks", [])
     loaded = skipped = 0
+    valid = []
     for pb in items:
         if not isinstance(pb, dict) or not pb.get("title") or not pb.get("source_url") or not pb.get("steps"):
             skipped += 1
             continue
         pb.setdefault("keywords", tag_keywords(pb["title"] + " " + " ".join(pb["steps"])))
-        db.upsert_playbook(pb, _now())
-        loaded += 1
+        valid.append(pb)
+    if valid:
+        loaded = db.upsert_playbooks_bulk(valid, _now())
     return {"present": True, "loaded": loaded, "skipped": skipped,
             "detail": f"种子加载 {loaded} 条，跳过 {skipped} 条（缺 source_url/steps）"}
 

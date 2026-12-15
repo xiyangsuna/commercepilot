@@ -46,7 +46,23 @@ ROLE_RANK = {"operator": 1, "admin": 2, "owner": 3}
 LOGIN_FAIL_LIMIT = 5
 LOGIN_FAIL_WINDOW_S = 300
 LOGIN_LOCK_SECONDS = 300
-password_helper = PasswordHelper()
+def _make_password_helper():
+    """测试 profile 用低成本 Argon2 参数（哈希串自带参数，校验兼容）：
+    默认参数单次哈希 ~300ms，全量测试每测多次登录/注册成为 setup/call
+    主成本；生产/开发保持 fastapi-users 默认强度不变。"""
+    from .config import profile as _profile
+    if _profile() == "test":
+        from pwdlib import PasswordHash
+        from pwdlib.hashers.argon2 import Argon2Hasher
+        from pwdlib.hashers.bcrypt import BcryptHasher
+        return PasswordHelper(PasswordHash((
+            Argon2Hasher(time_cost=1, memory_cost=8192, parallelism=1),
+            BcryptHasher(),
+        )))
+    return PasswordHelper()
+
+
+password_helper = _make_password_helper()
 
 
 def is_admin_like(role: str) -> bool:
@@ -182,7 +198,10 @@ def _session_maker():
                 url = "postgresql+psycopg://" + url[len("postgresql://"):]
             elif url.startswith("postgres://"):
                 url = "postgresql+psycopg://" + url[len("postgres://"):]
-            engine = create_async_engine(url, pool_pre_ping=True)
+            # 显式小池：默认 5+10 在多 worker 测试/多实例下会打爆 PG
+            # max_connections；认证查询短小，5+5 足够（生产同口径）
+            engine = create_async_engine(url, pool_pre_ping=True,
+                                         pool_size=5, max_overflow=5)
         else:
             engine = create_async_engine(f"sqlite+aiosqlite:///{db_path()}", connect_args={"timeout": 30})
         _engines[key] = async_sessionmaker(engine, expire_on_commit=False)

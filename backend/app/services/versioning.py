@@ -131,6 +131,13 @@ def _now():
 
 
 def ensure_schema():
+    # deep2-perf 同款：DDL 每库每代次只跑一次（原实现每 _rows/_exec 调用
+    # 全量 executescript，sync_assets 循环内放大为 DDL 风暴）
+    from . import perf_cache
+    perf_cache.schema_once("versioning", _create_schema)
+
+
+def _create_schema():
     c = db.conn()
     try:
         c.executescript(_SCHEMA)

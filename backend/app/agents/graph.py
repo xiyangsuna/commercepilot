@@ -1,4 +1,5 @@
 
+import os
 import time, uuid, sqlite3
 from datetime import datetime, timezone
 from typing import TypedDict, Optional
@@ -26,7 +27,7 @@ def _make_checkpointer():
         if url not in _saver_cache:
             from langgraph.checkpoint.postgres import PostgresSaver
             from psycopg_pool import ConnectionPool
-            pool = ConnectionPool(url, min_size=1, max_size=5, open=True,
+            pool = ConnectionPool(url, min_size=1, max_size=int(os.environ.get("CP_SAVER_POOL_MAX", "5")), open=True,
                                   kwargs={"autocommit": True})
             saver = PostgresSaver(pool)
             saver.setup()

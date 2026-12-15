@@ -150,6 +150,22 @@ def scheduler_jobs():
             for j in _scheduler.get_jobs()]
 
 
+def stop_foundation(wait=True) -> dict:
+    """停止调度器（进程关停/测试隔离用）：等在跑 job 收尾后停，
+    避免心跳线程跨测试写新库与 setup 抢锁。"""
+    global _scheduler, _scheduler_path
+    stopped = False
+    if _scheduler is not None:
+        try:
+            _scheduler.shutdown(wait=wait)
+            stopped = True
+        except Exception:
+            pass
+        _scheduler = None
+        _scheduler_path = None
+    return {"stopped": stopped}
+
+
 # ---- 健康分项探针（deep-platform：/api/health/detail 数据面） ----
 def _probe(fn):
     """执行单个探针：计时 + 异常收敛为 error 分项（不拖垮整体响应）。"""

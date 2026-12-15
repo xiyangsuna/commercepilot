@@ -46,6 +46,11 @@ def _today():
 
 
 def ensure_hypotheses_schema():
+    from . import perf_cache
+    perf_cache.schema_once("hypotheses", _create_hypotheses_schema)
+
+
+def _create_hypotheses_schema():
     c = db.conn()
     c.executescript("""
     CREATE TABLE IF NOT EXISTS hypotheses(

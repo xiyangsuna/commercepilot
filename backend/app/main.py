@@ -238,7 +238,19 @@ def startup():
             except Exception:
                 pass
 
-    threading.Thread(target=_warm_dashboard_cache, daemon=True).start()
+    # 测试 profile 不启预热线程：预热的后台写（热点/选品缓存）会跨测试
+    # 写新库，与下一测试 setup 抢锁并污染评测数据面（CI flaky 根因之一）；
+    # 预热函数本身由专项测试直调覆盖，生产/开发行为不变。
+    from .config import profile as _profile
+    if _profile() != "test":
+        threading.Thread(target=_warm_dashboard_cache, daemon=True).start()
+
+
+@app.on_event("shutdown")
+def shutdown():
+    from .foundation import stop_foundation
+    stop_foundation(wait=True)
+
 
 # 确保 TestClient 无 startup 事件时也初始化
 db.init_db()

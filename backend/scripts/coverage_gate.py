@@ -46,7 +46,16 @@ def run_pytest_with_coverage(cov_json: Path, tests: str = "tests") -> int:
     cmd = [sys.executable, "-m", "pytest", *tests.split(), "-q",
            f"--basetemp={work_tmp / 'pytest-basetemp'}",
            "--cov=app", f"--cov-report=json:{cov_json}",
-           "--cov-report=term-missing:skip-covered", "-p", "no:cacheprovider"]
+           "--cov-report=term-missing:skip-covered", "-p", "no:cacheprovider",
+           "--tb=short", "-rf",
+           f"--junitxml={work_tmp / 'junit.xml'}"]
+    # 并行与单测超时（插件可用时启用；CI 已装 pytest-xdist/pytest-timeout）：
+    # xdist 按文件分发（loadfile），PG 模式 conftest 按 worker 隔离 schema
+    import importlib.util as _ilu
+    if _ilu.find_spec("xdist") is not None:
+        cmd += ["-n", "auto", "--dist", "loadfile"]
+    if _ilu.find_spec("pytest_timeout") is not None:
+        cmd += ["--timeout=300"]
     print("运行:", " ".join(cmd))
     proc = subprocess.run(cmd, cwd=BACKEND_DIR, env=env)
     return proc.returncode

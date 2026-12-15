@@ -139,6 +139,12 @@ ALLOWED_EXT = {"csv", "xlsx", "xls", "txt", "md", "json", "png", "jpg", "jpeg", 
 
 
 def ensure_schema():
+    # deep2-perf 同款：DDL+种子每库每代次只跑一次
+    from . import perf_cache
+    perf_cache.schema_once("task_center", _create_schema)
+
+
+def _create_schema():
     c = db.conn()
     c.executescript("""
     CREATE TABLE IF NOT EXISTS tc_suites(

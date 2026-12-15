@@ -248,10 +248,14 @@ def execute_selection(case):
         _cur = _conn.execute("SELECT * FROM merchant_cost_configs WHERE source='default'") if _has else None
         _saved = _cur.fetchall() if _cur else []
         _cols = [d[0] for d in _cur.description] if _cur and _cur.description else []
+        from ..services import merchant_config as _mcfg
         try:
             if _saved:
                 _conn.execute("DELETE FROM merchant_cost_configs WHERE source='default'")
                 _conn.commit()
+                # 直写表绕过 upsert/delete 的缓存失效：不失效则 30s TTL 内
+                # analyze 仍读到默认成本，排序翻转（sel-g17 偶发 miss 根因）
+                _mcfg.invalidate_configs_cache()
             res = analyze(inp["keyword"], inp.get("market", "both"), 10000, use_real=False)
         finally:
             for _row in _saved:
@@ -261,6 +265,7 @@ def execute_selection(case):
                     [_vals[c] for c in _cols])
             if _saved:
                 _conn.commit()
+                _mcfg.invalidate_configs_cache()
             _conn.close()
         top = res["candidates"][0] if res["candidates"] else {}
         out = {"top1_name": top.get("name"), "top1_verdict": top.get("verdict"),

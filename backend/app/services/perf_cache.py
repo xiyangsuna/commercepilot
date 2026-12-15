@@ -2,8 +2,10 @@
 
 三件套，全部按 DB 路径隔离（测试 tmp 库互不污染）：
 - schema_once(key, fn)：建表/迁移 DDL 每库只跑一次，避免每请求 executescript。
-- thread_conn()：线程内复用只读连接，避免每查询新建连接 + PRAGMA 开销。
-  仅用于 SELECT；写路径仍走 db.conn() 短连接。
+- thread_conn()：只读查询借连接代理——每次 execute 借连接、物化结果、
+  立即归还。仅用于 SELECT；写路径仍走 db.conn() 短连接。
+  （旧实现按线程钉住池连接：anyio 线程池多线程各钉一条，PG 池上限 5
+  时耗尽连接池，getconn 逐个等满 30s 超时——CI #66 极慢与 E 的根因。）
 - TTLCache：短 TTL 内存缓存（配置类低频变更数据），写路径显式 invalidate。
 - table_set()：sqlite_master 表名集合缓存（防御式探测免逐表查询）。
 """
@@ -51,21 +53,74 @@ def schema_once(key, fn):
             pass
 
 
+class _StmtCursor:
+    """物化结果集游标：execute 时已取完所有行，连接随即归还。"""
+
+    def __init__(self, rows, description=None, rowcount=-1, lastrowid=None):
+        self._rows = list(rows)
+        self._i = 0
+        self.description = description
+        self.rowcount = rowcount
+        self.lastrowid = lastrowid
+
+    def fetchall(self):
+        rows = self._rows[self._i:]
+        self._i = len(self._rows)
+        return rows
+
+    def fetchone(self):
+        if self._i >= len(self._rows):
+            return None
+        row = self._rows[self._i]
+        self._i += 1
+        return row
+
+    def fetchmany(self, size=None):
+        if size is None:
+            return self.fetchall()
+        rows = self._rows[self._i:self._i + size]
+        self._i += len(rows)
+        return rows
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+
+class _BorrowedConn:
+    """只读借连接代理：execute 借连接→物化→归还，不跨语句持有连接。
+
+    池连接借还开销远小于钉住连接的池耗尽风险；SQLite 侧连接创建
+    亦为亚毫秒级。调用方契约不变：仅 SELECT，不得 close/commit
+    （close/commit/rollback 为无害空操作，兼容旧调用方习惯）。
+    """
+
+    def execute(self, sql, params=()):
+        c = db.conn(autocommit=True)
+        try:
+            cur = c.execute(sql, params)
+            rows = cur.fetchall()
+            return _StmtCursor(rows, getattr(cur, "description", None),
+                               getattr(cur, "rowcount", -1),
+                               getattr(cur, "lastrowid", None))
+        finally:
+            c.close()
+
+    def close(self):
+        pass
+
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
+
+
+_borrowed_conn = _BorrowedConn()
+
+
 def thread_conn():
-    """当前线程复用的只读连接（DB 路径变化时重建）。调用方不得 close/commit。"""
-    path = _path_key()
-    conn = getattr(_local, "conn", None)
-    if conn is None or getattr(_local, "path", None) != path:
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception:
-                pass
-        # PG 模式只读连接走 autocommit，避免长事务快照；SQLite 忽略该参数语义
-        conn = db.conn(autocommit=True)
-        _local.conn = conn
-        _local.path = path
-    return conn
+    """只读查询入口（借连接代理，见 _BorrowedConn）。调用方不得 close/commit。"""
+    return _borrowed_conn
 
 
 def table_set(ttl=30.0):

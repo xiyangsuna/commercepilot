@@ -22,6 +22,9 @@ def _base_env(tmp_path, monkeypatch):
     monkeypatch.setenv("BACKUP_ENABLED", "0")
     # 限流在测试中关闭（登录限流会误伤夹具批量登录；限流专项测试显式开启）
     monkeypatch.setenv("RATE_LIMIT_ENABLED", "0")
+    # 同步软等拉满 30s：产品口径是「短等→202 轮询」，多数用例按同步完成
+    # 断言；CI/覆盖率下执行变慢时 8s 默认软等会批量返回 202 误伤
+    monkeypatch.setenv("SYNC_JOB_WAIT_SECONDS", "30")
     # 测试期禁用自动化调度任务（后台重写 DB 与请求并发争用会引发间歇 401/锁竞争）；
     # 自动化逻辑本身由 test_automation 直调 run_once 覆盖，foundation 心跳/备份任务不受影响。
     monkeypatch.setenv("AUTOMATION_ENABLED", "0")
@@ -58,6 +61,7 @@ def _base_env(tmp_path, monkeypatch):
     monkeypatch.delenv("SORFTIME_ACCOUNT_SK", raising=False)
     from app import db
     from app.agents import graph, pipeline_graph
+    _stop_background()
     graph.reset_graph()
     pipeline_graph.reset_pipeline_graph()
     db.init_db()
@@ -67,7 +71,9 @@ def _base_env(tmp_path, monkeypatch):
     seed_tickets()
 
 
-_PG_TEST_SCHEMA = "cp_test_main"
+# pytest-xdist 并行时每 worker 独立 schema（worker id 由 xdist 注入），
+# 串行时保持 cp_test_main 不变
+_PG_TEST_SCHEMA = "cp_test_" + os.environ.get("PYTEST_XDIST_WORKER", "main")
 _pg_admin_conn = None
 
 
@@ -90,6 +96,9 @@ def _pg_session_schema():
     import psycopg
     global _pg_admin_conn
     _pg_admin_conn = psycopg.connect(base, autocommit=True)
+    # 隔离 DDL 快速失败：锁等待超 15s 直接报错定位，不再静默拖慢整轮
+    _pg_admin_conn.execute("SET lock_timeout = '15s'")
+    _pg_admin_conn.execute("SET statement_timeout = '120s'")
     _pg_admin_conn.execute(f'DROP SCHEMA IF EXISTS "{_PG_TEST_SCHEMA}" CASCADE')
     _pg_admin_conn.execute(f'CREATE SCHEMA "{_PG_TEST_SCHEMA}"')
     sep = "&" if "?" in base else "?"
@@ -152,16 +161,8 @@ def _pg_isolation():
     except Exception:
         pass
     yield
-    # 仅回收主线程 thread_conn；连接池与 saver 池跨测复用（每测关池会与
-    # 后台线程竞态）。未 close 的 conn 由 _PgConn.__del__ 兜底归还。
-    try:
-        from app.services import perf_cache as _pc
-        _c = getattr(_pc._local, "conn", None)
-        if _c is not None:
-            _c.close()
-            _pc._local.conn = None
-    except Exception:
-        pass
+    # thread_conn 已改为借连接代理（不跨语句持有连接），无需回收；
+    # 连接池与 saver 池跨测复用（每测关池会与后台线程竞态）。
 
 
 @pytest.fixture(autouse=True)
@@ -195,6 +196,24 @@ def _skills_dir_isolation():
                 shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
 
 
+def _stop_background():
+    """测试收尾停调度器：心跳线程不得跨测试写新库（setup 锁竞争根因）。
+
+    PG 模式库身份恒定、心跳只写核心表（隔离 TRUNCATE 与之短暂互斥，
+    lock_timeout 兜底），停/启调度器每测重建 jobstore 引擎成本更高，
+    故 PG 保持常驻（与企业级分片全绿时的行为一致）；SQLite 每测换库，
+    必须停，防止旧调度器写新 tmp 库。
+    """
+    try:
+        from app.config import is_postgres
+        if is_postgres():
+            return
+        from app.foundation import stop_foundation
+        stop_foundation(wait=True)
+    except Exception:
+        pass
+
+
 def _login(c, username, password):
     r = c.post("/api/auth/login", json={"username": username, "password": password})
     assert r.status_code == 200, f"测试登录失败: {r.text}"
@@ -211,6 +230,7 @@ def client(tmp_path, monkeypatch):
     with TestClient(app) as c:
         _login(c, ADMIN_USER, ADMIN_PASS)
         yield c
+    _stop_background()
     graph.reset_graph()
     pipeline_graph.reset_pipeline_graph()
 
@@ -224,6 +244,7 @@ def anon_client(tmp_path, monkeypatch):
     from app.main import app
     with TestClient(app) as c:
         yield c
+    _stop_background()
     graph.reset_graph()
     pipeline_graph.reset_pipeline_graph()
 
@@ -243,5 +264,6 @@ def operator_client(tmp_path, monkeypatch):
         c.post("/api/auth/logout")
         _login(c, OPERATOR_USER, OPERATOR_PASS)
         yield c
+    _stop_background()
     graph.reset_graph()
     pipeline_graph.reset_pipeline_graph()
