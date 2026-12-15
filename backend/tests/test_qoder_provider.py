@@ -26,6 +26,17 @@ def _runner_ok(result_text="你好", credits=0.01, capture=None):
     return run
 
 
+@pytest.fixture(autouse=True)
+def isolate_qoder_login(monkeypatch):
+    monkeypatch.delenv("QODER_USE_LOCAL_LOGIN", raising=False)
+    monkeypatch.delenv("QODER_PERSONAL_ACCESS_TOKEN", raising=False)
+    monkeypatch.delenv("QODER_CLI_PATH", raising=False)
+    monkeypatch.delenv("QODER_MODEL", raising=False)
+    monkeypatch.delenv("QODER_CONTEXT_WINDOW", raising=False)
+    monkeypatch.delenv("QODER_REASONING_EFFORT", raising=False)
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+
+
 @pytest.fixture()
 def qoder_env(monkeypatch):
     monkeypatch.setenv("QODER_PERSONAL_ACCESS_TOKEN", "pt-test-token")
@@ -167,3 +178,135 @@ def test_llm_client_dispatch_and_credits(qoder_env, monkeypatch):
     assert out["usage"]["provider"] == "qoder"
     assert out["usage"]["qoder_credits"] == 0.01
     assert out["usage"]["cost_usd"] == 0  # credits 口径，不编造 USD
+
+
+def test_local_login_calls_without_pat(monkeypatch):
+    monkeypatch.setenv("QODER_USE_LOCAL_LOGIN", "1")
+    monkeypatch.setattr(mp, "find_qoder_cli", lambda: "/fake/qodercli")
+    cap = {}
+    out = mp.call_qoder_cli(
+        [{"role": "user", "content": "你好"}], max_tokens=256,
+        runner=_runner_ok("你好", capture=cap))
+    assert out["choices"][0]["message"]["content"] == "你好"
+    assert cap["env_token"] == ""
+    cmd = cap["cmd"]
+    assert "--max-turns" not in cmd
+    assert cmd[cmd.index("--max-output-tokens") + 1] == "256"
+    assert "--strict-mcp-config" in cmd
+    assert json.loads(cmd[cmd.index("--mcp-config") + 1]) == {"mcpServers": {}}
+
+
+def test_local_login_status_and_config(monkeypatch):
+    from app import config
+    monkeypatch.setenv("QODER_USE_LOCAL_LOGIN", "true")
+    monkeypatch.setattr(mp, "find_qoder_cli", lambda: "/fake/qodercli")
+    monkeypatch.setattr(config, "_PROVIDER_ORDER", ["qoder"])
+    r = mp.resolve_provider("qoder", store={})
+    assert r["configured"] is True
+    assert r["key_source"] == "cli" and r["api_key"] == ""
+    st = mp.provider_status("qoder", store={})
+    assert st["qoder_cli"]["local_login_enabled"] is True
+    assert st["qoder_cli"]["token_configured"] is False
+    cfg = config.llm_config()
+    assert cfg.enabled is True and cfg.provider == "qoder"
+    assert cfg.api_key == ""
+    assert cfg.model == r["model"] == st["model"] == "Ultimate"
+
+
+def test_local_login_missing_cli(monkeypatch):
+    monkeypatch.setenv("QODER_USE_LOCAL_LOGIN", "1")
+    monkeypatch.setattr(mp, "find_qoder_cli", lambda: "")
+    assert mp.resolve_provider("qoder", store={})["configured"] is False
+
+
+def test_pat_precedes_local_login(qoder_env, monkeypatch):
+    monkeypatch.setenv("QODER_USE_LOCAL_LOGIN", "1")
+    r = mp.resolve_provider("qoder", store={})
+    assert r["key_source"] == "env"
+    assert r["api_key"] == "pt-test-token"
+
+
+def test_local_login_probe_without_pat(monkeypatch):
+    monkeypatch.setenv("QODER_USE_LOCAL_LOGIN", "1")
+    monkeypatch.setattr(mp, "find_qoder_cli", lambda: "/fake/qodercli")
+    def list_models(token="", timeout_s=30.0):
+        assert token == ""
+        return ["Auto", "Ultimate"]
+    monkeypatch.setattr(mp, "qoder_list_models", list_models)
+    assert mp.test_connection("qoder")["ok"] is True
+
+
+def test_local_login_probe_reports_expired_login(monkeypatch):
+    monkeypatch.setenv("QODER_USE_LOCAL_LOGIN", "1")
+    monkeypatch.setattr(mp, "find_qoder_cli", lambda: "/fake/qodercli")
+    def list_models(token="", timeout_s=30.0):
+        raise RuntimeError("请先登录")
+    monkeypatch.setattr(mp, "qoder_list_models", list_models)
+    assert mp.test_connection("qoder")["ok"] is False
+
+
+def test_subprocess_uses_utf8(monkeypatch):
+    import subprocess
+    from types import SimpleNamespace
+    def run(cmd, **kwargs):
+        assert kwargs["encoding"] == "utf-8"
+        return SimpleNamespace(returncode=0, stdout="中文答复", stderr="")
+    monkeypatch.setattr(subprocess, "run", run)
+    assert mp._run_subprocess(["qodercli"], 30)["stdout"] == "中文答复"
+
+
+def test_qoder_default_ultimate_1m_high(qoder_env):
+    cap = {}
+    out = mp.call_qoder_cli(
+        [{"role": "user", "content": "你好"}],
+        runner=_runner_ok("你好", capture=cap))
+    cmd = cap["cmd"]
+    assert cmd.count("-m") == 1
+    assert cmd[cmd.index("-m") + 1] == "Ultimate"
+    assert cmd[cmd.index("--context-window") + 1] == "1000000"
+    assert cmd[cmd.index("--reasoning-effort") + 1] == "high"
+    assert out["usage"]["qoder_model"] == "Ultimate"
+
+
+def test_qoder_explicit_model_preserved(qoder_env, monkeypatch):
+    cap = {}
+    monkeypatch.setenv("QODER_MODEL", "Ultimate")
+    out = mp.call_qoder_cli(
+        [{"role": "user", "content": "你好"}], model="Auto",
+        runner=_runner_ok("你好", capture=cap))
+    cmd = cap["cmd"]
+    assert cmd.count("-m") == 1
+    assert cmd[cmd.index("-m") + 1] == "Auto"
+    assert out["usage"]["qoder_model"] == "Auto"
+
+
+def test_qoder_environment_overrides(qoder_env, monkeypatch):
+    from app import config
+    monkeypatch.setenv("QODER_MODEL", "Fast")
+    monkeypatch.setenv("QODER_CONTEXT_WINDOW", "262144")
+    monkeypatch.setenv("QODER_REASONING_EFFORT", "medium")
+    monkeypatch.setattr(config, "_PROVIDER_ORDER", ["qoder"])
+    cap = {}
+    out = mp.call_qoder_cli(
+        [{"role": "user", "content": "你好"}],
+        runner=_runner_ok("你好", capture=cap))
+    cmd = cap["cmd"]
+    assert cmd[cmd.index("-m") + 1] == "Fast"
+    assert cmd[cmd.index("--context-window") + 1] == "262144"
+    assert cmd[cmd.index("--reasoning-effort") + 1] == "medium"
+    assert out["usage"]["qoder_model"] == "Fast"
+    assert config.llm_config().model == "Fast"
+    assert mp.resolve_provider("qoder", store={})["model"] == "Fast"
+    assert mp.resolve_provider("qoder", store={"providers": {"qoder": {"model": "Auto"}}})["model"] == "Auto"
+
+
+def test_qoder_shared_model_override(qoder_env, monkeypatch):
+    from app import config
+    monkeypatch.setenv("LLM_MODEL", "Efficient")
+    monkeypatch.setattr(config, "_PROVIDER_ORDER", ["qoder"])
+    cap = {}
+    mp.call_qoder_cli([{"role": "user", "content": "你好"}],
+                      runner=_runner_ok("你好", capture=cap))
+    assert cap["cmd"][cap["cmd"].index("-m") + 1] == "Efficient"
+    assert config.llm_config().model == "Efficient"
+    assert mp.resolve_provider("qoder", store={})["model"] == "Efficient"

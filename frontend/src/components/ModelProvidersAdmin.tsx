@@ -22,7 +22,7 @@ import {
 } from './modelProvidersApi';
 
 const SOURCE_LABELS: Record<string, string> = {
-  env: '环境变量', stored: '页面保存', none: '未配置', bridge: '桥接启用',
+  env: '环境变量', stored: '页面保存', none: '未配置', bridge: '桥接启用', cli: '本机 CLI 登录',
 };
 
 export default function ModelProvidersAdmin() {
@@ -195,7 +195,7 @@ export default function ModelProvidersAdmin() {
             ...(selected.status.qoder_cli ? [{
               label: 'qodercli',
               value: selected.status.qoder_cli.found
-                ? `已检测到（${selected.status.qoder_cli.path}）；令牌${selected.status.qoder_cli.token_configured ? '已配置' : '未配置'}`
+                ? `已检测到（${selected.status.qoder_cli.path}）；${selected.status.qoder_cli.token_configured ? 'PAT 已配置' : selected.status.qoder_cli.local_login_enabled ? '已启用本机登录，请测试连接确认有效' : '尚未配置鉴权'}`
                 : '未检测到：npm install -g @qoder-ai/qodercli 后重试（或设 QODER_CLI_PATH）',
             }] : []),
           ]} />
@@ -205,7 +205,9 @@ export default function ModelProvidersAdmin() {
             </FormField>
             <FormField label="API Key" hint={selected.status.key_source === 'env'
               ? `已由环境变量 ${selected.auth_env} 提供（${selected.status.key_masked}），页面保存不覆盖 env 生效值`
-              : '密码框输入，保存后只显示脱敏尾号；留空表示不修改已存密钥'}>
+              : selected.id === 'qoder' && selected.status.qoder_cli?.local_login_enabled
+                ? '已启用本机 Qoder CLI 登录，可留空；填写 PAT 时优先使用 PAT，实际调用消耗对应账号 credits'
+                : '密码框输入，保存后只显示脱敏尾号；留空表示不修改已存密钥'}>
               <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)}
                 placeholder={selected.needs_key ? '粘贴 API Key' : '该提供商无需 Key'} disabled={!selected.needs_key} />
             </FormField>

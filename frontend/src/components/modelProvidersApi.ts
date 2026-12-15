@@ -15,7 +15,7 @@ export interface BridgeSourceStatus {
   fallback_notice?: string;
 }
 export interface QoderCliStatus {
-  found: boolean; path: string; token_configured: boolean; hint: string;
+  found: boolean; path: string; token_configured: boolean; local_login_enabled: boolean; hint: string;
 }
 export interface ProviderStatus {
   provider: string; configured: boolean; key_source: string;

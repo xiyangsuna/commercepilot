@@ -7,14 +7,14 @@ DATA_DIR = BACKEND_DIR / "data"
 
 
 def load_env_file(path: Path | None = None) -> int:
-    """加载 backend/.env（本地运行口径）：已存在的进程 env 优先，不覆盖。
-
-    本地一键启动（scripts/run-local.sh / 桌面 .command）把账号与模型
-    配置写入 backend/.env，后端启动时在此读入；生产/试用环境用真实
-    环境变量注入时本文件不存在或不覆盖。只解析 KEY=VALUE 行，
-    支持 # 注释与可选引号；返回实际注入的变量数。
-    """
-    env_path = path or Path(os.environ.get("CP_ENV_FILE") or (BACKEND_DIR / ".env"))
+    """进程环境优先；服务器或生产模式仅加载显式指定的环境文件。"""
+    configured_path = os.environ.get("CP_ENV_FILE")
+    if path is None and not configured_path:
+        mode = os.environ.get("CP_RUNTIME_MODE", "").strip().lower()
+        production = os.environ.get("CP_PROFILE", "").strip().lower() in ("production", "prod")
+        if mode == "server" or (mode != "local" and production):
+            return 0
+    env_path = path or Path(configured_path or (BACKEND_DIR / ".env"))
     try:
         lines = env_path.read_text(encoding="utf-8").splitlines()
     except OSError:
@@ -45,6 +45,10 @@ def _env_flag(name: str, default: bool) -> bool:
     if raw in ("0", "false", "no", "off"):
         return False
     return default
+
+
+def qoder_local_login_enabled() -> bool:
+    return _env_flag("QODER_USE_LOCAL_LOGIN", False)
 
 
 def profile() -> str:
@@ -167,7 +171,7 @@ _PROVIDER_DEFAULTS = {
                     "price_in_per_1k": 0.0, "price_out_per_1k": 0.0},
     # Qoder：官方 qodercli 无头模式（PAT 鉴权，credits 计费，
     # token 用量不回传故单价记 0、台账记 credits）
-    "qoder": {"base_url": "qoder-cli://local", "model": "Auto",
+    "qoder": {"base_url": "qoder-cli://local", "model": "Ultimate",
               "litellm_prefix": "qoder",
               "price_in_per_1k": 0.0, "price_out_per_1k": 0.0},
 }
@@ -246,6 +250,8 @@ class LLMConfig:
     def enabled(self) -> bool:
         if not (self.base_url and self.model):
             return False
+        if self.provider == "qoder":
+            return bool(self.api_key) or qoder_local_login_enabled()
         # deep2-models：本地/云凭证类提供商可无单 key 生效
         return bool(self.api_key) or self.provider in (
             "ollama", "muse_bridge", "lmstudio", "vllm", "bedrock", "vertex_ai",
@@ -286,15 +292,13 @@ def _provider_entry(provider: str):
         return {"base_url": bridge_base_url(),
                 "api_key": os.environ.get("MUSE_BRIDGE_SOURCE_TOKEN", "").strip(),
                 "model": os.environ.get("MUSE_BRIDGE_MODEL", "") or "muse-spark-1.3-bridge"}
-    if provider == "qoder" and os.environ.get("QODER_PERSONAL_ACCESS_TOKEN"):
-        import shutil
-        exe = (os.environ.get("QODER_CLI_PATH") or "").strip()
-        found = (exe and os.path.isfile(exe)) or shutil.which("qodercli") \
-            or shutil.which("qoder")
-        if not found:
+    if provider == "qoder" and (os.environ.get("QODER_PERSONAL_ACCESS_TOKEN")
+                                or qoder_local_login_enabled()):
+        from .agents.model_providers import find_qoder_cli
+        if not find_qoder_cli():
             return None
         return {"base_url": "qoder-cli://local",
-                "api_key": os.environ["QODER_PERSONAL_ACCESS_TOKEN"],
+                "api_key": os.environ.get("QODER_PERSONAL_ACCESS_TOKEN", ""),
                 "model": os.environ.get("QODER_MODEL", "") or os.environ.get("LLM_MODEL", "")}
     if provider == "ollama" and (os.environ.get("OLLAMA_MODEL") or os.environ.get("OLLAMA_BASE_URL")):
         return {"base_url": os.environ.get("OLLAMA_BASE_URL", ""),
@@ -441,7 +445,7 @@ def llm_status() -> dict:
                 "litellm_model": cfg.litellm_model,
                 "fallbacks": [f["provider"] for f in (cfg.fallbacks or [])],
                 "rpm": cfg.rpm,
-                "note": "经官方 qodercli -p 无头模式作答（PAT 鉴权）；"
+                "note": "经官方 qodercli -p 无头模式作答（PAT 或显式启用的本机登录）；"
                         "工具调用走提示词 JSON 协议，解析失败按纯文本降级；"
                         "按 credits 计费（台账记 credits，token 不回传）；"
                         "数值结论由确定性服务计算"}

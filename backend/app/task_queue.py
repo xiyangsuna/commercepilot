@@ -330,11 +330,19 @@ def start_arq_worker() -> dict:
     import threading
     functions = [arq_func(_arq_wrap(name, fn), name=name)
                  for name, fn in TASK_FUNCTIONS.items()]
-    worker = Worker(functions=functions,
-                    redis_settings=RedisSettings.from_dsn(redis_util.redis_url()),
-                    max_jobs=concurrency_limit(), max_tries=1,
-                    handle_signals=False)
-    threading.Thread(target=worker.run, daemon=True, name="arq-worker").start()
+    def run_worker():
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            worker = Worker(functions=functions,
+                            redis_settings=RedisSettings.from_dsn(redis_util.redis_url()),
+                            max_jobs=concurrency_limit(), max_tries=1,
+                            handle_signals=False)
+            worker.run()
+        finally:
+            loop.close()
+
+    threading.Thread(target=run_worker, daemon=True, name="arq-worker").start()
     _arq_worker_started = True
     logger.info("Arq worker 已启动 functions=%s", list(TASK_FUNCTIONS))
     return {"started": True, "functions": list(TASK_FUNCTIONS)}

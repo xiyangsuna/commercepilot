@@ -70,8 +70,9 @@ def test_store_encrypts_and_600(isolated_store):
                             model="deepseek-flash")
     raw = (isolated_store / "model_providers.json").read_text(encoding="utf-8")
     assert "sk-testkey-7777" not in raw          # 明文不落盘
-    mode = stat.S_IMODE(os.stat(isolated_store / "model_providers.json").st_mode)
-    assert mode == 0o600
+    if os.name != "nt":
+        mode = stat.S_IMODE(os.stat(isolated_store / "model_providers.json").st_mode)
+        assert mode == 0o600
     status = mp.provider_status("deepseek")
     assert status["configured"] and status["key_masked"] == "••••7777"
     assert status["key_source"] == "stored"

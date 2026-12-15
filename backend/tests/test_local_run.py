@@ -247,3 +247,173 @@ def test_frontend_dist_dir_default(monkeypatch):
     monkeypatch.delenv("CP_FRONTEND_DIST", raising=False)
     d = local_frontend.frontend_dist_dir()
     assert d.name == "dist" and d.parent.name == "frontend"
+
+
+@pytest.fixture()
+def runtime_env(tmp_path, monkeypatch):
+    for name in ("CP_RUNTIME_MODE", "CP_ENV_FILE", "DATABASE_URL", "REDIS_URL",
+                 "ADMIN_USERNAME", "QODER_USE_LOCAL_LOGIN"):
+        monkeypatch.setenv(name, os.environ.get(name, ""))
+        monkeypatch.delenv(name)
+    monkeypatch.setenv("CP_PROFILE", "test")
+    monkeypatch.setattr(config, "BACKEND_DIR", tmp_path)
+    (tmp_path / ".env").write_text(
+        "DATABASE_URL=postgresql://local-file/database\n"
+        "REDIS_URL=redis://local-file/0\n"
+        "ADMIN_USERNAME=local-admin\n"
+        "QODER_USE_LOCAL_LOGIN=1\n", encoding="utf-8")
+    return tmp_path
+
+
+@pytest.mark.parametrize("mode", ["server", "production", "prod"])
+def test_server_or_production_skips_implicit_local_env(runtime_env, monkeypatch, mode):
+    if mode == "server":
+        monkeypatch.setenv("CP_RUNTIME_MODE", "server")
+    else:
+        monkeypatch.setenv("CP_PROFILE", mode)
+    assert config.load_env_file() == 0
+    assert "DATABASE_URL" not in os.environ
+    assert "QODER_USE_LOCAL_LOGIN" not in os.environ
+
+
+@pytest.mark.parametrize("mode", [None, "local"])
+def test_legacy_and_local_modes_load_local_env(runtime_env, monkeypatch, mode):
+    if mode is not None:
+        monkeypatch.setenv("CP_RUNTIME_MODE", mode)
+        monkeypatch.setenv("CP_PROFILE", "production")
+    assert config.load_env_file() == 4
+    assert os.environ["ADMIN_USERNAME"] == "local-admin"
+
+
+def test_server_explicit_env_file_and_process_priority(runtime_env, monkeypatch):
+    import run as launcher
+    env_file = runtime_env / "server.env"
+    env_file.write_text("DATABASE_URL=postgresql://server-file/database\n"
+                        "ADMIN_USERNAME=server-admin\n", encoding="utf-8")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://process/database")
+    seen = {}
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: pytest.fail("server called Docker"))
+    monkeypatch.setattr(launcher.uvicorn, "run", lambda *a, **k: seen.update(k))
+    launcher.main(["--mode", "server", "--env-file", str(env_file), "--port", "8100"])
+    assert os.environ["DATABASE_URL"] == "postgresql://process/database"
+    assert os.environ["ADMIN_USERNAME"] == "server-admin"
+    assert "QODER_USE_LOCAL_LOGIN" not in os.environ
+    assert seen["port"] == 8100
+
+
+def test_server_uses_cp_env_file(runtime_env, monkeypatch):
+    import run as launcher
+    env_file = runtime_env / "server.env"
+    env_file.write_text("ADMIN_USERNAME=server-admin\n", encoding="utf-8")
+    monkeypatch.setenv("CP_ENV_FILE", str(env_file))
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: pytest.fail("server called Docker"))
+    monkeypatch.setattr(launcher.uvicorn, "run", lambda *a, **k: None)
+    launcher.main(["--mode", "server"])
+    assert os.environ["ADMIN_USERNAME"] == "server-admin"
+    assert "DATABASE_URL" not in os.environ
+
+
+def test_default_server_never_starts_docker(runtime_env, monkeypatch):
+    import run as launcher
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: pytest.fail("server called Docker"))
+    monkeypatch.setattr(launcher.uvicorn, "run", lambda *a, **k: None)
+    launcher.main([])
+    assert os.environ["CP_RUNTIME_MODE"] == "server"
+    assert "DATABASE_URL" not in os.environ
+
+
+def _local_compose():
+    return {"services": {
+        "postgres": {"environment": {
+            "POSTGRES_USER": "shop", "POSTGRES_PASSWORD": "p@ss:/word",
+            "POSTGRES_DB": "shop db"},
+            "ports": [{"target": 5432, "published": "15432"}]},
+        "redis": {"environment": {"REDIS_PASSWORD": "redis@:/pass"},
+                  "ports": [{"target": 6379, "published": "16379"}]},
+    }}
+
+
+def test_local_urls_encode_credentials_and_use_host_ports():
+    import run as launcher
+    urls = launcher.local_database_urls(_local_compose())
+    assert urls["DATABASE_URL"] == "postgresql://shop:p%40ss%3A%2Fword@127.0.0.1:15432/shop%20db"
+    assert urls["REDIS_URL"] == "redis://:redis%40%3A%2Fpass@127.0.0.1:16379/0"
+
+
+def test_local_starts_only_middleware_before_backend(runtime_env, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    import run as launcher
+    calls = []
+    def docker(command, **kwargs):
+        calls.append(command)
+        assert kwargs["check"] is True
+        assert "docker-compose.local.yml" in command[command.index("-f") + 1]
+        return SimpleNamespace(stdout=json.dumps(_local_compose()))
+    def start_backend(*args, **kwargs):
+        assert len(calls) == 2
+        assert calls[-1][-2:] == ["postgres", "redis"]
+        assert "--wait" in calls[-1]
+        assert os.environ["DATABASE_URL"] == launcher.local_database_urls(_local_compose())["DATABASE_URL"]
+        assert os.environ["REDIS_URL"] == launcher.local_database_urls(_local_compose())["REDIS_URL"]
+    monkeypatch.setattr(launcher.subprocess, "run", docker)
+    monkeypatch.setattr(launcher.uvicorn, "run", start_backend)
+    launcher.main(["--mode", "local"])
+    assert os.environ["QODER_USE_LOCAL_LOGIN"] == "1"
+
+
+def test_local_explicit_process_urls_take_precedence(runtime_env, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    import run as launcher
+    monkeypatch.setenv("DATABASE_URL", "postgresql://explicit/database")
+    monkeypatch.setenv("REDIS_URL", "redis://explicit/0")
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=json.dumps(_local_compose())))
+    monkeypatch.setattr(launcher.uvicorn, "run", lambda *a, **k: None)
+    launcher.main(["--mode", "local"])
+    assert os.environ["DATABASE_URL"] == "postgresql://explicit/database"
+    assert os.environ["REDIS_URL"] == "redis://explicit/0"
+
+
+def test_local_docker_failure_does_not_launch_backend(runtime_env, monkeypatch, capsys):
+    import run as launcher
+    def fail(command, **kwargs):
+        raise launcher.subprocess.CalledProcessError(1, command, stderr="secret-password")
+    monkeypatch.setattr(launcher.subprocess, "run", fail)
+    monkeypatch.setattr(launcher.uvicorn, "run", lambda *a, **k: pytest.fail("backend launched before Docker readiness"))
+    with pytest.raises(SystemExit) as exc:
+        launcher.main(["--mode", "local"])
+    assert exc.value.code == 1
+    assert "secret-password" not in capsys.readouterr().err
+
+
+def test_unknown_runtime_mode_rejected(runtime_env, monkeypatch):
+    import run as launcher
+    monkeypatch.setenv("CP_RUNTIME_MODE", "unknown")
+    with pytest.raises(SystemExit) as exc:
+        launcher.main([])
+    assert exc.value.code == 2
+
+
+def test_explicit_runtime_mode_overrides_env(runtime_env, monkeypatch):
+    import run as launcher
+    monkeypatch.setenv("CP_RUNTIME_MODE", "local")
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: pytest.fail("server called Docker"))
+    monkeypatch.setattr(launcher.uvicorn, "run", lambda *a, **k: None)
+    launcher.main(["--mode", "server"])
+    assert os.environ["CP_RUNTIME_MODE"] == "server"
+
+
+def test_missing_explicit_env_file_rejected(runtime_env):
+    import run as launcher
+    with pytest.raises(SystemExit) as exc:
+        launcher.main(["--mode", "server", "--env-file", str(runtime_env / "missing.env")])
+    assert exc.value.code == 2
+
+
+def test_local_empty_process_url_rejected(runtime_env, monkeypatch):
+    import run as launcher
+    monkeypatch.setenv("DATABASE_URL", "")
+    with pytest.raises(SystemExit) as exc:
+        launcher.main(["--mode", "local"])
+    assert exc.value.code == 2

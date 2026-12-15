@@ -28,6 +28,8 @@ from pathlib import Path
 
 import httpx
 
+from ..config import qoder_local_login_enabled
+
 # ---------------------------------------------------------------- 场景
 
 SCENES = [
@@ -281,8 +283,8 @@ PRESETS = [
      "base_url": "qoder-cli://local", "auth_env": "QODER_PERSONAL_ACCESS_TOKEN",
      "needs_key": True, "litellm_prefix": "qoder", "protocol": "cli",
      "probe": "qoder",
-     "models": [_m("Auto", tools=False, streaming=False, note="自动路由（默认）"),
-                _m("Ultimate", tools=False, streaming=False, note="旗舰档"),
+     "models": [_m("Ultimate", tools=False, streaming=False, note="旗舰档（默认）"),
+                _m("Auto", tools=False, streaming=False, note="自动路由"),
                 _m("Fast", tools=False, streaming=False, note="快速档"),
                 _m("Efficient", tools=False, streaming=False, note="经济档"),
                 _m("Qwen4-Max", tools=False, streaming=False),
@@ -517,6 +519,10 @@ def resolve_provider(provider_id: str, store: dict = None) -> dict:
     if not model:
         if provider_id == "custom":
             model = os.environ.get("LLM_MODEL", "")
+        elif provider_id == "qoder":
+            model = (os.environ.get("QODER_MODEL", "").strip()
+                     or os.environ.get("LLM_MODEL", "").strip()
+                     or preset["models"][0]["id"])
         elif preset["models"]:
             model = preset["models"][0]["id"]
     if provider_id == "muse_bridge":
@@ -538,13 +544,13 @@ def resolve_provider(provider_id: str, store: dict = None) -> dict:
                 "key_masked": "", "configured": bool(shutil.which("claude")),
                 "extra": saved.get("extra") or {}}
     if provider_id == "qoder":
-        # Qoder：CLI 可执行文件 + PAT 两者齐备才算已配置；PAT env 优先、
-        # 页面保存（加密存储）次之，绝不回显明文。
         exe = find_qoder_cli()
+        local_login = qoder_local_login_enabled()
         return {"provider": provider_id, "base_url": base_url,
                 "api_key": api_key, "model": model,
-                "key_source": key_source, "key_masked": mask_key(api_key),
-                "configured": bool(exe and api_key),
+                "key_source": key_source if api_key else ("cli" if local_login else "none"),
+                "key_masked": mask_key(api_key),
+                "configured": bool(exe and (api_key or local_login)),
                 "extra": saved.get("extra") or {}}
     configured = bool(base_url and model and (api_key or not preset["needs_key"]))
     if preset["probe"] == "cloud_credentials":
@@ -574,8 +580,11 @@ def provider_status(provider_id: str, store: dict = None) -> dict:
             "found": bool(exe),
             "path": exe or "",
             "token_configured": bool(r["api_key"]),
-            "hint": ("已就绪：经官方 qodercli 无头模式调用" if exe and r["api_key"]
-                     else "需安装 qodercli 并配置 QODER_PERSONAL_ACCESS_TOKEN（见 docs/model-providers.md Qoder 节）"),
+            "local_login_enabled": qoder_local_login_enabled(),
+            "hint": ("已配置 PAT：经官方 qodercli 无头模式调用" if exe and r["api_key"]
+                     else "已启用本机 CLI 登录：请测试连接确认登录有效"
+                     if exe and qoder_local_login_enabled()
+                     else "需安装 qodercli 并配置 PAT，或设置 QODER_USE_LOCAL_LOGIN=1 复用本机登录"),
         }
     if provider_id == "muse_bridge":
         # 源头健康与最近延迟（供应商页展示；探活失败明示，不伪造）
@@ -719,9 +728,9 @@ def test_connection(provider_id: str, api_key: str = None, base_url: str = None,
         if not exe:
             return _probe_result(False, "not_configured", model=mdl,
                                  detail="未检测到 qodercli：npm install -g @qoder-ai/qodercli（或 curl -fsSL https://qoder.com/install | bash）后重试；也可用 QODER_CLI_PATH 指定路径")
-        if not key:
+        if not key and not qoder_local_login_enabled():
             return _probe_result(False, "not_configured", model=mdl,
-                                 detail="未配置 Qoder 个人访问令牌：在 qoder.com/account/integrations 创建 PAT（pt- 前缀），填入本页或设环境变量 QODER_PERSONAL_ACCESS_TOKEN")
+                                 detail="请配置 QODER_PERSONAL_ACCESS_TOKEN，或设置 QODER_USE_LOCAL_LOGIN=1 并在本机运行 qodercli login")
         # 真实探活：--list-models 走一次官方 API（验令牌+模型目录），不生成内容
         t0 = time.time()
         try:
@@ -734,7 +743,7 @@ def test_connection(provider_id: str, api_key: str = None, base_url: str = None,
             return _probe_result(False, "model_not_found", latency, mdl,
                                  detail=f"模型目录共 {len(models)} 个，未包含「{mdl}」（核对大小写）", key=key)
         return _probe_result(True, "ok", latency, mdl,
-                             detail=f"qodercli 探活成功：令牌有效，模型目录 {len(models)} 个（{exe}）")
+                             detail=f"qodercli 探活成功：鉴权有效，模型目录 {len(models)} 个（{exe}）")
     if preset["probe"] == "cli":
         import shutil
         if shutil.which("claude"):
@@ -978,7 +987,7 @@ def qoder_list_models(token: str = "", timeout_s: float = 30.0, runner=None) -> 
 
 def _run_subprocess(cmd: list, timeout_s: float, env: dict = None, cwd: str = None) -> dict:
     import subprocess
-    proc = subprocess.run(cmd, capture_output=True, text=True,
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
                           timeout=timeout_s, env=env, cwd=cwd)
     return {"returncode": proc.returncode, "stdout": proc.stdout or "",
             "stderr": proc.stderr or ""}
@@ -1067,34 +1076,29 @@ def _parse_qoder_tool_calls(text: str):
 def call_qoder_cli(messages: list, tools: list = None, model: str = "",
                    timeout_s: float = 300.0, max_tokens: int = None,
                    token: str = "", runner=None) -> dict:
-    """经官方 qodercli 无头模式调用（-p -o json），转 OpenAI 形状。
-
-    薄适配：拼 prompt → `qodercli -p ... -o json --permission-mode dont_ask
-    --tools "" --no-session-persistence`（禁用 CLI 自有工具、独立临时
-    工作目录，不触碰用户文件）→ 解析 result。
-    工具调用走提示词 JSON 协议（见 _qoder_prompt）；解析失败按纯文本
-    降级并在 usage.tool_protocol 标注。credits 记入 usage.qoder_credits，
-    token 用量 CLI 不回传（记 0，不编造）。
-    失败抛 RuntimeError 由 LLMClient 统一降级分类。
-    """
+    """官方 CLI 无头调用，禁用自有工具与 MCP，使用 PAT 或显式本机登录。"""
     exe = find_qoder_cli()
     if not exe:
         raise RuntimeError("未检测到 qodercli：请先安装（npm install -g @qoder-ai/qodercli）"
                            "或用 QODER_CLI_PATH 指定路径")
     tok = token or os.environ.get("QODER_PERSONAL_ACCESS_TOKEN", "")
-    if not tok:
-        raise RuntimeError("未配置 Qoder 个人访问令牌：请在供应商页填写或设环境变量 "
-                           "QODER_PERSONAL_ACCESS_TOKEN（qoder.com/account/integrations 创建）")
+    if not tok and not qoder_local_login_enabled():
+        raise RuntimeError("请配置 QODER_PERSONAL_ACCESS_TOKEN，或设置 "
+                           "QODER_USE_LOCAL_LOGIN=1 并在本机运行 qodercli login")
+    model = (model or os.environ.get("QODER_MODEL", "").strip()
+             or os.environ.get("LLM_MODEL", "").strip() or "Ultimate")
+    context_window = os.environ.get("QODER_CONTEXT_WINDOW", "").strip() or "1000000"
+    reasoning_effort = os.environ.get("QODER_REASONING_EFFORT", "").strip() or "high"
     system_prompt, prompt = _qoder_prompt(messages, tools)
-    cmd = [exe, "-p", prompt, "-o", "json",
+    cmd = [exe, "-p", prompt, "-o", "json", "-m", model,
+           "--context-window", context_window, "--reasoning-effort", reasoning_effort,
            "--permission-mode", "dont_ask", "--tools", "",
-           # max-turns 留 3：模型偶发尝试自有工具（已被 --tools "" 禁用）
-           # 会消耗轮次，1 轮上限会误杀正常答复（error_max_turns 实测）
-           "--no-session-persistence", "--max-turns", "3"]
+           "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+           "--no-session-persistence"]
+    if max_tokens is not None:
+        cmd += ["--max-output-tokens", str(max_tokens)]
     if system_prompt:
         cmd += ["--system-prompt", system_prompt]
-    if model:
-        cmd += ["-m", model]
     run = runner or _run_subprocess
     import tempfile
     with tempfile.TemporaryDirectory(prefix="cp-qoder-") as workdir:
@@ -1133,5 +1137,5 @@ def call_qoder_cli(messages: list, tools: list = None, model: str = "",
                       "completion_tokens": int(usage_raw.get("output_tokens") or 0),
                       "qoder_credits": credits,
                       "tool_protocol": tool_protocol,
-                      "qoder_model": model or "Auto",
+                      "qoder_model": model,
                       "qoder_duration_api_ms": int(data.get("duration_api_ms") or 0)}}

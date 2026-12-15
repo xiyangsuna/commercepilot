@@ -57,3 +57,39 @@ def test_async_analysis_end_to_end(client):
         await get_queue().shutdown()
     asyncio.run(main())
     reset_queue()
+
+
+def test_arq_worker_owns_its_event_loop(monkeypatch):
+    import arq
+    import threading
+    from app import task_queue
+
+    finished = threading.Event()
+    seen = {}
+
+    class Worker:
+        def __init__(self, **kwargs):
+            seen["loop"] = asyncio.get_event_loop()
+            seen["thread"] = threading.current_thread()
+
+        def run(self):
+            async def job():
+                return "completed"
+            seen["result"] = seen["loop"].run_until_complete(job())
+            finished.set()
+
+    monkeypatch.setattr(arq, "Worker", Worker)
+    monkeypatch.setattr(task_queue, "_arq_worker_started", False)
+    monkeypatch.setattr(task_queue, "arq_enabled", lambda: True)
+    monkeypatch.setattr(task_queue.redis_util, "redis_url", lambda: "redis://localhost:6379/0")
+
+    async def main():
+        main_loop = asyncio.get_running_loop()
+        assert task_queue.start_arq_worker()["started"] is True
+        assert finished.wait(timeout=5)
+        seen["thread"].join(timeout=5)
+        assert seen["loop"] is not main_loop
+        assert seen["loop"].is_closed()
+        assert seen["result"] == "completed"
+
+    asyncio.run(main())
