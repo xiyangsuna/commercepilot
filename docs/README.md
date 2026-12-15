@@ -1,6 +1,6 @@
 # CommercePilot 文档索引
 
-本目录文档与仓库现状同步（第二轮深度优化后，2026-12-14）。数字口径：
+本目录文档与仓库现状同步（企业级升级收官后，2026-12-15）。数字口径：
 已实测者附证据路径；需密钥/执照者明示 needs_key/needs_license；
 未验证者标注未验证。逐项核对记录：
 `backend/evidence/deep2-docs/check-record.md`。
@@ -48,6 +48,13 @@
 | [architecture-loop-decision.md](architecture-loop-decision.md) | Agent 运行时架构决策：LangGraph 编排骨架+自主循环核心 |
 | [tool-design-spec.md](tool-design-spec.md) | 工具设计规范（分类/描述质量/健壮性） |
 | [ai-assisted-dev-workflow.md](ai-assisted-dev-workflow.md) | AI 辅助开发流程证据（OpenSpec+门禁） |
+
+## 复盘与难点
+
+| 文档 | 用途 |
+|---|---|
+| [dev-challenges-and-solutions.md](dev-challenges-and-solutions.md) | 开发难点与解决方案全记录：真实数据、分析链、性能、契约口径、安全、PG 迁移与并发、CI 工程、部署自愈、并行合并、发布渠道，含验证数字与诚实边界 |
+| [bug-sweep-2026-12-14.md](bug-sweep-2026-12-14.md) | 系统化 Bug 扫荡报告：57 项逐项问题、修复要点与回归测试清单 |
 
 ## 国内连接器（docs/connectors/）
 
