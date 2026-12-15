@@ -4,10 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  # 手动触发兜底：2026-12-14 截图提交 3b9dfb4 的 push 事件未生成运行
+  # （触发配置无 paths 过滤、提交无 skip 关键词，疑似 GitHub 事件丢失），
+  # 可在 Actions 页手动补跑
+  workflow_dispatch:
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # 企业级数据面：后端测试跑在真实 PostgreSQL 16 + pgvector 上
     # （与 docker-compose.yml 同口径镜像），DATABASE_URL 指向该 service。
     services:
@@ -28,7 +33,8 @@ jobs:
       DATABASE_URL: postgresql://commercepilot:commercepilot@localhost:5432/commercepilot_test
       CP_PROFILE: test
       CP_DB_POOL_MIN: "1"
-      CP_DB_POOL_MAX: "5"
+      CP_DB_POOL_MAX: "10"
+      CP_SAVER_POOL_MAX: "3"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,7 +43,28 @@ jobs:
       - name: Install backend deps
         run: |
           pip install -r backend/requirements.txt
-          pip install pytest httpx
+          pip install pytest httpx pytest-xdist pytest-timeout
+      - name: Install postgresql-client (pg_dump for backup tests)
+        # PG 备份走 pg_dump（db.create_backup），runner 默认无客户端会
+        # 让备份类用例报「pg_dump 不可用」；装 16 版与 service 同主版本
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16 || sudo apt-get install -y -qq postgresql-client
+          pg_dump --version
+      - name: Tune test PostgreSQL (max_connections)
+        # xdist 多 worker × 多连接池（主池/检查点池/认证池）会打爆 PG 默认
+        # max_connections=100（本地 coverage 实测 37 个 setup error）；
+        # 测试库调至 300 并重启 service 容器生效（生产口径不受影响）
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG_CONTAINER" psql -U commercepilot -d commercepilot_test -c "ALTER SYSTEM SET max_connections=300"
+          docker restart "$PG_CONTAINER"
+          for i in $(seq 1 30); do
+            if docker exec "$PG_CONTAINER" pg_isready -U commercepilot -d commercepilot_test; then break; fi
+            sleep 2
+          done
+          docker exec "$PG_CONTAINER" psql -U commercepilot -d commercepilot_test -tAc "SHOW max_connections"
       - name: Verify PostgreSQL reachable
         run: |
           python - <<'PY'
@@ -52,11 +79,33 @@ jobs:
           print("postgres not reachable on 127.0.0.1:5432", file=sys.stderr)
           sys.exit(1)
           PY
+          # 测试库耐久调优：synchronous_commit=off 去掉每提交 WAL 刷盘等待
+          # （测试数据可丢弃，生产口径不受影响；fsync 需重启不做）
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect(
+                  "postgresql://commercepilot:commercepilot@localhost:5432/commercepilot_test",
+                  autocommit=True) as c:
+              c.execute("ALTER DATABASE commercepilot_test SET synchronous_commit=off")
+          print("synchronous_commit=off for test db")
+          PY
       - name: Run backend tests (PostgreSQL)
-        run: python -m pytest backend/tests -q
+        # xdist 按文件并行（conftest 按 worker 隔离 PG schema）；
+        # --timeout 单测上限 180s，卡死快速失败并定位用例；
+        # junitxml 汇总失败用例名（-q 取消时无用例名的教训）
+        run: >
+          python -m pytest backend/tests -q -n auto --dist load
+          --timeout=300 --tb=short -rf --junitxml=test-results.xml
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: test-results.xml
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

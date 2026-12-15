@@ -7,10 +7,12 @@ on:
   pull_request:
     paths:
       - "backend/**"
+  workflow_dispatch:
 
 jobs:
   coverage-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # 与 ci.yml 同口径：覆盖率门禁跑在真实 PostgreSQL 16 + pgvector 上
     services:
       postgres:
@@ -30,7 +32,8 @@ jobs:
       DATABASE_URL: postgresql://commercepilot:commercepilot@localhost:5432/commercepilot_test
       CP_PROFILE: test
       CP_DB_POOL_MIN: "1"
-      CP_DB_POOL_MAX: "5"
+      CP_DB_POOL_MAX: "10"
+      CP_SAVER_POOL_MAX: "3"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -41,7 +44,38 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest pytest-cov fastembed
+          pip install pytest pytest-cov fastembed pytest-xdist pytest-timeout
+      - name: Install postgresql-client (pg_dump for backup tests)
+        # PG 备份走 pg_dump（db.create_backup），runner 默认无客户端会
+        # 让备份类用例报「pg_dump 不可用」；装 16 版与 service 同主版本
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16 || sudo apt-get install -y -qq postgresql-client
+          pg_dump --version
+      - name: Tune test PostgreSQL (max_connections)
+        # xdist 多 worker × 多连接池会打爆 PG 默认 max_connections=100
+        # （本地 coverage 实测 37 个 setup error）；测试库调至 300 并重启
+        # service 容器生效（生产口径不受影响）
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG_CONTAINER" psql -U commercepilot -d commercepilot_test -c "ALTER SYSTEM SET max_connections=300"
+          docker restart "$PG_CONTAINER"
+          for i in $(seq 1 30); do
+            if docker exec "$PG_CONTAINER" pg_isready -U commercepilot -d commercepilot_test; then break; fi
+            sleep 2
+          done
+          docker exec "$PG_CONTAINER" psql -U commercepilot -d commercepilot_test -tAc "SHOW max_connections"
+      - name: Tune test database durability (test-only)
+        run: |
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect(
+                  "postgresql://commercepilot:commercepilot@localhost:5432/commercepilot_test",
+                  autocommit=True) as c:
+              c.execute("ALTER DATABASE commercepilot_test SET synchronous_commit=off")
+          print("synchronous_commit=off for test db")
+          PY
       - name: Run coverage gate (core modules >= 70%)
         working-directory: backend
         run: |
@@ -55,6 +89,7 @@ jobs:
           path: |
             backend/evidence/deep-rag-eval/coverage_gate.json
             backend/evidence/deep-rag-eval/coverage.json
+            backend/.covgate-tmp/junit.xml
 
 # ---- 方式二：合并进现有 CI 的 job 片段（粘贴到 jobs: 下）----
 #  coverage-gate:
