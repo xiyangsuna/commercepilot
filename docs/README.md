@@ -12,6 +12,7 @@
 | [capability-matrix.md](capability-matrix.md) | 岗位能力矩阵：189 JD 频次 → 项目证据 → 状态；第二轮汇总与 needs_key 清单 |
 | [capability-plan.md](capability-plan.md) | 能力补齐方案：JD 频次驱动的 P0/P1/P2 优先级与验收证据 |
 | [interview.md](interview.md) | 面试讲述稿：五件闭环/九域/分析链/评测数字/诚实口径 |
+| [interview-talking-points.md](interview-talking-points.md) | 面试讲述要点（难点提炼版）：30 秒开场、五大难点 STAR 讲述稿、追问预判、岗位侧重、数字速查 |
 | [agent-book-mapping.md](agent-book-mapping.md) | ai-agent-book 十章 → 实现位置 → 验证证据 |
 
 ## 评测与性能（docs/eval/）

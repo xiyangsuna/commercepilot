@@ -3,7 +3,10 @@
 > 口径纪律：每个数字都标注证据位置，可当场点开核对。已真实运行的写
 > 「跑过」及结果；只有管线/骨架的注明 pipeline-ready；需密钥/执照的
 > 明示 needs_key/needs_license；无证据的标未验证。数字核对记录：
-> `backend/evidence/deep2-docs/check-record.md`（2026-12-14）。
+> `backend/evidence/deep2-docs/check-record.md`（2026-12-14）；
+> 测试/覆盖率/PG 迁移数字已按 2026-12-15 企业级收官更新（CI #71、
+> coverage-gate #13）。难点讲述提炼见
+> [interview-talking-points.md](interview-talking-points.md)。
 
 ## 一句话定位
 
@@ -31,17 +34,17 @@ AI应用开发 52%、类2 测试开发 40%、类4 FDE 32%——主攻类1+类3�
 
 | 数字 | 值 | 证据 |
 |---|---|---|
-| 后端测试 | 1137 项（pytest collect 实测，分片全量全绿） | backend/tests/（96 个文件） |
+| 后端测试 | 1246 passed / 17 skipped / 0 failed（CI #71，PG 并行） | Actions CI #71；本地 SQLite 双跑 1252 passed |
 | 黄金集命中 | 79/79，Spearman 1.0，违规率 0，引用覆盖率 1.0 | docs/eval/eval-report.md |
 | Judge 一致率 | 规则 0.929（κ 0.857）；LLM 桥接基线 26/26、1.0（κ 1.0） | eval-report.md；llm-judge-baseline.md |
 | 对抗集 | 32 例（9 类攻击） | backend/evidence/deep-rag-eval/adversarial_run.json |
-| 覆盖率门禁 | 70% 达标（五模块 84.92%–100%） | deep-rag-eval/coverage_gate.json |
+| 覆盖率门禁 | 全仓 84.01%，10 个核心模块全部 ≥70% | coverage-gate #13 |
 | RAG | Recall@5 1.0、MRR 0.9643；bge A/B 未达标保留 TF-IDF | docs/eval/rag-ab-report.md |
 | 微调 v2 | 0.9429（规则 0.600/基座 0.200/v1 0.571），难子集 0.30→0.90 | backend/evidence/deep-finetune/ |
 | 分析链真跑 | 39 证据/8 专家/4 质疑对/置信度 0.689，门槛拦截 | backend/evidence/deep-analysis-chain/summary.md |
 | 首屏性能 | 0 请求；KPI 可见 1818ms（≈2 秒），骨架→KPI 235ms | deep-frontend-ux/verification.md |
 | 压测 | 并发 5 成功率 100%，P50 4.14s/P95 7.83s（本地离线口径） | docs/eval/perf-report.md |
-| PG 迁移 | 26 表 all_match | deep-platform/migration-postgres-real.json |
+| PG 迁移 | 122 表 / 3219 行全一致（试用栈实迁，SQLite 备份可回滚） | 迁移演练 122 表 / 2973 行全一致；CI #71 PG 全绿 |
 
 ## 企业级五件闭环（核心讲述线）
 
@@ -236,7 +239,7 @@ API（needs_key），不用爬虫冒充；1688 批发价官方接口需营业执
 ## 验证方式
 
 OpenSpec 规格先行：validate --strict 通过才写代码，任务勾选只认
-测试证据，完成后 archive。后端 pytest 1137 项（collect 实测，分片全量全绿），
+测试证据，完成后 archive。后端 pytest 1246 项全绿（CI #71，PG 并行；本地 SQLite 双跑 1252），
 含评估门禁、权限矩阵（运营账号调管理接口 403）、备份恢复演练、
 双 Executor 契约、故障注入五场景。前端 tsc+双入口构建门禁，
 生产构建 grep localhost:8000 必须为空。
