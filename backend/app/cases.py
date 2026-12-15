@@ -14,19 +14,34 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def _create_outcome_schema():
+    c = db.conn()
+    try:
+        c.execute("""
+        CREATE TABLE IF NOT EXISTS case_outcomes(
+            case_id TEXT PRIMARY KEY,
+            listed INTEGER, listed_at TEXT, product TEXT,
+            actual_units REAL, actual_gross_profit REAL,
+            note TEXT, updated_at TEXT)
+        """)
+        c.commit()
+    except Exception as exc:  # PG 并发建表竞态：另一会话已建好（DuplicateObject）
+        if "already exists" not in str(exc).lower():
+            raise
+        try:
+            c.rollback()
+        except Exception:
+            pass
+    finally:
+        c.close()
+
+
 def ensure_outcome_schema():
     """outcome 事后验证独立表（不改 cases 表结构，避免打坏既有
-    db.save_case 无列名 INSERT 与其他调用方）。"""
-    c = db.conn()
-    c.execute("""
-    CREATE TABLE IF NOT EXISTS case_outcomes(
-        case_id TEXT PRIMARY KEY,
-        listed INTEGER, listed_at TEXT, product TEXT,
-        actual_units REAL, actual_gross_profit REAL,
-        note TEXT, updated_at TEXT)
-    """)
-    c.commit()
-    c.close()
+    db.save_case 无列名 INSERT 与其他调用方）。经 schema_once 每进程
+    只建一次，避免并发请求重复 DDL 触发 PG DuplicateObject 竞态。"""
+    from .services import perf_cache
+    perf_cache.schema_once("cases_outcome", _create_outcome_schema)
 
 
 def _outcome_of(row) -> dict:

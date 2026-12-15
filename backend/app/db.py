@@ -1438,9 +1438,18 @@ def restore_backup(filename):
                           "-d", database_url(), str(src_file)],
                          capture_output=True, text=True, timeout=600)
         if r.returncode!=0:
-            # 仅容忍 "already exists" 类幂等错误（如 public schema 重复创建）
+            # 容忍两类无害错误：①"already exists" 幂等错误（如 public schema
+            # 重复创建）；②高版本 pg_dump 写入的 SET transaction_timeout=0
+            # 在 PG16 服务端报 unrecognized configuration parameter——该 SET
+            # 仅为恢复会话超时设置，被忽略不影响数据完整性（客户端/服务端
+            # 小版本不一致时常见）。其余错误仍判失败。
+            def _tolerated(ln: str) -> bool:
+                low = ln.lower()
+                return ("already exists" in low
+                        or 'unrecognized configuration parameter "transaction_timeout"' in low
+                        or "errors ignored on restore" in low)
             errs = [ln for ln in r.stderr.splitlines()
-                    if "error" in ln.lower() and "already exists" not in ln.lower()]
+                    if "error" in ln.lower() and not _tolerated(ln)]
             if errs:
                 raise RuntimeError(f"pg_restore 失败: {r.stderr.strip()[:300]}")
         _schema_ready_paths.discard(db_identity())
