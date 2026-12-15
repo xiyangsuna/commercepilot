@@ -64,6 +64,10 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
   办公 python-docx/reportlab/python-pptx/openpyxl、前端
   shadcn/ui + framer-motion + dnd-kit 等，逐项许可证与集成方式见
   [docs/borrow-list.md](docs/borrow-list.md)。
+- **开发难点全记录**：从真实数据脏数据、Agent 链路、性能攻坚到
+  PG 迁移与 CI 根治的全部问题（现象 → 根因 → 解法 → 验证证据 →
+  沉淀规则），见
+  [docs/dev-challenges-and-solutions.md](docs/dev-challenges-and-solutions.md)。
 - **全平台接入**：模型预设覆盖 27 家（OpenAI 含 Codex、
   Anthropic 含 Claude Code、Gemini、Azure、Bedrock、DeepSeek、
   百炼、Kimi、GLM、火山方舟、千帆、混元、MiniMax、阶跃、硅基
