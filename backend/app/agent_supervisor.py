@@ -2153,7 +2153,27 @@ def _execute_pending_commit(run, plan, ctx, pending_action) -> dict:
 
 
 def execute_run(run_id: str) -> None:
-    """协调器入口：规划→执行→Critic→审批/完成（可重入恢复）。"""
+    """协调器入口：规划→执行→Critic→审批/完成（可重入恢复）。
+
+    令牌生命周期与运行绑定：运行进入终态（completed/failed/cancelled）
+    后注销取消令牌——注册表中的已取消令牌不得泄漏给同 id 的后续运行
+    （register_run 的「不重置已发取消」只服务于取消先于启动的竞态）。
+    waiting_approval/paused 等非终态保留令牌，恢复时继续沿用。
+    """
+    try:
+        _execute_run_impl(run_id)
+    finally:
+        try:
+            fresh = _store().get_run(run_id) or {}
+            if _status(fresh) in (RunStatus.completed, RunStatus.cancelled,
+                                  RunStatus.failed):
+                from . import agent_cancel
+                agent_cancel.unregister_run(run_id)
+        except Exception:
+            pass
+
+
+def _execute_run_impl(run_id: str) -> None:
     store = _store()
     run = store.get_run(run_id)
     if run is None:

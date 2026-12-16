@@ -571,7 +571,10 @@ def crawl4ai_cache_ttl_s() -> int:
 def crawl4ai_status() -> dict:
     """Crawl4AI 抽取层就绪状态：启用+包可用+白名单三项全齐才 configured。"""
     import importlib.util
-    package_ok = importlib.util.find_spec("crawl4ai") is not None
+    try:
+        package_ok = importlib.util.find_spec("crawl4ai") is not None
+    except (ImportError, ValueError):
+        package_ok = False  # import 失败（缺包/注入 None）即未就绪，不假成功
     allow = crawl4ai_allowlist()
     templates = crawl4ai_search_templates()
     missing = []

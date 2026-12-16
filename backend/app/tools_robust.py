@@ -303,8 +303,12 @@ def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
     args_hash = _args_key(spec.name, kwargs)
     idem_key = None
     claimed = False
-    if is_commit or spec.idempotent or idempotency_key:
-        idem_key = idempotency_key or f"{spec.name}:{args_hash}"
+    if idempotency_key:
+        idem_key = idempotency_key
+    elif (is_commit or spec.idempotent) and spec.idempotency_policy != "none":
+        # 派生键去重仅适用于内容幂等工具；policy=none 的状态动作
+        # （如浏览器点击）无显式键时每次真实执行，不跨运行吞动作
+        idem_key = f"{spec.name}:{args_hash}"
     if idem_key and spec.idempotency_policy == "atomic":
         claim = _claim_execution(idem_key, run_id, step_id, spec.name, args_hash)
         if claim is not None:

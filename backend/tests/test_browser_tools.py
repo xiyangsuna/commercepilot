@@ -139,6 +139,7 @@ def test_gateway_approval_gate(fake_driver, client):
     ok = execute_tool("browser.click", agent="Supervisor", ref="e0",
                       approved=True)
     assert ok.ok is True
+    assert ok.deduped is False  # 批准后必须真实执行，不得被跨运行去重吞掉
     assert ("click", "e0") in fake_driver.actions
 
 

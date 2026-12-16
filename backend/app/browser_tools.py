@@ -782,6 +782,10 @@ def build_browser_tool_specs():
             idempotent=d["side_effect"] == "commit",
             permission_scope=_BROWSER_SCOPE, category=d["category"],
             side_effect=d["side_effect"], risk_level=d["risk_level"],
+            # 浏览器动作是会话状态动作：不同运行/会话的同参数点击是
+            # 不同动作，不得按参数哈希跨运行去重（会返回假成功而不
+            # 执行）；去重只认调用方显式幂等键（监督器 run+step 域）
+            idempotency_policy="none",
             approval_required=d["approval_required"],
             input_schema=d["input_schema"],
             result_provenance="browser_tools（商家后台白名单页面）"))

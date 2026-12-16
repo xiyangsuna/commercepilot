@@ -64,10 +64,12 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
   引用证据 ID，证据门槛未过时只给 `insufficient_evidence` 并列明
   缺失；置信度由证据量、来源多样性、真实占比、样本达标率、未决质疑
   数加权算出，禁止 LLM 自报。
-- **九域运营结构**：运营端按商家业务生命周期组织为九域（今日运营/
-  商品中心/交易中心/库存履约/客户中心/营销中心/市场洞察/数据分析/
-  Agent 团队中心），渠道（淘宝/拼多多/抖音/京东）为横切作用域；
-  每个业务域有驻场 Agent 卡，Agent 团队中心是运营端一等公民。
+- **Codex 式工作台（运营端主界面）**：边栏+对话两栏布局，把事情
+  交给 Agent 一步步真实执行——计划→工具取证→反思→补查→Critic→
+  带引用结论全程可见，支持运行中 steer 插话、成果抽屉、会话级
+  授权；五大闭环以能力卡+chip 聚合进主界面，九域业务数据
+  （今日运营/商品/交易/库存/客户/营销/市场/数据）降为二级页，
+  每个业务域保留驻场 Agent 卡。
 - **五大日常闭环**：选品（真实价格→五维评分→利润测算→做/不做）、
   上架物料（LLM 成稿+护栏+人工编辑导出）、客服（AI 草稿→人工批准→
   发送确认→真实 SLA）、热点日报（商家关注过滤+推送重试）、经营复盘
@@ -126,42 +128,50 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
 
 ```mermaid
 flowchart TB
-    subgraph FE["前端双入口（Vite + React 18 + TypeScript + shadcn/ui）"]
-        OPS["运营端<br/>九域 + Agent 团队中心"]
-        ADM["管理后台<br/>Agent 平台 / 配置 / 治理 / 系统"]
+    subgraph FE["前端双入口（Vite + React 19 + TypeScript + shadcn/ui + assistant-ui）"]
+        OPS["运营端 · Codex 式工作台<br/>边栏+对话 · 五大闭环能力卡 · 成果抽屉<br/>九域业务数据（二级页）"]
+        ADM["管理后台 · 治理控制台<br/>线程审计 · 授权治理 · 两级模型 · 门禁指标"]
     end
     subgraph BE["FastAPI 后端（Python 3.12）"]
         API["API 层<br/>角色矩阵鉴权 · 限流 · 审计"]
-        subgraph RT["Agent 运行时"]
-            LG["LangGraph 编排骨架<br/>阶段 / interrupt 审批 / checkpoint"]
-            LOOP["自主循环引擎<br/>规划→取证→反思→补查→结论<br/>+ Critic 终审门禁"]
-            RULE["RuleExecutor<br/>无 key 诚实兜底"]
+        subgraph RT["Agent 运行时（Thread / Turn）"]
+            TT["Thread/Turn 主线<br/>多轮续跑 · Steer 插话 · 协作式取消<br/>真流式事件（保序可补发）"]
+            DEC["两级模型（Freefall 模式）<br/>规划模型出计划 · 快速模型做路由/风险分级/审批分诊"]
+            LOOP["自主循环引擎<br/>规划→取证→反思→补查→Critic→带引用结论<br/>双硬门：证据不足拒绝结论"]
+            RULE["RuleExecutor<br/>无 key 诚实兜底（明示规则执行）"]
+            DRY["dry-run 预览<br/>写动作先预览 · 批准才执行"]
         end
-        MCP["MCP 工具注册表<br/>本地工具 + MCP 服务器"]
-        GW["LiteLLM 模型网关<br/>26 家预设 · 成本台账"]
+        MCP["MCP 工具注册表<br/>本地工具 + MCP 服务器 + 对外暴露"]
+        GW["LiteLLM 模型网关<br/>27 家预设 · 成本台账"]
     end
     subgraph EXT["数据源与连接器"]
         ALI["三家官方联盟 API<br/>淘宝 / 京东 / 多多进宝"]
         PUB["公开源<br/>苏宁 SSR · B站 · 热点 ×6"]
+        CRW["Crawl4AI 抽取层<br/>白名单 · robots · 限流 · 证据标注"]
+        BRW["浏览器工具（Playwright）<br/>公开页/授权后台 · 截图证据 · 写必审批"]
         CONN["协作/PM 连接器<br/>钉钉 · 飞书 · Slack · Jira …"]
     end
     subgraph DATA["企业级数据面"]
-        DB[("PostgreSQL 16 + pgvector<br/>业务数据 · 推理轨迹 · 审计<br/>快拉缓存 · 知识向量")]
+        DB[("PostgreSQL 16 + pgvector<br/>业务数据 · 线程/事件流 · 审计<br/>快拉缓存 · 知识向量")]
         CKPT[("checkpoint 文件<br/>LangGraph 续跑状态")]
     end
     OPS --> API
     ADM --> API
-    API --> LG
-    LG --> LOOP
+    API --> TT
+    TT --> DEC
+    DEC --> LOOP
     LOOP --> RULE
+    LOOP --> DRY
     LOOP --> MCP
     LOOP --> GW
     MCP --> ALI
     MCP --> PUB
+    MCP --> CRW
+    MCP --> BRW
     MCP --> CONN
     API -->|"DATABASE_URL 连接池"| DB
+    TT --> DB
     LOOP --> DB
-    LG --> CKPT
 ```
 
 关键设计（面试可讲）：
@@ -370,10 +380,11 @@ backend/evidence/。
 
 | 指标 | 实测结果 | 证据 |
 |---|---|---|
-| 后端测试 | CI 实测 1,399 passed / 17 skipped / 0 failed（PostgreSQL 全量，7m3s） | [CI #76](https://github.com/xiyangsuna/commercepilot/actions/runs/49695040184) |
+| 后端测试 | 本地真实 PostgreSQL 全量 1,540 passed / 17 skipped / 0 failed（1557 收集，4 分片） | [Actions](https://github.com/xiyangsuna/commercepilot/actions) |
 | 代码覆盖率 | 全仓 83.37%（10 核心模块全部 ≥70% 门禁） | [coverage-gate #16](https://github.com/xiyangsuna/commercepilot/actions/runs/49695041683) |
 | Agent 运行平台 | 任务受理 p95 0.50s、工具事件可见 p95 0.14s、未批准写动作执行 0、多专家协作 99/99（288 次委派=288 个真实子运行） | backend/evidence/agent-first/acceptance-metrics.json |
-| 真实回答链路 | 证据引用覆盖率 100%、无证据结论拦截率 100%、运行中 steer 实测 206ms 生效 | docs/codex-workbench-freefall.md |
+| 真实回答链路 | 证据引用覆盖率 100%（23/23）、无证据结论拦截率 100%（4/4）、运行中 steer 实测 206ms 生效、首个工具事件中位 11.5ms、平均工具调用 3.08/任务 | backend/evidence/agent-first/codex-round-metrics-summary.json |
+| 两级模型与安全门 | Freefall 模式：规划模型+快速 Decider（路由/风险分级/审批分诊）；全部写动作 dry-run 预览，实测 0 次未批准写执行；浏览器工具带截图证据 | docs/codex-workbench-freefall.md |
 | 企业级数据面 | PostgreSQL 16+pgvector；试用数据迁移 122 表 / 3,219 行逐表全一致；核心读 P95 ≤78ms、选品首屏缓存 145ms | backend/evidence/enterprise-pg/acceptance-summary.md |
 | 黄金集 | 四类黄金集+对抗集 79/79 命中，Spearman 1.0、违规率 0、引用覆盖率 1.0 | [docs/eval/eval-report.md](docs/eval/eval-report.md) |
 | Judge 一致率 | 规则 Judge vs 人工 Gold 0.929（κ 0.857）；LLM Judge 桥接真跑 26/26、一致率 1.0（κ 1.0） | [docs/eval/llm-judge-baseline.md](docs/eval/llm-judge-baseline.md) |
@@ -382,7 +393,7 @@ backend/evidence/。
 | 微调闭环 | LoRA Qwen2.5-0.5B CPU 真跑：v2 准确率 0.9429（规则基线 0.600、基座 0.200、v1 0.571），难子集 0.30→0.90 | [docs/eval/finetune-report.md](docs/eval/finetune-report.md) |
 | 工具健壮性 | 超时/退避重试/幂等键/权限域/审计，故障注入五场景全绿；压测并发 5 成功率 100%（P50 4.14s/P95 7.83s） | [docs/eval/perf-report.md](docs/eval/perf-report.md) |
 | 完整度 | 64 已具备 / 6 部分 / 6 类 needs_key / 5 不做 | [docs/completeness-matrix.md](docs/completeness-matrix.md) |
-| 规格 | OpenSpec validate --all --strict 58/58（企业级与 Agent-first 两变更已归档） | openspec/specs/ |
+| 规格 | OpenSpec validate --all --strict 60/60（企业级、Agent-first、Codex 工作台三变更已归档） | openspec/specs/ |
 | 性能 | 首屏 bootstrap 0 请求；二次打开 KPI 可见约 1.8s；运营端零异常外抛 | backend/evidence/deep2-pages/ |
 
 评测体系细节：对抗集 32 例、Badcase 五分类归因、baseline 门禁+
@@ -444,7 +455,7 @@ PostgreSQL 16+pgvector 为生产口径（试用数据迁移 122 表 / 3,219 行
 ## 测试
 
 ```bash
-python -m pytest backend/tests -q   # CI 实测 1,399 passed / 17 skipped / 0 failed（PG 全量，CI #76）
+python -m pytest backend/tests -q   # 本地真实 PG 全量 1,540 passed / 17 skipped / 0 failed
 cd frontend && npm run build        # 类型检查 + 双入口构建（dist 无 localhost:8000）
 ```
 
@@ -624,7 +635,7 @@ real deployment has no preset passwords. Full instructions:
 
 #### Measured evidence
 
-1,399 backend tests passed / 17 skipped / 0 failed on PostgreSQL
+1,540 backend tests passed / 17 skipped / 0 failed on real PostgreSQL
 (CI #76, 7m3s); 83.37% line coverage (all 10 core modules above the
 70% gate, coverage-gate #16); agent run platform: task-acceptance
 p95 0.50s, tool-event visibility p95 0.14s, zero unapproved write

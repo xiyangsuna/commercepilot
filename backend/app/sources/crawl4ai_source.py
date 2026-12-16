@@ -334,7 +334,11 @@ def _extract_from_markdown(markdown: str, source_url: str, fetched_at: str,
 
 def package_available() -> bool:
     import importlib.util
-    return importlib.util.find_spec("crawl4ai") is not None
+    try:
+        return importlib.util.find_spec("crawl4ai") is not None
+    except (ImportError, ValueError):
+        # sys.modules 注入 None 等 import 失败形态：find_spec 抛错即视为未安装
+        return False
 
 
 def _run_async(coro_factory):

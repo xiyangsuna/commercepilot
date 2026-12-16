@@ -103,3 +103,12 @@
 ## 8. 推进顺序
 
 底座接口先行（连接器框架+事件总线+模型预设注册表）→ 各平台适配器并行填入 → 办公能力包 → 治理菜单重组收口 → 集成验证（全量测试+构建+冒烟+截图）。功能完整度验收以 `docs/completeness-matrix.md` 为清单。
+
+## Codex 工作台与 Freefall 集成（2026-12-16）
+
+- **Thread/Turn 主线**：运营端主界面重构为 Codex 式工作台（边栏+对话两栏、成果抽屉、五大闭环能力卡）；后端以 Thread（会话）/Turn（轮次）为运行主线，支持多轮续跑（继承结论与成果引用）、Steer 插话队列、协作式取消令牌树、真流式事件（`message.delta` 保序可补发，无流式 provider 不造假）。旧 tasks/runs 接口保持兼容，历史 run 以线程派生可达。
+- **两级模型（Freefall 模式）**：规划模型负责计划与结论，快速模型（Decider）负责工具路由、风险分级与审批分诊；Decider 超时丢弃迟到答案，风险地板只升不降。全部写动作先 dry-run 预览、批准才执行（实测 0 次未批准写执行）。
+- **真实回答链路双硬门**：独立来源 <2 或无带引用断言 → 结论强制停在「证据不足」；实测证据引用覆盖率 1.0（23/23）、无证据拦截率 1.0（4/4）。规则路径明示 `execution_mode=rule` 并展示真实步骤事件，不伪装 LLM 推理。
+- **数据层扩展**：Crawl4AI 抽取层（pip 依赖，借 AsyncWebCrawler + JsonCssExtractionStrategy，自研白名单/robots/限流/证据标注薄适配）；浏览器工具（Playwright 薄适配，公开页与用户授权商家后台，截图证据、dry-run 预览、写必审批，禁用 stealth/过墙能力）；两者均注册进共享 MCP 工具注册表，MCP 对外暴露受管理端分级治理。
+- **管理端同步**：运行治理七项——线程审计（steer/取消原因）、会话级授权查看与撤销、两级模型配置、Crawl4AI 治理、浏览器工具/域名管控、MCP 暴露分级、真实链路门禁指标；管理端保持治理-only。
+- **借用决策**：assistant-ui 直接集成（MIT）、signoff-ui/acp-ui 借交互模式、Freefall 借 Decider 契约与安全门模式（23 行映射表见 `codex-workbench-freefall.md`）、Crawl4AI pip 集成、browser-use 借模式不引入运行时；详见 `borrow-list.md`。

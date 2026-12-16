@@ -7,6 +7,7 @@ FakeDriver 全覆盖。硬门回归：无证据不结论、单抽取源不 go、
 """
 import hashlib
 import inspect
+import sys
 
 import pytest
 
@@ -143,7 +144,11 @@ def test_needs_config_without_allowlist(c4_env, monkeypatch):
 
 
 def test_needs_config_package_missing(c4_env, monkeypatch):
-    monkeypatch.setattr(c4, "package_available", lambda: False)
+    # 模拟真实 import 失败（与环境是否装包无关）：sys.modules 注入 None
+    # 使 find_spec/import 均失败，包探测（config 与 provider 两处）须同报未就绪
+    monkeypatch.setitem(sys.modules, "crawl4ai", None)
+    assert c4.package_available() is False
+    assert config.crawl4ai_status()["package_available"] is False
     p = c4.Crawl4AIProvider()  # 无 fake fetcher → 走真实包就绪门
     with pytest.raises(ProviderUnavailable) as ei:
         p.search("宠物喂食器")

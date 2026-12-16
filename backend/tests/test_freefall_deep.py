@@ -562,20 +562,31 @@ def test_browser_interrupt_before_action_no_write(tmp_path, monkeypatch):
 def test_supervisor_cancel_interrupts_browser(fake_sup, fake_driver):
     store = fake_sup
     bt.browser_open_page(PAGE)
-    run = store.create_run("run-cancel", "操作页面", context={})
+    # 唯一 run_id：取消令牌注册表为进程级全局，与其它取消用例同 id
+    # 会串扰（已取消令牌被 ensure_run_token 复用）；teardown 注销兜底
+    run = store.create_run("run-cancel-browser", "操作页面", context={})
     plan = Plan(goal="x", steps=[PlanStep(
         step_id="look", agent_role="Supervisor",
         allowed_tools=["browser.snapshot"])])
     ctx = sup._Ctx(run, plan, {})
-    res = ctx.call_tool("look", "browser.snapshot", {})
-    assert res.ok
-    progress = [e for e in store.events if e["type"] == "tool.progress"]
-    assert progress and progress[-1]["payload"]["frames"]
-    assert progress[-1]["payload"]["frames"][0]["frame_seq"] >= 1
-    ctx.cancel_token.cancel("user_stop")
-    with pytest.raises(bt.BrowserBlocked):
-        bt.browser_click("e0")
-    assert ("click", "e0") not in fake_driver.actions
+    try:
+        res = ctx.call_tool("look", "browser.snapshot", {})
+        assert res.ok
+        progress = [e for e in store.events if e["type"] == "tool.progress"]
+        assert progress and progress[-1]["payload"]["frames"]
+        assert progress[-1]["payload"]["frames"][0]["frame_seq"] >= 1
+        # 取消注入点固定：显式 cancel 后，后续工具调用按既有契约
+        # 抛 _CancelRequested（execute_run 多处以此收场），浏览器
+        # 会话经 on_cancel 回调中断，写动作不得发生
+        ctx.cancel_token.cancel("user_stop")
+        with pytest.raises(sup._CancelRequested):
+            ctx.call_tool("look", "browser.snapshot", {})
+        with pytest.raises(bt.BrowserBlocked):
+            bt.browser_click("e0")
+        assert ("click", "e0") not in fake_driver.actions
+    finally:
+        from app import agent_cancel
+        agent_cancel.unregister_run("run-cancel-browser")
 
 
 def test_browser_loop_gateway_approval(fake_driver, client):
