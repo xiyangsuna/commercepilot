@@ -1289,6 +1289,13 @@ def _tool_catalog_items() -> list:
     stats = _tool_stats()
     servers = {s["id"]: s for s in _mcp_servers()}
     state, custom_ids = _tool_state_map(), _custom_server_ids()
+    # 工具治理字段（Agent-first 管理端线）：副作用/风险/审批/运行引用，
+    # 来自 agent_admin.tool_governance_map；聚合失败时字段缺省不阻断目录。
+    try:
+        from . import agent_admin
+        governance = agent_admin.tool_governance_map()
+    except Exception:
+        governance = {}
     items = []
     for t in _all_tools():
         s = stats.get(t["name"])
@@ -1313,6 +1320,24 @@ def _tool_catalog_items() -> list:
             "avg_latency_ms": s["avg_latency_ms"] if s else None,
             "last_called_at": s["last_called_at"] if s else None,
             "stats_note": stats_note,
+            # 工具治理对齐字段（未标注明示，不猜测）
+            "side_effect": (governance.get(t["name"]) or {}).get("side_effect"),
+            "side_effect_label": (governance.get(t["name"]) or {}).get(
+                "side_effect_label", "未标注"),
+            "side_effect_annotated": bool(
+                (governance.get(t["name"]) or {}).get("side_effect_annotated")),
+            "risk_level": (governance.get(t["name"]) or {}).get("risk_level"),
+            "risk_label": (governance.get(t["name"]) or {}).get(
+                "risk_label", "未标注"),
+            "approval_required": bool(
+                (governance.get(t["name"]) or {}).get("approval_required")),
+            "run_ref_count": int(
+                (governance.get(t["name"]) or {}).get("run_ref_count") or 0),
+            "run_count": int(
+                (governance.get(t["name"]) or {}).get("run_count") or 0),
+            "last_run_at": (governance.get(t["name"]) or {}).get("last_run_at"),
+            "execution_statuses": (governance.get(t["name"]) or {}).get(
+                "execution_statuses") or {},
         })
     return items
 
@@ -2244,3 +2269,87 @@ def observability_datasets_sync(request: Request):
     result = observability.sync_eval_datasets()
     _audit(request, "observability_datasets_sync", "golden", {"enabled": result.get("enabled")})
     return result
+
+
+# ---------------- Agent 治理同步（Agent-first 管理端线） ----------------
+# 配置生效版本与运行引用 / 工具治理 / 连接器引用 / 发布门禁指标。
+# 数据函数在 agent_admin.py（纯聚合只读）；全部 admin-only，与本模块
+# 既有端点同口径（_require_admin + auth ADMIN_ONLY 矩阵双保险）。
+# 管理端只做治理：本组端点不执行任务、不改运行状态。
+
+@router.get("/api/admin/agent-config/model-usage")
+def agent_config_model_usage(request: Request, model_id: str = ""):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.model_version_usage(model_id or None)
+
+
+@router.get("/api/admin/agent-config/skill-usage")
+def agent_config_skill_usage(request: Request, skill_name: str = ""):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.skill_version_usage(skill_name or None)
+
+
+@router.get("/api/admin/agent-config/agent-usage")
+def agent_config_agent_usage(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.agent_config_usage()
+
+
+@router.get("/api/admin/agent-runs/{run_id}/effective-config")
+def agent_run_effective_config(run_id: str, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    result = agent_admin.effective_config(run_id)
+    if result is None:
+        return _err("not_found", f"运行不存在：{run_id}，请核对 run_id 后重试", 404)
+    return result
+
+
+@router.post("/api/admin/agent-config/impact")
+def agent_config_impact(payload: dict, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    result = agent_admin.config_change_impact(payload or {})
+    _audit(request, "agent_config.impact_check",
+           f"{result['change']['kind']}:{result['change']['target']}",
+           {"in_flight_total": result["in_flight_total"],
+            "in_flight_referencing": result["in_flight_referencing"]})
+    return result
+
+
+@router.get("/api/admin/tools/governance")
+def admin_tools_governance(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    items = agent_admin.tool_governance_list()
+    return {"items": items, "total": len(items),
+            "unannotated": sum(1 for t in items
+                               if not t["side_effect_annotated"]),
+            "note": "副作用/风险/审批来自 ToolSpec 治理元数据；未显式标注的"
+                    "工具明示「未标注」，推导值不冒充标注；运行引用来自 "
+                    "tool_executions 聚合。工具启停沿用既有治理动作并进审计。"}
+
+
+@router.get("/api/admin/connectors/run-refs")
+def admin_connectors_run_refs(request: Request, connector_id: str = ""):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.connector_run_refs(connector_id or None)
+
+
+@router.get("/api/admin/eval/agent-gate-metrics")
+def admin_eval_gate_metrics(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.gate_metrics()

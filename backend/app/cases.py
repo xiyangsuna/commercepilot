@@ -198,3 +198,42 @@ def find_similar_cases(question: str, keyword: str = "", limit: int = 3,
              "verdict": c["verdict"], "confidence": c["confidence"],
              "outcome": c.get("outcome"),
              "similarity": c["similarity"]} for c in scored[:limit]]
+
+
+def save_case_from_run(run_id: str, question: str, keyword: str = "",
+                       conclusion: str = "", verdict: str = None,
+                       confidence: float = None, created_at: str = None) -> str:
+    """Agent-first 运行沉淀案例（深度链/LoopEngine/统一运行共用入口）。
+
+    只沉淀经 Critic 校验的结论（调用方负责门禁）；失败推测不入长期记忆。
+    返回 case id；同 run 重跑 REPLACE 同一行。
+    """
+    cid = f"case-run-{run_id}" if run_id else f"case-{uuid.uuid4().hex[:10]}"
+    db.save_case(cid, run_id, question or "", keyword or "",
+                 extract_keywords(question or "", keyword or ""),
+                 conclusion or "", verdict, confidence,
+                 created_at or _now())
+    return cid
+
+
+def precedent_evidence(question: str, keyword: str = "", limit: int = 3,
+                       exclude_run_id: str = None) -> list:
+    """规划时检索先例并转证据 dict（source=case_precedent）。
+
+    命中先例作为带来源证据进入上下文（非事实断言本身：结论须与
+    本次真实证据交叉验证，Critic 按普通证据质疑）。
+    """
+    out = []
+    for i, c in enumerate(find_similar_cases(question, keyword, limit=limit,
+                                             exclude_analysis_id=exclude_run_id)):
+        out.append({
+            "id": f"case-prec-{i + 1}", "kind": "case",
+            "title": f"先例案例：{c.get('question', '')[:60]}",
+            "value": (f"历史结论：{c.get('conclusion', '')}"
+                      f"（verdict={c.get('verdict')}，相似度 {c.get('similarity')}）"),
+            "source": "case_precedent", "platform": "",
+            "is_demo": False, "case_id": c.get("id"),
+            "key_numbers": {"similarity": c.get("similarity"),
+                            "confidence": c.get("confidence")},
+        })
+    return out

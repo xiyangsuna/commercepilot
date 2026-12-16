@@ -1,0 +1,8 @@
+{
+  "status": "unreachable",
+  "base_url": "http://127.0.0.1:8000",
+  "measured_at": "2026-12-15T12:42:15.940479+00:00",
+  "error": "缺登录密码：传 --password 或 CP_PROBE_PASSWORD",
+  "metrics": null,
+  "note": "探针未测得数值（不造假）；请先启动本地后端后重跑"
+}

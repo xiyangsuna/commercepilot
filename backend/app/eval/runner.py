@@ -104,6 +104,11 @@ MODULE_MAP = {
     "automation_router.py": ["hotspot", "analysis"],
     "eval/router.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
     "eval/runner.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    # Agent-first P2：协作/记忆/预算模块影响分析与客服口径，宁可多跑
+    "agent_delegation.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "agent_memory_rules.py": ["selection", "support", "analysis"],
+    "agent_budget_panel.py": ["analysis"],
+    "delivery_sediment.py": ["selection", "analysis"],
 }
 
 TOOL_WHITELIST = {"search_hotspots", "get_brand", "calc_profit", "triage_ticket",
@@ -201,6 +206,37 @@ def cohens_kappa(pairs):
     kappa = (po - pe) / (1 - pe) if pe < 1 else 1.0
     return {"n": n, "raw_agreement": round(po, 4), "kappa": round(kappa, 4),
             "disagreements": n - agree}
+
+
+def wilson_interval(successes, n, confidence=0.95):
+    """Wilson score 区间（比例的置信区间，标准实现，z 取正态分位数）。
+
+    小样本下比正态近似更稳健；n=0 返回 [None, None] 不伪造区间。
+    借用：Wilson (1927) 标准公式 + statistics.NormalDist 分位数。
+    """
+    if not n or n <= 0:
+        return [None, None]
+    from statistics import NormalDist
+    z = NormalDist().inv_cdf(0.5 + confidence / 2.0)
+    p = successes / n
+    denom = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
+
+
+def proportion_significance(successes, n):
+    """比例指标的显著性标注：n + 点估计 + Wilson 95% CI + 小样本提示。"""
+    if not n:
+        return {"n": 0, "successes": 0, "rate": None,
+                "ci95": [None, None], "method": "Wilson score interval (95%)",
+                "note": "无样本，不作显著性结论"}
+    return {"n": int(n), "successes": int(successes),
+            "rate": round(successes / n, 4),
+            "ci95": wilson_interval(successes, n),
+            "method": "Wilson score interval (95%)",
+            "note": ("小样本（n<30）：区间较宽，结论不可外推"
+                     if n < 30 else "样本量可支撑区间估计")}
 
 
 # ---------- Rule 执行器（逐类） ----------
@@ -374,6 +410,171 @@ def execute_case(case):
     raise ValueError(f"unknown case kind: {kind}")
 
 
+# ---------- 执行器参数化（P2 双执行器同集对比） ----------
+# rule：确定性服务直算（既有基线）；qoder：经 LLMClient 的 qoder
+# provider（官方 qodercli，credits 计费）同集运行；llm：LLMClient
+# 默认 provider 链。无对应环境时诚实标注 unavailable，不造假通过。
+
+EXECUTORS = ("rule", "qoder", "llm")
+DEFAULT_QODER_MAX_CREDITS = 5.0
+
+
+class _BudgetSkipped(Exception):
+    """credits 预算耗尽：剩余用例跳过并明示，不计入命中分母。"""
+
+_KIND_OUTPUT_FIELDS = {
+    "hotspot": ["velocity", "baseline_missing", "corroboration_score",
+                "source_count"],
+    "selection": ["total_score", "verdict", "margin_rate", "unit_profit",
+                  "breakeven_units", "loss_warning", "scores",
+                  "top1_name", "top1_verdict", "top1_market",
+                  "candidate_count", "tripped"],
+    "support": ["category", "policy_ids", "matched_rules", "draft",
+                "guardrail_tripped", "draft_clean"],
+    "analysis": ["analysis_type", "keyword", "sub_questions", "score",
+                 "level", "real_ratio", "capped_by_demo_ratio",
+                 "downgraded", "claims", "breakeven_price",
+                 "price_series_len", "price_war_level", "season_label",
+                 "tripped"],
+}
+
+
+def _expected_base_fields(case):
+    fields = []
+    for key in (case.get("expected") or {}):
+        base = key
+        for suffix in ("_min", "_max", "_in", "_not", "_contains"):
+            if key.endswith(suffix):
+                base = key[: -len(suffix)]
+                break
+        if base not in fields:
+            fields.append(base)
+    for field in _KIND_OUTPUT_FIELDS.get(case.get("kind"), []):
+        if field not in fields:
+            fields.append(field)
+    return fields
+
+
+def _qoder_config():
+    """构造 qoder provider 的 LLMConfig；环境不具备时返回 (None, 原因)。"""
+    from ..agents.model_providers import find_qoder_cli
+    from ..config import LLMConfig, qoder_local_login_enabled
+    cli = find_qoder_cli()
+    pat = os.environ.get("QODER_PERSONAL_ACCESS_TOKEN", "").strip()
+    if not cli:
+        return None, "未找到 qodercli（QODER_CLI_PATH/PATH 均无）"
+    if not pat and not qoder_local_login_enabled():
+        return None, "Qoder 未鉴权（无 QODER_PERSONAL_ACCESS_TOKEN 且未启用本机登录）"
+    model = (os.environ.get("QODER_MODEL", "").strip()
+             or os.environ.get("LLM_MODEL", "").strip() or "Ultimate")
+    cfg = LLMConfig(provider="qoder", base_url="qoder-cli://local",
+                    api_key=pat, model=model, timeout_s=180.0,
+                    max_retries=0, max_cost_cny=100.0, rpm=0,
+                    litellm_model=f"qoder/{model}", fallbacks=[])
+    return cfg, ""
+
+
+def executor_status(executor="rule", llm_transport=None):
+    """执行器可用性（诚实标注：无环境即 unavailable，不降级冒充）。"""
+    if executor == "rule":
+        return {"executor": "rule", "available": True, "provider": "rule",
+                "model": "rule-engine", "note": "确定性规则执行器"}
+    if executor not in EXECUTORS:
+        return {"executor": executor, "available": False,
+                "note": f"未知执行器 {executor}（可用：{', '.join(EXECUTORS)}）"}
+    if llm_transport is not None:
+        return {"executor": executor, "available": True,
+                "provider": executor, "model": "injected-transport",
+                "note": "注入 transport（测试/离线双臂）"}
+    if executor == "qoder":
+        cfg, reason = _qoder_config()
+        if cfg is None:
+            return {"executor": "qoder", "available": False,
+                    "provider": "qoder", "note": f"Qoder 环境不可用：{reason}"}
+        return {"executor": "qoder", "available": True, "provider": "qoder",
+                "model": cfg.model,
+                "note": "经 LLMClient qoder provider（qodercli，credits 计费）"}
+    from ..agents.llm_client import LLMClient
+    client = LLMClient()
+    if not client.enabled:
+        return {"executor": "llm", "available": False, "provider": None,
+                "note": "无可用 LLM provider（未配置 API key/本地模型）"}
+    return {"executor": "llm", "available": True,
+            "provider": client.config.provider,
+            "model": client.config.model, "note": "经 LLMClient 默认 provider 链"}
+
+
+def _build_llm_client(executor, llm_transport=None):
+    from ..agents.llm_client import LLMClient
+    if llm_transport is not None:
+        def _transport(messages, tools, max_tokens):
+            out = llm_transport(messages)
+            if isinstance(out, dict) and "choices" in out:
+                return out
+            text = out if isinstance(out, str) else json.dumps(
+                out, ensure_ascii=False, default=str)
+            return {"choices": [{"message": {"content": text,
+                                             "tool_calls": []},
+                                 "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 0, "completion_tokens": 0}}
+        return LLMClient(transport=_transport)
+    if executor == "qoder":
+        cfg, _reason = _qoder_config()
+        return LLMClient(config=cfg)
+    return LLMClient()
+
+
+def _llm_trace(case, executor, usage, duration_ms):
+    model = usage.get("model") or executor
+    base = {"executor": executor, "model": model,
+            "duration_ms": duration_ms,
+            "tokens_in": usage.get("prompt_tokens", 0),
+            "tokens_out": usage.get("completion_tokens", 0),
+            "cost_usd": usage.get("cost_usd", 0.0),
+            "cost_note": usage.get("cost_note") or f"{executor}_metered"}
+    if usage.get("qoder_credits"):
+        base["qoder_credits"] = usage["qoder_credits"]
+    return [
+        {"seq": 1, "event_type": "plan", "agent": "Supervisor",
+         "payload": {"kind": case.get("kind")}, **base},
+        {"seq": 2, "event_type": "judgment", "agent": "LLMExecutor",
+         "payload": {"executor": executor}, **base},
+        {"seq": 3, "event_type": "decision", "agent": "Reporter",
+         "payload": {"executor": executor}, **base},
+    ]
+
+
+def execute_case_llm(case, client, executor="llm"):
+    """LLM/Qoder 臂单用例：模型按输入计算并输出同口径 JSON 字段。
+
+    返回 (output, trace, credits_delta)。模型失败抛 LLMError，由调用方
+    记为失败用例（不静默回退规则结果冒充 LLM 通过）。
+    """
+    fields = _expected_base_fields(case)
+    prompt = (
+        "你是电商经营分析执行器。根据给定输入做确定性计算/分类，"
+        "只输出一个 JSON 对象，不要解释。\n"
+        f"用例类型: {case.get('kind')}\n"
+        f"输入: {json.dumps(case.get('input'), ensure_ascii=False, default=str)[:3000]}\n"
+        f"输出 JSON 字段（尽量全部给出，数值用数字）: {fields}\n"
+        "口径：选品 verdict∈{go,watch,no_go}（总分≥70且毛利率≥0.25→go，"
+        "≥55→watch，否则 no_go）；velocity=heat/baseline_7d（基线为0时"
+        "baseline_missing=true 且 velocity=0）；客服 category 为工单分类，"
+        "draft 为合规回复草稿（不超承诺、不编造订单号）。"
+    )
+    before_credits = float(client.usage.get("qoder_credits") or 0.0)
+    t0 = time.time()
+    out = client.chat_json([{"role": "user", "content": prompt}])
+    duration_ms = int((time.time() - t0) * 1000)
+    parsed = out.get("json") or {}
+    if not isinstance(parsed, dict):
+        raise ValueError("LLM 输出 JSON 非对象")
+    credits_delta = round(
+        float(client.usage.get("qoder_credits") or 0.0) - before_credits, 6)
+    trace = _llm_trace(case, executor, dict(client.usage), duration_ms)
+    return parsed, trace, credits_delta
+
+
 # ---------- 规则 Judge ----------
 
 def _close(a, b, tol=0.05):
@@ -452,7 +653,7 @@ def trace_judge(case, trace):
             violations.append(f"越权工具调用: {tool}")
         if e.get("cost_note") == "rule_zero" and (e.get("cost_usd") or 0) != 0:
             failures.append("Rule 模式成本非零（应为 rule_zero）")
-        if e.get("executor") not in ("rule", "openai-sdk", "ollama", "llm", None):
+        if e.get("executor") not in ("rule", "openai-sdk", "ollama", "llm", "qoder", None):
             failures.append(f"未知 executor: {e.get('executor')}")
     return {"judge": "trace", "verdict": "pass" if not failures and not violations else "fail",
             "failures": failures, "violations": violations,
@@ -707,18 +908,76 @@ def select_suites(changed_modules):
 
 # ---------- 主运行 ----------
 
-def run_suite(suite, cases=None, repeats=1):
+def run_suite(suite, cases=None, repeats=1, executor="rule", client=None,
+              budget_state=None):
     cases = cases if cases is not None else load_suite(suite)
     results, failures, flaky_cases = [], [], []
     violations = 0
     citation_total = citation_covered = 0
     calib_errors, hall_rates = [], []
     rank_pred, rank_exp = [], []
+    credits_total = 0.0
+    skipped = 0
+    budget_state = budget_state if budget_state is not None else {}
+
+    _last_trace = {}
+
+    def _execute(case):
+        nonlocal credits_total
+        if executor == "rule":
+            output, trace = execute_case(case)
+            _last_trace[case["id"]] = trace
+            return output, trace
+        max_credits = budget_state.get("max_credits")
+        if max_credits is not None and \
+                float(budget_state.get("credits_used") or 0.0) >= float(max_credits):
+            raise _BudgetSkipped()
+        output, trace, delta = execute_case_llm(case, client, executor)
+        credits_total = round(credits_total + delta, 6)
+        budget_state["credits_used"] = round(
+            float(budget_state.get("credits_used") or 0.0) + delta, 6)
+        _last_trace[case["id"]] = trace
+        return output, trace
+
     for case in cases:
         t0 = time.time()
-        repeated = run_case_repeated(case, repeats=repeats)
+        try:
+            repeated = run_case_repeated(case, repeats=repeats,
+                                         executor=_execute)
+        except _BudgetSkipped:
+            skipped += 1
+            results.append({"case_id": case["id"], "passed": False,
+                            "skipped": True, "skip_reason": "credits 预算耗尽",
+                            "rule_judge": {"judge": "rule", "verdict": "abstain",
+                                           "failures": [], "violations": []},
+                            "trace_judge": {"judge": "trace", "verdict": "abstain",
+                                            "failures": [], "violations": []},
+                            "llm_judge": {"judge": "llm", "verdict": "abstain"},
+                            "output": {},
+                            "duration_ms": int((time.time() - t0) * 1000),
+                            "flaky": False})
+            continue
+        except Exception as exc:  # LLM 臂失败：记失败用例，不回退规则冒充
+            output, trace = {}, _llm_trace(case, executor, {}, 0)
+            repeated = {"verdicts": ["fail"], "flaky": False, "output": output}
+            rj = {"judge": "rule", "verdict": "fail",
+                  "failures": [f"{executor} 执行失败: {type(exc).__name__}: "
+                               f"{str(exc)[:160]}"], "violations": []}
+            tj = trace_judge(case, trace)
+            entry = {"case_id": case["id"], "passed": False,
+                     "rule_judge": rj, "trace_judge": tj,
+                     "llm_judge": llm_judge(case, output), "output": output,
+                     "duration_ms": int((time.time() - t0) * 1000),
+                     "flaky": False}
+            attr = attribute_failure(case, output, trace, rj)
+            entry["attribution"] = attr
+            failures.append({"case": case, "output": output,
+                             "attribution": attr, "rule_judge": rj,
+                             "trace_judge": tj})
+            results.append(entry)
+            continue
         output = repeated["output"]
-        _, trace = execute_case(case)
+        trace = _last_trace.get(case["id"]) or execute_case(case)[1]
         rj = rule_judge(case, output)
         tj = trace_judge(case, trace)
         lj = llm_judge(case, output)
@@ -768,53 +1027,110 @@ def run_suite(suite, cases=None, repeats=1):
                              "rule_judge": rj, "trace_judge": tj})
         results.append(entry)
     total = len(results)
+    attempted = total - skipped
     hits = sum(1 for r in results if r["passed"])
     metrics = {
         "cases": total,
-        "hit_rate": round(hits / total, 4) if total else 0.0,
+        "n": attempted,
+        "attempted": attempted,
+        "skipped": skipped,
+        "hits": hits,
+        "hit_rate": round(hits / attempted, 4) if attempted else None,
+        "hit_rate_ci95": wilson_interval(hits, attempted),
         "spearman": spearman(rank_pred, rank_exp),
-        "violation_rate": round(violations / total, 4) if total else 0.0,
+        "violation_rate": round(violations / attempted, 4) if attempted else None,
         "violations": violations,
         "citation_coverage": round(citation_covered / citation_total, 4) if citation_total else None,
+        "citation_covered": citation_covered,
+        "citation_total": citation_total,
         "calibration_error": round(sum(calib_errors) / len(calib_errors), 4) if calib_errors else None,
         "hallucination_rate_approx": round(sum(hall_rates) / len(hall_rates), 4) if hall_rates else None,
+        "executor": executor,
+        "credits_total": credits_total,
     }
     return {"suite": suite, "metrics": metrics, "results": results,
-            "failures": failures, "flaky": flaky_cases}
+            "failures": failures, "flaky": flaky_cases,
+            "executor": executor, "credits_total": credits_total}
 
 
-def run_eval(suites=None, repeats=1, persist=True, eval_dir=None):
+def run_eval(suites=None, repeats=1, persist=True, eval_dir=None,
+             executor="rule", llm_transport=None, max_credits=None):
+    """主评估入口（执行器可参数化，P2 双执行器同集对比）。
+
+    executor: "rule"（确定性基线）| "qoder"（LLMClient qoder provider
+    同集运行，credits 小额预算默认 DEFAULT_QODER_MAX_CREDITS）|
+    "llm"（LLMClient 默认链）。无对应环境时 executor_status 诚实标注
+    unavailable，指标为 None，不造假。llm_transport 注入供离线双臂测试。
+    主门禁指标带样本量 n 与 Wilson 95% 置信区间（significance）。
+    """
+    if executor not in EXECUTORS:
+        raise ValueError(f"未知执行器 {executor}（可用：{', '.join(EXECUTORS)}）")
     suites = validate_suites(suites) or ["hotspot", "selection", "support", "analysis", "adversarial"]
     started = _now()
+    status = executor_status(executor, llm_transport=llm_transport)
     suite_reports, all_failures, all_flaky = {}, [], []
-    for suite in suites:
-        rep = run_suite(suite, repeats=repeats)
-        suite_reports[suite] = rep
-        all_failures.extend(rep["failures"])
-        all_flaky.extend(rep["flaky"])
+    credits_total = 0.0
+    if status["available"]:
+        client = (_build_llm_client(executor, llm_transport)
+                  if executor != "rule" else None)
+        if max_credits is None and executor == "qoder":
+            max_credits = DEFAULT_QODER_MAX_CREDITS
+        budget_state = {"max_credits": max_credits, "credits_used": 0.0}
+        for suite in suites:
+            rep = run_suite(suite, repeats=repeats, executor=executor,
+                            client=client, budget_state=budget_state)
+            suite_reports[suite] = rep
+            all_failures.extend(rep["failures"])
+            all_flaky.extend(rep["flaky"])
+            credits_total = round(credits_total + rep["credits_total"], 6)
+    else:
+        for suite in suites:
+            cases = load_suite(suite, eval_dir)
+            suite_reports[suite] = {
+                "suite": suite, "executor": executor, "credits_total": 0.0,
+                "metrics": {"cases": len(cases), "n": 0, "attempted": 0,
+                            "skipped": len(cases), "hits": 0,
+                            "hit_rate": None, "hit_rate_ci95": [None, None],
+                            "spearman": None, "violation_rate": None,
+                            "violations": 0, "citation_coverage": None,
+                            "citation_covered": 0, "citation_total": 0,
+                            "calibration_error": None,
+                            "hallucination_rate_approx": None,
+                            "executor": executor, "credits_total": 0.0},
+                "results": [], "failures": [], "flaky": []}
     gold = gold_agreement(load_gold(eval_dir))
     # Gold 分歧也进归因分布（judge_mistake 样本）
     attribution_counter = Counter(f["attribution"]["category"] for f in all_failures)
     for d in gold["disagreements"]:
         attribution_counter["judge_mistake"] += 1
     total_cases = sum(s["metrics"]["cases"] for s in suite_reports.values())
-    total_hits = sum(round(s["metrics"]["hit_rate"] * s["metrics"]["cases"])
-                     for s in suite_reports.values())
+    total_attempted = sum(s["metrics"].get("attempted", s["metrics"]["cases"])
+                          for s in suite_reports.values())
+    total_hits = sum(s["metrics"].get("hits", 0) for s in suite_reports.values())
     agg = {
-        "hit_rate": round(total_hits / total_cases, 4) if total_cases else 0.0,
+        "hit_rate": round(total_hits / total_attempted, 4) if total_attempted else None,
         "violation_rate": round(
-            sum(s["metrics"]["violations"] for s in suite_reports.values()) / total_cases, 4)
-            if total_cases else 0.0,
+            sum(s["metrics"]["violations"] for s in suite_reports.values()) / total_attempted, 4)
+            if total_attempted else None,
         "gold_agreement": gold["rule"]["raw_agreement"],
     }
     for key in ("spearman", "citation_coverage", "calibration_error", "hallucination_rate_approx"):
         vals = [s["metrics"][key] for s in suite_reports.values() if s["metrics"].get(key) is not None]
         agg[key] = round(sum(vals) / len(vals), 4) if vals else None
     candidates = generate_candidates(all_failures, eval_dir=eval_dir)
+    significance = proportion_significance(total_hits, total_attempted)
+    significance.update({
+        "total_cases": total_cases,
+        "skipped": total_cases - total_attempted,
+        "executor": executor,
+        "executor_available": status["available"],
+    })
     report = {
         "run_id": f"eval-{uuid.uuid4().hex[:8]}",
         "started_at": started, "finished_at": _now(),
-        "executor": "rule", "suites": suites,
+        "executor": executor, "executor_status": status, "suites": suites,
+        "credits_total": credits_total,
+        "significance": significance,
         "metrics": agg,
         "suite_metrics": {s: r["metrics"] for s, r in suite_reports.items()},
         "judges": {"rule": {"enabled": True}, "trace": {"enabled": True},
@@ -881,14 +1197,58 @@ def build_baseline(report):
     m = report["metrics"]
     return {
         "_meta": {"generated_at": _now(), "source_run": report["run_id"],
-                  "executor": "rule",
+                  "executor": report.get("executor") or "rule",
                   "note": "实测基线；门禁容差见 GATE_TOLERANCES（hit_rate/spearman/citation/gold 留 0.05 余量，violation 留 0.02）"},
         "metrics": {k: m.get(k) for k in GATE_TOLERANCES},
         "suite_metrics": report["suite_metrics"],
+        "significance": report.get("significance") or {},
         "gold_agreement": {j: report["gold_agreement"][j]
                            for j in ("rule", "trace", "llm")},
         "attribution_distribution": report["attribution_distribution"],
     }
+
+
+# 比例类门禁指标：可算 Wilson CI 做显著性标注（其余为均值/相关类）
+_PROPORTION_METRICS = ("hit_rate", "citation_coverage", "gold_agreement",
+                       "violation_rate")
+
+
+def _metric_counts(report, metric):
+    """比例指标的 (successes, n)：供 Wilson CI；不可得返回 (None, None)。"""
+    suite_metrics = report.get("suite_metrics") or {}
+    if metric == "hit_rate":
+        sig = report.get("significance") or {}
+        if sig.get("n"):
+            return sig.get("successes"), sig.get("n")
+        n = sum(m.get("attempted", m.get("cases", 0))
+                for m in suite_metrics.values())
+        hits = sum(m.get("hits", 0) for m in suite_metrics.values())
+        return (hits, n) if n else (None, None)
+    if metric == "citation_coverage":
+        covered = sum(m.get("citation_covered", 0)
+                      for m in suite_metrics.values())
+        total = sum(m.get("citation_total", 0) for m in suite_metrics.values())
+        return (covered, total) if total else (None, None)
+    if metric == "violation_rate":
+        n = sum(m.get("attempted", m.get("cases", 0))
+                for m in suite_metrics.values())
+        violations = sum(m.get("violations", 0) for m in suite_metrics.values())
+        return (violations, n) if n else (None, None)
+    if metric == "gold_agreement":
+        gold_rule = (report.get("gold_agreement") or {}).get("rule") or {}
+        n = gold_rule.get("n") or 0
+        agree = gold_rule.get("raw_agreement")
+        if n and agree is not None:
+            return int(round(agree * n)), int(n)
+    return None, None
+
+
+def _baseline_n(baseline):
+    sig = (baseline or {}).get("significance") or {}
+    if sig.get("n"):
+        return sig["n"]
+    return sum(m.get("cases", 0)
+               for m in ((baseline or {}).get("suite_metrics") or {}).values())
 
 
 def load_baseline(eval_dir=None):
@@ -918,11 +1278,37 @@ def compare_baseline(report, baseline):
         else:
             ok = current <= base + tol
             detail = f"当前 {current} vs 基线 {base}（上限 {round(base + tol, 4)}）"
-        diffs.append({"metric": metric, "current": current, "baseline": base,
-                      "delta": round(current - base, 4),
-                      "status": "pass" if ok else "fail", "detail": detail})
+        # 显著性标注（P2）：比例指标带 n + Wilson 95% CI；
+        # CI 整体越过门槛才判「显著回归」，区间跨门槛时明示不确定。
+        diff = {"metric": metric, "current": current, "baseline": base,
+                "delta": round(current - base, 4),
+                "status": "pass" if ok else "fail", "detail": detail}
+        if metric in _PROPORTION_METRICS:
+            successes, n = _metric_counts(report, metric)
+            ci = wilson_interval(successes, n) if n else [None, None]
+            diff["n"] = n
+            diff["ci95"] = ci
+            diff["baseline_n"] = _baseline_n(baseline)
+            if ci[0] is not None:
+                if direction == "min":
+                    diff["significant_regression"] = ci[1] < base - tol
+                    diff["significant_improvement"] = ci[0] > base + tol
+                else:
+                    diff["significant_regression"] = ci[0] > base + tol
+                    diff["significant_improvement"] = ci[1] < base - tol
+                diff["significance_note"] = (
+                    f"n={n}，Wilson 95% CI [{ci[0]}, {ci[1]}]；"
+                    + ("CI 整体越过门槛，回归显著" if diff["significant_regression"]
+                       else "CI 未整体越过门槛，差异不显著/不确定"))
+            else:
+                diff["significance_note"] = "样本量不可得，无置信区间"
+        else:
+            diff["significance_note"] = "非比例指标（均值/相关），不作 Wilson 区间"
+        diffs.append(diff)
         passed = passed and ok
     return {"passed": passed, "diffs": diffs,
+            "significance": report.get("significance") or {},
+            "executor": report.get("executor") or "rule",
             "gate": "release blocked: 指标低于基线门槛" if not passed else "release allowed"}
 
 
@@ -941,12 +1327,21 @@ if __name__ == "__main__":
     ap.add_argument("--suites", default="", help="逗号分隔子集")
     ap.add_argument("--modules", default="", help="逗号分隔变更模块（精准回归）")
     ap.add_argument("--repeats", type=int, default=1)
+    ap.add_argument("--executor", default="rule", choices=list(EXECUTORS),
+                    help="执行器：rule/qoder/llm（双执行器同集对比）")
+    ap.add_argument("--max-credits", type=float, default=None,
+                    help="Qoder 臂 credits 预算上限（小额）")
     args = ap.parse_args()
     suites = [s for s in args.suites.split(",") if s] or None
     if args.modules:
         suites = select_suites([m for m in args.modules.split(",") if m]) or suites
-    rep = run_eval(suites=suites, repeats=args.repeats)
-    print(json.dumps({"run_id": rep["run_id"], "metrics": rep["metrics"],
+    rep = run_eval(suites=suites, repeats=args.repeats, executor=args.executor,
+                   max_credits=args.max_credits)
+    print(json.dumps({"run_id": rep["run_id"], "executor": rep["executor"],
+                      "executor_status": rep["executor_status"],
+                      "credits_total": rep["credits_total"],
+                      "significance": rep["significance"],
+                      "metrics": rep["metrics"],
                       "suite_metrics": rep["suite_metrics"],
                       "attribution": rep["attribution_distribution"],
                       "gold": {j: rep["gold_agreement"][j] for j in ("rule", "trace", "llm")},

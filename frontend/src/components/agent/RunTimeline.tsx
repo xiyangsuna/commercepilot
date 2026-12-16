@@ -1,0 +1,118 @@
+// 实时执行时间线（方案 §5.2）：展示执行摘要与真实工具事件，
+// 不伪造思维链；模型等待显示已等待秒数。视觉沿用 LoopRoundsView
+// 的轮次卡片语言（徽标 + 摘要行）。
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle, ArrowRightLeft, CheckCircle2, CircleHelp, FileOutput,
+  GitBranch, Loader2, MessageSquare, Play, Search, ShieldAlert, Sparkles,
+  Wrench, XCircle,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { RUN_EVENT_LABELS, type RunEvent } from '../../types';
+import type { ToolCallState } from './runReducer';
+import { fmtClock } from './statusMeta';
+import { roleLabel } from './PlanView';
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
+
+function eventIcon(type: string) {
+  if (type.startsWith('tool.')) return <Wrench className="h-3.5 w-3.5" />;
+  if (type.startsWith('plan.')) return <GitBranch className="h-3.5 w-3.5" />;
+  if (type.startsWith('agent.handoff')) return <ArrowRightLeft className="h-3.5 w-3.5" />;
+  if (type.startsWith('agent.')) return <Sparkles className="h-3.5 w-3.5" />;
+  if (type.startsWith('input.')) return <CircleHelp className="h-3.5 w-3.5" />;
+  if (type.startsWith('approval.')) return <ShieldAlert className="h-3.5 w-3.5" />;
+  if (type.startsWith('artifact.')) return <FileOutput className="h-3.5 w-3.5" />;
+  if (type === 'evidence.added') return <Search className="h-3.5 w-3.5" />;
+  if (type === 'critic.completed') return <ShieldAlert className="h-3.5 w-3.5" />;
+  if (type === 'run.failed' || type === 'tool.failed') return <XCircle className="h-3.5 w-3.5" />;
+  if (type === 'run.completed' || type === 'tool.completed') return <CheckCircle2 className="h-3.5 w-3.5" />;
+  return <Play className="h-3.5 w-3.5" />;
+}
+
+function eventSummary(event: RunEvent, toolCalls: Record<string, ToolCallState>): string {
+  const p = event.payload ?? {};
+  const direct = str(p.summary ?? p.message ?? p.note ?? p.question ?? p.error);
+  if (direct) return direct;
+  if (event.type === 'tool.started') return `正在调用 ${str(p.tool) || '工具'}…`;
+  if (event.type === 'tool.completed') {
+    const call = toolCalls[str(p.tool_call_id)];
+    return call?.summary || `${str(p.tool) || '工具'} 已返回结果`;
+  }
+  if (event.type === 'tool.failed') return `${str(p.tool) || '工具'} 执行失败`;
+  if (event.type === 'tool.outcome_unknown') return '工具已提交但未收到回执，结果未知：系统不会自动重发，请等待核对';
+  if (event.type === 'evidence.added') return '已补充新的证据，结论将按新证据重新核验';
+  if (event.type === 'plan.revised') return '计划已根据新信息调整，步骤总数可能变化';
+  if (event.type === 'input.received') return '已收到你的补充，Agent 将评估是否需要调整计划';
+  if (event.type === 'approval.required') return '已形成待批准动作，批准前不会执行任何对外动作';
+  if (event.type === 'run.degraded') return '模型不可用，已降级为规则执行并明确标注';
+  if (event.type === 'critic.completed') return '审查已完成';
+  return '';
+}
+
+function ModelWaitLine({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.floor((now - since) / 1000));
+  return (
+    <li className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm" role="status">
+      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+      <span>模型请求处理中 · 已等待 {seconds} 秒</span>
+      <span className="text-xs text-muted-foreground">（无流式输出时按真实等待计时，不模拟打字）</span>
+    </li>
+  );
+}
+
+export default function RunTimeline({ events, toolCalls, modelWaitSince, active, replanNotes }: {
+  events: RunEvent[];
+  toolCalls: Record<string, ToolCallState>;
+  modelWaitSince: number | null;
+  active: boolean;
+  replanNotes: string[];
+}) {
+  if (!events.length && !active) {
+    return <p className="text-sm text-muted-foreground">暂无执行事件。任务受理后，理解、计划与工具执行会按真实发生顺序出现在这里。</p>;
+  }
+  return (
+    <div className="space-y-3">
+      {replanNotes.length > 0 && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm" role="status">
+          {replanNotes.slice(-2).map((note) => <p key={note} className="leading-6">{note}</p>)}
+        </div>
+      )}
+      <ol className="space-y-2" aria-label="执行时间线">
+        {events.map((event) => {
+          const summary = eventSummary(event, toolCalls);
+          const danger = event.type === 'tool.failed' || event.type === 'run.failed' || event.type === 'tool.outcome_unknown';
+          return (
+            <li key={event.event_id || `${event.seq}-${event.type}`} className={`rounded-lg border px-3 py-2 text-sm ${danger ? 'border-destructive/40 bg-destructive/5' : ''}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={danger ? 'text-destructive' : 'text-primary'}>{eventIcon(event.type)}</span>
+                <span className="font-medium">{RUN_EVENT_LABELS[event.type] ?? event.type}</span>
+                {event.agent_role && <Badge variant="secondary" className="text-[11px]">{roleLabel(event.agent_role)}</Badge>}
+                {event.step_id && <Badge variant="outline" className="text-[11px]">{event.step_id}</Badge>}
+                <span className="ml-auto text-xs tabular-nums text-muted-foreground">{fmtClock(event.occurred_at)}</span>
+              </div>
+              {summary && <p className={`mt-1 leading-6 ${danger ? 'text-destructive' : 'text-muted-foreground'}`}>{summary}</p>}
+              {event.type === 'input.received' && str(event.payload?.text) && (
+                <p className="mt-1 flex items-start gap-1.5 leading-6"><MessageSquare className="mt-1 h-3.5 w-3.5 shrink-0" />{str(event.payload.text)}</p>
+              )}
+              {event.type === 'tool.outcome_unknown' && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3.5 w-3.5" />结果未知时先核对外部状态，不会自动重试写动作。</p>
+              )}
+            </li>
+          );
+        })}
+        {active && modelWaitSince != null && <ModelWaitLine since={modelWaitSince} />}
+        {active && modelWaitSince == null && events.length === 0 && (
+          <li className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground" role="status">
+            <Loader2 className="h-4 w-4 animate-spin" /> 任务已受理，等待首个执行事件…
+          </li>
+        )}
+      </ol>
+    </div>
+  );
+}

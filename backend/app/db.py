@@ -886,15 +886,32 @@ def _create_schema(c):
     c.commit()  # 连接由 conn() 调用方持有并负责关闭，此处不 close
 
 def save_run(run_id, thread_id, goal, status, payload, created_at):
-    c=conn(); c.execute("INSERT OR REPLACE INTO runs VALUES(?,?,?,?,?,?)",(run_id,thread_id,goal,status,json.dumps(payload,ensure_ascii=False),created_at)); c.commit(); c.close()
+    c=conn(); c.execute("INSERT OR REPLACE INTO runs(run_id,thread_id,goal,status,payload_json,created_at) VALUES(?,?,?,?,?,?)",(run_id,thread_id,goal,status,json.dumps(payload,ensure_ascii=False),created_at)); c.commit(); c.close()
 
 def get_run(run_id):
     c=conn(); r=c.execute("SELECT payload_json FROM runs WHERE run_id=?",(run_id,)).fetchone(); c.close()
     return json.loads(r[0]) if r else None
 
 def list_runs():
-    c=conn(); rows=c.execute("SELECT payload_json FROM runs ORDER BY created_at DESC").fetchall(); c.close()
-    return [json.loads(r[0]) for r in rows]
+    c=conn()
+    rows=c.execute("SELECT run_id, goal, status, payload_json, created_at FROM runs ORDER BY created_at DESC").fetchall()
+    c.close()
+    out=[]
+    for r in rows:
+        try:
+            item=json.loads(r[3]) if r[3] else {}
+        except Exception:
+            item={}
+        if not isinstance(item, dict):
+            item={}
+        # 列字段兜底：统一 Agent 运行的 payload 可能不含旧团队运行键
+        item.setdefault("run_id", r[0])
+        item.setdefault("goal", r[1] or "")
+        item.setdefault("status", r[2] or "")
+        item.setdefault("created_at", r[4] or "")
+        item.setdefault("engine_mode", item.get("engine_mode") or "agent")
+        out.append(item)
+    return out
 
 def save_ticket(t):
     c=conn(); c.execute("INSERT OR REPLACE INTO tickets VALUES(?,?,?)",(t["id"],json.dumps(t,ensure_ascii=False),t["created_at"])); c.commit(); c.close()
@@ -974,7 +991,7 @@ def list_trace(run_id):
 
 # ---- v0.2: 产物 ----
 def save_artifact(aid, owner_type, owner_id, stage, kind, status, payload, created_at):
-    c=conn(); c.execute("INSERT OR REPLACE INTO artifacts VALUES(?,?,?,?,?,?,?,?)",
+    c=conn(); c.execute("INSERT OR REPLACE INTO artifacts(id,owner_type,owner_id,stage,kind,status,payload_json,created_at) VALUES(?,?,?,?,?,?,?,?)",
         (aid,owner_type,owner_id,stage,kind,status,json.dumps(payload,ensure_ascii=False),created_at)); c.commit(); c.close()
 
 def list_artifacts(owner_type, owner_id):

@@ -1,7 +1,7 @@
 # CommercePilot Agent-first 平台改造技术方案
 
 - 日期：2026-12-15
-- 状态：技术方案，尚未实施本文中的业务改造
+- 状态：已实施（2026-12-15，P0/P1/P2 全量落地，见文末「实施记录」）
 - 范围：运营端交互、后端 Agent 运行时、任务与事件协议、工具执行、人工控制、结果交付及验收
 - 不在本轮范围：更换技术栈、重建电商业务系统、通用代码执行沙箱、无人值守对外发布
 
@@ -701,3 +701,34 @@ QODER_REASONING_EFFORT=high
 前端重点落在目标入口、统一任务现场、证据和动作预览；后端重点落在统一运行协议、持久化执行、工具授权、可恢复人工控制以及真正改变行为的技能/专家配置。先用两个可验收闭环证明能力，再扩展任务域。
 
 本文只提出改造方案。当前本地/服务器运行切换、PostgreSQL/Redis数据卷及Qoder默认参数保持不变；实施需要后续确认，不在本次文档任务中修改业务代码。
+
+
+## 16. 实施记录（2026-12-15）
+
+按 §12 分期 P0→P1→P2 全量实施，OpenSpec 变更 `agent-first-platform` 归档，
+新增规范 `agent-run-protocol`。逐项落地位置与证据：
+
+| 方案项 | 落地位置 | 证据 |
+|---|---|---|
+| 统一 Task/Run DTO 与四类状态 | `backend/app/agent_dto.py`、`agent_run_store.py`（runs 扩展 26 列） | `tests/test_agent_runs_core.py` 37 项（SQLite+PG 双绿） |
+| 持久化事件/Outbox/租约 fencing | `agent_events.py`（PG 原子递增 seq）、`agent_coordinator.py` | 同上（并行 emit seq 唯一、outbox 去重、fencing 拦截） |
+| §9.1 接口集合 | `agent_runs_router.py`（含 SSE Last-Event-ID/after_seq、stream.reset、collaboration、budget-view） | 同上 + `test_agent_acceptance.py` |
+| Supervisor 计划协议 | `agent_supervisor.py`（Pydantic 校验/授权交集/受权资源/版本化重规划） | `tests/test_agent_loops.py` 15 项 |
+| 闭环 A/B | `agent_loops.py`（7 个网关工具） | 同上（未批准 0 工单、批准回执深链、缺数据 waiting_input、补充成本/售价后同 run 续跑） |
+| 上下文工程接线 | `context.py` 组装文本进请求、注入净化、状态栏、压缩覆盖率门禁；`cases.py` 先例接线 | `test_context.py` + loops 毒化证据用例 |
+| 工具幂等/unknown | `tools_robust.py` 原子占位 + `tool_executions` | loops/controls 用例（commit 超时 unknown 不重试） |
+| 暂停/取消/恢复/checkpoint | `agent_controls.py`、`agent_checkpoint.py` | `tests/test_agent_controls.py` 25 项 |
+| 审批绑定版本 | `agent_approvals.py`（409/412/410、guarded_write、资源版本 resolver 已注册订单/工单） | controls + acceptance 写动作安全计数=0 |
+| Qoder 取消句柄 | `model_providers.py` Popen+取消注册表、`llm_client.py` 取消不 fallback | `test_qoder_provider.py` |
+| 前端工作台/三栏现场 | `frontend/src/components/agent/`（9 组件+reducer+安全 Markdown） | 构建通过；截图 `docs/screenshots/v17-agent-first/` |
+| 专家委派/协作图 | `agent_delegation.py`（真实 child run、上下文隔离、handoff 事件） | `tests/test_agent_p2.py` 16 项 |
+| 技能版本固定/记忆门控 | `skills_registry.py` pin+工具约束+输出验证；`agent_memory_rules.py` | p2 用例 |
+| credits 预算/评估面板 | `agent_budget_panel.py`、管理端门禁指标 | p2 + `test_agent_admin.py` 15 项 |
+| 基线对照 | `backend/scripts/agent_baseline_compare.py` | `backend/evidence/agent-first/baseline-compare.md`（三臂+Qoder 双执行器同集，含 95% CI） |
+| 管理端治理同步 | `agent_admin.py` + 治理端点（配置版本/运行引用/工具治理/门禁指标/审计 by-run） | `test_agent_admin.py` 15 项 |
+| §13 验收 | `tests/test_agent_acceptance.py` 15 项 + `agent_perf_probe.py` | `backend/evidence/agent-first/acceptance-metrics.json`（受理 p95 0.41s、事件可见 p95 0.096s、事件完整性/写动作安全/恢复幂等/可追溯性全过） |
+
+诚实边界：真实价格源（联盟 Key）未接通时闭环 B 以 user_provided 价/成本
+依据交付且质量标 partial；多模态/蒸馏仍待用户密钥；固定链臂在离线种子
+数据下被 Critic 诚实拦截（接通真实数据源后复测）；Qoder 臂小样本子集
+结论不可外推（报告已明示 CI 与口径）。

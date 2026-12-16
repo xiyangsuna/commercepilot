@@ -88,12 +88,43 @@ def sediment_pipeline(pipeline_id: str) -> dict:
         conclusion_parts.append(f"Listing 定稿「{listing['title_cn']}」")
     conclusion = "；".join(conclusion_parts) or f"{category} 开店交付完成（产物摘要为空）"
 
+    # 长期记忆写入门控（P2 §10.3）：沉淀写入前过 should_write_memory，
+    # 拒绝项记录原因不静默丢弃。完成态 pipeline 的交付属成功回执
+    # （receipt）；产物无任何证据支撑（无候选判定且无证据引用）时
+    # 结论降为未证实推测，门控拒绝写入 case。
+    from .agent_memory_rules import record_memory_write, should_write_memory
+    evidence_ids = []
+    for sp in (listing.get("selling_points") or []):
+        evidence_ids.extend(sp.get("evidence_ids") or [])
+    has_evidence = bool(evidence_ids) or candidate.get("verdict") is not None
+    memory_gate, memory_rejections = [], []
+
+    def _gate(target, entry):
+        allowed, reason = should_write_memory(entry)
+        memory_gate.append({"target": target, "allowed": allowed,
+                            "reason": reason, "kind": entry.get("kind")})
+        if not allowed:
+            memory_rejections.append({"target": target, "reason": reason,
+                                      "kind": entry.get("kind")})
+        return allowed, reason
+
+    case_entry = {
+        "kind": "receipt" if has_evidence else "speculation",
+        "content": conclusion, "source": f"pipeline:{pipeline_id}",
+        "execution_status": "succeeded",
+        "receipt_id": f"pipeline:{pipeline_id}",
+        "evidence_ids": evidence_ids, "scope": category or "pipeline",
+        "target": "case",
+    }
     # (a) case 记录（kind=pipeline 以 id 前缀 + analysis_id 编码）
-    case_id = f"case-pipe-{pipeline_id}"
-    db.save_case(case_id, pipeline_id, f"[pipeline] {category} 开店交付", category,
-                 extract_keywords(f"{category} 开店 Listing 运营", category),
-                 conclusion, candidate.get("verdict"), None,
-                 payload.get("updated_at") or _now())
+    case_id = None
+    if _gate("case", case_entry)[0]:
+        case_id = f"case-pipe-{pipeline_id}"
+        db.save_case(case_id, pipeline_id, f"[pipeline] {category} 开店交付", category,
+                     extract_keywords(f"{category} 开店 Listing 运营", category),
+                     conclusion, candidate.get("verdict"), None,
+                     payload.get("updated_at") or _now())
+        record_memory_write(case_entry, "delivery_sediment", "case", case_id)
 
     # (b) playbook 候选（pending_review：weak + 标题标注，待人工复核升级）
     playbook_ids, playbook_titles = [], []
@@ -107,6 +138,16 @@ def sediment_pipeline(pipeline_id: str) -> dict:
             "scene": "运营", "title": f"{PENDING_MARK}：{category} Listing 交付（{pipeline_id}）",
             "steps": listing_steps})
     for cand in candidates:
+        pb_entry = {
+            "kind": "receipt", "content": "；".join(cand["steps"]),
+            "source": f"pipeline:{pipeline_id}",
+            "execution_status": "succeeded",
+            "receipt_id": f"pipeline:{pipeline_id}",
+            "evidence_ids": evidence_ids, "scope": cand["scene"],
+            "target": "playbook", "title": cand["title"],
+        }
+        if not _gate(f"playbook:{cand['scene']}", pb_entry)[0]:
+            continue
         pb = {**cand,
               "source_url": f"pipeline://{pipeline_id}",
               "source_type": f"pipeline:{pipeline_id}",
@@ -119,6 +160,7 @@ def sediment_pipeline(pipeline_id: str) -> dict:
         pb_id = existing[0]["id"] if existing else db.upsert_playbook(pb, _now())
         playbook_ids.append(pb_id)
         playbook_titles.append(cand["title"])
+        record_memory_write(pb_entry, "delivery_sediment", "playbook", pb_id)
 
     # 沉淀后自检：可被知识库检索到
     found = knowledge.search(q=category, limit=20) if category else []
@@ -129,4 +171,6 @@ def sediment_pipeline(pipeline_id: str) -> dict:
             "case_id": case_id, "conclusion": conclusion,
             "playbook_ids": playbook_ids, "playbook_titles": playbook_titles,
             "playbook_status": "pending_review（evidence=weak，标题已标注待复核）",
-            "searchable": searchable}
+            "searchable": searchable,
+            "memory_gate": memory_gate,
+            "memory_rejections": memory_rejections}

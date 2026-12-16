@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, DescriptionList, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, ProvenanceBadge, ScoreBar, SectionCard, fmtTime, percent } from './shared';
+import GateMetricsPanel from './governance/GateMetricsPanel';
 
 const SUITE_COLORS: Record<string, string> = { hotspot: '#175cd3', selection: '#027a48', support: '#b54708', analysis: '#7a5af8' };
 
@@ -61,6 +62,7 @@ export default function EvalPanel() {
       workflow="查看门禁状态（0 步）→ 定位低分套件与归因 → 回到对应工作流修复并重跑评估"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新评估</Button>}
     >
+      <GateMetricsPanel />
       {loading ? <LoadingState label="正在加载评估报告…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : !report ? <EmptyState title="暂无评估报告" description="当前没有可展示的评估报告，运行评估后刷新查看。" action={{ label: '刷新评估', onClick: () => void load() }} /> : (
         <>
           <Alert variant={report.baseline_pass ? 'success' : 'destructive'}>

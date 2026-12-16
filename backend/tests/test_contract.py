@@ -173,7 +173,8 @@ def test_sorftime_needs_key_gate_contract(monkeypatch):
 def test_local_tool_registry_contract():
     from app.agents.tools_registry import LOCAL_TOOLS, MCP_TOOL_SOURCES, build_sdk_tools
     # deep2-office：5 个办公工具经 register_all 注册进 LOCAL_TOOLS（幂等），
-    # 先显式注册消除导入顺序依赖，契约口径为全站 12 个本地工具
+    # 先显式注册消除导入顺序依赖；2026-12-15 新增 sorftime_call 转发工具，
+    # 契约口径为全站 13 个本地工具
     from app.services.office_registry import register_all
     register_all()
     assert set(LOCAL_TOOLS) == {"search_hotspots", "get_brand", "calc_profit",
@@ -181,7 +182,7 @@ def test_local_tool_registry_contract():
                                 "list_data_sources", "list_brands",
                                 "office_generate_report", "office_qa",
                                 "office_extract_minutes", "office_analyze_sheet",
-                                "office_data_snapshot"}
+                                "office_data_snapshot", "sorftime_call"}
     for name, spec in LOCAL_TOOLS.items():
         assert callable(spec["fn"]), name
         assert isinstance(spec["description"], str) and spec["description"]

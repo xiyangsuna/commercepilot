@@ -4,7 +4,7 @@
 // 无 key 时明示当前生效模式（规则模式/桥接），不抛原始异常。
 // 导航接入（协调者合并）：AdminApp navGroups 增 { key:'models', label:'模型配置' }
 // 并渲染 <ModelProvidersAdmin />；后端 main.py include model_providers_router。
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, KeyRound, PlugZap, RefreshCw, Save, Trash2, XCircle } from 'lucide-react';
 import { friendlyError } from '../api';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +20,10 @@ import {
   modelProvidersApi, type CostsResponse, type PresetsResponse,
   type ProviderPreset, type StatusResponse, type TestResult,
 } from './modelProvidersApi';
+import {
+  agentAdminApi, confirmConfigImpact, opsRunUrl, RUN_STATUS_LABELS,
+  type ModelUsageResp,
+} from './admin/agentAdminApi';
 
 const SOURCE_LABELS: Record<string, string> = {
   env: '环境变量', stored: '页面保存', none: '未配置', bridge: '桥接启用', cli: '本机 CLI 登录',
@@ -40,6 +44,10 @@ export default function ModelProvidersAdmin() {
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [routes, setRoutes] = useState<Record<string, { provider: string; model: string }>>({});
   const [search, setSearch] = useState('');
+  // Agent 治理同步：模型版本运行引用（快照聚合）+ 本会话连接测试结果
+  const [usage, setUsage] = useState<ModelUsageResp | null>(null);
+  const [testResults, setTestResults] = useState<Record<string, TestResult>>({});
+  const [expandedModel, setExpandedModel] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -48,6 +56,8 @@ export default function ModelProvidersAdmin() {
         modelProvidersApi.presets(), modelProvidersApi.status(), modelProvidersApi.costs(),
       ]);
       setData(p); setStatus(s); setCosts(c); setRoutes(p.routes ?? {});
+      // 运行引用为治理视图：加载失败不阻断模型配置主流程
+      agentAdminApi.modelUsage().then(setUsage).catch(() => setUsage(null));
     } catch (e) {
       setError(friendlyError(e));
     } finally { setLoading(false); }
@@ -68,6 +78,20 @@ export default function ModelProvidersAdmin() {
 
   const effectiveModel = customModel.trim() || model;
 
+  // 模型版本运行引用（治理视图）：按 provider/model 匹配快照聚合组
+  const usageFor = (provider: string, modelId?: string) => {
+    const groups = (usage?.items ?? []).filter((g) =>
+      g.recorded && g.provider === provider
+      && (modelId === undefined || g.model === modelId));
+    return {
+      groups,
+      runCount: groups.reduce((sum, g) => sum + g.run_count, 0),
+      inFlight: groups.reduce((sum, g) => sum + g.in_flight_count, 0),
+      credits: groups.reduce((sum, g) => sum + g.credits_used, 0),
+      configVersions: [...new Set(groups.map((g) => g.config_version).filter(Boolean))],
+    };
+  };
+
   async function onTest() {
     if (!selected) return;
     setTesting(true); setTestResult(null);
@@ -77,12 +101,18 @@ export default function ModelProvidersAdmin() {
         base_url: baseUrl || undefined, model: effectiveModel || undefined,
       });
       setTestResult(r);
+      setTestResults((prev) => ({ ...prev, [selected.id]: r }));
     } catch (e) { toast(friendlyError(e)); }
     finally { setTesting(false); }
   }
 
   async function onSave() {
     if (!selected) return;
+    // 保存前影响预检：明示只影响新运行，在途运行固定启动快照
+    if (!await confirmConfigImpact({
+      kind: 'model', target: selected.id,
+      summary: `保存 ${selected.name} 配置（模型 ${effectiveModel}）`,
+    })) return;
     try {
       const r = await modelProvidersApi.saveConfig({
         provider: selected.id, api_key: apiKey || undefined,
@@ -94,6 +124,10 @@ export default function ModelProvidersAdmin() {
 
   async function onClear() {
     if (!selected) return;
+    if (!await confirmConfigImpact({
+      kind: 'model', target: selected.id,
+      summary: `清除 ${selected.name} 页面保存配置`,
+    })) return;
     try {
       const r = await modelProvidersApi.clearConfig(selected.id);
       toast(r.message); await load();
@@ -101,6 +135,9 @@ export default function ModelProvidersAdmin() {
   }
 
   async function onSaveRoutes() {
+    if (!await confirmConfigImpact({
+      kind: 'model', target: '', summary: '保存场景路由',
+    })) return;
     try {
       const r = await modelProvidersApi.saveRoutes(routes);
       toast(r.message); await load();
@@ -155,6 +192,15 @@ export default function ModelProvidersAdmin() {
               <div className="mt-1 text-xs text-muted-foreground">
                 {p.category} · LiteLLM {p.litellm_prefix}/ · {p.models.length} 个代表模型
                 {p.status.key_masked && ` · ${p.status.key_masked}（${SOURCE_LABELS[p.status.key_source] ?? p.status.key_source}）`}
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                实际生效版本：{p.status.model || '未配置模型'}
+                {usageFor(p.id).configVersions.length > 0
+                  && `（配置版本 ${usageFor(p.id).configVersions.join('、')}）`}
+                {' · '}测试结果：{testResults[p.id]
+                  ? (testResults[p.id].ok ? '连接成功' : `失败：${testResults[p.id].category_label}`)
+                  : '未测试'}
+                {' · '}运行引用：{usage ? `${usageFor(p.id).runCount} 次（在途 ${usageFor(p.id).inFlight}）` : '暂无数据'}
               </div>
               {p.status.bridge_source && (
                 <div className="mt-1 text-xs text-muted-foreground">
@@ -233,17 +279,83 @@ export default function ModelProvidersAdmin() {
               <table className="w-full text-sm">
                 <thead><tr className="border-b text-left text-muted-foreground">
                   <th className="py-1 pr-2">模型</th><th className="py-1 pr-2">工具调用</th>
-                  <th className="py-1 pr-2">流式</th><th className="py-1 pr-2">结构化输出</th><th className="py-1">备注</th>
+                  <th className="py-1 pr-2">流式</th><th className="py-1 pr-2">结构化输出</th>
+                  <th className="py-1 pr-2">实际生效版本</th><th className="py-1 pr-2">测试结果</th>
+                  <th className="py-1 pr-2">运行引用</th><th className="py-1">备注</th>
                 </tr></thead>
-                <tbody>{selected.models.map((m) => (
-                  <tr key={m.id} className="border-b last:border-0">
-                    <td className="py-1 pr-2 font-mono text-xs">{m.id}</td>
-                    <td className="py-1 pr-2">{m.tools ? '支持' : '不支持'}</td>
-                    <td className="py-1 pr-2">{m.streaming ? '支持' : '不支持'}</td>
-                    <td className="py-1 pr-2">{m.structured ? '支持' : '不支持'}</td>
-                    <td className="py-1">{m.note || '-'}</td>
-                  </tr>))}</tbody>
+                <tbody>{selected.models.map((m) => {
+                  const mu = usageFor(selected.id, m.id);
+                  const tr = testResults[selected.id];
+                  const expanded = expandedModel === m.id;
+                  return (
+                    <Fragment key={m.id}>
+                      <tr className="border-b last:border-0">
+                        <td className="py-1 pr-2 font-mono text-xs">{m.id}</td>
+                        <td className="py-1 pr-2">{m.tools ? '支持' : '不支持'}</td>
+                        <td className="py-1 pr-2">{m.streaming ? '支持' : '不支持'}</td>
+                        <td className="py-1 pr-2">{m.structured ? '支持' : '不支持'}</td>
+                        <td className="py-1 pr-2">
+                          {selected.status.model === m.id
+                            ? <Badge variant="success">当前生效</Badge> : '-'}
+                          {mu.configVersions.length > 0
+                            && <span className="ml-1 text-xs text-muted-foreground">配置版本 {mu.configVersions.join('、')}</span>}
+                        </td>
+                        <td className="py-1 pr-2">
+                          {tr && tr.model_checked === m.id
+                            ? (tr.ok ? <Badge variant="success">连接成功</Badge>
+                              : <Badge variant="danger">失败：{tr.category_label}</Badge>)
+                            : '未测试'}
+                        </td>
+                        <td className="py-1 pr-2">
+                          {usage ? (
+                            <button className="text-primary underline"
+                              onClick={() => setExpandedModel(expanded ? '' : m.id)}>
+                              {mu.runCount} 次（在途 {mu.inFlight}）
+                            </button>
+                          ) : '暂无数据'}
+                        </td>
+                        <td className="py-1">{m.note || '-'}</td>
+                      </tr>
+                      {expanded && (
+                        <tr className="border-b last:border-0">
+                          <td colSpan={8} className="py-2">
+                            {mu.groups.flatMap((g) => g.runs).length === 0 ? (
+                              <span className="text-xs text-muted-foreground">
+                                暂无运行引用该模型版本（引用来自运行创建时固定的配置快照）。
+                              </span>
+                            ) : (
+                              <div className="space-y-1">
+                                <p className="text-xs text-muted-foreground">
+                                  引用运行（只读引用：点开在运营端查看运行现场，管理端不执行任务）：
+                                </p>
+                                {mu.groups.flatMap((g) => g.runs).map((r) => (
+                                  <div key={r.run_id} className="flex flex-wrap items-center gap-2 text-xs">
+                                    <a className="font-mono text-primary underline"
+                                      href={opsRunUrl(r.run_id)} target="_blank" rel="noreferrer">
+                                      {r.run_id}
+                                    </a>
+                                    <span>{RUN_STATUS_LABELS[r.run_status] ?? r.run_status}</span>
+                                    <span className="text-muted-foreground">{r.created_at ?? ''}</span>
+                                    <span className="text-muted-foreground">credits {r.credits_used}</span>
+                                  </div>
+                                ))}
+                                {mu.groups.some((g) => g.runs_truncated) && (
+                                  <p className="text-xs text-muted-foreground">仅展示最近 50 条引用运行。</p>
+                                )}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}</tbody>
               </table>
+              {usage && usage.unrecorded_runs > 0 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  另有 {usage.unrecorded_runs} 个运行未记录模型快照（不按当前配置倒推归属）。
+                </p>
+              )}
             </div>
           )}
 

@@ -24,6 +24,10 @@ import {
   DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingState,
   MetricCard, PageShell, SectionCard, fmtTime, percent, toast,
 } from '../shared';
+import {
+  agentAdminApi, confirmConfigImpact, opsRunUrl, RUN_STATUS_LABELS,
+  type ToolGovernanceItem,
+} from './agentAdminApi';
 
 // Agent 平台管理页（refactor-rd 三段式）：六模块统一
 // 「列表（搜索+状态筛选）→ 详情抽屉（schema/配置/日志）→ 抽屉内试运行」，
@@ -124,6 +128,46 @@ function DetailDrawer({ open, onClose, title, description, children }: {
       </SheetContent>
     </Sheet>
   );
+}
+
+/** 运行引用只读列表：深链运营端运行现场（管理端不执行任务）。 */
+function RunRefLinks({ runs, emptyText }: {
+  runs: { run_id: string; run_status?: string | null;
+    created_at?: string | null; credits_used?: number; source?: string }[];
+  emptyText: string;
+}) {
+  if (runs.length === 0) {
+    return <p className="text-xs leading-5 text-muted-foreground">{emptyText}</p>;
+  }
+  return (
+    <div className="space-y-1">
+      {runs.map((r) => (
+        <div key={r.run_id} className="flex flex-wrap items-center gap-2 text-xs">
+          <a className="font-mono text-primary underline" href={opsRunUrl(r.run_id)}
+            target="_blank" rel="noreferrer">{r.run_id}</a>
+          <span>{RUN_STATUS_LABELS[r.run_status ?? ''] ?? r.run_status ?? '-'}</span>
+          <span className="text-muted-foreground">{fmtTime(r.created_at ?? '')}</span>
+          {r.credits_used !== undefined && (
+            <span className="text-muted-foreground">credits {r.credits_used}</span>)}
+          {r.source && <span className="text-muted-foreground">来源：{r.source === 'pin' ? '版本 pin' : '配置快照'}</span>}
+        </div>
+      ))}
+      <p className="text-xs leading-5 text-muted-foreground">
+        只读引用：点开在运营端查看运行现场，管理端不执行任务。
+      </p>
+    </div>
+  );
+}
+
+/** 工具副作用徽标：显式标注按只读/草稿/写入，未标注明示。 */
+function SideEffectBadge({ gov }: { gov?: ToolGovernanceItem }) {
+  if (!gov) return <Badge variant="warning">未标注</Badge>;
+  if (!gov.side_effect_annotated) {
+    return <Badge variant="warning" title={gov.side_effect_label}>未标注</Badge>;
+  }
+  const variant = gov.side_effect === 'commit' ? 'destructive'
+    : gov.side_effect === 'draft' ? 'warning' : 'success';
+  return <Badge variant={variant}>{gov.side_effect_label}</Badge>;
 }
 
 function DrawerSection({ title, children }: { title: string; children: ReactNode }) {
@@ -420,6 +464,12 @@ function SkillsTab() {
   const skills = useLoader(
     useCallback(() => rdApi.skills(q, status === 'all' ? '' : status), [q, status]),
     'Skill 列表加载失败', [q, status]);
+  // Agent 治理同步：技能 pin 版本与运行引用、评估测试结果
+  const skillUsage = useLoader(
+    useCallback(() => agentAdminApi.skillUsage(), []), '技能运行引用加载失败');
+  const usageByName = useMemo(() => Object.fromEntries(
+    (skillUsage.data?.items ?? []).map((i) => [i.skill_name, i])),
+    [skillUsage.data]);
   const [selected, setSelected] = useState<Skill | null>(null);
   const [detail, setDetail] = useState<SkillDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -446,6 +496,11 @@ function SkillsTab() {
   };
 
   const toggle = async (skill: Skill, enabled: boolean) => {
+    // 启停属配置变更：保存前影响预检（只影响新运行）
+    if (!await confirmConfigImpact({
+      kind: 'skill', target: skill.name,
+      summary: `${enabled ? '启用' : '停用'}技能 ${skill.name}`,
+    })) return;
     try {
       await rdApi.skillToggle(skill.name, enabled);
       toast.success(enabled ? `已启用 ${skill.name}` : `已停用 ${skill.name}`);
@@ -485,6 +540,11 @@ function SkillsTab() {
   };
 
   const doImport = async () => {
+    let skillName = '';
+    try { skillName = String(JSON.parse(manifestText).name ?? ''); } catch { /* 名称解析失败不阻断预检 */ }
+    if (!await confirmConfigImpact({
+      kind: 'skill', target: skillName, summary: '导入技能 manifest',
+    })) return;
     setImporting(true);
     try {
       const r = await rdApi.skillImport(manifestText, overwrite);
@@ -523,6 +583,25 @@ function SkillsTab() {
               <div><p className="font-medium">{row.original.title || row.original.name} <span className="text-xs text-muted-foreground">v{row.original.version}</span></p>
               <p className="text-xs text-muted-foreground">{row.original.description}</p></div>) },
             { accessorKey: 'tools', header: '工具集', cell: ({ row }) => row.original.tools.join('、') },
+            { id: 'pin_refs', header: 'pin 版本与运行引用', cell: ({ row }) => {
+              const u = usageByName[row.original.name];
+              if (!u) return '暂无数据';
+              const versions = u.versions.map((v) => `v${v.version}×${v.run_count}`).join('、');
+              return (
+                <span>
+                  {u.total_refs > 0 ? `${u.total_refs} 次引用（${versions}）` : '暂无运行引用'}
+                  {skillUsage.data && !skillUsage.data.pin_enabled && (
+                    <span className="block text-xs text-amber-600">pin 未启用</span>)}
+                </span>);
+            } },
+            { id: 'test_result', header: '测试结果', cell: ({ row }) => {
+              const tr = usageByName[row.original.name]?.test_result;
+              if (!tr) return '未测试';
+              return (
+                <Badge variant={tr.pass_rate >= 1 ? 'success' : tr.pass_rate > 0 ? 'warning' : 'destructive'}>
+                  评估 {tr.passed}/{tr.total} 通过
+                </Badge>);
+            } },
             { accessorKey: 'eval_case_count', header: '评估用例' },
             { accessorKey: 'source', header: '来源', cell: ({ row }) => row.original.source === 'imported' ? '导入' : '注册表' },
             { accessorKey: 'enabled', header: '启用', cell: ({ row }) => (
@@ -569,6 +648,36 @@ function SkillsTab() {
               { label: '评估用例', value: `${detail.skill.eval_case_count} 条` },
               { label: 'schema 来源', value: detail.skill.schema_source ?? '由评估用例推导' },
             ]} />
+            <DrawerSection title="版本固定与运行引用">
+              {(() => {
+                const u = usageByName[detail.skill.name];
+                if (!u) return <p className="text-xs leading-5 text-muted-foreground">运行引用数据暂不可用。</p>;
+                return (
+                  <div className="space-y-3">
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      {skillUsage.data?.note}
+                      {u.test_result && ` 测试结果（${u.test_result.basis}）：评估用例 ${u.test_result.passed}/${u.test_result.total} 通过。`}
+                    </p>
+                    {u.versions.length === 0 ? (
+                      <EmptyState title="暂无运行引用" description="新运行固定当时技能版本后，这里会出现真实引用" />
+                    ) : u.versions.map((v) => (
+                      <div key={v.version} className="space-y-1">
+                        <p className="text-sm font-medium">
+                          v{v.version}
+                          {v.is_current
+                            ? <Badge variant="success" className="ml-2">当前版本</Badge>
+                            : <Badge variant="warning" className="ml-2">已被新版本替代（在途运行仍按此版本）</Badge>}
+                          <span className="ml-2 text-xs text-muted-foreground">{v.run_count} 次引用</span>
+                        </p>
+                        <RunRefLinks runs={v.runs} emptyText="该版本暂无运行引用" />
+                        {v.runs_truncated && (
+                          <p className="text-xs text-muted-foreground">仅展示最近 50 条。</p>)}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </DrawerSection>
             <DrawerSection title="入参 schema"><JsonBlock value={detail.skill.input_schema ?? {}} /></DrawerSection>
             <DrawerSection title="出参 schema"><JsonBlock value={detail.skill.output_schema ?? {}} /></DrawerSection>
             <DrawerSection title="提示要点">
@@ -647,6 +756,19 @@ function AgentsTab() {
     useCallback(() => rdApi.agents(q, status === 'all' ? '' : status), [q, status]),
     'Agent 名册加载失败', [q, status]);
   const allTools = useLoader(useCallback(() => rdApi.tools(), []), '工具目录加载失败');
+  // Agent 治理同步：角色/套件配置版本运行引用
+  const agentUsage = useLoader(
+    useCallback(() => agentAdminApi.agentUsage(), []), 'Agent 运行引用加载失败');
+  const usageByRole = useMemo(() => {
+    const map: Record<string, { runCount: number; inFlight: number }> = {};
+    (agentUsage.data?.agents ?? []).forEach((g) => {
+      const cur = map[g.agent_role] ?? { runCount: 0, inFlight: 0 };
+      cur.runCount += g.run_count;
+      cur.inFlight += g.in_flight_count;
+      map[g.agent_role] = cur;
+    });
+    return map;
+  }, [agentUsage.data]);
   const [selected, setSelected] = useState<AgentItem | null>(null);
   const [detail, setDetail] = useState<AgentDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -674,6 +796,11 @@ function AgentsTab() {
 
   const save = async () => {
     if (!selected) return;
+    // 保存前影响预检：新版本只影响新运行，在途运行固定启动版本
+    if (!await confirmConfigImpact({
+      kind: 'agent', target: selected.id,
+      summary: `保存 Agent ${selected.id} 配置（建新版本）`,
+    })) return;
     setSaving(true);
     try {
       const r = await rdApi.agentConfig(selected.id, { tool_allowlist: allowlist, model_pref: modelPref });
@@ -687,10 +814,6 @@ function AgentsTab() {
     }
   };
 
-  if (agents.loading && !agents.data) return <LoadingState label="正在加载 Agent 团队…" variant="table" />;
-  if (agents.error && !agents.data) return <ErrorState text={agents.error} onRetry={() => void agents.reload()} />;
-  const items = agents.data?.items ?? [];
-  const routing = items[0]?.model_routing;
   const toolGroups = useMemo(() => {
     const groups: Record<string, ToolItem[]> = {};
     (allTools.data?.items ?? []).forEach((t) => {
@@ -698,6 +821,11 @@ function AgentsTab() {
     });
     return groups;
   }, [allTools.data]);
+
+  if (agents.loading && !agents.data) return <LoadingState label="正在加载 Agent 团队…" variant="table" />;
+  if (agents.error && !agents.data) return <ErrorState text={agents.error} onRetry={() => void agents.reload()} />;
+  const items = agents.data?.items ?? [];
+  const routing = items[0]?.model_routing;
   const tryTool = detail?.triable_tools.find((t) => t.name === tryToolName);
 
   return (
@@ -728,10 +856,41 @@ function AgentsTab() {
             { accessorKey: 'tools', header: '可用工具', cell: ({ row }) => (
               <span>{row.original.tools.length} 个{row.original.tools_configured ? '（已配置白名单）' : '（权限域默认）'}</span>) },
             { accessorKey: 'current_version', header: '配置版本', cell: ({ row }) => `v${row.original.current_version}` },
+            { id: 'run_refs', header: '运行引用', cell: ({ row }) => {
+              const u = usageByRole[row.original.id];
+              if (!u) return '暂无引用';
+              return `${u.runCount} 次（在途 ${u.inFlight}）`;
+            } },
             { accessorKey: 'model_pref', header: '模型偏好', cell: ({ row }) => row.original.model_pref || '跟随全局路由' },
             { accessorKey: 'service_capabilities', header: '服务能力', cell: ({ row }) => row.original.service_capabilities.join('、') },
           ]}
         />
+      </SectionCard>
+      <SectionCard title="套件配置版本运行引用"
+        description="运行固定启动时套件版本；套件更新只影响新运行或显式重规划">
+        {(agentUsage.data?.suites ?? []).length === 0 ? (
+          <EmptyState title="暂无套件运行引用" description="带套件创建的统一运行会出现在这里" />
+        ) : (
+          <DataTable
+            data={agentUsage.data?.suites ?? []}
+            getRowId={(s) => `${s.suite_id}-${String(s.version)}`}
+            enableSearch={false}
+            emptyText="暂无套件运行引用"
+            columns={[
+              { accessorKey: 'label', header: '套件', cell: ({ row }) => (
+                <span>{row.original.label}
+                  <span className="ml-1 text-xs text-muted-foreground">{row.original.suite_id}</span></span>) },
+              { id: 'version', header: '固定版本', cell: ({ row }) => (
+                <span>
+                  {row.original.recorded ? `v${String(row.original.version)}` : '未记录'}
+                  {row.original.is_current && <Badge variant="success" className="ml-2">当前版本</Badge>}
+                </span>) },
+              { accessorKey: 'run_count', header: '运行引用' },
+              { accessorKey: 'in_flight_count', header: '在途运行' },
+            ]}
+            renderExpanded={(s) => <RunRefLinks runs={s.runs} emptyText="该套件版本暂无运行引用" />}
+          />
+        )}
       </SectionCard>
       <DetailDrawer open={selected !== null} onClose={() => setSelected(null)}
         title={selected ? `Agent · ${selected.id}（${selected.role}）` : 'Agent'}
@@ -745,6 +904,34 @@ function AgentsTab() {
               { label: '权限域默认工具', value: detail.agent.default_tools.join('、') || '无' },
               { label: '最近保存', value: detail.agent.config_updated_at ? `${fmtTime(detail.agent.config_updated_at)} · ${detail.agent.config_updated_by ?? '-'}` : '未保存过' },
             ]} />
+            <DrawerSection title="配置版本运行引用">
+              {(() => {
+                const groups = (agentUsage.data?.agents ?? [])
+                  .filter((g) => g.agent_role === detail.agent.id);
+                if (groups.length === 0) {
+                  return <EmptyState title="暂无运行引用" description="该 Agent 参与统一运行后，这里会按固定配置版本列出引用" />;
+                }
+                return (
+                  <div className="space-y-3">
+                    <p className="text-xs leading-5 text-muted-foreground">{agentUsage.data?.note}</p>
+                    {groups.map((g) => (
+                      <div key={`${g.agent_role}-${String(g.config_version)}`} className="space-y-1">
+                        <p className="text-sm font-medium">
+                          {g.recorded ? `配置 v${String(g.config_version)}` : '配置版本未记录'}
+                          {g.is_current && <Badge variant="success" className="ml-2">当前版本</Badge>}
+                          {g.recorded && !g.is_current && (
+                            <Badge variant="warning" className="ml-2">旧版本（在途运行仍按此版本）</Badge>)}
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {g.run_count} 次引用（在途 {g.in_flight_count}）
+                          </span>
+                        </p>
+                        <RunRefLinks runs={g.runs} emptyText="该版本暂无运行引用" />
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </DrawerSection>
             <DrawerSection title="工具白名单勾选表（按类别分组，保存建新版本并立即生效）">
               {Object.entries(toolGroups).map(([category, tools]) => (
                 <div key={category} className="space-y-1.5">
@@ -861,6 +1048,12 @@ function ToolsTab() {
   const tools = useLoader(
     useCallback(() => rdApi.tools(q, status === 'all' ? '' : status), [q, status]),
     '工具目录加载失败', [q, status]);
+  // Agent 治理同步：工具治理元数据（副作用/风险/审批/运行引用）
+  const governance = useLoader(
+    useCallback(() => agentAdminApi.toolGovernance(), []), '工具治理数据加载失败');
+  const govByName = useMemo(() => Object.fromEntries(
+    (governance.data?.items ?? []).map((t) => [t.name, t])),
+    [governance.data]);
   const [selected, setSelected] = useState<ToolItem | null>(null);
   const [detail, setDetail] = useState<ToolDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -885,10 +1078,13 @@ function ToolsTab() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-4">
         <MetricCard title="工具总数" value={items.length} hint="内置 API / 连接器 MCP / 国内 MCP" icon={<Wrench />} />
         <MetricCard title="真实调用次数" value={totalCalls} hint="来自 tool_audit 审计记录" />
         <MetricCard title="健康工具" value={items.filter((t) => t.health === 'healthy').length} tone="success" hint="错误率 ≤50% 且有调用记录" />
+        <MetricCard title="副作用未标注" value={governance.data?.unannotated ?? '-'}
+          tone={(governance.data?.unannotated ?? 0) > 0 ? 'warning' : 'success'}
+          hint="未显式标注 side_effect 的工具（推导值不冒充标注）" />
       </div>
       <SectionCard title="工具目录" description="点行进详情：最近调用审计与试调用；健康/延迟/错误率均来自真实审计">
         <ListToolbar q={q} setQ={setQ} status={status} setStatus={setStatus} total={tools.data?.total ?? items.length}
@@ -907,6 +1103,26 @@ function ToolsTab() {
             { accessorKey: 'name', header: '工具', cell: ({ row }) => (
               <div><p className="font-medium">{row.original.name}</p>
               <p className="text-xs text-muted-foreground">{row.original.server_name} · {CATEGORY_LABELS[row.original.category] ?? row.original.category}</p></div>) },
+            { id: 'side_effect', header: '副作用', cell: ({ row }) => (
+              <span title={govByName[row.original.name]?.side_effect_label ?? '未标注'}>
+                <SideEffectBadge gov={govByName[row.original.name]} />
+              </span>) },
+            { id: 'risk', header: '风险', cell: ({ row }) => {
+              const g = govByName[row.original.name];
+              if (!g || !g.risk_annotated) return '未标注';
+              return g.risk_label;
+            } },
+            { id: 'approval', header: '审批要求', cell: ({ row }) => (
+              govByName[row.original.name]?.approval_required
+                ? <Badge variant="warning">须人工审批</Badge> : '—') },
+            { id: 'scope', header: '权限域', cell: ({ row }) => (
+              govByName[row.original.name]?.permission_scope.join('、')
+              || row.original.permission_scope.join('、') || '不限') },
+            { id: 'run_refs', header: '运行引用', cell: ({ row }) => {
+              const g = govByName[row.original.name];
+              if (!g) return '暂无数据';
+              return `${g.run_ref_count} 次执行 · ${g.run_count} 个运行`;
+            } },
             { accessorKey: 'health', header: '健康', cell: ({ row }) => statusBadge(row.original.health) },
             { accessorKey: 'enabled', header: '启用/授权', cell: ({ row }) => (
               <span className="flex flex-wrap gap-1">
@@ -932,6 +1148,27 @@ function ToolsTab() {
               { label: '启用状态', value: statusBadge(detail.tool.enabled ? 'enabled' : 'disabled') },
               { label: '授权状态', value: detail.tool.authorized ? <Badge variant="success">已授权</Badge> : <Badge variant="warning">未授权</Badge> },
               { label: '权限域', value: detail.tool.permission_scope.join('、') || '不限' },
+              { label: '副作用', value: (() => {
+                const g = govByName[detail.tool.name];
+                return g ? (
+                  <span className="flex items-center gap-2">
+                    <SideEffectBadge gov={g} />
+                    <span className="text-xs text-muted-foreground">{g.side_effect_label}</span>
+                  </span>) : '未标注';
+              })() },
+              { label: '风险等级', value: govByName[detail.tool.name]?.risk_annotated
+                ? govByName[detail.tool.name].risk_label : '未标注' },
+              { label: '审批要求', value: govByName[detail.tool.name]?.approval_required
+                ? '执行前须人工批准' : '无审批门（仍受权限域与预算约束）' },
+              { label: '运行引用', value: (() => {
+                const g = govByName[detail.tool.name];
+                if (!g) return '暂无数据';
+                const statuses = Object.entries(g.execution_statuses)
+                  .map(([k, v]) => `${k} ${v}`).join('、');
+                return `${g.run_ref_count} 次执行 · ${g.run_count} 个运行`
+                  + (g.last_run_at ? ` · 最近 ${fmtTime(g.last_run_at)}` : '')
+                  + (statuses ? `（${statuses}）` : '');
+              })() },
               { label: '幂等/审计', value: `${detail.tool.idempotent ? '幂等写' : '读工具'} · ${detail.tool.audit ? '审计留痕' : '无审计'}` },
               { label: '超时/重试', value: `${detail.tool.timeout_s ?? '-'}s / ${detail.tool.max_retries ?? '-'} 次` },
               { label: '调用/错误率', value: `${detail.tool.call_count} 次 · ${percent(detail.tool.error_rate)}` },

@@ -6,8 +6,22 @@
 > - 实读时 main 最新 commit：`2531d2b58129fb6d625ddcb6f924e068b8fcd076`（2026-12-10，feat(providers): add Lunomi provider #1324）
 > - 书稿版本：3.0 版（README 明示由 1.4 → 2.0 → 3.0，十章框架；中文正文源码为书仓库内路径 `book/chapter1.md` ~ `book/chapter10.md`（非本仓库文件））
 > - 读取方式：GitHub 连接器 `get_file_contents` 逐章实读正文小节标题与关键段落，技术点均以实读为准，非凭记忆。
-> - 本文件状态：**v0.3 回填版（2026-12-13）**。每章「实现位置 / 验证证据」列已按 v0.3 实际文件与测试回填；仍在并行建设中的条目标注「进行中」，协调者收尾（全量测试绿后）应复核一次。
+> - 本文件状态：**v0.4 刷新版（2026-12-15，Agent-first 平台改造后）**。每章「实现位置 / 验证证据」列已按 v0.3 实际文件与测试回填；仍在并行建设中的条目标注「进行中」，协调者收尾（全量测试绿后）应复核一次。
 >
+
+> **v0.4 刷新说明（2026-12-15）**：经四组核验（`backend/evidence/agent-mapping-2026-12-15/verification.md`）
+> 与 Agent-first 平台改造落地，以下原 🟡 项已闭环：上下文工程接线（组装文本真实进入
+> loop_engine/runtime 模型请求、工具结果入口注入净化、统一状态栏、compress_evidence
+> 替代硬截断且覆盖率接门禁）、案例记忆接深度链与 LoopEngine（先例证据真实命中）、
+> 单运行 SSE 前端接线（持久化事件按 seq 重放、done/重置处理）、工具发现计数口径
+> （tool_counts 五口径）与连接器工具模型可见、MCP 健康口径统一、双执行器同集对比
+> （Qoder 臂，`backend/evidence/agent-first/baseline-compare.md`）、主门禁显著性标注
+> （n+95% CI）、finetune 元数据修正（v2 口径）、持续进化提案批准生效动作与调度
+> 饿死修复。执行权限约束、异步事件、SFT 流水线、工具调用内化核验为已闭环。
+> 仍待用户密钥：Sorftime 真调用、Langfuse 云端真上报、蒸馏教师模型、多模态感知；
+> Ollama 真推理待本机 Ollama 环境（默认模型已对齐 v2）。企业级后口径：LangGraph
+> checkpoint 为 PostgresSaver（PG 模式），测试数字以 CI 与本地实跑为准。
+
 > **状态图例**：✅ 已有实现（标注文件）｜🟡 部分实现｜❌ 缺口（标注 v0.3 补齐计划）
 >
 > **项目现状快照（v0.3 回填时核查，2026-12-13）**：LangGraph 外层编排（StateGraph + SqliteSaver checkpoint + interrupt 审批门）+ OpenAI Agents SDK 内层执行（RuleExecutor 无 key 兜底 / OpenAISDKExecutor 工具循环 / Ollama 微调执行器）；10 Agent（Supervisor + Scout/Trend/Brand/Selector/Support/Reporter/Critic/Listing/Launch）；深度分析图与开店决策链已落地（v0.2）；v0.3 新增：Langfuse env 门控观测（`backend/app/observability.py`）、四类黄金评估集+对抗子集+基线门禁（`backend/eval/`）、运行指标五项（`backend/app/services/metrics.py`）、工具健壮层（`backend/app/tools_robust.py`）、结构化输出校验重试（`backend/app/structured.py`）、异步队列背压（`backend/app/task_queue.py`）、Skill 注册表 4 个 Skill（`backend/app/skills_registry.py`）、SFT 数据管线与 LoRA 真跑（`backend/finetune/`，adapter 已产出并实测，见 docs/eval/finetune-report.md）、自动化调度（`backend/app/automation.py`）、上下文工程与案例记忆（`backend/app/context.py`/`backend/app/cases.py`，已落地）、SSE 事件流（`backend/app/sse.py`）、ERP webhook 集成（`backend/app/integrations/erp_webhook.py`）与 docker-compose 私有化交付。公开热点源 6 个真接入（B站/HN/微博/V2EX/少数派/掘金）+ 36氪/知乎诚实标注 failed；Shopme/Sorftime 仍 needs_key（待用户密钥）。

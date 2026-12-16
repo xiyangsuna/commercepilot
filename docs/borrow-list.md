@@ -42,3 +42,13 @@
 ## 许可证声明
 
 全部借用以包依赖或公开 API 调用方式集成，未复制第三方源码进仓库；各包许可证见上表与各线明细文档。前端 npm 依赖（diff、@tanstack/react-virtual、motion、dnd-kit 等）均为 MIT/BSD 系，见 frontend/package.json。
+
+## Agent-first 改造借用决策（2026-12-15）
+
+| 层 | 采用 | 许可证/依据 | 集成方式 |
+|---|---|---|---|
+| 任务调度 | Arq（既有集成） | MIT | Outbox→Arq 派发，job_id=run_id+attempt_id 去重；无 Arq 时任务队列兜底 |
+| 事件流 | FastAPI StreamingResponse + PG 事件表 | 框架既有 | 单运行 SSE 按 seq 重放；不引入 Kafka/新消息中间件（单商家规模 PG+Redis 足够） |
+| Outbox/租约/fencing | 事务 Outbox 与租约模式（业界通用模式） | 模式非代码 | 薄自研于既有 db.conn 抽象（无成熟库与现有双模式 DB 层契合，引入框架级 outbox 库耦合过重） |
+| 统计区间 | Wilson 区间/标准库统计 | PSF | 基线对照与门禁显著性标注 |
+| 前端 diff/虚拟列表 | jsdiff、@tanstack/react-virtual（既有） | BSD/MIT | 审批 Diff 与长列表复用 |

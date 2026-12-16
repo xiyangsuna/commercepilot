@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DataTable, EmptyState, ErrorState, FormField, LoadingState, PageShell, SectionCard, fmtTime, toast } from '../shared';
 import { API_BASE } from '../../api';
 import { friendlyError, govApi, withConfirm, type PublicationItem } from './govApi';
+import GateMetricsPanel from './GateMetricsPanel';
 
 const KIND_OPTIONS = [
   { value: 'daily_report', label: '经营日报' },
@@ -109,7 +110,9 @@ export default function PublishAdmin() {
       breadcrumb={['CommercePilot', '管理后台', '数据与运营', '网页发布']}
       workflow="选择内容类型（1 步）→ 发布生成链接 → 分享/下线"
     >
-      <div className="grid gap-4 xl:grid-cols-3">
+      {/* 发布前门禁：Agent 运行成功率/事件完整性/credits/写动作安全 */}
+      <GateMetricsPanel />
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <SectionCard title="一键发布" description="内容来自站内真实数据，发布时自动脱敏">
           <div className="space-y-3">
             <FormField label="内容类型">

@@ -30,6 +30,19 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
 
 ## 核心亮点
 
+- **Agent-first 统一运行平台（2026-12-15）**：运营端默认首页即 Agent
+  工作台——一句话交代经营目标，系统异步受理后在三栏运行现场（计划/
+  实时执行/证据与结果）透明推进。统一 Task/Run 协议（四类状态分离、
+  持久化事件按 seq 重放、Outbox 派发、租约 fencing）、Supervisor
+  计划校验（DAG/授权交集/受权资源）、暂停/取消/恢复与 checkpoint、
+  审批绑定产物版本与资源版本、工具幂等原子占位与 unknown 语义、
+  专家真实委派（child run + 实际协作图）。双闭环：经营异常巡检→
+  人工确认→站内工单回执；选品研究→证据补查→物料草稿→审批交付。
+  管理端同步治理：配置生效版本与运行引用、工具治理、发布门禁指标
+  （成功率/事件完整性/credits）、审计按 run_id 追溯。方案与实施
+  记录见 [docs/agent-first-platform-technical-proposal.md](docs/agent-first-platform-technical-proposal.md)，
+  验收证据见 `backend/evidence/agent-first/`，截图见
+  `docs/screenshots/v17-agent-first/`。
 - **自主循环 Agent 引擎**：LangGraph 收敛为编排骨架（流水线阶段、审批
   interrupt、checkpoint 续跑、状态持久化），核心推理是自主循环 Agent——
   规划 → 工具取证 → 反思 → 补查 → 结论，四道缰绳（步数预算、成本
@@ -56,7 +69,7 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
   审计/开放平台/集成管理，另有统一版本化中心（草稿→发布审批、
   字段级 diff、一键回滚、发布前评测门禁）。
 - **完整度矩阵 64 / 6 / 6 / 5**：对照 Medusa/Saleor/Shopify、千牛
-  抖店惯例与 Agent 平台参照系逐项核对——64 项已具备、6 项部分、
+  抖店惯例与 Agent 平台参照系逐项核对——77 项已具备、6 项部分、
   6 类 needs_key（接入点一键可通）、5 项明确不做（写明理由），见
   [docs/completeness-matrix.md](docs/completeness-matrix.md)。
 - **借用成熟项目，不重复造轮子**：模型网关 LiteLLM、通知

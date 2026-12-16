@@ -744,3 +744,570 @@ export function normalizeSourceHealth(s: SourceItem): SourceHealth {
   const map: Record<string, SourceHealth> = { ok: 'connected', connected: 'connected', available: 'connected', needs_key: 'needs_key', needs_login: 'needs_key', not_configured: 'not_configured', disabled: 'not_configured', error: 'failed', failed: 'failed' };
   return map[s.status] ?? 'not_configured';
 }
+
+// ============================================================
+// Agent-first 统一契约（镜像 backend/app/agent_dto.py 与方案 §7/§9）
+// 四类状态分离：运行 / 结果质量 / 批准 / 业务执行，互不冒充。
+// ============================================================
+
+export type RunStatus =
+  | 'queued' | 'planning' | 'running' | 'waiting_input' | 'waiting_approval'
+  | 'pausing' | 'paused' | 'cancelling' | 'cancelled' | 'completed'
+  | 'failed' | 'interrupted';
+
+export type ResultQuality = 'verified' | 'partial' | 'insufficient_evidence' | 'not_applicable';
+
+export type ApprovalStatus = 'not_required' | 'pending' | 'approved' | 'rejected' | 'expired';
+
+export type ExecutionStatus = 'not_requested' | 'pending' | 'running' | 'succeeded' | 'failed' | 'unknown';
+
+export type SideEffect = 'read' | 'draft' | 'commit';
+
+export type RunCommand = 'pause' | 'resume' | 'cancel' | 'retry';
+
+export type ApprovalDecision = 'approve' | 'reject' | 'edit';
+
+export const TERMINAL_RUN_STATUSES: RunStatus[] = ['cancelled', 'completed', 'failed'];
+
+export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
+  queued: '排队中', planning: '规划中', running: '执行中',
+  waiting_input: '等待补充', waiting_approval: '等待批准',
+  pausing: '暂停中', paused: '已暂停', cancelling: '取消中',
+  cancelled: '已取消', completed: '已完成', failed: '失败', interrupted: '已中断',
+};
+
+export const RESULT_QUALITY_LABELS: Record<ResultQuality, string> = {
+  verified: '证据已核验', partial: '部分核验', insufficient_evidence: '证据不足', not_applicable: '不适用',
+};
+
+export const APPROVAL_STATUS_LABELS: Record<ApprovalStatus, string> = {
+  not_required: '无需批准', pending: '待批准', approved: '已批准', rejected: '已驳回', expired: '已过期',
+};
+
+export const EXECUTION_STATUS_LABELS: Record<ExecutionStatus, string> = {
+  not_requested: '未执行', pending: '待执行', running: '执行中', succeeded: '已执行', failed: '执行失败', unknown: '结果未知',
+};
+
+export const SIDE_EFFECT_LABELS: Record<SideEffect, string> = {
+  read: '只读查询', draft: '生成草稿', commit: '写入业务',
+};
+
+export interface BudgetSpec {
+  max_steps: number;
+  max_wall_seconds: number;
+  max_credits: number;
+  max_tool_calls?: number;
+}
+
+export interface BudgetUsed {
+  steps_used?: number;
+  tool_calls_used?: number;
+  credits_used?: number | null;
+  wall_seconds_used?: number;
+  cost_cny?: number | null;
+}
+
+export interface AgentTaskContext {
+  domain: string;
+  shop_id?: string | null;
+  resource_ids: string[];
+  time_range?: { kind: string; days?: number; from?: string; to?: string } | null;
+  selection?: Record<string, unknown> | null;
+}
+
+export interface AgentTaskConstraints {
+  allow_external_send: boolean;
+  allow_purchase: boolean;
+  allow_listing: boolean;
+  forbidden_actions: string[];
+  llm_only?: boolean;
+}
+
+export interface CreateAgentTaskRequest {
+  instruction: string;
+  context: AgentTaskContext;
+  constraints: AgentTaskConstraints;
+  budget: BudgetSpec;
+  expected_artifacts: string[];
+  suite_id?: string | null;
+  idempotency_key?: string;
+}
+
+export interface CreateAgentTaskResponse {
+  task_id: string;
+  run_id: string;
+  status: RunStatus;
+  version: number;
+  next_action: string;
+}
+
+export interface PlanStep {
+  step_id: string;
+  title: string;
+  agent_role: string;
+  depends_on: string[];
+  allowed_tools: string[];
+  expected_output: string;
+  required_evidence: string[];
+  side_effect: SideEffect;
+  approval_required: boolean;
+  resource_ids: string[];
+  budget_allocation?: Record<string, unknown> | null;
+}
+
+export interface AgentPlan {
+  goal: string;
+  success_criteria: string[];
+  scope: Record<string, unknown>;
+  constraints: Record<string, unknown>;
+  unknowns: string[];
+  clarifications: string[];
+  plan_version: number;
+  steps: PlanStep[];
+}
+
+export interface RunEvent {
+  schema_version: number;
+  event_id: string;
+  seq: number;
+  task_id: string;
+  run_id: string;
+  attempt_id: string;
+  step_id: string | null;
+  agent_role: string | null;
+  type: string;
+  occurred_at: string;
+  payload: Record<string, unknown>;
+}
+
+export const RUN_EVENT_LABELS: Record<string, string> = {
+  'run.queued': '任务已受理', 'run.started': '开始执行', 'run.completed': '运行完成',
+  'run.failed': '运行失败', 'run.paused': '已暂停', 'run.cancelled': '已取消',
+  'run.interrupted': '运行中断', 'run.degraded': '已降级执行',
+  'input.required': '需要补充信息', 'input.received': '已收到补充',
+  'plan.created': '计划已生成', 'plan.confirmed': '计划已确认', 'plan.revised': '计划已调整',
+  'agent.delegated': '已委派专家', 'agent.started': '专家开始工作',
+  'agent.completed': '专家完成子任务', 'agent.handoff': '专家交接',
+  'tool.started': '工具开始执行', 'tool.completed': '工具执行完成',
+  'tool.failed': '工具执行失败', 'tool.outcome_unknown': '工具结果未知',
+  'evidence.added': '新增证据', 'critic.completed': '审查完成',
+  'approval.required': '需要批准', 'approval.decided': '批准已处理', 'approval.expired': '批准已过期',
+  'artifact.created': '成果已生成', 'artifact.revised': '成果已修订',
+  'action.receipt': '业务回执', 'budget.updated': '预算更新',
+};
+
+export interface BusinessRef {
+  route?: string;
+  url?: string;
+  label?: string;
+  ref_id?: string;
+  kind?: string;
+}
+
+export interface AgentArtifact {
+  artifact_id: string;
+  kind: string;
+  title?: string;
+  version: number;
+  content_hash: string;
+  approval_status: ApprovalStatus;
+  execution_status: ExecutionStatus;
+  business_ref?: BusinessRef | string | null;
+  content?: unknown;
+  summary?: string;
+  evidence_ids?: string[];
+  approval_id?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  receipt?: Record<string, unknown> | null;
+}
+
+export interface AgentEvidence {
+  evidence_id: string;
+  run_id: string;
+  tool_call_id?: string | null;
+  source: string;
+  domain: string;
+  resource_ref: string;
+  fetched_at?: string | null;
+  content_hash: string;
+  is_demo: boolean;
+  quality_scope: string;
+  summary: string;
+}
+
+export interface AgentApproval {
+  approval_id: string;
+  run_id: string;
+  step_id?: string | null;
+  artifact_id?: string | null;
+  artifact_version?: number | null;
+  artifact_hash?: string | null;
+  kind: string;
+  title: string;
+  target_label?: string;
+  target_ref?: string;
+  old_value?: unknown;
+  new_value?: unknown;
+  content?: unknown;
+  risk_level: 'low' | 'medium' | 'high' | string;
+  scope_label?: string;
+  authorization_scope?: string;
+  status: ApprovalStatus;
+  execution_status?: ExecutionStatus;
+  expires_at?: string | null;
+  created_at?: string | null;
+  business_ref?: BusinessRef | string | null;
+  external_action?: boolean;
+}
+
+export interface RunConfigSnapshot {
+  provider?: string | null;
+  model?: string | null;
+  execution_mode?: string | null;
+  context_window?: number | null;
+  reasoning_effort?: string | null;
+}
+
+export interface RunSnapshot {
+  run_id: string;
+  task_id: string;
+  run_status: RunStatus;
+  result_quality: ResultQuality;
+  approval_status: ApprovalStatus;
+  execution_status: ExecutionStatus;
+  version: number;
+  plan_version: number;
+  plan: AgentPlan | null;
+  budget: BudgetSpec;
+  budget_used: BudgetUsed;
+  allowed_actions: string[];
+  current_step: string | null;
+  current_role?: string | null;
+  last_event_seq: number;
+  stop_reason: string | null;
+  artifacts: AgentArtifact[];
+  approvals?: AgentApproval[];
+  evidence_count: number;
+  config_snapshot: RunConfigSnapshot;
+  constraints?: AgentTaskConstraints | null;
+  goal?: string;
+  domain?: string;
+  blocking_reason?: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AgentRunListItem {
+  run_id: string;
+  task_id: string;
+  goal: string;
+  domain?: string;
+  run_status: RunStatus;
+  result_quality: ResultQuality;
+  approval_status: ApprovalStatus;
+  execution_status: ExecutionStatus;
+  current_step?: string | null;
+  current_role?: string | null;
+  artifact_count?: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AgentWorkspaceData {
+  recent_runs: AgentRunListItem[];
+  waiting_input: AgentRunListItem[];
+  waiting_approval: AgentRunListItem[];
+  resumable_failed: AgentRunListItem[];
+  delivered: AgentRunListItem[];
+}
+
+export interface TaskMessageSummary {
+  message_id?: string;
+  role?: string;
+  text: string;
+  created_at?: string | null;
+  version?: number;
+}
+
+export interface AgentTaskDetail {
+  task_id: string;
+  goal: string;
+  instruction: string;
+  messages: TaskMessageSummary[];
+  run_id?: string | null;
+  context?: AgentTaskContext | null;
+  constraints?: AgentTaskConstraints | null;
+  expected_artifacts?: string[];
+  created_at?: string | null;
+}
+
+// ---------------- 归一化（防御式：后端并行实现，容忍缺失与别名） ----------------
+
+const RUN_STATUS_SET = new Set<string>([
+  'queued', 'planning', 'running', 'waiting_input', 'waiting_approval',
+  'pausing', 'paused', 'cancelling', 'cancelled', 'completed', 'failed', 'interrupted',
+]);
+
+export function normalizeRunStatus(v: unknown, fallback: RunStatus = 'queued'): RunStatus {
+  const s = asStr(v);
+  if (RUN_STATUS_SET.has(s)) return s as RunStatus;
+  const alias: Record<string, RunStatus> = {
+    awaiting_approval: 'waiting_approval', pending_approval: 'waiting_approval',
+    needs_input: 'waiting_input', blocked: 'waiting_input', done: 'completed',
+    success: 'completed', error: 'failed', canceled: 'cancelled', canceling: 'cancelling',
+  };
+  return alias[s] ?? fallback;
+}
+
+function normalizeResultQuality(v: unknown): ResultQuality {
+  const s = asStr(v);
+  return (['verified', 'partial', 'insufficient_evidence', 'not_applicable'].includes(s) ? s : 'not_applicable') as ResultQuality;
+}
+
+function normalizeApprovalStatus(v: unknown): ApprovalStatus {
+  const s = asStr(v);
+  return (['not_required', 'pending', 'approved', 'rejected', 'expired'].includes(s) ? s : 'not_required') as ApprovalStatus;
+}
+
+function normalizeExecutionStatus(v: unknown): ExecutionStatus {
+  const s = asStr(v);
+  return (['not_requested', 'pending', 'running', 'succeeded', 'failed', 'unknown'].includes(s) ? s : 'not_requested') as ExecutionStatus;
+}
+
+export function normalizePlanStep(rawIn: unknown): PlanStep {
+  const r = (rawIn ?? {}) as Raw;
+  const se = asStr(r.side_effect, 'read');
+  return {
+    step_id: asStr(r.step_id ?? r.id),
+    title: asStr(r.title ?? r.name),
+    agent_role: asStr(r.agent_role ?? r.role ?? r.agent, 'Supervisor'),
+    depends_on: asArr<unknown>(r.depends_on).map((x) => asStr(x)).filter(Boolean),
+    allowed_tools: asArr<unknown>(r.allowed_tools ?? r.tools).map((x) => asStr(x)).filter(Boolean),
+    expected_output: asStr(r.expected_output ?? r.output),
+    required_evidence: asArr<unknown>(r.required_evidence).map((x) => asStr(x)).filter(Boolean),
+    side_effect: (['read', 'draft', 'commit'].includes(se) ? se : 'read') as SideEffect,
+    approval_required: asBool(r.approval_required),
+    resource_ids: asArr<unknown>(r.resource_ids).map((x) => asStr(x)).filter(Boolean),
+    budget_allocation: r.budget_allocation && typeof r.budget_allocation === 'object' ? (r.budget_allocation as Record<string, unknown>) : null,
+  };
+}
+
+export function normalizePlan(rawIn: unknown): AgentPlan | null {
+  if (!rawIn || typeof rawIn !== 'object') return null;
+  const r = rawIn as Raw;
+  return {
+    goal: asStr(r.goal),
+    success_criteria: asArr<unknown>(r.success_criteria).map((x) => asStr(x)).filter(Boolean),
+    scope: r.scope && typeof r.scope === 'object' ? (r.scope as Record<string, unknown>) : {},
+    constraints: r.constraints && typeof r.constraints === 'object' ? (r.constraints as Record<string, unknown>) : {},
+    unknowns: asArr<unknown>(r.unknowns).map((x) => asStr(x)).filter(Boolean),
+    clarifications: asArr<unknown>(r.clarifications).map((x) => asStr(x)).filter(Boolean),
+    plan_version: asNum(r.plan_version ?? r.version, 1),
+    steps: asArr<unknown>(r.steps).map(normalizePlanStep),
+  };
+}
+
+export function normalizeAgentArtifact(rawIn: unknown): AgentArtifact {
+  const r = (rawIn ?? {}) as Raw;
+  const bref = r.business_ref;
+  return {
+    artifact_id: asStr(r.artifact_id ?? r.id),
+    kind: asStr(r.kind ?? r.type, 'artifact'),
+    title: asStr(r.title) || undefined,
+    version: asNum(r.version, 1),
+    content_hash: asStr(r.content_hash ?? r.hash),
+    approval_status: normalizeApprovalStatus(r.approval_status),
+    execution_status: normalizeExecutionStatus(r.execution_status),
+    business_ref: bref && typeof bref === 'object' ? (bref as BusinessRef) : typeof bref === 'string' ? bref : null,
+    content: r.content,
+    summary: asStr(r.summary) || undefined,
+    evidence_ids: asArr<unknown>(r.evidence_ids).map((x) => asStr(x)).filter(Boolean),
+    approval_id: asStr(r.approval_id) || null,
+    created_at: asStr(r.created_at) || null,
+    updated_at: asStr(r.updated_at) || null,
+    receipt: r.receipt && typeof r.receipt === 'object' ? (r.receipt as Record<string, unknown>) : null,
+  };
+}
+
+export function normalizeAgentEvidence(rawIn: unknown): AgentEvidence {
+  const r = (rawIn ?? {}) as Raw;
+  return {
+    evidence_id: asStr(r.evidence_id ?? r.id),
+    run_id: asStr(r.run_id),
+    tool_call_id: asStr(r.tool_call_id) || null,
+    source: asStr(r.source, '未知来源'),
+    domain: asStr(r.domain),
+    resource_ref: asStr(r.resource_ref ?? r.resource_id),
+    fetched_at: asStr(r.fetched_at ?? r.ts ?? r.created_at) || null,
+    content_hash: asStr(r.content_hash ?? r.hash),
+    is_demo: asBool(r.is_demo),
+    quality_scope: asStr(r.quality_scope ?? r.scope),
+    summary: asStr(r.summary ?? r.excerpt ?? r.title),
+  };
+}
+
+export function normalizeAgentApproval(rawIn: unknown): AgentApproval {
+  const r = (rawIn ?? {}) as Raw;
+  const bref = r.business_ref;
+  return {
+    approval_id: asStr(r.approval_id ?? r.id),
+    run_id: asStr(r.run_id),
+    step_id: asStr(r.step_id) || null,
+    artifact_id: asStr(r.artifact_id) || null,
+    artifact_version: r.artifact_version == null ? null : asNum(r.artifact_version),
+    artifact_hash: asStr(r.artifact_hash ?? r.content_hash) || null,
+    kind: asStr(r.kind ?? r.action_type ?? r.type, 'action'),
+    title: asStr(r.title ?? r.action_label, '待批准动作'),
+    target_label: asStr(r.target_label ?? r.target) || undefined,
+    target_ref: asStr(r.target_ref ?? r.resource_ref) || undefined,
+    old_value: r.old_value ?? r.before,
+    new_value: r.new_value ?? r.after ?? r.proposed,
+    content: r.content,
+    risk_level: asStr(r.risk_level ?? r.risk, 'medium'),
+    scope_label: asStr(r.scope_label) || undefined,
+    authorization_scope: asStr(r.authorization_scope ?? r.scope) || undefined,
+    status: normalizeApprovalStatus(r.status ?? r.approval_status ?? 'pending'),
+    execution_status: normalizeExecutionStatus(r.execution_status),
+    expires_at: asStr(r.expires_at) || null,
+    created_at: asStr(r.created_at) || null,
+    business_ref: bref && typeof bref === 'object' ? (bref as BusinessRef) : typeof bref === 'string' ? bref : null,
+    external_action: asBool(r.external_action),
+  };
+}
+
+export function normalizeRunSnapshot(rawIn: unknown): RunSnapshot {
+  const r = (rawIn ?? {}) as Raw;
+  const budgetRaw = (r.budget ?? {}) as Raw;
+  const usedRaw = (r.budget_used ?? {}) as Raw;
+  const cfgRaw = (r.config_snapshot ?? {}) as Raw;
+  const constraintsRaw = r.constraints && typeof r.constraints === 'object' ? (r.constraints as Raw) : null;
+  return {
+    run_id: asStr(r.run_id ?? r.id),
+    task_id: asStr(r.task_id),
+    run_status: normalizeRunStatus(r.run_status ?? r.status),
+    result_quality: normalizeResultQuality(r.result_quality),
+    approval_status: normalizeApprovalStatus(r.approval_status),
+    execution_status: normalizeExecutionStatus(r.execution_status),
+    version: asNum(r.version, 1),
+    plan_version: asNum(r.plan_version, 0),
+    plan: normalizePlan(r.plan),
+    budget: {
+      max_steps: asNum(budgetRaw.max_steps, 12),
+      max_wall_seconds: asNum(budgetRaw.max_wall_seconds, 300),
+      max_credits: asNum(budgetRaw.max_credits, 3),
+      max_tool_calls: budgetRaw.max_tool_calls == null ? undefined : asNum(budgetRaw.max_tool_calls),
+    },
+    budget_used: {
+      steps_used: usedRaw.steps_used == null ? undefined : asNum(usedRaw.steps_used),
+      tool_calls_used: usedRaw.tool_calls_used == null ? undefined : asNum(usedRaw.tool_calls_used),
+      credits_used: usedRaw.credits_used == null ? null : asNum(usedRaw.credits_used),
+      wall_seconds_used: usedRaw.wall_seconds_used == null ? undefined : asNum(usedRaw.wall_seconds_used),
+      cost_cny: usedRaw.cost_cny == null ? null : asNum(usedRaw.cost_cny),
+    },
+    allowed_actions: asArr<unknown>(r.allowed_actions).map((x) => asStr(x)).filter(Boolean),
+    current_step: asStr(r.current_step) || null,
+    current_role: asStr(r.current_role) || null,
+    last_event_seq: asNum(r.last_event_seq, 0),
+    stop_reason: asStr(r.stop_reason) || null,
+    artifacts: asArr<unknown>(r.artifacts).map(normalizeAgentArtifact),
+    approvals: Array.isArray(r.approvals) ? asArr<unknown>(r.approvals).map(normalizeAgentApproval) : undefined,
+    evidence_count: asNum(r.evidence_count, 0),
+    config_snapshot: {
+      provider: asStr(cfgRaw.provider) || null,
+      model: asStr(cfgRaw.model) || null,
+      execution_mode: asStr(cfgRaw.execution_mode ?? cfgRaw.mode) || null,
+      context_window: cfgRaw.context_window == null ? null : asNum(cfgRaw.context_window),
+      reasoning_effort: asStr(cfgRaw.reasoning_effort) || null,
+    },
+    constraints: constraintsRaw ? {
+      allow_external_send: asBool(constraintsRaw.allow_external_send),
+      allow_purchase: asBool(constraintsRaw.allow_purchase),
+      allow_listing: asBool(constraintsRaw.allow_listing),
+      forbidden_actions: asArr<unknown>(constraintsRaw.forbidden_actions).map((x) => asStr(x)).filter(Boolean),
+      llm_only: asBool(constraintsRaw.llm_only),
+    } : null,
+    goal: asStr(r.goal ?? r.instruction) || undefined,
+    domain: asStr(r.domain) || undefined,
+    blocking_reason: asStr(r.blocking_reason) || null,
+    created_at: asStr(r.created_at) || null,
+    updated_at: asStr(r.updated_at) || null,
+  };
+}
+
+export function normalizeRunListItem(rawIn: unknown): AgentRunListItem {
+  const r = (rawIn ?? {}) as Raw;
+  return {
+    run_id: asStr(r.run_id ?? r.id),
+    task_id: asStr(r.task_id),
+    goal: asStr(r.goal ?? r.instruction ?? r.title, '未命名任务'),
+    domain: asStr(r.domain) || undefined,
+    run_status: normalizeRunStatus(r.run_status ?? r.status),
+    result_quality: normalizeResultQuality(r.result_quality),
+    approval_status: normalizeApprovalStatus(r.approval_status),
+    execution_status: normalizeExecutionStatus(r.execution_status),
+    current_step: asStr(r.current_step) || null,
+    current_role: asStr(r.current_role) || null,
+    artifact_count: r.artifact_count == null ? undefined : asNum(r.artifact_count),
+    created_at: asStr(r.created_at) || null,
+    updated_at: asStr(r.updated_at) || null,
+  };
+}
+
+export function normalizeWorkspace(rawIn: unknown): AgentWorkspaceData {
+  const r = (rawIn ?? {}) as Raw;
+  const list = (k: string) => asArr<unknown>(r[k]).map(normalizeRunListItem).filter((x) => x.run_id);
+  return {
+    recent_runs: list('recent_runs'),
+    waiting_input: list('waiting_input'),
+    waiting_approval: list('waiting_approval'),
+    resumable_failed: list('resumable_failed'),
+    delivered: list('delivered'),
+  };
+}
+
+export function normalizeRunEvent(rawIn: unknown): RunEvent | null {
+  if (!rawIn || typeof rawIn !== 'object') return null;
+  const r = rawIn as Raw;
+  const type = asStr(r.type);
+  if (!type) return null;
+  return {
+    schema_version: asNum(r.schema_version, 1),
+    event_id: asStr(r.event_id),
+    seq: asNum(r.seq, 0),
+    task_id: asStr(r.task_id),
+    run_id: asStr(r.run_id),
+    attempt_id: asStr(r.attempt_id),
+    step_id: asStr(r.step_id) || null,
+    agent_role: asStr(r.agent_role) || null,
+    type,
+    occurred_at: asStr(r.occurred_at ?? r.ts),
+    payload: r.payload && typeof r.payload === 'object' ? (r.payload as Record<string, unknown>) : {},
+  };
+}
+
+export function normalizeTaskDetail(rawIn: unknown): AgentTaskDetail {
+  const r = (rawIn ?? {}) as Raw;
+  const task = (r.task && typeof r.task === 'object' ? (r.task as Raw) : r);
+  const msgs = asArr<unknown>(task.messages ?? r.messages).map((m) => {
+    const mr = (m ?? {}) as Raw;
+    return {
+      message_id: asStr(mr.message_id ?? mr.id) || undefined,
+      role: asStr(mr.role ?? mr.sender) || undefined,
+      text: asStr(mr.text ?? mr.content),
+      created_at: asStr(mr.created_at) || null,
+      version: mr.version == null ? undefined : asNum(mr.version),
+    };
+  }).filter((m) => m.text);
+  return {
+    task_id: asStr(task.task_id ?? task.id ?? r.task_id),
+    goal: asStr(task.goal ?? task.instruction ?? task.title),
+    instruction: asStr(task.instruction ?? task.goal),
+    messages: msgs,
+    run_id: asStr(task.run_id ?? task.active_run_id ?? r.run_id) || null,
+    context: task.context && typeof task.context === 'object' ? (task.context as AgentTaskContext) : null,
+    constraints: task.constraints && typeof task.constraints === 'object' ? (task.constraints as AgentTaskConstraints) : null,
+    expected_artifacts: asArr<unknown>(task.expected_artifacts).map((x) => asStr(x)).filter(Boolean),
+    created_at: asStr(task.created_at) || null,
+  };
+}

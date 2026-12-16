@@ -246,12 +246,21 @@ def test_local_login_probe_reports_expired_login(monkeypatch):
 
 
 def test_subprocess_uses_utf8(monkeypatch):
+    # Qoder 子进程已改 Popen（取消句柄）：断言 encoding=utf-8 仍传给 Popen
     import subprocess
-    from types import SimpleNamespace
-    def run(cmd, **kwargs):
-        assert kwargs["encoding"] == "utf-8"
-        return SimpleNamespace(returncode=0, stdout="中文答复", stderr="")
-    monkeypatch.setattr(subprocess, "run", run)
+
+    class FakePopen:
+        def __init__(self, cmd, **kwargs):
+            assert kwargs["encoding"] == "utf-8"
+            self.returncode = 0
+
+        def communicate(self, timeout=None):
+            return "中文答复", ""
+
+        def poll(self):
+            return self.returncode
+
+    monkeypatch.setattr(subprocess, "Popen", FakePopen)
     assert mp._run_subprocess(["qodercli"], 30)["stdout"] == "中文答复"
 
 

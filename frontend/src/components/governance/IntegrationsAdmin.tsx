@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { PlugZap, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard } from '../shared';
+import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard, fmtTime } from '../shared';
 import { friendlyError, govApi } from './govApi';
+import { agentAdminApi, type ConnectorRefItem } from '../admin/agentAdminApi';
 
 const STATUS_LABELS: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'muted' }> = {
   connected: { label: '已连接', variant: 'success' },
@@ -22,6 +23,9 @@ export default function IntegrationsAdmin({ onNavigate }: { onNavigate: (route: 
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Agent 治理同步：连接器运行引用（tool_executions + 事件标记聚合）
+  const [refs, setRefs] = useState<ConnectorRefItem[]>([]);
+  const [refsNote, setRefsNote] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -30,12 +34,20 @@ export default function IntegrationsAdmin({ onNavigate }: { onNavigate: (route: 
       const result = await govApi.integrations();
       setItems(result.items);
       setNote(result.note);
+      agentAdminApi.connectorRunRefs()
+        .then((r) => { setRefs(r.items); setRefsNote(r.note); })
+        .catch(() => { setRefs([]); setRefsNote('连接器运行引用暂不可用'); });
     } catch (err) {
       setError(friendlyError(err, '集成状态加载失败'));
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const refFor = (item: { id: string; platform: string }) =>
+    refs.find((r) => r.connector_id === item.id
+      || r.connector_id === item.platform
+      || r.aliases.includes(item.id) || r.aliases.includes(item.platform));
 
   useEffect(() => { void load(); }, [load]);
 
@@ -45,6 +57,15 @@ export default function IntegrationsAdmin({ onNavigate }: { onNavigate: (route: 
     { accessorKey: 'name', header: '平台', cell: ({ row }: { row: { original: { name: string; platform: string; kind: string } } }) => <span><span className="block font-medium">{row.original.name}</span><span className="text-xs text-muted-foreground">{row.original.kind} · {row.original.platform}</span></span> },
     { accessorKey: 'status', header: '状态', size: 130, cell: ({ row }: { row: { original: { status: string } } }) => { const s = STATUS_LABELS[row.original.status] ?? { label: row.original.status || '未知', variant: 'muted' as const }; return <Badge variant={s.variant}>{s.label}</Badge>; } },
     { accessorKey: 'sync_record', header: '同步记录', size: 160 },
+    { id: 'run_refs', header: '运行引用', size: 170, cell: ({ row }: { row: { original: { id: string; platform: string } } }) => {
+      const ref = refFor(row.original);
+      if (!ref || (ref.tool_execution_count === 0 && ref.event_ref_count === 0)) return '暂无引用';
+      return `${ref.tool_execution_count} 次执行 · ${ref.run_count} 个运行`;
+    } },
+    { id: 'last_ref', header: '最近引用', size: 170, cell: ({ row }: { row: { original: { id: string; platform: string } } }) => {
+      const ref = refFor(row.original);
+      return ref?.last_ref_at ? fmtTime(ref.last_ref_at) : '—';
+    } },
     { accessorKey: 'config_entry', header: '配置入口', size: 240 },
     {
       id: 'actions', header: '操作', size: 130,
@@ -69,6 +90,25 @@ export default function IntegrationsAdmin({ onNavigate }: { onNavigate: (route: 
           </div>
           <SectionCard title="平台列表" description={note}>
             {items.length ? <DataTable columns={columns as never} data={items} getRowId={(row) => row.id} pageSize={12} totalLabel="个平台" /> : <EmptyState title="暂无平台" description="数据源与连接器注册后会统一出现在这里。" />}
+          </SectionCard>
+          <SectionCard title="连接器运行引用" description={refsNote}>
+            {refs.some((r) => r.tool_execution_count > 0 || r.event_ref_count > 0) ? (
+              <DataTable
+                data={refs.filter((r) => r.tool_execution_count > 0 || r.event_ref_count > 0)}
+                getRowId={(row) => row.connector_id}
+                pageSize={12}
+                totalLabel="个被引用连接器"
+                columns={[
+                  { accessorKey: 'name', header: '连接器', cell: ({ row }: { row: { original: ConnectorRefItem } }) => (
+                    <span><span className="block font-medium">{row.original.name}</span>
+                    <span className="text-xs text-muted-foreground">{row.original.connector_id} · {row.original.tools.length} 个工具</span></span>) },
+                  { accessorKey: 'tool_execution_count', header: '工具执行次数', size: 130 },
+                  { accessorKey: 'run_count', header: '引用运行数', size: 120 },
+                  { accessorKey: 'event_ref_count', header: '事件标记引用', size: 130 },
+                  { id: 'last', header: '最近引用时间', size: 170, cell: ({ row }: { row: { original: ConnectorRefItem } }) => fmtTime(row.original.last_ref_at ?? '') },
+                ] as never}
+              />
+            ) : <EmptyState title="暂无连接器运行引用" description="Agent 运行经连接器工具执行后，这里会出现真实引用计数与最近时间。" />}
           </SectionCard>
         </>
       )}

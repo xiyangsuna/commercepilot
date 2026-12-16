@@ -785,3 +785,18 @@ def integrations_get(request: Request):
     if (deny := _guard(request, "gov.integrations.view")):
         return deny
     return governance_publish.integrations_overview()
+
+
+# ---- 16. 审计按运行追溯（Agent-first 管理端线） ----
+@router.get("/api/admin/audit/by-run/{run_id}")
+def audit_by_run(run_id: str, request: Request, limit: int = 300):
+    """按 run_id 合并视图：治理动作审计 + 运行事件时间线（只读治理）。"""
+    if (deny := _guard(request, "gov.audit.view")):
+        return deny
+    from . import agent_admin
+    result = agent_admin.audit_by_run(run_id, limit=min(int(limit), 1000))
+    if not result["run_exists"] and not result["items"]:
+        return _err("not_found",
+                    f"未找到运行 {run_id} 的审计与事件记录，请核对 run_id 后重试",
+                    404)
+    return result

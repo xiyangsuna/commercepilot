@@ -1,6 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
-import { liveClient } from './client';
+import { liveClient, subscribeRun, type RunConnectionState, type RunSubscriptionHandlers } from './client';
+import type { RunEvent } from '../types';
 import type { LiveEvent, LiveEventType, LiveSnapshot, LiveStatus } from './types';
+
+/**
+ * 订阅单运行事件流（共享连接、保序去重）。handlers 变化不重建连接；
+ * afterSeq 仅在 runId 变化时作为初始游标。返回连接状态。
+ */
+export function useRunSubscription(
+  runId: string | null,
+  handlers: Omit<RunSubscriptionHandlers, 'onConnectionState'>,
+): RunConnectionState {
+  const [state, setState] = useState<RunConnectionState>('disconnected');
+  const ref = useRef(handlers);
+  ref.current = handlers;
+  const afterSeq = handlers.afterSeq ?? 0;
+  useEffect(() => {
+    if (!runId) return undefined;
+    return subscribeRun(runId, {
+      afterSeq,
+      onEvent: (ev: RunEvent) => ref.current.onEvent(ev),
+      onSnapshotNeeded: (reason) => ref.current.onSnapshotNeeded(reason),
+      onConnectionState: setState,
+    });
+    // afterSeq 只在进入运行页时定基线，运行中不因快照更新重建连接。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runId]);
+  return state;
+}
 
 /** 订阅实时事件（组件卸载自动退订）。 */
 export function useLiveEvent(type: LiveEventType | '*', handler: (event: LiveEvent) => void) {

@@ -54,6 +54,8 @@ export interface TeamCenterProps {
   initialRunId?: string;
   /** 跨域导航（如我的运行「去今日行动」）；协调者接线时传入 navigate。 */
   onNavigate?: (route: string) => void;
+  /** 进入统一运行现场（Agent-first 深链）。 */
+  onOpenRun?: (runId: string) => void;
 }
 
 const TABS: { key: TeamTabKey; label: string }[] = [
@@ -302,7 +304,7 @@ function NotReadyState({ what, onRetry }: { what: string; onRetry: () => void })
   );
 }
 
-function OverviewTab({ onOpenWorkbench }: { onOpenWorkbench: (agent: TeamAgent) => void }) {
+function OverviewTab({ onOpenWorkbench, onOpenRun }: { onOpenWorkbench: (agent: TeamAgent) => void; onOpenRun?: (runId: string) => void }) {
   const [overview, setOverview] = useState<TeamOverview | null>(null);
   const [todos, setTodos] = useState<SupervisorTodo[] | null>(null);
   const [channels, setChannels] = useState<TeamChannel[] | null>(null);
@@ -355,7 +357,7 @@ function OverviewTab({ onOpenWorkbench }: { onOpenWorkbench: (agent: TeamAgent) 
 
   return (
     <div className="space-y-4">
-      <RunningTasks />
+      <RunningTasks onOpenRun={onOpenRun} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="在岗 Agent" value={overview.onlineAgents ?? '—'} suffix={overview.agents.length ? `/ ${overview.agents.length}` : undefined} hint="运行中或在岗状态的 Agent 数" icon={<Users />} />
         <MetricCard title="今日完成" value={overview.todayCompleted ?? '—'} hint="团队今日完成的任务/产出数" icon={<ListChecks />} tone="success" />
@@ -1529,6 +1531,7 @@ export default function TeamCenter({
   initialAgentId,
   initialRunId,
   onNavigate,
+  onOpenRun,
 }: TeamCenterProps) {
   const [tab, setTab] = useState<TeamTabKey>(initialTab ?? (initialRunId ? 'replay' : 'overview'));
   const [visitedSlots, setVisitedSlots] = useState<ReadonlySet<TeamTabKey>>(() => new Set());
@@ -1609,10 +1612,10 @@ export default function TeamCenter({
           ))}
         </div>
 
-        {tab === 'overview' && <OverviewTab onOpenWorkbench={openWorkbench} />}
+        {tab === 'overview' && <OverviewTab onOpenWorkbench={openWorkbench} onOpenRun={onOpenRun} />}
         {tab === 'tasks' && <TaskCenter />}
         {tab === 'office' && <OfficePack />}
-        {tab === 'approvals' && <ApprovalsQueue />}
+        {tab === 'approvals' && <ApprovalsQueue onOpenRun={onOpenRun} />}
         {tab === 'pipelines' && <PipelinesTab />}
         {tab === 'graph' && <GraphTab onOpenWorkbenchById={openWorkbenchById} />}
         {tab === 'replay' && <ReplayTab initialRunId={replayRunId || undefined} />}
@@ -1637,7 +1640,8 @@ export default function TeamCenter({
           <div className={tab === 'runs' ? undefined : 'hidden'}>
             <MyRuns
               onAnalysis={onAnalysis}
-              onGoToday={onNavigate ? () => onNavigate('today') : undefined}
+              onGoToday={onNavigate ? () => onNavigate('agent') : undefined}
+              onOpenRun={onOpenRun}
             />
           </div>
         )}

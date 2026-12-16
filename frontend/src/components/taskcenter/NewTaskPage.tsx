@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Paperclip, Play, RefreshCw, Route, X } from 'lucide-react';
-import { friendlyError } from '../../api';
+import { createAgentTask, friendlyError } from '../../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -86,20 +86,25 @@ export default function NewTaskPage() {
     }
   }, [instruction, templateId, suiteId, attachments]);
 
-  useEffect(() => { void previewRoute(); }, [previewRoute]);
+  // 路由预览改为手动触发，避免逐字输入触发可能收费的模型调用（方案 §5.3）
 
   const submit = async () => {
     setSubmitting(true);
     setNotice('');
     try {
-      const task = await tcPost<TcTask>('/api/taskcenter/tasks', {
-        instruction, template_id: templateId || null, suite_id: suiteId || null,
-        attachments, wait: false,
+      const created = await createAgentTask({
+        instruction,
+        suite_id: suiteId || undefined,
+        context: { domain: 'general', resource_ids: [] },
+        constraints: { allow_external_send: false, allow_purchase: false, allow_listing: false, forbidden_actions: [] },
+        budget: { max_steps: 12, max_wall_seconds: 300, max_credits: 3, max_tool_calls: 40 },
+        expected_artifacts: [],
+        idempotency_key: `tc-newtask-${Date.now()}`,
       });
-      setNotice(`任务已提交：路由到「${task.route.suite_label}」，循环执行中，完成后进入待批准`);
+      setNotice('任务已受理，正在进入运行现场…');
       setInstruction('');
       setAttachments([]);
-      await loadTasks();
+      window.location.hash = `#/agent/runs/${created.run_id}`;
     } catch (err) {
       setNotice(friendlyError(err, '任务提交失败'));
     } finally {
@@ -193,9 +198,14 @@ export default function NewTaskPage() {
             </div>
           )}
           {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
-          <Button disabled={submitting || instruction.trim().length < 4} onClick={() => void submit()}>
-            <Play /> {submitting ? '提交中…' : '提交任务'}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" disabled={instruction.trim().length < 4} onClick={() => void previewRoute()}>
+              <Route /> 预览路由
+            </Button>
+            <Button disabled={submitting || instruction.trim().length < 4} onClick={() => void submit()}>
+              <Play /> {submitting ? '提交中…' : '提交任务'}
+            </Button>
+          </div>
         </div>
       </SectionCard>
 

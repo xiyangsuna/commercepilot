@@ -216,11 +216,22 @@ class LLMExecutor(AgentExecutor):
             evidence_pool.append({"id": eid, "source": e.get("source", "任务证据"),
                                   "title": e.get("title", ""), "url": e.get("url", ""),
                                   "is_demo": bool(e.get("is_demo", True))})
-        messages = [
-            {"role": "system", "content": self._system_prompt(agent_name)},
-            {"role": "user", "content": f"任务：{_trim(task, 3000)}\n"
-             "请先调用工具取证（工具结果会标注证据 id），证据齐备后输出 JSON 结论。"},
-        ]
+        # 上下文接线（agent-mapping-closure A）：组装文本（静态前缀+
+        # 状态栏+净化压缩证据）真实进入模型请求，替代裸任务截断。
+        from ..context import assemble_context, build_llm_messages, render_bounded
+        _question = str(task.get("question") or task.get("task") or task.get("goal") or "")
+        _ev_for_ctx = [{"id": e["id"], "kind": e.get("kind"),
+                        "title": e.get("title", ""),
+                        "value": e.get("value", ""),
+                        "is_demo": e.get("is_demo")} for e in evidence_pool]
+        _assembled = assemble_context(
+            _question, _ev_for_ctx,
+            state={"rounds": 0, "data_status": task.get("data_status", "unknown")})
+        _task_text, _ = render_bounded(task, char_budget=3000)
+        messages = build_llm_messages(
+            _assembled, system_suffix=self._system_prompt(agent_name),
+            extra_user=(f"任务详情：{_task_text}\n"
+                        "请先调用工具取证（工具结果会标注证据 id），证据齐备后输出 JSON 结论。"))
         draft = None
         try:
             rounds = client.config.max_tool_rounds
@@ -246,8 +257,10 @@ class LLMExecutor(AgentExecutor):
                                        "degraded": res.degraded}
                         else:
                             payload = {"ok": False, "error": res.error or res.degradation_reason}
+                        # 工具结果入口统一净化+结构感知压缩（替代硬截断）
+                        _payload_text, _pinfo = render_bounded(payload)
                         messages.append({"role": "tool", "tool_call_id": tc["id"],
-                                         "content": _trim(payload)})
+                                         "content": _payload_text})
                     continue
                 # 最终输出：结构化校验
                 parsed = out.get("json")
@@ -276,6 +289,17 @@ class LLMExecutor(AgentExecutor):
         cited = set(validated["cited_evidence_ids"])
         evidence = [e for e in evidence_pool if e["id"] in cited] or evidence_pool[:5]
         data["claims_downgraded"] = validated["downgraded"]
+        # 引用覆盖率门禁：低于阈值 → 结论降级 partial（方案 §8.2）
+        try:
+            from ..context import assemble_context as _ac, coverage_gate as _cg
+            _gate = _cg(claims, _ac(_question, _ev_for_ctx,
+                                    state={"rounds": 0}))
+            data["citation_coverage"] = _gate["citation_coverage"]
+            data["result_quality"] = "verified" if _gate["passed"] else "partial"
+            if not _gate["passed"]:
+                data["coverage_downgrade"] = _gate["note"]
+        except Exception:
+            pass
         if draft.risk_notes:
             data["risk_notes"] = draft.risk_notes
 

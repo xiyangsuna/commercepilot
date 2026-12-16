@@ -193,6 +193,9 @@ def startup():
     bootstrap_owner()
     from .foundation import start_foundation
     start_foundation()
+    # Agent-first 统一运行底座：Outbox 派发 + 失联恢复后台循环
+    from .agent_coordinator import start_dispatcher as _start_agent_dispatcher
+    _start_agent_dispatcher()
     # 默认配置包：幂等播种（仅当对应表为空时写入，不覆盖用户改动）。
     from .services.defaults import seed_all
 
@@ -347,6 +350,9 @@ app.include_router(_office_router)
 # 任务中心（deep2-taskcenter）：新任务/专家套件/技能/连接器目录/定时任务/IM 频道
 from .task_center_router import router as _task_center_router
 app.include_router(_task_center_router)
+# Agent-first 统一运行底座（P0）：统一 Task/Run/事件/审批 API（§9.1）
+from .agent_runs_router import router as _agent_runs_router
+app.include_router(_agent_runs_router)
 # 对外开放 API（enterprise-pg-demock C 线）：API Key 鉴权 + 快拉数据端点
 from .open_api import router as _open_api_router
 app.include_router(_open_api_router)
@@ -629,7 +635,7 @@ def team_run_one(run_id: str):
 @app.get("/api/team/runs")
 def team_runs():
     runs=db.list_runs()
-    return {"items":[{"run_id":r["run_id"],"goal":r["goal"],"status":r["status"],"created_at":r["created_at"],"engine_mode":r["engine_mode"]} for r in runs],"total":len(runs)}
+    return {"items":[{"run_id":r.get("run_id"),"goal":r.get("goal"),"status":r.get("status"),"created_at":r.get("created_at"),"engine_mode":r.get("engine_mode")} for r in runs],"total":len(runs)}
 
 # deep2-perf 缓存段落：bootstrap 5 秒 TTL 缓存（按 market + DB 路径隔离）。
 # 首屏重复打开走缓存毫秒级；工单/运行状态最多滞后 5 秒（前端另有 30 秒缓存）。

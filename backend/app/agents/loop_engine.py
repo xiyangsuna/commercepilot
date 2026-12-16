@@ -385,13 +385,35 @@ class LLMPlanner:
         from .llm_client import CostCapExceeded, LLMError
         if not self.client.enabled:
             raise PlannerDegraded("未配置 LLM（规则模式）")
-        self.messages.append({"role": "user", "content":
-                              "证据账本摘要：" + json.dumps(
-                                  self._state_summary(state, reflection),
-                                  ensure_ascii=False)
-                              + "\n请调用工具补证，或输出结束 JSON。"})
+        # 上下文接线（agent-mapping-closure A）：组装文本（静态前缀+
+        # 状态栏+净化压缩证据）真实进入模型请求；结构化账本经
+        # render_bounded 结构感知压缩替代硬截断。
+        from ..context import assemble_context, build_llm_messages, render_bounded
+        summary = self._state_summary(state, reflection)
+        assembled = assemble_context(
+            state.question, state.evidence,
+            state={"rounds": state.steps,
+                   "present_kinds": reflection.present_kinds,
+                   "missing_kinds": reflection.missing_kinds,
+                   "steps_left": summary["steps_left"],
+                   "cost_cny_so_far": summary["cost_cny_so_far"],
+                   "cost_cap_cny": summary["cost_cap_cny"],
+                   "tools_run": state.tools_run,
+                   "reflection_note": reflection.note})
+        ledger_text, _ledger_info = render_bounded(summary)
+        round_msgs = build_llm_messages(
+            assembled, system_suffix=self._system_prompt(),
+            extra_user=("证据账本（结构化）：" + ledger_text
+                        + "\n请调用工具补证，或输出结束 JSON。"))
+        # 对话历史保留 system+工具往返；本轮 user 以组装产物为准
+        self.messages = [round_msgs[0]] + [
+            m for m in self.messages[1:] if m.get("role") in ("assistant", "tool")]
+        self.messages.append(round_msgs[1])
+        self.last_context = assembled
         try:
-            out = self.client.chat_json(self.messages, tools=self._schemas)
+            out = self.client.chat_json(
+                self.messages, tools=self._schemas,
+                run_id=state.payload.get("root_run_id") or state.run_id)
         except CostCapExceeded:
             raise
         except LLMError as e:
@@ -421,10 +443,13 @@ class LLMPlanner:
     def observe_tool_results(self, results):
         """把工具结果回填对话（OpenAI tool 消息协议）。"""
         ids = getattr(self, "_pending_tool_msgs", [])
+        from ..context import render_bounded
         for i, r in enumerate(results):
+            # 工具结果入口统一净化+结构感知压缩（替代硬截断）
+            text, _info = render_bounded(r)
             self.messages.append({"role": "tool",
                                   "tool_call_id": ids[i] if i < len(ids) else f"call-{i}",
-                                  "content": json.dumps(r, ensure_ascii=False, default=str)[:4000]})
+                                  "content": text})
 
 
 # ---------------------------------------------------------------- 深度分析工具集
@@ -1303,17 +1328,57 @@ def _record_round_cost(state, planner):
     return float(delta.get("cost_cny") or 0.0)
 
 
+def _root_hooks(state):
+    """统一运行钩子：payload 带 root_run_id 时接 agent_events/agent_run_store。
+
+    底座模块不可用时返回 None（旧入口独立运行不受影响）。
+    """
+    root_run_id = (state.payload or {}).get("root_run_id")
+    if not root_run_id:
+        return None
+    try:
+        from .. import agent_events, agent_run_store
+    except Exception:
+        return None
+    return {"run_id": root_run_id, "events": agent_events, "store": agent_run_store}
+
+
 def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                   trace_ctx=None, on_round=None):
     """循环主干：规划→取证→反思→（继续/停止）→Critic 门禁结论。
 
     四道缰绳在此统一执行；trace_ctx 非空时逐轮写 trace 事件。
+    payload 含 root_run_id 时（Agent-first 统一运行）：轮次边界发
+    统一事件、预算预留/结算、checkpoint 落盘、暂停/取消在轮次
+    边界生效（方案 §6.2/§7.3/§7.4）。
     """
     from .llm_client import CostCapExceeded
     by_name = {t.name: t for t in tools}
     stop_reason = None
     zero_streak = 0
     rule_fallback = RulePlanner(tools) if isinstance(planner, LLMPlanner) else None
+    hooks = _root_hooks(state)
+
+    def _emit(etype, payload, step_id=None):
+        if hooks is not None:
+            try:
+                hooks["events"].emit(hooks["run_id"], etype, payload,
+                                     step_id=step_id, agent_role="LoopEngine")
+            except Exception:
+                pass
+
+    def _control_stop():
+        """轮次边界控制检查：返回 stop_reason 或 None。"""
+        if hooks is None:
+            return None
+        try:
+            if hooks["store"].is_cancel_requested(hooks["run_id"]):
+                return "cancelled"
+            if hooks["store"].is_pause_requested(hooks["run_id"]):
+                return "paused"
+        except Exception:
+            pass
+        return None
 
     def _trace(event_type, payload, **kw):
         if trace_ctx is not None:
@@ -1332,6 +1397,28 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                                      "max_cost_cny": config.cost_cap(),
                                      "no_evidence_patience": config.no_evidence_patience},
                           "tools": sorted(by_name)})
+    # 案例先例检索（规划时）：命中先例入证据账本（source=case_precedent），
+    # 统一运行时下同步 emit evidence.added。
+    try:
+        from ..cases import precedent_evidence
+        _prec = precedent_evidence(
+            state.question, keyword=(state.payload or {}).get("keyword", ""),
+            exclude_run_id=(state.payload or {}).get("root_run_id"))
+        if _prec:
+            _items = []
+            for _pev in _prec:
+                _items.append(make_evidence(
+                    state.next_ev_seq(), "case", _pev["title"],
+                    "case_precedent", is_demo=False,
+                    key_numbers=_pev.get("key_numbers"),
+                    detail={"value": _pev.get("value", ""),
+                            "case_id": _pev.get("case_id")}))
+            _delta, _added = state.add_evidence(_items)
+            for _eid in _added:
+                _emit("evidence.added",
+                      {"evidence_id": _eid, "source": "case_precedent"})
+    except Exception:
+        pass
     _loop_started = time.monotonic()
     while True:
         if time.monotonic() - _loop_started >= config.wall_cap_s():
@@ -1345,6 +1432,18 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
         if isinstance(planner, LLMPlanner) and planner.cost_cny() >= config.cost_cap():
             stop_reason = "cost_cap"                           # 缰绳2 成本上限
             break
+        _ctl = _control_stop()
+        if _ctl:
+            stop_reason = _ctl
+            break
+        if hooks is not None:
+            try:
+                if not hooks["store"].reserve_budget(
+                        hooks["run_id"], credits=0.5, steps=1, tool_calls=2):
+                    stop_reason = "budget_exceeded"
+                    break
+            except Exception:
+                pass
         # 每轮一个 span（计划/工具/反思/证据增量），Langfuse trace 树层级
         round_span = trace_ctx.span(
             f"round-{state.steps + 1}", as_type="span", agent="LoopEngine",
@@ -1396,6 +1495,15 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                 outcome, delta, added_ids = _execute_tool(state, tool, args)
             round_delta += delta
             added_all += added_ids
+            _emit("tool.completed" if outcome.ok else "tool.failed",
+                  {"tool": name, "status": "succeeded" if outcome.ok else "failed",
+                   "evidence_delta": delta, "new_evidence_ids": added_ids,
+                   "summary": outcome.summary, "error": outcome.error or None,
+                   "child_run_id": f"{hooks['run_id']}:loop:{name}" if hooks else None},
+                  step_id=f"loop-round-{state.steps + 1}")
+            for _eid in added_ids:
+                _emit("evidence.added", {"evidence_id": _eid, "tool": name},
+                      step_id=f"loop-round-{state.steps + 1}")
             tool_results.append({"tool": name,
                                  "status": "ok" if outcome.ok else "failed",
                                  "duration_ms": outcome.duration_ms,
@@ -1445,6 +1553,26 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                 on_round(state)
             except Exception:
                 pass
+        if hooks is not None:
+            try:
+                hooks["store"].save_checkpoint(
+                    hooks["run_id"], "round_done",
+                    {"round": state.steps, "loop_run_id": state.run_id,
+                     "evidence_ids": [e["id"] for e in state.evidence],
+                     "steps": state.steps, "cost_cny": round(state.cost_cny, 6)})
+                _credits = 0.0
+                if isinstance(planner, LLMPlanner):
+                    _credits = float(planner.client.usage.get("qoder_credits") or 0)
+                hooks["store"].settle_budget(
+                    hooks["run_id"], credits_actual=_credits,
+                    usage={"cost_cny": round(state.cost_cny, 6),
+                           "tokens": "unavailable" if _credits else None,
+                           "round": state.steps})
+                _emit("budget.updated", {"round": state.steps,
+                                         "cost_cny": round(state.cost_cny, 6),
+                                         "qoder_credits": _credits})
+            except Exception:
+                pass
         if zero_streak >= config.no_evidence_patience:          # 缰绳3 证据增量
             stop_reason = "no_new_evidence"
             break
@@ -1491,6 +1619,42 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                  "tool_calls": state.tool_calls_total,
                  "evidence_count": len(state.evidence)}
     conclusion["loop"] = loop_meta
+    if (state.payload or {}).get("root_run_id"):
+        conclusion["root_run_id"] = state.payload["root_run_id"]
+    # 引用覆盖率门禁：claims 覆盖率 < 阈值 → result_quality 降 partial
+    try:
+        from ..context import assemble_context, coverage_gate
+        _claims = conclusion.get("claims") or state.llm_claims or []
+        _assembled = assemble_context(state.question, state.evidence,
+                                      state={"rounds": state.steps})
+        _gate_cov = coverage_gate(_claims, _assembled)
+        conclusion["citation_coverage"] = _gate_cov["citation_coverage"]
+        if not _gate_cov["passed"] and gate.get("passed"):
+            conclusion["result_quality"] = "partial"
+            conclusion["coverage_downgrade"] = _gate_cov["note"]
+        elif gate.get("passed"):
+            conclusion.setdefault("result_quality", "verified")
+        else:
+            conclusion.setdefault("result_quality", "insufficient_evidence")
+    except Exception:
+        pass
+    _emit("critic.completed", {"passed": gate.get("passed"),
+                               "reasons": gate.get("reasons"),
+                               "result_quality": conclusion.get("result_quality")})
+    # 案例记忆：仅 Critic 通过的结论沉淀（失败推测不入长期记忆）
+    if gate.get("passed") and conclusion.get("result_quality") in ("verified", "partial"):
+        try:
+            from ..cases import save_case_from_run
+            save_case_from_run(state.payload.get("root_run_id") or state.run_id,
+                               state.question,
+                               keyword=(state.payload or {}).get("keyword", ""),
+                               conclusion=str(conclusion.get("summary")
+                                              or conclusion.get("verdict") or "")[:500],
+                               verdict=conclusion.get("verdict"),
+                               confidence=conclusion.get("confidence")
+                               if isinstance(conclusion.get("confidence"), (int, float)) else None)
+        except Exception:
+            pass
     _trace("loop_conclusion", {"verdict": conclusion.get("verdict"),
                                "status": status, "loop": loop_meta})
     return {"conclusion": conclusion, "gate": gate, "status": status,
@@ -1641,9 +1805,15 @@ def _create_run_row(state, config):
 
 
 def run_loop_task(task_kind, payload, config=None):
-    """同步执行一类循环任务，返回完整运行记录（服务入口）。"""
+    """同步执行一类循环任务，返回完整运行记录（服务入口）。
+
+    payload 可带 root_run_id 关联 Agent-first 统一根 Run（旧入口收敛，
+    方案 §6.1）：loop_runs 记录经 conclusion.root_run_id 可回溯根运行。
+    """
     config = config or LoopConfig()
     state, tools, planner, reflect, conclude = _build_task(task_kind, payload, config)
+    if (payload or {}).get("root_run_id"):
+        state.payload["root_run_id"] = payload["root_run_id"]
     _create_run_row(state, config)
     _execute(state, tools, planner, reflect, conclude, config)
     return get_loop_run(state.run_id)

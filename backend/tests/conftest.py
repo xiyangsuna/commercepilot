@@ -107,6 +107,19 @@ def _pg_session_schema():
     os.environ["DATABASE_URL"] = url
     from app import db as _db
     _db.init_db()
+    # 懒建表预建（2026-12-15）：search_path 含 public（pgvector 需要），
+    # 若懒表只存在于 public，测试读路径会穿透到 public 的真实数据
+    # （analysis_chain_runs/loop_runs 曾因此污染隔离）。会话级在测试
+    # schema 内预建全部懒表，隔离时只清数据不删结构。
+    try:
+        from app.agents.analysis_chain import ensure_chain_schema
+        from app.agents.loop_engine import ensure_loop_schema
+        from app import agent_run_store as _ars
+        ensure_chain_schema()
+        ensure_loop_schema()
+        _ars.ensure_schema()
+    except Exception:
+        pass
     yield
     try:
         _db.close_pools()
@@ -141,7 +154,12 @@ def _pg_isolation():
     from app import db as _dbmod
     keep = set(_dbmod._CORE_TABLES) | {
         "apscheduler_jobs", "checkpoints", "checkpoint_writes",
-        "checkpoint_blobs", "checkpoint_migrations", "knowledge_vectors"}
+        "checkpoint_blobs", "checkpoint_migrations", "knowledge_vectors",
+        # 懒建表：只清数据保结构，避免删表后读路径穿透 public 真实数据
+        "analysis_chain_runs", "analysis_stages", "loop_runs",
+        "agent_run_events", "agent_outbox", "tool_executions",
+        "agent_approvals", "agent_checkpoints", "agent_messages",
+        "agent_evidence"}
     drop = [t for t in tables if t not in keep]
     keep_tables = [t for t in tables if t in keep]
     if drop:

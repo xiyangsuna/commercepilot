@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Bell, Bot, Boxes, ClipboardList, FileText, Flame, Headphones, LayoutDashboard, Megaphone, Package, RotateCcw, ScrollText, Settings, ShoppingBag, Star, TriangleAlert, Truck, Users } from 'lucide-react';
+import { BarChart3, Bell, Bot, Boxes, ClipboardCheck, ClipboardList, FileOutput, FileText, Flame, Headphones, Inbox, LayoutDashboard, ListChecks, Megaphone, Package, RotateCcw, ScrollText, Settings, ShoppingBag, Star, TriangleAlert, Truck, Users } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary';
 import { PENDING_CHANGED_EVENT, UNAUTHORIZED_EVENT, api, hasCachedGet, probeHealth } from './api';
 import { isAdminLike, loadSession, logout, openAdmin, verifySession, type Session } from './auth';
@@ -34,12 +34,22 @@ const AlertsCenter = lazy(() => import('./components/AlertsCenter'));
 const TeamCenter = lazy(() => import('./components/TeamCenter'));
 const ResidentAgentCard = lazy(() => import('./components/ResidentAgentCard'));
 const TeamStatusBar = lazy(() => import('./components/TeamStatusBar'));
+const AgentWorkspace = lazy(() => import('./components/agent/AgentWorkspace'));
+const AgentRunDetail = lazy(() => import('./components/agent/AgentRunDetail'));
+const AgentResults = lazy(() => import('./components/agent/AgentResults'));
+const AgentRunList = lazy(() => import('./components/agent/RunList'));
+const ApprovalsQueue = lazy(() => import('./components/ApprovalsQueue'));
 const NotificationsCenter = lazy(() => import('./components/gap/NotificationsCenter'));
 const ExportCenter = lazy(() => import('./components/gap/ExportCenter'));
 const ImportWizard = lazy(() => import('./components/gap/ImportWizard'));
 const ActivityTimeline = lazy(() => import('./components/gap/ActivityTimeline'));
 
 export type RouteKey =
+  | 'agent'
+  | 'agent-runs'
+  | 'agent-approvals'
+  | 'agent-results'
+  | 'agent-run'
   | 'today'
   | 'selection'
   | 'listing'
@@ -96,6 +106,24 @@ export interface AnalysisSeed {
   nonce: number;
 }
 
+const ROUTE_KEYS: RouteKey[] = [
+  'agent', 'agent-runs', 'agent-approvals', 'agent-results', 'agent-run',
+  'today', 'selection', 'listing', 'products', 'orders', 'aftersale',
+  'inventory', 'shipments', 'customers', 'support', 'reviews', 'marketing',
+  'hotspots', 'alerts', 'review', 'notifications', 'exports', 'imports',
+  'activity', 'team',
+];
+
+/** Hash 路由解析：#/agent/runs/{run_id} 为运行深链，其余沿用 #route 风格。默认进 Agent 工作台。 */
+function parseHashRoute(): { route: RouteKey; runId: string } {
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  const runMatch = raw.match(/^agent\/runs\/([^/?#]+)/);
+  if (runMatch) return { route: 'agent-run', runId: decodeURIComponent(runMatch[1]) };
+  const key = raw.split(/[/?#]/)[0] as RouteKey;
+  if (key === 'analysis' || key === 'knowledge') return { route: 'team', runId: '' };
+  return { route: ROUTE_KEYS.includes(key) ? key : 'agent', runId: '' };
+}
+
 function formatTime(iso?: string | null): string {
   if (!iso) return '';
   const date = new Date(iso);
@@ -106,10 +134,8 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(() => loadSession());
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState(false);
-  const [route, setRoute] = useState<RouteKey>(() => {
-    const hash = window.location.hash.replace('#', '') as RouteKey;
-    return ['today','selection','listing','products','orders','aftersale','inventory','shipments','customers','support','reviews','marketing','hotspots','alerts','review','notifications','exports','imports','activity','team'].includes(hash) ? hash : 'today';
-  });
+  const [route, setRoute] = useState<RouteKey>(() => parseHashRoute().route);
+  const [activeRunId, setActiveRunId] = useState<string>(() => parseHashRoute().runId);
   const [teamTab, setTeamTab] = useState<'overview' | 'pipelines' | 'graph' | 'replay' | 'analysis' | 'knowledge' | 'runs'>('overview');
   const [teamAgentId, setTeamAgentId] = useState<string | undefined>(undefined);
   const [teamNonce, setTeamNonce] = useState(0);
@@ -246,17 +272,34 @@ export default function App() {
     // 旧路由兼容：深度分析/知识库已归入 Agent 团队中心
     if (next === 'analysis') { setTeamTab('analysis'); setTeamNonce((n) => n + 1); setRoute('team'); window.location.hash = 'team'; return; }
     if (next === 'knowledge') { setTeamTab('knowledge'); setTeamNonce((n) => n + 1); setRoute('team'); window.location.hash = 'team'; return; }
+    if (next === 'agent-run') return; // 运行详情只经 goRun 深链进入
     setRoute(next);
-    if (window.location.hash.replace('#', '') !== next) window.location.hash = next;
+    if (window.location.hash.replace(/^#\/?/, '') !== next) window.location.hash = next;
   }, []);
+
+  /** 进入运行现场：统一 run_id 深链 #/agent/runs/{id}，刷新/分享链接可恢复同一运行。 */
+  const goRun = useCallback((runId: string) => {
+    if (!runId) return;
+    setActiveRunId(runId);
+    setRoute('agent-run');
+    const target = `/agent/runs/${encodeURIComponent(runId)}`;
+    if (window.location.hash !== `#${target}`) window.location.hash = target;
+  }, []);
+
+  // 深链缺 run_id 时回到工作台，不停留在空运行页。
+  useEffect(() => {
+    if (route === 'agent-run' && !activeRunId) navigate('agent');
+  }, [route, activeRunId, navigate]);
 
   // 浏览器后退/手动改 hash/刷新恢复：hash 是路由真源之一。
   useEffect(() => {
     const onHash = () => {
-      const hash = window.location.hash.replace('#', '') as RouteKey;
-      if (hash === 'analysis') { setTeamTab('analysis'); setRoute('team'); return; }
-      if (hash === 'knowledge') { setTeamTab('knowledge'); setRoute('team'); return; }
-      if (['today','selection','listing','products','orders','aftersale','inventory','shipments','customers','support','reviews','marketing','hotspots','alerts','review','notifications','exports','imports','activity','team'].includes(hash)) setRoute(hash);
+      const raw = window.location.hash.replace(/^#\/?/, '');
+      if (raw === 'analysis') { setTeamTab('analysis'); setRoute('team'); return; }
+      if (raw === 'knowledge') { setTeamTab('knowledge'); setRoute('team'); return; }
+      const parsed = parseHashRoute();
+      setRoute(parsed.route);
+      if (parsed.runId) setActiveRunId(parsed.runId);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -270,7 +313,7 @@ export default function App() {
     window.location.hash = 'team';
   }, []);
 
-  // 驻场卡跳转：route='team' 进工作台，其余按 route 跳对应业务域页（R-C 接线要求）。
+  // 驻场卡跳转：route='agent' 进 Agent 工作台，'team' 进团队辅助页，其余按 route 跳对应业务域页。
   const goResident = useCallback((route: string, agentId?: string) => {
     if (route === 'team') goTeam(agentId);
     else navigate(route as RouteKey);
@@ -298,14 +341,23 @@ export default function App() {
 
   const navGroups: ShellNavGroup[] = useMemo(() => [
     {
-      label: '今日运营',
+      label: 'Agent',
+      items: [
+        { key: 'agent', label: 'Agent 工作台', icon: Bot },
+        { key: 'agent-runs', label: '任务与运行', icon: ListChecks },
+        { key: 'agent-approvals', label: '待我处理', icon: Inbox, badge: actionCount },
+        { key: 'agent-results', label: '成果中心', icon: FileOutput },
+      ],
+    },
+    {
+      label: '业务数据 · 今日运营',
       items: [
         { key: 'today', label: '今日待办', icon: LayoutDashboard, badge: actionCount },
         { key: 'notifications', label: '通知中心', icon: Bell },
       ],
     },
     {
-      label: '商品中心',
+      label: '业务数据 · 商品中心',
       items: [
         { key: 'selection', label: '选品决策', icon: ShoppingBag },
         { key: 'listing', label: '上架物料', icon: FileText },
@@ -314,21 +366,21 @@ export default function App() {
       ],
     },
     {
-      label: '交易中心',
+      label: '业务数据 · 交易中心',
       items: [
         { key: 'orders', label: '订单管理', icon: ClipboardList },
         { key: 'aftersale', label: '售后工单', icon: RotateCcw, badge: pendingTickets },
       ],
     },
     {
-      label: '库存履约',
+      label: '业务数据 · 库存履约',
       items: [
         { key: 'inventory', label: '库存台账', icon: Boxes },
         { key: 'shipments', label: '发货记录', icon: Truck },
       ],
     },
     {
-      label: '客户中心',
+      label: '业务数据 · 客户中心',
       items: [
         { key: 'customers', label: '客户档案', icon: Users },
         { key: 'reviews', label: '评价管理', icon: Star },
@@ -336,20 +388,20 @@ export default function App() {
       ],
     },
     {
-      label: '营销中心',
+      label: '业务数据 · 营销中心',
       items: [
         { key: 'marketing', label: '活动策划', icon: Megaphone },
       ],
     },
     {
-      label: '市场洞察',
+      label: '业务数据 · 市场洞察',
       items: [
         { key: 'hotspots', label: '热点日报', icon: Flame },
         { key: 'alerts', label: '经营告警', icon: Bell },
       ],
     },
     {
-      label: '数据分析',
+      label: '业务数据 · 数据分析',
       items: [
         { key: 'review', label: '经营复盘', icon: BarChart3 },
         { key: 'exports', label: '导出中心', icon: ClipboardList },
@@ -357,9 +409,9 @@ export default function App() {
       ],
     },
     {
-      label: 'Agent 团队中心',
+      label: 'Agent 团队（辅助）',
       items: [
-        { key: 'team', label: 'Agent 团队', icon: Bot },
+        { key: 'team', label: '团队总览与知识库', icon: ClipboardCheck },
       ],
     },
   ], [actionCount, pendingTickets]);
@@ -419,9 +471,35 @@ export default function App() {
         </div>
       ) : (
         <ErrorBoundary key={route} label="运营页面"><div key={route} className="live-page-in"><Suspense fallback={<LoadingState label="正在加载页面…" />}>
+          {route === 'agent' && (
+            <AgentWorkspace onOpenRun={goRun} onOpenApprovals={() => navigate('agent-approvals')} />
+          )}
+          {route === 'agent-runs' && (
+            <div className="page-shell">
+              <h1 className="mb-4 flex items-center gap-2 text-xl font-semibold"><ListChecks className="h-5 w-5" /> 任务与运行</h1>
+              <AgentRunList onOpenRun={goRun} refreshKey={runsKey} />
+            </div>
+          )}
+          {route === 'agent-approvals' && (
+            <div className="page-shell">
+              <h1 className="mb-4 flex items-center gap-2 text-xl font-semibold"><Inbox className="h-5 w-5" /> 待我处理</h1>
+              <ApprovalsQueue onOpenRun={goRun} />
+            </div>
+          )}
+          {route === 'agent-results' && (
+            <AgentResults onOpenRun={goRun} />
+          )}
+          {route === 'agent-run' && activeRunId && (
+            <AgentRunDetail key={activeRunId} runId={activeRunId} onBack={() => navigate('agent')} />
+          )}
+          {route === 'agent-run' && !activeRunId && (
+            <div className="page-shell">
+              <p className="text-sm text-muted-foreground">链接缺少运行编号，正在回到工作台…</p>
+            </div>
+          )}
           {route === 'today' && (
             <>
-              <TeamStatusBar onNavigate={() => goTeam()} className="mb-4" />
+              <TeamStatusBar onNavigate={() => navigate('agent')} className="mb-4" />
               <Overview
                 market={market}
                 onNavigate={navigate}
@@ -434,7 +512,7 @@ export default function App() {
           )}
           {route === 'selection' && (
             <>
-              <ResidentAgentCard domain="selection" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="selection" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <SelectionLab
                 market={market}
                 seed={selectionSeed}
@@ -447,79 +525,79 @@ export default function App() {
           )}
           {route === 'listing' && (
             <>
-              <ResidentAgentCard domain="listing" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="listing" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <PipelineWorkbench market={market} seed={listingSeed} onSelection={goSelection} onPrefillToProducts={() => navigate('products')} />
             </>
           )}
           {route === 'products' && (
             <>
-              <ResidentAgentCard domain="products" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="products" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <ProductsCenter />
             </>
           )}
           {route === 'orders' && (
             <>
-              <ResidentAgentCard domain="orders" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="orders" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <OrdersCenter />
             </>
           )}
           {route === 'aftersale' && (
             <>
-              <ResidentAgentCard domain="orders" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="orders" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <AftersaleCenter onTransferToSupport={() => navigate('support')} />
             </>
           )}
           {route === 'inventory' && (
             <>
-              <ResidentAgentCard domain="inventory" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="inventory" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <InventoryCenter initialTab="ledger" />
             </>
           )}
           {route === 'shipments' && (
             <>
-              <ResidentAgentCard domain="inventory" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="inventory" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <InventoryCenter initialTab="shipments" />
             </>
           )}
           {route === 'customers' && (
             <>
-              <ResidentAgentCard domain="customers" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="customers" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <CustomersCenter onOpenSupport={() => navigate('support')} />
             </>
           )}
           {route === 'reviews' && (
             <>
-              <ResidentAgentCard domain="customers" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="customers" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <ReviewsCenter />
             </>
           )}
           {route === 'support' && (
             <>
-              <ResidentAgentCard domain="support" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="support" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <SupportDesk />
             </>
           )}
           {route === 'marketing' && (
             <>
-              <ResidentAgentCard domain="marketing" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="marketing" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <MarketingCenter onNavigate={(r) => navigate(r as RouteKey)} />
             </>
           )}
           {route === 'hotspots' && (
             <>
-              <ResidentAgentCard domain="hotspots" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="hotspots" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <HotspotBrand market={market} onSelection={goSelection} onAnalysis={goAnalysis} />
             </>
           )}
           {route === 'alerts' && (
             <>
-              <ResidentAgentCard domain="hotspots" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="hotspots" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <AlertsCenter />
             </>
           )}
           {route === 'review' && (
             <>
-              <ResidentAgentCard domain="review" onNavigate={goResident} className="mb-4" />
+              <ResidentAgentCard domain="review" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <BusinessReview
                 market={market}
                 onNavigate={(next) => { if (next === 'admin') openAdmin('overview'); else navigate(next); }}
@@ -543,11 +621,12 @@ export default function App() {
               onListing={goListing}
               onAnalysis={goAnalysis}
               onNavigate={(next) => navigate(next as RouteKey)}
+              onOpenRun={goRun}
             />
           )}
         </Suspense></div></ErrorBoundary>
       )}
-      {live && <AgentEntry route={route} onAnalysis={goAnalysis} />}
+      {live && <AgentEntry route={route} onOpenRun={goRun} />}
     </AppShell>
   );
 }

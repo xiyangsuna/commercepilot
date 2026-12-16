@@ -455,6 +455,7 @@ def save_provider_config(provider_id: str, api_key: str = None,
     entry["updated_at"] = datetime.now(timezone.utc).isoformat()
     store["providers"][provider_id] = entry
     save_store(store)
+    bump_config_version()
     return provider_status(provider_id, store)
 
 
@@ -462,6 +463,7 @@ def clear_provider_config(provider_id: str) -> dict:
     store = load_store()
     store["providers"].pop(provider_id, None)
     save_store(store)
+    bump_config_version()
     return provider_status(provider_id, store)
 
 
@@ -985,12 +987,86 @@ def qoder_list_models(token: str = "", timeout_s: float = 30.0, runner=None) -> 
     return names
 
 
-def _run_subprocess(cmd: list, timeout_s: float, env: dict = None, cwd: str = None) -> dict:
+# Qoder 子进程取消注册表（方案 §7.4）：run_id → 在途 Popen 集合。
+# subprocess.run 无法运行级取消；改 Popen 后 cancel_qoder 可 terminate。
+_QODER_PROCS: dict = {}
+_QODER_CANCELLED: set = set()
+
+
+class QoderCancelledError(RuntimeError):
+    """Qoder 调用被运行级取消终止（调用方须分类为 cancelled，不伪装成功）。"""
+
+
+def _register_qoder_proc(run_id, proc):
+    if run_id:
+        _QODER_PROCS.setdefault(run_id, set()).add(proc)
+
+
+def _unregister_qoder_proc(run_id, proc):
+    if run_id and run_id in _QODER_PROCS:
+        _QODER_PROCS[run_id].discard(proc)
+        if not _QODER_PROCS[run_id]:
+            _QODER_PROCS.pop(run_id, None)
+
+
+def cancel_qoder(run_id: str) -> bool:
+    """终止某运行在途的 Qoder 子进程：terminate → 3s 未退则 kill。
+
+    返回是否找到并终止了在途进程。取消后该运行的后续 Qoder 调用
+    直接抛 QoderCancelledError（迟到调用不新起进程）。
+    """
+    if not run_id:
+        return False
+    _QODER_CANCELLED.add(run_id)
+    procs = list(_QODER_PROCS.get(run_id) or [])
+    killed = False
+    for proc in procs:
+        try:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=3)
+                except Exception:
+                    proc.kill()
+                killed = True
+        except Exception:
+            pass
+    return killed
+
+
+def clear_qoder_cancel(run_id: str) -> None:
+    """新 attempt 开始时清除取消标记（重试运行可用）。"""
+    _QODER_CANCELLED.discard(run_id)
+
+
+def _run_subprocess(cmd: list, timeout_s: float, env: dict = None, cwd: str = None,
+                    run_id: str = None) -> dict:
+    """Popen 执行并登记取消句柄；超时 kill 并抛 TimeoutExpired（语义不变）。
+
+    run_id 给定时：取消标记已置 → 不起进程直接抛 QoderCancelledError；
+    执行中被 cancel_qoder 终止 → 抛 QoderCancelledError。
+    """
     import subprocess
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
-                          timeout=timeout_s, env=env, cwd=cwd)
-    return {"returncode": proc.returncode, "stdout": proc.stdout or "",
-            "stderr": proc.stderr or ""}
+    if run_id and run_id in _QODER_CANCELLED:
+        raise QoderCancelledError(f"Qoder 调用已取消（run_id={run_id}）")
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, encoding="utf-8", env=env, cwd=cwd)
+    _register_qoder_proc(run_id, proc)
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        try:
+            proc.communicate(timeout=5)
+        except Exception:
+            pass
+        raise
+    finally:
+        _unregister_qoder_proc(run_id, proc)
+    if run_id and run_id in _QODER_CANCELLED:
+        raise QoderCancelledError(f"Qoder 调用已取消（run_id={run_id}）")
+    return {"returncode": proc.returncode, "stdout": stdout or "",
+            "stderr": stderr or ""}
 
 
 def _qoder_prompt(messages: list, tools: list = None):
@@ -1075,6 +1151,7 @@ def _parse_qoder_tool_calls(text: str):
 
 def call_qoder_cli(messages: list, tools: list = None, model: str = "",
                    timeout_s: float = 300.0, max_tokens: int = None,
+                   run_id: str = None,
                    token: str = "", runner=None) -> dict:
     """官方 CLI 无头调用，禁用自有工具与 MCP，使用 PAT 或显式本机登录。"""
     exe = find_qoder_cli()
@@ -1103,7 +1180,14 @@ def call_qoder_cli(messages: list, tools: list = None, model: str = "",
     import tempfile
     with tempfile.TemporaryDirectory(prefix="cp-qoder-") as workdir:
         try:
-            proc = run(cmd, timeout_s=timeout_s, env=_qoder_env(tok), cwd=workdir)
+            import inspect as _inspect
+            if "run_id" in _inspect.signature(run).parameters:
+                proc = run(cmd, timeout_s=timeout_s, env=_qoder_env(tok),
+                           cwd=workdir, run_id=run_id)
+            else:
+                proc = run(cmd, timeout_s=timeout_s, env=_qoder_env(tok), cwd=workdir)
+        except QoderCancelledError:
+            raise
         except TimeoutError as e:
             raise RuntimeError(f"qodercli 调用超时（>{timeout_s:.0f}s）") from e
         except Exception as e:
@@ -1139,3 +1223,32 @@ def call_qoder_cli(messages: list, tools: list = None, model: str = "",
                       "tool_protocol": tool_protocol,
                       "qoder_model": model,
                       "qoder_duration_api_ms": int(data.get("duration_api_ms") or 0)}}
+
+
+# ---- 配置版本计数（管理端改配置递增；运行快照固定版本，方案 §5.3） ----
+def _config_version_table(c):
+    c.execute("CREATE TABLE IF NOT EXISTS model_config_version("
+              "id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER DEFAULT 1, "
+              "updated_at TEXT)")
+
+
+def config_version() -> int:
+    from .. import db as _db
+    c = _db.conn()
+    _config_version_table(c)
+    row = c.execute("SELECT version FROM model_config_version WHERE id=1").fetchone()
+    if not row:
+        c.execute("INSERT INTO model_config_version(id, version) VALUES(1, 1)")
+        c.commit()
+        return 1
+    return int(row[0])
+
+
+def bump_config_version() -> int:
+    from .. import db as _db
+    c = _db.conn()
+    _config_version_table(c)
+    v = config_version() + 1
+    c.execute("UPDATE model_config_version SET version=? WHERE id=1", (v,))
+    c.commit()
+    return v

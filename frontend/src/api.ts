@@ -1175,6 +1175,193 @@ export const api = {
   },
 };
 
+// ============================================================
+// Agent-first 统一任务 API（方案 §9 契约）
+// 独立通道：不走 GET 缓存（运行快照必须新鲜），不走 202 长任务轮询
+// （创建任务的 202 是受理回执而非 job 句柄）。错误保留 HTTP 状态，
+// 409/412 由调用方按「内容已变化」口径处理，文案仍经友好映射。
+// ============================================================
+
+import type {
+  AgentApproval,
+  AgentArtifact,
+  AgentEvidence,
+  AgentPlan,
+  AgentRunListItem,
+  AgentTaskDetail,
+  AgentWorkspaceData,
+  ApprovalDecision,
+  CreateAgentTaskRequest,
+  CreateAgentTaskResponse,
+  RunCommand,
+  RunSnapshot,
+} from './types';
+import {
+  normalizeAgentApproval,
+  normalizeAgentArtifact,
+  normalizeAgentEvidence,
+  normalizeRunListItem,
+  normalizeRunSnapshot,
+  normalizeTaskDetail,
+  normalizeWorkspace,
+} from './types';
+
+export function newIdempotencyKey(): string {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+async function agentFetch<T>(path: string, init?: RequestInit, timeoutMs = 15000): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${getApiBase()}${path}`, {
+      ...init,
+      signal: ctrl.signal,
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    });
+    if (!response.ok) {
+      if (response.status === 401) notifyUnauthorized();
+      throw new ApiError(await readError(response), response.status);
+    }
+    return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(networkFriendly(error));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const agentPost = <T,>(path: string, body: unknown, timeoutMs = 15000) =>
+  agentFetch<T>(path, { method: 'POST', body: JSON.stringify(body ?? {}) }, timeoutMs);
+
+export async function createAgentTask(body: CreateAgentTaskRequest): Promise<CreateAgentTaskResponse> {
+  const raw = await agentPost<Record<string, unknown>>('/api/agent/tasks', {
+    ...body,
+    idempotency_key: body.idempotency_key ?? newIdempotencyKey(),
+  }, 20000);
+  return {
+    task_id: String(raw.task_id ?? ''),
+    run_id: String(raw.run_id ?? ''),
+    status: (String(raw.status ?? 'queued') as CreateAgentTaskResponse['status']),
+    version: typeof raw.version === 'number' ? raw.version : 1,
+    next_action: String(raw.next_action ?? 'wait_for_plan'),
+  };
+}
+
+export async function getRun(runId: string): Promise<RunSnapshot> {
+  return normalizeRunSnapshot(await agentFetch(`/api/agent/runs/${encodeURIComponent(runId)}`));
+}
+
+export async function listRuns(params: { status?: string; limit?: number } = {}): Promise<{ items: AgentRunListItem[]; total: number }> {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set('status', params.status);
+  qs.set('limit', String(params.limit ?? 50));
+  const raw = await agentFetch<Record<string, unknown>>(`/api/agent/runs?${qs.toString()}`);
+  const list = Array.isArray(raw.items) ? raw.items : Array.isArray(raw) ? raw : [];
+  const items = list.map(normalizeRunListItem).filter((x) => x.run_id);
+  return { items, total: typeof raw.total === 'number' ? raw.total : items.length };
+}
+
+export async function getWorkspace(): Promise<AgentWorkspaceData> {
+  return normalizeWorkspace(await agentFetch('/api/agent/workspace'));
+}
+
+export async function confirmPlan(runId: string, body: { expected_version: number; plan?: AgentPlan | null; idempotency_key?: string }): Promise<RunSnapshot> {
+  const raw = await agentPost<Record<string, unknown>>(`/api/agent/runs/${encodeURIComponent(runId)}/plan/confirm`, {
+    expected_version: body.expected_version,
+    ...(body.plan ? { plan: body.plan } : {}),
+    idempotency_key: body.idempotency_key ?? newIdempotencyKey(),
+  });
+  // 后端可返回完整快照或轻量确认体；轻量体时回拉快照保证调用方拿到真源。
+  if (raw && (raw.run_id || raw.run_status || raw.status)) return normalizeRunSnapshot(raw);
+  return getRun(runId);
+}
+
+export async function sendCommand(runId: string, command: RunCommand, opts: { expected_version?: number; reason?: string } = {}): Promise<RunSnapshot> {
+  const raw = await agentPost<Record<string, unknown>>(`/api/agent/runs/${encodeURIComponent(runId)}/commands`, {
+    command,
+    ...(opts.expected_version != null ? { expected_version: opts.expected_version } : {}),
+    ...(opts.reason ? { reason: opts.reason } : {}),
+    idempotency_key: newIdempotencyKey(),
+  });
+  if (raw && (raw.run_id || raw.run_status || raw.status)) return normalizeRunSnapshot(raw);
+  return getRun(runId);
+}
+
+export async function listEvidence(runId: string, params: { limit?: number; offset?: number } = {}): Promise<{ items: AgentEvidence[]; total: number }> {
+  const qs = new URLSearchParams({ limit: String(params.limit ?? 50), offset: String(params.offset ?? 0) });
+  const raw = await agentFetch<Record<string, unknown>>(`/api/agent/runs/${encodeURIComponent(runId)}/evidence?${qs.toString()}`);
+  const list = Array.isArray(raw.items) ? raw.items : Array.isArray(raw) ? raw : [];
+  const items = list.map(normalizeAgentEvidence).filter((x) => x.evidence_id);
+  return { items, total: typeof raw.total === 'number' ? raw.total : items.length };
+}
+
+export async function listArtifacts(runId: string): Promise<{ items: AgentArtifact[] }> {
+  const raw = await agentFetch<Record<string, unknown>>(`/api/agent/runs/${encodeURIComponent(runId)}/artifacts`);
+  const list = Array.isArray(raw.items) ? raw.items : Array.isArray(raw) ? raw : [];
+  return { items: list.map(normalizeAgentArtifact).filter((x) => x.artifact_id) };
+}
+
+export interface ApprovalDecisionResult {
+  ok: boolean;
+  approval?: AgentApproval;
+  artifact?: AgentArtifact;
+  snapshot?: RunSnapshot;
+  raw: Record<string, unknown>;
+}
+
+export async function decideApproval(
+  approvalId: string,
+  body: {
+    decision: ApprovalDecision;
+    expected_artifact_version?: number | null;
+    expected_artifact_hash?: string | null;
+    edited_content?: unknown;
+    reason?: string;
+  },
+): Promise<ApprovalDecisionResult> {
+  const raw = await agentPost<Record<string, unknown>>(`/api/agent/approvals/${encodeURIComponent(approvalId)}/decision`, {
+    decision: body.decision,
+    ...(body.expected_artifact_version != null ? { expected_artifact_version: body.expected_artifact_version } : {}),
+    ...(body.expected_artifact_hash ? { expected_artifact_hash: body.expected_artifact_hash } : {}),
+    ...(body.edited_content !== undefined ? { edited_content: body.edited_content } : {}),
+    ...(body.reason ? { reason: body.reason } : {}),
+    idempotency_key: newIdempotencyKey(),
+  });
+  notifyPendingChanged();
+  return {
+    ok: raw.ok !== false,
+    approval: raw.approval ? normalizeAgentApproval(raw.approval) : undefined,
+    artifact: raw.artifact ? normalizeAgentArtifact(raw.artifact) : undefined,
+    snapshot: raw.snapshot || raw.run ? normalizeRunSnapshot(raw.snapshot ?? raw.run) : undefined,
+    raw,
+  };
+}
+
+export async function sendTaskMessage(taskId: string, body: { text: string; attachment_ids?: string[] }): Promise<{ ok: boolean; message_version?: number }> {
+  const raw = await agentPost<Record<string, unknown>>(`/api/agent/tasks/${encodeURIComponent(taskId)}/messages`, {
+    text: body.text,
+    attachment_ids: body.attachment_ids ?? [],
+    idempotency_key: newIdempotencyKey(),
+  });
+  return { ok: raw.ok !== false, message_version: typeof raw.message_version === 'number' ? raw.message_version : undefined };
+}
+
+export async function getTaskDetail(taskId: string): Promise<AgentTaskDetail> {
+  return normalizeTaskDetail(await agentFetch(`/api/taskcenter/tasks/${encodeURIComponent(taskId)}`));
+}
+
+/** 409/412 版本冲突判定（计划确认与审批共用口径）。 */
+export function isVersionConflict(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 409 || error.status === 412);
+}
+
 export function subscribeAnalysisEvents(
   id: string,
   handlers: { onEvent: (event: TraceEvent) => void; onOpen?: () => void; onFallback: (reason: string) => void },

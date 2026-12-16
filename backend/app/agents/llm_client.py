@@ -38,6 +38,9 @@ class LLMOutputInvalid(LLMError):
 class CostCapExceeded(LLMError):
     """单次运行成本达到上限，熔断。"""
 
+class LLMCancelled(LLMError):
+    """运行被取消（Qoder 子进程已终止）；不 fallback、不重试、不伪装成功。"""
+
 
 def _now():
     return datetime.now(timezone.utc).isoformat()
@@ -70,6 +73,24 @@ class LLMClient:
                       "provider": self.config.provider,
                       "model": self.config.model,
                       "fallback_used": None, "gateway": self.gateway}
+
+    def effective_config(self) -> dict:
+        """实际生效模型配置（运行快照与管理端差异标注依据）。"""
+        cfg = self.config
+        version = None
+        try:
+            from .model_providers import config_version
+            version = config_version()
+        except Exception:
+            version = None
+        return {
+            "provider": cfg.provider, "model": cfg.model,
+            "config_version": version,
+            "context_window": getattr(cfg, "context_window", None),
+            "reasoning_effort": getattr(cfg, "reasoning_effort", None),
+            "tool_protocol": "prompt_json" if cfg.provider == "qoder" else "native",
+            "gateway": self.gateway, "enabled": self.enabled,
+        }
 
     @property
     def enabled(self) -> bool:
@@ -109,14 +130,17 @@ class LLMClient:
         if entry.get("provider") == "qoder":
             # Qoder：官方 qodercli 无头模式薄层（工具走提示词 JSON 协议，
             # 解析失败按纯文本降级并在 usage 标注；限制见 docs/model-providers.md）
-            from .model_providers import call_qoder_cli
+            from .model_providers import QoderCancelledError, call_qoder_cli
             try:
                 return call_qoder_cli(
                     messages, tools=tools,
                     model=entry["litellm_model"].split("/", 1)[-1],
                     timeout_s=max(self.config.timeout_s, 180.0),
                     max_tokens=max_tokens,
+                    run_id=getattr(self, "run_id", None),
                     token=entry.get("api_key") or "")
+            except QoderCancelledError as e:
+                raise LLMCancelled(str(e)) from e
             except Exception as e:
                 raise LLMUnavailable(str(e)) from e
         if entry.get("provider") == "claude_code":
@@ -192,13 +216,17 @@ class LLMClient:
     # ---- 主入口 ----
 
     def chat(self, messages: list, tools: list = None,
-             max_tokens: int = None, scene: str = None) -> dict:
+             max_tokens: int = None, scene: str = None,
+             run_id: str = None) -> dict:
         """单步 chat：provider 链 fallback + 退避重试 + 限流 + 成本熔断。
 
         返回 {content, tool_calls, finish_reason, usage}。
         scene（deep2-models）：本次调用按场景路由取模型（覆盖构造时 scene），
-        路由未命中时保持当前 config 不变。
+        路由未命中时保持当前 config 不变。run_id 给定时登记为取消句柄
+        归属（Qoder 子进程可经 cancel_qoder(run_id) 终止）。
         """
+        if run_id:
+            self.run_id = run_id
         if scene and scene != self.scene and self._transport is None:
             cfg = llm_config(scene)
             if cfg.provider != self.config.provider or cfg.model != self.config.model:
@@ -226,6 +254,8 @@ class LLMClient:
             try:
                 return self._chat_one_provider(entry, messages, tools, max_tokens)
             except CostCapExceeded:
+                raise
+            except LLMCancelled:
                 raise
             except LLMOutputInvalid:
                 raise
@@ -350,9 +380,9 @@ class LLMClient:
                 "usage": dict(self.usage)}
 
     def chat_json(self, messages: list, tools: list = None,
-                  max_tokens: int = None) -> dict:
+                  max_tokens: int = None, run_id: str = None) -> dict:
         """单步 chat 并把 content 解析为 JSON 对象（容忍代码围栏）。"""
-        out = self.chat(messages, tools=tools, max_tokens=max_tokens)
+        out = self.chat(messages, tools=tools, max_tokens=max_tokens, run_id=run_id)
         if out["tool_calls"]:
             return out
         text = (out["content"] or "").strip()

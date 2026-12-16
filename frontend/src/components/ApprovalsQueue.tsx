@@ -1,81 +1,80 @@
-// 待批准集合队列（refactor-framework P2-19）：按类分组、逐类审、批量发布、过期标记。
-import { useCallback, useEffect, useState } from 'react';
-import { Check, GripVertical, X, RefreshCw } from 'lucide-react';
+// 待我处理（Agent-first 升级）：统一审批卡列表 + 等待补充清单。
+// 批量处理仅限同类同风险；409/412 明确提示内容已变化。
+// 旧团队待批准队列保留为历史区（统一服务未就绪时兜底展示真实数据）。
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, CircleHelp, Loader2, RefreshCw, ShieldAlert, X } from 'lucide-react';
 import { useLiveEvent } from '../live/hooks';
-import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { Checkbox } from './ui/checkbox';
 import { EmptyState } from './ui/empty-state';
-import { SectionCard } from './shared';
-import { api, friendlyError } from '../api';
-import { toast } from 'sonner';
+import { SectionCard, toast } from './shared';
+import { api, decideApproval, friendlyError, getRun, getWorkspace, isVersionConflict } from '../api';
+import type { AgentApproval, AgentRunListItem } from '../types';
+import ActionApprovalCard from './agent/ActionApprovalCard';
+import { RunListItemRow } from './agent/RunList';
 
-type Group = {
+type LegacyGroup = {
   class: string; class_label: string; count: number; expired_count: number;
   items: { id: string; title: string; detail: string; agent: string; created_at: string | null; age_days: number | null; expired: boolean }[];
 };
 
-function SortableRow({ id, isNew, children }: { id: string; isNew: boolean; children: React.ReactNode }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
-  return (
-    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex items-start gap-3 px-3 py-2.5 ${isNew ? 'live-row-new' : ''} ${isDragging ? 'live-dragging' : ''}`} {...attributes}>
-      <button type="button" {...listeners} className="mt-1 shrink-0 cursor-grab touch-none text-muted-foreground" aria-label="拖拽调整处理顺序">
-        <GripVertical className="h-4 w-4" />
-      </button>
-      {children}
-    </li>
-  );
-}
-
-export default function ApprovalsQueue() {
-  const [groups, setGroups] = useState<Group[]>([]);
-  const [total, setTotal] = useState(0);
-  const [selected, setSelected] = useState<Record<string, Set<string>>>({});
+export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: string) => void }) {
+  const [approvals, setApprovals] = useState<AgentApproval[]>([]);
+  const [waitingInput, setWaitingInput] = useState<AgentRunListItem[]>([]);
+  const [legacyGroups, setLegacyGroups] = useState<LegacyGroup[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState('');
   const [loaded, setLoaded] = useState(false);
-  const [order, setOrder] = useState<Record<string, string[]>>(() => {
-    try { return JSON.parse(localStorage.getItem('cp-approvals-order') ?? '{}') as Record<string, string[]>; } catch { return {}; }
-  });
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
-  const [newIds, setNewIds] = useState<Set<string>>(new Set());
-  const prevIdsRef = useState<Set<string>>(new Set())[0];
-
-  const orderedItems = (g: Group) => {
-    const saved = order[g.class] ?? [];
-    const byId = new Map(g.items.map((i) => [i.id, i]));
-    const head = saved.filter((id) => byId.has(id)).map((id) => byId.get(id)!);
-    const tail = g.items.filter((i) => !saved.includes(i.id));
-    return [...head, ...tail];
-  };
-
-  const onDragEnd = (cls: string) => (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const g = groups.find((x) => x.class === cls);
-    if (!g) return;
-    const ids = orderedItems(g).map((i) => i.id);
-    const from = ids.indexOf(String(active.id)); const to = ids.indexOf(String(over.id));
-    if (from < 0 || to < 0) return;
-    const next = { ...order, [cls]: arrayMove(ids, from, to) };
-    setOrder(next);
-    try { localStorage.setItem('cp-approvals-order', JSON.stringify(next)); } catch { /* 存储不可用时仅内存 */ }
-  };
+  const [agentError, setAgentError] = useState('');
 
   const load = useCallback(async () => {
+    setAgentError('');
     try {
-      const r = await api.teamApprovals();
-      const allIds = new Set(r.groups.flatMap((g) => g.items.map((i) => i.id)));
-      setNewIds(new Set([...allIds].filter((id) => !prevIdsRef.has(id))));
-      prevIdsRef.clear(); allIds.forEach((id) => prevIdsRef.add(id));
-      setGroups(r.groups);
-      setTotal(r.total);
-      setSelected({});
+      const ws = await getWorkspace();
+      setWaitingInput(ws.waiting_input);
+      const collected: AgentApproval[] = [];
+      for (const run of ws.waiting_approval.slice(0, 12)) {
+        try {
+          const snap = await getRun(run.run_id);
+          for (const a of snap.approvals ?? []) {
+            if (a.status === 'pending') collected.push(a);
+          }
+          const covered = new Set(collected.map((a) => a.artifact_id).filter(Boolean));
+          for (const artifact of snap.artifacts) {
+            if (artifact.approval_status === 'pending' && artifact.approval_id && !covered.has(artifact.artifact_id)) {
+              collected.push({
+                approval_id: artifact.approval_id,
+                run_id: run.run_id,
+                artifact_id: artifact.artifact_id,
+                artifact_version: artifact.version,
+                artifact_hash: artifact.content_hash,
+                kind: artifact.kind,
+                title: artifact.title || run.goal,
+                content: artifact.content,
+                risk_level: 'medium',
+                status: 'pending',
+                execution_status: artifact.execution_status,
+                created_at: artifact.created_at,
+                business_ref: artifact.business_ref,
+              });
+            }
+          }
+        } catch {
+          // 单个运行拉取失败不阻塞其余待批项。
+        }
+      }
+      setApprovals(collected);
+      setSelected(new Set());
     } catch (err) {
-      toast.error(friendlyError(err, '待批准集合加载失败'));
+      setApprovals([]);
+      setWaitingInput([]);
+      setAgentError(friendlyError(err, '统一待批列表加载失败'));
+    }
+    try {
+      const legacy = await api.teamApprovals();
+      setLegacyGroups(legacy.groups.filter((g) => g.count > 0));
+    } catch {
+      setLegacyGroups([]);
     } finally {
       setLoaded(true);
     }
@@ -84,16 +83,47 @@ export default function ApprovalsQueue() {
   useEffect(() => { void load(); }, [load]);
   useLiveEvent('approvals.count_changed', () => { void load(); });
 
-  const toggle = (cls: string, id: string) => {
+  const selectedApprovals = useMemo(
+    () => approvals.filter((a) => selected.has(a.approval_id)),
+    [approvals, selected],
+  );
+  const batchEligible = selectedApprovals.length > 1
+    && selectedApprovals.every((a) => a.kind === selectedApprovals[0].kind && a.risk_level === selectedApprovals[0].risk_level);
+
+  const toggleSelect = (approvalId: string, checked: boolean) => {
     setSelected((prev) => {
-      const set = new Set(prev[cls] ?? []);
-      if (set.has(id)) set.delete(id); else set.add(id);
-      return { ...prev, [cls]: set };
+      const next = new Set(prev);
+      if (checked) next.add(approvalId); else next.delete(approvalId);
+      return next;
     });
   };
 
-  const decide = async (cls: string, ids: string[], decision: 'approve' | 'reject') => {
-    if (!ids.length) return;
+  const batchDecide = async (decision: 'approve' | 'reject') => {
+    if (!batchEligible) return;
+    setBusy(`batch-${decision}`);
+    let ok = 0;
+    let conflict = 0;
+    let failed = 0;
+    for (const approval of selectedApprovals) {
+      try {
+        await decideApproval(approval.approval_id, {
+          decision,
+          expected_artifact_version: approval.artifact_version ?? undefined,
+          expected_artifact_hash: approval.artifact_hash ?? undefined,
+        });
+        ok += 1;
+      } catch (err) {
+        if (isVersionConflict(err)) conflict += 1; else failed += 1;
+      }
+    }
+    toast[failed || conflict ? 'error' : 'success'](
+      `批量${decision === 'approve' ? '批准' : '驳回'}完成：成功 ${ok} 项${conflict ? `，内容已变化 ${conflict} 项需重新确认` : ''}${failed ? `，失败 ${failed} 项` : ''}`,
+    );
+    setBusy('');
+    await load();
+  };
+
+  const legacyDecide = async (cls: string, ids: string[], decision: 'approve' | 'reject') => {
     setBusy(`${cls}-${decision}`);
     try {
       const r = await api.approvalsBatchDecide(cls, ids, decision);
@@ -106,69 +136,112 @@ export default function ApprovalsQueue() {
     }
   };
 
-  const nonEmpty = groups.filter((g) => g.count > 0);
+  const legacyTotal = legacyGroups.reduce((sum, g) => sum + g.count, 0);
 
   return (
-    <SectionCard
-      title="待批准集合"
-      description="Agent 产出先进入集合待审：逐类审理后批量发布；超过 7 天未审标记过期。发布前不落库、不发送。拖拽手柄可调整处理顺序（本机保存）。"
-      extra={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw /> 刷新</Button>}
-    >
-      {loaded && total === 0 ? (
-        <EmptyState title="暂无待批准事项" description="Agent 产出（调价、客服草稿、活动方案等）会先进入这里等你审理。" />
-      ) : (
-        <div className="space-y-5">
-          {nonEmpty.map((g) => {
-            const sel = selected[g.class] ?? new Set<string>();
-            return (
+    <div className="space-y-4">
+      <SectionCard
+        title="等待补充"
+        description="Agent 缺少关键条件时停在这里；进入运行现场补充后，同一运行会继续，不会重新跑一遍。"
+        extra={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw /> 刷新</Button>}
+      >
+        {waitingInput.length ? (
+          <ul className="space-y-2">
+            {waitingInput.map((item) => <RunListItemRow key={item.run_id} item={item} onOpenRun={onOpenRun} />)}
+          </ul>
+        ) : (
+          <EmptyState title="暂无等待补充的任务" description="需要你提供成本、范围或数据源时，任务会出现在这里。" compact />
+        )}
+      </SectionCard>
+
+      <SectionCard
+        title="待批准动作"
+        description="每张卡绑定具体产物版本与内容校验；批准文案与执行对外动作分开两步。批量处理仅限同类同风险。"
+      >
+        {agentError && (
+          <p className="mb-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+            {agentError}。统一审批服务恢复前，历史待批准仍可在下方处理。
+          </p>
+        )}
+        {selectedApprovals.length > 1 && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm" role="status">
+            <span>已选 {selectedApprovals.length} 项</span>
+            {batchEligible ? (
+              <>
+                <Badge variant="success">同类同风险，可批量</Badge>
+                <Button size="sm" disabled={busy === 'batch-approve'} onClick={() => void batchDecide('approve')}><Check /> 批量批准</Button>
+                <Button size="sm" variant="destructive" disabled={busy === 'batch-reject'} onClick={() => void batchDecide('reject')}><X /> 批量驳回</Button>
+              </>
+            ) : (
+              <Badge variant="warning">所选包含不同类别或不同风险，请逐项处理（批量仅限同类同风险）</Badge>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>清空选择</Button>
+          </div>
+        )}
+        {loaded && !approvals.length ? (
+          <EmptyState title="暂无待批准动作" description="Agent 产出（调价、客服草稿、活动方案等）会先进入这里等你审理，批准前不会对外执行。" />
+        ) : (
+          <div className="space-y-3">
+            {approvals.map((approval) => (
+              <div key={approval.approval_id}>
+                <ActionApprovalCard
+                  approval={approval}
+                  selectable
+                  selected={selected.has(approval.approval_id)}
+                  onToggleSelect={toggleSelect}
+                  onDecided={() => void load()}
+                  onRefresh={() => void load()}
+                />
+                {onOpenRun && (
+                  <Button variant="link" size="sm" className="px-0" onClick={() => onOpenRun(approval.run_id)}>进入运行现场查看证据</Button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </SectionCard>
+
+      {legacyTotal > 0 && (
+        <SectionCard
+          title="历史待批准（旧队列）"
+          description="统一运行上线前的待批准产出，仍按类别逐项处理；发布前不落库、不发送。"
+        >
+          <div className="space-y-5">
+            {legacyGroups.map((g) => (
               <div key={g.class}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-medium">
-                    {g.class_label} <Badge variant="warning">{g.count}</Badge>
-                    {g.expired_count > 0 && <Badge variant="danger" className="ml-1">过期 {g.expired_count}</Badge>}
-                    <span className="ml-2 text-xs text-muted-foreground">已选 {sel.size}/{g.count}</span>
-                  </p>
-                  <div className="flex gap-2">
-                    <Button size="sm" disabled={!sel.size || busy === `${g.class}-approve`} onClick={() => void decide(g.class, [...sel], 'approve')}>
-                      <Check /> 批量批准所选
-                    </Button>
-                    <Button size="sm" variant="destructive" disabled={!sel.size || busy === `${g.class}-reject`} onClick={() => void decide(g.class, [...sel], 'reject')}>
-                      <X /> 批量驳回
-                    </Button>
-                    <Button size="sm" variant="outline" disabled={busy === `${g.class}-approve`} onClick={() => void decide(g.class, g.items.map((i) => i.id), 'approve')}>
-                      全部批准发布
-                    </Button>
-                  </div>
-                </div>
-                <DndContext sensors={sensors} onDragEnd={onDragEnd(g.class)}>
-                <SortableContext items={orderedItems(g).map((i) => i.id)} strategy={verticalListSortingStrategy}>
+                <p className="font-medium">
+                  {g.class_label} <Badge variant="warning">{g.count}</Badge>
+                  {g.expired_count > 0 && <Badge variant="danger" className="ml-1">过期 {g.expired_count}</Badge>}
+                </p>
                 <ul className="mt-2 divide-y rounded-lg border">
-                  {orderedItems(g).map((item) => (
-                    <SortableRow key={item.id} id={item.id} isNew={newIds.has(item.id)}>
-                      <Checkbox checked={sel.has(item.id)} onCheckedChange={() => toggle(g.class, item.id)} className="mt-0.5" />
+                  {g.items.map((item) => (
+                    <li key={item.id} className="flex items-start gap-3 px-3 py-2.5">
                       <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                           {item.title}
                           <Badge variant="secondary" className="text-[11px]">{item.agent}</Badge>
                           {item.expired && <Badge variant="danger" className="text-[11px]">已过期 {item.age_days} 天</Badge>}
-                          {!item.expired && item.age_days != null && <span className="text-[11px] text-muted-foreground">{item.age_days} 天前</span>}
                         </p>
                         {item.detail && <p className="mt-0.5 text-sm leading-6 text-muted-foreground">{item.detail}</p>}
                       </div>
                       <div className="flex shrink-0 gap-1.5">
-                        <Button size="sm" variant="outline" onClick={() => void decide(g.class, [item.id], 'approve')}><Check /> 批准</Button>
-                        <Button size="sm" variant="ghost" onClick={() => void decide(g.class, [item.id], 'reject')}><X /> 驳回</Button>
+                        <Button size="sm" variant="outline" disabled={busy === `${g.class}-approve`} onClick={() => void legacyDecide(g.class, [item.id], 'approve')}><Check /> 批准</Button>
+                        <Button size="sm" variant="ghost" disabled={busy === `${g.class}-reject`} onClick={() => void legacyDecide(g.class, [item.id], 'reject')}><X /> 驳回</Button>
                       </div>
-                    </SortableRow>
+                    </li>
                   ))}
                 </ul>
-                </SortableContext>
-                </DndContext>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </SectionCard>
       )}
-    </SectionCard>
+
+      {!loaded && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" /> 正在汇总待处理事项…</p>}
+      {loaded && !approvals.length && !waitingInput.length && !legacyTotal && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><CircleHelp className="h-4 w-4" /> 目前没有需要你处理的事项。</p>
+      )}
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldAlert className="h-3.5 w-3.5" /> 批准仅对卡片上的具体版本生效；内容变化后批准自动失效，需要重新确认。</p>
+    </div>
   );
 }

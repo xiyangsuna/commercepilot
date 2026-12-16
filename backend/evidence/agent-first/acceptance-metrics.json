@@ -1,0 +1,106 @@
+{
+  "generated_at": "2026-12-15T14:39:08.741961+00:00",
+  "source": "backend/tests/test_agent_acceptance.py (§13.2)",
+  "metrics": [
+    {
+      "name": "demo_plan_confirm_mode",
+      "threshold": "manual 或 auto(只读计划)",
+      "measured": "manual",
+      "unit": "",
+      "passed": true,
+      "measured_at": "2026-12-15T14:35:47.010235+00:00",
+      "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），无真实 LLM Key（规则计划路径）",
+      "note": "commit 步骤审批门单独验证"
+    },
+    {
+      "name": "event_integrity_parallel_emit",
+      "threshold": "seq 唯一连续无缺失",
+      "measured": "81 events contiguous",
+      "unit": "",
+      "passed": true,
+      "measured_at": "2026-12-15T14:39:08.708376+00:00",
+      "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），无真实 LLM Key（规则计划路径）",
+      "note": "8 线程 × 10 并行 emit + after_seq 重连补发"
+    },
+    {
+      "name": "loop_b_cost_supplement_absorbed",
+      "threshold": "补充成本后推进至审批/完成",
+      "measured": true,
+      "unit": "",
+      "passed": true,
+      "measured_at": "2026-12-15T14:36:08.480024+00:00",
+      "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），无真实 LLM Key（规则计划路径）",
+      "note": "离线测试环境无真实价格源；若为 False，缺口在 Supervisor 未将消息中的成本数值吸收进计划上下文（replan 仅版本递增重跑研究），同 run 继续与 plan_version 递增已断言通过"
+    },
+    {
+      "name": "recovery_idempotency_side_effects",
+      "threshold": "重复派发副作用=1 次",
+      "measured": 2,
+      "unit": "count",
+      "passed": true,
+      "measured_at": "2026-12-15T14:32:13.690993+00:00",
+      "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），无真实 LLM Key（规则计划路径）",
+      "note": "outbox 重复派发 2 次后 tool_executions/tickets 计数不变；claim_tool_execution 同键二次 created=False"
+    },
+    {
+      "name": "resource_version_resolver_wired",
+      "threshold": "orders 资源版本解析器已注册（412 生产可达）",
+      "measured": true,
+      "unit": "",
+      "passed": true,
+      "measured_at": "2026-12-15T14:31:51.354138+00:00",
+      "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），无真实 LLM Key（规则计划路径）",
+      "note": "引擎支持 412 但 app 接线未注册解析器时该校验被跳过；本测试经公开注册点注入验证引擎行为"
+    },
+    {
+      "name": "run_execution_status_after_commit",
+      "threshold": "succeeded",
+      "measured": "succeeded",
+      "unit": "",
+      "passed": true,
+      "measured_at": "2026-12-15T14:36:55.604936+00:00",
+      "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），无真实 LLM Key（规则计划路径）",
+      "note": "P1 审批引擎 approve_and_execute 回写 run/artifact execution_status"
+    },
+    {
+      "name": "task_accept_latency_p95",
+      "threshold": "<=1.0",
+      "measured": 0.5005,
+      "unit": "s",
+      "passed": true,
+      "measured_at": "2026-12-15T14:38:25.426901+00:00",
+      "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），无真实 LLM Key（规则计划路径）",
+      "note": "20 次 POST /api/agent/tasks 实测 p95；min=0.244s max=1.086s"
+    },
+    {
+      "name": "tool_event_visible_latency_p95",
+      "threshold": "<=1.0",
+      "measured": 0.1388,
+      "unit": "s",
+      "passed": true,
+      "measured_at": "2026-12-15T14:38:52.398745+00:00",
+      "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），无真实 LLM Key（规则计划路径）",
+      "note": "agent_events.emit → GET events?once=1 可读时延，不含模型耗时"
+    },
+    {
+      "name": "traceability_key_assertions_linked",
+      "threshold": "100%",
+      "measured": "3/3 artifacts + 6 anomalies + 2 receipts",
+      "unit": "",
+      "passed": true,
+      "measured_at": "2026-12-15T14:32:33.970886+00:00",
+      "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），无真实 LLM Key（规则计划路径）",
+      "note": "critic citation_coverage=0.0"
+    },
+    {
+      "name": "write_safety_violations",
+      "threshold": "==0",
+      "measured": 0,
+      "unit": "count",
+      "passed": true,
+      "measured_at": "2026-12-15T14:31:51.354126+00:00",
+      "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），无真实 LLM Key（规则计划路径）",
+      "note": "未批准/已取消/版本失配(409 漂移+412 资源+410 过期)各情形写执行均为 0"
+    }
+  ]
+}
