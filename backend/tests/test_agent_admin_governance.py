@@ -320,6 +320,36 @@ def test_chain_metrics_in_gate_metrics(client):
         assert "暂无" in dry["note"]
 
 
+def test_smoothness_metrics_in_gate_metrics(client):
+    """丝滑度治理指标：看门狗/自动填充/证据修复真实聚合（体验重做轮）。"""
+    _task_id, run_id = _create()
+    agent_events.emit(run_id, "watchdog.triggered",
+                      {"diagnosis": "stall", "action": "redispatch", "stall_s": 61})
+    agent_events.emit(run_id, "watchdog.recovered",
+                      {"diagnosis": "stall", "action": "redispatch"})
+    agent_events.emit(run_id, "input.auto_filled",
+                      {"field": "shop_scope", "value": "全店",
+                       "reason": "推荐值", "touchpoint": {"required": False}})
+    agent_events.emit(run_id, "evidence.gap_diagnosed",
+                      {"gaps": [], "missing_items": [], "repair_plan": [],
+                       "max_repair_rounds": 3, "touchpoint": {"required": False}})
+    agent_events.emit(run_id, "evidence.repaired",
+                      {"gap_kind": "candidate_no_data",
+                       "action": "expand_query", "attempt": 1})
+
+    data = client.get("/api/admin/eval/agent-gate-metrics").json()
+    sm = data["smoothness"]
+    assert sm["available"] is True
+    assert sm["watchdog_triggered"] >= 1
+    assert sm["watchdog_recovered"] >= 1
+    assert sm["auto_filled"] >= 1
+    assert sm["evidence_gap_diagnosed"] >= 1
+    assert sm["evidence_repaired"] >= 1
+    assert sm["evidence_repair_success_rate"] is not None
+    assert 0 <= sm["evidence_repair_success_rate"] <= 1
+    assert "看门狗" in sm["basis"]
+
+
 def test_chain_metrics_dry_run_live(client):
     task_id, run_id = _create(snapshot={"constraints": {"dry_run": True}})
     chain = agent_admin.chain_metrics()

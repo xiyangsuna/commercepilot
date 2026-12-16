@@ -1,0 +1,705 @@
+"""商家长期记忆 + 线程记忆（Agent 体验重做 · 线6）。
+
+借用决策（详见 docs/borrow-list.md「Agent 记忆系统借用决策」）：
+- mem0ai/mem0（Apache-2.0）：借「提取→更新决策（ADD/UPDATE/DELETE/NOOP）」
+  与按 user 作用域 + 元数据过滤的形态；不引入其运行时（其默认管线强依赖
+  LLM 提取与自有向量存储配置，与本项目「无 LLM 也须工作 + 既有 PG/pgvector
+  + 证据硬门」不契合）。
+- letta-ai/letta（Apache-2.0）：借 core memory（常驻画像块）/ archival
+  （可检索归档）分层——本项目映射为：商家画像类记忆（类目/成本/偏好）
+  计划阶段常驻注入，结论/决策/否决类按语义召回。
+- LangGraph Store（MIT）：借 namespace/key/value + 语义检索的存储契约形态，
+  映射为 (owner_id, category, mem_key) 三元组与冲突以最新为准。
+- getzep/zep（Apache-2.0）：时序知识图谱过重（需图数据库），不引入；
+  仅借「事实带有效期/被新事实取代」的 superseded 语义。
+
+落地：复用既有 db.conn 双模式（PG/SQLite）与 pgvector 模式
+（knowledge_vectors 同款 vector(512)+HNSW，merchant_memory_vectors）；
+无 pgvector/无 embedding 模型时走确定性关键词+2-gram 召回并诚实标注
+recall_method。写入门槛复用 agent_memory_rules.should_write_memory
+（verified/receipt/correction），叠加敏感字段拦截（密钥/令牌/身份证号）。
+
+红线：记忆是上下文不是证据——召回引用带来源线程与时间，结论的证据
+仍须来自真实数据源；敏感内容绝不入记忆（拦截并记审计）。
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import uuid
+from datetime import datetime, timezone
+
+from . import db
+from .config import is_postgres
+
+CATEGORIES = ("category", "cost", "preference", "decision", "rejected", "conclusion")
+CATEGORY_LABELS = {"category": "类目", "cost": "成本", "preference": "偏好",
+                   "decision": "决策", "rejected": "否决", "conclusion": "结论"}
+CORE_CATEGORIES = ("category", "cost", "preference")
+SUMMARY_TURN_THRESHOLD = 3
+SUMMARY_EVENT_THRESHOLD = 60
+
+_SENSITIVE_PATTERNS = [
+    (re.compile(r"sk-[A-Za-z0-9_\-]{16,}"), "疑似 API 密钥（sk- 前缀）"),
+    (re.compile(r"(?i)(api[_-]?key|access[_-]?token|secret|password|passwd|private[_-]?key|bearer)\s*[:=]\s*\S+"), "疑似密钥/令牌/密码赋值"),
+    (re.compile(r"\b\d{17}[\dXx]\b"), "疑似身份证号"),
+    (re.compile(r"\b\d{16,19}\b"), "疑似银行卡号"),
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "私钥内容"),
+    (re.compile(r"(?i)\b[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{10,}\b"), "疑似 JWT 令牌"),
+]
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _dumps(v) -> str:
+    return json.dumps(v, ensure_ascii=False, default=str)
+
+
+def _loads(v, default=None):
+    try:
+        return json.loads(v) if v else default
+    except Exception:
+        return default
+
+
+def _create_schema():
+    c = db.conn()
+    try:
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS merchant_memories(
+            id TEXT PRIMARY KEY, owner_id TEXT, category TEXT, mem_key TEXT,
+            content TEXT, value_json TEXT, source_kind TEXT,
+            source_run_id TEXT, source_thread_id TEXT, confidence REAL,
+            basis TEXT, status TEXT DEFAULT 'active', actor TEXT,
+            created_at TEXT, updated_at TEXT);
+        CREATE TABLE IF NOT EXISTS memory_audit(
+            id TEXT PRIMARY KEY, memory_id TEXT, owner_id TEXT, action TEXT,
+            actor TEXT, detail_json TEXT, created_at TEXT);
+        CREATE TABLE IF NOT EXISTS thread_summaries(
+            thread_id TEXT PRIMARY KEY, summary_json TEXT,
+            covered_turns INTEGER DEFAULT 0, updated_at TEXT);
+        CREATE TABLE IF NOT EXISTS run_memory_citations(
+            run_id TEXT PRIMARY KEY, citations_json TEXT, conflicts_json TEXT,
+            created_at TEXT);
+        """)
+        for stmt in (
+            "CREATE INDEX IF NOT EXISTS idx_mem_owner_cat ON merchant_memories(owner_id, category, status)",
+            "CREATE INDEX IF NOT EXISTS idx_mem_owner_key ON merchant_memories(owner_id, category, mem_key, status)",
+            "CREATE INDEX IF NOT EXISTS idx_mem_audit_owner ON memory_audit(owner_id, created_at)",
+        ):
+            try:
+                c.execute(stmt)
+            except Exception:
+                try:
+                    c.rollback()
+                except Exception:
+                    pass
+        c.commit()
+        if is_postgres():
+            try:
+                c.execute("CREATE EXTENSION IF NOT EXISTS vector")
+                c.execute(
+                    "CREATE TABLE IF NOT EXISTS merchant_memory_vectors("
+                    "memory_id TEXT PRIMARY KEY, content_hash TEXT,"
+                    " embedding vector(512), updated_at TEXT)")
+                c.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_mem_vectors_hnsw "
+                    "ON merchant_memory_vectors USING hnsw (embedding vector_cosine_ops)")
+                c.commit()
+            except Exception:
+                try:
+                    c.rollback()
+                except Exception:
+                    pass
+    finally:
+        c.close()
+
+
+def ensure_schema():
+    from .services import perf_cache
+    perf_cache.schema_once("agent_memory", _create_schema)
+
+
+def _audit(memory_id, owner_id, action, actor, detail=None):
+    try:
+        c = db.conn()
+        try:
+            c.execute(
+                "INSERT INTO memory_audit(id, memory_id, owner_id, action,"
+                " actor, detail_json, created_at) VALUES(?,?,?,?,?,?,?)",
+                (f"maud_{uuid.uuid4().hex[:16]}", memory_id, owner_id,
+                 action, str(actor or ""), _dumps(detail or {}), _now()))
+            c.commit()
+        finally:
+            c.close()
+    except Exception:
+        pass
+
+
+def detect_sensitive(text: str):
+    t = str(text or "")
+    for pat, label in _SENSITIVE_PATTERNS:
+        if pat.search(t):
+            return label
+    return None
+
+
+def _norm_key(category: str, content: str, value) -> str:
+    if isinstance(value, dict):
+        for k in ("key", "param", "name", "field"):
+            if value.get(k):
+                return f"{category}:{str(value[k]).strip().lower()}"
+    text = re.sub(r"[\d\.\%¥￥元]+", "", str(content or ""))
+    text = re.sub(r"\s+", "", text)[:40]
+    return f"{category}:{text}"
+
+
+def write_memory(owner_id: str, category: str, content: str, *,
+                 value=None, source_kind: str = "correction",
+                 source_run_id: str = None, source_thread_id: str = None,
+                 confidence: float = None, basis: str = "",
+                 actor: str = "agent", evidence_ids=None) -> dict:
+    ensure_schema()
+    category = str(category or "").strip().lower()
+    content = str(content or "").strip()
+    if category not in CATEGORIES:
+        reason = (f"记忆类别 {category or '（缺失）'} 不在门槛内：只记事实与决策"
+                  f"（{'/'.join(CATEGORY_LABELS.values())}），闲聊噪声与推测不记")
+        _audit(None, owner_id, "blocked_gate", actor,
+               {"category": category, "reason": reason, "content": content[:120]})
+        return {"ok": False, "written": False, "reason": reason, "op": "NOOP"}
+    if not content:
+        return {"ok": False, "written": False, "reason": "记忆内容为空，拒绝写入", "op": "NOOP"}
+    sensitive = detect_sensitive(content + " " + _dumps(value or {}))
+    if sensitive:
+        reason = f"敏感字段拦截：{sensitive}，禁止写入记忆"
+        _audit(None, owner_id, "blocked_sensitive", actor,
+               {"category": category, "reason": reason, "source_run_id": source_run_id})
+        return {"ok": False, "written": False, "reason": reason, "op": "NOOP", "blocked_sensitive": True}
+    from .agent_memory_rules import should_write_memory
+    kind = source_kind if source_kind in ("verified", "receipt", "correction") else "correction"
+    entry = {"kind": kind, "content": content,
+             "source": source_run_id or source_thread_id or "manual",
+             "verified": kind == "verified",
+             "review_status": "verified" if kind == "verified" else "",
+             "evidence_ids": evidence_ids or (["memory:manual"] if kind != "verified" else []),
+             "actor_type": "user" if kind == "correction" else "agent",
+             "execution_status": "succeeded" if kind == "receipt" else ""}
+    allowed, gate_reason = should_write_memory(entry)
+    if not allowed:
+        _audit(None, owner_id, "blocked_gate", actor, {"category": category, "reason": gate_reason})
+        return {"ok": False, "written": False, "reason": gate_reason, "op": "NOOP"}
+    mem_key = _norm_key(category, content, value)
+    c = db.conn()
+    conflicts = []
+    try:
+        rows = c.execute(
+            "SELECT id, content, value_json, created_at FROM merchant_memories"
+            " WHERE owner_id=? AND category=? AND mem_key=? AND status='active'"
+            " ORDER BY created_at DESC", (owner_id, category, mem_key)).fetchall()
+        for r in rows:
+            old_value = _loads(r["value_json"], None)
+            if r["content"] == content and old_value == value:
+                return {"ok": True, "written": False, "op": "NOOP",
+                        "reason": "同键同值记忆已存在，不重复写入",
+                        "memory_id": r["id"], "conflicts": []}
+            conflicts.append({"memory_id": r["id"], "old_content": r["content"],
+                              "old_value": old_value, "old_created_at": r["created_at"],
+                              "new_content": content, "new_value": value,
+                              "resolution": "以最新为准，旧记忆已标记 superseded"})
+            c.execute("UPDATE merchant_memories SET status='superseded', updated_at=? WHERE id=?",
+                      (_now(), r["id"]))
+        memory_id = f"mmem_{uuid.uuid4().hex[:16]}"
+        c.execute(
+            "INSERT INTO merchant_memories(id, owner_id, category, mem_key,"
+            " content, value_json, source_kind, source_run_id,"
+            " source_thread_id, confidence, basis, status, actor,"
+            " created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'active',?,?,?)",
+            (memory_id, owner_id, category, mem_key, content, _dumps(value),
+             kind, source_run_id, source_thread_id, confidence, basis,
+             str(actor or ""), _now(), _now()))
+        c.commit()
+    finally:
+        c.close()
+    op = "UPDATE" if conflicts else "ADD"
+    _audit(memory_id, owner_id, "write" if not conflicts else "conflict_update",
+           actor, {"category": category, "mem_key": mem_key, "op": op,
+                   "source_run_id": source_run_id, "source_thread_id": source_thread_id,
+                   "conflicts": conflicts})
+    _index_vector(memory_id, content)
+    return {"ok": True, "written": True, "op": op, "memory_id": memory_id,
+            "reason": gate_reason, "conflicts": conflicts,
+            "category": category, "mem_key": mem_key}
+
+
+def _index_vector(memory_id: str, content: str):
+    if not is_postgres():
+        return
+    try:
+        from .services import knowledge
+        vec = knowledge.embed_text(content) if hasattr(knowledge, "embed_text") else None
+        if not vec:
+            return
+        literal = "[" + ",".join(f"{float(x):.6f}" for x in vec) + "]"
+        c = db.conn()
+        try:
+            c.execute(
+                "INSERT INTO merchant_memory_vectors(memory_id, content_hash,"
+                " embedding, updated_at) VALUES(?,?,?::vector,?)"
+                " ON CONFLICT(memory_id) DO UPDATE SET content_hash=excluded.content_hash,"
+                " embedding=excluded.embedding, updated_at=excluded.updated_at",
+                (memory_id, hashlib.sha256(content.encode()).hexdigest(), literal, _now()))
+            c.commit()
+        finally:
+            c.close()
+    except Exception:
+        pass
+
+
+def _row(r) -> dict:
+    return {"id": r["id"], "memory_id": r["id"], "owner_id": r["owner_id"],
+            "category": r["category"],
+            "category_label": CATEGORY_LABELS.get(r["category"], r["category"]),
+            "mem_key": r["mem_key"], "content": r["content"],
+            "value": _loads(r["value_json"], None),
+            "source_kind": r["source_kind"],
+            "source_run_id": r["source_run_id"],
+            "source_thread_id": r["source_thread_id"],
+            "confidence": r["confidence"], "basis": r["basis"],
+            "status": r["status"], "actor": r["actor"],
+            "created_at": r["created_at"], "updated_at": r["updated_at"]}
+
+
+def list_memories(owner_id: str, category: str = None, status: str = None, limit: int = 200) -> list:
+    ensure_schema()
+    c = db.conn()
+    try:
+        sql = "SELECT * FROM merchant_memories WHERE owner_id=?"
+        params = [owner_id]
+        if category:
+            sql += " AND category=?"
+            params.append(category)
+        if status:
+            sql += " AND status=?"
+            params.append(status)
+        else:
+            sql += " AND status != 'deleted'"
+        sql += " ORDER BY category, created_at DESC LIMIT ?"
+        params.append(int(limit))
+        return [_row(r) for r in c.execute(sql, params).fetchall()]
+    finally:
+        c.close()
+
+
+def get_memory(owner_id: str, memory_id: str):
+    ensure_schema()
+    c = db.conn()
+    try:
+        r = c.execute("SELECT * FROM merchant_memories WHERE id=? AND owner_id=?",
+                      (memory_id, owner_id)).fetchone()
+        return _row(r) if r else None
+    finally:
+        c.close()
+
+
+def update_memory(owner_id: str, memory_id: str, *, content: str = None,
+                  value=None, category: str = None, actor: str = "user") -> dict:
+    ensure_schema()
+    cur = get_memory(owner_id, memory_id)
+    if not cur:
+        return {"ok": False, "reason": "记忆不存在"}
+    new_content = content if content is not None else cur["content"]
+    new_value = value if value is not None else cur["value"]
+    sensitive = detect_sensitive(new_content + " " + _dumps(new_value or {}))
+    if sensitive:
+        _audit(memory_id, owner_id, "blocked_sensitive", actor, {"reason": sensitive, "phase": "update"})
+        return {"ok": False, "reason": f"敏感字段拦截：{sensitive}，禁止写入记忆", "blocked_sensitive": True}
+    new_category = category or cur["category"]
+    if new_category not in CATEGORIES:
+        return {"ok": False, "reason": "记忆类别不在门槛内"}
+    c = db.conn()
+    try:
+        c.execute(
+            "UPDATE merchant_memories SET content=?, value_json=?, category=?,"
+            " mem_key=?, status='active', updated_at=? WHERE id=? AND owner_id=?",
+            (new_content, _dumps(new_value), new_category,
+             _norm_key(new_category, new_content, new_value), _now(), memory_id, owner_id))
+        c.commit()
+    finally:
+        c.close()
+    _audit(memory_id, owner_id, "update", actor, {"content": new_content[:200]})
+    _index_vector(memory_id, new_content)
+    return {"ok": True, "memory": get_memory(owner_id, memory_id)}
+
+
+def set_status(owner_id: str, memory_id: str, status: str, actor: str = "user") -> dict:
+    ensure_schema()
+    if status not in ("active", "disabled", "deleted"):
+        return {"ok": False, "reason": f"不支持的状态 {status}"}
+    cur = get_memory(owner_id, memory_id)
+    if not cur:
+        return {"ok": False, "reason": "记忆不存在"}
+    c = db.conn()
+    try:
+        c.execute("UPDATE merchant_memories SET status=?, updated_at=? WHERE id=? AND owner_id=?",
+                  (status, _now(), memory_id, owner_id))
+        c.commit()
+    finally:
+        c.close()
+    _audit(memory_id, owner_id, status, actor, {})
+    return {"ok": True, "memory_id": memory_id, "status": status}
+
+
+def clear_memories(owner_id: str, actor: str = "user") -> dict:
+    ensure_schema()
+    c = db.conn()
+    try:
+        n = c.execute("SELECT COUNT(*) FROM merchant_memories WHERE owner_id=? AND status != 'deleted'",
+                      (owner_id,)).fetchone()[0]
+        c.execute("UPDATE merchant_memories SET status='deleted', updated_at=? WHERE owner_id=? AND status != 'deleted'",
+                  (_now(), owner_id))
+        c.commit()
+    finally:
+        c.close()
+    _audit(None, owner_id, "clear", actor, {"cleared": int(n)})
+    return {"ok": True, "cleared": int(n)}
+
+
+def _terms(text: str) -> list:
+    terms = [t for t in re.split(r"[\s，,、；;：:（）()【】\[\]\"'“”]+", str(text or "")) if t]
+    out = list(terms)
+    for t in terms:
+        if len(t) >= 2:
+            out += [t[i:i + 2] for i in range(len(t) - 1)]
+    return out
+
+
+def _score(query_terms: list, mem: dict) -> float:
+    hay = mem["content"] + " " + _dumps(mem.get("value") or {})
+    hay_terms = set(_terms(hay))
+    if not query_terms:
+        return 0.0
+    hits = sum(1 for t in query_terms if t in hay_terms or t in hay)
+    score = hits / max(1, len(query_terms))
+    if mem["category"] in CORE_CATEGORIES:
+        score += 0.05
+    return round(score, 4)
+
+
+def recall(owner_id: str, query: str, k: int = 5, *, categories=None, run_id: str = None) -> dict:
+    ensure_schema()
+    mems = list_memories(owner_id, status="active", limit=500)
+    if categories:
+        mems = [m for m in mems if m["category"] in categories]
+    q_terms = _terms(query)
+    scored = [(m, _score(q_terms, m)) for m in mems]
+    scored = [(m, s) for m, s in scored if s > 0 or not query]
+    scored.sort(key=lambda x: x[1], reverse=True)
+    top = scored[:max(1, int(k))]
+    citations = []
+    for m, s in top:
+        citations.append({
+            "memory_id": m["id"], "category": m["category"],
+            "category_label": m["category_label"], "content": m["content"],
+            "value": m["value"], "score": s,
+            "source_run_id": m["source_run_id"],
+            "source_thread_id": m["source_thread_id"],
+            "source_kind": m["source_kind"], "created_at": m["created_at"],
+            "basis": m["basis"],
+            "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"})
+    conflicts = []
+    c = db.conn()
+    try:
+        for cit in citations:
+            m = next((x for x in mems if x["id"] == cit["memory_id"]), None)
+            if not m:
+                continue
+            olds = c.execute(
+                "SELECT id, content, created_at FROM merchant_memories"
+                " WHERE owner_id=? AND category=? AND mem_key=? AND status='superseded'"
+                " ORDER BY created_at DESC LIMIT 3",
+                (owner_id, m["category"], m["mem_key"])).fetchall()
+            for o in olds:
+                conflicts.append({
+                    "memory_id": m["id"], "superseded_memory_id": o["id"],
+                    "old_content": o["content"], "old_created_at": o["created_at"],
+                    "new_content": m["content"], "new_created_at": m["created_at"],
+                    "resolution": "冲突以最新记忆为准"})
+    finally:
+        c.close()
+    if run_id:
+        _audit(None, owner_id, "recall", "agent",
+               {"run_id": run_id, "query": str(query)[:200],
+                "memory_ids": [x["memory_id"] for x in citations], "conflicts": len(conflicts)})
+        c = db.conn()
+        try:
+            c.execute(
+                "INSERT INTO run_memory_citations(run_id, citations_json, conflicts_json, created_at)"
+                " VALUES(?,?,?,?) ON CONFLICT(run_id) DO UPDATE SET"
+                " citations_json=excluded.citations_json, conflicts_json=excluded.conflicts_json,"
+                " created_at=excluded.created_at",
+                (run_id, _dumps(citations), _dumps(conflicts), _now()))
+            c.commit()
+        finally:
+            c.close()
+    return {"citations": citations, "conflicts": conflicts,
+            "recall_method": "keyword_bigram+core_boost" + ("+pgvector_indexed" if is_postgres() else ""),
+            "query": query}
+
+
+def citations_for_run(run_id: str) -> dict:
+    ensure_schema()
+    c = db.conn()
+    try:
+        r = c.execute("SELECT citations_json, conflicts_json FROM run_memory_citations WHERE run_id=?",
+                      (run_id,)).fetchone()
+        if not r:
+            return {"citations": [], "conflicts": []}
+        return {"citations": _loads(r[0], []), "conflicts": _loads(r[1], [])}
+    finally:
+        c.close()
+
+
+def attach_recall_to_run(run: dict) -> dict:
+    try:
+        run_id = run.get("run_id") or run.get("id")
+        owner_id = str(run.get("owner_id") or "operator")
+        goal = str(run.get("goal") or "")
+        result = recall(owner_id, goal, k=5, run_id=run_id)
+        from . import agent_events
+        if result["citations"]:
+            agent_events.emit(run_id, "memory.recalled",
+                              {"memory_citations": result["citations"],
+                               "recall_method": result["recall_method"],
+                               "note": "已引用商家长期记忆（上下文，非证据）"},
+                              agent_role="Memory")
+        if result["conflicts"]:
+            agent_events.emit(run_id, "memory.conflict",
+                              {"conflicts": result["conflicts"], "resolution": "冲突以最新记忆为准"},
+                              agent_role="Memory")
+        return result
+    except Exception:
+        return {"citations": [], "conflicts": []}
+
+
+_COST_RE = re.compile(
+    r"(进价|成本|采购价|出厂价|物流费|运费|平台佣金|佣金率|毛利率|毛利|退货率|广告费率|包装费|人工成本)"
+    r"\s*(?:为|是|:|：|=)?\s*(\d+(?:\.\d+)?)\s*(元|%|％)?")
+_PREF_RE = re.compile(r"(偏好|优先|不要|避免|只做|只卖|不做|倾向于|希望|要求)")
+_REJECT_RE = re.compile(r"(否决|不做|放弃|排除|不考虑|淘汰)")
+_DECISION_RE = re.compile(r"(决定|选定|采用|定为|确定为|最终选择)")
+_CATEGORY_RE = re.compile(r"(类目|品类|主营|经营)\s*(?:为|是|:|：)?\s*([^\s，。；,;]{2,20})")
+
+
+def extract_candidates(text: str, *, source_kind: str = "verified", evidence_ids=None) -> list:
+    text = str(text or "")
+    out = []
+    for m in _COST_RE.finditer(text):
+        param, num, unit = m.group(1), m.group(2), m.group(3) or ""
+        out.append({"category": "cost", "content": f"{param}为 {num}{unit}",
+                    "value": {"key": param, "amount": float(num), "unit": unit},
+                    "source_kind": source_kind, "evidence_ids": evidence_ids,
+                    "basis": "结论/纠正文本规则提取（成本参数）"})
+    for sentence in re.split(r"[。；;\n]", text):
+        s = sentence.strip()
+        if len(s) < 4:
+            continue
+        if _REJECT_RE.search(s) and len(s) >= 8:
+            out.append({"category": "rejected", "content": s[:200], "value": {"key": s[:30]},
+                        "source_kind": source_kind, "evidence_ids": evidence_ids,
+                        "basis": "规则提取（否决方案及原因）"})
+        elif _DECISION_RE.search(s):
+            out.append({"category": "decision", "content": s[:200], "value": {"key": s[:30]},
+                        "source_kind": source_kind, "evidence_ids": evidence_ids,
+                        "basis": "规则提取（历史决策）"})
+        elif _PREF_RE.search(s):
+            out.append({"category": "preference", "content": s[:200], "value": {"key": s[:30]},
+                        "source_kind": source_kind, "evidence_ids": evidence_ids,
+                        "basis": "规则提取（商家偏好）"})
+    cm = _CATEGORY_RE.search(text)
+    if cm and len(cm.group(2)) >= 2:
+        out.append({"category": "category", "content": f"主营类目：{cm.group(2)}",
+                    "value": {"key": "主营类目", "category_name": cm.group(2)},
+                    "source_kind": source_kind, "evidence_ids": evidence_ids,
+                    "basis": "规则提取（商家类目）"})
+    return out
+
+
+def extract_from_run(run_id: str) -> dict:
+    ensure_schema()
+    try:
+        from . import agent_run_store as store
+        run = store.get_run(run_id)
+        if not run:
+            return {"written": [], "blocked": [], "reason": "运行不存在"}
+        owner_id = str(run.get("owner_id") or "operator")
+        thread_id = run.get("thread_id") or run.get("task_id")
+        written, blocked = [], []
+        c = db.conn()
+        try:
+            steers = c.execute("SELECT message FROM agent_steer_messages WHERE run_id=? ORDER BY received_at",
+                               (run_id,)).fetchall()
+        except Exception:
+            steers = []
+        finally:
+            c.close()
+        for s in steers:
+            for cand in extract_candidates(s[0], source_kind="correction"):
+                r = write_memory(owner_id, cand["category"], cand["content"],
+                                 value=cand.get("value"), source_kind="correction",
+                                 source_run_id=run_id, source_thread_id=thread_id,
+                                 basis="用户纠正（steer）提取", actor="agent")
+                (written if r.get("written") else blocked).append(r)
+        from . import agent_events
+        events = agent_events.list_events(run_id, limit=500)
+        evidence_ids = []
+        conclusion_texts = []
+        for e in events:
+            p = e.get("payload") or {}
+            if e.get("type") == "conclusion.emitted" and p.get("status") == "concluded":
+                evidence_ids += list(p.get("evidence_ids") or [])
+                for claim in p.get("claims") or []:
+                    if claim.get("text"):
+                        conclusion_texts.append(str(claim["text"]))
+            if e.get("type") == "agent.completed" and p.get("summary"):
+                conclusion_texts.append(str(p["summary"]))
+        if conclusion_texts and evidence_ids:
+            for text in conclusion_texts:
+                for cand in extract_candidates(text, source_kind="verified", evidence_ids=evidence_ids):
+                    r = write_memory(owner_id, cand["category"], cand["content"],
+                                     value=cand.get("value"), source_kind="verified",
+                                     source_run_id=run_id, source_thread_id=thread_id,
+                                     evidence_ids=evidence_ids, basis=cand.get("basis", ""), actor="agent")
+                    (written if r.get("written") else blocked).append(r)
+            joined = "；".join(conclusion_texts)[:300]
+            r = write_memory(owner_id, "conclusion", joined,
+                             value={"key": (run.get("goal") or "")[:40]},
+                             source_kind="verified", source_run_id=run_id,
+                             source_thread_id=thread_id, evidence_ids=evidence_ids,
+                             basis="任务结论沉淀（证据见来源运行）", actor="agent")
+            (written if r.get("written") else blocked).append(r)
+        summary = maybe_summarize_thread(thread_id)
+        return {"written": written, "blocked": blocked, "thread_summary_updated": bool(summary)}
+    except Exception as exc:
+        return {"written": [], "blocked": [], "reason": f"记忆提取失败（不阻断任务）: {type(exc).__name__}"}
+
+
+_NUM_RE = re.compile(r"\d+(?:\.\d+)?\s*(?:%|％|元|万|件|单|天|分)?")
+
+
+def summarize_thread(thread_id: str) -> dict:
+    ensure_schema()
+    from . import agent_events
+    c = db.conn()
+    try:
+        rows = c.execute(
+            "SELECT run_id, goal, run_status, turn_index FROM runs"
+            " WHERE thread_id=? OR task_id=? ORDER BY turn_index, created_at",
+            (thread_id, thread_id)).fetchall()
+        runs = [{"run_id": r[0], "goal": r[1], "status": r[2], "turn_index": r[3]} for r in rows]
+        steers = c.execute(
+            "SELECT message, run_id FROM agent_steer_messages WHERE thread_id=? ORDER BY received_at",
+            (thread_id,)).fetchall()
+    finally:
+        c.close()
+    conclusions, numbers, decisions, corrections, open_items = [], [], [], [], []
+    for run in runs:
+        for e in agent_events.list_events(run["run_id"], limit=500):
+            p = e.get("payload") or {}
+            if e.get("type") == "conclusion.emitted":
+                for claim in p.get("claims") or []:
+                    t = str(claim.get("text") or "")
+                    if t:
+                        conclusions.append({"turn": run["turn_index"], "run_id": run["run_id"], "text": t})
+                        numbers += [{"turn": run["turn_index"], "value": n, "context": t[:60]}
+                                    for n in _NUM_RE.findall(t) if len(n.strip()) > 1]
+                for miss in p.get("missing") or []:
+                    open_items.append({"turn": run["turn_index"], "item": str(miss)})
+            if e.get("type") == "plan.created" and p.get("rationale"):
+                decisions.append({"turn": run["turn_index"], "run_id": run["run_id"],
+                                  "text": str(p["rationale"])[:200]})
+    for msg, rid in steers:
+        corrections.append({"run_id": rid, "text": str(msg)[:200]})
+    summary = {"thread_id": thread_id, "turns": len(runs), "conclusions": conclusions,
+               "key_numbers": numbers[:50], "decisions": decisions,
+               "corrections": corrections, "open_items": open_items,
+               "generated_at": _now(),
+               "note": "结构化摘要保留结论/数字/决策/纠正/未决项，后续轮次以摘要+最近轮次为上下文"}
+    c = db.conn()
+    try:
+        c.execute(
+            "INSERT INTO thread_summaries(thread_id, summary_json, covered_turns, updated_at)"
+            " VALUES(?,?,?,?) ON CONFLICT(thread_id) DO UPDATE SET"
+            " summary_json=excluded.summary_json, covered_turns=excluded.covered_turns,"
+            " updated_at=excluded.updated_at",
+            (thread_id, _dumps(summary), len(runs), _now()))
+        c.commit()
+    finally:
+        c.close()
+    return summary
+
+
+def maybe_summarize_thread(thread_id: str):
+    if not thread_id:
+        return None
+    ensure_schema()
+    c = db.conn()
+    try:
+        turns = c.execute("SELECT COUNT(*) FROM runs WHERE thread_id=? OR task_id=?",
+                          (thread_id, thread_id)).fetchone()[0]
+        events = c.execute(
+            "SELECT COUNT(*) FROM agent_run_events WHERE run_id IN"
+            " (SELECT run_id FROM runs WHERE thread_id=? OR task_id=?)",
+            (thread_id, thread_id)).fetchone()[0]
+    except Exception:
+        return None
+    finally:
+        c.close()
+    if turns >= SUMMARY_TURN_THRESHOLD or events >= SUMMARY_EVENT_THRESHOLD:
+        return summarize_thread(thread_id)
+    return None
+
+
+def thread_context(thread_id: str, recent_turns: int = 2) -> dict:
+    ensure_schema()
+    c = db.conn()
+    try:
+        r = c.execute("SELECT summary_json FROM thread_summaries WHERE thread_id=?", (thread_id,)).fetchone()
+        summary = _loads(r[0], None) if r else None
+        rows = c.execute(
+            "SELECT run_id, goal, turn_index FROM runs WHERE thread_id=? OR task_id=?"
+            " ORDER BY turn_index DESC, created_at DESC LIMIT ?",
+            (thread_id, thread_id, int(recent_turns))).fetchall()
+    finally:
+        c.close()
+    recent = []
+    from . import agent_events
+    for run_id, goal, turn in reversed(rows):
+        claims = []
+        for e in agent_events.list_events(run_id, limit=300):
+            if e.get("type") == "conclusion.emitted":
+                claims = [str(x.get("text")) for x in (e.get("payload") or {}).get("claims") or [] if x.get("text")]
+        recent.append({"run_id": run_id, "goal": goal, "turn_index": turn, "conclusions": claims})
+    return {"thread_id": thread_id, "summary": summary, "recent_turns": recent}
+
+
+def list_audit(owner_id: str = None, limit: int = 200) -> list:
+    ensure_schema()
+    c = db.conn()
+    try:
+        sql = "SELECT * FROM memory_audit"
+        params = []
+        if owner_id:
+            sql += " WHERE owner_id=?"
+            params.append(owner_id)
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        params.append(int(limit))
+        return [{"id": r["id"], "memory_id": r["memory_id"], "owner_id": r["owner_id"],
+                 "action": r["action"], "actor": r["actor"],
+                 "detail": _loads(r["detail_json"], {}), "created_at": r["created_at"]}
+                for r in c.execute(sql, params).fetchall()]
+    finally:
+        c.close()

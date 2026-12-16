@@ -102,6 +102,30 @@ docs/codex-workbench-freefall.md）：
 独立遥测表（以 latency/duration/帧时间戳近似）、语音/桌面端/
 坐标车道（无场景）。
 
+### Freefall 连接器集成（2026-12-16，Agent 体验重做线 A）
+
+用户要求把 Freefall 做成工具注册表里的正式工具/连接器（不再只
+借模式）。研读其 `src/freefall/mcp/__init__.py`（FastMCP，9 工具：
+observe/run_task/task_status/tasks/act/point/decide/stop/set_mode；
+stdio `freefall mcp` 与 Streamable HTTP `freefall mcp --http
+127.0.0.1:8766` + Bearer token）与 `commands.py` 行命令语法后，
+以**协议接入**集成（MIT，未复制源码、未运行其安装脚本/二进制，
+Freefall 由用户在 Mac 自行安装）：
+
+| 项 | 落点 |
+|---|---|
+| MCP 客户端（stdio 子进程无 shell / HTTP 回环+令牌） | `backend/app/connectors/freefall_connector.py`（FreefallMCPClient，initialize/tools/list/tools/call） |
+| 工具面（11 工具：health/observe/preview/act/point/run_task/task_status/tasks/decide/stop/set_mode） | 结构化白名单动作→Freefall 行命令（click/type/press/scroll/元素 #N 等）；不生成 say/copy/绘图动词，无任意命令通道 |
+| 治理对接 | tools_robust 网关（权限域/审计/超时）；commit 工具 approval_required 不可绕；应用/域名白名单；dry-run 预览零副作用；动作前后截图证据（sha256 帧链）；agent_cancel 取消联动 freefall_stop |
+| 管理端配置 | `agent_admin` freefall_governance/update/test（gov_config 落库+版本历史）：启用/传输/命令或地址/两级模型映射/风险地板/应用+域名白名单/模式门控；前端运行治理新增 Freefall Tab |
+| needs_config | 未装/未配/不可达诚实返回 needs_config/unreachable + 安装指引（`docs/connectors/freefall.md`），运营端状态可见 |
+| 验收 | 协议级假 MCP server（按 Freefall 工具 schema 应答，自研重写）全链路：注册→健康→配置版本→dry-run→审批→执行→证据；真实 PG 跑绿（`tests/test_freefall_connector.py` 23 项）。真实联调条件：Mac 装 Freefall 后填 MCP 命令/地址即可 |
+
+借用决策：Freefall 本体以协议接入（运行时由用户安装），本项目
+只写 MCP 客户端薄适配与治理层；其 SwiftUI 桌面端/语音/STT 仍
+不借（无场景）。测试假 server 的工具面/语法对齐 Freefall 仓库
+（MIT，署名见测试文件头）。
+
 ## Codex 式工作台前端借用决策（2026-12-16）
 
 | 项目 | 许可证/活跃度 | 契合度 | 决策 |
@@ -139,3 +163,46 @@ merchant_config / manual_import / demo 五级（sources/evidence_truth.py）。
 路径标 needs_config；联调需 pip install crawl4ai + crawl4ai-setup
 （装浏览器）+ 配置 CRAWL4AI_ALLOWLIST_DOMAINS 与
 CRAWL4AI_SEARCH_URL_TEMPLATES 后对白名单公开页实抓复验。
+
+## Agent 记忆系统借用决策（2026-12-16，线6）
+
+研读对象（GitHub 连接器只读研读，未运行安装脚本，未整仓 vendoring）：
+
+| 项目 | 许可证/活跃度 | 契合度 | 决策 |
+|---|---|---|---|
+| mem0ai/mem0 | Apache-2.0；约 70.5k 星，2026-12-16 仍更新（连接器核查） | 高（记忆层定位一致），但默认管线强依赖 LLM 提取与自有向量存储配置 | 借模式不引入运行时：提取→更新决策（ADD/UPDATE/DELETE/NOOP）、按 owner 作用域、元数据过滤；提取改规则+结构化字段优先（无 LLM 也能工作），存储落既有 PG/pgvector |
+| letta-ai/letta | Apache-2.0；活跃（MemGPT 谱系） | 中：core/archival 分层契合商家画像，但其 Agent 运行时与本项目编排重叠 | 借分层模式：类目/成本/偏好=常驻画像（计划阶段优先注入+召回加权），决策/否决/结论=可检索归档（按语义召回） |
+| langchain-ai/langgraph（Store） | MIT；活跃 | 高：namespace/key/value + 语义检索契约与既有 LangGraph 编排同源 | 借存储契约形态：(owner_id, category, mem_key) 三元组、冲突以最新为准、引用带来源与时间 |
+| getzep/zep | Apache-2.0；活跃 | 低：时序知识图谱需图数据库与额外服务，单商家规模过重 | 不引入；仅借「事实被新事实取代」的 superseded 语义（旧记忆保留审计、不再召回） |
+
+落地（薄适配，自研仅记忆域逻辑）：复用既有 `db.conn` 双模式与
+`agent_memory_rules.should_write_memory` 门控（verified/receipt/correction）；
+向量表 `merchant_memory_vectors` 沿用 `knowledge_vectors` 的
+vector(512)+HNSW 模式（embedding 模型可用时索引，无模型时确定性
+关键词+2-gram 召回并诚实标注 recall_method）。新增红线：敏感字段
+（密钥/令牌/身份证号/银行卡/私钥/JWT）写入时拦截并记审计；记忆引用
+必须带来源线程与时间且明示「非业务证据」。未复制第三方源码。
+
+## Agent 体验重做 UX 借用决策（2026-12-16，线3）
+
+背景：用户实测判定工作台「只是页面做的像」，要求学习官方 Agent 的代码与呈现。
+调研全文见 `docs/agent-ux-research.md`。本轮按「能直接集成的直接集成、能移植的移植并署名」落地：
+
+| 来源 | 借用方式 | 许可证 | 落到哪 | 说明 |
+|---|---|---|---|---|
+| assistant-ui/assistant-ui `@assistant-ui/react@0.15.40`（2026-12-16 核查 npm latest 即 0.15.40，锁定版即最新，React 19 兼容，无需升级） | **直接集成**（既有包依赖，本轮用满官方机制） | MIT | `frontend/src/components/agent/AssistantChat.tsx` | 工具渲染走官方 `makeAssistantToolUI` 按工具名注册 Tool UI 渲染器（`ToolCallMessagePartProps`），未注册工具走同款 ToolCard 兜底；分组走官方 `MessagePrimitive.GroupedParts`（groupBy 路径 + GroupPart 的 status/counts/timing），reasoning+tool-call+反思/Critic/证据归入 group-thought（ChainOfThought 语义）；数据段走 `makeAssistantDataUI` 注册命名渲染器；等待指示走 GroupedParts 官方 `indicator` 槽；Viewport 用官方 `scrollToBottomOnRunStart/OnThreadSwitch` + ScrollToBottom；Composer 用官方 ComposerPrimitive。薄适配层只做事件→parts 映射与人话派生（`toolHuman.ts`）。注：`makeAssistantToolUI` 在 0.15.40 已标记 deprecated（官方建议 toolkit entry 的 render），当前版本仍可用，后续升级时迁 toolkit 注册形态 |
+| openai/codex@`1d81b7db0f9f5e63556f922043a321676a1ae1a7`（2026-12-16 HEAD，GitHub 连接器实读 `sdk/typescript/src/items.ts`、`plan_tool.rs`、`request_user_input.rs`、`status_indicator_widget.rs`） | **移植呈现结构**（模式级移植，署名注释在文件头含提交号） | Apache-2.0 | `RunStatusLine.tsx`、`PlanView.tsx`、`QuestionCard.tsx` | 单行状态行结构+耗时格式 `fmt_elapsed_compact`（0s/1m 00s/1h 00m 00s）移植自 `codex-rs/tui/src/status_indicator_widget.rs`；计划清单原地更新与增量标注移植自 `history_cell/plans.rs` + `plan_tool.rs`（update_plan 极简清单、只说增量）；提问答后固化为结果条目（Questions answered/total）移植自 `history_cell/request_user_input.rs`。Rust TUI 代码不可直接集成，移植的是结构、格式与契约，未逐字复制源码 |
+| Claude Code（Agent SDK 官方文档 https://code.claude.com/docs/en/agent-sdk/user-input ，2026-12-15 更新） | **借数据契约**（按其结构实现） | 文档公开（模式借鉴，无代码复制） | `QuestionCard.tsx`、`runReducer.ts` 的 `parsePendingQuestion` | 提问数据形态对齐 AskUserQuestion：questions[]（question/header≤12 字/options 2-4 项 label+description/multiSelect）+ Other 自由文本即答复值；执行真暂停、答完原地续跑。审批六回应（批准/改后批准/批准并记住/拒绝/建议替代/转向）由既有 ActionApprovalCard + GrantsPanel 承接（拒绝反馈文本覆盖「建议替代」） |
+| Qoder Quest（闭源产品，官方文档 docs.qoder.com/user-guide/quest/overview + 公开资料；GitHub 无官方开源 UI 组件可集成） | **借模式** | 专有（仅模式） | `QuestionCard.tsx`、`AssumedBanner.tsx`、`RunStatusLine.tsx` | 需求澄清多选题卡（2-4 项+推荐徽标+Other）；默认答案自动采用三通道（自动选默认/手动选择/跳过）→「按推荐继续」+超时自动填充明示条+「改一下」steer；任务状态四态 Action Required → 状态行「等你回答/等你批准」；to-do 实时更新 → 计划同屏推进 |
+| OpenHands / Cline / Cursor | 借模式 | MIT / Apache-2.0 / 专有（仅模式） | `QuestionCard.tsx` 入镜逻辑、`ActionApprovalCard.tsx` | 暂停点主动入镜（OpenHands Agent 推视图思想）；逐动作审批卡预览+理由+改后批准（Cline）；Plan 先问后做（Cursor） |
+
+明确不借：Codex/Claude 的终端键盘全集与 TUI 渲染层、OpenHands 六标签 IDE 工作区、任何原始思维链展示（只呈现执行摘要）。
+
+## 自我更新流水线集成（线 B）
+
+| 层 | 采用项目 | 许可证 | 集成方式 | 明细 |
+|---|---|---|---|---|
+
+<!-- self-update:prop_e239323a3296 -->
+| 自我更新·工具与协议 | tkem/cachetools | MIT | 包依赖 cachetools 8.0.5 | 自我更新流水线提案 prop_e239323a3296，沙箱证据见管理端「自我更新」 |
+<!-- /self-update:prop_e239323a3296 -->

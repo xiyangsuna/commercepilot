@@ -1482,6 +1482,11 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
           {"scope": "loop", "task_kind": state.task_kind,
            "question": str(state.question)[:200],
            "rationale": _plan_rationale, "execution_mode": state.mode,
+           "execution_mode_reason": (
+               "LLM 规划器逐轮决策" if state.mode == "llm" else
+               "llm_unavailable: 循环以规则规划器运行"
+               + (f"（{state.degraded}）" if state.degraded else
+                  "（未配置 LLM 或规则模式）")),
            "tools_available": sorted(by_name),
            "max_steps": config.max_steps,
            "evidence_gate": "独立来源 ≥2 且 Critic 通过且断言引用覆盖达标才出结论",
@@ -1643,6 +1648,8 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                        "status": "failed", "duration_ms": 0,
                        "evidence_delta": 0, "new_evidence_ids": [],
                        "evidence_summary": _evidence_summary([]),
+                       "human_summary": "高风险写动作已被安全拦截，未执行",
+                       "detail": "decider 高风险拦截：commit 类循环工具未执行",
                        "summary": "decider 高风险拦截：commit 类循环工具未执行",
                        "error": "decider_blocked_high_risk",
                        "risk_grade": _decider_blocked[name],
@@ -1698,12 +1705,18 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
             round_delta += delta
             added_all += added_ids
             _new_items = [e for e in state.evidence if e["id"] in added_ids]
+            from ..agent_events import human_tool_summary as _hts
             _emit("tool.completed" if outcome.ok else "tool.failed",
                   {"tool": name, "tool_call_id": _tool_call_id,
                    "status": "succeeded" if outcome.ok else "failed",
                    "duration_ms": outcome.duration_ms,
                    "evidence_delta": delta, "new_evidence_ids": added_ids,
                    "evidence_summary": _evidence_summary(_new_items),
+                   "human_summary": _hts(name, outcome.ok,
+                                         {"items": _new_items}
+                                         if outcome.ok else None,
+                                         outcome.error),
+                   "detail": outcome.summary,
                    "summary": outcome.summary, "error": outcome.error or None,
                    "round": _round_no, "execution_mode": state.mode,
                    "child_run_id": f"{hooks['run_id']}:loop:{name}" if hooks else None},

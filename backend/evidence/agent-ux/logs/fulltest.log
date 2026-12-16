@@ -1,0 +1,1073 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  4%]
+........................................................................ [  8%]
+........................................................................ [ 13%]
+........................................................................ [ 17%]
+........................................................................ [ 22%]
+..............s......................................................... [ 26%]
+........................................................................ [ 30%]
+........................................................................ [ 35%]
+........................................................................ [ 39%]
+........................................................................ [ 44%]
+.............ssssssss.................ssss.....ss....................... [ 48%]
+........................................................................ [ 52%]
+..............................F...F......F..F..F..F.....s.F...F..F...F.. [ 57%]
+.F...F..F......F............................F........................... [ 61%]
+........................................................................ [ 66%]
+...................s.................................................... [ 70%]
+........................................................................ [ 74%]
+........................................................................ [ 79%]
+........................................................................ [ 83%]
+........................................................................ [ 88%]
+........................................................................ [ 92%]
+........................................................................ [ 96%]
+..................................................                       [100%]
+=================================== FAILURES ===================================
+____________________ test_needs_config_when_binary_missing _____________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7427de14ce60>
+
+    def test_needs_config_when_binary_missing(monkeypatch):
+        monkeypatch.setenv("FREEFALL_TRANSPORT", "stdio")
+        monkeypatch.setenv("FREEFALL_MCP_COMMAND", "freefall-not-installed mcp")
+        monkeypatch.delenv("FREEFALL_APP_ALLOWLIST", raising=False)
+        ff._health_cache.update({"at": 0.0, "value": None})
+        st = ff.freefall_status()
+        assert st["status"] == "needs_config"
+>       assert any("freefall-not-installed" in m for m in st["missing"])
+E       assert False
+E        +  where False = any(<generator object test_needs_config_when_binary_missing.<locals>.<genexpr> at 0x7427de7af6b0>)
+
+tests/test_freefall_connector.py:253: AssertionError
+_____________________ test_health_connected_via_fake_stdio _____________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_health_connected_via_fake0/fake_freefall_mcp.py'), '...via_fake0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_health_connected_via_fake0')}
+
+    def test_health_connected_via_fake_stdio(fake_ff):
+        st = ff.freefall_status()
+>       assert st["status"] == "connected", st
+E       AssertionError: {'connector': 'freefall', 'label': 'Freefall（桌面电脑操作）', 'transport': 'stdio', 'command': 'freefall mcp', ...}
+E       assert 'needs_config' == 'connected'
+E         
+E         - connected
+E         + needs_config
+
+tests/test_freefall_connector.py:261: AssertionError
+_____________________ test_observe_captures_evidence_frame _____________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_observe_captures_evidence0/fake_freefall_mcp.py'), '...evidence0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_observe_captures_evidence0')}
+
+    def test_observe_captures_evidence_frame(fake_ff):
+>       out = ff.freefall_observe(run_id="r-ff", tool_call_id="tc-1")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_freefall_connector.py:279: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/connectors/freefall_connector.py:1037: in freefall_observe
+    _ensure_configured(cfg)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cfg = {'enabled': True, 'transport': 'stdio', 'command': 'freefall mcp', 'endpoint': 'http://127.0.0.1:8766/mcp', ...}
+
+    def _ensure_configured(cfg: dict) -> None:
+        if not cfg["enabled"]:
+            raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器已在管理端停用（启用开关关闭）")
+        missing = _config_missing(cfg)
+        if missing:
+>           raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器未就绪：" + "；".join(missing)
+                + "。安装与配置指引见 docs/connectors/freefall.md")
+E           app.connectors.freefall_connector.FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+
+app/connectors/freefall_connector.py:268: FreefallNeedsConfig
+_________________________ test_decide_typed_questions __________________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_decide_typed_questions0/fake_freefall_mcp.py'), 'sta...d_questions0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_decide_typed_questions0')}
+
+    def test_decide_typed_questions(fake_ff):
+>       out = ff.freefall_decide(questions=[
+            {"name": "ready", "kind": "predicate", "instructions": "页面就绪？"},
+            {"name": "pick", "kind": "choice", "instructions": "选哪个",
+             "options": ["发货", "取消"]},
+            {"name": "risk", "kind": "score", "instructions": "风险", "levels": 5}])
+
+tests/test_freefall_connector.py:289: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/connectors/freefall_connector.py:1193: in freefall_decide
+    _ensure_configured(cfg)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cfg = {'enabled': True, 'transport': 'stdio', 'command': 'freefall mcp', 'endpoint': 'http://127.0.0.1:8766/mcp', ...}
+
+    def _ensure_configured(cfg: dict) -> None:
+        if not cfg["enabled"]:
+            raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器已在管理端停用（启用开关关闭）")
+        missing = _config_missing(cfg)
+        if missing:
+>           raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器未就绪：" + "；".join(missing)
+                + "。安装与配置指引见 docs/connectors/freefall.md")
+E           app.connectors.freefall_connector.FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+
+app/connectors/freefall_connector.py:268: FreefallNeedsConfig
+__________________ test_act_dry_run_preview_zero_side_effect ___________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_act_dry_run_preview_zero_0/fake_freefall_mcp.py'), '...ew_zero_0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_act_dry_run_preview_zero_0')}
+
+    def test_act_dry_run_preview_zero_side_effect(fake_ff):
+>       out = ff.freefall_act(actions=ACTIONS, app="Safari",
+                              domain="seller.example.com", dry_run=True)
+
+tests/test_freefall_connector.py:312: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/connectors/freefall_connector.py:1067: in freefall_act
+    _ensure_configured(cfg)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cfg = {'enabled': True, 'transport': 'stdio', 'command': 'freefall mcp', 'endpoint': 'http://127.0.0.1:8766/mcp', ...}
+
+    def _ensure_configured(cfg: dict) -> None:
+        if not cfg["enabled"]:
+            raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器已在管理端停用（启用开关关闭）")
+        missing = _config_missing(cfg)
+        if missing:
+>           raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器未就绪：" + "；".join(missing)
+                + "。安装与配置指引见 docs/connectors/freefall.md")
+E           app.connectors.freefall_connector.FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+
+app/connectors/freefall_connector.py:268: FreefallNeedsConfig
+______________________ test_preview_tool_matches_act_plan ______________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_preview_tool_matches_act_0/fake_freefall_mcp.py'), '...hes_act_0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_preview_tool_matches_act_0')}
+
+    def test_preview_tool_matches_act_plan(fake_ff):
+>       out = ff.freefall_preview(actions=ACTIONS, app="Safari",
+                                  domain="seller.example.com")
+
+tests/test_freefall_connector.py:322: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/connectors/freefall_connector.py:1051: in freefall_preview
+    _ensure_configured(cfg)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cfg = {'enabled': True, 'transport': 'stdio', 'command': 'freefall mcp', 'endpoint': 'http://127.0.0.1:8766/mcp', ...}
+
+    def _ensure_configured(cfg: dict) -> None:
+        if not cfg["enabled"]:
+            raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器已在管理端停用（启用开关关闭）")
+        missing = _config_missing(cfg)
+        if missing:
+>           raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器未就绪：" + "；".join(missing)
+                + "。安装与配置指引见 docs/connectors/freefall.md")
+E           app.connectors.freefall_connector.FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+
+app/connectors/freefall_connector.py:268: FreefallNeedsConfig
+____________ test_act_approved_executes_with_before_after_evidence _____________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_act_approved_executes_wit0/fake_freefall_mcp.py'), '...utes_wit0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_act_approved_executes_wit0')}
+
+    def test_act_approved_executes_with_before_after_evidence(fake_ff):
+        r = execute_tool("freefall.act", agent="Supervisor", approved=True,
+                         actions=ACTIONS, app="Safari",
+                         domain="seller.example.com")
+>       assert r.ok, r.error
+E       AssertionError: FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+E       assert False
+E        +  where False = ToolResult(ok=False, tool='freefall.act', agent='Supervisor', value=None, degraded=True, degradation='failed', degrada...器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md', status='failed', external_ref='').ok
+
+tests/test_freefall_connector.py:349: AssertionError
+___________________ test_act_whitelist_and_forbidden_actions ___________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_act_whitelist_and_forbidd0/fake_freefall_mcp.py'), '..._forbidd0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_act_whitelist_and_forbidd0')}
+
+    def test_act_whitelist_and_forbidden_actions(fake_ff):
+        with pytest.raises(ff.FreefallBlocked):
+>           ff.freefall_act(actions=ACTIONS, app="Terminal")
+
+tests/test_freefall_connector.py:365: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/connectors/freefall_connector.py:1067: in freefall_act
+    _ensure_configured(cfg)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cfg = {'enabled': True, 'transport': 'stdio', 'command': 'freefall mcp', 'endpoint': 'http://127.0.0.1:8766/mcp', ...}
+
+    def _ensure_configured(cfg: dict) -> None:
+        if not cfg["enabled"]:
+            raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器已在管理端停用（启用开关关闭）")
+        missing = _config_missing(cfg)
+        if missing:
+>           raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器未就绪：" + "；".join(missing)
+                + "。安装与配置指引见 docs/connectors/freefall.md")
+E           app.connectors.freefall_connector.FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+
+app/connectors/freefall_connector.py:268: FreefallNeedsConfig
+____________________ test_empty_app_allowlist_blocks_writes ____________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_empty_app_allowlist_block0/fake_freefall_mcp.py'), '...st_block0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_empty_app_allowlist_block0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7427dbbd31d0>
+
+    def test_empty_app_allowlist_blocks_writes(fake_ff, monkeypatch):
+        monkeypatch.setenv("FREEFALL_APP_ALLOWLIST", "")
+        with pytest.raises(ff.FreefallBlocked):
+>           ff.freefall_act(actions=ACTIONS, app="Safari", domain="example.com")
+
+tests/test_freefall_connector.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/connectors/freefall_connector.py:1067: in freefall_act
+    _ensure_configured(cfg)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cfg = {'enabled': True, 'transport': 'stdio', 'command': 'freefall mcp', 'endpoint': 'http://127.0.0.1:8766/mcp', ...}
+
+    def _ensure_configured(cfg: dict) -> None:
+        if not cfg["enabled"]:
+            raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器已在管理端停用（启用开关关闭）")
+        missing = _config_missing(cfg)
+        if missing:
+>           raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器未就绪：" + "；".join(missing)
+                + "。安装与配置指引见 docs/connectors/freefall.md")
+E           app.connectors.freefall_connector.FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+
+app/connectors/freefall_connector.py:268: FreefallNeedsConfig
+______________________ test_run_task_dry_run_and_execute _______________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_run_task_dry_run_and_exec0/fake_freefall_mcp.py'), '...and_exec0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_run_task_dry_run_and_exec0')}
+
+    def test_run_task_dry_run_and_execute(fake_ff):
+>       out = ff.freefall_run_task(text="打开订单页", app="Safari",
+                                   domain="seller.example.com", dry_run=True)
+
+tests/test_freefall_connector.py:391: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/connectors/freefall_connector.py:1128: in freefall_run_task
+    _ensure_configured(cfg)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cfg = {'enabled': True, 'transport': 'stdio', 'command': 'freefall mcp', 'endpoint': 'http://127.0.0.1:8766/mcp', ...}
+
+    def _ensure_configured(cfg: dict) -> None:
+        if not cfg["enabled"]:
+            raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器已在管理端停用（启用开关关闭）")
+        missing = _config_missing(cfg)
+        if missing:
+>           raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器未就绪：" + "；".join(missing)
+                + "。安装与配置指引见 docs/connectors/freefall.md")
+E           app.connectors.freefall_connector.FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+
+app/connectors/freefall_connector.py:268: FreefallNeedsConfig
+__________________________ test_set_mode_drive_gated ___________________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_set_mode_drive_gated0/fake_freefall_mcp.py'), 'state...e_drive_gated0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_set_mode_drive_gated0')}
+
+    def test_set_mode_drive_gated(fake_ff):
+        with pytest.raises(ff.FreefallBlocked):
+>           ff.freefall_set_mode(mode="drive")
+
+tests/test_freefall_connector.py:409: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/connectors/freefall_connector.py:1247: in freefall_set_mode
+    _ensure_configured(cfg)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cfg = {'enabled': True, 'transport': 'stdio', 'command': 'freefall mcp', 'endpoint': 'http://127.0.0.1:8766/mcp', ...}
+
+    def _ensure_configured(cfg: dict) -> None:
+        if not cfg["enabled"]:
+            raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器已在管理端停用（启用开关关闭）")
+        missing = _config_missing(cfg)
+        if missing:
+>           raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器未就绪：" + "；".join(missing)
+                + "。安装与配置指引见 docs/connectors/freefall.md")
+E           app.connectors.freefall_connector.FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+
+app/connectors/freefall_connector.py:268: FreefallNeedsConfig
+_____________________________ test_point_and_stop ______________________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_point_and_stop0/fake_freefall_mcp.py'), 'state': Pos...test_point_and_stop0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_point_and_stop0')}
+
+    def test_point_and_stop(fake_ff):
+>       out = ff.freefall_point(instruction='Click the "Apply" button',
+                                app="Safari", domain="example.com",
+                                dry_run=True)
+
+tests/test_freefall_connector.py:417: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/connectors/freefall_connector.py:1097: in freefall_point
+    _ensure_configured(cfg)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cfg = {'enabled': True, 'transport': 'stdio', 'command': 'freefall mcp', 'endpoint': 'http://127.0.0.1:8766/mcp', ...}
+
+    def _ensure_configured(cfg: dict) -> None:
+        if not cfg["enabled"]:
+            raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器已在管理端停用（启用开关关闭）")
+        missing = _config_missing(cfg)
+        if missing:
+>           raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器未就绪：" + "；".join(missing)
+                + "。安装与配置指引见 docs/connectors/freefall.md")
+E           app.connectors.freefall_connector.FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+
+app/connectors/freefall_connector.py:268: FreefallNeedsConfig
+______________________ test_cancel_token_stops_and_blocks ______________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_cancel_token_stops_and_bl0/fake_freefall_mcp.py'), '...s_and_bl0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_cancel_token_stops_and_bl0')}
+
+    def test_cancel_token_stops_and_blocks(fake_ff):
+        from app import agent_cancel
+        token = agent_cancel.register_run("run-ff-cancel")
+        token.cancel("user_stop")
+        try:
+            with pytest.raises(ff.FreefallBlocked):
+>               ff.freefall_act(actions=ACTIONS, app="Safari",
+                                domain="example.com", run_id="run-ff-cancel")
+
+tests/test_freefall_connector.py:436: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/connectors/freefall_connector.py:1067: in freefall_act
+    _ensure_configured(cfg)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cfg = {'enabled': True, 'transport': 'stdio', 'command': 'freefall mcp', 'endpoint': 'http://127.0.0.1:8766/mcp', ...}
+
+    def _ensure_configured(cfg: dict) -> None:
+        if not cfg["enabled"]:
+            raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器已在管理端停用（启用开关关闭）")
+        missing = _config_missing(cfg)
+        if missing:
+>           raise FreefallNeedsConfig(
+                "needs_config: Freefall 连接器未就绪：" + "；".join(missing)
+                + "。安装与配置指引见 docs/connectors/freefall.md")
+E           app.connectors.freefall_connector.FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md
+
+app/connectors/freefall_connector.py:268: FreefallNeedsConfig
+________________ test_mcp_commit_pending_approval_then_execute _________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+client = <starlette.testclient.TestClient object at 0x7427dbfbe090>
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_mcp_commit_pending_approv0/fake_freefall_mcp.py'), '...g_approv0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_mcp_commit_pending_approv0')}
+
+    def test_mcp_commit_pending_approval_then_execute(client, fake_ff):
+        from app import agent_run_store as store
+        from app.agent_dto import CreateTaskRequest
+        from app.connectors import mcp_server
+        _task_id, run_id = store.create_task_run(
+            "alice", CreateTaskRequest(instruction="Freefall 桌面操作"))
+        store.transition(run_id, "planning")
+        store.transition(run_id, "running")
+        out = mcp_server.call_mcp_tool(
+            "freefall.act",
+            {"actions": ACTIONS, "app": "Safari", "domain": "example.com"},
+            run_id=run_id)
+        assert out["ok"] is True and out["executed"] is False
+        assert out["status"] == "pending_approval"
+        assert _calls(fake_ff, "freefall_act") == [], "MCP 写调用不得直接执行"
+        executed = mcp_server.execute_mcp_approved(out["approval_id"],
+                                                   actor="alice")
+>       assert executed["ok"] is True, executed
+E       AssertionError: {'approval_id': 'approval_e28558e32c354de0', 'run_id': 'run_732d4c9cad4b481c', 'step_id': 'mcp', 'artifact_id': None, ...}
+E       assert False is True
+
+tests/test_freefall_connector.py:463: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"ts": "2026-12-16T11:31:35.173001+00:00", "level": "INFO", "logger": "commercepilot.auth", "msg": "初始管理员已创建 username=admin", "request_id": "-"}
+{"ts": "2026-12-16T11:31:35.338682+00:00", "level": "INFO", "logger": "commercepilot.foundation", "msg": "APScheduler 已启动 jobs=['foundation-heartbeat', 'foundation-backup-check', 'self-update-scout'] recovered={'interrupted_tasks': 0, 'interrupted_analyses': 0}", "request_id": "-"}
+{"ts": "2026-12-16T11:31:35.955225+00:00", "level": "INFO", "logger": "commercepilot.defaults", "msg": "default seeding: {'merchant_costs': {'seeded': 3, 'skipped': 0}, 'watchlist': {'seeded': 8, 'skipped': 0}, 'policies': {'seeded': 2, 'total': 7}}", "request_id": "-"}
+{"ts": "2026-12-16T11:31:37.735535+00:00", "level": "INFO", "logger": "commercepilot.auth", "msg": "request", "request_id": "req-9445990880a5", "event": "http_request", "status_code": 200, "duration_ms": 1774.2, "path": "/api/auth/login", "method": "POST"}
+{"ts": "2026-12-16T11:31:37.736664+00:00", "level": "INFO", "logger": "httpx2", "msg": "HTTP Request: POST http://testserver/api/auth/login \"HTTP/1.1 200 OK\"", "request_id": "-"}
+_____________________ test_http_transport_and_unreachable ______________________
+[gw3] linux -- Python 3.12.3 /home/hatch/workspace/commercepilot/.venv/bin/python
+
+fake_ff = {'script': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_http_transport_and_unreac0/fake_freefall_mcp.py'), '...d_unreac0/ff_calls.jsonl'), 'tmp': PosixPath('/tmp/pytest-of-root/pytest-0/popen-gw3/test_http_transport_and_unreac0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7427dbfbf860>
+
+    def test_http_transport_and_unreachable(fake_ff, monkeypatch):
+        import subprocess
+        import time
+        token = "t" * 40
+        monkeypatch.setenv("FREEFALL_MCP_TOKEN", token)
+        monkeypatch.setenv("FREEFALL_TRANSPORT", "http")
+        monkeypatch.setenv("FREEFALL_MCP_URL", "http://127.0.0.1:18766/mcp")
+        ff.set_client_factory(None)
+        ff._health_cache.update({"at": 0.0, "value": None})
+        st = ff.freefall_status()
+>       assert st["status"] == "unreachable", st
+E       AssertionError: {'connector': 'freefall', 'label': 'Freefall（桌面电脑操作）', 'transport': 'stdio', 'command': 'freefall mcp', ...}
+E       assert 'needs_config' == 'unreachable'
+E         
+E         - unreachable
+E         + needs_config
+
+tests/test_freefall_connector.py:570: AssertionError
+=============================== warnings summary ===============================
+app/main.py:176
+app/main.py:176
+app/main.py:176
+app/main.py:176
+  /home/hatch/workspace/commercepilot/backend/app/main.py:176: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+app/main.py:252
+app/main.py:252
+app/main.py:252
+app/main.py:252
+  /home/hatch/workspace/commercepilot/backend/app/main.py:252: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_servers_api_platform_mcp_servers_get for function mcp_servers at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_server_tools_api_platform_mcp_servers__server_id__tools_get for function mcp_server_tools at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_toggle_api_platform_mcp_servers__server_id__toggle_post for function mcp_toggle at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_tool_try_api_platform_mcp_servers__server_id__tools__tool_name__try_post for function mcp_tool_try at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_create_custom_api_platform_mcp_servers_post for function mcp_create_custom at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platform_skills_api_platform_skills_get for function platform_skills at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_toggle_api_platform_skills__name__toggle_post for function skill_toggle at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_try_api_platform_skills__name__try_post for function skill_try at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_import_preview_api_platform_skills_import_preview_post for function skill_import_preview at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_import_api_platform_skills_import_post for function skill_import at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_logs_api_platform_skills__name__logs_get for function skill_logs at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platform_agents_api_platform_agents_get for function platform_agents at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_config_api_platform_agents__agent_id__config_put for function agent_config at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_runs_api_platform_agents__agent_id__runs_get for function agent_runs at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platform_tools_api_platform_tools_get for function platform_tools at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tool_calls_api_platform_tools__tool_id__calls_get for function tool_calls at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID prompts_list_api_platform_prompts_get for function prompts_list at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID prompt_create_api_platform_prompts_post for function prompt_create at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID prompt_update_api_platform_prompts__prompt_id__put for function prompt_update at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID prompt_preview_api_platform_prompts__prompt_id__preview_post for function prompt_preview at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platform_workflows_api_platform_workflows_get for function platform_workflows at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID workflow_trigger_api_platform_workflows__workflow_id__trigger_post for function workflow_trigger at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_server_detail_api_platform_mcp_servers__server_id__get for function mcp_server_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_tool_toggle_api_platform_mcp_servers__server_id__tools__tool_name__toggle_post for function mcp_tool_toggle at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_detail_api_platform_skills__name__get for function skill_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_detail_api_platform_agents__agent_id__get for function agent_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_versions_api_platform_agents__agent_id__versions_get for function agent_versions at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_try_api_platform_agents__agent_id__try_post for function agent_try at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tool_detail_api_platform_tools__tool_id__get for function tool_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tool_try_api_platform_tools__tool_id__try_post for function tool_try at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID prompt_detail_api_platform_prompts__prompt_id__get for function prompt_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID workflow_detail_api_platform_workflows__workflow_id__get for function workflow_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platform_usage_api_platform_usage_get for function platform_usage at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID config_status_api_platform_config_status_get for function config_status at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID observability_status_api_observability_status_get for function observability_status at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID observability_backfill_api_observability_backfill__run_id__post for function observability_backfill at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID observability_chain_health_api_observability_chain_health_get for function observability_chain_health at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID observability_chain_health_run_api_observability_chain_health_run_post for function observability_chain_health_run at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID observability_datasets_sync_api_observability_datasets_sync_post for function observability_datasets_sync at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_config_model_usage_api_admin_agent_config_model_usage_get for function agent_config_model_usage at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_config_skill_usage_api_admin_agent_config_skill_usage_get for function agent_config_skill_usage at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_config_agent_usage_api_admin_agent_config_agent_usage_get for function agent_config_agent_usage at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_run_effective_config_api_admin_agent_runs__run_id__effective_config_get for function agent_run_effective_config at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_config_impact_api_admin_agent_config_impact_post for function agent_config_impact at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID admin_tools_governance_api_admin_tools_governance_get for function admin_tools_governance at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID admin_connectors_run_refs_api_admin_connectors_run_refs_get for function admin_connectors_run_refs at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID admin_eval_gate_metrics_api_admin_eval_agent_gate_metrics_get for function admin_eval_gate_metrics at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_threads_api_admin_agent_governance_threads_get for function gov_threads at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_thread_detail_api_admin_agent_governance_threads__thread_id__get for function gov_thread_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_grants_api_admin_agent_governance_grants_get for function gov_grants at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_grants_usage_api_admin_agent_governance_grants_usage_get for function gov_grants_usage at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_grant_revoke_api_admin_agent_governance_grants__thread_id___tool_name__delete for function gov_grant_revoke at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_two_tier_get_api_admin_agent_governance_two_tier_model_get for function gov_two_tier_get at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_two_tier_put_api_admin_agent_governance_two_tier_model_put for function gov_two_tier_put at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_two_tier_test_api_admin_agent_governance_two_tier_model_test_post for function gov_two_tier_test at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_crawl4ai_get_api_admin_agent_governance_crawl4ai_get for function gov_crawl4ai_get at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_crawl4ai_put_api_admin_agent_governance_crawl4ai_put for function gov_crawl4ai_put at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_browser_get_api_admin_agent_governance_browser_tools_get for function gov_browser_get at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_browser_put_api_admin_agent_governance_browser_tools_put for function gov_browser_put at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_freefall_get_api_admin_agent_governance_freefall_get for function gov_freefall_get at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_freefall_put_api_admin_agent_governance_freefall_put for function gov_freefall_put at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_freefall_test_api_admin_agent_governance_freefall_test_post for function gov_freefall_test at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_mcp_exposure_get_api_admin_agent_governance_mcp_exposure_get for function gov_mcp_exposure_get at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_mcp_exposure_put_api_admin_agent_governance_mcp_exposure_put for function gov_mcp_exposure_put at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID notifications_api_gap_notifications_get for function notifications at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID notifications_unread_api_gap_notifications_unread_count_get for function notifications_unread at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID notifications_read_all_api_gap_notifications_read_all_post for function notifications_read_all at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID notification_read_api_gap_notifications__notification_id__read_post for function notification_read at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID exports_list_api_gap_exports_get for function exports_list at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID exports_create_api_gap_exports_post for function exports_create at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID exports_download_api_gap_exports__job_id__download_get for function exports_download at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID exports_delete_api_gap_exports__job_id__delete for function exports_delete at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID imports_preview_api_gap_imports_preview_post for function imports_preview at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID imports_commit_api_gap_imports_commit_post for function imports_commit at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID imports_batches_api_gap_imports_batches_get for function imports_batches at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID settings_get_api_gap_settings_get for function settings_get at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID settings_put_api_gap_settings_put for function settings_put at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tokens_list_api_gap_tokens_get for function tokens_list at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tokens_create_api_gap_tokens_post for function tokens_create at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tokens_revoke_api_gap_tokens__token_id__delete for function tokens_revoke at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tokens_verify_api_gap_tokens_verify_post for function tokens_verify at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID backups_list_api_gap_backups_get for function backups_list at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID backups_create_api_gap_backups_post for function backups_create at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID backups_restore_api_gap_backups_restore_post for function backups_restore at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID activity_api_gap_activity_get for function activity at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID integrations_status_api_gap_integrations_status_get for function integrations_status at /home/hatch/workspace/commercepilot/backend/app/gap_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID eval_report_api_eval_report_get for function eval_report at /home/hatch/workspace/commercepilot/backend/app/eval/router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID eval_trends_api_eval_trends_get for function eval_trends at /home/hatch/workspace/commercepilot/backend/app/eval/router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID eval_run_api_eval_run_post for function eval_run at /home/hatch/workspace/commercepilot/backend/app/eval/router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID eval_candidates_api_eval_candidates_get for function eval_candidates at /home/hatch/workspace/commercepilot/backend/app/eval/router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID eval_candidate_review_api_eval_candidates__candidate_id__review_post for function eval_candidate_review at /home/hatch/workspace/commercepilot/backend/app/eval/router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID eval_ab_api_eval_ab_get for function eval_ab at /home/hatch/workspace/commercepilot/backend/app/eval/router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_agent_acceptance.py::test_demo_step1_seed_data_ready
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID eval_release_check_api_eval_release_check_post for function eval_release_check at /home/hatch/workspace/commercepilot/backend/app/eval/router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'device_code', 'user_code', 'verification_uri' on TypedDict class '_DeviceCode' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'access_token', 'error' on TypedDict class '_AccessTokenPoll' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'access_type_sku', 'chat_enabled', 'endpoints' on TypedDict class '_CopilotUserPayload' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'device_code', 'user_code', 'verification_uri', 'expires_in', 'interval' on TypedDict class '_DeviceCodePayload' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'access_token', 'error', 'error_description', 'interval' on TypedDict class '_AccessTokenPollPayload' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'login' on TypedDict class '_GithubUserPayload' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'api' on TypedDict class '_CopilotEndpointsPayload' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'index' on TypedDict class 'ChatCompletionThinkingBlock' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'index' on TypedDict class 'ChatCompletionRedactedThinkingBlock' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'summary' on TypedDict class 'ChatCompletionReasoningItem' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_model_providers.py::test_router_endpoints
+tests/test_model_providers.py::test_router_endpoints
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/httpx/_config.py:51: DeprecationWarning: `verify=<str>` is deprecated. Use `verify=ssl.create_default_context(cafile=...)` or `verify=ssl.create_default_context(capath=...)` instead.
+    warnings.warn(message, DeprecationWarning)
+
+tests/test_platform_deep.py::test_migration_postgres_real
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/platformdirs/api.py:441: RuntimeDirWarning: XDG_RUNTIME_DIR is not set, falling back to /tmp/runtime-0
+    return Path(self.user_runtime_dir)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platforms_api_pm_platforms_get for function platforms at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID configs_api_pm_configs_get for function configs at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID save_config_api_pm_configs__platform__put for function save_config at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID test_config_api_pm_configs__platform__test_post for function test_config at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID projects_api_pm__platform__projects_get for function projects at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tasks_api_pm__platform__tasks_get for function tasks at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID action_queue_api_pm_action_queue_get for function action_queue at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID create_from_action_api_pm_tasks_create_from_action_post for function create_from_action at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID links_api_pm_links_get for function links at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID sync_link_api_pm_links__link_id__sync_post for function sync_link at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID station_status_api_pm_links__link_id__station_status_post for function station_status at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID comment_api_pm_links__link_id__comment_post for function comment at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID poll_api_pm__platform__poll_post for function poll at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID sync_logs_api_pm_sync_logs_get for function sync_logs at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID webhook_api_pm_webhook__platform__post for function webhook at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID webhook_verify_api_pm_webhook__platform__get for function webhook_verify at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_freefall_connector.py::test_needs_config_when_binary_missing
+FAILED tests/test_freefall_connector.py::test_health_connected_via_fake_stdio
+FAILED tests/test_freefall_connector.py::test_observe_captures_evidence_frame
+FAILED tests/test_freefall_connector.py::test_decide_typed_questions - app.co...
+FAILED tests/test_freefall_connector.py::test_act_dry_run_preview_zero_side_effect
+FAILED tests/test_freefall_connector.py::test_preview_tool_matches_act_plan
+FAILED tests/test_freefall_connector.py::test_act_approved_executes_with_before_after_evidence
+FAILED tests/test_freefall_connector.py::test_act_whitelist_and_forbidden_actions
+FAILED tests/test_freefall_connector.py::test_empty_app_allowlist_blocks_writes
+FAILED tests/test_freefall_connector.py::test_run_task_dry_run_and_execute - ...
+FAILED tests/test_freefall_connector.py::test_set_mode_drive_gated - app.conn...
+FAILED tests/test_freefall_connector.py::test_point_and_stop - app.connectors...
+FAILED tests/test_freefall_connector.py::test_cancel_token_stops_and_blocks
+FAILED tests/test_freefall_connector.py::test_mcp_commit_pending_approval_then_execute
+FAILED tests/test_freefall_connector.py::test_http_transport_and_unreachable
+15 failed, 1602 passed, 17 skipped, 234 warnings in 3053.84s (0:50:53)

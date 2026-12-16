@@ -123,6 +123,22 @@ export function domainLabel(domain?: string | null): string {
   return DOMAIN_LABELS[domain] ?? domain;
 }
 
+/** 停止原因人话化（后端 stop_reason token 不直出；未知 token 原样保留便于核查）。 */
+export function stopReasonLabel(reason?: string | null): string {
+  if (!reason) return '';
+  const map: Record<string, string> = {
+    clarification_timeout: '澄清超时后按现有证据收尾',
+    insufficient_evidence: '证据不足，未下确定结论',
+    budget_exceeded: '预算用尽，停在已完成部分',
+    blocked_by_critic: 'Critic 拦截：证据不足以支撑写动作',
+    plan_validation_failed: '计划校验未通过',
+    user_cancelled: '用户停止',
+    cancelled: '已取消',
+    completed: '正常完成',
+  };
+  return map[reason] ?? reason;
+}
+
 /** 执行模式中文标签：区分 LLM 规划 / 规则执行 / 混合 / 降级，不冒充。 */
 export function executionModeLabel(mode?: string | null): string {
   if (!mode) return '执行模式未知';

@@ -1,14 +1,51 @@
 // 计划卡与协作图（方案 §5.2/§6.4）：规划图（计划步骤依赖）与
 // 实际运行图（由 delegated/handoff 事件生成）分开呈现。
-import { useMemo, useState } from 'react';
+// 清单原地更新语义移植自 openai/codex 的 update_plan todo 清单（Apache-2.0，
+// codex-rs/tui/src/history_cell/plans.rs）：同一步骤原地推进状态、重规划只标注增量，不复述全文。
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Check, Circle, CircleHelp, GitBranch, Loader2, Lock, Pencil, RefreshCw, Wrench, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { AGENT_LABELS, type AgentPlan, type PlanStep } from '../../types';
-import type { Delegation, HandoffEdge, StepState } from './runReducer';
+import type { Delegation, HandoffEdge, StepState, ToolCallState } from './runReducer';
 import { SideEffectBadge } from './statusMeta';
+import { humanToolTitle } from './toolHuman';
+
+const PLAN_CHANGE_LABELS: Record<string, string> = { added: 'v2 新增', modified: '已修改', rerun: '重跑' };
+
+function useNowTick(active: boolean): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!active) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+  return now;
+}
+
+/** 步内实时子状态：正在跑哪个工具（人话）+ 已运行时长；等待步说明在等什么。 */
+function StepSubStatus({ state, toolCalls }: { state?: StepState; toolCalls?: Record<string, ToolCallState> }) {
+  const running = (state?.toolCallIds ?? [])
+    .map((id) => toolCalls?.[id])
+    .filter((c): c is ToolCallState => Boolean(c) && c!.status === 'running');
+  const now = useNowTick(running.length > 0);
+  if (state?.status === 'waiting') {
+    return <p className="mt-0.5 text-xs leading-5 text-amber-700">这一步在等你的回答或批准，处理后自动继续。</p>;
+  }
+  if (!running.length) return null;
+  const call = running[running.length - 1];
+  const sec = call.startedAt ? Math.max(0, Math.floor((now - new Date(call.startedAt).getTime()) / 1000)) : null;
+  return (
+    <p className="mt-0.5 flex items-center gap-1.5 text-xs leading-5 text-primary">
+      <span className="live-breath h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
+      正在{humanToolTitle(call.tool, call.humanSummary)}
+      {call.progressLabel ? ` · ${call.progressLabel}` : ''}
+      {sec != null && Number.isFinite(sec) ? ` · 已运行 ${sec}s` : ''}
+    </p>
+  );
+}
 
 export function roleLabel(role?: string | null): string {
   if (!role) return '—';
@@ -79,7 +116,7 @@ function ChecklistIcon({ status }: { status: string }) {
   return <Circle className="h-5 w-5 shrink-0 text-muted-foreground/50" aria-hidden />;
 }
 
-export default function PlanView({ plan, stepStates, editable, confirming, conflict, onConfirm, onRefresh, variant = 'full', rationale, ruleEngine }: {
+export default function PlanView({ plan, stepStates, editable, confirming, conflict, onConfirm, onRefresh, variant = 'full', rationale, ruleEngine, toolCalls, planChanges, lastPlanDiff, questionPending }: {
   plan: AgentPlan | null;
   stepStates: Record<string, StepState>;
   editable: boolean;
@@ -93,6 +130,14 @@ export default function PlanView({ plan, stepStates, editable, confirming, confl
   rationale?: string;
   /** 规则引擎路径明示徽标。 */
   ruleEngine?: boolean;
+  /** 工具调用状态（步内子状态派生）。 */
+  toolCalls?: Record<string, ToolCallState>;
+  /** 重规划增量标记（stepId → 新增/已修改/重跑）。 */
+  planChanges?: Record<string, 'added' | 'modified' | 'rerun'>;
+  /** 最近一次重规划增量摘要。 */
+  lastPlanDiff?: { version: number; added: number; modified: number; rerun: number; reason: string } | null;
+  /** 有待答问题时计划确认降为次级（提问优先，避免双主 CTA）。 */
+  questionPending?: boolean;
 }) {
   const [disabledSteps, setDisabledSteps] = useState<Set<string>>(new Set());
   const [days, setDays] = useState<string>('');
@@ -131,6 +176,13 @@ export default function PlanView({ plan, stepStates, editable, confirming, confl
 
   if (variant === 'checklist') {
     const doneCount = plan.steps.filter((s) => stepStates[s.step_id]?.status === 'completed').length;
+    const diffParts = lastPlanDiff
+      ? [
+          lastPlanDiff.added ? `新增 ${lastPlanDiff.added} 步` : '',
+          lastPlanDiff.modified ? `修改 ${lastPlanDiff.modified} 步` : '',
+          lastPlanDiff.rerun ? `重跑 ${lastPlanDiff.rerun} 步` : '',
+        ].filter(Boolean)
+      : [];
     return (
       <div className="rounded-xl border bg-card p-3.5" aria-label={`计划清单，已完成 ${doneCount} / ${plan.steps.length}`}>
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
@@ -139,6 +191,15 @@ export default function PlanView({ plan, stepStates, editable, confirming, confl
           {ruleEngine && <Badge variant="info" className="text-[11px]" title="规则引擎执行：步骤、工具与证据均来自真实事件">规则执行</Badge>}
           <span className="ml-auto text-xs tabular-nums text-muted-foreground">{doneCount} / {plan.steps.length} 已完成</span>
         </p>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={plan.steps.length} aria-valuenow={doneCount} aria-label="计划完成进度">
+          <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${plan.steps.length ? Math.round((doneCount / plan.steps.length) * 100) : 0}%` }} />
+        </div>
+        {lastPlanDiff && diffParts.length > 0 && (
+          <p className="mt-2 rounded-md bg-sky-50 px-2.5 py-1.5 text-xs leading-5 text-sky-900/80" role="status">
+            计划已调整到 v{lastPlanDiff.version}：{diffParts.join(' · ')}
+            {lastPlanDiff.reason ? `（${lastPlanDiff.reason}）` : ''}。已完成且未受影响的步骤保留。
+          </p>
+        )}
         {plan.goal && <p className="mt-1 text-sm leading-6 text-muted-foreground">{plan.goal}</p>}
         {(rationale || plan.rationale) && (
           <p className="mt-1.5 rounded-md bg-muted/50 px-2.5 py-2 text-xs leading-5 text-muted-foreground">
@@ -150,8 +211,10 @@ export default function PlanView({ plan, stepStates, editable, confirming, confl
             const st = stepStates[step.step_id];
             const status = st?.status ?? 'pending';
             const disabled = disabledSteps.has(step.step_id);
+            const change = planChanges?.[step.step_id];
+            const isCurrent = status === 'running' || status === 'waiting';
             return (
-              <li key={step.step_id} className={`flex items-start gap-2.5 rounded-md px-1.5 py-1.5 ${disabled ? 'opacity-45' : ''} ${status === 'running' ? 'bg-primary/5' : ''}`}>
+              <li key={step.step_id} className={`flex items-start gap-2.5 rounded-md px-1.5 py-1.5 ${disabled ? 'opacity-45' : ''} ${isCurrent ? 'border-l-2 border-primary bg-primary/5' : 'border-l-2 border-transparent'}`}>
                 {canEdit ? (
                   <Checkbox
                     checked={!disabled}
@@ -163,20 +226,18 @@ export default function PlanView({ plan, stepStates, editable, confirming, confl
                 <div className="min-w-0 flex-1">
                   <p className={`flex flex-wrap items-center gap-1.5 text-sm ${status === 'completed' ? 'text-muted-foreground' : 'font-medium'}`}>
                     <span className={status === 'completed' ? 'line-through decoration-muted-foreground/50' : ''}>{step.title || step.step_id}</span>
+                    {isCurrent && <span className="live-breath h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />}
+                    {change && <Badge variant="info" className="text-[11px]">{PLAN_CHANGE_LABELS[change]}</Badge>}
                     <SideEffectBadge sideEffect={step.side_effect} />
                     {step.approval_required && <Badge variant="warning" className="text-[11px]"><Lock className="mr-0.5 h-3 w-3" />需批准</Badge>}
                   </p>
                   <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
                     {roleLabel(step.agent_role)}
                     {step.expected_output && <> · 产出：{step.expected_output}</>}
-                    {st?.summary && <> · {st.summary}</>}
+                    {st?.summary && status === 'completed' && <> · {st.summary}</>}
                   </p>
-                  {step.rationale && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">理由：{step.rationale}</p>}
-                  {step.allowed_tools.length > 0 && (
-                    <p className="mt-0.5 flex flex-wrap gap-1">
-                      {step.allowed_tools.map((t) => <span key={t} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{t}</span>)}
-                    </p>
-                  )}
+                  <StepSubStatus state={st} toolCalls={toolCalls} />
+                  {step.rationale && status !== 'completed' && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">理由：{step.rationale}</p>}
                 </div>
                 <span className="shrink-0 text-[11px] text-muted-foreground">{STEP_STATUS_META[status]?.label}</span>
               </li>
@@ -210,9 +271,14 @@ export default function PlanView({ plan, stepStates, editable, confirming, confl
                 </div>
               </>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" disabled={confirming} onClick={() => onConfirm?.(plan)}><Check /> {confirming ? '确认中…' : '确认计划并开始'}</Button>
-                <Button size="sm" variant="outline" onClick={() => setEditing(true)}><Pencil /> 修改计划</Button>
+              <div className="space-y-1.5">
+                {questionPending && (
+                  <p className="text-xs leading-5 text-amber-700">先回答上面的问题，Agent 会按你的答复调整计划；计划确认在回答后进行。</p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant={questionPending ? 'outline' : 'default'} disabled={confirming} onClick={() => onConfirm?.(plan)}><Check /> {confirming ? '确认中…' : '确认计划并开始'}</Button>
+                  <Button size="sm" variant="outline" onClick={() => setEditing(true)}><Pencil /> 修改计划</Button>
+                </div>
               </div>
             )}
           </div>

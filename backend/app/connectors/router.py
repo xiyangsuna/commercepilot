@@ -44,6 +44,13 @@ def connectors_status():
     return service.connector_status()
 
 
+@router.get("/freefall/status", summary="Freefall 连接器状态",
+            description="Freefall 桌面电脑操作连接器健康状态（connected/needs_config/unreachable/disabled），未就绪附安装指引。")
+def freefall_connector_status():
+    from .freefall_connector import freefall_status
+    return freefall_status()
+
+
 @router.post("/{platform}/test", summary="发送连接器测试消息", description="向指定平台（钉钉/飞书/企微等）发送一条测试消息验证配置（admin）。")
 def connector_test(platform: str):
     try:

@@ -174,11 +174,11 @@ interface RunChannel {
 const RUN_EVENT_TYPES = [
   'run.queued', 'run.started', 'run.completed', 'run.failed',
   'run.paused', 'run.cancelled', 'run.interrupted', 'run.degraded',
-  'input.required', 'input.received',
+  'input.required', 'input.received', 'input.auto_filled', 'clarification.timeout', 'step.blocked', 'step.skipped',
   'plan.created', 'plan.confirmed', 'plan.revised',
   'agent.delegated', 'agent.started', 'agent.completed', 'agent.handoff',
-  'tool.started', 'tool.completed', 'tool.failed', 'tool.outcome_unknown',
-  'evidence.added', 'critic.completed',
+  'tool.started', 'tool.progress', 'tool.completed', 'tool.failed', 'tool.outcome_unknown', 'tool.cancelled',
+  'evidence.added', 'evidence.gap_diagnosed', 'evidence.repair_attempted', 'evidence.repaired', 'evidence.action_required', 'critic.completed',
   // 真实链路事件（后端线补齐中）：反思轮次 / 补查 / Critic 质疑与修正 / 结论。
   'reflection.round', 'reflection.completed',
   'requery', 'requery.requested', 'requery.completed', 'requery.failed',
@@ -189,7 +189,7 @@ const RUN_EVENT_TYPES = [
   'budget.updated',
   // Codex 式工作台新增事件（后端线契约）：流式文本 / steer / 会话授权。
   'message.delta', 'message.completed', 'message.final',
-  'steer.received', 'steer.applied',
+  'steer.received', 'steer.applied', 'steer.rejected',
   'session_grant.created', 'session_grant.revoked', 'session_grant.used',
 ];
 

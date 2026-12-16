@@ -20,7 +20,7 @@ import {
 } from '../../api';
 import { RUN_CONNECTION_TEXT, useLiveEvent, useRunSubscription } from '../../live';
 import {
-  executorInfoOf, normalizeSourceHealth, RUN_STATUS_LABELS,
+  executorInfoOf, normalizeSourceHealth,
   type AgentPlan, type AgentTaskDetail, type RunCommand,
 } from '../../types';
 import ActionApprovalCard from './ActionApprovalCard';
@@ -30,8 +30,9 @@ import ApprovalsQueue from '../ApprovalsQueue';
 import type { ComposerOptions } from './Composer';
 import EvidencePanel from './EvidencePanel';
 import GrantsPanel from './GrantsPanel';
+import MemoryPanel from './MemoryPanel';
 import ThreadSidebar, { type SidebarNavGroup, type ThreadFilter } from './ThreadSidebar';
-import { initialRunState, runReducer, stepProgress } from './runReducer';
+import { initialRunState, runReducer, type AssumedNotice } from './runReducer';
 import { FourStatusBadges, domainLabel, executionModeLabel } from './statusMeta';
 import {
   createThread, getThread, isThreadApiUnavailable, listThreads, postTurn, steerRun,
@@ -166,7 +167,7 @@ export default function CodexWorkbench({
   const [legacyApprovalsOpen, setLegacyApprovalsOpen] = useState(false);
   const [threadFilter, setThreadFilter] = useState<ThreadFilter>(() => initialFilter ?? readStashedFilter()?.filter ?? 'all');
   const [domainFilter, setDomainFilter] = useState(() => initialDomainFilter ?? readStashedFilter()?.domain ?? '');
-  const [rightTab, setRightTab] = useState<'results' | 'evidence' | 'grants'>('results');
+  const [rightTab, setRightTab] = useState<'results' | 'evidence' | 'grants' | 'memory'>('results');
   // 成果抽屉默认收起（默认视图只有边栏+对话两栏）；手动展开状态记忆在 localStorage。
   const [resultsOpen, setResultsOpenState] = useState<boolean>(storedResultsOpen);
   const setResultsOpen = useCallback((open: boolean) => {
@@ -400,7 +401,7 @@ export default function CodexWorkbench({
       if (event.type === 'evidence.added' && activeRunId) void loadEvidence(activeRunId, true);
       if ((event.type === 'artifact.created' || event.type === 'artifact.revised' || event.type === 'action.receipt') && activeRunId) void loadArtifacts(activeRunId);
       if (event.type.startsWith('session_grant.')) setGrantsKey((k) => k + 1);
-      if ((event.type === 'approval.required' || event.type === 'plan.revised' || event.type === 'run.completed' || event.type === 'run.failed') && activeRunId) {
+      if ((event.type === 'approval.required' || event.type === 'plan.revised' || event.type === 'run.completed' || event.type === 'run.failed' || event.type === 'input.required' || event.type === 'input.received') && activeRunId) {
         void loadSnapshot(activeRunId).catch(() => undefined);
         void loadThreads();
       }
@@ -438,7 +439,6 @@ export default function CodexWorkbench({
     return () => window.removeEventListener('keydown', onKey);
   }, [startNew]);
 
-  const progress = useMemo(() => stepProgress(state), [state]);
   const pendingApprovals = state.approvals.filter((a) => a.status === 'pending');
   const evidenceById = useMemo(() => new Map(state.evidence.map((e) => [e.evidence_id, e])), [state.evidence]);
   const goal = task?.goal || snapshot?.goal || snapshot?.plan?.goal || threads.find((t) => t.threadId === activeThreadId)?.title || '经营任务';
@@ -646,22 +646,62 @@ export default function CodexWorkbench({
         await createFromDraft(text);
       } else if (runStatus === 'waiting_input') {
         if (!taskId) throw new Error('任务编号尚未就绪，请刷新后重试');
+        // 乐观固化问题卡为已回答条目；input.received 到达后由 reducer 确认。
+        dispatch({ type: 'localAnswer', text });
         const result = await sendTaskMessage(taskId, { text });
         toast.success(result.message_version ? `已发送补充（消息版本 v${result.message_version}）` : '已发送补充，只影响后续步骤');
         void loadSnapshot(activeRunId).catch(() => undefined);
       } else if (active) {
+        // 自动填充卡改选：乐观固化为已回答（改选），steer 影响后续步骤。
+        if (state.pendingQuestion) dispatch({ type: 'localAnswer', text });
         await sendSteer(text);
       } else {
         await sendFollowup(text);
       }
     } catch (err) {
       toast.error(friendlyError(err, '发送失败，请稍后重试'));
+      if (activeRunId) void loadSnapshot(activeRunId).catch(() => undefined);
     } finally {
       setSending(false);
     }
   };
 
-  const composerMode: 'new' | 'steer' | 'followup' = !activeRunId ? 'new' : active ? 'steer' : 'followup';
+  const composerMode: 'new' | 'steer' | 'followup' | 'answer' = !activeRunId
+    ? 'new'
+    : runStatus === 'waiting_input' && state.pendingQuestion && !state.pendingQuestion.autoFilled
+      ? 'answer'
+      : active ? 'steer' : 'followup';
+
+  // 自动填充卡到 deadline 收起：固化为已按推荐值继续（明示条保留可改）。
+  useEffect(() => {
+    const q = state.pendingQuestion;
+    if (!q?.autoFilled || !q.deadlineAt) return undefined;
+    const remainMs = new Date(q.deadlineAt).getTime() - Date.now();
+    if (remainMs <= 0) {
+      dispatch({ type: 'expireQuestion' });
+      return undefined;
+    }
+    const t = window.setTimeout(() => dispatch({ type: 'expireQuestion' }), remainMs + 500);
+    return () => window.clearTimeout(t);
+  }, [state.pendingQuestion]);
+
+  /** 工具失败步级恢复：运行中走 steer 插话，已结束走新一轮追问（均引用失败步上下文）。 */
+  const handleRetryStep = useCallback((call: { tool: string; summary: string; stepId: string | null }) => {
+    const stepTitle = snapshot?.plan?.steps.find((s) => s.step_id === call.stepId)?.title ?? '';
+    const reason = (call.summary || '').split('\n')[0].slice(0, 120);
+    const text = `请重试刚才失败的步骤${stepTitle ? `「${stepTitle}」` : ''}（工具 ${call.tool}${reason ? `，失败原因：${reason}` : ''}），先说明失败原因再重试，不要重复已成功的部分。`;
+    void handleSend(text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot?.plan, activeRunId, runStatus, active, taskId]);
+
+  /** 自动填充「改一下」：以 steer（运行中）/追问（已结束）形式修改默认假设，影响后续步骤。 */
+  const [modifyingAssumptionId, setModifyingAssumptionId] = useState<string | null>(null);
+  const handleModifyAssumption = useCallback((notice: AssumedNotice, value: string) => {
+    setModifyingAssumptionId(notice.id);
+    const text = `修改默认假设「${notice.label}」：改为 ${value}，后续步骤按新值执行，已完成步骤不重跑；如果新值影响已完成结论，请在收尾时明示。`;
+    void handleSend(text).finally(() => setModifyingAssumptionId(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRunId, runStatus, active, taskId]);
 
   const onEvidenceClick = (evidenceId: string) => {
     setRightTab('evidence');
@@ -718,6 +758,7 @@ export default function CodexWorkbench({
         <TabsTrigger value="results" className="flex-1">成果{pendingApprovals.length ? ` · 待批 ${pendingApprovals.length}` : ''}</TabsTrigger>
         <TabsTrigger value="evidence" className="flex-1">证据{state.evidenceTotal ? ` ${state.evidenceTotal}` : ''}</TabsTrigger>
         <TabsTrigger value="grants" className="flex-1">授权</TabsTrigger>
+        <TabsTrigger value="memory" className="flex-1">记忆</TabsTrigger>
       </TabsList>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
         <TabsContent value="results" className="mt-0 space-y-3">
@@ -763,6 +804,9 @@ export default function CodexWorkbench({
         </TabsContent>
         <TabsContent value="grants" className="mt-0">
           <GrantsPanel threadId={activeThreadId || snapshot?.task_id || ""} refreshKey={grantsKey} />
+        </TabsContent>
+        <TabsContent value="memory" className="mt-0">
+          <MemoryPanel runId={activeRunId || undefined} />
         </TabsContent>
       </div>
     </Tabs>
@@ -843,13 +887,11 @@ export default function CodexWorkbench({
           <p className="truncate text-[15px] font-semibold">{activeRunId ? goal : '新建任务'}</p>
           {activeRunId && (
             <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-              <span>{RUN_STATUS_LABELS[runStatus]}</span>
-              {snapshot?.domain && <span>· {domainLabel(snapshot.domain)}</span>}
-              {progress.total > 0 && <span>· 步骤 {progress.done}/{progress.total}</span>}
+              {snapshot?.domain && <span>{domainLabel(snapshot.domain)}</span>}
               {healthInfo?.engine_mode === 'rules' && (
                 <span className="rounded-full border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-800" title="当前为规则引擎执行，步骤与证据均来自真实事件">规则执行</span>
               )}
-              <span className={connectionState === 'connected' ? 'text-emerald-700' : 'text-amber-700'} role="status">· {runTerminal ? '本轮已结束' : RUN_CONNECTION_TEXT[connectionState]}</span>
+              <span>运行状态见下方状态行</span>
             </p>
           )}
         </div>
@@ -892,6 +934,15 @@ export default function CodexWorkbench({
             onEvidenceClick,
             evidenceById,
             ruleEngine: healthInfo?.engine_mode === 'rules',
+            onAnswerQuestion: (text) => void handleSend(text),
+            answering: sending,
+            onFollowup: (text) => void handleSend(text),
+            onRetryRun: canRetry ? () => void runCommand('retry') : undefined,
+            onRetryStep: handleRetryStep,
+            onOpenResults: () => { setRightTab('results'); setResultsOpen(true); },
+            onModifyAssumption: handleModifyAssumption,
+            modifyingAssumptionId,
+            onDismissAssumption: (id) => dispatch({ type: 'dismissAssumed', id }),
           }}
           goal={goal}
           priorUserTurns={priorUserTurns}
@@ -907,7 +958,8 @@ export default function CodexWorkbench({
           onSend={(text) => void handleSend(text)}
           onStop={active ? requestStop : undefined}
           stopping={busyCommand === 'cancel'}
-          composerPlaceholder={runStatus === 'waiting_input' ? '回复上面的澄清问题…' : undefined}
+          connectionState={runTerminal ? 'connected' : connectionState}
+          composerPlaceholder={state.pendingQuestion && !state.pendingQuestion.autoFilled ? '回复上面的问题，或直接点选项作答…' : undefined}
           welcome={welcome}
           capabilities={CAPABILITY_CHIPS}
           onCapabilityPick={(chip) => {

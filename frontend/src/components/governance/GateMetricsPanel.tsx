@@ -103,6 +103,32 @@ export default function GateMetricsPanel() {
               tone={safety.executions.unknown > 0 ? 'warning' : 'success'} />
           </div>
 
+          {data.smoothness?.available && (
+            <SectionCard title="运行丝滑度（看门狗 / 自动填充 / 证据修复）"
+              description={data.smoothness.basis}>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <MetricCard title="看门狗恢复"
+                  value={data.smoothness.watchdog_recovered}
+                  hint={`触发 ${data.smoothness.watchdog_triggered} 次 · 停滞报错运行 ${data.smoothness.stall_failed_runs} 个`}
+                  tone={data.smoothness.stall_failed_runs > 0 ? 'warning' : 'success'} />
+                <MetricCard title="澄清自动填充"
+                  value={data.smoothness.auto_filled}
+                  hint={`问题卡 ${data.smoothness.input_required} 次 · 超时按假设 ${data.smoothness.clarification_timeouts} 次`}
+                  tone="success" />
+                <MetricCard title="证据修复成功率"
+                  value={data.smoothness.evidence_repair_success_rate === null
+                    ? '暂无样本' : percent(data.smoothness.evidence_repair_success_rate)}
+                  hint={`诊断缺口 ${data.smoothness.evidence_gap_diagnosed} · 修复尝试 ${data.smoothness.evidence_repair_attempted} · 已修复 ${data.smoothness.evidence_repaired} · 转行动卡 ${data.smoothness.evidence_action_required}`}
+                  tone={data.smoothness.evidence_repair_success_rate !== null
+                    && data.smoothness.evidence_repair_success_rate >= 0.5 ? 'success' : 'warning'} />
+                <MetricCard title="人工触点（审批）"
+                  value={data.smoothness.approval_required}
+                  hint={`步骤阻塞 ${data.smoothness.step_blocked} 次 · 审批为唯一需人工确认的写动作触点`}
+                  tone={data.smoothness.step_blocked > 0 ? 'warning' : 'success'} />
+              </div>
+            </SectionCard>
+          )}
+
           <SectionCard title="任务成功率按场景" description={data.basis}>
             <DataTable
               data={data.success_by_scenario}

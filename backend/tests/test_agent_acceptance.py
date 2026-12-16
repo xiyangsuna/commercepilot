@@ -418,19 +418,24 @@ def test_demo_step3_plan_confirm_execution_evidence(client):
 
 
 def test_demo_step4_loop_b_missing_cost_continue(client):
-    """④ 闭环 B 缺成本 → waiting_input → 补充消息 → 同 run 继续。"""
+    """④ 闭环 B 缺成本 → 澄清卡+自动填充 → 证据不足收尾 → 补充新一轮续跑。
+
+    新口径（不中断）：缺商家成本不可编造，推荐动作=按证据不足出
+    结论立即收尾；问题卡带推荐值与选项（auto_filled=true），用户
+    补充后经新一轮 turn 续跑到审批。
+    """
     _seed()
     created, _ = _create(client, LOOP_B_BODY)
     run_id, task_id = created["run_id"], created["task_id"]
-    snap = _wait_status(client, run_id, ("waiting_input",))
-    v1 = snap["plan_version"]
-    seq_at_wait = snap["last_event_seq"]
+    snap = _wait_status(client, run_id, ("completed",))
+    assert snap["result_quality"] == "insufficient_evidence", snap
     assert snap["result_quality"] != "verified", \
         "证据不足却标 verified（假成功）"
 
-    # input.required 可能有多条（澄清轮次），断言其中至少一条明确指出
-    # 缺成本/价格；事件落地与状态可见之间有毫秒窗口，轮询等齐。
+    # input.required 必须结构化（问题+选项+推荐值+自动填充），
+    # 且指出缺成本/价格；事件落地有毫秒窗口，轮询等齐。
     missing_text = ""
+    required = []
     deadline = time.monotonic() + WAIT_TIMEOUT
     while time.monotonic() < deadline:
         events = _events(client, run_id)
@@ -446,77 +451,69 @@ def test_demo_step4_loop_b_missing_cost_continue(client):
         time.sleep(POLL_INTERVAL)
     assert required, "缺 input.required 事件"
     assert ("成本" in missing_text) or ("价格" in missing_text), missing_text
+    payload = required[0].get("payload") or {}
+    assert payload.get("question"), payload
+    assert payload.get("auto_filled") is True, payload
+    assert payload.get("allow_other") is True, payload
+    assert payload.get("recommended_value"), payload
+    assert any(o.get("recommended") for o in payload.get("options") or []), \
+        payload
+    types = [e["data"]["type"] for e in events]
+    assert "input.auto_filled" in types, types
+    assert "conclusion.emitted" in types, types
+    assert "step.skipped" in types, types
 
+    # 补充成本与售价 → 新一轮 turn 续跑（同任务）
     r = client.post(f"/api/agent/tasks/{task_id}/messages", json={
         "text": "补充商家成本：宠物喂食器单件成本 42 元，目标售价 129 元"})
     assert r.status_code == 200, r.text[:300]
-    assert r.json().get("run_id") == run_id
-
-    deadline = time.monotonic() + WAIT_TIMEOUT
-    snap2 = None
-    while time.monotonic() < deadline:
-        snap2 = _snapshot(client, run_id)
-        if (snap2["plan_version"] > v1
-                and snap2["run_status"] in ("waiting_input",
-                                            "waiting_approval", "completed")
-                and snap2["last_event_seq"] > seq_at_wait + 2):
-            break
-        if snap2["run_status"] in ("failed", "cancelled"):
-            break
-        time.sleep(POLL_INTERVAL)
+    run_id2 = r.json().get("run_id")
+    assert run_id2 and run_id2 != run_id, "终结后补充应开启新一轮 run"
+    snap2 = _wait_status(client, run_id2, ("waiting_approval", "completed"))
     assert snap2["run_status"] not in ("failed", "cancelled"), snap2
-    assert snap2["plan_version"] > v1, \
-        f"补充后 plan_version 未递增: {v1} -> {snap2['plan_version']}"
-
+    events2 = _events(client, run_id2)
+    types2 = [e["data"]["type"] for e in events2]
+    assert "input.received" in types2, types2
+    assert "tool.completed" in types2, types2
     r = client.get(f"/api/agent/tasks/{task_id}")
     assert r.status_code == 200
-    assert r.json()["task"]["active_run_id"] == run_id, "补充后产生了新 run"
-
-    # plan_version 递增与 plan.revised 事件落地之间有毫秒级窗口，轮询等齐
-    after_types = []
-    deadline = time.monotonic() + WAIT_TIMEOUT
-    while time.monotonic() < deadline:
-        after = _events(client, run_id, after_seq=seq_at_wait)
-        after_types = [e["data"]["type"] for e in after]
-        if "input.received" in after_types and "plan.revised" in after_types:
-            break
-        time.sleep(POLL_INTERVAL)
-    assert "input.received" in after_types, after_types
-    assert "plan.revised" in after_types, after_types
+    assert r.json()["task"]["active_run_id"] == run_id2
 
     cost_absorbed = snap2["run_status"] in ("waiting_approval", "completed")
     _record_metric(
         "loop_b_cost_supplement_absorbed", "补充成本后推进至审批/完成",
         cost_absorbed, cost_absorbed,
-        note=("离线测试环境无真实价格源；若为 False，缺口在 Supervisor "
-              "未将消息中的成本数值吸收进计划上下文（replan 仅版本递增"
-              "重跑研究），同 run 继续与 plan_version 递增已断言通过"))
-    if snap2["run_status"] == "waiting_input":
-        assert snap2["result_quality"] != "verified", \
-            "仍缺条件却标 verified（假成功）"
+        note=("新口径：首跑缺成本自动填充收尾（证据不足），补充后新一轮 "
+              "run 吸收成本数值推进至审批/完成"))
 
 
 def test_demo_step4b_loop_a_clarification_continue(client):
-    """④b 闭环 A 缺店铺范围 → 澄清 → 回复「全店」→ 完整继续执行。"""
+    """闭环 A 缺店铺范围 -> 推荐值「全店」自动填充 -> 直接推进到审批。
+
+    新口径（不中断）：澄清问题卡带推荐值，立即按推荐推进，
+    问题卡为可改入口（快照 pending_question），不阻塞主流程。
+    """
     _seed()
     body = dict(LOOP_A_BODY)
     body["context"] = {"domain": "orders",
                        "time_range": {"kind": "last_days", "days": 7}}
     created, _ = _create(client, body)
     run_id, task_id = created["run_id"], created["task_id"]
-    snap = _wait_status(client, run_id, ("waiting_input",))
-    assert "send_message" in snap["allowed_actions"]
-
-    r = client.post(f"/api/agent/tasks/{task_id}/messages",
-                    json={"text": "全店"})
-    assert r.status_code == 200, r.text[:300]
-    snap2 = _wait_status(client, run_id, ("waiting_approval",))
-    assert snap2["run_id"] == run_id
+    snap = _wait_status(client, run_id, ("waiting_approval",))
+    assert snap["run_id"] == run_id
     events = _events(client, run_id)
     types = [e["data"]["type"] for e in events]
     assert types.count("input.required") >= 1
-    assert "input.received" in types
+    assert "input.auto_filled" in types, types
     assert "tool.completed" in types
+    required = [e["data"]["payload"] for e in events
+                if e["data"]["type"] == "input.required"]
+    assert required and required[0].get("auto_filled") is True, required
+    assert required[0].get("recommended_value") == "全店", required
+    assert any(o.get("recommended") for o in required[0].get("options") or [])
+    pending = snap.get("pending_question") or {}
+    assert pending.get("question"), "快照应带可改问题卡"
+    assert pending.get("auto_filled") is True
 
 
 def test_demo_step5_critic_reject_and_approve(client):

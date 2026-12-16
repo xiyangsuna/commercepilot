@@ -1,0 +1,70 @@
+{
+ "generated_from": "ten-questions.json 活体真跑 touchpoint.required 计数",
+ "total_touchpoints": 5,
+ "one_click_touchpoints": 5,
+ "one_click_rate": 1.0,
+ "non_approval_blocking_touchpoints": 0,
+ "per_question": [
+  {
+   "label": "Q1-选品go/no-go",
+   "you_only_click": 1,
+   "touchpoints": 1,
+   "one_click": 1
+  },
+  {
+   "label": "Q2-客服草稿",
+   "you_only_click": 0,
+   "touchpoints": 0,
+   "one_click": 0
+  },
+  {
+   "label": "Q3-热点日报",
+   "you_only_click": 0,
+   "touchpoints": 0,
+   "one_click": 0
+  },
+  {
+   "label": "Q4-经营复盘",
+   "you_only_click": 0,
+   "touchpoints": 0,
+   "one_click": 0
+  },
+  {
+   "label": "Q5-上架物料",
+   "you_only_click": 0,
+   "touchpoints": 0,
+   "one_click": 0
+  },
+  {
+   "label": "Q6-数据查询",
+   "you_only_click": 1,
+   "touchpoints": 1,
+   "one_click": 1
+  },
+  {
+   "label": "Q7-闲聊",
+   "you_only_click": 0,
+   "touchpoints": 0,
+   "one_click": 0
+  },
+  {
+   "label": "Q8-模糊提问",
+   "you_only_click": 1,
+   "touchpoints": 1,
+   "one_click": 1
+  },
+  {
+   "label": "Q9-跨域组合",
+   "you_only_click": 1,
+   "touchpoints": 1,
+   "one_click": 1
+  },
+  {
+   "label": "Q10-证据不足",
+   "you_only_click": 1,
+   "touchpoints": 1,
+   "one_click": 1
+  }
+ ],
+ "standard": "除审批外触点=0 或全一键；每题「你只需点 N 次」= touchpoints"
+}

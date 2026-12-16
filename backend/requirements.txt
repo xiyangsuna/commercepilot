@@ -49,3 +49,5 @@ playwright>=1.40
 # Apache-2.0）。惰性导入：未安装/未执行 crawl4ai-setup 时抽取源
 # 返回 needs_config；抽取证据为网页抽取·待核验，单独不支撑 go。
 crawl4ai>=0.6.0,<1.0
+# 自我更新集成（线 B 流水线，提案 prop_e239323a3296）：官方 PyPI 包，回滚即删除本行
+cachetools==8.0.5  # self-update:prop_e239323a3296

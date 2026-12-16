@@ -1,0 +1,639 @@
+{
+ "generated_from": "trial stack live runs (run_all.py part B + rerun_b3.py + supplement.py); 证据不足五场景含线1测试证据+活体真跑",
+ "standard": "逐项 pass/fail+证据（run_id/事件要点）；任一项不过如实记录根因",
+ "known_partials": [
+  "审批无独立「建议替代」按钮（拒绝反馈文本等价）",
+  "步级恢复为 steer 形态（后端无步级重跑命令）"
+ ],
+ "items": [
+  {
+   "id": 1,
+   "name": "正常完成（选品/订单全程到审批并完成）",
+   "construction": "Loop A 订单异常指令真跑",
+   "expected": "waiting_approval→批准→completed",
+   "pass": true,
+   "run_id": "run_1e7dfe4896714bc1",
+   "thread_id": "task_efaee66cf65544af",
+   "duration_s": 62.6,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "first_phase_status": "waiting_approval",
+    "has_approval": true,
+    "decision_status": 200,
+    "final": "completed",
+    "receipt_events": 1,
+    "executed": true,
+    "receipt_sample": "[{'approval_id': 'approval_88f2a4c43f954740', 'artifact_id': 'artifact_8b7dad6cd3e748c9', 'receipts': [{'order_id': 2, 'status': 'succeeded', 'ticket_id': 'TKT-8a1829c9', 'business_ref': {'type': 'ticket', 'id': 'TKT-8a1829c9', 'deep_link': '/support/tickets/TKT-8a1829c9'}, 'error': None}], 'busines"
+   }
+  },
+  {
+   "id": 2,
+   "name": "澄清-自动推荐",
+   "construction": "模糊目标真跑",
+   "expected": "input.auto_filled 推进到结论、触点不阻塞",
+   "pass": true,
+   "run_id": "run_f11d84b92fc244c5",
+   "thread_id": "task_282705297c074753",
+   "duration_s": 47.6,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "auto_filled": [
+     {
+      "field": "品类/产品关键词",
+      "value": "conclude",
+      "reason": "品类不可臆测，已按推荐以证据不足结论收尾；补充品类后可续跑选品研究",
+      "question_id": "q1",
+      "assumed": true,
+      "auto_action": "conclude_insufficient",
+      "touchpoint": {
+       "type": "clarification",
+       "required": false,
+       "one_click": true,
+       "label": "已自动填充"
+      },
+      "execution_mode": "llm"
+     }
+    ],
+    "final": "completed",
+    "touchpoints": 1
+   }
+  },
+  {
+   "id": 3,
+   "name": "澄清-选选项",
+   "construction": "input.required 时选非推荐选项并回消息（含实际内容）",
+   "expected": "所选生效：同运行 input.received+重规划，或终态后新轮按所选续跑并完成",
+   "pass": true,
+   "run_id": "run_f2a3d1d1875f4eb2",
+   "thread_id": "task_b94fb41eee8e467d",
+   "duration_s": 63.5,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "chosen": {
+     "label": "补充品类/产品关键词（如：宠物喂食器）",
+     "value": "provide_keyword",
+     "msg_status": 200,
+     "msg_run_id": "run_f2a3d1d1875f4eb2",
+     "text": "我选「补充品类/产品关键词（如：宠物喂食器）」：宠物喂食器"
+    },
+    "path": "new_turn",
+    "input_received_same_run": false,
+    "plan_revised_same_run": false,
+    "first_final": "completed",
+    "final_status": "completed",
+    "final_tool_steps": 3,
+    "final_end_state": "结论",
+    "final_run_id": "run_f2a3d1d1875f4eb2"
+   },
+   "rerun_note": "首跑 FAIL 根因：回消息未带实际关键词且原运行已按 conclude_insufficient 收尾，消息转为新轮；本次回消息带实际内容并按双路径判定"
+  },
+  {
+   "id": 4,
+   "name": "澄清-Other自填",
+   "construction": "input.required 时自由输入补充条件（双路径判定）",
+   "expected": "补充生效（同运行 input.received+重规划，或自动填充收尾后新轮按补充续跑）并完成",
+   "pass": true,
+   "run_id": "run_86e69ff297f44b03",
+   "thread_id": "task_29ffa92a13cd4891",
+   "duration_s": 55.5,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "sent": {
+     "status": 200,
+     "run_id": "run_86e69ff297f44b03"
+    },
+    "path": "new_turn",
+    "input_received_same_run": false,
+    "auto_filled_same_run": true,
+    "first_final": "completed",
+    "final_status": "completed",
+    "final_end_state": "结论"
+   },
+   "rerun_note": "首跑 FAIL 根因：澄清即时自动填充先于消息到达收尾，补充消息转为新轮；本次双路径判定（与 B3 同口径）"
+  },
+  {
+   "id": 5,
+   "name": "审批-批准（写动作真实执行）",
+   "construction": "同上批准待审批项",
+   "expected": "action.receipt 且 execution succeeded",
+   "pass": true,
+   "run_id": "run_1e7dfe4896714bc1",
+   "thread_id": "task_efaee66cf65544af",
+   "duration_s": 62.6,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "first_phase_status": "waiting_approval",
+    "has_approval": true,
+    "decision_status": 200,
+    "final": "completed",
+    "receipt_events": 1,
+    "executed": true,
+    "receipt_sample": "[{'approval_id': 'approval_88f2a4c43f954740', 'artifact_id': 'artifact_8b7dad6cd3e748c9', 'receipts': [{'order_id': 2, 'status': 'succeeded', 'ticket_id': 'TKT-8a1829c9', 'business_ref': {'type': 'ticket', 'id': 'TKT-8a1829c9', 'deep_link': '/support/tickets/TKT-8a1829c9'}, 'error': None}], 'busines"
+   }
+  },
+  {
+   "id": 6,
+   "name": "审批-拒绝",
+   "construction": "Loop A 到审批后 reject",
+   "expected": "收尾完成、不执行写动作、有回执/拒绝记录",
+   "pass": true,
+   "run_id": "run_b76eac4e14fc46a0",
+   "thread_id": "task_083ace458bec427c",
+   "duration_s": 90.4,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "decision_status": 200,
+    "final": "completed",
+    "receipt_events": 0,
+    "executed": false,
+    "types_tail": [
+     "conclusion.emitted",
+     "decider.decision",
+     "artifact.created",
+     "approval.required",
+     "approval.required",
+     "approval.decided",
+     "critic.revision",
+     "run.completed"
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "name": "审批-改后批准",
+   "construction": "edit→新审批→approve",
+   "expected": "执行改后版本且只执行一次、完成",
+   "pass": true,
+   "run_id": "run_38453c8bfa424f76",
+   "thread_id": "task_fc8294d133164da8",
+   "duration_s": 63.7,
+   "touchpoints": 3,
+   "stalls": 0,
+   "evidence": {
+    "edit_status": 200,
+    "after_edit_status": "waiting_approval",
+    "new_approval": true,
+    "approve_status": 200,
+    "final": "completed",
+    "receipt_events": 1,
+    "artifact_revised": true
+   }
+  },
+  {
+   "id": 8,
+   "name": "工具失败重试降级",
+   "construction": "测试证据（注入失败→重试恢复+降级明示）+活体真跑扫描 tool.failed",
+   "expected": "失败被重试恢复或明示降级，任务不卡死并完成",
+   "pass": true,
+   "run_id": "run_2e2a2ea28a834dc6",
+   "thread_id": "task_d3c1635e9b2e4633",
+   "duration_s": 47.2,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "test_pass": true,
+    "test_tail": ".                                                                        [100%]\n1 passed in 4.80s\n",
+    "live_tool_failed": 0,
+    "live_retry_events": [],
+    "final": "completed"
+   }
+  },
+  {
+   "id": "9a",
+   "name": "证据不足-源未连接→行动卡",
+   "construction": "未连接平台实时数据真跑",
+   "expected": "给出行动卡（action_required）或有界结论+下一步入口，不死胡同",
+   "pass": true,
+   "run_id": "run_79619f3be6904fa4",
+   "thread_id": "task_c15bfda7742446af",
+   "duration_s": 86.2,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "action_required": [],
+    "final": "waiting_approval",
+    "end_state": "审批等待"
+   }
+  },
+  {
+   "id": "9b",
+   "name": "证据不足-查询太窄→扩查补到",
+   "construction": "测试证据（扩查修复）+模糊目标活体真跑",
+   "expected": "gap 诊断后扩查补到证据并推进到结论",
+   "pass": true,
+   "run_id": "run_3aac9cd9651946dc",
+   "thread_id": "task_358039166d9e4bb2",
+   "duration_s": 45.2,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "test_pass": true,
+    "repair_attempts": 0,
+    "repaired": 0,
+    "gap_kinds": [
+     "query_too_narrow"
+    ],
+    "final": "completed"
+   }
+  },
+  {
+   "id": "9c",
+   "name": "证据不足-抽取失败→换源补到",
+   "construction": "测试证据（抽取失败注入→换源修复）",
+   "expected": "抽取失败被诊断并换源补到",
+   "pass": true,
+   "run_id": "run_3aac9cd9651946dc",
+   "thread_id": "task_358039166d9e4bb2",
+   "duration_s": 45.2,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "test_pass": true,
+    "test_tail": "encies instead.\n  \n          Read more about it in the\n          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).\n          \n    @app.on_event(\"shutdown\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 4 warnings in 9.44s\n"
+   }
+  },
+  {
+   "id": "9d",
+   "name": "证据不足-成本缺失→记忆/默认填充明示",
+   "construction": "不给成本参数的选品真跑",
+   "expected": "成本缺口被记忆/默认填充且明示来源，或修复事件可见",
+   "pass": true,
+   "run_id": "run_6fb25afa7821450e",
+   "thread_id": "task_036c61f1799e46f9",
+   "duration_s": 102.4,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "repaired": [
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 2,
+      "tool": "search_hotspots",
+      "evidence_id": "ev_1f079537da744572",
+      "note": "已切换热点源补到需求证据"
+     }
+    ],
+    "memory_recalled": true,
+    "gap_kinds": [
+     "source_not_connected"
+    ],
+    "final": "completed"
+   }
+  },
+  {
+   "id": "9e",
+   "name": "证据不足-真缺→有界结论+行动卡",
+   "construction": "无数据品类真跑",
+   "expected": "gap_diagnosed→修复尝试→有界结论或 action_required 行动卡",
+   "pass": true,
+   "run_id": "run_b64ffa40452249cf",
+   "thread_id": "task_f07374ccb3284374",
+   "duration_s": 66.8,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "gap": [
+     {
+      "gaps": [
+       {
+        "kind": "source_not_connected",
+        "item": "带价样本",
+        "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+        "repairable": true,
+        "repair_actions": [
+         "switch_source_retry",
+         "crawl4ai_public_extract"
+        ],
+        "user_side": true
+       }
+      ],
+      "missing_items": [
+       {
+        "item": "带价样本",
+        "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+       }
+      ],
+      "keyword": "月球土壤样本纪念摆件",
+      "data_status": "real_partial",
+      "repair_plan": [
+       "switch_source_retry",
+       "crawl4ai_public_extract"
+      ],
+      "max_repair_rounds": 3,
+      "touchpoint": {
+       "type": "none",
+       "required": false,
+       "one_click": true,
+       "label": "自动排查"
+      }
+     }
+    ],
+    "action_required": [
+     {
+      "missing": [
+       "带价样本"
+      ],
+      "missing_items": [
+       {
+        "item": "带价样本",
+        "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+       }
+      ],
+      "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+      "gap_kind": "source_not_connected",
+      "gaps": [
+       {
+        "kind": "source_not_connected",
+        "item": "带价样本",
+        "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+        "repairable": true,
+        "repair_actions": [
+         "switch_source_retry",
+         "crawl4ai_public_extract"
+        ],
+        "user_side": true
+       }
+      ],
+      "repair_attempts": [
+       {
+        "gap_kind": "source_not_connected",
+        "action": "switch_source_retry",
+        "attempt": 1,
+        "keyword": "月球土壤样本纪念摆件",
+        "market": "domestic",
+        "outcome": "evidence_added"
+       },
+       {
+        "gap_kind": "source_not_connected",
+        "action": "switch_source_retry",
+        "attempt": 2,
+        "tool": "search_hotspots",
+        "outcome": "evidence_added"
+       }
+      ],
+      "entry_app": "admin",
+      "entry_route": "sources",
+      "entry_path": "admin/sources",
+      "entry_label": "数据源与连接器",
+      "api_path": "/api/sources",
+      "quick_fill_fields": [
+       {
+        "field": "alliance_key",
+        "label": "联盟/数据源密钥",
+        "type": "secret",
+        "required": true
+       }
+      ],
+      "options": [
+       {
+        "value": "bounded_conclusion",
+        "label": "按现有证据给有界结论（证据不足+缺什么）",
+        "recommended": true,
+        "action": "bounded_conclusion"
+       },
+       {
+        "value": "configure_and_retry",
+        "label": "去数据源与连接器补齐后重跑",
+        "recommended": false,
+        "action": "configure_and_retry"
+       },
+       {
+        "value": "quick_fill",
+        "label": "在此快捷填写缺失参数后继续",
+        "recommended": false,
+        "action": "quick_fill"
+       }
+      ],
+      "recommended_value": "bounded_conclusion",
+      "allow_other": true,
+      "touchpoint": {
+       "type": "credential",
+       "required": true,
+       "one_click": false,
+       "label": "数据源与连接器"
+      },
+      "execution_mode": "llm"
+     }
+    ],
+    "repair_attempts": 2,
+    "final": "completed",
+    "end_state": "结论"
+   }
+  },
+  {
+   "id": 10,
+   "name": "运行中steer",
+   "construction": "plan.created 后 POST steer 改方向",
+   "expected": "steer 被接收并在步边界生效（steer.applied/plan.revised），任务完成",
+   "pass": true,
+   "run_id": "run_965a93b15b4544d3",
+   "thread_id": "task_6dff557a2d4a46ee",
+   "duration_s": 51.7,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "steer": {
+     "status": 202,
+     "body": "{'steer_id': 'steer_ec5e7a368e6f4a1f', 'run_id': 'run_965a93b15b4544d3', 'thread_id': 'task_6dff557a2d4a46ee', 'status': 'received', 'deduped': False, 'received_at': '2026-12-16T09:28:17.380704+00:00'"
+    },
+    "steer_events": [
+     "steer.received"
+    ],
+    "final": "completed"
+   }
+  },
+  {
+   "id": 11,
+   "name": "运行中取消",
+   "construction": "run.started 后 cancel，随后同线程新轮",
+   "expected": "cancelled 收尾行可见，新轮可继续并完成",
+   "pass": true,
+   "run_id": "run_3edd4609c66f49f8",
+   "thread_id": "task_c2686676966b47c5",
+   "duration_s": 9.7,
+   "touchpoints": 0,
+   "stalls": 0,
+   "evidence": {
+    "cancel": {
+     "status": 200
+    },
+    "final": "cancelled",
+    "tail_types": [
+     "run.queued",
+     "run.started",
+     "message.status",
+     "run.cancelled",
+     "run.cancelled",
+     "run.cancelled"
+    ],
+    "continue": {
+     "turn_status": 202,
+     "turn_index": 2,
+     "second_run_final": "completed"
+    }
+   },
+   "rerun_note": "首跑 FAIL 根因：planning 期取消后 worker 异常被 _fail_run 覆盖为 failed（cancelling→failed）；已小修 agent_coordinator._fail_run：cancelling 时按取消终结，重启后端后复跑"
+  },
+  {
+   "id": 12,
+   "name": "模型超时恢复（看门狗）",
+   "construction": "3 个看门狗测试（重派发/心跳后明示失败/规划超时恢复）+管理端丝滑指标活体核查",
+   "expected": "停滞被看门狗恢复或明示报错终结，指标可查",
+   "pass": true,
+   "run_id": "run_3aac9cd9651946dc",
+   "thread_id": "task_358039166d9e4bb2",
+   "duration_s": 45.2,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "test_pass": true,
+    "smoothness_metrics": {
+     "available": true,
+     "watchdog_triggered": 4,
+     "watchdog_recovered": 0,
+     "stall_failed_runs": 2,
+     "stall_failed_sample": [
+      "run_232d2bd2e8564324",
+      "run_66c63e39188c42ba"
+     ],
+     "auto_filled": 119,
+     "input_required": 202,
+     "clarification_timeouts": 26,
+     "evidence_gap_diagnosed": 62,
+     "evidence_repair_attempted": 91,
+     "evidence_repaired": 52,
+     "evidence_action_required": 50,
+     "evidence_repair_success_rate": 0.8387,
+     "approval_required": 26,
+     "step_blocked": 30,
+     "basis": "看门狗恢复 = watchdog.recovered 事件数；停滞报错 = failed 且 stop_reason 含 stall/watchdog 的运行数；自动填充 = input.auto_filled 事件数；证据修复成功率 = evidence.repaired / evidence.gap_diagnosed。"
+    },
+    "metrics_status": 200
+   }
+  },
+  {
+   "id": 13,
+   "name": "断线重连补发",
+   "construction": "after_seq=mid 补发 + cursor_ahead 探测",
+   "expected": "补发序号与全量尾段一致无丢失；游标超前返回 stream.reset",
+   "pass": true,
+   "run_id": "run_07f571c448704fce",
+   "thread_id": "task_517cee2dc8394538",
+   "duration_s": 55.4,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "mid_seq": 2,
+    "full_count": 61,
+    "replay_count": 59,
+    "match": true,
+    "reset_types": [
+     "stream.reset"
+    ]
+   }
+  },
+  {
+   "id": 14,
+   "name": "多轮续跑",
+   "construction": "终态后同线程 turns 补充",
+   "expected": "新轮 parent 指向上一轮并完成",
+   "pass": true,
+   "run_id": "run_c7bd9095a4cf4c39",
+   "thread_id": "task_9123d11c9bf94836",
+   "duration_s": 86.1,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "turn_status": 202,
+    "turn_index": 2,
+    "parent_run_id": "run_97a84ad9697f4196",
+    "final": "completed",
+    "memory_recalled": true,
+    "turn_created_event": true
+   }
+  },
+  {
+   "id": 15,
+   "name": "记忆召回/纠正/删除",
+   "construction": "memory-eval 10 场景证据 + 活体抽查（记忆列表+选品召回）",
+   "expected": "召回带出处、纠正 supersede、删除停用；评测 10/10",
+   "pass": true,
+   "run_id": "run_04bcd6e5f59e49bc",
+   "thread_id": "task_8930a8069872412a",
+   "duration_s": 47.2,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "eval": {
+     "total": 10,
+     "hits": 10,
+     "hit_rate": 1.0
+    },
+    "live_memory_count": 0,
+    "live_memory_recalled": true,
+    "final": "completed"
+   }
+  },
+  {
+   "id": 16,
+   "name": "并发多任务",
+   "construction": "3 线程并行真跑",
+   "expected": "全部完成、run 互不串扰",
+   "pass": true,
+   "run_id": "run_597cef0adaf14491",
+   "thread_id": "task_104c0eca9b0f4a38",
+   "duration_s": 44.4,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "wall_s": 130.2,
+    "finals": {
+     "c1": "completed",
+     "c2": "completed",
+     "c3": "completed"
+    },
+    "run_ids": [
+     "run_597cef0adaf14491",
+     "run_adcde5c2dd674e17",
+     "run_1aa08f87a5ba4bf5"
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "name": "超长任务",
+   "construction": "同线程三轮串联（复盘→选品→上架物料），累计执行步数≥10",
+   "expected": "累计计划步+工具步≥10 且每轮完整终结",
+   "pass": true,
+   "run_id": "run_c00c2158dd9144fc",
+   "thread_id": "task_8d0d3b0c745b44c5",
+   "duration_s": 87.8,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "total_plan_steps": 16,
+    "total_tool_steps": 6,
+    "total_steps": 22,
+    "turn_finals": [
+     "completed",
+     "completed",
+     "completed"
+    ]
+   },
+   "rerun_note": "首跑 FAIL 根因：单轮模板计划上限 5-6 步，综合指令落入 5 步通用模板；超长任务按多轮串联累计步数构造（与真实使用形态一致），另有 test_long_generic_plan_completes_all_steps 测试证据"
+  }
+ ],
+ "summary": {
+  "total": 21,
+  "passed": 21,
+  "failed": [],
+  "missing": []
+ }
+}

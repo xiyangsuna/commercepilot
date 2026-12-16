@@ -164,6 +164,13 @@ def _model_description(name: str, description: str) -> str:
         if not st["configured"]:
             return (description + "【当前未就绪：浏览器工具 needs_config（缺："
                     + "；".join(st["missing"]) + "）】")
+    if name.startswith("freefall."):
+        from ..connectors.freefall_connector import freefall_status
+        st = freefall_status(probe=False)
+        if st["status"] in ("needs_config", "disabled"):
+            return (description + "【当前未就绪：Freefall 连接器 "
+                    + st["status"] + "（"
+                    + "；".join(st.get("missing") or []) + "）】")
     return description
 
 
@@ -184,7 +191,8 @@ def build_openai_tool_schemas(agent_name: str = None) -> list:
         if agent_name and entry["permission_scope"] and agent_name not in entry["permission_scope"]:
             continue
         schemas.append({"type": "function", "function": {
-            "name": entry["name"], "description": entry["description"],
+            "name": entry["name"],
+            "description": _model_description(entry["name"], entry["description"]),
             "parameters": entry["parameters"]}})
     for entry in _browser_tool_entries():
         if agent_name and entry["permission_scope"] and agent_name not in entry["permission_scope"]:

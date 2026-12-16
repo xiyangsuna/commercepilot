@@ -3,7 +3,7 @@
 [![CI](https://github.com/xiyangsuna/commercepilot/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/commercepilot/actions/workflows/ci.yml)
 [![Deploy Pages](https://github.com/xiyangsuna/commercepilot/actions/workflows/pages.yml/badge.svg)](https://github.com/xiyangsuna/commercepilot/actions/workflows/pages.yml)
 [![Coverage](https://img.shields.io/badge/coverage-83.37%25-brightgreen)](docs/eval/eval-report.md)
-[![Tests](https://img.shields.io/badge/tests-1%2C399%20passed-blue)](backend/tests)
+[![Tests](https://img.shields.io/badge/tests-1%2C617%20passed-blue)](backend/tests)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](backend)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](frontend)
@@ -105,12 +105,12 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/v19-declutter-workbench/01-default-two-column.png" alt="Codex 式工作台"><br><b>Codex 式工作台</b>：两栏默认视图（线程边栏+对话流），五大闭环建议卡与能力 chip 聚合到主界面</td>
-    <td width="50%"><img src="docs/screenshots/v19-declutter-workbench/03-thread-chain.png" alt="真实回答链路"><br><b>真实回答链路</b>：计划理由→工具证据→反思→补查→Critic→结论引用，全程事件流可见，无瞬间答案</td>
+    <td width="50%"><img src="docs/screenshots/v20-agent-ux/01-running-desktop.png" alt="Agent 工作台运行中"><br><b>Agent 工作台（v20 体验重做）</b>：Codex 式状态行+计划原地推进+工具卡人话摘要，等待永远有可见状态文案</td>
+    <td width="50%"><img src="docs/screenshots/v20-agent-ux/02-question-desktop.png" alt="澄清问题卡"><br><b>澄清问题卡</b>：选项+推荐标记+Other 自由输入；不答按推荐值自动填充继续并明示假设，事后可改</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/v19-declutter-workbench/04-results-drawer-open.png" alt="成果抽屉"><br><b>成果抽屉</b>：成果/证据/授权按需展开，审批 Diff 卡与文件成果同屏核对</td>
-    <td width="50%"><img src="docs/screenshots/v17-agent-first/agent-approval-card.png" alt="审批卡"><br><b>审批卡</b>：写动作绑定产物版本与资源版本，批准前不执行，版本变化使批准失效</td>
+    <td width="50%"><img src="docs/screenshots/v20-agent-ux/03-completion-desktop.png" alt="完成回执"><br><b>完成回执</b>：结论+置信度+证据引用+执行账本+「本次你只需点 N 次」负担明示</td>
+    <td width="50%"><img src="docs/screenshots/v20-agent-ux/08-gap-action-desktop.png" alt="证据缺口行动卡"><br><b>证据缺口行动卡</b>：证据不足先查因自动修复（扩查/换源/成本填充明示），真缺给有界结论+行动卡，不死胡同拒绝</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/v19-declutter-workbench/admin-threads.png" alt="管理端线程治理"><br><b>管理端治理</b>：线程审计、steer 记录、会话授权查看/撤销（admin-only）</td>
@@ -122,7 +122,7 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
   </tr>
 </table>
 
-更多截图：`docs/screenshots/v19-declutter-workbench/`（含管理端两级模型、Crawl4AI 治理、MCP 暴露、浏览器工具治理）、`docs/screenshots/v17-agent-first/`（Agent-first 运行现场）、`docs/screenshots/v13/`（九域运营全套）。
+更多截图：`docs/screenshots/v20-agent-ux/`（问题卡 Other/自动填充横幅/证据修复中/记忆面板/移动端）、`docs/screenshots/v19-declutter-workbench/`（含管理端两级模型、Crawl4AI 治理、MCP 暴露、浏览器工具治理）、`docs/screenshots/v17-agent-first/`（Agent-first 运行现场）、`docs/screenshots/v13/`（九域运营全套）。
 
 ## 系统架构
 
@@ -344,7 +344,7 @@ SQLite→PG 迁移与扩容）见
 - LLM：`DEEPSEEK_API_KEY`（推荐）或百炼/OpenAI/Ollama，填一组即通；
   无 key 时所有者本人可临时启用 Muse 桥接（`MUSE_BRIDGE=1`，
   仅限本人触发，他人账号被守卫拒绝，见部署文档第 8 节）
-- 连接器：钉钉/飞书/企业微信群机器人 webhook（`DINGTALK_WEBHOOK` 等）
+- 连接器：钉钉/飞书/企业微信群机器人 webhook（`DINGTALK_WEBHOOK` 等）；Freefall 桌面电脑操作（MCP 协议接入，管理端「Freefall 连接器」配置，见 [docs/connectors/freefall.md](docs/connectors/freefall.md)）
 - 可选：`REDIS_URL`（Arq 持久化队列）、`SORFTIME_KEY`（跨境）、
   `SHOPME_API_KEY`（补充源）
 
@@ -380,10 +380,11 @@ backend/evidence/。
 
 | 指标 | 实测结果 | 证据 |
 |---|---|---|
-| 后端测试 | CI 实测 1,540 passed / 17 skipped / 0 failed（PostgreSQL 全量，8m17s） | [CI #80](https://github.com/xiyangsuna/commercepilot/actions/runs/49736332225) |
+| 后端测试 | 本地真实 PG 全量 1,617 passed / 17 skipped / 0 failed（Agent 体验重做轮，含取消收尾与 Freefall 隔离修复后复跑确认） | backend/evidence/agent-ux/logs/fulltest.log |
 | 代码覆盖率 | 全仓 83.41%（10 核心模块全部 ≥70% 门禁） | [coverage-gate #18](https://github.com/xiyangsuna/commercepilot/actions/runs/49736332182) |
 | Agent 运行平台 | 任务受理 p95 0.50s、工具事件可见 p95 0.14s、未批准写动作执行 0、多专家协作 99/99（288 次委派=288 个真实子运行） | backend/evidence/agent-first/acceptance-metrics.json |
 | 真实回答链路 | 证据引用覆盖率 100%（23/23）、无证据结论拦截率 100%（4/4）、运行中 steer 实测 206ms 生效、首个工具事件中位 11.5ms、平均工具调用 3.08/任务 | backend/evidence/agent-first/codex-round-metrics-summary.json |
+| Agent 体验丝滑度（v20） | 10 个多样化问题真跑 10/10 完成、0 卡死、0 无声等待；全情况矩阵 21/21 通过（澄清/审批/证据修复五场景/steer/取消/看门狗/重连/记忆/并发/超长）；人工触点共 5 次且 100% 一键（除审批外零阻塞触点）；记忆召回评测 10/10 | backend/evidence/agent-ux/（ten-questions.json / scenario-matrix.json / burden-metrics.json / memory-eval.json） |
 | 两级模型与安全门 | Freefall 模式：规划模型+快速 Decider（路由/风险分级/审批分诊）；全部写动作 dry-run 预览，实测 0 次未批准写执行；浏览器工具带截图证据 | docs/codex-workbench-freefall.md |
 | 企业级数据面 | PostgreSQL 16+pgvector；试用数据迁移 122 表 / 3,219 行逐表全一致；核心读 P95 ≤78ms、选品首屏缓存 145ms | backend/evidence/enterprise-pg/acceptance-summary.md |
 | 黄金集 | 四类黄金集+对抗集 79/79 命中，Spearman 1.0、违规率 0、引用覆盖率 1.0 | [docs/eval/eval-report.md](docs/eval/eval-report.md) |
@@ -393,7 +394,7 @@ backend/evidence/。
 | 微调闭环 | LoRA Qwen2.5-0.5B CPU 真跑：v2 准确率 0.9429（规则基线 0.600、基座 0.200、v1 0.571），难子集 0.30→0.90 | [docs/eval/finetune-report.md](docs/eval/finetune-report.md) |
 | 工具健壮性 | 超时/退避重试/幂等键/权限域/审计，故障注入五场景全绿；压测并发 5 成功率 100%（P50 4.14s/P95 7.83s） | [docs/eval/perf-report.md](docs/eval/perf-report.md) |
 | 完整度 | 64 已具备 / 6 部分 / 6 类 needs_key / 5 不做 | [docs/completeness-matrix.md](docs/completeness-matrix.md) |
-| 规格 | OpenSpec validate --all --strict 60/60（企业级、Agent-first、Codex 工作台三变更已归档） | openspec/specs/ |
+| 规格 | OpenSpec validate --all --strict 67/67（企业级、Agent-first、Codex 工作台、Agent 体验重做四变更已归档） | openspec/specs/ |
 | 性能 | 首屏 bootstrap 0 请求；二次打开 KPI 可见约 1.8s；运营端零异常外抛 | backend/evidence/deep2-pages/ |
 
 评测体系细节：对抗集 32 例、Badcase 五分类归因、baseline 门禁+
@@ -455,7 +456,7 @@ PostgreSQL 16+pgvector 为生产口径（试用数据迁移 122 表 / 3,219 行
 ## 测试
 
 ```bash
-python -m pytest backend/tests -q   # 本地真实 PG 全量 1,540 passed / 17 skipped / 0 failed
+python -m pytest backend/tests -q   # 本地真实 PG 全量 1,617 passed / 17 skipped / 0 failed
 cd frontend && npm run build        # 类型检查 + 双入口构建（dist 无 localhost:8000）
 ```
 
@@ -517,7 +518,7 @@ OpenSpec 规格：`openspec/specs/`（规格先行；变更归档后合并）。
 
 [![CI](https://github.com/xiyangsuna/commercepilot/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/commercepilot/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-83.37%25-brightgreen)](docs/eval/eval-report.md)
-[![Tests](https://img.shields.io/badge/tests-1%2C399%20passed-blue)](backend/tests)
+[![Tests](https://img.shields.io/badge/tests-1%2C617%20passed-blue)](backend/tests)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Live showcase**: [Operations app](https://xiyangsuna.github.io/commercepilot/) ·
@@ -635,7 +636,7 @@ real deployment has no preset passwords. Full instructions:
 
 #### Measured evidence
 
-1,540 backend tests passed / 17 skipped / 0 failed on real PostgreSQL
+1,617 backend tests passed / 17 skipped / 0 failed on real PostgreSQL
 (CI #76, 7m3s); 83.37% line coverage (all 10 core modules above the
 70% gate, coverage-gate #16); agent run platform: task-acceptance
 p95 0.50s, tool-event visibility p95 0.14s, zero unapproved write

@@ -2500,6 +2500,36 @@ def gov_browser_put(payload: dict, request: Request):
         agent_admin.update_browser_tools(payload or {}, actor)))
 
 
+@router.get("/api/admin/agent-governance/freefall")
+def gov_freefall_get(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.freefall_governance()
+
+
+@router.put("/api/admin/agent-governance/freefall")
+def gov_freefall_put(payload: dict, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    actor = _actor(request)["username"]
+    return _gov_validation(lambda: _gov_saved(
+        request, "agent_governance.freefall", "freefall_connector",
+        agent_admin.update_freefall_connector(payload or {}, actor)))
+
+
+@router.post("/api/admin/agent-governance/freefall/test")
+def gov_freefall_test(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    result = agent_admin.test_freefall_connection()
+    _audit(request, "agent_governance.freefall_test", "freefall_connector",
+           {"ok": result.get("ok"), "status": result.get("status")})
+    return result
+
+
 @router.get("/api/admin/agent-governance/mcp-exposure")
 def gov_mcp_exposure_get(request: Request):
     if (deny := _require_admin(request)):

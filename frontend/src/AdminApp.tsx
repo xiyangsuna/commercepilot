@@ -48,10 +48,12 @@ const GovIntegrations = lazy(() => import('./components/governance/IntegrationsA
 const VersionCenter = lazy(() => import('./components/VersionCenter'));
 const NotifyConnectors = lazy(() => import('./components/ConnectorsAdmin'));
 const PmConnectors = lazy(() => import('./components/PmConnectorsAdmin'));
+// 自我更新治理（线 B）：GitHub 侦察/提案审批/集成记录
+const SelfUpdateAdmin = lazy(() => import('./components/admin/SelfUpdateAdmin'));
 
-type AdminRoute = 'overview' | 'sources' | 'costs' | 'users' | 'audit' | 'automation' | 'eval' | 'runs' | 'system' | 'llm' | 'policies' | 'platform' | 'knowledge' | 'channels' | 'shop-settings' | 'backups' | 'models' | 'gov-user-detail' | 'gov-personal' | 'gov-org' | 'gov-security' | 'gov-terminals' | 'gov-employees' | 'gov-assets' | 'gov-publish' | 'gov-usage' | 'gov-stats' | 'gov-open' | 'gov-integrations' | 'versions' | 'notify-connectors' | 'pm-connectors';
+type AdminRoute = 'overview' | 'sources' | 'costs' | 'users' | 'audit' | 'automation' | 'eval' | 'runs' | 'system' | 'llm' | 'policies' | 'platform' | 'knowledge' | 'channels' | 'shop-settings' | 'backups' | 'models' | 'gov-user-detail' | 'gov-personal' | 'gov-org' | 'gov-security' | 'gov-terminals' | 'gov-employees' | 'gov-assets' | 'gov-publish' | 'gov-usage' | 'gov-stats' | 'gov-open' | 'gov-integrations' | 'versions' | 'notify-connectors' | 'pm-connectors' | 'self-update';
 
-const ADMIN_ROUTES: AdminRoute[] = ['overview', 'sources', 'costs', 'users', 'audit', 'automation', 'eval', 'runs', 'system', 'llm', 'policies', 'platform', 'knowledge', 'channels', 'shop-settings', 'backups', 'models', 'gov-user-detail', 'gov-personal', 'gov-org', 'gov-security', 'gov-terminals', 'gov-employees', 'gov-assets', 'gov-publish', 'gov-usage', 'gov-stats', 'gov-open', 'gov-integrations', 'versions', 'notify-connectors', 'pm-connectors'];
+const ADMIN_ROUTES: AdminRoute[] = ['overview', 'sources', 'costs', 'users', 'audit', 'automation', 'eval', 'runs', 'system', 'llm', 'policies', 'platform', 'knowledge', 'channels', 'shop-settings', 'backups', 'models', 'gov-user-detail', 'gov-personal', 'gov-org', 'gov-security', 'gov-terminals', 'gov-employees', 'gov-assets', 'gov-publish', 'gov-usage', 'gov-stats', 'gov-open', 'gov-integrations', 'versions', 'notify-connectors', 'pm-connectors', 'self-update'];
 
 function initialRoute(): AdminRoute {
   const hash = window.location.hash.replace('#', '') as AdminRoute;
@@ -181,6 +183,7 @@ export default function AdminApp() {
       label: '开放与集成',
       items: [
         { key: 'gov-open', label: '开放平台', icon: Globe },
+        { key: 'self-update', label: '自我更新', icon: Sparkles },
         { key: 'gov-integrations', label: '集成管理', icon: PlugZap },
         { key: 'notify-connectors', label: '通知连接器', icon: PlugZap },
         { key: 'pm-connectors', label: '项目连接器', icon: PlugZap },
@@ -297,6 +300,7 @@ export default function AdminApp() {
           {route === 'versions' && <VersionCenter />}
           {route === 'notify-connectors' && <NotifyConnectors />}
           {route === 'pm-connectors' && <PmConnectors />}
+          {route === 'self-update' && <SelfUpdateAdmin />}
         </Suspense></ErrorBoundary>
       )}
     </AppShell>

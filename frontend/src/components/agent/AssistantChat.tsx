@@ -1,20 +1,25 @@
-// assistant-ui 集成层（借用决策见汇报）：
-// - 原语：Thread/Viewport/Messages/Message.Parts/Composer/Dictation（@assistant-ui/react，MIT）。
-// - 薄适配：把既有事件流状态（runReducer：seq 保序、event_id 去重、message.delta、
-//   steer、审批事件）映射为 ThreadMessageLike 的 text / tool-call / reasoning / data parts。
-// - 发送语义：后端 steer 为即时插话，与 assistant-ui 队列「排队后 steer」模型不同，
-//   故 Composer 用 submitMode="none" + 自有发送处理（Enter/按钮直达 onSend），
-//   其余（自适应高度、听写、自动滚动、回到底部）全部用原语。
+// assistant-ui 官方原语直接集成层（@assistant-ui/react@0.15.40，MIT；借用决策见 docs/borrow-list.md）：
+// - 工具渲染：makeAssistantToolUI 按工具名注册官方 Tool UI 渲染器（ToolCallMessagePartProps），
+//   未注册工具走同款 ToolCard 兜底；渲染器只做薄适配（人话标题/证据由 runReducer 状态派生）。
+// - 分组：MessagePrimitive.GroupedParts 官方分组机制——reasoning + tool-call + 反思/Critic/证据
+//   数据段归入 group-thought（ChainOfThought 语义），group-tool/group-reasoning 为子组；
+//   组状态（running/counts/timing）由原语提供，段头文案由真实事件派生。
+// - 数据段：makeAssistantDataUI 注册 plan/question/approval/artifact/reflection/critic/
+//   conclusion/completion 等命名渲染器。
+// - 等待指示：GroupedParts 的 indicator 槽（官方合成尾随槽）承接空消息等待文案。
+// - Composer：ComposerPrimitive 原语 + 自有发送语义（后端 steer 为即时插话，与官方队列模型不同，
+//   故 submitMode="none" 直达 onSend）；主按钮三态对齐官方 Stop/Send 状态机。
 // - Markdown 仍走 SafeMarkdown（禁原始 HTML），不使用其默认 Markdown 渲染。
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AssistantRuntimeProvider, ComposerPrimitive, MessagePrimitive, ThreadPrimitive,
-  WebSpeechDictationAdapter, useAui, useAuiState, useExternalStoreRuntime,
-  type ThreadMessageLike,
+  WebSpeechDictationAdapter, makeAssistantDataUI, makeAssistantToolUI,
+  useAui, useAuiState, useExternalStoreRuntime,
+  type ThreadMessageLike, type ToolCallMessagePartProps,
 } from '@assistant-ui/react';
 import {
   AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, ChevronDown, ChevronRight,
-  CircleHelp, Database, FileText, Loader2, Mic, MicOff, RefreshCcw, Search, Send,
+  CircleHelp, Database, FileText, Loader2, Mic, MicOff, RefreshCcw, RotateCcw, Search, Send,
   ShieldAlert, Sparkles, Square, Wrench, XCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -23,12 +28,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { AgentEvidence, AgentPlan } from '../../types';
+import type { RunConnectionState } from '../../live';
 import ActionApprovalCard from './ActionApprovalCard';
 import ArtifactFileCard from './ArtifactFileCard';
 import PlanView, { roleLabel } from './PlanView';
+import { AnsweredQuestionCard, QuestionCard, scrollToQuestionCard } from './QuestionCard';
+import { AssumedBanner } from './AssumedBanner';
+import { EvidenceGapCard } from './EvidenceGapCard';
+import RunStatusLine from './RunStatusLine';
 import RunTimeline from './RunTimeline';
 import SafeMarkdown from './SafeMarkdown';
-import type { RunViewState, ToolCallState } from './runReducer';
+import { questionIdOfEvent, stepProgress, touchpointCount, type AssumedNotice, type EvidenceGap, type RunViewState, type ToolCallState } from './runReducer';
+import { stopReasonLabel } from './statusMeta';
+import { humanToolGroupLabel, humanToolResultLine, humanToolTitle, TOOL_HUMAN_TITLES } from './toolHuman';
 import type { ComposerOptions } from './Composer';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
@@ -47,6 +59,21 @@ export interface AssistantChatContextValue {
   evidenceById: Map<string, AgentEvidence>;
   /** 规则引擎路径：计划卡与结论卡明示「规则执行」徽标。 */
   ruleEngine?: boolean;
+  /** 回答待答问题（选项点击/自由输入统一通道）。 */
+  onAnswerQuestion: (text: string) => void;
+  answering?: boolean;
+  /** 完成回执的下一步 chips / 失败恢复：以追问文本开启新一轮。 */
+  onFollowup: (text: string) => void;
+  /** 重新执行本轮（run retry 命令）。 */
+  onRetryRun?: () => void;
+  /** 工具失败步级恢复：让 Agent 重试该步。 */
+  onRetryStep?: (call: ToolCallState) => void;
+  /** 打开成果抽屉（完成回执的成果入口）。 */
+  onOpenResults?: () => void;
+  /** 自动填充提示条「改一下」：以 steer 形式修改默认假设。 */
+  onModifyAssumption: (notice: AssumedNotice, value: string) => void;
+  modifyingAssumptionId?: string | null;
+  onDismissAssumption: (id: string) => void;
 }
 
 const ChatCtx = createContext<AssistantChatContextValue | null>(null);
@@ -56,7 +83,17 @@ function useChatCtx(): AssistantChatContextValue {
   return ctx;
 }
 
-// ---------------- 工具行（assistant-ui Tool UI 设计语言） ----------------
+function useNowTick(active: boolean): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!active) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+  return now;
+}
+
+// ---------------- 工具卡（官方 Tool UI 渲染器，薄适配） ----------------
 
 function toolIcon(tool: string) {
   const t = tool.toLowerCase();
@@ -102,39 +139,45 @@ function EvidenceChips({ ids }: { ids: string[] }) {
   );
 }
 
-function ToolCallUI(props: {
-  toolName: string;
-  toolCallId: string;
-  argsText?: string;
-  result?: unknown;
-  isError?: boolean;
-  status: { type: string };
-}) {
+/**
+ * 工具卡渲染器：接收官方 ToolCallMessagePartProps。
+ * 折叠态只露人话标题 + 结果行 + 耗时/证据入口；原始参数与结构摘要只进展开详情（P0-3）。
+ */
+function ToolCard(props: ToolCallMessagePartProps) {
   const ctx = useChatCtx();
   const [open, setOpen] = useState(false);
   const call = ctx.state.toolCalls[props.toolCallId];
   const running = props.status.type === 'running' || call?.status === 'running';
   const failed = props.isError || call?.status === 'failed';
   const unknown = call?.status === 'unknown';
-  const summary = call?.summary || (typeof props.result === 'string' ? props.result : '');
+  const title = humanToolTitle(props.toolName, call?.humanSummary);
+  const resultLine = humanToolResultLine(call);
   const params = call?.paramsSummary || props.argsText || '';
+  const rawSummary = call?.summary || (typeof props.result === 'string' ? props.result : '');
   const dur = durationText(call);
-  const expandable = Boolean(params || summary || (call?.evidenceIds.length ?? 0) > 0);
+  const now = useNowTick(running);
+  const runningSec = running && call?.startedAt
+    ? Math.max(0, Math.floor((now - new Date(call.startedAt).getTime()) / 1000))
+    : null;
+  const expandable = Boolean(params || rawSummary || call?.evidenceSummary || (call?.evidenceIds.length ?? 0) > 0 || (call?.framesCount ?? 0) > 0);
   return (
-    <div className={cn(
-      'group/tool rounded-lg border bg-card shadow-xs transition-colors',
-      failed && 'border-destructive/40 bg-destructive/5',
-      unknown && 'border-amber-300 bg-amber-50/60',
-    )}>
+    <div
+      id={`tool-${props.toolCallId}`}
+      className={cn(
+        'group/tool rounded-lg border bg-card shadow-xs transition-colors',
+        failed && 'border-destructive/40 bg-destructive/5',
+        unknown && 'border-amber-300 bg-amber-50/60',
+      )}
+    >
       <button
         type="button"
         onClick={() => expandable && setOpen((o) => !o)}
         aria-expanded={expandable ? open : undefined}
-        aria-label={`工具 ${props.toolName}${running ? '，执行中' : failed ? '，失败' : '，已完成'}${expandable ? '，点击展开详情' : ''}`}
+        aria-label={`${title}${running ? '，执行中' : failed ? '，失败' : '，已完成'}${expandable ? '，点击展开详情' : ''}`}
         className={cn('flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm', expandable && 'hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}
       >
         <span className="text-muted-foreground" aria-hidden>{toolIcon(props.toolName)}</span>
-        <span className="font-medium">{props.toolName}</span>
+        <span className="font-medium">{title}</span>
         {running
           ? <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden />
           : failed
@@ -142,68 +185,245 @@ function ToolCallUI(props: {
             : unknown
               ? <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden />
               : <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden />}
-        <span className="min-w-0 flex-1 truncate text-muted-foreground">{running ? (summary || '执行中…') : summary}</span>
-        {dur && <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{dur}</span>}
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+          {running ? (resultLine || '执行中…') : resultLine}
+        </span>
+        {running && runningSec != null && (
+          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{runningSec}s</span>
+        )}
+        {!running && dur && <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">耗时 {dur}</span>}
+        {!running && (call?.evidenceIds.length ?? 0) > 0 && (
+          <span
+            role="button"
+            tabIndex={0}
+            className="shrink-0 text-[11px] text-primary underline-offset-2 hover:underline"
+            onClick={(e) => { e.stopPropagation(); ctx.onEvidenceClick?.(call!.evidenceIds[0]); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); ctx.onEvidenceClick?.(call!.evidenceIds[0]); } }}
+          >
+            查看证据
+          </span>
+        )}
         {expandable && (
           <span className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/tool:opacity-100" aria-hidden>
             {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
           </span>
         )}
       </button>
-      {(params || call?.evidenceSummary || (call?.evidenceIds.length ?? 0) > 0) && (
-        <div className="space-y-1.5 border-t px-3 py-2">
-          {params && (
-            <p className="truncate font-mono text-[11px] leading-4 text-muted-foreground" title={params}>
-              <span className="font-sans font-medium">参数</span> {params}
-            </p>
-          )}
+      {open && (
+        <div className="space-y-2 border-t px-3 py-2">
+          {(call?.evidenceIds.length ?? 0) > 0 && <EvidenceChips ids={call!.evidenceIds} />}
           {call?.evidenceSummary && (
             <p className="text-xs leading-5 text-muted-foreground"><span className="font-medium text-foreground">证据摘要</span> {call.evidenceSummary}</p>
           )}
-          {(call?.evidenceIds.length ?? 0) > 0 && <EvidenceChips ids={call!.evidenceIds} />}
-        </div>
-      )}
-      {open && (
-        <div className="space-y-2 border-t px-3 py-2">
+          {(call?.framesCount ?? 0) > 0 && (
+            <p className="text-xs leading-5 text-muted-foreground">浏览器帧证据 {call!.framesCount} 帧（帧序与哈希链见证据抽屉）。</p>
+          )}
+          {rawSummary && rawSummary !== resultLine && (
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground">结果结构摘要（后端原文）</p>
+              <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-2 font-mono text-xs leading-5">{rawSummary}</pre>
+            </div>
+          )}
           {params && (
             <div>
-              <p className="text-[11px] font-medium text-muted-foreground">参数摘要（全文）</p>
+              <p className="text-[11px] font-medium text-muted-foreground">调用参数（已脱敏摘要）</p>
               <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-2 font-mono text-xs leading-5">{params}</pre>
             </div>
           )}
-          {summary && <p className="text-sm leading-6">{summary}</p>}
+          <p className="font-mono text-[11px] text-muted-foreground">工具 {props.toolName}</p>
           {unknown && <p className="flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3.5 w-3.5" />已提交但未收到回执，系统不会自动重发，请等待核对。</p>}
+          {failed && ctx.onRetryStep && call && (
+            <Button size="sm" variant="outline" onClick={() => ctx.onRetryStep?.(call)}>
+              <RotateCcw /> 让 Agent 重试这一步
+            </Button>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function ToolGroupUI({ startIndex, endIndex, children }: { startIndex: number; endIndex: number; children?: ReactNode }) {
-  const ctx = useChatCtx();
-  const count = endIndex - startIndex + 1;
-  const anyRunning = Object.values(ctx.state.toolCalls).some((c) => c.status === 'running');
-  const [open, setOpen] = useState(true);
-  const expanded = anyRunning || open;
-  if (count <= 1) return <>{children}</>;
+/** 按工具名注册官方 Tool UI 渲染器（makeAssistantToolUI）；未注册工具在 GroupedParts 中走同一 ToolCard 兜底。 */
+const RegisteredToolUIs = Object.keys(TOOL_HUMAN_TITLES).map((toolName) =>
+  makeAssistantToolUI({ toolName, render: ToolCard }),
+);
+
+// ---------------- 思考段（GroupedParts 的 group-thought / group-reasoning / group-tool） ----------------
+
+/** Critic 裁决词人话映射（后端 verdict token 不直出）。 */
+const VERDICT_LABELS: Record<string, string> = {
+  continue: '审查通过，继续执行', pass: '审查通过', passed: '审查通过',
+  revise: '审查要求修正', reject: '审查未通过', blocked: '证据不足，暂缓结论',
+  insufficient_evidence: '证据不足', partial: '部分查证',
+};
+
+export function humanReasoningText(text: string): string {
+  const trimmed = text.trim();
+  return VERDICT_LABELS[trimmed.toLowerCase()] ?? text;
+}
+
+/** 反思决定词人话映射（后端 decision token 不直出）。 */
+const DECISION_LABELS: Record<string, string> = {
+  continue: '继续执行', requery: '重新查询', retry: '重试', conclude: '收尾出结论',
+  stop: '停止', escalate: '升级处理', revise_plan: '修正计划', ask_user: '向用户确认',
+};
+export function humanDecisionText(text: string): string {
+  const trimmed = text.trim();
+  return DECISION_LABELS[trimmed.toLowerCase()] ?? VERDICT_LABELS[trimmed.toLowerCase()] ?? text;
+}
+
+/** 思考摘要块（官方 Reasoning 元素语义：流式 active 态展开，完成后自动折叠为一行）。 */
+function ReasoningBlock({ text: rawText, status }: { text: string; status?: { type: string } }) {
+  const text = humanReasoningText(rawText);
+  const streaming = status?.type === 'running';
+  const [open, setOpen] = useState(streaming);
+  const wasStreamingRef = useRef(streaming);
+  useEffect(() => {
+    if (streaming) { setOpen(true); wasStreamingRef.current = true; return undefined; }
+    if (wasStreamingRef.current) {
+      wasStreamingRef.current = false;
+      const timer = window.setTimeout(() => setOpen(false), 1200);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [streaming]);
+  if (!text) return null;
+  const firstLine = text.split('\n').find((l) => l.trim())?.trim() ?? '';
+  const summaryLine = firstLine.length > 60 ? `${firstLine.slice(0, 60)}…` : firstLine;
   return (
-    <div className="rounded-lg border bg-muted/20">
+    <div className="rounded-lg border bg-muted/20 px-3 py-2 text-sm">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        aria-expanded={expanded}
-        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-muted-foreground hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-expanded={open}
+        aria-busy={streaming}
+        className="flex w-full items-center gap-1.5 text-left text-[13px] font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {anyRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" /> : <Wrench className="h-3.5 w-3.5" />}
-        {anyRunning ? `正在运行工具（共 ${count} 个调用）` : `已运行 ${count} 个工具调用`}
-        <span className="ml-auto">{expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}</span>
+        <Sparkles className={cn('h-3.5 w-3.5', streaming && 'animate-pulse text-primary')} aria-hidden />
+        {streaming ? '思考中…' : `思考 · ${summaryLine}`}
+        <span className="ml-auto">{open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}</span>
       </button>
-      {expanded && <div className="space-y-2 px-2 pb-2">{children}</div>}
+      {open && (
+        <div className="mt-1 leading-6">
+          <SafeMarkdown text={text} className="space-y-1.5 text-sm leading-6" />
+          {streaming && <span className="ml-0.5 inline-block h-3.5 w-2 animate-pulse bg-primary/60 align-middle" aria-hidden />}
+        </div>
+      )}
     </div>
   );
 }
 
-// ---------------- 文本 / 思考 / 空状态 part ----------------
+interface GroupPartLike {
+  type: string;
+  status: { type: string };
+  counts: { running: number; complete: number; incomplete: number; requiresAction: number };
+  indices: readonly number[];
+  timing?: { startedAt?: number; completedAt?: number };
+}
+
+/** 思考与执行段壳：段头人话摘要由段内真实条目派生（工具计数/证据数/反思决定），禁止编造语义。 */
+function ThoughtGroup({ part, children }: { part: GroupPartLike; children: ReactNode }) {
+  const ctx = useChatCtx();
+  const parts = useAuiState((s) => (s.message as { parts?: readonly unknown[] } | undefined)?.parts ?? []);
+  const running = part.status.type === 'running';
+  const [open, setOpen] = useState(running);
+  const wasRunningRef = useRef(running);
+  useEffect(() => {
+    if (running) { setOpen(true); wasRunningRef.current = true; return undefined; }
+    if (wasRunningRef.current) {
+      wasRunningRef.current = false;
+      const timer = window.setTimeout(() => setOpen(false), 1500);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [running]);
+
+  const summary = useMemo(() => {
+    const toolCalls: ToolCallState[] = [];
+    let reasoningCount = 0;
+    let reasoningLabel = '';
+    let reflectionDecision = '';
+    let evidenceDataCount = 0;
+    let criticCount = 0;
+    for (const idx of part.indices) {
+      const p = parts[idx] as { type?: string; toolCallId?: string; name?: string; text?: string; data?: { round?: number; count?: number } } | undefined;
+      if (!p) continue;
+      if (p.type === 'tool-call' && p.toolCallId) {
+        const call = ctx.state.toolCalls[p.toolCallId];
+        if (call) toolCalls.push(call);
+      } else if (p.type === 'reasoning') {
+        reasoningCount += 1;
+        if (!reasoningLabel && p.text) reasoningLabel = humanReasoningText(p.text).split('\n')[0].slice(0, 40);
+      } else if (p.type === 'data' && p.name === 'reflection') {
+        const r = ctx.state.reflections.find((x) => x.round === p.data?.round);
+        if (r?.decision) reflectionDecision = humanDecisionText(r.decision);
+      } else if (p.type === 'data' && p.name === 'evidence') {
+        evidenceDataCount += p.data?.count ?? 0;
+      } else if (p.type === 'data' && p.name === 'critic') {
+        criticCount += 1;
+      }
+    }
+    const evidenceCount = toolCalls.reduce((sum, c) => sum + (c.evidenceCount ?? c.evidenceIds.length), 0) + evidenceDataCount;
+    const runningTool = toolCalls.find((c) => c.status === 'running');
+    if (running) {
+      if (runningTool) return `正在${humanToolTitle(runningTool.tool, runningTool.humanSummary)}`;
+      return reasoningCount ? '思考中…' : '执行中…';
+    }
+    const bits: string[] = [];
+    if (toolCalls.length) bits.push(humanToolGroupLabel(toolCalls));
+    if (evidenceCount) bits.push(`证据 ${evidenceCount} 条`);
+    if (criticCount) bits.push(`Critic 质疑 ${criticCount} 条`);
+    if (reflectionDecision) bits.push(reflectionDecision);
+    if (!bits.length && reasoningLabel) bits.push(reasoningLabel);
+    if (!bits.length && reasoningCount) bits.push('思考摘要');
+    return bits.join(' · ') || '执行记录';
+  }, [part.indices, parts, ctx.state.toolCalls, ctx.state.reflections, running]);
+
+  const durationSec = part.timing?.startedAt && part.timing?.completedAt
+    ? Math.max(0, Math.round((part.timing.completedAt - part.timing.startedAt) / 1000))
+    : null;
+
+  return (
+    <div className="rounded-xl border bg-muted/10">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-busy={running}
+        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] text-muted-foreground transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {running
+          ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden />
+          : <Sparkles className="h-3.5 w-3.5" aria-hidden />}
+        <span className="min-w-0 flex-1 truncate font-medium text-foreground/80">{summary}</span>
+        {!running && durationSec != null && <span className="shrink-0 tabular-nums">{durationSec}s</span>}
+        <span className="shrink-0">{open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}</span>
+      </button>
+      {open && <div className="space-y-2 px-2.5 pb-2.5">{children}</div>}
+    </div>
+  );
+}
+
+/** 工具子组壳：多调用时一句话概括，单调用不加额外 chrome。 */
+function ToolGroupShell({ part, children }: { part: GroupPartLike; children: ReactNode }) {
+  const ctx = useChatCtx();
+  const parts = useAuiState((s) => (s.message as { parts?: readonly unknown[] } | undefined)?.parts ?? []);
+  const calls = useMemo(() => part.indices
+    .map((idx) => parts[idx] as { toolCallId?: string } | undefined)
+    .map((p) => (p?.toolCallId ? ctx.state.toolCalls[p.toolCallId] : undefined))
+    .filter((c): c is ToolCallState => Boolean(c)), [part.indices, parts, ctx.state.toolCalls]);
+  if (part.indices.length <= 1) return <>{children}</>;
+  return (
+    <div className="space-y-2">
+      <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
+        <Wrench className="h-3.5 w-3.5" aria-hidden /> {humanToolGroupLabel(calls) || `${part.indices.length} 个工具调用`}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+// ---------------- 文本 / 等待指示 ----------------
 
 function TextUI({ text, status }: { text: string; status?: { type: string } }) {
   if (!text) return null;
@@ -215,55 +435,54 @@ function TextUI({ text, status }: { text: string; status?: { type: string } }) {
   );
 }
 
-function ReasoningUI({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-sm">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center gap-1.5 text-left font-medium text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <ShieldAlert className="h-4 w-4" /> 审查质疑
-        <span className="ml-auto">{open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</span>
-      </button>
-      {open && <p className="mt-1 leading-6 text-amber-900/80">{text}</p>}
-    </div>
-  );
-}
-
-function EmptyUI() {
+/**
+ * 等待指示（GroupedParts 官方 indicator 槽）：消息尚无内容时承接等待文案；
+ * waiting_input 时显示问题入口，绝不返回空白（治「无声卡住」）。
+ */
+function WaitingIndicator() {
   const ctx = useChatCtx();
   const [now, setNow] = useState(Date.now());
   const since = ctx.state.modelWaitSince;
   useEffect(() => {
-    if (since == null) return undefined;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [since]);
+  }, []);
   if (!ctx.active) return null;
-  // 已有执行事件时不再显示「等待首个执行事件」（等待审批等暂停态由
-  // 对话内审批卡与状态徽标表达，避免误导性转圈）。
-  if (since == null && ctx.state.events.length > 0) return null;
+  const runStatus = ctx.state.snapshot?.run_status;
+  if (runStatus === 'waiting_input') {
+    return (
+      <p className="flex flex-wrap items-center gap-2 text-sm text-amber-700" role="status">
+        <CircleHelp className="h-4 w-4" aria-hidden /> 任务已暂停，等待你的回答。
+        {ctx.state.pendingQuestion && (
+          <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={scrollToQuestionCard}>查看问题</button>
+        )}
+      </p>
+    );
+  }
+  if (runStatus === 'waiting_approval') {
+    return (
+      <p className="flex items-center gap-2 text-sm text-amber-700" role="status">
+        <ShieldAlert className="h-4 w-4" aria-hidden /> 任务已暂停，等待你批准上面的动作。
+      </p>
+    );
+  }
   if (since == null) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-        <Loader2 className="h-4 w-4 animate-spin" /> 任务已受理，等待首个执行事件…
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> 任务已受理，等待首个执行事件…
       </p>
     );
   }
   const seconds = Math.max(0, Math.floor((now - since) / 1000));
   return (
     <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+      <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden />
       正在思考与执行 · 已等待 {seconds} 秒
-      <span className="text-xs">（无流式输出时按真实等待计时）</span>
     </p>
   );
 }
 
-// ---------------- data parts ----------------
+// ---------------- data 渲染器（makeAssistantDataUI 注册） ----------------
 
 function PlanDataUI() {
   const ctx = useChatCtx();
@@ -281,6 +500,10 @@ function PlanDataUI() {
       variant="checklist"
       rationale={ctx.state.planRationale}
       ruleEngine={ctx.ruleEngine}
+      toolCalls={ctx.state.toolCalls}
+      planChanges={ctx.state.planChanges}
+      lastPlanDiff={ctx.state.lastPlanDiff}
+      questionPending={Boolean(ctx.state.pendingQuestion)}
     />
   );
 }
@@ -288,10 +511,7 @@ function PlanDataUI() {
 function ActivityDataUI() {
   const ctx = useChatCtx();
   const [showDetail, setShowDetail] = useState(false);
-  const toolList = Object.values(ctx.state.toolCalls);
-  const done = toolList.filter((t) => t.status === 'succeeded').length;
-  const failed = toolList.filter((t) => t.status === 'failed').length;
-  if (!toolList.length && !ctx.state.events.length) return null;
+  if (!ctx.state.events.length) return null;
   return (
     <div className="rounded-lg border bg-muted/30 px-3 py-2">
       <button
@@ -301,8 +521,8 @@ function ActivityDataUI() {
         className="flex w-full items-center gap-2 text-left text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {showDetail ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        活动摘要：{toolList.length} 个工具调用（完成 {done}{failed ? ` · 失败 ${failed}` : ''}）· 证据 {ctx.state.evidenceTotal} 条 · {ctx.state.events.length} 个事件
-        <span className="ml-auto">{showDetail ? '收起详情' : '展开执行详情'}</span>
+        执行详情（事件时间线 · {ctx.state.events.length} 个事件）
+        <span className="ml-auto">{showDetail ? '收起' : '展开'}</span>
       </button>
       {showDetail && (
         <div className="mt-2 border-t pt-2">
@@ -316,22 +536,30 @@ function ActivityDataUI() {
 function ApprovalDataUI({ data }: { data: { approvalId: string } }) {
   const ctx = useChatCtx();
   const approval = ctx.state.approvals.find((a) => a.approval_id === data.approvalId);
+  const ref = useRef<HTMLDivElement>(null);
+  const pending = approval?.status === 'pending';
+  // 暂停点入镜：审批卡出现即滚入视野（与问题卡同级优先级）。
+  useEffect(() => {
+    if (pending) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [pending]);
   if (!approval) return null;
   if (approval.status !== 'pending') {
     return (
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <CheckCircle2 className="h-3.5 w-3.5" />
+        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
         批准已处理：{approval.title}（{approval.status === 'approved' ? '已批准' : approval.status === 'rejected' ? '已驳回' : '已过期'}），回执见成果。
       </p>
     );
   }
   return (
-    <ActionApprovalCard
-      approval={approval}
-      threadId={ctx.threadId}
-      onDecided={() => ctx.onApprovalDecided()}
-      onRefresh={ctx.onRefresh}
-    />
+    <div ref={ref} id="agent-approval-card">
+      <ActionApprovalCard
+        approval={approval}
+        threadId={ctx.threadId}
+        onDecided={() => ctx.onApprovalDecided()}
+        onRefresh={ctx.onRefresh}
+      />
+    </div>
   );
 }
 
@@ -348,21 +576,25 @@ function ArtifactDataUI({ data }: { data: { artifactId: string; version: number 
   );
 }
 
-function ClarificationDataUI({ data }: { data: { question: string } }) {
-  return (
-    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-xs" role="alert">
-      <p className="flex items-center gap-1.5 text-sm font-medium text-amber-900"><CircleHelp className="h-4 w-4" />需要你补充</p>
-      <p className="mt-1 text-[15px] leading-6 text-amber-900/90">{data.question}</p>
-      <p className="mt-1 text-xs text-amber-800/80">在下方输入框回复即可，补充只影响后续步骤。</p>
-    </div>
-  );
+function QuestionDataUI({ data }: { data: { questionId: string } }) {
+  const ctx = useChatCtx();
+  const answered = ctx.state.answeredQuestions.find((a) => a.questionId === data.questionId)
+    // 双通道合并后 ID 可能归一到事件 ID：快照占位 part 回退到唯一已回答条目，避免空卡。
+    ?? (data.questionId === 'q-snapshot' && ctx.state.answeredQuestions.length === 1 ? ctx.state.answeredQuestions[0] : undefined);
+  if (answered) return <AnsweredQuestionCard entry={answered} />;
+  const pending = ctx.state.pendingQuestion;
+  if (!pending || pending.questionId !== data.questionId) {
+    // 问题已被快照通道更新/固化：不渲染空卡，状态行会指引。
+    return null;
+  }
+  return <QuestionCard question={pending} answering={ctx.answering ?? false} onAnswer={ctx.onAnswerQuestion} />;
 }
 
 function EvidenceDataUI({ data }: { data: { count: number } }) {
   const ctx = useChatCtx();
   return (
     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-      <Search className="h-3.5 w-3.5" /> 新增证据 {data.count} 条，结论将按新证据核验
+      <Search className="h-3.5 w-3.5" aria-hidden /> 新增证据 {data.count} 条，结论将按新证据核验
       <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => ctx.onEvidenceClick?.('')}>查看证据</button>
     </p>
   );
@@ -373,7 +605,7 @@ function ReflectionDataUI({ data }: { data: { round: number } }) {
   const r = ctx.state.reflections.find((x) => x.round === data.round);
   if (!r) return null;
   return (
-    <div className="rounded-lg border bg-muted/30 px-3 py-2 text-sm" aria-label={`第 ${r.round} 轮反思`}>
+    <div className="rounded-lg border bg-card px-3 py-2 text-sm" aria-label={`第 ${r.round} 轮反思`}>
       <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <RefreshCcw className="h-3.5 w-3.5" aria-hidden /> 第 {r.round} 轮反思
         {r.requeryStatus === 'requested' && <Badge variant="info" className="text-[11px]">补查中</Badge>}
@@ -383,7 +615,7 @@ function ReflectionDataUI({ data }: { data: { round: number } }) {
       {r.summary && <p className="mt-1 leading-6">{r.summary}</p>}
       {(r.decision || r.requeryQuery) && (
         <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-          {r.decision && <>决定：{r.decision}</>}
+          {r.decision && <>决定：{humanDecisionText(r.decision)}</>}
           {r.requeryQuery && <> · 补查：{r.requeryQuery}</>}
         </p>
       )}
@@ -404,7 +636,7 @@ function CriticDataUI({ data }: { data: { challengeId: string } }) {
       aria-label={revised ? 'Critic 质疑已修正' : 'Critic 质疑'}
     >
       <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
-        <ShieldAlert className={cn('h-3.5 w-3.5', revised ? 'text-emerald-600' : 'text-amber-600')} />
+        <ShieldAlert className={cn('h-3.5 w-3.5', revised ? 'text-emerald-600' : 'text-amber-600')} aria-hidden />
         {revised ? 'Critic 质疑 · 已修正' : 'Critic 质疑'}
         {c.severity && <Badge variant="warning" className="text-[11px]">{c.severity}</Badge>}
       </p>
@@ -422,7 +654,7 @@ function ConclusionDataUI() {
   return (
     <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 shadow-xs" aria-label="结论">
       <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-        <CheckCircle2 className="h-4 w-4 text-primary" /> 结论
+        <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden /> 结论
         {conclusion.confidence && <Badge variant="outline" className="text-[11px]">置信度 {conclusion.confidence}</Badge>}
         {ctx.ruleEngine && <Badge variant="info" className="text-[11px]">规则执行</Badge>}
       </p>
@@ -443,58 +675,299 @@ function ConclusionDataUI() {
 function AgentNoteDataUI({ data }: { data: { role: string; text: string } }) {
   return (
     <div className="text-[15px] leading-7">
-      {data.role && <p className="mb-0.5 flex items-center gap-1.5 text-xs text-muted-foreground"><Sparkles className="h-3.5 w-3.5" />{roleLabel(data.role)}</p>}
+      {data.role && <p className="mb-0.5 flex items-center gap-1.5 text-xs text-muted-foreground"><Sparkles className="h-3.5 w-3.5" aria-hidden />{roleLabel(data.role)}</p>}
       <SafeMarkdown text={data.text} className="space-y-2 text-[15px] leading-7" />
     </div>
   );
 }
 
-function TerminalDataUI() {
+function CommentaryDataUI({ data }: { data: { messageId: string } }) {
   const ctx = useChatCtx();
-  const snapshot = ctx.state.snapshot;
-  if (!snapshot) return null;
-  const toolCount = Object.keys(ctx.state.toolCalls).length;
-  const completed = snapshot.run_status === 'completed';
+  const m = ctx.state.streamingMessages.find((x) => x.messageId === data.messageId);
+  if (!m?.text) return null;
   return (
-    <div className={cn('rounded-xl border p-4 shadow-xs', completed ? 'border-emerald-200 bg-emerald-50/50' : 'border-destructive/30 bg-destructive/5')} role="status">
-      <p className="flex items-center gap-2 text-sm font-medium">
-        {completed
-          ? <><CheckCircle2 className="h-4 w-4 text-emerald-600" />本轮已完成</>
-          : <><XCircle className="h-4 w-4 text-destructive" />{snapshot.run_status === 'cancelled' ? '本轮已取消' : '本轮失败'}</>}
-      </p>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        工具调用 {toolCount} 次 · 证据 {ctx.state.evidenceTotal} 条 · 成果 {ctx.state.artifacts.length} 份
-        {ctx.state.reflections.length > 0 && <> · 反思 {ctx.state.reflections.length} 轮</>}
-        {ctx.state.criticChallenges.length > 0 && <> · Critic 质疑 {ctx.state.criticChallenges.length} 条</>}
-        {snapshot.stop_reason ? ` · ${snapshot.stop_reason}` : ''}
-        {completed ? '。可在下方继续追问，开启新一轮。' : '。可在上方查看失败原因，或继续追问重试。'}
-      </p>
-    </div>
-  );
-}
-
-function SteerBadgeDataUI({ data }: { data: { status: string } }) {
-  return (
-    <p className="mb-1">
-      <Badge variant="secondary" className="text-[11px]">
-        {data.status === 'applied' ? '插话 · 已生效' : data.status === 'received' ? '插话 · 已接收' : '插话 · 发送中'}
-      </Badge>
+    <p className="flex items-start gap-1.5 text-sm leading-6 text-muted-foreground" aria-label="进展播报">
+      <Sparkles className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span>{m.text}{!m.done && <span className="ml-0.5 inline-block h-3.5 w-2 animate-pulse bg-primary/60 align-middle" aria-hidden />}</span>
     </p>
   );
 }
 
-// ---------------- 消息组件 ----------------
+/** 完成回执卡（P1-3）：结论 + 执行账本 + 缺失项 + 成果入口 + 下一步建议；失败/停止各有收尾。 */
+function CompletionDataUI() {
+  const ctx = useChatCtx();
+  const snapshot = ctx.state.snapshot;
+  if (!snapshot) return null;
+  const runStatus = snapshot.run_status;
+  const progress = stepProgress(ctx.state);
+  const toolCount = Object.keys(ctx.state.toolCalls).length;
+  const conclusion = ctx.state.conclusion;
+  const missing = ctx.state.missingItems;
+  const failedCall = Object.values(ctx.state.toolCalls).find((c) => c.status === 'failed');
+  const failedStep = snapshot.plan?.steps.find((s) => ctx.state.steps[s.step_id]?.status === 'failed');
+
+  const ledger = (
+    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+      工具调用 {toolCount} 次 · 证据 {ctx.state.evidenceTotal} 条 · 成果 {ctx.state.artifacts.length} 份
+      {ctx.state.reflections.length > 0 && <> · 反思 {ctx.state.reflections.length} 轮</>}
+      {ctx.state.criticChallenges.length > 0 && <> · Critic 质疑 {ctx.state.criticChallenges.length} 条</>}
+      {progress.total > 0 && <> · 计划 {progress.done}/{progress.total} 步</>}
+      {snapshot.stop_reason ? ` · ${stopReasonLabel(snapshot.stop_reason)}` : ''}
+    </p>
+  );
+
+  // 负担原则（16:05 B）：明示本次用户触点数（审批+选项，真实计数）。
+  const tp = touchpointCount(ctx.state);
+  const touchpointLine = (
+    <p className="mt-1 text-xs text-muted-foreground">
+      {tp.total === 0
+        ? '本次全自动完成，你无需操作'
+        : <>本次你只需点 {tp.total} 次{tp.approvals > 0 && <>（审批 {tp.approvals}</>}{tp.approvals > 0 && tp.questions > 0 && ' · '}{tp.questions > 0 && <>选项 {tp.questions}</>}{(tp.approvals > 0 || tp.questions > 0) && '）'}</>}
+    </p>
+  );
+
+  // 证据不足终局卡（16:05 A）：缺什么 / 为什么 / 已尝试清单 / 下一步入口。
+  const insufficient = snapshot.result_quality === 'insufficient_evidence'
+    || (missing.length > 0 && !conclusion);
+  const mainGap = ctx.state.evidenceGaps.find((g) => g.status === 'action_required')
+    ?? ctx.state.evidenceGaps[ctx.state.evidenceGaps.length - 1];
+  const attemptsList: string[] = [
+    ...(mainGap?.attempts ?? []),
+    ...Object.values(ctx.state.toolCalls)
+      .filter((c) => c.status === 'succeeded' || c.status === 'failed')
+      .map((c) => `${humanToolTitle(c.tool, c.humanSummary)}${c.status === 'failed' ? '（未成功）' : ''}`),
+  ].filter((v, i, arr) => arr.indexOf(v) === i).slice(0, 8);
+  const whyText = mainGap?.cause
+    || (snapshot.stop_reason ? stopReasonLabel(snapshot.stop_reason) : '')
+    || '现有真实证据不足以支撑确定结论';
+  const derivedActionGap: EvidenceGap | null = insufficient && missing.length > 0
+    ? (mainGap?.status === 'action_required' ? mainGap : {
+      gapId: 'gap-final',
+      status: 'action_required',
+      missing,
+      cause: whyText,
+      repairAction: '',
+      attempts: attemptsList,
+      startedAt: snapshot.updated_at ?? '',
+      repairedSource: '',
+      actionKind: '',
+      configTarget: mainGap?.configTarget ?? '',
+      entryApp: mainGap?.entryApp ?? '',
+      entryRoute: mainGap?.entryRoute ?? '',
+      entryLabel: mainGap?.entryLabel ?? '',
+      quickFill: mainGap?.quickFill ?? [],
+      backendOptions: mainGap?.backendOptions ?? [],
+    })
+    : null;
+
+  const nextSteps: { label: string; text: string }[] = [];
+  if (missing.length) nextSteps.push({ label: '补齐缺失信息后继续判断', text: `上一轮还缺：${missing.join('；')}。请补齐这些信息后继续判断，并说明每项缺失如何补齐。` });
+  if (ctx.state.artifacts.length) nextSteps.push({ label: '基于这份成果继续优化', text: '基于上一轮产出的成果继续优化，给出改进版并说明改了什么、为什么。' });
+  nextSteps.push({ label: '换个角度再分析一次', text: '换个角度重新分析上一轮目标，重点核对结论的证据是否充分。' });
+
+  if (runStatus === 'cancelled') {
+    return (
+      <div className="rounded-xl border bg-muted/40 p-4 shadow-xs" role="status" aria-label="已停止">
+        <p className="flex items-center gap-2 text-sm font-medium"><Square className="h-4 w-4 text-muted-foreground" aria-hidden />已停止</p>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          已完成 {progress.done}/{progress.total} 步 · 成果与证据保留，可继续追问恢复，或重新执行本轮。
+        </p>
+        {ledger}
+        {touchpointLine}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => document.getElementById('agent-composer-input')?.focus()}>继续追问</Button>
+          {ctx.onRetryRun && <Button size="sm" variant="outline" onClick={ctx.onRetryRun}><RotateCcw /> 重新执行</Button>}
+        </div>
+      </div>
+    );
+  }
+
+  if (runStatus === 'failed' || runStatus === 'interrupted') {
+    return (
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 shadow-xs" role="alert" aria-label="本轮失败">
+        <p className="flex items-center gap-2 text-sm font-medium text-destructive"><XCircle className="h-4 w-4" aria-hidden />本轮{runStatus === 'failed' ? '失败' : '已中断'}</p>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          {failedStep ? `失败在步骤「${failedStep.title || failedStep.step_id}」` : `停在已完成 ${progress.done}/${progress.total} 步`}
+          {failedCall ? ` · ${humanToolTitle(failedCall.tool, failedCall.humanSummary)}未成功` : ''}。已完成的步骤与证据保留，不会重复执行。
+        </p>
+        {ledger}
+        {touchpointLine}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {ctx.onRetryRun && <Button size="sm" onClick={ctx.onRetryRun}><RotateCcw /> 重新执行</Button>}
+          {failedCall && (
+            <Button size="sm" variant="outline" onClick={() => document.getElementById(`tool-${failedCall.toolCallId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+              定位失败的工具卡
+            </Button>
+          )}
+          <Button size="sm" variant="outline" onClick={() => ctx.onFollowup('上一轮失败了，请调整计划避开失败原因后重跑，并先说明你打算怎么改。')}>改计划重跑</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-xs" role="status" aria-label="本轮回执">
+      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+        <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden /> 本轮回执
+        {conclusion?.confidence && <Badge variant="outline" className="text-[11px]">置信度 {conclusion.confidence}</Badge>}
+        {ctx.ruleEngine && <Badge variant="info" className="text-[11px]">规则执行</Badge>}
+      </p>
+      {conclusion ? (
+        <>
+          <div className="mt-1.5 text-[15px] leading-7">
+            <SafeMarkdown text={conclusion.text} className="space-y-2 text-[15px] leading-7" />
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {conclusion.evidenceIds.length > 0
+              ? <EvidenceChips ids={conclusion.evidenceIds} />
+              : <p className="text-xs text-amber-700">该结论未附证据引用，请结合上方工具证据核验后再使用。</p>}
+          </div>
+        </>
+      ) : snapshot.result_quality === 'insufficient_evidence' ? (
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          证据不足，未能形成确定结论；已产出的部分成果见成果卡。补齐真实价格与成本依据后，可继续判断。
+        </p>
+      ) : (
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">本轮已完成，成果见下方成果卡与右侧抽屉。</p>
+      )}
+      {insufficient && missing.length > 0 ? (
+        <div className="mt-2.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-900/90">
+          <p className="font-medium">证据不足，未下确定结论</p>
+          <p className="mt-1"><span className="font-medium">缺什么：</span>{missing.join('；')}</p>
+          <p><span className="font-medium">为什么：</span>{whyText}</p>
+          {attemptsList.length > 0 && (
+            <>
+              <p className="mt-1 font-medium">已尝试：</p>
+              <ul className="mt-0.5 list-disc pl-5">
+                {attemptsList.map((a, i) => <li key={i}>{a}</li>)}
+              </ul>
+            </>
+          )}
+        </div>
+      ) : missing.length > 0 && (
+        <div className="mt-2.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-900/90">
+          <p className="font-medium">还缺以下信息，补齐前不下确定结论：</p>
+          <ul className="mt-0.5 list-disc pl-5">
+            {missing.map((m, i) => <li key={i}>{m}</li>)}
+          </ul>
+        </div>
+      )}
+      {derivedActionGap && (
+        <EvidenceGapCard
+          gap={derivedActionGap}
+          onFillCost={(text) => ctx.onFollowup(`补充成本/售价参数：${text}。请按此继续判断，并说明结论如何变化。`)}
+          onBoundedConclusion={() => ctx.onFollowup('按现有证据给有界结论：明确结论的适用边界、置信度与仍缺失项，不要用模拟数据补齐。')}
+        />
+      )}
+      {ledger}
+      {touchpointLine}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {ctx.state.artifacts.length > 0 && ctx.onOpenResults && (
+          <Button size="sm" variant="outline" onClick={ctx.onOpenResults}><FileText /> 查看成果（{ctx.state.artifacts.length} 份）</Button>
+        )}
+        <span className="text-xs text-muted-foreground">下一步：</span>
+        {nextSteps.map((s) => (
+          <button
+            key={s.label}
+            type="button"
+            onClick={() => ctx.onFollowup(s.text)}
+            className="rounded-full border bg-background px-2.5 py-1 text-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SteerBadgeDataUI({ data }: { data: { steerId: string } }) {
+  const ctx = useChatCtx();
+  const steer = ctx.state.steers.find((s) => (s.clientKey || s.steerId) === data.steerId);
+  if (!steer) return null;
+  const label = steer.status === 'applied'
+    ? '插话 · 已生效'
+    : steer.status === 'received'
+      ? `插话 · 已接收 · 将在${steer.appliesAt || '当前步结束后'}生效`
+      : steer.status === 'rejected'
+        ? `插话 · 已被拒绝${steer.rejectReason ? `：${steer.rejectReason}` : ''}（可修改后重发）`
+        : '插话 · 发送中…';
+  return (
+    <p className="mb-1">
+      <Badge variant={steer.status === 'rejected' ? 'danger' : 'secondary'} className="text-[11px]">{label}</Badge>
+    </p>
+  );
+}
+
+function EvidenceGapDataUI({ data }: { data: { gapId: string } }) {
+  const ctx = useChatCtx();
+  const gap = ctx.state.evidenceGaps.find((g) => g.gapId === data.gapId);
+  if (!gap) return null;
+  // 终局行动卡由完成回执统一呈现，避免与流内卡重复。
+  const terminal = ctx.state.snapshot && ['completed', 'failed', 'cancelled', 'interrupted'].includes(ctx.state.snapshot.run_status);
+  if (terminal && gap.status === 'action_required') return null;
+  return (
+    <EvidenceGapCard
+      gap={gap}
+      onFillCost={(text) => ctx.onFollowup(`补充成本/售价参数：${text}。请按此继续判断，并说明结论如何变化。`)}
+      onBoundedConclusion={() => ctx.onFollowup('按现有证据给有界结论：明确结论的适用边界、置信度与仍缺失项，不要用模拟数据补齐。')}
+    />
+  );
+}
+
+function AssumedDataUI({ data }: { data: { noticeId: string } }) {
+  const ctx = useChatCtx();
+  const notice = ctx.state.assumedNotices.find((n) => n.id === data.noticeId);
+  if (!notice || ctx.state.dismissedAssumedIds.includes(notice.id)) return null;
+  return (
+    <AssumedBanner
+      notice={notice}
+      modifying={ctx.modifyingAssumptionId === notice.id}
+      onModify={ctx.onModifyAssumption}
+      onDismiss={ctx.onDismissAssumption}
+    />
+  );
+}
+
+const RegisteredDataUIs = [
+  makeAssistantDataUI({ name: 'plan', render: PlanDataUI }),
+  makeAssistantDataUI({ name: 'assumed', render: AssumedDataUI }),
+  makeAssistantDataUI({ name: 'evidence-gap', render: EvidenceGapDataUI }),
+  makeAssistantDataUI({ name: 'activity', render: ActivityDataUI }),
+  makeAssistantDataUI({ name: 'approval', render: ApprovalDataUI }),
+  makeAssistantDataUI({ name: 'artifact', render: ArtifactDataUI }),
+  makeAssistantDataUI({ name: 'question', render: QuestionDataUI }),
+  makeAssistantDataUI({ name: 'evidence', render: EvidenceDataUI }),
+  makeAssistantDataUI({ name: 'reflection', render: ReflectionDataUI }),
+  makeAssistantDataUI({ name: 'critic', render: CriticDataUI }),
+  makeAssistantDataUI({ name: 'conclusion', render: ConclusionDataUI }),
+  makeAssistantDataUI({ name: 'agent-note', render: AgentNoteDataUI }),
+  makeAssistantDataUI({ name: 'commentary', render: CommentaryDataUI }),
+  makeAssistantDataUI({ name: 'completion', render: CompletionDataUI }),
+  makeAssistantDataUI({ name: 'steer', render: SteerBadgeDataUI }),
+];
+
+// ---------------- 消息组件（GroupedParts 官方分组渲染） ----------------
 
 function UserMessageUI() {
   return (
     <MessagePrimitive.Root className="flex justify-end">
       <div className="max-w-[85%] rounded-2xl rounded-br-md bg-muted px-4 py-3 sm:max-w-[75%]">
-        <MessagePrimitive.Parts
-          components={{
-            Text: ({ text }) => <p className="whitespace-pre-wrap text-[15px] leading-7">{text}</p>,
-            data: { by_name: { steer: SteerBadgeDataUI } },
+        <MessagePrimitive.GroupedParts
+          groupBy={() => null}
+          indicator="never"
+        >
+          {({ part }) => {
+            switch (part.type) {
+              case 'text':
+                return <p className="whitespace-pre-wrap text-[15px] leading-7">{(part as { text: string }).text}</p>;
+              case 'data':
+                return null; // 已注册的 data 渲染器（steer 回执徽标）
+              default:
+                return null;
+            }
           }}
-        />
+        </MessagePrimitive.GroupedParts>
       </div>
     </MessagePrimitive.Root>
   );
@@ -503,35 +976,51 @@ function UserMessageUI() {
 function AssistantMessageUI() {
   return (
     <MessagePrimitive.Root className="space-y-4">
-      <MessagePrimitive.Parts
-        components={{
-          Text: TextUI,
-          Reasoning: ReasoningUI,
-          Empty: EmptyUI,
-          tools: { Fallback: ToolCallUI },
-          ToolGroup: ToolGroupUI,
-          data: {
-            by_name: {
-              plan: PlanDataUI,
-              activity: ActivityDataUI,
-              approval: ApprovalDataUI,
-              artifact: ArtifactDataUI,
-              clarification: ClarificationDataUI,
-              evidence: EvidenceDataUI,
-              reflection: ReflectionDataUI,
-              critic: CriticDataUI,
-              conclusion: ConclusionDataUI,
-              'agent-note': AgentNoteDataUI,
-              terminal: TerminalDataUI,
-            },
-          },
+      <MessagePrimitive.GroupedParts
+        groupBy={(part) => {
+          const p = part as { type: string; name?: string };
+          if (p.type === 'reasoning') return ['group-thought', 'group-reasoning'];
+          if (p.type === 'tool-call') return ['group-thought', 'group-tool'];
+          if (p.type === 'data' && (p.name === 'reflection' || p.name === 'critic' || p.name === 'evidence')) return ['group-thought'];
+          return null;
         }}
-      />
+        indicator="empty"
+      >
+        {({ part, children }) => {
+          switch (part.type) {
+            case 'group-thought':
+              return <ThoughtGroup part={part as GroupPartLike}>{children}</ThoughtGroup>;
+            case 'group-tool':
+              return <ToolGroupShell part={part as GroupPartLike}>{children}</ToolGroupShell>;
+            case 'group-reasoning':
+              return <>{children}</>;
+            case 'indicator':
+              return <WaitingIndicator />;
+            case 'text': {
+              const p = part as { text: string; status?: { type: string } };
+              return <TextUI text={p.text} status={p.status} />;
+            }
+            case 'reasoning': {
+              const p = part as { text: string; status?: { type: string } };
+              return <ReasoningBlock text={p.text} status={p.status} />;
+            }
+            case 'tool-call': {
+              // 已注册 Tool UI（makeAssistantToolUI）时返回 null 由注册表渲染；未注册走同一 ToolCard 兜底。
+              const p = part as ToolCallMessagePartProps & { toolUI?: ReactNode };
+              return p.toolUI ? null : <ToolCard {...p} />;
+            }
+            case 'data':
+              return null; // 已注册的 data 渲染器（makeAssistantDataUI）
+            default:
+              return null;
+          }
+        }}
+      </MessagePrimitive.GroupedParts>
     </MessagePrimitive.Root>
   );
 }
 
-// ---------------- 消息映射（薄适配） ----------------
+// ---------------- 消息映射（薄适配：事件流 → ThreadMessageLike parts） ----------------
 
 type Part = Exclude<ThreadMessageLike['content'], string>[number];
 
@@ -550,26 +1039,52 @@ function buildMessages(args: {
   messages.push({ id: 'goal', role: 'user', content: [{ type: 'text', text: goal }] });
 
   const parts: Part[] = [];
-  parts.push({ type: 'data', name: 'activity', data: {} });
+  const runStatus = state.snapshot?.run_status;
+  const terminal = Boolean(runStatus && ['completed', 'failed', 'cancelled', 'interrupted'].includes(runStatus));
   const renderedTools = new Set<string>();
   const renderedApprovals = new Set<string>();
   const renderedArtifacts = new Set<string>();
   const renderedReflections = new Set<number>();
   const renderedCritics = new Set<string>();
-  let conclusionPushed = false;
-  const pushConclusion = () => {
-    if (!conclusionPushed && state.conclusion) {
-      conclusionPushed = true;
-      parts.push({ type: 'data', name: 'conclusion', data: {} });
-    }
-  };
+  const renderedQuestions = new Set<string>();
   let planPushed = false;
   const pushPlan = () => {
     if (!planPushed && state.snapshot?.plan) {
       planPushed = true;
       parts.push({ type: 'data', name: 'plan', data: {} });
+      // 计划期默认假设明示条紧跟计划卡（自动填充·可改）。
+      for (const n of state.assumedNotices) {
+        if (n.kind === 'plan-default' && !state.dismissedAssumedIds.includes(n.id)) {
+          parts.push({ type: 'data', name: 'assumed', data: { noticeId: n.id } });
+        }
+      }
     }
   };
+  const renderedAssumed = new Set<string>();
+  const renderedGaps = new Set<string>();
+  const pushAssumedTimeout = () => {
+    for (const n of state.assumedNotices) {
+      if ((n.kind === 'clarification-timeout' || n.kind === 'auto-filled') && !renderedAssumed.has(n.id) && !state.dismissedAssumedIds.includes(n.id)) {
+        renderedAssumed.add(n.id);
+        parts.push({ type: 'data', name: 'assumed', data: { noticeId: n.id } });
+      }
+    }
+  };
+  let conclusionPushed = false;
+  const pushConclusion = () => {
+    // 终态时结论收编进完成回执卡，不再并列两张卡。
+    if (!conclusionPushed && state.conclusion && !terminal) {
+      conclusionPushed = true;
+      parts.push({ type: 'data', name: 'conclusion', data: {} });
+    }
+  };
+  const pushQuestion = (questionId: string) => {
+    if (!renderedQuestions.has(questionId)) {
+      renderedQuestions.add(questionId);
+      parts.push({ type: 'data', name: 'question', data: { questionId } });
+    }
+  };
+
   for (const event of state.events) {
     const p = event.payload ?? {};
     switch (event.type) {
@@ -621,7 +1136,6 @@ function buildMessages(args: {
       case 'critic.revision':
       case 'critic.revised': {
         const challengeId = str(p.challenge_id ?? p.id) || event.event_id;
-        // revision 事件可能不带 id：落到最近一条质疑卡（状态由 reducer 更新，卡片原地刷新）。
         const targetId = state.criticChallenges.some((c) => c.challengeId === challengeId)
           ? challengeId
           : (state.criticChallenges[state.criticChallenges.length - 1]?.challengeId ?? challengeId);
@@ -640,8 +1154,23 @@ function buildMessages(args: {
         pushConclusion();
         break;
       case 'input.required':
-        parts.push({ type: 'data', name: 'clarification', data: { question: str(p.question ?? p.prompt ?? p.summary) || state.clarificationQuestion || '需要你补充信息后才能继续' } });
+        pushQuestion(questionIdOfEvent(event));
         break;
+      case 'clarification.timeout':
+      case 'input.auto_filled':
+        pushAssumedTimeout();
+        break;
+      case 'evidence.gap_diagnosed':
+      case 'evidence.repair_attempted':
+      case 'evidence.repaired':
+      case 'evidence.action_required': {
+        const gapId = str(p.gap_id ?? p.id) || 'gap-main';
+        if (!renderedGaps.has(gapId)) {
+          renderedGaps.add(gapId);
+          parts.push({ type: 'data', name: 'evidence-gap', data: { gapId } });
+        }
+        break;
+      }
       case 'evidence.added': {
         const count = Array.isArray(p.evidence_ids) ? p.evidence_ids.length : 1;
         const last = parts[parts.length - 1];
@@ -691,8 +1220,18 @@ function buildMessages(args: {
       });
     }
   }
+  // 流式文本按 phase 分层：reasoning 进思考段，commentary 为进展播报，final/无标记为正文。
   for (const m of state.streamingMessages) {
-    parts.push({ type: 'text', text: m.text, status: m.done ? { type: 'complete' } : { type: 'running' } });
+    if (m.phase === 'reasoning') {
+      parts.push({ type: 'reasoning', text: m.text, status: m.done ? { type: 'complete' } : { type: 'running' } });
+    } else if (m.phase === 'commentary') {
+      parts.push({ type: 'data', name: 'commentary', data: { messageId: m.messageId } });
+    } else {
+      const dupOfConclusion = state.conclusion && (state.conclusion.text.includes(m.text.trim()) || m.text.includes(state.conclusion.text.trim()));
+      if (!dupOfConclusion) {
+        parts.push({ type: 'text', text: m.text, status: m.done ? { type: 'complete' } : { type: 'running' } });
+      }
+    }
   }
   const coveredApprovals = new Set(parts.filter((p) => p.type === 'data' && p.name === 'approval').map((p) => (p as { data: { approvalId: string } }).data.approvalId));
   for (const approval of state.approvals) {
@@ -710,10 +1249,22 @@ function buildMessages(args: {
   for (const c of state.criticChallenges) {
     if (!renderedCritics.has(c.challengeId)) parts.push({ type: 'data', name: 'critic', data: { challengeId: c.challengeId } });
   }
+  // 提问双通道：事件未覆盖时（快照先到/回放错过）由 pendingQuestion 兜底渲染；已回答条目同样必达。
+  for (const a of state.answeredQuestions) pushQuestion(a.questionId);
+  if (state.pendingQuestion) pushQuestion(state.pendingQuestion.questionId);
+  pushAssumedTimeout(); // 快照 scope.assumed 兜底（事件错过时仍明示）
+  for (const g of state.evidenceGaps) {
+    if (!renderedGaps.has(g.gapId)) {
+      renderedGaps.add(g.gapId);
+      parts.push({ type: 'data', name: 'evidence-gap', data: { gapId: g.gapId } });
+    }
+  }
   pushConclusion();
-  const runStatus = state.snapshot?.run_status;
-  if (runStatus && ['completed', 'failed', 'cancelled'].includes(runStatus)) {
-    parts.push({ type: 'data', name: 'terminal', data: {} });
+  if (Object.keys(state.toolCalls).length > 0 || state.events.length > 0) {
+    parts.push({ type: 'data', name: 'activity', data: {} });
+  }
+  if (terminal) {
+    parts.push({ type: 'data', name: 'completion', data: {} });
   }
 
   const status = active
@@ -730,7 +1281,7 @@ function buildMessages(args: {
       id: `steer-${s.clientKey || s.steerId}`,
       role: 'user',
       content: [
-        { type: 'data', name: 'steer', data: { status: s.status } },
+        { type: 'data', name: 'steer', data: { steerId: s.clientKey || s.steerId } },
         { type: 'text', text: s.text },
       ],
     });
@@ -738,7 +1289,7 @@ function buildMessages(args: {
   return messages;
 }
 
-// ---------------- Composer（原语 + 自有发送语义） ----------------
+// ---------------- Composer（原语 + 三态主按钮） ----------------
 
 const DOMAINS: { key: string; label: string }[] = [
   { key: 'general', label: '综合经营' },
@@ -762,11 +1313,13 @@ export interface CapabilityChip {
   instruction: string;
 }
 
+export type ComposerMode = 'new' | 'steer' | 'followup' | 'answer';
+
 function AssistantComposer({
   mode, sending, modelLabel, options, onOptionsChange, onSend, onStop, stopping, placeholder,
   capabilities, onCapabilityPick,
 }: {
-  mode: 'new' | 'steer' | 'followup';
+  mode: ComposerMode;
   sending: boolean;
   modelLabel: string;
   options: ComposerOptions;
@@ -782,6 +1335,7 @@ function AssistantComposer({
   const text = useAuiState((s) => s.composer.text);
   const dictating = useAuiState((s) => s.composer.dictation != null);
   const dictationSupported = WebSpeechDictationAdapter.isSupported();
+  const hasText = text.trim().length > 0;
 
   const submit = () => {
     const value = text.trim();
@@ -790,11 +1344,16 @@ function AssistantComposer({
     onSend(value);
   };
 
-  const defaultPlaceholder = mode === 'steer'
-    ? '运行中插话：补充约束、纠正方向，Agent 会在下一步前吸收（Enter 发送）'
-    : mode === 'followup'
-      ? '继续追问或追加要求，开启新一轮执行…'
-      : '把经营目标交给 Agent，例如：检查最近 7 天发货异常，给我可执行方案';
+  const defaultPlaceholder = mode === 'answer'
+    ? '回答上面的问题，或直接点选项作答…'
+    : mode === 'steer'
+      ? '运行中插话：补充约束、纠正方向，Agent 会在下一步前吸收（Enter 发送）'
+      : mode === 'followup'
+        ? '继续追问或追加要求，开启新一轮执行…'
+        : '把经营目标交给 Agent，例如：检查最近 7 天发货异常，给我可执行方案';
+
+  // 主按钮三态（官方 Stop/Send 状态机）：运行中空输入=停止；运行中有输入=插话发送；提问态=回答。
+  const showStop = mode === 'steer' && !hasText && Boolean(onStop);
 
   return (
     <div>
@@ -823,7 +1382,7 @@ function AssistantComposer({
         id="agent-composer-input"
         submitMode="none"
         placeholder={placeholder ?? defaultPlaceholder}
-        aria-label={mode === 'steer' ? '插话输入' : '任务输入'}
+        aria-label={mode === 'steer' ? '插话输入' : mode === 'answer' ? '回答输入' : '任务输入'}
         className="max-h-[180px] min-h-[56px] w-full resize-none rounded-t-[24px] bg-transparent px-4 pt-3.5 text-[15px] leading-6 outline-none placeholder:text-muted-foreground"
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -864,6 +1423,7 @@ function AssistantComposer({
           </>
         )}
         {mode === 'steer' && <span className="px-1 text-xs text-muted-foreground">插话只影响后续步骤 · Esc 停止</span>}
+        {mode === 'answer' && <span className="px-1 text-xs text-amber-700">正在等你回答 · 点选项或在此回复</span>}
         <span className="ml-auto flex items-center gap-1.5">
           {dictationSupported ? (
             <>
@@ -897,20 +1457,36 @@ function AssistantComposer({
               <MicOff className="h-4 w-4" />
             </button>
           )}
-          {mode === 'steer' && onStop && (
-            <Button type="button" variant="outline" size="sm" className="h-8 rounded-full px-3" disabled={stopping} onClick={onStop} aria-label="停止运行（Esc）">
-              {stopping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-3.5 w-3.5" />} 停止
-            </Button>
+          {showStop ? (
+            <button
+              type="button"
+              disabled={stopping}
+              onClick={onStop}
+              aria-label="停止运行（Esc）"
+              title="停止运行（Esc）"
+              className="grid h-8 w-8 place-items-center rounded-full bg-destructive text-destructive-foreground transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {stopping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-3.5 w-3.5" />}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!hasText || sending}
+              onClick={submit}
+              aria-label={mode === 'steer' ? '发送插话' : mode === 'answer' ? '发送回答' : '发送'}
+              title={mode === 'steer' ? '发送插话' : mode === 'answer' ? '发送回答' : '发送'}
+              className={cn(
+                'relative grid h-8 place-items-center rounded-full bg-foreground text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-30',
+                mode === 'answer' ? 'w-auto gap-1 px-3' : 'w-8',
+              )}
+            >
+              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
+              {mode === 'answer' && <span className="text-xs font-medium">回答</span>}
+              {mode === 'steer' && hasText && (
+                <span className="absolute -right-1 -top-1 rounded-full bg-primary px-1 text-[9px] font-medium leading-3 text-primary-foreground">插话</span>
+              )}
+            </button>
           )}
-          <button
-            type="button"
-            disabled={!text.trim() || sending}
-            onClick={submit}
-            aria-label={mode === 'steer' ? '发送插话' : '发送'}
-            className="grid h-8 w-8 place-items-center rounded-full bg-foreground text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-30"
-          >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
-          </button>
         </span>
       </div>
     </ComposerPrimitive.Root>
@@ -928,7 +1504,7 @@ export interface AssistantChatProps {
   loading: boolean;
   loadError: string;
   onRetryLoad: () => void;
-  composerMode: 'new' | 'steer' | 'followup';
+  composerMode: ComposerMode;
   sending: boolean;
   modelLabel: string;
   composerOptions: ComposerOptions;
@@ -937,6 +1513,7 @@ export interface AssistantChatProps {
   onStop?: () => void;
   stopping?: boolean;
   composerPlaceholder?: string;
+  connectionState: RunConnectionState;
   welcome?: ReactNode;
   capabilities?: CapabilityChip[];
   onCapabilityPick?: (chip: CapabilityChip) => void;
@@ -948,6 +1525,21 @@ export default function AssistantChat(props: AssistantChatProps) {
     () => (runId ? buildMessages({ state: ctxValue.state, goal, priorUserTurns, runId, active: ctxValue.active }) : []),
     [ctxValue.state, goal, priorUserTurns, runId, ctxValue.active],
   );
+  // 新动态角标：用户上翻阅读时新事件不打断，回到底部按钮带「有新动态」提示。
+  const seenSeqRef = useRef(0);
+  const [hasNewDynamic, setHasNewDynamic] = useState(false);
+  const lastSeq = ctxValue.state.lastSeq;
+  useEffect(() => {
+    if (lastSeq > seenSeqRef.current) setHasNewDynamic(true);
+  }, [lastSeq]);
+  const onViewportScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    if (atBottom) {
+      seenSeqRef.current = lastSeq;
+      setHasNewDynamic(false);
+    }
+  };
 
   const dictation = useMemo(() => new WebSpeechDictationAdapter({ language: 'zh-CN', interimResults: true }), []);
   const runtime = useExternalStoreRuntime<ThreadMessageLike>({
@@ -967,11 +1559,26 @@ export default function AssistantChat(props: AssistantChatProps) {
     adapters: { dictation },
   });
 
+  const hintText = props.composerMode === 'answer'
+    ? '点选项直接作答 · Enter 发送回答 · Shift+Enter 换行'
+    : props.composerMode === 'steer'
+      ? 'Enter 发送插话 · Shift+Enter 换行 · Esc 停止运行'
+      : 'Enter 发送 · Shift+Enter 换行 · ⌘K 新建任务';
+
   return (
     <ChatCtx.Provider value={ctxValue}>
       <AssistantRuntimeProvider runtime={runtime}>
+        {RegisteredToolUIs.map((ToolUI, i) => <ToolUI key={i} />)}
+        {RegisteredDataUIs.map((DataUI, i) => <DataUI key={i} />)}
         <ThreadPrimitive.Root className="flex h-full min-h-0 flex-col">
-          <ThreadPrimitive.Viewport autoScroll={Boolean(runId)} className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6" aria-label="对话流">
+          <ThreadPrimitive.Viewport
+            autoScroll={Boolean(runId)}
+            scrollToBottomOnRunStart
+            scrollToBottomOnThreadSwitch
+            onScroll={onViewportScroll}
+            className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6"
+            aria-label="对话流"
+          >
             <div className="mx-auto w-full max-w-[820px] space-y-6">
               {loading && !ctxValue.state.snapshot ? (
                 <div className="space-y-3" role="status" aria-label="正在恢复运行现场">
@@ -995,10 +1602,20 @@ export default function AssistantChat(props: AssistantChatProps) {
             </div>
             <ThreadPrimitive.ScrollToBottom className="sticky bottom-3 left-1/2 z-10 mx-auto flex -translate-x-0 items-center gap-1 rounded-full border bg-card px-3 py-1.5 text-xs shadow-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ArrowDown className="h-3.5 w-3.5" /> 回到底部
+              {hasNewDynamic && <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-medium leading-none text-primary-foreground">有新动态</span>}
             </ThreadPrimitive.ScrollToBottom>
           </ThreadPrimitive.Viewport>
-          <div className="border-t px-4 py-4 sm:px-6">
-            <div className="mx-auto w-full max-w-[820px]">
+          <div className="border-t px-4 py-3 sm:px-6">
+            <div className="mx-auto w-full max-w-[820px] space-y-2">
+              {runId && (
+                <RunStatusLine
+                  state={ctxValue.state}
+                  connectionState={props.connectionState}
+                  active={ctxValue.active}
+                  onStop={props.onStop}
+                  stopping={props.stopping}
+                />
+              )}
               <AssistantComposer
                 mode={props.composerMode}
                 sending={props.sending}
@@ -1012,9 +1629,7 @@ export default function AssistantChat(props: AssistantChatProps) {
                 capabilities={props.capabilities}
                 onCapabilityPick={props.onCapabilityPick}
               />
-              <p className="mt-2 text-center text-[11px] text-muted-foreground">
-                {props.composerMode === 'steer' ? 'Enter 发送插话 · Shift+Enter 换行 · Esc 停止运行' : 'Enter 发送 · Shift+Enter 换行 · ⌘K 新建任务'}
-              </p>
+              <p className="text-center text-[11px] text-muted-foreground">{hintText}</p>
             </div>
           </div>
         </ThreadPrimitive.Root>
@@ -1032,4 +1647,3 @@ export function ChatSkeleton() {
     </div>
   );
 }
-

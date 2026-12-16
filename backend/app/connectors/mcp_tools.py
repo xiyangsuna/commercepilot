@@ -54,8 +54,10 @@ def request_approval(kind: str, ref_id: str, title: str, summary: str,
 
 def query_connector_status() -> dict:
     from .domestic_mcp import list_domestic_mcp_status
+    from .freefall_connector import freefall_status
     status = list_connector_status()
     status["domestic_mcp"] = list_domestic_mcp_status()
+    status["freefall"] = freefall_status()
     return status
 
 
@@ -145,6 +147,14 @@ def _descriptor_annotations(name: str) -> dict:
 for _d in MCP_TOOL_DESCRIPTORS:
     _d["annotations"] = _descriptor_annotations(_d["name"])
 
+# Freefall 连接器工具（桌面电脑操作，经 MCP 协议接入 Freefall MCP
+# server）：描述符与规格同源于 freefall_connector，与连接器工具
+# 一并注册进工具网关（写动作 approval_required + 白名单 + 证据）。
+from .freefall_connector import FREEFALL_MCP_DESCRIPTORS as _FF_DESCRIPTORS
+from .freefall_connector import build_freefall_tool_specs as _build_ff_specs
+
+MCP_TOOL_DESCRIPTORS = MCP_TOOL_DESCRIPTORS + list(_FF_DESCRIPTORS)
+
 
 def build_connector_tool_specs():
     """返回 tools_robust.ToolSpec 列表（协调者并入 build_robust_specs）。"""
@@ -161,7 +171,7 @@ def build_connector_tool_specs():
             input_schema=next(d["inputSchema"] for d in MCP_TOOL_DESCRIPTORS
                               if d["name"] == name),
             result_provenance="connectors.mcp_tools"))
-    return specs
+    return specs + _build_ff_specs()
 
 
 def register_connector_tools() -> list:

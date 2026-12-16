@@ -337,10 +337,17 @@ def mark_step_completed(run_id: str, step_id: str, *,
     for e in evidence_ids or []:
         if e and str(e) not in ev:
             ev.append(str(e))
+    # 保留执行线恢复状态：step_cache/pending_action/approval_id 若被
+    # 本检查点覆盖丢失，supervisor 续跑会误判证据不足或重复建审批。
+    point_payload = point.get("payload") or {}
     return save_run_checkpoint(run_id, "step_done", {
         "completed_step_ids": completed,
         "commit_step_ids": sorted(commits),
         "step_outputs": outputs,
+        "step_cache": point.get("step_cache")
+        or point_payload.get("step_cache") or {},
+        "pending_action": point_payload.get("pending_action"),
+        "approval_id": point_payload.get("approval_id"),
         "evidence_ids": ev,
         "resource_versions": point.get("resource_versions") or {},
     })

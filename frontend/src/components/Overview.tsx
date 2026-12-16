@@ -16,6 +16,7 @@ import { CardSkeleton, ChartSkeleton, KpiGridSkeleton, TableSkeleton } from '@/c
 const OverviewCharts = lazy(() => import('./OverviewCharts'));
 import { DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingState, MetricCard, PageShell, ProvenanceBadge, SectionCard, StatusBadge, fmtTime, toast } from './shared';
 import AgentHandoffBar from './AgentHandoffBar';
+import SelfUpdateSummaryCard from './SelfUpdateSummaryCard';
 import { createThreadHandoff, handoffErrorText, openHandoffResult } from './agentHandoff';
 import { useLiveEvent } from '../live/hooks';
 import type { RouteKey } from '../App';
@@ -636,6 +637,8 @@ export default function Overview({
               { label: '清待办计划', instruction: '把今日待办（工单、待审批、异常订单）排成处理顺序，标注每项的预期耗时与风险。', artifacts: ['disposition_plan'], title: '今日待办计划' },
             ]}
           />
+          {/* 自我更新摘要（线 B）：本期新增能力一句话，无集成时不渲染 */}
+          <SelfUpdateSummaryCard />
           {/* 经营指标条：生意数字（订单导入/接口数据），无数据诚实空状态 */}
           {ordersMetricsError ? (
             <SectionCard title="今日经营" description="销售额/订单数/客单价来自订单数据">

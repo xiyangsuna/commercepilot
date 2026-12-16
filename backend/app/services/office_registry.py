@@ -37,7 +37,14 @@ def _tool_extract_minutes(text: str, title: str = "") -> dict:
     return office_meeting.extract_minutes(text, title)
 
 
-def _tool_analyze_sheet_text(csv_text: str) -> dict:
+def _tool_analyze_sheet_text(csv_text: str = "") -> dict:
+    if not str(csv_text or "").strip():
+        # 缺 CSV 输入时诚实返回缺输入结果，不以 TypeError 崩溃
+        # （线 4 验收 Q4 实测：LLM 无 CSV 上下文误调本工具）。
+        return {"ok": False, "status": "insufficient_input",
+                "note": "缺少 csv_text 输入：无可分析的表格文本，"
+                        "请提供 CSV 内容或改用站内数据快照工具",
+                "missing": ["csv_text"]}
     parsed = office_tables.parse_sheet(str(csv_text).encode("utf-8"), "inline.csv")
     return office_tables.analyze_sheet(parsed["headers"], parsed["rows"])
 

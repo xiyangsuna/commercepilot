@@ -145,6 +145,11 @@ def _transition(run_id, to: RunStatus, **kw) -> bool:
                  [RunStatus.running, RunStatus.completed],
                  (RunStatus.waiting_input, RunStatus.running):
                  [RunStatus.planning, RunStatus.running],
+                 # 澄清超时按假设收尾：waiting_input 经 planning 直接完成
+                 (RunStatus.waiting_input, RunStatus.completed):
+                 [RunStatus.planning, RunStatus.completed],
+                 (RunStatus.waiting_approval, RunStatus.completed):
+                 [RunStatus.running, RunStatus.completed],
                  (RunStatus.paused, RunStatus.completed):
                  [RunStatus.running, RunStatus.completed]}
         path = paths.get((cur, to))
@@ -283,16 +288,70 @@ def _alloc(credits=0.5, steps=1, tool_calls=2):
     return {"credits": credits, "steps": steps, "tool_calls": tool_calls}
 
 
-def _extract_keyword(instruction: str, ctx: dict) -> str:
+# 关键词提取的泛词黑名单：捕获到这些词说明目标没给出具体品类，
+# 必须返回空走结构化澄清，绝不拿「当前选品方向值得进入」这类
+# 泛词去查价格（查不到候选又误报证据不足，实测卡死根因之一）。
+_KEYWORD_STOPWORDS = (
+    "当前", "方向", "值得", "是否", "选品", "品类", "产品", "商品",
+    "什么", "这个", "判断", "评估", "研究", "分析", "进入", "适合",
+    "可以", "怎么", "哪些", "一个", "一下", "看看", "帮我", "请",
+)
+
+
+def _clean_keyword(raw: str) -> str:
+    kw = (raw or "").strip(" ：:，,。、\"'「」《》")
+    for junk in ("是否适合进入", "是否值得进入", "是否进入", "是否"):
+        kw = kw.replace(junk, "")
+    kw = kw.strip()
+    if len(kw) < 2 or len(kw) > 16:
+        return ""
+    if any(w in kw for w in _KEYWORD_STOPWORDS):
+        return ""
+    return kw
+
+
+def _keyword_from_text(text: str) -> str:
+    text = text or ""
+    # 显式标记优先：「品类：宠物喂食器」「选品 宠物喂食器」「《宠物喂食器》」
+    m = re.search(r"(?:品类|产品|商品|关键词|选品)\s*[:：]?\s*([^\s，。,、；;]{2,16})", text)
+    if m:
+        kw = _clean_keyword(m.group(1))
+        if kw:
+            return kw
+    m = re.search(r"[「《]([^」》]{2,16})[」》]", text)
+    if m:
+        kw = _clean_keyword(m.group(1))
+        if kw:
+            return kw
+    m = re.search(r"(?:判断|评估|研究|分析)\s*([^\s，。,、]{2,12})", text)
+    if m:
+        kw = _clean_keyword(m.group(1))
+        if kw:
+            return kw
+    m = re.search(r"([\u4e00-\u9fa5]{2,8}器|[\u4e00-\u9fa5]{2,8}机)", text)
+    if m:
+        return _clean_keyword(m.group(1))
+    return ""
+
+
+def _extract_keyword(instruction: str, ctx: dict, run: dict = None) -> str:
     sel = ctx.get("selection") or {}
     if sel.get("keyword"):
         return str(sel["keyword"])
-    text = instruction or ""
-    m = re.search(r"(?:判断|评估|研究|选品[:：]?|分析)\s*([^\s，。,、]{2,12})", text)
-    if m:
-        return m.group(1).replace("是否适合进入", "").replace("是否", "")
-    m = re.search(r"([\u4e00-\u9fa5]{2,8}器|[\u4e00-\u9fa5]{2,8}机)", text)
-    return m.group(1) if m else ""
+    kw = _keyword_from_text(instruction or "")
+    if kw:
+        return kw
+    # 用户补充消息（澄清回复/steer）同口径吸收：短回复整句即品类，
+    # 长回复走同一提取规则。否则澄清回复永远进不了重规划（死循环）。
+    if run is not None:
+        for text in _supplement_texts(run)[1:]:
+            kw = _keyword_from_text(text)
+            if kw:
+                return kw
+            short = _clean_keyword(text)
+            if short and len(text.strip()) <= 16:
+                return short
+    return ""
 
 
 def _cap_allocations(plan: Plan, run: dict) -> Plan:
@@ -326,13 +385,8 @@ _COST_PATTERNS = (
 )
 
 
-def _parse_supplemented_params(run: dict) -> dict:
-    """从目标指令与用户补充消息解析商家参数（成本/售价）。
-
-    补充消息形成新版本后重规划须吸收新参数（方案 §5.2/§7）；
-    解析结果带来源标记 user_provided，不冒充外部真实价格源。
-    """
-    import re as _re
+def _supplement_texts(run: dict) -> list:
+    """目标指令 + 用户补充消息（steer/任务消息），补充参数与关键词共用。"""
     texts = [_instruction(run)]
     try:
         # Steer 转向消息同口径进入参数解析（成本/售价补充可经 steer 生效）
@@ -352,6 +406,17 @@ def _parse_supplemented_params(run: dict) -> dict:
                     texts.append(str(m.get("text") or ""))
     except Exception:
         pass
+    return texts
+
+
+def _parse_supplemented_params(run: dict) -> dict:
+    """从目标指令与用户补充消息解析商家参数（成本/售价）。
+
+    补充消息形成新版本后重规划须吸收新参数（方案 §5.2/§7）；
+    解析结果带来源标记 user_provided，不冒充外部真实价格源。
+    """
+    import re as _re
+    texts = _supplement_texts(run)
     out: dict = {}
     for text in texts:
         if not text:
@@ -366,6 +431,23 @@ def _parse_supplemented_params(run: dict) -> dict:
                     except ValueError:
                         pass
                     break
+    # 店铺范围与品类关键词同口径吸收（澄清改值/steer 事后修改入口）
+    for text in texts[1:]:
+        if not text:
+            continue
+        m = _re.search(r"shop[_-]?id\s*[:：]?\s*([A-Za-z0-9_-]{2,32})", text)
+        if m:
+            out["shop_id"] = m.group(1)
+            out["shop_scope"] = m.group(1)
+        elif "全店" in text:
+            out["shop_scope"] = "全店"
+        kw = _keyword_from_text(text)
+        if kw:
+            out["keyword"] = kw
+        else:
+            short = _clean_keyword(text)
+            if short and len(text.strip()) <= 16:
+                out["keyword"] = short
     return out
 
 
@@ -416,11 +498,12 @@ def _rule_plan(run: dict) -> Plan:
                                       "禁止动作（外发/采购）不执行",
                                       "批准后工单回执可核对"],
                     scope={"loop": "A", "domain": "orders", "shop_id": shop_id,
-                           "time_range": time_range, "resource_ids": resource_ids},
+                           "time_range": time_range, "resource_ids": resource_ids,
+                           "assumptions": _default_assumptions(run, ctx)},
                     constraints=constraints, clarifications=clarifications,
                     steps=steps)
     if is_b:
-        keyword = _extract_keyword(text, ctx)
+        keyword = _extract_keyword(text, ctx, run)
         if not keyword:
             clarifications.append("请确认要研究的品类/产品关键词（如：宠物喂食器）")
         sel = dict(ctx.get("selection") or {})
@@ -461,7 +544,8 @@ def _rule_plan(run: dict) -> Plan:
                                       "通过后仅生成物料草稿，不自动上架"],
                     scope={"loop": "B", "domain": "selection", "keyword": keyword,
                            "market": sel.get("market") or "both",
-                           "selection": sel, "resource_ids": resource_ids},
+                           "selection": sel, "resource_ids": resource_ids,
+                           "assumptions": _default_assumptions(run, ctx)},
                     constraints=constraints, clarifications=clarifications,
                     steps=steps)
     steps = [
@@ -475,8 +559,26 @@ def _rule_plan(run: dict) -> Plan:
     return Plan(goal=instruction, plan_version=1,
                 success_criteria=["结论引用真实证据"],
                 scope={"loop": "generic", "domain": domain,
-                       "resource_ids": resource_ids},
+                       "resource_ids": resource_ids,
+                       "assumptions": _default_assumptions(run, ctx)},
                 constraints=constraints, steps=steps)
+
+
+def _default_assumptions(run: dict, ctx: dict) -> list:
+    """计划期已应用的默认假设（明示口径：假设继续而非沉默默认）。
+
+    每条 {key, label, assumed: True} 随 plan.created 事件与计划 scope
+    一起可见，用户可经补充消息覆盖。
+    """
+    out = []
+    if not ctx.get("time_range"):
+        out.append({"key": "time_range", "label": "时间范围默认近 7 天",
+                    "assumed": True})
+    sel = ctx.get("selection") or {}
+    if not sel.get("market"):
+        out.append({"key": "market", "label": "市场默认国内外双源（both）",
+                    "assumed": True})
+    return out
 
 
 def emit_llm_stream(run_id, client, messages, cancel_token=None) -> dict:
@@ -487,11 +589,47 @@ def emit_llm_stream(run_id, client, messages, cancel_token=None) -> dict:
     假 delta。返回 {content, tool_calls, usage, first_token_latency_ms,
     streaming}。
     """
+    import queue as _queue
+    import threading as _threading
+    import time as _time
     import uuid as _uuid
     message_id = f"msg_{_uuid.uuid4().hex[:12]}"
     final = None
-    for item in client.chat_stream(messages, run_id=run_id,
-                                   cancel_token=cancel_token):
+    # 非流式 provider（Qoder CLI）单次规划可达 60s+：迭代放子线程，
+    # 主线每 15s 发 message.status 心跳，事件流保持可见活性，
+    # 看门狗据此区分「真停滞」与「模型在算」（禁止无声长等）。
+    _q: _queue.Queue = _queue.Queue()
+
+    def _pump():
+        try:
+            for _item in client.chat_stream(messages, run_id=run_id,
+                                            cancel_token=cancel_token):
+                _q.put(("item", _item))
+            _q.put(("done", None))
+        except BaseException as _e:  # 异常回传主线原样抛出
+            _q.put(("error", _e))
+
+    _threading.Thread(target=_pump, daemon=True,
+                      name=f"llm-stream-{str(run_id)[:8]}").start()
+    _t0 = _time.monotonic()
+    _last_beat = _t0
+    while True:
+        try:
+            _kind, _payload = _q.get(timeout=1.0)
+        except _queue.Empty:
+            if _time.monotonic() - _last_beat >= 15.0:
+                _last_beat = _time.monotonic()
+                _emit(run_id, "message.status",
+                      {"message_id": message_id, "status": "waiting",
+                       "streaming": False, "phase": "planning",
+                       "elapsed_s": round(_time.monotonic() - _t0, 1),
+                       "note": "模型规划中"})
+            continue
+        if _kind == "error":
+            raise _payload
+        if _kind == "done":
+            break
+        item = _payload
         kind = item.get("type")
         if kind == "status":
             _emit(run_id, "message.status",
@@ -1090,6 +1228,8 @@ def _llm_plan(run: dict, store) -> Plan:
     from . import agent_cancel
     cancel_token = agent_cancel.get_run_token(run_id)
     tools_catalog = sorted(_registered_tools())
+    roles = sorted(_valid_roles())
+    budget = _budget(run)
     prompt = (
         "你是 CommercePilot Supervisor 规划器。把经营目标拆成可执行计划，"
         "只输出一个 JSON 对象（不要围栏）："
@@ -1098,7 +1238,14 @@ def _llm_plan(run: dict, store) -> Plan:
         '"depends_on":[],"allowed_tools":["orders.anomaly_scan"],'
         '"expected_output":"...","side_effect":"read","approval_required":false,'
         '"resource_ids":[],"budget_allocation":{"credits":0.5,"steps":1,"tool_calls":2}}]}。'
+        f"agent_role 只能用：{roles}（选品角色是 Selector 不是 Selection）。"
         f"可用工具：{tools_catalog}。commit 步骤必须 approval_required=true；"
+        f"budget_allocation 总和不得超预算（credits≤{budget.max_credits}、"
+        f"steps≤{budget.max_steps}、tool_calls≤{budget.max_tool_calls}）；"
+        "选品类目标用 scope.loop=\"B\"，步骤依次 research/profit/decision/"
+        "listing_draft/deliver（角色 Selector/Selector/Critic/Selector/"
+        "Supervisor，工具 selection.analyze/selection.calc_profit，"
+        "scope 带 keyword）；订单巡检类用 loop=\"A\"；"
         "resource_ids 只能用上下文给出的 ID；信息不足时 clarifications 非空。\n"
         f"目标：{_instruction(run)}\n上下文：{json.dumps(_context(run), ensure_ascii=False)}\n"
         f"约束：{json.dumps(_constraints(run), ensure_ascii=False)}")
@@ -1148,6 +1295,15 @@ def _merge_supplemented(plan: Plan, run: dict) -> Plan:
     sel = dict(scope.get("selection") or {})
     changed = False
     for k, v in params.items():
+        if k in ("shop_id", "shop_scope"):
+            if scope.get(k) != v:
+                scope[k] = v
+                changed = True
+            continue
+        if k == "keyword":
+            if scope.get("keyword") != v:
+                scope["keyword"] = v
+                changed = True
         if sel.get(k) != v:
             sel[k] = v
             changed = True
@@ -1175,16 +1331,78 @@ def _inject_thread_history(plan: Plan, run: dict) -> Plan:
     return plan
 
 
-def _tag_plan_chain(plan: Plan, mode: str, rationale: str) -> Plan:
+def _tag_plan_chain(plan: Plan, mode: str, rationale: str,
+                    reason: str = "") -> Plan:
     """给计划打真实链路标记：执行模式与理由摘要（plan.created 契约）。
 
-    规则路径明示 execution_mode=rule 与其确定性策略，不伪装 LLM 思考。
+    规则路径明示 execution_mode=rule 与其确定性策略，不伪装 LLM 思考；
+    LLM 可用但规划失败回退规则时 execution_mode_reason 必须带
+    llm_unavailable: <原因>（禁止无声降级，实测根因之一）。
     """
     scope = dict(plan.scope or {})
     scope["execution_mode"] = mode
     scope["plan_rationale"] = rationale
+    scope["execution_mode_reason"] = reason or (
+        "LLM 规划成功" if mode == "llm" else "未配置 LLM，使用确定性规则计划")
+    if mode == "rule" and scope["execution_mode_reason"].startswith(
+            "llm_unavailable"):
+        scope["llm_fallback_reason"] = scope["execution_mode_reason"]
     plan.scope = scope
     return plan
+
+
+# LLM 规划常把角色写成近义词（实测 Selection 而非 Selector）导致
+# 授权交集为空、整份计划被拒。先做确定性别名归一（只映射到真实
+# 存在的角色），仍不合法再走 LLM 修复轮，最后才回退规则并明示原因。
+_ROLE_ALIASES = {
+    "Selection": "Selector", "选品": "Selector", "Selector": "Selector",
+    "Order": "Orders", "Orders": "Orders", "订单": "Orders",
+    "Inventory": "Inventory", "库存": "Inventory",
+    "Support": "Support", "客服": "Support",
+    "Critic": "Critic", "审查": "Critic",
+    "Analyst": "Analyst", "分析": "Analyst", "Researcher": "Analyst",
+    "Scout": "Scout", "Supervisor": "Supervisor", "Planner": "Supervisor",
+    "Listing": "Selector", "上架": "Selector",
+}
+
+
+def _valid_roles() -> set:
+    roles = {"Supervisor", "Critic"}
+    try:
+        from .agents.tools_registry import AGENT_TOOL_ALLOWLIST
+        roles |= set(AGENT_TOOL_ALLOWLIST.keys())
+    except Exception:
+        pass
+    try:
+        from . import tools_robust
+        for spec in tools_robust.list_specs():
+            roles |= set(spec.get("permission_scope") or [])
+    except Exception:
+        pass
+    return roles
+
+
+def _normalize_plan_roles(plan: Plan) -> Plan:
+    valid = _valid_roles()
+    for step in plan.steps:
+        role = (step.agent_role or "").strip()
+        if role in valid:
+            continue
+        alias = _ROLE_ALIASES.get(role)
+        if alias and alias in valid:
+            step.agent_role = alias
+    return plan
+
+
+def _llm_available_reason(run: dict) -> str:
+    """LLM 配置可用性（规划前判定）：返回空串=可用，否则不可用原因。"""
+    try:
+        client = _role_client("planner")
+        if not client.enabled:
+            return "LLM 未配置（无可用 provider 凭证）"
+        return ""
+    except Exception as e:
+        return f"LLM 客户端初始化失败：{type(e).__name__}: {str(e)[:120]}"
 
 
 _RULE_RATIONALE = {
@@ -1197,23 +1415,118 @@ _RULE_RATIONALE = {
 }
 
 
+def _llm_repair_plan(run: dict, store, plan: Plan, errors: list) -> Plan:
+    """授权校验失败修复轮：把校验错误回喂 LLM 修一份新计划（只修 1 次）。"""
+    client = _role_client("planner")
+    run_id = run.get("id") or run.get("run_id")
+    from . import agent_cancel
+    cancel_token = agent_cancel.get_run_token(run_id) if run_id else None
+    roles = sorted(_valid_roles())
+    prompt = (
+        "你是 CommercePilot Supervisor 规划器。上一份计划未通过服务端"
+        "授权校验，请修复后只输出一个 JSON 对象（不要围栏），字段与"
+        "上一份相同。\n"
+        f"校验错误：{'；'.join(errors[:8])}\n"
+        f"agent_role 只能用：{roles}。allowed_tools 只能用该角色授权内"
+        "的工具；budget_allocation 总和不得超预算（credits≤3.0、"
+        "steps≤12、tool_calls≤40）；commit 步骤 approval_required=true；"
+        "选品类目标用 scope.loop=\"B\" 且步骤依次为 research/profit/"
+        "decision/listing_draft/deliver（角色 Selector/Selector/Critic/"
+        "Selector/Supervisor，工具 selection.analyze/selection.calc_profit）；"
+        "信息不足时 clarifications 非空。\n"
+        f"上一份计划：{json.dumps(plan.model_dump(mode='json'), ensure_ascii=False)[:4000]}\n"
+        f"目标：{_instruction(run)}")
+    streamed = emit_llm_stream(run_id, client,
+                               [{"role": "user", "content": prompt}],
+                               cancel_token=cancel_token)
+    if streamed["tool_calls"]:
+        raise RuntimeError("LLM 修复轮未输出计划 JSON")
+    data = client._parse_json_text(streamed["content"])
+    return Plan.model_validate(data)
+
+
+def _finalize_llm_plan(plan: Plan, run: dict) -> Plan:
+    """LLM 计划落点归一：选品域补齐 loop/keyword/假设，执行口径与规则一致。
+
+    闭环 A/B 执行器按规范 step_id 编排；LLM 计划步骤 id 不规范时
+    归一为闭环模板步骤（保留 LLM 的目标/澄清/scope，归一动作在
+    scope.plan_normalized 明示），避免计划卡与实际执行步骤脱节。
+    """
+    scope = dict(plan.scope or {})
+    tools = {t for s in plan.steps for t in (s.allowed_tools or [])}
+    is_selection = scope.get("loop") == "B" or "selection.analyze" in tools
+    if is_selection:
+        scope["loop"] = "B"
+        scope.setdefault("domain", "selection")
+        keyword = scope.get("keyword") or _extract_keyword(
+            _instruction(run), _context(run), run)
+        scope["keyword"] = keyword
+        if not keyword and not plan.clarifications:
+            plan.clarifications = [
+                "请确认要研究的品类/产品关键词（如：宠物喂食器）"]
+        sel = dict(scope.get("selection") or {})
+        scope["selection"] = sel
+        scope.setdefault("market", sel.get("market") or "both")
+    canonical = {"A": ["scan_orders", "scan_inventory", "review", "drafts",
+                       "commit_tickets"],
+                 "B": ["research", "profit", "decision", "listing_draft",
+                       "deliver"]}
+    loop_kind = scope.get("loop")
+    if loop_kind in canonical:
+        ids = [s.step_id for s in plan.steps]
+        if ids != canonical[loop_kind]:
+            template = _rule_plan(run)
+            if (template.scope or {}).get("loop") == loop_kind:
+                plan.steps = template.steps
+                scope["plan_normalized"] = (
+                    f"LLM 计划步骤已归一为闭环 {loop_kind} 规范步骤"
+                    "（目标/澄清保留 LLM 原文）")
+                if loop_kind == "B":
+                    scope["keyword"] = scope.get("keyword") or (
+                        template.scope or {}).get("keyword", "")
+    scope.setdefault("assumptions", _default_assumptions(run, _context(run)))
+    plan.scope = scope
+    return plan
+
+
 def build_plan(run: dict) -> Plan:
     """构建计划：LLM 优先，失败/无 LLM 时确定性规则计划。
 
-    llm_only 约束下 LLM 失败 → clarifications 等待用户决定（不静默
-    用规则结论冒充 LLM 规划）。取消信号不降级为规则计划。
+    LLM 可用时默认走 LLM：角色别名归一 + 预算封顶 + 授权校验失败
+    修复 1 轮；仍失败才回退规则且 execution_mode_reason 明示
+    llm_unavailable: <原因>。llm_only 约束下 LLM 失败 → clarifications
+    等待用户决定（超时默认假设见澄清契约）。取消信号不降级。
     """
     store = _store()
+    unavailable = _llm_available_reason(run)
     try:
+        if unavailable:
+            raise RuntimeError(unavailable)
         plan = _llm_plan(run, store)
+        plan = _cap_allocations(_normalize_plan_roles(plan), run)
         errors = validate_plan(plan, run, _user_task_tools(run),
                                _authorized_resources(run))
         if errors:
-            raise RuntimeError("LLM 计划未通过授权校验：" + "；".join(errors[:3]))
+            plan = _llm_repair_plan(run, store, plan, errors)
+            plan = _cap_allocations(_normalize_plan_roles(plan), run)
+            errors = validate_plan(plan, run, _user_task_tools(run),
+                                   _authorized_resources(run))
+            if errors:
+                raise RuntimeError("LLM 计划未通过授权校验（修复后仍失败）："
+                                   + "；".join(errors[:3]))
+        plan = _finalize_llm_plan(plan, run)
+        try:
+            client = _role_client("planner")
+            provider = getattr(client.config, "provider", "") or ""
+            model = getattr(client.config, "model", "") or ""
+        except Exception:
+            provider, model = "", ""
         plan = _tag_plan_chain(
             plan, "llm",
             "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、"
-            "步末反思与 Critic 门禁后才出结论")
+            "步末反思与 Critic 门禁后才出结论",
+            reason=f"LLM 规划成功（provider={provider or 'llm'}"
+                   f"，model={model or 'default'}）")
         return _inject_thread_history(_merge_supplemented(plan, run), run)
     except _CancelRequested:
         raise
@@ -1221,6 +1534,7 @@ def build_plan(run: dict) -> Plan:
         from .agents.llm_client import LLMCancelled
         if isinstance(e, LLMCancelled):
             raise _CancelRequested() from e
+        reason = f"llm_unavailable: {type(e).__name__}: {str(e)[:200]}"
         if _constraints(run).get("llm_only"):
             plan = _rule_plan(run)
             plan.clarifications = [f"LLM 规划失败（{str(e)[:120]}），"
@@ -1228,12 +1542,14 @@ def build_plan(run: dict) -> Plan:
             plan = _tag_plan_chain(
                 plan, "rule",
                 "LLM 规划失败且 llm_only 约束生效：仅生成规则计划草案"
-                "等待用户决定，不冒充 LLM 规划结论")
+                "等待用户决定，不冒充 LLM 规划结论",
+                reason=reason)
             return _inject_thread_history(plan, run)
         plan = _cap_allocations(_rule_plan(run), run)
         plan = _tag_plan_chain(
             plan, "rule",
-            _RULE_RATIONALE.get((plan.scope or {}).get("loop"), _RULE_RATIONALE["generic"]))
+            _RULE_RATIONALE.get((plan.scope or {}).get("loop"), _RULE_RATIONALE["generic"]),
+            reason=reason)
         return _inject_thread_history(
             _merge_supplemented(plan, run), run)
 
@@ -1361,12 +1677,28 @@ class _Ctx:
         self.cancel_token.on_cancel(_interrupt_browser)
         self.steer_notes = list(checkpoint.get("steer_notes") or [])
 
+    def emit_event(self, etype, payload=None, step_id=None,
+                   agent_role=None):
+        """执行线事件出口（闭环逻辑经此发证据修复等事件）。"""
+        _emit(self.run_id, etype, payload or {},
+              step_id=step_id or self._current, agent_role=agent_role)
+
     # -- checkpoint --
     def _save_checkpoint(self):
-        self.store.save_checkpoint(self.run_id, "step_done", {
+        payload = {
             "completed_steps": self.completed_steps,
             "step_cache": self.step_cache,
-            "plan_version": self.plan.plan_version})
+            "plan_version": self.plan.plan_version}
+        # 问题卡是可改入口：后续检查点不得覆盖丢失 pending_question
+        try:
+            existing = self.store.load_checkpoint(self.run_id, "step_done")
+            existing = (existing.get("payload") or existing) \
+                if isinstance(existing, dict) else {}
+            if existing.get("pending_question"):
+                payload["pending_question"] = existing["pending_question"]
+        except Exception:
+            pass
+        self.store.save_checkpoint(self.run_id, "step_done", payload)
 
     def _check_control(self):
         # 以本运行绑定的 store 为准（真实 store 与测试替身同口径）；
@@ -1466,12 +1798,17 @@ class _Ctx:
             {"steer_id": n["steer_id"], "message": n["message"]}
             for n in self.steer_notes]
         self.plan.scope = scope
-        # 转向消息中的商家参数吸收进后续步骤口径
+        # 转向消息中的商家参数吸收进后续步骤口径（成本/售价/品类/店铺）
         run = self.store.get_run(self.run_id) or self.run
         params = _parse_supplemented_params(run)
         if params:
             sel = dict(scope.get("selection") or {})
             for k, v in params.items():
+                if k in ("shop_id", "shop_scope"):
+                    scope[k] = v
+                    continue
+                if k == "keyword":
+                    scope["keyword"] = v
                 sel[k] = v
             scope["selection"] = sel
             self.plan.scope = scope
@@ -1562,6 +1899,8 @@ class _Ctx:
                        "dry_run": True, "duration_ms": 0,
                        "evidence_summary": {"count": 0, "items": [],
                                             "sources": []},
+                       "human_summary": "已生成写动作预览（未执行，批准后才真实执行）",
+                       "detail": "dry-run 预览（未执行）",
                        "summary": "dry-run 预览（未执行）",
                        "risk_grade": grade},
                       step_id=step_id, agent_role=agent)
@@ -1614,10 +1953,17 @@ class _Ctx:
                       step_id=step_id, agent_role=agent)
         etype = ("tool.completed" if res.ok else
                  "tool.outcome_unknown" if res.status == "unknown" else "tool.failed")
+        from .agent_events import human_tool_summary
+        _detail = (_summarize_tool_value(res.value) if res.ok else res.error)
         _emit(self.run_id, etype,
               {"tool": tool, "tool_call_id": key, "status": res.status,
-               "summary": (_summarize_tool_value(res.value) if res.ok
-                           else res.error),
+               # 人话摘要供卡片主文案；detail 保留原摘要串（参数/结构串），
+               # summary 保留兼容旧消费方。
+               "human_summary": human_tool_summary(
+                   tool, res.ok, res.value if res.ok else None,
+                   None if res.ok else res.error),
+               "detail": _detail,
+               "summary": _detail,
                "evidence_summary": _tool_evidence_summary(tool, res),
                "frames": _frames,
                "deduped": res.deduped, "duration_ms": res.duration_ms,
@@ -1784,9 +2130,31 @@ def _topo_steps(plan: Plan) -> list:
     return out
 
 
+def _generic_tool_args(tool, plan, run) -> dict:
+    """通用执行工具参数填充：已知工具从计划 scope 取真实参数，
+    避免 LLM 计划以空参调用必参工具必然失败（丝滑兜底）。"""
+    scope = plan.scope or {}
+    if tool == "selection.analyze":
+        return {"keyword": scope.get("keyword") or _extract_keyword(
+                    _instruction(run), _context(run), run),
+                "market": scope.get("market") or "both"}
+    if tool == "selection.calc_profit":
+        sel = scope.get("selection") or {}
+        price, cost = sel.get("price_cny"), sel.get("cost_cny")
+        if price is not None and cost is not None:
+            return {"price_cny": float(price), "cost_cny": float(cost)}
+        return {}
+    if tool == "search_hotspots":
+        return {"market": "all", "limit": 5}
+    if tool == "orders.anomaly_scan":
+        return {"days": 7}
+    return {}
+
+
 def _execute_generic(run, plan, ctx) -> dict:
     evidence_ids = []
     pending = None
+    attempted_tools, all_failed_tools = set(), []
     # 规划时先例检索：命中案例入证据（source=case_precedent）
     try:
         from .cases import precedent_evidence
@@ -1808,6 +2176,11 @@ def _execute_generic(run, plan, ctx) -> dict:
                        "resource_ref": ",".join(step.resource_ids),
                        "resource_version": content_hash_of(step.step_id)[:16],
                        "targets": [{"tool": t} for t in step.allowed_tools]}
+            _emit(ctx.run_id, "step.blocked",
+                  {"step_id": step.step_id,
+                   "reason": "写动作等待人工审批，批准后执行",
+                   "blocked_by": "approval"},
+                  step_id=step.step_id, agent_role=step.agent_role)
             continue
         ctx.begin_step(step.step_id)
         remaining = list(step.allowed_tools)
@@ -1830,9 +2203,31 @@ def _execute_generic(run, plan, ctx) -> dict:
                        "execution_mode": (plan.scope or {}).get(
                            "execution_mode", "rule")},
                       step_id=step.step_id, agent_role=step.agent_role)
-            res = ctx.call_tool(step.step_id, tool, {}, agent=step.agent_role)
+            attempted_tools.add(tool)
+            try:
+                res = ctx.call_tool(step.step_id, tool,
+                                    _generic_tool_args(tool, plan, run),
+                                    agent=step.agent_role)
+            except (_PauseRequested, _CancelRequested, _BudgetExceeded):
+                raise
+            except Exception as e:
+                # 单工具异常不拖垮整轮：记失败后继续其余工具与结论收尾，
+                # 原始异常只进 detail 诊断串，不抛到用户文案。
+                _failed_tools.append(tool)
+                all_failed_tools.append(tool)
+                _emit(ctx.run_id, "tool.failed",
+                      {"tool": tool, "tool_call_id": f"{ctx.run_id}:{step.step_id}:{tool}",
+                       "status": "failed", "duration_ms": 0,
+                       "human_summary": f"{tool} 未能完成，已跳过并继续取证",
+                       "detail": f"{type(e).__name__}: {str(e)[:160]}",
+                       "summary": f"{type(e).__name__}: {str(e)[:160]}",
+                       "evidence_summary": {"count": 0, "items": [],
+                                            "sources": []}},
+                      step_id=step.step_id, agent_role=step.agent_role)
+                continue
             if not res.ok:
                 _failed_tools.append(tool)
+                all_failed_tools.append(tool)
             if res.ok:
                 evidence_ids.append(ctx.add_evidence(step.step_id, {
                     "source": tool, "domain": (plan.scope or {}).get("domain", ""),
@@ -1845,15 +2240,117 @@ def _execute_generic(run, plan, ctx) -> dict:
                     "summary": str(res.value)[:200],
                     "payload": res.value if isinstance(res.value, (dict, list)) else {"value": res.value}}))
         ctx.end_step(step.step_id, step.expected_output)
+
+    # 证据不足处置：独立来源 <2 时先诊断缺因并自动补查（最多 3 轮：
+    # 换未试过的只读数据源重试），补齐才出结论；补不齐带行动卡收尾。
+    from .agent_evidence_repair import (
+        MAX_REPAIR_ROUNDS, build_action_required, classify_generic_gaps,
+        touchpoint as _touchpoint)
+    gaps, repair_attempts, action_required = [], [], None
+    sources = _independent_sources(ctx, plan)
+    if len(sources) < 2:
+        provisional = [{"item": "真实证据",
+                        "hint": "独立证据来源不足 2 个"}]
+        gaps = classify_generic_gaps(provisional, all_failed_tools,
+                                     sources)
+        _emit(ctx.run_id, "evidence.gap_diagnosed", {
+            "gaps": gaps, "missing_items": provisional,
+            "failed_tools": list(dict.fromkeys(all_failed_tools)),
+            "independent_sources": sources,
+            "repair_plan": [a for g in gaps for a in g["repair_actions"]],
+            "max_repair_rounds": MAX_REPAIR_ROUNDS,
+            "touchpoint": _touchpoint("none", False, True, "自动排查")},
+            agent_role="Supervisor")
+        candidates = ["search_hotspots", "list_data_sources"]
+        if (plan.scope or {}).get("keyword"):
+            candidates.append("selection.analyze")
+        gap_kind = gaps[0]["kind"] if gaps else "candidate_no_data"
+        for round_no in range(1, MAX_REPAIR_ROUNDS + 1):
+            if len(sources) >= 2:
+                break
+            tool = next((t for t in candidates
+                         if t not in attempted_tools), None)
+            if tool is None:
+                break
+            attempted_tools.add(tool)
+            _emit(ctx.run_id, "evidence.repair_attempted", {
+                "gap_kind": gap_kind, "action": "switch_source_retry",
+                "attempt": round_no, "max_attempts": MAX_REPAIR_ROUNDS,
+                "tool": tool, "note": "切换未试过的只读数据源补查"},
+                step_id="repair", agent_role="Supervisor")
+            attempt = {"gap_kind": gap_kind,
+                       "action": "switch_source_retry",
+                       "attempt": round_no, "tool": tool,
+                       "outcome": "failed"}
+            try:
+                res = ctx.call_tool("repair", tool,
+                                    _generic_tool_args(tool, plan, run),
+                                    agent="Supervisor")
+            except (_PauseRequested, _CancelRequested, _BudgetExceeded):
+                raise
+            except Exception:
+                res = None
+            if res is not None and res.ok:
+                ev = ctx.add_evidence("repair", {
+                    "source": tool,
+                    "domain": (plan.scope or {}).get("domain", ""),
+                    "resource_ref": "repair",
+                    "fetched_at": None,
+                    "content_hash": content_hash_of(res.value),
+                    "is_demo": bool(isinstance(res.value, dict)
+                                    and res.value.get("is_demo")),
+                    "quality_scope": "证据修复补查",
+                    "summary": str(res.value)[:200],
+                    "payload": res.value
+                    if isinstance(res.value, (dict, list))
+                    else {"value": res.value}})
+                evidence_ids.append(ev)
+                attempt["outcome"] = "evidence_added"
+                sources = _independent_sources(ctx, plan)
+                if len(sources) >= 2:
+                    attempt["outcome"] = "repaired"
+                    _emit(ctx.run_id, "evidence.repaired", {
+                        "gap_kind": gap_kind,
+                        "action": "switch_source_retry",
+                        "attempt": round_no, "tool": tool,
+                        "evidence_id": ev,
+                        "independent_sources": sources,
+                        "note": "补查后独立来源已达硬门，继续结论"},
+                        step_id="repair", agent_role="Supervisor")
+            repair_attempts.append(attempt)
     art = ctx.create_artifact("conclude", "research_report",
                               {"goal": plan.goal,
                                "evidence_count": len(evidence_ids)},
                               evidence_ids)
-    return {"result_quality": "verified" if evidence_ids else "insufficient_evidence",
-            "missing_items": [] if evidence_ids else
-            [{"item": "证据", "hint": "只读工具未返回证据，检查数据源连接"}],
+    # 无证据也必须丝滑收尾：明确结论「证据不足+缺什么」并终结，
+    # 缺口写清是哪些工具/数据源没给出真实数据，不抛异常、不挂起。
+    if evidence_ids and len(sources) >= 2:
+        missing_items = []
+    elif evidence_ids:
+        missing_items = [{
+            "item": "独立证据来源",
+            "hint": f"独立来源仅 {len(sources)} 个"
+                    f"（{'、'.join(sources) or '无'}），低于硬门槛 2 个；"
+                    "已自动补查未试数据源仍不足"}]
+    else:
+        missing_items = [{
+            "item": "真实证据",
+            "hint": "只读工具未返回可用证据；已自动诊断并补查，"
+                    "请按行动卡检查数据源连接状态后重试"}]
+    if missing_items:
+        action_required = build_action_required(gaps, repair_attempts,
+                                                missing_items)
+    return {"result_quality": ("verified" if not missing_items
+                               else "insufficient_evidence"),
+            "missing_items": missing_items,
+            "needs_input": ([m["item"] + "：" + m["hint"]
+                             for m in missing_items]
+                            if missing_items else None),
             "pending_approval": pending, "artifacts": [art],
-            "stop_reason": None if evidence_ids else "insufficient_evidence"}
+            "gap_diagnosis": gaps, "repair_attempts": repair_attempts,
+            "action_required": action_required,
+            "stop_reason": None if not missing_items
+            else "insufficient_evidence"}
 
 
 def _execute_generic_commit(run, plan, ctx, action) -> dict:
@@ -1882,7 +2379,9 @@ def _run_critic(run, plan, ctx, result) -> dict:
     """
     from .context import assemble_context, coverage_gate
     mode = (plan.scope or {}).get("execution_mode", "rule")
-    valid_ids = {e["id"] for e in ctx.evidence_local if e.get("id")}
+    # 断言引用只认非演示证据：空样本/演示证据入账不构成结论依据
+    valid_ids = {e["id"] for e in ctx.evidence_local
+                 if e.get("id") and not e.get("is_demo")}
     # 断言只认产物自身 evidence_ids（不再以全部证据兜底冒充引用）
     claims, uncited = [], []
     for art in result.get("artifacts") or []:
@@ -1923,6 +2422,18 @@ def _run_critic(run, plan, ctx, result) -> dict:
             "detail": "无带证据引用的结论断言（产物未引用任何证据）",
             "target_claim": "整体结论",
             "suggested_evidence": "先经工具取证并让产物引用证据 id 后复评",
+            "resolvable_by_refetch": True})
+    if result.get("missing_items") or result.get("needs_input"):
+        # 执行线已判定证据不足（自动修复后仍缺）：Critic 不得放行
+        # concluded 结论，结论停证据不足并附处置摘要。
+        _missing_txt = "、".join(
+            str(m.get("item") if isinstance(m, dict) else m)
+            for m in (result.get("missing_items") or [])) or "关键证据"
+        challenges.append({
+            "issue_type": "evidence_insufficient", "severity": "high",
+            "detail": f"执行线证据门禁未通过：缺失 {_missing_txt}",
+            "target_claim": "整体结论",
+            "suggested_evidence": "按行动卡补齐缺失项后重跑，或接受有界结论",
             "resolvable_by_refetch": True})
     revisions = []
     if uncited:
@@ -1977,7 +2488,19 @@ def _run_critic(run, plan, ctx, result) -> dict:
                       for c in claims[:10]],
            "citation_coverage_assertive": 1.0 if claims else 0.0,
            "independent_source_count": len(sources),
+           "memory_citations": (getattr(ctx.plan, "scope", None) or {}).get(
+               "memory_citations") or [],
            "missing": missing, "result_quality": quality,
+           # 证据不足处置摘要：缺什么/为什么缺/已尝试修复/下一步
+           "gap_diagnosis": result.get("gap_diagnosis") or [],
+           "repair_attempts": result.get("repair_attempts") or [],
+           "action_required": result.get("action_required"),
+           "next_actions": ((result.get("action_required") or {})
+                            .get("options") and [
+                                f"去{(result.get('action_required') or {}).get('entry_label')}"
+                                f"（{(result.get('action_required') or {}).get('entry_path')}）补齐后重跑",
+                                "或按现有证据接受有界结论（证据不足+缺什么）"]
+                            or []),
            "stop_reason": result.get("stop_reason")},
           agent_role="Critic")
     return {"passed": passed, "quality": quality, "gate": gate,
@@ -2003,6 +2526,487 @@ def _pending_tool_names(pending: dict) -> list:
         return [name] if name else []
     except Exception:
         return []
+
+
+# ---------------------------------------------------------------- 澄清契约
+# 不要中断（用户硬标准）：可填项一律按推荐值自动填写并立即推进，
+# 问题卡只是可改入口不是门闩。只有写动作审批与真正不可逆决策
+# 允许停等。澄清事件必带 recommended 推荐值与选项（2-4 个+Other），
+# 自动填充发 input.auto_filled 明示事件；用户可经 steer/新一轮
+# 修改并影响后续步骤。成本/价格/品类等不可编造项的推荐动作是
+# 「按证据不足出结论」立即收尾（证据硬门不变），补充后新一轮续跑。
+
+def _now_iso() -> str:
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _clarification_timeout_s() -> float:
+    try:
+        from .config import clarification_timeout_s
+        return float(clarification_timeout_s())
+    except Exception:
+        return 120.0
+
+
+def _opt(value, label, recommended=False, action="reply"):
+    return {"value": value, "label": label, "recommended": bool(recommended),
+            "action": action}
+
+
+def _clarification_spec(clarifications, missing_items, kind):
+    """按缺口类型生成选项/推荐值/自动填充动作（确定性口径）。
+
+    每项必带 recommended 推荐值：可填项直接填推荐值继续；
+    不可编造项（成本/价格/品类）推荐动作为「按证据不足出结论」
+    立即收尾。options 含推荐项标记，allow_other 恒 True（Other 自填）。
+    """
+    texts = "；".join(str(c) for c in (clarifications or []))
+    items = [str(m.get("item") or "") if isinstance(m, dict) else str(m)
+             for m in (missing_items or [])]
+    blob = texts + "；" + "；".join(items)
+    if kind == "llm_only" or "llm_only" in blob:
+        return {
+            "field": "execution_mode",
+            "options": [
+                _opt("allow_rule", "允许规则计划继续", recommended=True),
+                _opt("retry_llm", "重试 LLM 规划"),
+            ],
+            "recommended_value": "allow_rule",
+            "auto_action": "continue_with_assumption",
+            "assumption": {"execution_mode": "rule",
+                           "llm_only_auto_fallback": True},
+            "auto_fill_reason": "LLM 规划不可用，已按推荐改用确定性规则计划"
+                                "继续（明示 execution_mode=rule 及原因），"
+                                "可在问题卡改选重试 LLM",
+            "default_assumption": "已按推荐改用规则计划继续（assumed）",
+        }
+    if "店铺" in blob or "shop_id" in blob or "全店" in blob:
+        return {
+            "field": "shop_scope",
+            "options": [
+                _opt("全店", "按全店范围巡检", recommended=True),
+                _opt("shop_id", "指定店铺（补充 shop_id）"),
+            ],
+            "recommended_value": "全店",
+            "auto_action": "continue_with_assumption",
+            "assumption": {"shop_scope": "全店"},
+            "auto_fill_reason": "未指定店铺范围，已按推荐以全店范围继续巡检，"
+                                "可事后改指定店铺",
+            "default_assumption": "已按推荐以全店范围继续（assumed）",
+        }
+    if "商家成本" in blob or "单件成本" in blob:
+        return {
+            "field": "商家成本",
+            "options": [
+                _opt("conclude", "按证据不足出结论", recommended=True,
+                     action="conclude"),
+                _opt("provide_cost", "补充单件成本后继续测算（如：成本 60 元）"),
+            ],
+            "recommended_value": "conclude",
+            "auto_action": "conclude_insufficient",
+            "assumption": {"missing": ["商家成本"]},
+            "auto_fill_reason": "商家成本不可编造，已按推荐以证据不足结论"
+                                "收尾；补充成本后可续跑利润测算",
+            "default_assumption": "已按证据不足出结论，缺失项：商家成本（assumed）",
+        }
+    if "真实价格" in blob or "带价" in blob or "价格样本" in blob:
+        return {
+            "field": "真实价格样本",
+            "options": [
+                _opt("conclude", "按证据不足出结论", recommended=True,
+                     action="conclude"),
+                _opt("provide_price_cost",
+                     "补充售价+成本后继续（如：售价 129 元，成本 60 元）"),
+            ],
+            "recommended_value": "conclude",
+            "auto_action": "conclude_insufficient",
+            "assumption": {"missing": ["真实价格样本"]},
+            "auto_fill_reason": "真实价格不可用模拟数据补齐，已按推荐以"
+                                "证据不足结论收尾；补充售价+成本后可续跑",
+            "default_assumption": "已按证据不足出结论，缺失项：真实价格样本（assumed）",
+        }
+    if "关键词" in blob or "品类" in blob:
+        return {
+            "field": "品类/产品关键词",
+            "options": [
+                _opt("conclude", "按证据不足出结论", recommended=True,
+                     action="conclude"),
+                _opt("provide_keyword", "补充品类/产品关键词（如：宠物喂食器）"),
+            ],
+            "recommended_value": "conclude",
+            "auto_action": "conclude_insufficient",
+            "assumption": {"missing": ["品类/产品关键词"]},
+            "auto_fill_reason": "品类不可臆测，已按推荐以证据不足结论收尾；"
+                                "补充品类后可续跑选品研究",
+            "default_assumption": "已按证据不足出结论，缺失项：品类/产品关键词（assumed）",
+        }
+    return {
+        "field": "补充信息",
+        "options": [
+            _opt("continue", "按现有信息继续，缺口在结论中明示",
+                 recommended=True),
+            _opt("provide_info", "补充上述信息后继续"),
+            _opt("conclude", "按证据不足出结论", action="conclude"),
+        ],
+        "recommended_value": "continue",
+        "auto_action": "continue_with_assumption",
+        "assumption": {"missing": list(clarifications or [])[:4]},
+        "auto_fill_reason": "已按推荐以现有信息继续推进，证据缺口将在"
+                            "结论中明示；可事后补充修改",
+        "default_assumption": "已按现有信息继续，缺口结论明示（assumed）",
+    }
+
+
+def build_clarification_payload(clarifications, *, missing_items=None,
+                                kind="plan", plan=None, run=None,
+                                completed_steps=None) -> dict:
+    """结构化澄清事件载荷（前端契约）：问题+选项+推荐值+自动填充说明。
+
+    契约字段：question、questions[{id,text,options,recommended_value,
+    allow_other}]、options[{value,label,recommended,action}]、
+    allow_other=true、recommended_value、auto_filled=true、
+    auto_fill{field,value,reason}。auto_filled=true 表示主流程已按
+    推荐值推进、问题卡仅为可改入口（不改变 run_status）。
+    timeout_s/deadline_at 保留为卡片收起时机口径（不阻塞推进）。
+    """
+    from datetime import datetime, timedelta, timezone
+    clarifications = [str(c) for c in (clarifications or []) if str(c).strip()]
+    if not clarifications:
+        clarifications = ["需要补充信息后才能继续"]
+    spec = _clarification_spec(clarifications, missing_items, kind)
+    timeout_s = _clarification_timeout_s()
+    now = datetime.now(timezone.utc)
+    questions = [{
+        "id": f"q{i + 1}", "text": text,
+        "options": spec["options"],
+        "allow_other": True,
+        "recommended_value": spec["recommended_value"],
+        "default_assumption": spec["default_assumption"],
+    } for i, text in enumerate(clarifications[:4])]
+    mode = ((plan.scope or {}).get("execution_mode", "rule")
+            if plan is not None else "rule")
+    return {
+        "question": clarifications[0],
+        "questions": questions,
+        "options": spec["options"],
+        "allow_other": True,
+        "recommended_value": spec["recommended_value"],
+        "auto_filled": True,
+        "auto_fill": {"field": spec["field"],
+                      "value": spec["recommended_value"],
+                      "reason": spec["auto_fill_reason"]},
+        "auto_action": spec["auto_action"],
+        "clarifications": clarifications,
+        "missing_items": missing_items or [],
+        "context": {
+            "kind": kind,
+            "goal": _instruction(run)[:200] if run else "",
+            "completed_steps": list(completed_steps or []),
+            "plan_version": plan.plan_version if plan is not None else None,
+        },
+        "default_assumption": spec["default_assumption"],
+        "assumption": spec["assumption"],
+        "timeout_action": spec["auto_action"],
+        "timeout_s": timeout_s,
+        "asked_at": now.isoformat(),
+        "deadline_at": (now + timedelta(seconds=timeout_s)).isoformat(),
+        "assumed_on_timeout": True,
+        "execution_mode": mode,
+        # 人工触点标注：已自动填充推进，问题卡仅可选改值（非必需触点）
+        "touchpoint": {"type": "clarification", "required": False,
+                       "one_click": True, "label": "问题卡可改（可选）"},
+    }
+
+
+def _raise_clarification(run_id, clarifications, *, missing_items=None,
+                         kind="plan", plan=None, run=None,
+                         completed_steps=None, step_cache=None) -> dict:
+    """澄清唯一入口（不中断）：发问题卡事件 + 自动填充事件，立即推进。
+
+    - input.required：结构化问题卡（auto_filled=true，不改变 run_status）；
+    - input.auto_filled：{field, value, reason} 明示已按推荐值推进；
+    - continue_with_assumption：把假设写入 plan.scope 并清空
+      clarifications，调用方落计划后继续执行；
+    - conclude_insufficient：调用方以证据不足结论收尾（不编造数据）。
+    返回 {action, payload, plan}。
+    """
+    store = _store()
+    run = run or store.get_run(run_id) or {}
+    if plan is None:
+        plan_data = _as_dict(run.get("plan") or run.get("plan_json"))
+        if plan_data:
+            try:
+                plan = Plan.model_validate(plan_data)
+            except Exception:
+                plan = None
+    checkpoint = _load_checkpoint(store, run_id)
+    completed = list(completed_steps if completed_steps is not None
+                     else (checkpoint.get("completed_steps") or []))
+    payload = build_clarification_payload(
+        clarifications, missing_items=missing_items, kind=kind,
+        plan=plan, run=run, completed_steps=completed)
+    _emit(run_id, "input.required", payload)
+    _emit(run_id, "input.auto_filled", {
+        "field": payload["auto_fill"]["field"],
+        "value": payload["auto_fill"]["value"],
+        "reason": payload["auto_fill"]["reason"],
+        "question_id": "q1", "assumed": True,
+        "auto_action": payload["auto_action"],
+        "touchpoint": {"type": "clarification", "required": False,
+                       "one_click": True, "label": "已自动填充"},
+        "execution_mode": payload["execution_mode"]})
+    merged = dict(checkpoint)
+    merged.update({
+        "completed_steps": completed,
+        "step_cache": step_cache if step_cache is not None
+        else (checkpoint.get("step_cache") or {}),
+        "pending_action": checkpoint.get("pending_action"),
+        "needs_input": None,
+        "pending_question": payload,
+    })
+    store.save_checkpoint(run_id, "step_done", merged)
+    action = payload["auto_action"]
+    if action == "continue_with_assumption" and plan is not None:
+        scope = dict(plan.scope or {})
+        assumption = payload.get("assumption") or {}
+        if assumption.get("shop_scope"):
+            scope["shop_scope_assumed"] = assumption["shop_scope"]
+        if assumption.get("llm_only_auto_fallback"):
+            scope["execution_mode_reason"] = (
+                (scope.get("execution_mode_reason") or "llm_unavailable")
+                + "；已按推荐自动改用规则计划继续（assumed）")
+        assumed_list = list(scope.get("assumed") or [])
+        assumed_list.append({
+            "field": payload["auto_fill"]["field"],
+            "value": payload["auto_fill"]["value"],
+            "reason": payload["auto_fill"]["reason"],
+            "assumed": True, "at": _now_iso()})
+        scope["assumed"] = assumed_list
+        plan.scope = scope
+        plan.clarifications = []
+    return {"action": action, "payload": payload, "plan": plan}
+
+
+def _conclude_insufficient_now(run_id, plan, *, missing, missing_items=None,
+                               completed_steps=None, emit_conclusion=True,
+                               stop_reason="insufficient_evidence",
+                               gap_diagnosis=None, repair_attempts=None,
+                               action_required=None):
+    """证据不足立即收尾：结论（带处置摘要）+ 行动卡 + skipped + 终结。
+
+    拒绝是最后手段：结论必须附缺什么/为什么缺/已尝试修复清单/
+    用户下一步（带入口）；行动卡事件 evidence.action_required
+    引导补齐或接受有界结论，touchpoint 标注供人工触点统计。
+    """
+    mode = (plan.scope or {}).get("execution_mode", "rule") if plan else "rule"
+    if action_required is None:
+        from .agent_evidence_repair import (build_action_required,
+                                            classify_selection_gaps,
+                                            touchpoint as _tp)
+        gaps = gap_diagnosis or classify_selection_gaps(
+            {}, missing_items or [{"item": m} for m in (missing or [])])
+        action_required = build_action_required(
+            gaps, repair_attempts or [], missing_items or [])
+        gap_diagnosis = gaps
+        # 无执行线诊断的收尾路径（计划期关键词缺失等）在此补发诊断
+        _emit(run_id, "evidence.gap_diagnosed", {
+            "gaps": gaps, "missing_items": missing_items or [],
+            "repair_plan": [a for g in gaps
+                            for a in g.get("repair_actions", [])],
+            "max_repair_rounds": 3,
+            "touchpoint": _tp("none", False, True, "自动排查")})
+    if emit_conclusion:
+        _emit(run_id, "conclusion.emitted", {
+            "status": "blocked", "verdict": "insufficient_evidence",
+            "execution_mode": mode, "evidence_ids": [],
+            "claims": [], "citation_coverage_assertive": 0.0,
+            "independent_source_count": 0,
+            "missing": missing, "result_quality": "insufficient_evidence",
+            "gap_diagnosis": gap_diagnosis or [],
+            "repair_attempts": repair_attempts or [],
+            "action_required": action_required,
+            "next_actions": [
+                f"去{action_required.get('entry_label')}"
+                f"（{action_required.get('entry_path')}）补齐后重跑",
+                "或按现有证据接受有界结论（证据不足+缺什么）"],
+            "stop_reason": stop_reason, "auto_filled": True},
+            agent_role="Critic")
+    _emit(run_id, "evidence.action_required", {
+        **action_required, "execution_mode": mode})
+    _emit_steps_skipped(run_id, plan, completed_steps or [],
+                        "证据不足按推荐结论收尾，未执行")
+    _complete(run_id, ResultQuality.insufficient_evidence.value,
+              stop_reason=stop_reason,
+              extra={"missing_items": missing_items or [],
+                     "missing": missing, "auto_filled": True,
+                     "gap_diagnosis": gap_diagnosis or [],
+                     "repair_attempts": repair_attempts or [],
+                     "action_required": action_required,
+                     "completed_steps": list(completed_steps or [])})
+
+
+def _emit_steps_skipped(run_id, plan, completed_steps, reason):
+    done = set(completed_steps or [])
+    if plan is None:
+        return
+    for step in plan.steps:
+        if step.step_id not in done:
+            _emit(run_id, "step.skipped",
+                  {"step_id": step.step_id, "reason": reason},
+                  step_id=step.step_id, agent_role=step.agent_role)
+
+
+def handle_clarification_timeout(run_id, now=None) -> dict:
+    """历史 waiting_input 运行恢复（看门狗调用）：即时自动填充推进。
+
+    新口径下澄清不再阻塞（_raise_clarification 即时填充）；本函数
+    只处理旧口径遗留的 waiting_input 运行：按推荐值自动填充，
+    continue 回 planning 待派发，conclude 以证据不足终结。
+    deadline 仅作卡片收起时机，不再门闩推进——遗留运行立即处理。
+    """
+    store = _store()
+    run = store.get_run(run_id)
+    if run is None or _status(run) != RunStatus.waiting_input:
+        return {"handled": False, "reason": "not_waiting_input"}
+    checkpoint = _load_checkpoint(store, run_id)
+    plan_data = _as_dict(run.get("plan") or run.get("plan_json"))
+    plan = None
+    if plan_data:
+        try:
+            plan = Plan.model_validate(plan_data)
+        except Exception:
+            plan = None
+    completed = checkpoint.get("completed_steps") or []
+    pending_q = checkpoint.get("pending_question") or {}
+    clarifications = pending_q.get("clarifications") or []
+    if not clarifications:
+        needs = checkpoint.get("needs_input") or []
+        clarifications = [needs] if isinstance(needs, str) else list(needs)
+    if not clarifications and plan is not None:
+        clarifications = list(plan.clarifications or [])
+    out = _raise_clarification(
+        run_id, clarifications,
+        missing_items=pending_q.get("missing_items"),
+        kind=(pending_q.get("context") or {}).get("kind") or "plan",
+        plan=plan, run=run, completed_steps=completed,
+        step_cache=checkpoint.get("step_cache") or {})
+    payload = out["payload"]
+    _emit(run_id, "clarification.timeout", {
+        "assumed": True,
+        "assumption": payload.get("default_assumption") or "",
+        "assumption_detail": payload.get("assumption") or {},
+        "timeout_action": out["action"],
+        "question": payload.get("question") or "",
+        "options": payload.get("options") or [],
+        "timeout_s": payload.get("timeout_s"),
+        "deadline_at": payload.get("deadline_at"),
+        "recovered_legacy_waiting": True,
+        "execution_mode": payload.get("execution_mode", "rule"),
+    })
+    if out["action"] == "continue_with_assumption" and out["plan"] is not None:
+        plan = out["plan"]
+        fresh = store.get_run(run_id) or run
+        store.set_plan(run_id, plan.model_dump(mode="json"),
+                       expected_version=int(fresh.get("version") or 1),
+                       event_payload={
+                           "reason": "clarification_auto_filled",
+                           "rationale": "历史等待运行按推荐值自动填充继续："
+                                        + str(payload.get("default_assumption") or ""),
+                           "execution_mode": (plan.scope or {}).get(
+                               "execution_mode", "rule"),
+                           "execution_mode_reason": (plan.scope or {}).get(
+                               "execution_mode_reason", ""),
+                           "assumed": True,
+                           "diff": {"added": [], "skipped": [], "rerun": []}})
+        _transition(run_id, RunStatus.planning,
+                    event_payload={"reason": "clarification_auto_filled",
+                                   "assumed": True})
+        return {"handled": True, "action": "continue_with_assumption",
+                "dispatch": True}
+    missing_items = payload.get("missing_items") or []
+    missing = [str(m.get("item") or m) + (f"：{m.get('hint')}"
+               if isinstance(m, dict) and m.get("hint") else "")
+               for m in missing_items] or list(
+                   payload.get("clarifications") or [])
+    _conclude_insufficient_now(
+        run_id, plan, missing=missing, missing_items=missing_items,
+        completed_steps=completed, emit_conclusion=True,
+        stop_reason="clarification_timeout")
+    return {"handled": True, "action": "conclude_insufficient",
+            "dispatch": False}
+
+
+def handle_approval_timeout(run_id, now=None) -> dict:
+    """审批超时兜底：超时未批按不执行收尾（草稿保留，写动作绝不自动执行）。"""
+    from datetime import datetime, timezone
+    store = _store()
+    run = store.get_run(run_id)
+    if run is None or _status(run) != RunStatus.waiting_approval:
+        return {"handled": False, "reason": "not_waiting_approval"}
+    try:
+        from .config import approval_timeout_s
+        timeout_s = float(approval_timeout_s())
+    except Exception:
+        timeout_s = 1800.0
+    now = now or datetime.now(timezone.utc)
+    pending = [a for a in (store.list_approvals(run_id) or [])
+               if (a.get("status") or "") == "pending"]
+    if not pending:
+        return {"handled": False, "reason": "no_pending_approval"}
+    def _parse(ts):
+        try:
+            dt = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+            return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+        except Exception:
+            return None
+    expired = []
+    for a in pending:
+        created = _parse(a.get("created_at"))
+        expires = _parse(a.get("expires_at"))
+        due = None
+        if created is not None:
+            from datetime import timedelta
+            due = created + timedelta(seconds=timeout_s)
+        if expires is not None:
+            due = min(due, expires) if due else expires
+        if due is not None and now >= due:
+            expired.append(a)
+    if not expired:
+        return {"handled": False, "reason": "not_expired"}
+    checkpoint = _load_checkpoint(store, run_id)
+    plan_data = _as_dict(run.get("plan") or run.get("plan_json"))
+    plan = None
+    if plan_data:
+        try:
+            plan = Plan.model_validate(plan_data)
+        except Exception:
+            plan = None
+    for a in expired:
+        aid = a.get("id") or a.get("approval_id")
+        try:
+            store.update_approval(aid, status="expired")
+        except Exception:
+            pass
+        _emit(run_id, "approval.timeout", {
+            "assumed": True,
+            "assumption": "审批超时未决定，按不执行收尾：草稿保留，"
+                          "写动作未执行（assumed）",
+            "approval_id": aid, "timeout_s": timeout_s,
+            "step_id": a.get("step_id")},
+            step_id=a.get("step_id"))
+    _emit_steps_skipped(run_id, plan, checkpoint.get("completed_steps") or [],
+                        "审批超时按不执行收尾")
+    cleared = dict(checkpoint)
+    cleared["pending_action"] = None
+    store.save_checkpoint(run_id, "step_done", cleared)
+    _complete(run_id, ResultQuality.partial.value,
+              stop_reason="approval_timeout",
+              extra={"assumed": True,
+                     "approval_ids": [a.get("id") or a.get("approval_id")
+                                      for a in expired]})
+    return {"handled": True, "action": "approval_timeout_concluded",
+            "dispatch": False}
 
 
 def _try_session_grant_execute(run, pending, approval_id):
@@ -2057,30 +3061,77 @@ def _load_checkpoint(store, run_id) -> dict:
 
 
 def _approval_decision(store, run, checkpoint) -> str:
-    """审批结论：approved/rejected/pending（多来源防御读取）。"""
+    """审批结论：approved/rejected/expired/pending（多来源防御读取）。
+
+    expired 必须独立返回：此前过期审批落回 pending，运行在
+    waiting_approval 永久挂起（无声卡死的一种）。
+    """
     status = (run.get("approval_status") or "").lower()
-    if status in ("approved", "rejected"):
+    if status in ("approved", "rejected", "expired"):
         return status
     decision = (checkpoint.get("approval_decision") or "").lower()
-    if decision in ("approved", "rejected"):
+    if decision in ("approved", "rejected", "expired"):
         return decision
     approval_id = checkpoint.get("approval_id")
     if approval_id:
-        for getter in ("list_approvals", "get_approval"):
-            fn = getattr(store, getter, None)
-            if fn is None:
-                continue
+        rows = []
+        try:
+            lister = getattr(store, "list_approvals", None)
+            if callable(lister):
+                rows = list(lister(run.get("id") or run.get("run_id"))
+                            or [])
+        except Exception:
+            rows = []
+        if not rows:
             try:
-                rows = fn(run.get("id") or run.get("run_id")) if getter == "list_approvals" \
-                    else [fn(approval_id)]
-                for row in rows or []:
-                    if row and (row.get("id") == approval_id
-                                or row.get("approval_id") == approval_id):
-                        st = (row.get("status") or "").lower()
-                        if st in ("approved", "rejected"):
-                            return st
+                getter = getattr(store, "get_approval", None)
+                if callable(getter):
+                    row = getter(approval_id)
+                    rows = [row] if row else []
             except Exception:
-                pass
+                rows = []
+        target = None
+        for row in rows or []:
+            if row and (row.get("id") == approval_id
+                        or row.get("approval_id") == approval_id):
+                target = row
+                break
+        if target is not None:
+            st = (target.get("status") or "").lower()
+            if st in ("approved", "rejected"):
+                return st
+            if st == "expired":
+                # edit 后原审批被 supersede 为 expired，新审批才是现行
+                # 决策对象：按同 step/artifact 的最新继任审批裁决，
+                # 避免改后批准被误判为过期收尾。
+                pending_action = checkpoint.get("pending_action") or {}
+                step_id = (pending_action.get("step_id")
+                           or target.get("step_id"))
+                artifact_id = (pending_action.get("artifact_id")
+                               or target.get("artifact_id"))
+                successors = []
+                for row in rows or []:
+                    if not row:
+                        continue
+                    rid = row.get("id") or row.get("approval_id")
+                    if rid == approval_id:
+                        continue
+                    if step_id and row.get("step_id") != step_id:
+                        continue
+                    if artifact_id and row.get("artifact_id") != artifact_id:
+                        continue
+                    successors.append(row)
+                if successors:
+                    successors.sort(
+                        key=lambda r: (str(r.get("created_at") or ""),
+                                       str(r.get("id")
+                                           or r.get("approval_id") or "")))
+                    latest = (successors[-1].get("status") or "").lower()
+                    if latest in ("approved", "rejected"):
+                        return latest
+                    if latest == "pending":
+                        return "pending"
+                return "expired"
     return "pending"
 
 
@@ -2096,6 +3147,12 @@ def _complete(run_id, quality, stop_reason=None, extra=None):
                     event_payload=extra or {})
     except TypeError:
         _transition(run_id, RunStatus.completed, **payload)
+    # 线6 记忆沉淀：任务终结时提取事实/决策记忆 + 线程摘要（失败不阻断）
+    try:
+        from . import agent_memory as _mem
+        _mem.extract_from_run(run_id)
+    except Exception:
+        pass
 
 
 
@@ -2133,6 +3190,35 @@ def _write_model_snapshot(store, run: dict) -> None:
         c.execute("UPDATE runs SET config_snapshot_json=? WHERE run_id=?",
                   (_json.dumps(snap, ensure_ascii=False), run_id))
         c.commit()
+    except Exception:
+        pass
+
+
+def _sync_model_snapshot_mode(run_id, plan) -> None:
+    """计划落定后把快照 execution_mode 同步为计划实际模式+原因。
+
+    此前快照按配置写 llm、计划实际回退 rule，两处口径矛盾（前端
+    徽标 rule-engine 与 health 显示 Qoder 可用互相打架）。计划 scope
+    为唯一真源，快照跟随。
+    """
+    try:
+        store = _store()
+        run = store.get_run(run_id) or {}
+        snap = _as_dict(run.get("config_snapshot")
+                        or run.get("config_snapshot_json"))
+        scope = plan.scope or {}
+        snap["execution_mode"] = scope.get("execution_mode", "rule")
+        snap["execution_mode_reason"] = scope.get("execution_mode_reason", "")
+        if scope.get("llm_fallback_reason"):
+            snap["llm_fallback_reason"] = scope["llm_fallback_reason"]
+        from . import db as _db
+        c = _db.conn()
+        try:
+            c.execute("UPDATE runs SET config_snapshot_json=? WHERE run_id=?",
+                      (json.dumps(snap, ensure_ascii=False), run_id))
+            c.commit()
+        finally:
+            c.close()
     except Exception:
         pass
 
@@ -2222,6 +3308,18 @@ def _execute_run_impl(run_id: str) -> None:
             _complete(run_id, ResultQuality.partial.value,
                       stop_reason="approval_rejected")
             return
+        if decision == "expired":
+            _emit(run_id, "critic.revision",
+                  {"action": "approval_expired",
+                   "detail": "审批已过期，待批动作不执行，结论停在草稿阶段",
+                   "execution_mode": (plan.scope or {}).get(
+                       "execution_mode", "rule")},
+                  agent_role="Critic")
+            _emit_steps_skipped(run_id, plan, ctx.completed_steps,
+                                "审批过期按不执行收尾")
+            _complete(run_id, ResultQuality.partial.value,
+                      stop_reason="approval_expired")
+            return
         _transition(run_id, RunStatus.running)
         try:
             out = _execute_pending_commit(run, plan, ctx, pending_action)
@@ -2258,6 +3356,16 @@ def _execute_run_impl(run_id: str) -> None:
             return
         errors = validate_plan(plan, run, _user_task_tools(run),
                                _authorized_resources(run))
+        # 线6 记忆召回：计划阶段注入商家长期记忆引用（上下文，非证据）
+        try:
+            from . import agent_memory as _mem
+            _recall = _mem.attach_recall_to_run(run)
+            if _recall.get("citations"):
+                plan.scope = {**(plan.scope or {}),
+                              "memory_citations": _recall["citations"],
+                              "memory_conflicts": _recall.get("conflicts") or []}
+        except Exception:
+            pass
         fresh_run = store.get_run(run_id) or run
         store.set_plan(run_id, plan.model_dump(mode="json"),
                        expected_version=int(fresh_run.get("version") or 1),
@@ -2268,18 +3376,55 @@ def _execute_run_impl(run_id: str) -> None:
                                "plan_rationale", ""),
                            "execution_mode": (plan.scope or {}).get(
                                "execution_mode", "rule"),
+                           "execution_mode_reason": (plan.scope or {}).get(
+                               "execution_mode_reason", ""),
+                           "llm_fallback_reason": (plan.scope or {}).get(
+                               "llm_fallback_reason"),
+                           "assumptions": (plan.scope or {}).get(
+                               "assumptions") or [],
                            "success_criteria": list(plan.success_criteria or []),
+                           "memory_citations": (plan.scope or {}).get(
+                               "memory_citations") or [],
                            "validation_errors": errors})
+        _sync_model_snapshot_mode(run_id, plan)
         if errors and not plan.clarifications:
             _transition(run_id, RunStatus.failed,
                         stop_reason="plan_validation_failed",
-                        event_payload={"errors": errors})
+                        event_payload={
+                            "message": "计划未通过服务端校验，已停止执行",
+                            "errors": errors})
             return
         if plan.clarifications:
-            _transition(run_id, RunStatus.waiting_input)
-            _emit(run_id, "input.required",
-                  {"clarifications": plan.clarifications})
-            return
+            # 不中断：按推荐值自动填充立即推进（问题卡为可改入口）
+            out = _raise_clarification(
+                run_id, plan.clarifications,
+                kind="llm_only" if _constraints(run).get("llm_only")
+                else "plan",
+                plan=plan, run=run)
+            if out["action"] == "conclude_insufficient":
+                payload = out["payload"]
+                _conclude_insufficient_now(
+                    run_id, plan,
+                    missing=list(payload.get("clarifications") or []),
+                    missing_items=payload.get("missing_items"),
+                    completed_steps=[])
+                return
+            plan = out["plan"] or plan
+            fresh_run = store.get_run(run_id) or run
+            store.set_plan(run_id, plan.model_dump(mode="json"),
+                           expected_version=int(fresh_run.get("version") or 1),
+                           event_payload={
+                               "reason": "clarification_auto_filled",
+                               "rationale": "澄清已按推荐值自动填充继续："
+                                            + str(out["payload"].get(
+                                                "default_assumption") or ""),
+                               "execution_mode": (plan.scope or {}).get(
+                                   "execution_mode", "rule"),
+                               "execution_mode_reason": (plan.scope or {}).get(
+                                   "execution_mode_reason", ""),
+                               "assumed": True,
+                               "diff": {"added": [], "skipped": [],
+                                        "rerun": []}})
     # 补充信息恢复：checkpoint 标 needs_input 时先重规划吸收新上下文
     if checkpoint.get("needs_input"):
         _emit(run_id, "input.received", {"reason": "用户补充条件后恢复"})
@@ -2296,12 +3441,49 @@ def _execute_run_impl(run_id: str) -> None:
           {"plan_version": plan.plan_version, "auto": True,
            "rationale": (plan.scope or {}).get("plan_rationale", ""),
            "execution_mode": (plan.scope or {}).get("execution_mode", "rule"),
+           "execution_mode_reason": (plan.scope or {}).get(
+               "execution_mode_reason", ""),
+           "assumptions": (plan.scope or {}).get("assumptions") or [],
            "commit_steps": [s.step_id for s in plan.steps
                             if s.side_effect == SideEffect.commit]})
     _transition(run_id, RunStatus.running,
                 event_payload={"plan_version": plan.plan_version})
 
     ctx = _Ctx(run, plan, checkpoint)
+    # 审批引擎已执行写动作并落 commit 完成点（pending_action 已清、
+    # 全部计划步骤已完成）时不重跑闭环：重跑会因步骤跳过口径误判
+    # 证据不足，或为已执行动作重复建审批。直接以已执行回执收尾。
+    _completed_ids = set(ctx.completed_steps or [])
+    _plan_ids = {s.step_id for s in plan.steps}
+    _commit_ids = {s.step_id for s in plan.steps
+                   if s.side_effect == SideEffect.commit}
+    if (_plan_ids and _plan_ids <= _completed_ids and _commit_ids
+            and _commit_ids <= _completed_ids
+            and not checkpoint.get("pending_action")):
+        _sources = _independent_sources(ctx, plan)
+        _quality = (ResultQuality.verified.value if len(_sources) >= 2
+                    else ResultQuality.partial.value)
+        _evidence_ids = [e.get("id") for e in ctx.evidence_local
+                         if e.get("id")]
+        _emit(run_id, "conclusion.emitted",
+              {"status": "concluded", "verdict": _quality,
+               "execution_mode": (plan.scope or {}).get(
+                   "execution_mode", "rule"),
+               "evidence_ids": _evidence_ids,
+               "claims": [{"text": "已批准动作已执行并落回执",
+                           "evidence_ids": _evidence_ids[:10]}]
+               if _evidence_ids else [],
+               "independent_source_count": len(_sources),
+               "independent_sources": _sources,
+               "missing": [], "result_quality": _quality,
+               "approval_already_executed": True},
+              agent_role="Critic")
+        _complete(run_id, _quality,
+                  extra={"approval_already_executed": True,
+                         "completed_steps": ctx.completed_steps,
+                         "independent_sources": _sources,
+                         "evidence_ids": _evidence_ids})
+        return
     try:
         loop_kind = (plan.scope or {}).get("loop")
         if loop_kind == "A":
@@ -2327,23 +3509,49 @@ def _execute_run_impl(run_id: str) -> None:
                   extra={"completed_steps": ctx.completed_steps})
         return
     except Exception as e:
+        # 原始异常不进用户可见文案：message 人话收尾，detail 留诊断串
         _transition(run_id, RunStatus.failed,
-                    stop_reason=f"{type(e).__name__}: {str(e)[:200]}",
-                    event_payload={"error": f"{type(e).__name__}: {str(e)[:200]}"})
+                    stop_reason="execution_error",
+                    event_payload={
+                        "message": "执行中出现内部错误，已安全停止；"
+                                   "已完成的取证与产物保留，可重试",
+                        "error": f"{type(e).__name__}: {str(e)[:200]}",
+                        "completed_steps": ctx.completed_steps})
         return
 
     critic = _run_critic(run, plan, ctx, result)
     quality = critic["quality"]
 
+    # 未执行步骤明确标记 skipped（计划进度真实：不再显示假待执行）
+    for _sid in result.get("skipped_steps") or []:
+        _step = next((s for s in plan.steps if s.step_id == _sid), None)
+        _emit(run_id, "step.skipped",
+              {"step_id": _sid,
+               "reason": result.get("skip_reason") or "前序结论决定跳过"},
+              step_id=_sid,
+              agent_role=_step.agent_role if _step else "Supervisor")
+
     if result.get("needs_input"):
-        store.save_checkpoint(run_id, "step_done", {
-            "completed_steps": ctx.completed_steps,
-            "step_cache": ctx.step_cache, "pending_action": None,
-            "needs_input": result["needs_input"]})
-        _transition(run_id, RunStatus.waiting_input)
-        _emit(run_id, "input.required",
-              {"clarifications": result["needs_input"],
-               "missing_items": result.get("missing_items")})
+        # 不中断：证据缺口按推荐立即以证据不足结论收尾（Critic 已发
+        # blocked 结论），问题卡保留为可改入口，补充后新一轮续跑。
+        out = _raise_clarification(
+            run_id, result["needs_input"],
+            missing_items=result.get("missing_items"),
+            kind="evidence_gap", plan=plan, run=run,
+            completed_steps=ctx.completed_steps,
+            step_cache=ctx.step_cache)
+        payload = out["payload"]
+        missing_items = payload.get("missing_items") or []
+        missing = [str(m.get("item") or m) + (f"：{m.get('hint')}"
+                   if isinstance(m, dict) and m.get("hint") else "")
+                   for m in missing_items] or list(
+                       payload.get("clarifications") or [])
+        _conclude_insufficient_now(
+            run_id, plan, missing=missing, missing_items=missing_items,
+            completed_steps=ctx.completed_steps, emit_conclusion=False,
+            gap_diagnosis=result.get("gap_diagnosis"),
+            repair_attempts=result.get("repair_attempts"),
+            action_required=result.get("action_required"))
         return
 
     pending = result.get("pending_approval")
@@ -2355,6 +3563,14 @@ def _execute_run_impl(run_id: str) -> None:
                   extra={"missing_items": critic.get("missing") or [],
                          "missing": critic.get("missing") or [],
                          "evidence_ids": critic.get("evidence_ids") or []})
+        return
+    if pending and pending.get("step_id") in set(ctx.completed_steps or []):
+        # 该 commit 步骤已由审批引擎执行并落完成点：不再重复建审批
+        # 或重复执行写动作，以已执行回执收尾。
+        _complete(run_id, quality,
+                  extra={"approval_already_executed": True,
+                         "completed_steps": ctx.completed_steps,
+                         "missing_items": result.get("missing_items") or []})
         return
     if pending and ctx.dry_run:
         # dry-run：commit 动作只产预览 artifact，不建审批、不执行
@@ -2465,7 +3681,29 @@ def _execute_run_impl(run_id: str) -> None:
                           extra={"session_grant_tools":
                                      grant_out.get("tools") or []})
             return
-        _transition(run_id, RunStatus.waiting_approval)
+        # approval.required 由 create_approval 已带完整 approval 对象发出；
+        # 状态迁移事件同名但带 approval_id/超时口径，避免空载荷事件
+        # 让前端误判（等待状态必须可见且有兜底）。
+        try:
+            from .config import approval_timeout_s as _ats
+            _approval_timeout = float(_ats())
+        except Exception:
+            _approval_timeout = 1800.0
+        _transition(run_id, RunStatus.waiting_approval,
+                    event_type="approval.required",
+                    event_payload={
+                        "approval_id": approval_id,
+                        "step_id": pending["step_id"],
+                        "question": "写动作已生成预览，请确认是否批准执行",
+                        "timeout_s": _approval_timeout,
+                        "default_assumption": "超时未审批按不执行收尾"
+                                              "（草稿保留，写动作未执行）",
+                        "touchpoint": {"type": "approval",
+                                       "required": True,
+                                       "one_click": True,
+                                       "label": "写动作审批",
+                                       "approval_id": approval_id},
+                        "risk_grade": grade})
         return
 
     # 案例沉淀（Critic 通过才写长期记忆）
@@ -2547,9 +3785,14 @@ def replan(run_id: str, reason: str, affected_step_ids=None) -> Plan:
                                                "已完成且未受影响步骤保留",
                                   "execution_mode": (new_plan.scope or {}).get(
                                       "execution_mode", "rule"),
+                                  "execution_mode_reason": (new_plan.scope or {}).get(
+                                      "execution_mode_reason", ""),
+                                  "assumptions": (new_plan.scope or {}).get(
+                                      "assumptions") or [],
                                   "diff": {"added": added,
                                            "skipped": sorted(completed - affected),
                                            "rerun": rerun}})
+    _sync_model_snapshot_mode(run_id, new_plan)
     # 受影响步骤从已完成集合移除（重跑），未受影响保留
     new_completed = [s for s in checkpoint.get("completed_steps") or []
                      if s not in affected]
@@ -2558,9 +3801,36 @@ def replan(run_id: str, reason: str, affected_step_ids=None) -> Plan:
     store.save_checkpoint(run_id, "step_done", {
         "completed_steps": new_completed,
         "step_cache": _cache,
-        "pending_action": None})
+        "pending_action": None,
+        "pending_question": None})
     if new_plan.clarifications:
-        _transition(run_id, RunStatus.waiting_input)
-        _emit(run_id, "input.required",
-              {"clarifications": new_plan.clarifications})
+        out = _raise_clarification(
+            run_id, new_plan.clarifications,
+            kind="llm_only" if _constraints(run).get("llm_only") else "plan",
+            plan=new_plan, run=run, completed_steps=new_completed,
+            step_cache=_cache)
+        if out["action"] == "conclude_insufficient":
+            payload = out["payload"]
+            _conclude_insufficient_now(
+                run_id, new_plan,
+                missing=list(payload.get("clarifications") or []),
+                missing_items=payload.get("missing_items"),
+                completed_steps=new_completed)
+        else:
+            new_plan = out["plan"] or new_plan
+            fresh_run = store.get_run(run_id) or run
+            store.set_plan(run_id, new_plan.model_dump(mode="json"),
+                           expected_version=int(fresh_run.get("version") or 1),
+                           event_payload={
+                               "reason": "clarification_auto_filled",
+                               "rationale": "澄清已按推荐值自动填充继续："
+                                            + str(out["payload"].get(
+                                                "default_assumption") or ""),
+                               "execution_mode": (new_plan.scope or {}).get(
+                                   "execution_mode", "rule"),
+                               "execution_mode_reason": (new_plan.scope or {}).get(
+                                   "execution_mode_reason", ""),
+                               "assumed": True,
+                               "diff": {"added": [], "skipped": [],
+                                        "rerun": []}})
     return new_plan

@@ -714,6 +714,21 @@ def list_runs(owner_id, run_status=None, limit=50):
         c.close()
 
 
+def list_active_runs(limit=200):
+    """非终态运行（看门狗用）：带租约/心跳/事件游标字段。"""
+    ensure_schema()
+    c = db.conn()
+    try:
+        rows = c.execute(
+            "SELECT * FROM runs WHERE run_status IS NOT NULL"
+            " AND run_status NOT IN ('completed','failed','cancelled')"
+            " ORDER BY created_at ASC LIMIT ?",
+            (int(limit),)).fetchall()
+        return [_run_row(r) for r in rows]
+    finally:
+        c.close()
+
+
 def list_stale_leased_runs():
     """租约已过期且非终态的运行（恢复器用）。"""
     ensure_schema()
@@ -1746,6 +1761,9 @@ def create_approval(run_id, step_id, artifact_id, action: dict,
                 c, run_id, "approval.required",
                 {"approval": approval_obj, "approval_id": aid,
                  "step_id": step_id, "artifact_id": artifact_id,
+                 "touchpoint": {"type": "approval", "required": True,
+                                "one_click": True, "label": "写动作审批",
+                                "approval_id": aid},
                  "risk_level": risk_level},
                 step_id=step_id)
         c.commit()

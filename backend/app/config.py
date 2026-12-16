@@ -709,6 +709,39 @@ def dry_run_default() -> bool:
     """全局 dry-run 默认（env CP_DRY_RUN=1）：run 级标志优先于此默认。"""
     return _env_flag("CP_DRY_RUN", False)
 
+
+# ---------- 运行看门狗 / 等待超时（Agent 体验重做：禁止无声挂起） ----------
+
+def watchdog_stall_s() -> float:
+    """运行中无新事件的停滞阈值（秒，env CP_WATCHDOG_STALL_S，默认 60）。
+
+    超过阈值无新事件 → 看门狗自动诊断（租约/心跳）并恢复推进或以
+    明确错误事件终结；等待状态（澄清/审批）走各自的超时口径。"""
+    try:
+        return max(5.0, min(3600.0, float(os.environ.get("CP_WATCHDOG_STALL_S", "60"))))
+    except ValueError:
+        return 60.0
+
+
+def clarification_timeout_s() -> float:
+    """澄清问题等待超时（秒，env CP_CLARIFICATION_TIMEOUT_S，默认 120）。
+
+    超时未答按澄清事件中明示的默认假设继续（assumed 标注），禁止无限等待。"""
+    try:
+        return max(5.0, min(86400.0, float(os.environ.get("CP_CLARIFICATION_TIMEOUT_S", "120"))))
+    except ValueError:
+        return 120.0
+
+
+def approval_timeout_s() -> float:
+    """审批等待超时（秒，env CP_APPROVAL_TIMEOUT_S，默认 1800）。
+
+    超时未批按「不执行」收尾（草稿保留、写动作绝不自动执行）。"""
+    try:
+        return max(5.0, min(604800.0, float(os.environ.get("CP_APPROVAL_TIMEOUT_S", "1800"))))
+    except ValueError:
+        return 1800.0
+
 def engine_mode() -> str:
     return "llm" if llm_config().enabled else "rules"
 

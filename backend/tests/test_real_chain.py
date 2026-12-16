@@ -565,7 +565,15 @@ def test_supervisor_loop_b_no_evidence_blocked(sup_fake):
     challenges = [e for e in evs if e["type"] == "critic.challenge"]
     assert challenges and all(e["payload"]["detail"] for e in challenges)
     run = store.get_run("run-chain-b")
-    assert run["status"] == "waiting_input"  # 等待补充，而非假成功
+    # 新口径：证据不足先诊断+自动修复，修不齐以有界结论收尾
+    # （completed/insufficient + 行动卡），不无限等待、不假成功。
+    assert run["status"] == "completed"
+    assert run.get("result_quality") == "insufficient_evidence"
+    types = [e["type"] for e in evs]
+    assert "evidence.gap_diagnosed" in types
+    assert "evidence.action_required" in types
+    assert payload.get("repair_attempts") is not None
+    assert payload.get("next_actions")
     _SAMPLES["tool_calls"].append(
         len([e for e in evs if e["type"] == "tool.completed"]))
 

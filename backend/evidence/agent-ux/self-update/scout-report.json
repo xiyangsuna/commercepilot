@@ -1,0 +1,2294 @@
+{
+  "generated_at": "2026-12-16T08:00:44.724108+00:00",
+  "scout_run": {
+    "id": "scout_12753fe4933a",
+    "trigger": "manual",
+    "status": "completed",
+    "started_at": "2026-12-16T07:52:40.288463+00:00",
+    "finished_at": "2026-12-16T07:57:01.880886+00:00",
+    "detail": {
+      "categories": {
+        "agent_framework": {
+          "label": "Agent 框架",
+          "candidates": 5,
+          "top": "langchain-ai/langchain"
+        },
+        "tools": {
+          "label": "工具与协议",
+          "candidates": 6,
+          "top": "modelcontextprotocol/python-sdk"
+        },
+        "data_sources": {
+          "label": "数据源",
+          "candidates": 2,
+          "top": "adbar/trafilatura"
+        },
+        "memory": {
+          "label": "记忆系统",
+          "candidates": 6,
+          "top": "mem0ai/mem0"
+        },
+        "eval": {
+          "label": "评测体系",
+          "candidates": 6,
+          "top": "promptfoo/promptfoo"
+        },
+        "ui_components": {
+          "label": "UI 组件",
+          "candidates": 2,
+          "top": "kokonut-labs/kokonutui"
+        }
+      },
+      "errors": [],
+      "proposals_created": [
+        {
+          "proposal_id": "prop_0c40b1b88c37",
+          "repo": "langchain-ai/langchain",
+          "category": "agent_framework",
+          "score": 100.0
+        },
+        {
+          "proposal_id": "prop_5f21f5b521b6",
+          "repo": "modelcontextprotocol/python-sdk",
+          "category": "tools",
+          "score": 97.0
+        },
+        {
+          "proposal_id": "prop_2a3e08e90cae",
+          "repo": "adbar/trafilatura",
+          "category": "data_sources",
+          "score": 98.5
+        },
+        {
+          "proposal_id": "prop_cda3569a8940",
+          "repo": "mem0ai/mem0",
+          "category": "memory",
+          "score": 95.0
+        },
+        {
+          "proposal_id": "prop_d290ac67cca9",
+          "repo": "promptfoo/promptfoo",
+          "category": "eval",
+          "score": 95.0
+        },
+        {
+          "proposal_id": "prop_fededf7b0792",
+          "repo": "kokonut-labs/kokonutui",
+          "category": "ui_components",
+          "score": 97.0
+        }
+      ],
+      "sandbox_results": [
+        {
+          "proposal_id": "prop_0c40b1b88c37",
+          "passed": true,
+          "mode": "static_probe",
+          "summary": "静态核查：许可证文件=有、测试目录=无、安装脚本=无；未执行仓库代码"
+        },
+        {
+          "proposal_id": "prop_5f21f5b521b6",
+          "passed": true,
+          "mode": "package_probe",
+          "summary": "mcp==2.3.0 隔离安装+功能探针通过：mcp import OK"
+        },
+        {
+          "proposal_id": "prop_2a3e08e90cae",
+          "passed": true,
+          "mode": "static_probe",
+          "summary": "静态核查：许可证文件=有、测试目录=有、安装脚本=无；未执行仓库代码"
+        },
+        {
+          "proposal_id": "prop_cda3569a8940",
+          "passed": true,
+          "mode": "package_probe",
+          "summary": "mem0ai==2.2.1 隔离安装+功能探针通过：mem0 import OK"
+        }
+      ],
+      "auto_integrated": [],
+      "cache_backend": "dict-fallback",
+      "rate_limit": {
+        "limit": 60,
+        "remaining": 46,
+        "reset": 1797409696,
+        "used": 14
+      }
+    }
+  },
+  "candidates": [
+    {
+      "id": "cand_d4bf319f15a6",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "langchain-ai/langchain",
+      "category": "agent_framework",
+      "stars": 150850,
+      "forks": 25307,
+      "open_issues": 846,
+      "license": "MIT",
+      "pushed_at": "2026-12-15T23:57:37Z",
+      "language": "Python",
+      "description": "The agent engineering platform.",
+      "html_url": "https://github.com/langchain-ai/langchain",
+      "score_total": 100.0,
+      "score": {
+        "total": 100.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 30.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 3 个：agent, langgraph, llm",
+            "星数 150850（社区采用度梯度分 7.0）",
+            "对应本产品缺口：自主循环调度与多专家协作仍在演进，成熟编排框架的检查点/人机中断/子图模式可降低…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:52:43.659083+00:00"
+    },
+    {
+      "id": "cand_62f566d52ca5",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "adbar/trafilatura",
+      "category": "data_sources",
+      "stars": 7346,
+      "forks": 549,
+      "open_issues": 48,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-15T17:49:46Z",
+      "language": "Python",
+      "description": "Python & Command-line tool to gather text and metadata on the Web: Crawling, scraping, extraction, output as CSV, JSON, HTML, MD, TXT, XML",
+      "html_url": "https://github.com/adbar/trafilatura",
+      "score_total": 98.5,
+      "score": {
+        "total": 98.5,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 28.5,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "Apache-2.0 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（1 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 6 个：scraping, crawl, extraction, web, data",
+            "星数 7346（社区采用度梯度分 5.5）",
+            "对应本产品缺口：选品与比价依赖真实公开数据，结构化抽取与公开接口聚合的质量直接决定结论可信度…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:03.213777+00:00"
+    },
+    {
+      "id": "cand_46d8be050c7a",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "kokonut-labs/kokonutui",
+      "category": "ui_components",
+      "stars": 2491,
+      "forks": 167,
+      "open_issues": 2,
+      "license": "MIT",
+      "pushed_at": "2026-12-15T23:00:05Z",
+      "language": "TypeScript",
+      "description": "100+ open-source React components for AI chat and agents. Tailwind CSS, Motion, shadcn/ui. Install with the shadcn CLI or MCP.",
+      "html_url": "https://github.com/kokonut-labs/kokonutui",
+      "score_total": 97.0,
+      "score": {
+        "total": 97.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 27.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 4 个：chat, ui, react, components",
+            "星数 2491（社区采用度梯度分 4.0）",
+            "对应本产品缺口：Agent 工作台需要官方级对话/工具调用/审批卡 UI 模式，成熟组件库可直接…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:26.308510+00:00"
+    },
+    {
+      "id": "cand_b624bfc419a1",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "modelcontextprotocol/python-sdk",
+      "category": "tools",
+      "stars": 25171,
+      "forks": 4251,
+      "open_issues": 186,
+      "license": "MIT",
+      "pushed_at": "2026-12-15T21:18:58Z",
+      "language": "Python",
+      "description": "The official Python SDK for Model Context Protocol servers and clients",
+      "html_url": "https://github.com/modelcontextprotocol/python-sdk",
+      "score_total": 97.0,
+      "score": {
+        "total": 97.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 30.0,
+        "security": 17.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 3 个：mcp, protocol, sdk",
+            "星数 25171（社区采用度梯度分 7.0）",
+            "对应本产品缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避…"
+          ],
+          "security": [
+            "直接依赖 19 个"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:52:53.710890+00:00"
+    },
+    {
+      "id": "cand_73d74e888b77",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "datalayer/jupyter-mcp-server",
+      "category": "tools",
+      "stars": 1342,
+      "forks": 219,
+      "open_issues": 37,
+      "license": "BSD-3-Clause",
+      "pushed_at": "2026-12-16T06:25:33Z",
+      "language": "Python",
+      "description": "🪐 🔧 Model Context Protocol (MCP) Server for Jupyter.",
+      "html_url": "https://github.com/datalayer/jupyter-mcp-server",
+      "score_total": 97.0,
+      "score": {
+        "total": 97.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 27.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "BSD-3-Clause 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 4 个：mcp, tools, tool, protocol",
+            "星数 1342（社区采用度梯度分 4.0）",
+            "对应本产品缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:52:58.341021+00:00"
+    },
+    {
+      "id": "cand_935ff09aa4a3",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "tkem/cachetools",
+      "category": "tools",
+      "stars": 2799,
+      "forks": 259,
+      "open_issues": 1,
+      "license": "MIT",
+      "pushed_at": "2026-12-01T22:55:58Z",
+      "language": "Python",
+      "description": "Extensible memoizing collections and decorators",
+      "html_url": "https://github.com/tkem/cachetools",
+      "score_total": 97.0,
+      "score": {
+        "total": 97.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 27.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（14 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 3 个：tools, tool, cache",
+            "星数 2799（社区采用度梯度分 4.0）",
+            "对应本产品缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避…"
+          ],
+          "security": [
+            "直接依赖 0 个，面可控"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:52:58.299315+00:00"
+    },
+    {
+      "id": "cand_b7dae319d091",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "mem0ai/mem0",
+      "category": "memory",
+      "stars": 70562,
+      "forks": 8444,
+      "open_issues": 1194,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-16T01:25:43Z",
+      "language": "Python",
+      "description": "The Memory Layer for AI Agents - Drop-in memory infrastructure for AI agents and apps. Context that persists. Built for production.",
+      "html_url": "https://github.com/mem0ai/mem0",
+      "score_total": 95.0,
+      "score": {
+        "total": 95.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 30.0,
+        "security": 15.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "Apache-2.0 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 3 个：memory, mem0, long-term",
+            "星数 70562（社区采用度梯度分 7.0）",
+            "对应本产品缺口：商家长期记忆（类目/成本/偏好/否决）需要成熟的提取-更新-召回模式，支撑跨会话…"
+          ],
+          "security": [
+            "直接依赖 56 个，供应链面大"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:10.419447+00:00"
+    },
+    {
+      "id": "cand_7334c2d9f217",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "promptfoo/promptfoo",
+      "category": "eval",
+      "stars": 28489,
+      "forks": 3049,
+      "open_issues": 1126,
+      "license": "MIT",
+      "pushed_at": "2026-12-16T07:11:24Z",
+      "language": "TypeScript",
+      "description": "Test your prompts, agents, and RAGs. Red teaming/pentesting/vulnerability scanning for AI. Compare performance of GPT, Claude, Gemini, DeepSeek, and more. Simple declarative configs with command line and CI/CD integration.  Used by OpenAI and Anthropic.",
+      "html_url": "https://github.com/promptfoo/promptfoo",
+      "score_total": 95.0,
+      "score": {
+        "total": 95.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 30.0,
+        "security": 15.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 4 个：eval, evaluation, testing, promptfoo",
+            "星数 28489（社区采用度梯度分 7.0）",
+            "对应本产品缺口：黄金评测集与回归门禁需要更丰富的断言与红队能力，防止 Agent 能力改动悄悄退…"
+          ],
+          "security": [
+            "直接依赖 73 个，供应链面大"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:17.115984+00:00"
+    },
+    {
+      "id": "cand_96e6046062e7",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "zhayujie/CowAgent",
+      "category": "memory",
+      "stars": 48358,
+      "forks": 10473,
+      "open_issues": 64,
+      "license": "MIT",
+      "pushed_at": "2026-12-16T07:06:20Z",
+      "language": "Python",
+      "description": "Open-source personal AI assistant & Agent Harness. Plans tasks, runs tools and skills, self-evolves with memory and knowledge. Multi-agent, multi-model, multi-channel. Lightweight, extensible, one-line install.",
+      "html_url": "https://github.com/zhayujie/CowAgent",
+      "score_total": 94.0,
+      "score": {
+        "total": 94.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 24.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 2 个：memory, knowledge",
+            "星数 48358（社区采用度梯度分 7.0）",
+            "对应本产品缺口：商家长期记忆（类目/成本/偏好/否决）需要成熟的提取-更新-召回模式，支撑跨会话…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:10.433752+00:00"
+    },
+    {
+      "id": "cand_44af0401d901",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "mukul975/Anthropic-Cybersecurity-Skills",
+      "category": "agent_framework",
+      "stars": 37631,
+      "forks": 4617,
+      "open_issues": 85,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-10T04:50:04Z",
+      "language": "Python",
+      "description": "817 structured cybersecurity skills for AI agents · Mapped to 6 frameworks: MITRE ATT&CK, NIST CSF 2.0, MITRE ATLAS, D3FEND, NIST AI RMF & MITRE F3 (Fight Fraud) · agentskills.io standard · Works with Claude Code, GitHub Copilot, Codex CLI, Cursor, Gemini CLI & 20+ platforms · 29 security domains · Apache 2.0",
+      "html_url": "https://github.com/mukul975/Anthropic-Cybersecurity-Skills",
+      "score_total": 94.0,
+      "score": {
+        "total": 94.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 24.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "Apache-2.0 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（6 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 2 个：agent, llm",
+            "星数 37631（社区采用度梯度分 7.0）",
+            "对应本产品缺口：自主循环调度与多专家协作仍在演进，成熟编排框架的检查点/人机中断/子图模式可降低…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:52:47.106327+00:00"
+    },
+    {
+      "id": "cand_df0a65f6f862",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "confident-ai/deepeval",
+      "category": "eval",
+      "stars": 20272,
+      "forks": 2437,
+      "open_issues": 1125,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-15T01:50:32Z",
+      "language": "Python",
+      "description": "The LLM Evaluation Framework",
+      "html_url": "https://github.com/confident-ai/deepeval",
+      "score_total": 92.0,
+      "score": {
+        "total": 92.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 30.0,
+        "security": 12.0,
+        "risk_level": "medium",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "Apache-2.0 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（1 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 3 个：eval, evaluation, deepeval",
+            "星数 20272（社区采用度梯度分 7.0）",
+            "对应本产品缺口：黄金评测集与回归门禁需要更丰富的断言与红队能力，防止 Agent 能力改动悄悄退…"
+          ],
+          "security": [
+            "直接依赖 36 个，供应链面大",
+            "open issues 1125 相对星数偏高"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "medium",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:20.422330+00:00"
+    },
+    {
+      "id": "cand_936a194948dd",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "letta-ai/letta",
+      "category": "memory",
+      "stars": 25745,
+      "forks": 2707,
+      "open_issues": 0,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-10-18T22:28:04Z",
+      "language": "",
+      "description": "Platform for stateful agents: AI with advanced memory that can learn and self-improve over time.",
+      "html_url": "https://github.com/letta-ai/letta",
+      "score_total": 89.0,
+      "score": {
+        "total": 89.0,
+        "license": 25.0,
+        "activity": 20.0,
+        "fit": 24.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "Apache-2.0 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 90 天有提交（58 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 2 个：memory, letta",
+            "星数 25745（社区采用度梯度分 7.0）",
+            "对应本产品缺口：商家长期记忆（类目/成本/偏好/否决）需要成熟的提取-更新-召回模式，支撑跨会话…"
+          ],
+          "security": [
+            "直接依赖 0 个，面可控"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:12.629493+00:00"
+    },
+    {
+      "id": "cand_748977ea053e",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "jd/tenacity",
+      "category": "tools",
+      "stars": 8849,
+      "forks": 431,
+      "open_issues": 103,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-01T20:07:07Z",
+      "language": "Python",
+      "description": "Retrying library for Python",
+      "html_url": "https://github.com/jd/tenacity",
+      "score_total": 86.5,
+      "score": {
+        "total": 86.5,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 16.5,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "Apache-2.0 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（14 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 1 个：retry",
+            "星数 8849（社区采用度梯度分 5.5）",
+            "对应本产品缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避…"
+          ],
+          "security": [
+            "直接依赖 4 个，面可控"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:52:56.517388+00:00"
+    },
+    {
+      "id": "cand_40d6465f2f32",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "hindsightai/hindsight",
+      "category": "memory",
+      "stars": 73822,
+      "forks": 9151,
+      "open_issues": 190,
+      "license": "MIT",
+      "pushed_at": "2026-12-15T21:31:02Z",
+      "language": "Python",
+      "description": "Hindsight: Agent Memory That Learns",
+      "html_url": "https://github.com/hindsightai/hindsight",
+      "score_total": 82.0,
+      "score": {
+        "total": 82.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 18.0,
+        "security": 14.0,
+        "risk_level": "low",
+        "flags": [
+          "has_install_script"
+        ],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 1 个：memory",
+            "星数 73822（社区采用度梯度分 7.0）",
+            "对应本产品缺口：商家长期记忆（类目/成本/偏好/否决）需要成熟的提取-更新-召回模式，支撑跨会话…"
+          ],
+          "security": [
+            "仓库含安装脚本 ['hindsight-integrations/roo-code/hindsight_roo_code/install.py', 'scripts/dev/setup.sh']（沙箱禁止执行）"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [
+        "has_install_script"
+      ],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:07.840591+00:00"
+    },
+    {
+      "id": "cand_f9b1758c6309",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "bytedance/deer-flow",
+      "category": "memory",
+      "stars": 86520,
+      "forks": 12268,
+      "open_issues": 1057,
+      "license": "MIT",
+      "pushed_at": "2026-12-16T07:06:52Z",
+      "language": "Python",
+      "description": "An open-source long-horizon SuperAgent harness that researches, codes, and creates. With the help of sandboxes, memories, tools, skill, subagents and message gateway, it handles different levels of tasks that could take minutes to hours.",
+      "html_url": "https://github.com/bytedance/deer-flow",
+      "score_total": 82.0,
+      "score": {
+        "total": 82.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 12.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 0 个：无",
+            "星数 86520（社区采用度梯度分 7.0）",
+            "对应本产品缺口：商家长期记忆（类目/成本/偏好/否决）需要成熟的提取-更新-召回模式，支撑跨会话…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:06.412219+00:00"
+    },
+    {
+      "id": "cand_f4670825232d",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "evidentlyai/evidently",
+      "category": "eval",
+      "stars": 8151,
+      "forks": 1003,
+      "open_issues": 389,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-09-29T08:32:43Z",
+      "language": "Jupyter Notebook",
+      "description": "Evidently is ​​an open-source ML and LLM observability framework. Evaluate, test, and monitor any AI-powered system or data pipeline. From tabular data to Gen AI. 100+ metrics.",
+      "html_url": "https://github.com/evidentlyai/evidently",
+      "score_total": 81.5,
+      "score": {
+        "total": 81.5,
+        "license": 25.0,
+        "activity": 20.0,
+        "fit": 16.5,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "Apache-2.0 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 90 天有提交（78 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 1 个：eval",
+            "星数 8151（社区采用度梯度分 5.5）",
+            "对应本产品缺口：黄金评测集与回归门禁需要更丰富的断言与红队能力，防止 Agent 能力改动悄悄退…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:20.520600+00:00"
+    },
+    {
+      "id": "cand_c79cab6e9880",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "FoundationAgents/MetaGPT",
+      "category": "agent_framework",
+      "stars": 71769,
+      "forks": 9160,
+      "open_issues": 180,
+      "license": "MIT",
+      "pushed_at": "2026-01-21T10:12:33Z",
+      "language": "Python",
+      "description": "🌟 The Multi-Agent Framework: First AI Software Company, Towards Natural Language Programming",
+      "html_url": "https://github.com/FoundationAgents/MetaGPT",
+      "score_total": 81.0,
+      "score": {
+        "total": 81.0,
+        "license": 25.0,
+        "activity": 6.0,
+        "fit": 30.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "一年内有提交（329 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 3 个：agent, multi-agent, llm",
+            "星数 71769（社区采用度梯度分 7.0）",
+            "对应本产品缺口：自主循环调度与多专家协作仍在演进，成熟编排框架的检查点/人机中断/子图模式可降低…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:52:44.777484+00:00"
+    },
+    {
+      "id": "cand_f8e2c586764b",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "langchain-ai/langgraph",
+      "category": "agent_framework",
+      "stars": 46383,
+      "forks": 8069,
+      "open_issues": 542,
+      "license": "MIT",
+      "pushed_at": "2026-12-15T18:57:53Z",
+      "language": "Python",
+      "description": "Build resilient agents.",
+      "html_url": "https://github.com/langchain-ai/langgraph",
+      "score_total": 80.0,
+      "score": {
+        "total": 80.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 10.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [
+          "already_integrated"
+        ],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（1 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 3 个：agent, langgraph, llm",
+            "星数 46383（社区采用度梯度分 7.0）",
+            "对应本产品缺口：自主循环调度与多专家协作仍在演进，成熟编排框架的检查点/人机中断/子图模式可降低…",
+            "已集成：已作为编排底座集成（requirements langgraph）（契合度封顶）"
+          ],
+          "security": [
+            "直接依赖 6 个，面可控"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [
+        "already_integrated"
+      ],
+      "already_integrated": true,
+      "created_at": "2026-12-16T07:52:47.089674+00:00"
+    },
+    {
+      "id": "cand_7cf6cfa30998",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "assistant-ui/assistant-ui",
+      "category": "ui_components",
+      "stars": 13653,
+      "forks": 1404,
+      "open_issues": 23,
+      "license": "MIT",
+      "pushed_at": "2026-12-16T07:52:30Z",
+      "language": "TypeScript",
+      "description": "Typescript/React Library for AI Chat 💬🚀",
+      "html_url": "https://github.com/assistant-ui/assistant-ui",
+      "score_total": 80.0,
+      "score": {
+        "total": 80.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 10.0,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [
+          "already_integrated"
+        ],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 5 个：chat, ui, assistant, react, components",
+            "星数 13653（社区采用度梯度分 5.5）",
+            "对应本产品缺口：Agent 工作台需要官方级对话/工具调用/审批卡 UI 模式，成熟组件库可直接…",
+            "已集成：本轮已集成 Tool UI 原语（前端工作台）（契合度封顶）"
+          ],
+          "security": [
+            "直接依赖 10 个，面可控"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [
+        "already_integrated"
+      ],
+      "already_integrated": true,
+      "created_at": "2026-12-16T07:53:25.245914+00:00"
+    },
+    {
+      "id": "cand_32167fe6bfa6",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "raga-ai-hub/RagaAI-Catalyst",
+      "category": "eval",
+      "stars": 16195,
+      "forks": 3570,
+      "open_issues": 50,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-02-11T14:43:33Z",
+      "language": "Python",
+      "description": "Python SDK for Agent AI Observability, Monitoring and Evaluation Framework. Includes features like agent, llm and tools tracing, debugging multi-agentic system, self-hosted dashboard and advanced analytics with timeline and execution graph view ",
+      "html_url": "https://github.com/raga-ai-hub/RagaAI-Catalyst",
+      "score_total": 79.5,
+      "score": {
+        "total": 79.5,
+        "license": 25.0,
+        "activity": 6.0,
+        "fit": 28.5,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [],
+        "reasons": {
+          "license": [
+            "Apache-2.0 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "一年内有提交（308 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 3 个：eval, evaluation, testing",
+            "星数 16195（社区采用度梯度分 5.5）",
+            "对应本产品缺口：黄金评测集与回归门禁需要更丰富的断言与红队能力，防止 Agent 能力改动悄悄退…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:20.501062+00:00"
+    },
+    {
+      "id": "cand_7903b5771aa3",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "tadata-org/fastapi_mcp",
+      "category": "tools",
+      "stars": 12037,
+      "forks": 967,
+      "open_issues": 178,
+      "license": "MIT",
+      "pushed_at": "2025-11-24T14:51:54Z",
+      "language": "Python",
+      "description": "Expose your FastAPI endpoints as Model Context Protocol (MCP) tools, with Auth!",
+      "html_url": "https://github.com/tadata-org/fastapi_mcp",
+      "score_total": 73.5,
+      "score": {
+        "total": 73.5,
+        "license": 25.0,
+        "activity": 0.0,
+        "fit": 28.5,
+        "security": 20.0,
+        "risk_level": "low",
+        "flags": [
+          "stale"
+        ],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "超过一年无提交（387 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 4 个：mcp, tools, tool, protocol",
+            "星数 12037（社区采用度梯度分 5.5）",
+            "对应本产品缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "low",
+      "flags": [
+        "stale"
+      ],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:52:54.628503+00:00"
+    },
+    {
+      "id": "cand_fd3a5d65eb7c",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "GongRzhe/Office-PowerPoint-MCP-Server",
+      "category": "tools",
+      "stars": 1862,
+      "forks": 255,
+      "open_issues": 27,
+      "license": "MIT",
+      "pushed_at": "2025-12-31T13:23:39Z",
+      "language": "Python",
+      "description": "A MCP (Model Context Protocol) server for PowerPoint manipulation using python-pptx. This server provides tools for creating, editing, and manipulating PowerPoint presentations through the MCP protocol.",
+      "html_url": "https://github.com/GongRzhe/Office-PowerPoint-MCP-Server",
+      "score_total": 72.0,
+      "score": {
+        "total": 72.0,
+        "license": 25.0,
+        "activity": 0.0,
+        "fit": 27.0,
+        "security": 20.0,
+        "risk_level": "high",
+        "flags": [
+          "archived"
+        ],
+        "reasons": {
+          "license": [
+            "MIT 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "仓库已归档（archived）"
+          ],
+          "fit": [
+            "类别关键词命中 4 个：mcp, tools, tool, protocol",
+            "星数 1862（社区采用度梯度分 4.0）",
+            "对应本产品缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "high",
+      "flags": [
+        "archived"
+      ],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:52:58.319072+00:00"
+    },
+    {
+      "id": "cand_f7e32f092292",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "AstrBotDevs/AstrBot",
+      "category": "agent_framework",
+      "stars": 48473,
+      "forks": 3828,
+      "open_issues": 1402,
+      "license": "AGPL-3.0",
+      "pushed_at": "2026-12-16T07:22:55Z",
+      "language": "Python",
+      "description": "AI Agent Assistant & development framework that integrates lots of IM platforms, LLMs, plugins and AI feature, and can be your openclaw alternative. ✨",
+      "html_url": "https://github.com/AstrBotDevs/AstrBot",
+      "score_total": 69.0,
+      "score": {
+        "total": 69.0,
+        "license": 0.0,
+        "activity": 25.0,
+        "fit": 24.0,
+        "security": 20.0,
+        "risk_level": "high",
+        "flags": [
+          "copyleft_red",
+          "requires_manual_license_confirm"
+        ],
+        "reasons": {
+          "license": [
+            "AGPL-3.0 强 copyleft 标红：引入代码需人工确认"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 2 个：agent, llm",
+            "星数 48473（社区采用度梯度分 7.0）",
+            "对应本产品缺口：自主循环调度与多专家协作仍在演进，成熟编排框架的检查点/人机中断/子图模式可降低…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": true
+      },
+      "risk_level": "high",
+      "flags": [
+        "copyleft_red",
+        "requires_manual_license_confirm"
+      ],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:52:44.794966+00:00"
+    },
+    {
+      "id": "cand_13b9dbbb505a",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "unclecode/crawl4ai",
+      "category": "data_sources",
+      "stars": 89053,
+      "forks": 9318,
+      "open_issues": 425,
+      "license": "Apache-2.0",
+      "pushed_at": "2026-12-14T10:23:20Z",
+      "language": "Python",
+      "description": "Official Crawl4AI Cloud: a hosted web scraping, extraction, and search API for AI agents. Free API key, 1,000 credits a month, no card. Fully open source: this repo is the Apache-2.0 crawler that powers it, and you can self-host it.",
+      "html_url": "https://github.com/unclecode/crawl4ai",
+      "score_total": 69.0,
+      "score": {
+        "total": 69.0,
+        "license": 25.0,
+        "activity": 25.0,
+        "fit": 10.0,
+        "security": 9.0,
+        "risk_level": "medium",
+        "flags": [
+          "already_integrated",
+          "has_install_script"
+        ],
+        "reasons": {
+          "license": [
+            "Apache-2.0 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "近 30 天有提交（2 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 5 个：scraping, crawl, extraction, web, data",
+            "星数 89053（社区采用度梯度分 7.0）",
+            "对应本产品缺口：选品与比价依赖真实公开数据，结构化抽取与公开接口聚合的质量直接决定结论可信度…",
+            "已集成：已作为公开网页抽取源集成（惰性导入）（契合度封顶）"
+          ],
+          "security": [
+            "仓库含安装脚本 ['crawl4ai/install.py']（沙箱禁止执行）",
+            "直接依赖 54 个，供应链面大"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "medium",
+      "flags": [
+        "already_integrated",
+        "has_install_script"
+      ],
+      "already_integrated": true,
+      "created_at": "2026-12-16T07:53:01.959488+00:00"
+    },
+    {
+      "id": "cand_43e3e513a80c",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "volcengine/OpenViking",
+      "category": "memory",
+      "stars": 43724,
+      "forks": 3696,
+      "open_issues": 1902,
+      "license": "AGPL-3.0",
+      "pushed_at": "2026-12-16T07:48:01Z",
+      "language": "Python",
+      "description": "Self-evolving Context Database for AI Agents. Unify Agent Memory, Knowledge RAG and Skills.",
+      "html_url": "https://github.com/volcengine/OpenViking",
+      "score_total": 69.0,
+      "score": {
+        "total": 69.0,
+        "license": 0.0,
+        "activity": 25.0,
+        "fit": 24.0,
+        "security": 20.0,
+        "risk_level": "high",
+        "flags": [
+          "copyleft_red",
+          "requires_manual_license_confirm"
+        ],
+        "reasons": {
+          "license": [
+            "AGPL-3.0 强 copyleft 标红：引入代码需人工确认"
+          ],
+          "activity": [
+            "近 30 天有提交（0 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 2 个：memory, knowledge",
+            "星数 43724（社区采用度梯度分 7.0）",
+            "对应本产品缺口：商家长期记忆（类目/成本/偏好/否决）需要成熟的提取-更新-召回模式，支撑跨会话…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": true
+      },
+      "risk_level": "high",
+      "flags": [
+        "copyleft_red",
+        "requires_manual_license_confirm"
+      ],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:10.453294+00:00"
+    },
+    {
+      "id": "cand_30919df62e9b",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "lm-sys/RouteLLM",
+      "category": "eval",
+      "stars": 5780,
+      "forks": 469,
+      "open_issues": 43,
+      "license": "Apache-2.0",
+      "pushed_at": "2024-08-10T19:10:15Z",
+      "language": "Python",
+      "description": "A framework for serving and evaluating LLM routers - save LLM costs without compromising quality",
+      "html_url": "https://github.com/lm-sys/RouteLLM",
+      "score_total": 61.5,
+      "score": {
+        "total": 61.5,
+        "license": 25.0,
+        "activity": 0.0,
+        "fit": 16.5,
+        "security": 20.0,
+        "risk_level": "medium",
+        "flags": [
+          "stale"
+        ],
+        "reasons": {
+          "license": [
+            "Apache-2.0 宽松许可，可商用集成"
+          ],
+          "activity": [
+            "超过一年无提交（858 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 1 个：eval",
+            "星数 5780（社区采用度梯度分 5.5）",
+            "对应本产品缺口：黄金评测集与回归门禁需要更丰富的断言与红队能力，防止 Agent 能力改动悄悄退…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": false
+      },
+      "risk_level": "medium",
+      "flags": [
+        "stale"
+      ],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:20.540229+00:00"
+    },
+    {
+      "id": "cand_a08eddd26f97",
+      "run_id": "scout_12753fe4933a",
+      "repo_full_name": "openai/evals",
+      "category": "eval",
+      "stars": 19926,
+      "forks": 3146,
+      "open_issues": 360,
+      "license": "NOASSERTION",
+      "pushed_at": "2026-04-14T15:29:57Z",
+      "language": "Python",
+      "description": "Evals is a framework for evaluating LLMs and LLM systems, and an open-source registry of benchmarks.",
+      "html_url": "https://github.com/openai/evals",
+      "score_total": 53.5,
+      "score": {
+        "total": 53.5,
+        "license": 5.0,
+        "activity": 6.0,
+        "fit": 22.5,
+        "security": 20.0,
+        "risk_level": "medium",
+        "flags": [
+          "license_unknown",
+          "requires_manual_license_confirm"
+        ],
+        "reasons": {
+          "license": [
+            "未声明标准许可证，法律风险不明"
+          ],
+          "activity": [
+            "一年内有提交（246 天前）"
+          ],
+          "fit": [
+            "类别关键词命中 2 个：eval, benchmark",
+            "星数 19926（社区采用度梯度分 5.5）",
+            "对应本产品缺口：黄金评测集与回归门禁需要更丰富的断言与红队能力，防止 Agent 能力改动悄悄退…"
+          ],
+          "security": [
+            "未发现明显安全扣分信号"
+          ]
+        },
+        "requires_manual_license_confirm": true
+      },
+      "risk_level": "medium",
+      "flags": [
+        "license_unknown",
+        "requires_manual_license_confirm"
+      ],
+      "already_integrated": false,
+      "created_at": "2026-12-16T07:53:20.480506+00:00"
+    }
+  ],
+  "proposals": [
+    {
+      "id": "prop_1fe9053287d7",
+      "candidate_id": "cand_da12317a4f1b",
+      "repo_full_name": "walidboulanouar/freefall",
+      "category": "tools",
+      "status": "integrated",
+      "card": {
+        "repo": "walidboulanouar/freefall",
+        "category": "tools",
+        "category_label": "工具与协议",
+        "problem": "本产品在「工具与协议」的缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避免每类工具重复造轮子。候选 walidboulanouar/freefall（★10954，MIT，最近提交 2026-12-16）：The #1 open-source alternative to OpenAI Skydive. Talk, it clicks. Voice + screen agent for macOS that works with any model.",
+        "integration": {
+          "mode": "pattern",
+          "package": "",
+          "steps": [
+            "只读研读仓库设计模式（不引入其运行时/二进制）",
+            "模式薄适配落点：backend/app/self_update/github_client.py 等工具层直接使用",
+            "为适配层补单元测试并跑回归子集",
+            "借用清单记录模式来源与许可证"
+          ],
+          "landing": "backend/app/self_update/github_client.py 等工具层直接使用"
+        },
+        "scores": {
+          "total": 71.0,
+          "license": 25.0,
+          "activity": 25.0,
+          "fit": 10.0,
+          "security": 11.0,
+          "reasons": {
+            "license": [
+              "MIT 宽松许可，可商用集成"
+            ],
+            "activity": [
+              "近 30 天有提交（0 天前）"
+            ],
+            "fit": [
+              "类别关键词命中 1 个：mcp",
+              "星数 10954（社区采用度梯度分 5.5）",
+              "对应本产品缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避…",
+              "已集成：本轮已集成 Freefall 模式与连接器（MCP 治理）（契合度封顶）"
+            ],
+            "security": [
+              "仓库含安装脚本 ['docs/install.sh', 'scripts/install.sh']（沙箱禁止执行）",
+              "open issues 762 相对星数偏高"
+            ]
+          }
+        },
+        "risk_level": "medium",
+        "flags": [
+          "already_integrated",
+          "has_install_script"
+        ],
+        "cost_risk": {
+          "license": "MIT",
+          "requires_manual_license_confirm": false,
+          "maintenance": "最近提交 2026-12-16，open issues 762",
+          "integration_cost": "中（模式移植+自研适配层）"
+        },
+        "replaces": "进程内手写缓存/重试胶水",
+        "rollback": {
+          "steps": [
+            "集成记录置 rolled_back，停用开关/移除依赖登记",
+            "requirements/package.json 移除该包锁定行",
+            "借用清单移除对应条目（保留回滚记录）",
+            "重跑回归子集确认恢复"
+          ]
+        },
+        "capability_summary": "新增工具与协议能力：walidboulanouar/freefall",
+        "backfill_note": "本轮 Freefall 线已集成其模式与 MCP 连接器治理（只读研读、未运行安装脚本），回填闭环记录"
+      },
+      "sandbox": {
+        "passed": true,
+        "mode": "backfill_evidence",
+        "summary": "本轮 Freefall 线已集成其模式与 MCP 连接器治理（只读研读、未运行安装脚本），回填闭环记录",
+        "steps": []
+      },
+      "created_at": "2026-12-16T07:58:51.804691+00:00",
+      "updated_at": "2026-12-16T07:58:51.936916+00:00",
+      "decided_by": "owner-acceptance(线B验收)",
+      "decided_at": "2026-12-16T07:58:51.854040+00:00",
+      "decision_note": "回填本轮已完成集成（他线落地）"
+    },
+    {
+      "id": "prop_9926422509a8",
+      "candidate_id": "cand_8d7cf53e3f6c",
+      "repo_full_name": "assistant-ui/assistant-ui",
+      "category": "ui_components",
+      "status": "integrated",
+      "card": {
+        "repo": "assistant-ui/assistant-ui",
+        "category": "ui_components",
+        "category_label": "UI 组件",
+        "problem": "本产品在「UI 组件」的缺口：Agent 工作台需要官方级对话/工具调用/审批卡 UI 模式，成熟组件库可直接提升交互质感与流式体验。候选 assistant-ui/assistant-ui（★13653，MIT，最近提交 2026-12-16）：Typescript/React Library for AI Chat 💬🚀",
+        "integration": {
+          "mode": "package",
+          "package": "@assistant-ui/react",
+          "steps": [
+            "核查 npm 官方包 @assistant-ui/react 元数据与安装脚本信号",
+            "frontend/package.json 登记依赖并锁定版本",
+            "组件薄封装接入落点：frontend/src/components/agent/ 工作台组件原语",
+            "前端构建回归（tsc+vite build）并记录借用清单"
+          ],
+          "landing": "frontend/src/components/agent/ 工作台组件原语"
+        },
+        "scores": {
+          "total": 80.0,
+          "license": 25.0,
+          "activity": 25.0,
+          "fit": 10.0,
+          "security": 20.0,
+          "reasons": {
+            "license": [
+              "MIT 宽松许可，可商用集成"
+            ],
+            "activity": [
+              "近 30 天有提交（0 天前）"
+            ],
+            "fit": [
+              "类别关键词命中 5 个：chat, ui, assistant, react, components",
+              "星数 13653（社区采用度梯度分 5.5）",
+              "对应本产品缺口：Agent 工作台需要官方级对话/工具调用/审批卡 UI 模式，成熟组件库可直接…",
+              "已集成：本轮已集成 Tool UI 原语（前端工作台）（契合度封顶）"
+            ],
+            "security": [
+              "直接依赖 10 个，面可控"
+            ]
+          }
+        },
+        "risk_level": "low",
+        "flags": [
+          "already_integrated"
+        ],
+        "cost_risk": {
+          "license": "MIT",
+          "requires_manual_license_confirm": false,
+          "maintenance": "最近提交 2026-12-16，open issues 23",
+          "integration_cost": "低（包依赖+薄适配）"
+        },
+        "replaces": "手写对话/工具卡渲染逻辑",
+        "rollback": {
+          "steps": [
+            "集成记录置 rolled_back，停用开关/移除依赖登记",
+            "requirements/package.json 移除该包锁定行",
+            "借用清单移除对应条目（保留回滚记录）",
+            "重跑回归子集确认恢复"
+          ]
+        },
+        "capability_summary": "新增UI 组件能力：assistant-ui/assistant-ui",
+        "backfill_note": "本轮工作台线已集成 assistant-ui Tool UI 原语（前端），回填闭环记录；沙箱证据以 npm 元数据核查为准"
+      },
+      "sandbox": {
+        "passed": true,
+        "mode": "backfill_evidence",
+        "summary": "本轮工作台线已集成 assistant-ui Tool UI 原语（前端），回填闭环记录；沙箱证据以 npm 元数据核查为准",
+        "steps": []
+      },
+      "created_at": "2026-12-16T07:58:49.478549+00:00",
+      "updated_at": "2026-12-16T07:58:49.621105+00:00",
+      "decided_by": "owner-acceptance(线B验收)",
+      "decided_at": "2026-12-16T07:58:49.535396+00:00",
+      "decision_note": "回填本轮已完成集成（他线落地）"
+    },
+    {
+      "id": "prop_e239323a3296",
+      "candidate_id": "cand_935ff09aa4a3",
+      "repo_full_name": "tkem/cachetools",
+      "category": "tools",
+      "status": "integrated",
+      "card": {
+        "repo": "tkem/cachetools",
+        "category": "tools",
+        "category_label": "工具与协议",
+        "problem": "本产品在「工具与协议」的缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避免每类工具重复造轮子。候选 tkem/cachetools（★2799，MIT，最近提交 2026-12-01）：Extensible memoizing collections and decorators",
+        "integration": {
+          "mode": "package",
+          "package": "cachetools",
+          "steps": [
+            "沙箱验证 PyPI 官方包 cachetools（隔离 venv 安装+功能探针）",
+            "requirements.txt 登记 cachetools 锁定版本",
+            "薄适配接入落点：backend/app/self_update/github_client.py 等工具层直接使用",
+            "跑回归子集（自我更新+健康检查）并记录借用清单"
+          ],
+          "landing": "backend/app/self_update/github_client.py 等工具层直接使用"
+        },
+        "scores": {
+          "total": 97.0,
+          "license": 25.0,
+          "activity": 25.0,
+          "fit": 27.0,
+          "security": 20.0,
+          "reasons": {
+            "license": [
+              "MIT 宽松许可，可商用集成"
+            ],
+            "activity": [
+              "近 30 天有提交（14 天前）"
+            ],
+            "fit": [
+              "类别关键词命中 3 个：tools, tool, cache",
+              "星数 2799（社区采用度梯度分 4.0）",
+              "对应本产品缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避…"
+            ],
+            "security": [
+              "直接依赖 0 个，面可控"
+            ]
+          }
+        },
+        "risk_level": "low",
+        "flags": [],
+        "cost_risk": {
+          "license": "MIT",
+          "requires_manual_license_confirm": false,
+          "maintenance": "最近提交 2026-12-01，open issues 1",
+          "integration_cost": "低（包依赖+薄适配）"
+        },
+        "replaces": "进程内手写缓存/重试胶水",
+        "rollback": {
+          "steps": [
+            "集成记录置 rolled_back，停用开关/移除依赖登记",
+            "requirements/package.json 移除该包锁定行",
+            "借用清单移除对应条目（保留回滚记录）",
+            "重跑回归子集确认恢复"
+          ]
+        },
+        "capability_summary": "新增工具与协议能力：tkem/cachetools"
+      },
+      "sandbox": {
+        "mode": "package_probe",
+        "passed": true,
+        "package": "cachetools",
+        "version": "8.0.5",
+        "dep_count": 0,
+        "steps": [
+          {
+            "step": "create_venv",
+            "exit_code": 0,
+            "timed_out": false,
+            "duration_s": 4.66,
+            "log_tail": ""
+          },
+          {
+            "step": "pip_install cachetools==8.0.5（仅官方 PyPI 二进制包）",
+            "exit_code": 0,
+            "timed_out": false,
+            "duration_s": 3.03,
+            "log_tail": "Collecting cachetools==8.0.5\n  Downloading cachetools-8.0.5-py3-none-any.whl.metadata (5.6 kB)\nDownloading cachetools-8.0.5-py3-none-any.whl (19 kB)\nInstalling collected packages: cachetools\nSuccessfully installed cachetools-8.0.5\n"
+          },
+          {
+            "step": "functional_probe",
+            "exit_code": 0,
+            "timed_out": false,
+            "duration_s": 0.03,
+            "log_tail": "TTLCache set/get/len OK\n"
+          }
+        ],
+        "summary": "cachetools==8.0.5 隔离安装+功能探针通过：TTLCache set/get/len OK",
+        "duration_s": 8.6,
+        "repo": "tkem/cachetools"
+      },
+      "created_at": "2026-12-16T07:57:01.993157+00:00",
+      "updated_at": "2026-12-16T07:58:48.585883+00:00",
+      "decided_by": "owner-acceptance(线B验收)",
+      "decided_at": "2026-12-16T07:57:10.708669+00:00",
+      "decision_note": "小而安全（MIT/零依赖），落点 github_client TTLCache"
+    },
+    {
+      "id": "prop_fededf7b0792",
+      "candidate_id": "cand_46d8be050c7a",
+      "repo_full_name": "kokonut-labs/kokonutui",
+      "category": "ui_components",
+      "status": "pending_approval",
+      "card": {
+        "repo": "kokonut-labs/kokonutui",
+        "category": "ui_components",
+        "category_label": "UI 组件",
+        "problem": "本产品在「UI 组件」的缺口：Agent 工作台需要官方级对话/工具调用/审批卡 UI 模式，成熟组件库可直接提升交互质感与流式体验。候选 kokonut-labs/kokonutui（★2491，MIT，最近提交 2026-12-15）：100+ open-source React components for AI chat and agents. Tailwind CSS, Motion, shadcn/ui. Install with the shadcn CLI or MCP.",
+        "integration": {
+          "mode": "pattern",
+          "package": "",
+          "steps": [
+            "只读研读仓库设计模式（不引入其运行时/二进制）",
+            "模式薄适配落点：frontend/src/components/agent/ 工作台组件原语",
+            "为适配层补单元测试并跑回归子集",
+            "借用清单记录模式来源与许可证"
+          ],
+          "landing": "frontend/src/components/agent/ 工作台组件原语"
+        },
+        "scores": {
+          "total": 97.0,
+          "license": 25.0,
+          "activity": 25.0,
+          "fit": 27.0,
+          "security": 20.0,
+          "reasons": {
+            "license": [
+              "MIT 宽松许可，可商用集成"
+            ],
+            "activity": [
+              "近 30 天有提交（0 天前）"
+            ],
+            "fit": [
+              "类别关键词命中 4 个：chat, ui, react, components",
+              "星数 2491（社区采用度梯度分 4.0）",
+              "对应本产品缺口：Agent 工作台需要官方级对话/工具调用/审批卡 UI 模式，成熟组件库可直接…"
+            ],
+            "security": [
+              "未发现明显安全扣分信号"
+            ]
+          }
+        },
+        "risk_level": null,
+        "flags": [],
+        "cost_risk": {
+          "license": "MIT",
+          "requires_manual_license_confirm": false,
+          "maintenance": "最近提交 2026-12-15，open issues 2",
+          "integration_cost": "中（模式移植+自研适配层）"
+        },
+        "replaces": "手写对话/工具卡渲染逻辑",
+        "rollback": {
+          "steps": [
+            "集成记录置 rolled_back，停用开关/移除依赖登记",
+            "requirements/package.json 移除该包锁定行",
+            "借用清单移除对应条目（保留回滚记录）",
+            "重跑回归子集确认恢复"
+          ]
+        },
+        "capability_summary": "新增UI 组件能力：kokonut-labs/kokonutui"
+      },
+      "sandbox": {
+        "mode": "static_probe",
+        "passed": true,
+        "steps": [
+          {
+            "step": "repo_static_check",
+            "exit_code": 0,
+            "log_tail": "top_level=['.agents', '.agents/skills', '.agents/skills/building-components', '.agents/skills/building-components/SKILL.md', '.agents/skills/building-components/references', '.agents/skills/building-components/references/accessibility.mdx', '.agents/skills/building-components/references/as-child.mdx', '.agents/skills/building-components/references/composition.mdx', '.agents/skills/building-components/references/data-attributes.mdx', '.agents/skills/building-components/references/definitions.mdx', '.agents/skills/building-components/references/design-tokens.mdx', '.agents/skills/building-components/references/docs.mdx', '.agents/skills/building-components/references/marketplaces.mdx', '.agents/skills/building-components/references/npm.mdx', '.agents/skills/building-components/references/polymorphism.mdx', '.agents/skills/building-components/references/principles.mdx', '.agents/skills/building-components/references/registry.mdx', '.agents/skills/building-components/references/state.mdx', '.agents/skills/building-components/references/styling.mdx', '.agents/skills/building-components/references/types.mdx']"
+          }
+        ],
+        "summary": "静态核查：许可证文件=有、测试目录=无、安装脚本=无；未执行仓库代码",
+        "duration_s": 1.58,
+        "repo": "kokonut-labs/kokonutui"
+      },
+      "created_at": "2026-12-16T07:53:26.463035+00:00",
+      "updated_at": "2026-12-16T08:00:16.131718+00:00",
+      "decided_by": null,
+      "decided_at": null,
+      "decision_note": null
+    },
+    {
+      "id": "prop_d290ac67cca9",
+      "candidate_id": "cand_7334c2d9f217",
+      "repo_full_name": "promptfoo/promptfoo",
+      "category": "eval",
+      "status": "pending_approval",
+      "card": {
+        "repo": "promptfoo/promptfoo",
+        "category": "eval",
+        "category_label": "评测体系",
+        "problem": "本产品在「评测体系」的缺口：黄金评测集与回归门禁需要更丰富的断言与红队能力，防止 Agent 能力改动悄悄退化。候选 promptfoo/promptfoo（★28489，MIT，最近提交 2026-12-16）：Test your prompts, agents, and RAGs. Red teaming/pentesting/vulnerability scanning for AI. Compare performance of GPT, Claude, Gemini, DeepSeek, and more. Simple declarative configs with command line and CI/CD integration.  Used by OpenAI and Anthropic.",
+        "integration": {
+          "mode": "package",
+          "package": "promptfoo",
+          "steps": [
+            "核查 npm 官方包 promptfoo 元数据与安装脚本信号",
+            "frontend/package.json 登记依赖并锁定版本",
+            "组件薄封装接入落点：backend/eval/ 黄金评测体系新增断言/红队套件",
+            "前端构建回归（tsc+vite build）并记录借用清单"
+          ],
+          "landing": "backend/eval/ 黄金评测体系新增断言/红队套件"
+        },
+        "scores": {
+          "total": 95.0,
+          "license": 25.0,
+          "activity": 25.0,
+          "fit": 30.0,
+          "security": 15.0,
+          "reasons": {
+            "license": [
+              "MIT 宽松许可，可商用集成"
+            ],
+            "activity": [
+              "近 30 天有提交（0 天前）"
+            ],
+            "fit": [
+              "类别关键词命中 4 个：eval, evaluation, testing, promptfoo",
+              "星数 28489（社区采用度梯度分 7.0）",
+              "对应本产品缺口：黄金评测集与回归门禁需要更丰富的断言与红队能力，防止 Agent 能力改动悄悄退…"
+            ],
+            "security": [
+              "直接依赖 73 个，供应链面大"
+            ]
+          }
+        },
+        "risk_level": null,
+        "flags": [],
+        "cost_risk": {
+          "license": "MIT",
+          "requires_manual_license_confirm": false,
+          "maintenance": "最近提交 2026-12-16，open issues 1126",
+          "integration_cost": "低（包依赖+薄适配）"
+        },
+        "replaces": "部分手写断言逻辑",
+        "rollback": {
+          "steps": [
+            "集成记录置 rolled_back，停用开关/移除依赖登记",
+            "requirements/package.json 移除该包锁定行",
+            "借用清单移除对应条目（保留回滚记录）",
+            "重跑回归子集确认恢复"
+          ]
+        },
+        "capability_summary": "新增评测体系能力：promptfoo/promptfoo"
+      },
+      "sandbox": {
+        "mode": "npm_probe",
+        "passed": true,
+        "package": "promptfoo",
+        "version": "0.128.0",
+        "dep_count": 73,
+        "steps": [
+          {
+            "step": "npm_registry_metadata",
+            "exit_code": 0,
+            "log_tail": "license=MIT deps=73 install_scripts=[]"
+          }
+        ],
+        "summary": "npm 包 promptfoo@0.128.0 元数据核查通过（无安装脚本）；未执行包代码，前端集成须走构建回归",
+        "duration_s": 19.31,
+        "repo": "promptfoo/promptfoo"
+      },
+      "created_at": "2026-12-16T07:53:26.441513+00:00",
+      "updated_at": "2026-12-16T08:00:35.723111+00:00",
+      "decided_by": null,
+      "decided_at": null,
+      "decision_note": null
+    },
+    {
+      "id": "prop_cda3569a8940",
+      "candidate_id": "cand_b7dae319d091",
+      "repo_full_name": "mem0ai/mem0",
+      "category": "memory",
+      "status": "pending_approval",
+      "card": {
+        "repo": "mem0ai/mem0",
+        "category": "memory",
+        "category_label": "记忆系统",
+        "problem": "本产品在「记忆系统」的缺口：商家长期记忆（类目/成本/偏好/否决）需要成熟的提取-更新-召回模式，支撑跨会话连续运营。候选 mem0ai/mem0（★70562，Apache-2.0，最近提交 2026-12-16）：The Memory Layer for AI Agents - Drop-in memory infrastructure for AI agents and apps. Context that persists. Built for production.",
+        "integration": {
+          "mode": "package",
+          "package": "mem0ai",
+          "steps": [
+            "沙箱验证 PyPI 官方包 mem0ai（隔离 venv 安装+功能探针）",
+            "requirements.txt 登记 mem0ai 锁定版本",
+            "薄适配接入落点：backend/app/agent_memory.py 借提取-更新-召回模式（薄适配）",
+            "跑回归子集（自我更新+健康检查）并记录借用清单"
+          ],
+          "landing": "backend/app/agent_memory.py 借提取-更新-召回模式（薄适配）"
+        },
+        "scores": {
+          "total": 95.0,
+          "license": 25.0,
+          "activity": 25.0,
+          "fit": 30.0,
+          "security": 15.0,
+          "reasons": {
+            "license": [
+              "Apache-2.0 宽松许可，可商用集成"
+            ],
+            "activity": [
+              "近 30 天有提交（0 天前）"
+            ],
+            "fit": [
+              "类别关键词命中 3 个：memory, mem0, long-term",
+              "星数 70562（社区采用度梯度分 7.0）",
+              "对应本产品缺口：商家长期记忆（类目/成本/偏好/否决）需要成熟的提取-更新-召回模式，支撑跨会话…"
+            ],
+            "security": [
+              "直接依赖 56 个，供应链面大"
+            ]
+          }
+        },
+        "risk_level": null,
+        "flags": [],
+        "cost_risk": {
+          "license": "Apache-2.0",
+          "requires_manual_license_confirm": false,
+          "maintenance": "最近提交 2026-12-16，open issues 1194",
+          "integration_cost": "低（包依赖+薄适配）"
+        },
+        "replaces": "记忆写入决策的启发式规则（模式层）",
+        "rollback": {
+          "steps": [
+            "集成记录置 rolled_back，停用开关/移除依赖登记",
+            "requirements/package.json 移除该包锁定行",
+            "借用清单移除对应条目（保留回滚记录）",
+            "重跑回归子集确认恢复"
+          ]
+        },
+        "capability_summary": "新增记忆系统能力：mem0ai/mem0"
+      },
+      "sandbox": {
+        "mode": "package_probe",
+        "passed": true,
+        "package": "mem0ai",
+        "version": "2.2.1",
+        "dep_count": 56,
+        "steps": [
+          {
+            "step": "create_venv",
+            "exit_code": 0,
+            "timed_out": false,
+            "duration_s": 12.69,
+            "log_tail": ""
+          },
+          {
+            "step": "pip_install mem0ai==2.2.1（仅官方 PyPI 二进制包）",
+            "exit_code": 0,
+            "timed_out": false,
+            "duration_s": 104.08,
+            "log_tail": "50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 2.5 MB/s eta 0:00:00\nDownloading pytz-2026.6-py2.py3-none-any.whl (506 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 506.3/506.3 kB 2.6 MB/s eta 0:00:00\nDownloading qdrant_client-1.20.1-py3-none-any.whl (472 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 472.0/472.0 kB 2.3 MB/s eta 0:00:00\nDownloading sqlalchemy-2.1.10-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.8 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 2.6 MB/s eta 0:00:00\nDownloading annotated_types-0.8.0-py3-none-any.whl (13 kB)\nDownloading anyio-4.16.0-py3-none-any.whl (134 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.5/134.5 kB 3.2 MB/s eta 0:00:00\nDownloading distro-1.9.0-py3-none-any.whl (20 kB)\nDownloading grpcio-1.86.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (7.4 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.4/7.4 MB 2.5 MB/s eta 0:00:00\nDownloading httpx2-2.18.1-py3-none-any.whl (99 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 99.4/99.4 kB 5.3 MB/s eta 0:00:00\nDownloading httpcore2-2.18.1-py3-none-any.whl (87 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 87.3/87.3 kB 10.0 MB/s eta 0:00:00\nDownloading idna-3.22-py3-none-any.whl (70 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 70.7/70.7 kB 3.4 MB/s eta 0:00:00\nDownloading jiter-0.19.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (338 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 338.1/338.1 kB 3.0 MB/s eta 0:00:00\nDownloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 2.5 MB/s eta 0:00:00\nDownloading portalocker-4.4.2-py3-none-any.whl (129 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 129.7/129.7 kB 4.0 MB/s eta 0:00:00\nDownloading requests-2.34.2-py3-none-any.whl (73 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.1/73.1 kB 64.1 MB/s eta 0:00:00\nDownloading certifi-2026.11.20-py3-none-any.whl (127 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 127.9/127.9 kB 3.1 MB/s eta 0:00:00\nDownloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 kB 205.9 MB/s eta 0:00:00\nDownloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)\nDownloading urllib3-2.8.1-py3-none-any.whl (137 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 137.4/137.4 kB 3.3 MB/s eta 0:00:00\nDownloading sniffio-1.3.1-py3-none-any.whl (10 kB)\nDownloading charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (257 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 257.1/257.1 kB 2.5 MB/s eta 0:00:00\nDownloading h11-0.16.0-py3-none-any.whl (37 kB)\nDownloading h2-4.4.1-py3-none-any.whl (62 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.6/62.6 kB 132.2 MB/s eta 0:00:00\nDownloading truststore-0.10.5-py3-none-any.whl (19 kB)\nDownloading hpack-4.2.0-py3-none-any.whl (34 kB)\nDownloading hyperframe-6.1.0-py3-none-any.whl (13 kB)\nInstalling collected packages: pytz, urllib3, typing-extensions, truststore, sniffio, protobuf, portalocker, numpy, jiter, idna, hyperframe, hpack, h11, distro, charset_normalizer, certifi, annotated-types, typing-inspection, sqlalchemy, requests, pydantic-core, httpcore2, httpcore, h2, grpcio, anyio, pydantic, posthog, httpx2, httpx, openai, qdrant-client, mem0ai\nSuccessfully installed annotated-types-0.8.0 anyio-4.16.0 certifi-2026.11.20 charset_normalizer-3.5.3 distro-1.9.0 grpcio-1.86.1 h11-0.16.0 h2-4.4.1 hpack-4.2.0 httpcore-1.0.9 httpcore2-2.18.1 httpx-0.29.0 httpx2-2.18.1 hyperframe-6.1.0 idna-3.22 jiter-0.19.0 mem0ai-2.2.1 numpy-2.5.5 openai-3.71.0 portalocker-4.4.2 posthog-8.17.7 protobuf-6.33.6 pydantic-2.14.4 pydantic-core-2.50.5 pytz-2026.6 qdrant-client-1.20.1 requests-2.34.2 sniffio-1.3.1 sqlalchemy-2.1.10 truststore-0.10.5 typing-extensions-4.16.0 typing-inspection-0.4.5 urllib3-2.8.1\n"
+          },
+          {
+            "step": "functional_probe",
+            "exit_code": 0,
+            "timed_out": false,
+            "duration_s": 1.48,
+            "log_tail": "mem0 import OK\n"
+          }
+        ],
+        "summary": "mem0ai==2.2.1 隔离安装+功能探针通过：mem0 import OK",
+        "duration_s": 119.16,
+        "repo": "mem0ai/mem0"
+      },
+      "created_at": "2026-12-16T07:53:26.417576+00:00",
+      "updated_at": "2026-12-16T07:57:01.866931+00:00",
+      "decided_by": null,
+      "decided_at": null,
+      "decision_note": null
+    },
+    {
+      "id": "prop_2a3e08e90cae",
+      "candidate_id": "cand_62f566d52ca5",
+      "repo_full_name": "adbar/trafilatura",
+      "category": "data_sources",
+      "status": "pending_approval",
+      "card": {
+        "repo": "adbar/trafilatura",
+        "category": "data_sources",
+        "category_label": "数据源",
+        "problem": "本产品在「数据源」的缺口：选品与比价依赖真实公开数据，结构化抽取与公开接口聚合的质量直接决定结论可信度。候选 adbar/trafilatura（★7346，Apache-2.0，最近提交 2026-12-15）：Python & Command-line tool to gather text and metadata on the Web: Crawling, scraping, extraction, output as CSV, JSON, HTML, MD, TXT, XML",
+        "integration": {
+          "mode": "pattern",
+          "package": "",
+          "steps": [
+            "只读研读仓库设计模式（不引入其运行时/二进制）",
+            "模式薄适配落点：backend/app/sources/ 数据源注册表新增抽取源（惰性导入）",
+            "为适配层补单元测试并跑回归子集",
+            "借用清单记录模式来源与许可证"
+          ],
+          "landing": "backend/app/sources/ 数据源注册表新增抽取源（惰性导入）"
+        },
+        "scores": {
+          "total": 98.5,
+          "license": 25.0,
+          "activity": 25.0,
+          "fit": 28.5,
+          "security": 20.0,
+          "reasons": {
+            "license": [
+              "Apache-2.0 宽松许可，可商用集成"
+            ],
+            "activity": [
+              "近 30 天有提交（1 天前）"
+            ],
+            "fit": [
+              "类别关键词命中 6 个：scraping, crawl, extraction, web, data",
+              "星数 7346（社区采用度梯度分 5.5）",
+              "对应本产品缺口：选品与比价依赖真实公开数据，结构化抽取与公开接口聚合的质量直接决定结论可信度…"
+            ],
+            "security": [
+              "未发现明显安全扣分信号"
+            ]
+          }
+        },
+        "risk_level": null,
+        "flags": [],
+        "cost_risk": {
+          "license": "Apache-2.0",
+          "requires_manual_license_confirm": false,
+          "maintenance": "最近提交 2026-12-15，open issues 48",
+          "integration_cost": "中（模式移植+自研适配层）"
+        },
+        "replaces": "手写网页解析逻辑",
+        "rollback": {
+          "steps": [
+            "集成记录置 rolled_back，停用开关/移除依赖登记",
+            "requirements/package.json 移除该包锁定行",
+            "借用清单移除对应条目（保留回滚记录）",
+            "重跑回归子集确认恢复"
+          ]
+        },
+        "capability_summary": "新增数据源能力：adbar/trafilatura"
+      },
+      "sandbox": {
+        "mode": "static_probe",
+        "passed": true,
+        "steps": [
+          {
+            "step": "repo_static_check",
+            "exit_code": 0,
+            "log_tail": "top_level=['.coveragerc', '.gitattributes', '.github', '.github/FUNDING.yml', '.github/ISSUE_TEMPLATE', '.github/ISSUE_TEMPLATE/bug_report.yml', '.github/ISSUE_TEMPLATE/feature_request.yml', '.github/pull_request_template.md', '.github/workflows', '.github/workflows/codeql.yml', '.github/workflows/tests.yml', '.gitignore', '.readthedocs.yaml', 'AGENTS.md', 'CITATION.cff', 'CONTRIBUTING.md', 'HISTORY.md', 'LICENSE', 'MANIFEST.in', 'README.md']"
+          }
+        ],
+        "summary": "静态核查：许可证文件=有、测试目录=有、安装脚本=无；未执行仓库代码",
+        "duration_s": 0.79,
+        "repo": "adbar/trafilatura"
+      },
+      "created_at": "2026-12-16T07:53:26.396066+00:00",
+      "updated_at": "2026-12-16T07:55:02.623040+00:00",
+      "decided_by": null,
+      "decided_at": null,
+      "decision_note": null
+    },
+    {
+      "id": "prop_5f21f5b521b6",
+      "candidate_id": "cand_b624bfc419a1",
+      "repo_full_name": "modelcontextprotocol/python-sdk",
+      "category": "tools",
+      "status": "pending_approval",
+      "card": {
+        "repo": "modelcontextprotocol/python-sdk",
+        "category": "tools",
+        "category_label": "工具与协议",
+        "problem": "本产品在「工具与协议」的缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避免每类工具重复造轮子。候选 modelcontextprotocol/python-sdk（★25171，MIT，最近提交 2026-12-15）：The official Python SDK for Model Context Protocol servers and clients",
+        "integration": {
+          "mode": "package",
+          "package": "mcp",
+          "steps": [
+            "沙箱验证 PyPI 官方包 mcp（隔离 venv 安装+功能探针）",
+            "requirements.txt 登记 mcp 锁定版本",
+            "薄适配接入落点：backend/app/self_update/github_client.py 等工具层直接使用",
+            "跑回归子集（自我更新+健康检查）并记录借用清单"
+          ],
+          "landing": "backend/app/self_update/github_client.py 等工具层直接使用"
+        },
+        "scores": {
+          "total": 97.0,
+          "license": 25.0,
+          "activity": 25.0,
+          "fit": 30.0,
+          "security": 17.0,
+          "reasons": {
+            "license": [
+              "MIT 宽松许可，可商用集成"
+            ],
+            "activity": [
+              "近 30 天有提交（0 天前）"
+            ],
+            "fit": [
+              "类别关键词命中 3 个：mcp, protocol, sdk",
+              "星数 25171（社区采用度梯度分 7.0）",
+              "对应本产品缺口：工具注册表与 MCP 工具面需要标准协议与通用工具库（缓存/重试/限流）支撑，避…"
+            ],
+            "security": [
+              "直接依赖 19 个"
+            ]
+          }
+        },
+        "risk_level": null,
+        "flags": [],
+        "cost_risk": {
+          "license": "MIT",
+          "requires_manual_license_confirm": false,
+          "maintenance": "最近提交 2026-12-15，open issues 186",
+          "integration_cost": "低（包依赖+薄适配）"
+        },
+        "replaces": "进程内手写缓存/重试胶水",
+        "rollback": {
+          "steps": [
+            "集成记录置 rolled_back，停用开关/移除依赖登记",
+            "requirements/package.json 移除该包锁定行",
+            "借用清单移除对应条目（保留回滚记录）",
+            "重跑回归子集确认恢复"
+          ]
+        },
+        "capability_summary": "新增工具与协议能力：modelcontextprotocol/python-sdk"
+      },
+      "sandbox": {
+        "mode": "package_probe",
+        "passed": true,
+        "package": "mcp",
+        "version": "2.3.0",
+        "dep_count": 19,
+        "steps": [
+          {
+            "step": "create_venv",
+            "exit_code": 0,
+            "timed_out": false,
+            "duration_s": 5.22,
+            "log_tail": ""
+          },
+          {
+            "step": "pip_install mcp==2.3.0（仅官方 PyPI 二进制包）",
+            "exit_code": 0,
+            "timed_out": false,
+            "duration_s": 79.5,
+            "log_tail": "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 368.7/368.7 kB 1.7 MB/s eta 0:00:00\nDownloading mcp_types-2.3.0-py3-none-any.whl (69 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 69.1/69.1 kB 1.5 MB/s eta 0:00:00\nDownloading anyio-4.16.0-py3-none-any.whl (134 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.5/134.5 kB 3.4 MB/s eta 0:00:00\nDownloading httpx2-2.18.1-py3-none-any.whl (99 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 99.4/99.4 kB 4.4 MB/s eta 0:00:00\nDownloading httpcore2-2.18.1-py3-none-any.whl (87 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 87.3/87.3 kB 3.7 MB/s eta 0:00:00\nDownloading jsonschema-4.26.0-py3-none-any.whl (90 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 90.6/90.6 kB 3.5 MB/s eta 0:00:00\nDownloading opentelemetry_api-1.46.1-py3-none-any.whl (65 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 65.4/65.4 kB 7.5 MB/s eta 0:00:00\nDownloading pydantic-2.14.4-py3-none-any.whl (494 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 494.9/494.9 kB 2.5 MB/s eta 0:00:00\nDownloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 2.5 MB/s eta 0:00:00\nDownloading pyjwt-2.15.1-py3-none-any.whl (33 kB)\nDownloading python_multipart-0.0.34-py3-none-any.whl (32 kB)\nDownloading sse_starlette-4.0.1-py3-none-any.whl (23 kB)\nDownloading starlette-1.10.0-py3-none-any.whl (80 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 80.6/80.6 kB 4.2 MB/s eta 0:00:00\nDownloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 kB 260.9 MB/s eta 0:00:00\nDownloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)\nDownloading uvicorn-0.57.0-py3-none-any.whl (89 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 89.5/89.5 kB 259.5 MB/s eta 0:00:00\nDownloading annotated_types-0.8.0-py3-none-any.whl (13 kB)\nDownloading attrs-26.1.0-py3-none-any.whl (67 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 67.5/67.5 kB 3.1 MB/s eta 0:00:00\nDownloading click-8.5.1-py3-none-any.whl (126 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 126.2/126.2 kB 2.4 MB/s eta 0:00:00\nDownloading cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl (4.9 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.9/4.9 MB 3.0 MB/s eta 0:00:00\nDownloading h11-0.16.0-py3-none-any.whl (37 kB)\nDownloading idna-3.22-py3-none-any.whl (70 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 70.7/70.7 kB 307.5 MB/s eta 0:00:00\nDownloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)\nDownloading referencing-0.37.0-py3-none-any.whl (26 kB)\nDownloading rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (371 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 371.3/371.3 kB 3.0 MB/s eta 0:00:00\nDownloading truststore-0.10.5-py3-none-any.whl (19 kB)\nDownloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 221.8/221.8 kB 6.4 MB/s eta 0:00:00\nDownloading pycparser-3.12-py3-none-any.whl (62 kB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.6/62.6 kB 197.6 MB/s eta 0:00:00\nInstalling collected packages: typing-extensions, truststore, rpds-py, python-multipart, pyjwt, pycparser, idna, h11, click, attrs, annotated-types, uvicorn, typing-inspection, referencing, pydantic-core, opentelemetry-api, httpcore2, cffi, anyio, starlette, pydantic, jsonschema-specifications, httpx2, cryptography, sse-starlette, mcp-types, jsonschema, mcp\nSuccessfully installed annotated-types-0.8.0 anyio-4.16.0 attrs-26.1.0 cffi-2.1.1 click-8.5.1 cryptography-51.0.1 h11-0.16.0 httpcore2-2.18.1 httpx2-2.18.1 idna-3.22 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 mcp-2.3.0 mcp-types-2.3.0 opentelemetry-api-1.46.1 pycparser-3.12 pydantic-2.14.4 pydantic-core-2.50.5 pyjwt-2.15.1 python-multipart-0.0.34 referencing-0.37.0 rpds-py-2026.9.1 sse-starlette-4.0.1 starlette-1.10.0 truststore-0.10.5 typing-extensions-4.16.0 typing-inspection-0.4.5 uvicorn-0.57.0\n"
+          },
+          {
+            "step": "functional_probe",
+            "exit_code": 0,
+            "timed_out": false,
+            "duration_s": 8.3,
+            "log_tail": "mcp import OK \n"
+          }
+        ],
+        "summary": "mcp==2.3.0 隔离安装+功能探针通过：mcp import OK",
+        "duration_s": 94.17,
+        "repo": "modelcontextprotocol/python-sdk"
+      },
+      "created_at": "2026-12-16T07:53:26.374957+00:00",
+      "updated_at": "2026-12-16T07:55:01.711947+00:00",
+      "decided_by": null,
+      "decided_at": null,
+      "decision_note": null
+    },
+    {
+      "id": "prop_0c40b1b88c37",
+      "candidate_id": "cand_d4bf319f15a6",
+      "repo_full_name": "langchain-ai/langchain",
+      "category": "agent_framework",
+      "status": "pending_approval",
+      "card": {
+        "repo": "langchain-ai/langchain",
+        "category": "agent_framework",
+        "category_label": "Agent 框架",
+        "problem": "本产品在「Agent 框架」的缺口：自主循环调度与多专家协作仍在演进，成熟编排框架的检查点/人机中断/子图模式可降低自研调度成本。候选 langchain-ai/langchain（★150850，MIT，最近提交 2026-12-15）：The agent engineering platform.",
+        "integration": {
+          "mode": "pattern",
+          "package": "",
+          "steps": [
+            "只读研读仓库设计模式（不引入其运行时/二进制）",
+            "模式薄适配落点：backend/app/agents/ 编排层薄适配，不替换既有 LoopEngine 缰绳",
+            "为适配层补单元测试并跑回归子集",
+            "借用清单记录模式来源与许可证"
+          ],
+          "landing": "backend/app/agents/ 编排层薄适配，不替换既有 LoopEngine 缰绳"
+        },
+        "scores": {
+          "total": 100.0,
+          "license": 25.0,
+          "activity": 25.0,
+          "fit": 30.0,
+          "security": 20.0,
+          "reasons": {
+            "license": [
+              "MIT 宽松许可，可商用集成"
+            ],
+            "activity": [
+              "近 30 天有提交（0 天前）"
+            ],
+            "fit": [
+              "类别关键词命中 3 个：agent, langgraph, llm",
+              "星数 150850（社区采用度梯度分 7.0）",
+              "对应本产品缺口：自主循环调度与多专家协作仍在演进，成熟编排框架的检查点/人机中断/子图模式可降低…"
+            ],
+            "security": [
+              "未发现明显安全扣分信号"
+            ]
+          }
+        },
+        "risk_level": null,
+        "flags": [],
+        "cost_risk": {
+          "license": "MIT",
+          "requires_manual_license_confirm": false,
+          "maintenance": "最近提交 2026-12-15，open issues 846",
+          "integration_cost": "中（模式移植+自研适配层）"
+        },
+        "replaces": "部分自研调度胶水（检查点/中断模式借鉴）",
+        "rollback": {
+          "steps": [
+            "集成记录置 rolled_back，停用开关/移除依赖登记",
+            "requirements/package.json 移除该包锁定行",
+            "借用清单移除对应条目（保留回滚记录）",
+            "重跑回归子集确认恢复"
+          ]
+        },
+        "capability_summary": "新增Agent 框架能力：langchain-ai/langchain"
+      },
+      "sandbox": {
+        "mode": "static_probe",
+        "passed": true,
+        "steps": [
+          {
+            "step": "repo_static_check",
+            "exit_code": 0,
+            "log_tail": "top_level=['.devcontainer', '.devcontainer/README.md', '.devcontainer/devcontainer.json', '.devcontainer/docker-compose.yaml', '.dockerignore', '.editorconfig', '.gitattributes', '.github', '.github/CODEOWNERS', '.github/ISSUE_TEMPLATE', '.github/ISSUE_TEMPLATE/bug-report.yml', '.github/ISSUE_TEMPLATE/config.yml', '.github/ISSUE_TEMPLATE/feature-request.yml', '.github/ISSUE_TEMPLATE/privileged.yml', '.github/ISSUE_TEMPLATE/task.yml', '.github/PULL_REQUEST_TEMPLATE.md', '.github/actions', '.github/actions/uv_setup', '.github/actions/uv_setup/action.yml', '.github/dependabot.yml']"
+          }
+        ],
+        "summary": "静态核查：许可证文件=有、测试目录=无、安装脚本=无；未执行仓库代码",
+        "duration_s": 0.87,
+        "repo": "langchain-ai/langchain"
+      },
+      "created_at": "2026-12-16T07:53:26.334880+00:00",
+      "updated_at": "2026-12-16T07:53:27.400193+00:00",
+      "decided_by": null,
+      "decided_at": null,
+      "decision_note": null
+    }
+  ],
+  "integrations": [
+    {
+      "id": "integ_69759badf548",
+      "proposal_id": "prop_1fe9053287d7",
+      "repo_full_name": "walidboulanouar/freefall",
+      "mode": "pattern",
+      "version": "",
+      "status": "integrated",
+      "regression": {
+        "passed": true,
+        "tests": [],
+        "output_tail": "回归见 tests/test_freefall_deep.py（Freefall 线已跑绿）"
+      },
+      "borrow_ref": "",
+      "detail": {
+        "source": "backfill",
+        "steps": [
+          "本轮 Freefall 线已集成其模式与 MCP 连接器治理（只读研读、未运行安装脚本），回填闭环记录"
+        ],
+        "actor": "owner-acceptance(线B验收)"
+      },
+      "created_at": "2026-12-16T07:58:51.907930+00:00",
+      "rolled_back_at": null
+    },
+    {
+      "id": "integ_1fc83165670e",
+      "proposal_id": "prop_9926422509a8",
+      "repo_full_name": "assistant-ui/assistant-ui",
+      "mode": "package",
+      "version": "",
+      "status": "integrated",
+      "regression": {
+        "passed": true,
+        "tests": [],
+        "output_tail": "前端构建回归由工作台线执行（tsc/vite build 见其证据）"
+      },
+      "borrow_ref": "",
+      "detail": {
+        "source": "backfill",
+        "steps": [
+          "本轮工作台线已集成 assistant-ui Tool UI 原语（前端），回填闭环记录；沙箱证据以 npm 元数据核查为准"
+        ],
+        "actor": "owner-acceptance(线B验收)"
+      },
+      "created_at": "2026-12-16T07:58:49.594419+00:00",
+      "rolled_back_at": null
+    },
+    {
+      "id": "integ_e98bef4aaaa5",
+      "proposal_id": "prop_e239323a3296",
+      "repo_full_name": "tkem/cachetools",
+      "mode": "package",
+      "version": "8.0.5",
+      "status": "integrated",
+      "regression": {
+        "passed": true,
+        "exit_code": 0,
+        "tests": [
+          "tests/test_self_update.py",
+          "tests/test_health_ready.py"
+        ],
+        "duration_s": 91.75,
+        "output_tail": "...................ssssssss........ssss..ss..                            [100%]\n=============================== warnings summary ===============================\ntests/test_self_update.py::test_api_admin_overview\n  /home/hatch/workspace/commercepilot/backend/app/main.py:176: DeprecationWarning: \n          on_event is deprecated, use lifespan dependencies instead.\n  \n          Read more about it in the\n          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).\n          \n    @app.on_event(\"startup\")\n\ntests/test_self_update.py::test_api_admin_overview\ntests/test_self_update.py::test_api_admin_overview\n  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: \n          on_event is deprecated, use lifespan dependencies instead.\n  \n          Read more about it in the\n          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).\n          \n    return self.router.on_event(event_type)  # ty: ignore[deprecated]\n\ntests/test_self_update.py::test_api_admin_overview\n  /home/hatch/workspace/commercepilot/backend/app/main.py:252: DeprecationWarning: \n          on_event is deprecated, use lifespan dependencies instead.\n  \n          Read more about it in the\n          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).\n          \n    @app.on_event(\"shutdown\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n31 passed, 14 skipped, 4 warnings in 88.02s (0:01:28)\n"
+      },
+      "borrow_ref": "",
+      "detail": {
+        "actor": "owner-acceptance(线B验收)",
+        "steps": [
+          "requirements 登记：cachetools==8.0.5  # self-update:prop_e239323a3296",
+          "pip install cachetools==8.0.5 exit=0",
+          "借用清单写入：docs/borrow-list.md#self-update:prop_e239323a3296"
+        ]
+      },
+      "created_at": "2026-12-16T07:57:10.771305+00:00",
+      "rolled_back_at": null
+    }
+  ],
+  "config": {
+    "period_days": 7,
+    "auto_integrate": false,
+    "auto_min_score": 80,
+    "categories": [
+      "agent_framework",
+      "tools",
+      "data_sources",
+      "memory",
+      "eval",
+      "ui_components"
+    ],
+    "sandbox_timeout_s": 240,
+    "max_sandbox_per_run": 4,
+    "proposal_min_score": 50
+  },
+  "cache_backend_after_integration": "cachetools.TTLCache",
+  "note": "试用后端已补 proxy.env 环境文件（unit 增加 EnvironmentFile），API 内沙箱复跑通过"
+}

@@ -361,6 +361,8 @@ def run_anomaly_inspection(run: dict, plan, ctx) -> dict:
     return {"result_quality": quality, "missing_items": missing_items,
             "pending_approval": pending,
             "artifacts": [report_art, repl_art, draft_art],
+            "skipped_steps": [] if pending else ["commit_tickets"],
+            "skip_reason": "无高严重度异常，无需转工单",
             "stop_reason": None}
 
 
@@ -470,9 +472,217 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
         "payload": {"data_status": result.get("data_status"),
                     "candidate_count": len(candidates)}})
     evidence_ids.append(ev_id)
-    ctx.end_step("research", f"候选 {len(candidates)} 个")
 
     sufficient, missing = _selection_sufficiency(result, user_cost, user_price)
+
+    # 证据不足处置：先诊断缺因、自动修复（最多 3 轮补查），修不了才
+    # 带行动卡收尾——不直接拒绝、不把排查负担推给用户。
+    from .agent_evidence_repair import (
+        GAP_CACHE_STALE, GAP_COST_MISSING, MAX_REPAIR_ROUNDS,
+        build_action_required, classify_selection_gaps,
+        expansion_variants, lookup_cost, touchpoint)
+
+    gaps, repair_attempts = [], []
+    cost_source, cost_pending = None, False
+
+    def _emit_repair(etype, payload):
+        fn = getattr(ctx, "emit_event", None)
+        if callable(fn):
+            fn(etype, payload, step_id="research", agent_role="Selector")
+
+    def _priced_count(cands):
+        n = 0
+        for c in cands or []:
+            prov = c.get("provenance") or {}
+            if (prov.get("priced_samples") or prov.get("priced_count")
+                    or c.get("price_cny")):
+                n += 1
+        return n
+
+    if not sufficient:
+        gaps = classify_selection_gaps(
+            result, missing, tool_ok=res.ok,
+            tool_error=getattr(res, "error", "") or "")
+        _emit_repair("evidence.gap_diagnosed", {
+            "gaps": gaps, "missing_items": missing, "keyword": keyword,
+            "data_status": result.get("data_status"),
+            "repair_plan": [a for g in gaps for a in g["repair_actions"]],
+            "max_repair_rounds": MAX_REPAIR_ROUNDS,
+            "touchpoint": touchpoint("none", False, True, "自动排查")})
+        tried_variants, cost_tried, alt_source_tried = [], False, False
+        tried_markets = {scope.get("market") or "both"}
+        for round_no in range(1, MAX_REPAIR_ROUNDS + 1):
+            if sufficient:
+                break
+            gaps_now = classify_selection_gaps(result, missing)
+            kinds = {g["kind"] for g in gaps_now}
+            if (GAP_COST_MISSING in kinds and user_cost is None
+                    and not cost_tried):
+                cost_tried = True
+                top0 = clean_candidates[0] if clean_candidates else {}
+                _emit_repair("evidence.repair_attempted", {
+                    "gap_kind": GAP_COST_MISSING,
+                    "action": "merchant_memory_or_default_cost",
+                    "attempt": round_no, "max_attempts": MAX_REPAIR_ROUNDS,
+                    "keyword": keyword,
+                    "note": "查商家记忆/商家成本配置自动填充成本"})
+                found = lookup_cost(keyword, top0.get("name") or "",
+                                    top0.get("platforms") or [],
+                                    selection_ctx)
+                attempt = {"gap_kind": GAP_COST_MISSING,
+                           "action": "merchant_memory_or_default_cost",
+                           "attempt": round_no, "outcome": "not_found"}
+                if found:
+                    user_cost = found["cost_cny"]
+                    cost_source = found["cost_source"]
+                    cost_pending = bool(found["pending_confirmation"])
+                    ev = ctx.add_evidence("research", {
+                        "source": ("merchant_default_cost" if cost_pending
+                                   else "merchant_cost_config"),
+                        "domain": "selection",
+                        "resource_ref": f"cost:{keyword}",
+                        "fetched_at": _now(),
+                        "content_hash": content_hash_of(found),
+                        "is_demo": False,
+                        "quality_scope": ("默认成本·待确认" if cost_pending
+                                          else "商家成本配置"),
+                        "summary": (f"成本自动填充 ¥{user_cost}"
+                                    f"（{'默认·待确认' if cost_pending else '商家成本配置'}）"),
+                        "payload": found})
+                    evidence_ids.append(ev)
+                    attempt["outcome"] = "repaired"
+                    attempt["cost_cny"] = user_cost
+                    attempt["cost_source"] = cost_source
+                    _emit_repair("evidence.repaired", {
+                        "gap_kind": GAP_COST_MISSING,
+                        "action": "merchant_memory_or_default_cost",
+                        "attempt": round_no, "cost_cny": user_cost,
+                        "cost_source": cost_source,
+                        "pending_confirmation": cost_pending,
+                        "evidence_id": ev,
+                        "note": ("已用默认成本填充（待确认），结论质量封顶 partial"
+                                 if cost_pending else
+                                 "已用商家成本配置填充成本")})
+                repair_attempts.append(attempt)
+                sufficient, missing = _selection_sufficiency(
+                    result, user_cost, user_price)
+                continue
+            non_cost = [g for g in gaps_now
+                        if g["kind"] != GAP_COST_MISSING]
+            gap_kind = (non_cost[0]["kind"] if non_cost
+                        else "query_too_narrow")
+            variants = [v for v in expansion_variants(keyword)
+                        if v not in tried_variants]
+            if variants:
+                call_kw = variants[0]
+                tried_variants.append(call_kw)
+                call_market = scope.get("market") or "both"
+                action = "expand_query"
+            elif "domestic" not in tried_markets:
+                call_kw, call_market = keyword, "domestic"
+                tried_markets.add(call_market)
+                action = ("refresh_cache_retry"
+                          if gap_kind == GAP_CACHE_STALE
+                          else "switch_source_retry")
+            elif not alt_source_tried:
+                alt_source_tried = True
+                _emit_repair("evidence.repair_attempted", {
+                    "gap_kind": gap_kind, "action": "switch_source_retry",
+                    "attempt": round_no, "max_attempts": MAX_REPAIR_ROUNDS,
+                    "tool": "search_hotspots", "keyword": keyword,
+                    "note": "选品源未补齐，切换热点/需求源补查"})
+                attempt = {"gap_kind": gap_kind,
+                           "action": "switch_source_retry",
+                           "attempt": round_no, "tool": "search_hotspots",
+                           "outcome": "failed"}
+                try:
+                    res_alt = ctx.call_tool(
+                        "research", "search_hotspots",
+                        {"market": "all", "limit": 5}, agent="Scout")
+                except Exception:
+                    res_alt = None
+                if res_alt is not None and res_alt.ok:
+                    ev = ctx.add_evidence("research", {
+                        "source": "search_hotspots", "domain": "selection",
+                        "resource_ref": f"hotspots:{keyword}",
+                        "fetched_at": _now(),
+                        "content_hash": content_hash_of(res_alt.value),
+                        "is_demo": bool(isinstance(res_alt.value, dict)
+                                        and res_alt.value.get("is_demo")),
+                        "quality_scope": "热点/需求补查证据",
+                        "summary": "热点源补查证据已入账",
+                        "payload": res_alt.value
+                        if isinstance(res_alt.value, (dict, list))
+                        else {"value": res_alt.value}})
+                    evidence_ids.append(ev)
+                    attempt["outcome"] = "evidence_added"
+                    _emit_repair("evidence.repaired", {
+                        "gap_kind": gap_kind,
+                        "action": "switch_source_retry",
+                        "attempt": round_no, "tool": "search_hotspots",
+                        "evidence_id": ev,
+                        "note": "已切换热点源补到需求证据"})
+                repair_attempts.append(attempt)
+                sufficient, missing = _selection_sufficiency(
+                    result, user_cost, user_price)
+                continue
+            else:
+                break
+            _emit_repair("evidence.repair_attempted", {
+                "gap_kind": gap_kind, "action": action,
+                "attempt": round_no, "max_attempts": MAX_REPAIR_ROUNDS,
+                "tool": "selection.analyze", "keyword": call_kw,
+                "market": call_market,
+                "note": ("自动扩大查询词补查" if action == "expand_query"
+                         else "切换数据源/刷新缓存重试")})
+            attempt = {"gap_kind": gap_kind, "action": action,
+                       "attempt": round_no, "keyword": call_kw,
+                       "market": call_market, "outcome": "failed"}
+            res2 = ctx.call_tool("research", "selection.analyze",
+                                 {"keyword": call_kw,
+                                  "market": call_market},
+                                 agent="Selector")
+            if res2.ok and isinstance(res2.value, dict):
+                new_result = res2.value
+                new_candidates = new_result.get("candidates") or []
+                new_clean, _ = sanitize_payload(new_candidates)
+                ev = ctx.add_evidence("research", {
+                    "source": "selection.analyze", "domain": "selection",
+                    "resource_ref": f"selection:{call_kw}",
+                    "fetched_at": _now(),
+                    "content_hash": content_hash_of(new_clean),
+                    "is_demo": new_result.get("data_status") in (
+                        "demo_only", "insufficient_data"),
+                    "quality_scope": f"data_status={new_result.get('data_status')}",
+                    "summary": (f"补查候选 {len(new_candidates)} 个"
+                                f"（{action}：{call_kw}）"),
+                    "payload": {"data_status": new_result.get("data_status"),
+                                "candidate_count": len(new_candidates),
+                                "repair_of": keyword, "action": action}})
+                evidence_ids.append(ev)
+                if new_candidates and (_priced_count(new_candidates)
+                                       > _priced_count(candidates)
+                                       or not candidates):
+                    result, candidates = new_result, new_candidates
+                    clean_candidates = new_clean
+                    attempt["outcome"] = "repaired"
+                elif new_candidates:
+                    attempt["outcome"] = "evidence_added"
+                sufficient, missing = _selection_sufficiency(
+                    result, user_cost, user_price)
+                if attempt["outcome"] == "repaired" or sufficient:
+                    _emit_repair("evidence.repaired", {
+                        "gap_kind": gap_kind, "action": action,
+                        "attempt": round_no, "keyword": call_kw,
+                        "market": call_market, "evidence_id": ev,
+                        "candidate_count": len(new_candidates),
+                        "note": "补查已补到带价候选，继续利润测算"})
+            repair_attempts.append(attempt)
+            sufficient, missing = _selection_sufficiency(
+                result, user_cost, user_price)
+
+    ctx.end_step("research", f"候选 {len(candidates)} 个")
+
     verified_part = {
         "keyword": keyword, "data_status": result.get("data_status"),
         "candidates": [{"name": c.get("name"), "verdict": c.get("verdict"),
@@ -480,13 +690,19 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
                         "provenance": c.get("provenance")}
                        for c in clean_candidates[:10]],
         "missing_items": missing,
+        "gap_diagnosis": gaps, "repair_attempts": repair_attempts,
+        "cost_source": cost_source,
     }
     if not sufficient:
+        action_required = build_action_required(gaps, repair_attempts,
+                                                missing)
         art = ctx.create_artifact("research", "selection_research_partial",
                                   verified_part, evidence_ids)
         return {"result_quality": "partial", "missing_items": missing,
                 "needs_input": [m["item"] + "：" + m["hint"] for m in missing],
                 "pending_approval": None, "artifacts": [art],
+                "gap_diagnosis": gaps, "repair_attempts": repair_attempts,
+                "action_required": action_required,
                 "stop_reason": "insufficient_evidence"}
 
     # 利润测算（确定性）：优先用户补充价/成本，其次候选带价与成本口径
@@ -518,7 +734,9 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
     decision = {"keyword": keyword, "go": go,
                 "verdict": "go" if go else "no_go",
                 "basis": {"profit": profit, "threshold_margin_rate": 0.15,
-                          "candidate_verdict": top.get("verdict")},
+                          "candidate_verdict": top.get("verdict"),
+                          "cost_source": cost_source,
+                          "cost_pending_confirmation": cost_pending},
                 "verified_part": verified_part}
     dec_art = ctx.create_artifact("decision", "selection_decision", decision,
                                   evidence_ids)
@@ -548,9 +766,15 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
     _quality = "verified" if profit else "partial"
     if profit and user_cost and user_price:
         _quality = "partial"  # user_provided 价/成本依据：结论部分查证，明示口径
+    if cost_pending:
+        _quality = "partial"  # 默认成本·待确认：明示来源，结论质量封顶
     return {"result_quality": _quality,
             "missing_items": [], "needs_input": None,
             "pending_approval": pending, "artifacts": artifacts,
+            "gap_diagnosis": gaps, "repair_attempts": repair_attempts,
+            # no-go 时物料/交付步骤明确跳过（计划卡不再假装待执行）
+            "skipped_steps": [] if go else ["listing_draft", "deliver"],
+            "skip_reason": "go/no-go 结论为 no-go，未生成上架物料",
             "stop_reason": None}
 
 

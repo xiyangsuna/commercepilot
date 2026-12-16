@@ -1002,6 +1002,10 @@ export interface RunSnapshot {
   goal?: string;
   domain?: string;
   blocking_reason?: string | null;
+  /** 待答问题结构化载荷（后端补齐中；前端双通道渲染的快照通道，原始对象透传给 reducer 解析）。 */
+  pending_question?: unknown;
+  /** 结论缺失项（证据不足时明示还缺什么）。 */
+  missing_items?: string[];
   created_at: string | null;
   updated_at: string | null;
 }
@@ -1240,6 +1244,17 @@ export function normalizeRunSnapshot(rawIn: unknown): RunSnapshot {
     goal: asStr(r.goal ?? r.instruction) || undefined,
     domain: asStr(r.domain) || undefined,
     blocking_reason: asStr(r.blocking_reason) || null,
+    pending_question: r.pending_question ?? (r.blocking && typeof r.blocking === 'object' ? (r.blocking as Raw).question ?? r.blocking : undefined),
+    missing_items: asArr<unknown>(r.missing_items ?? r.missing).map((x) => {
+      if (typeof x === 'string') return x.trim();
+      if (x && typeof x === 'object') {
+        const o = x as Raw;
+        const name = asStr(o.item ?? o.name ?? o.label ?? o.field).trim();
+        const hint = asStr(o.hint ?? o.detail ?? o.reason).trim();
+        return name && hint ? `${name}：${hint}` : name || hint;
+      }
+      return '';
+    }).filter(Boolean),
     created_at: asStr(r.created_at) || null,
     updated_at: asStr(r.updated_at) || null,
   };

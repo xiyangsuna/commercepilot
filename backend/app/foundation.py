@@ -76,6 +76,27 @@ def job_automation_task(task: str):
     automation.run_once(task)
 
 
+def job_self_update_scout():
+    """自我更新侦察（线 B）：按 su_config.period_days 周期跑一轮。
+
+    每日触发本 job 做到期检查：距上次完成侦察 ≥ period_days 才真跑，
+    周期由管理端配置（默认 7 天≈每周）。SELF_UPDATE_ENABLED=0 关闭。
+    """
+    if os.environ.get("SELF_UPDATE_ENABLED", "1") == "0":
+        return
+    from .self_update import service, store
+    cfg = store.get_config()
+    runs = [r for r in store.list_runs(limit=5) if r["status"] == "completed"]
+    if runs and runs[0].get("finished_at"):
+        try:
+            last = datetime.fromisoformat(runs[0]["finished_at"])
+            if (_now() - last).total_seconds() < cfg["period_days"] * 86400:
+                return
+        except Exception:
+            pass
+    service.run_scout("scheduled")
+
+
 def _build_scheduler():
     from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
     from apscheduler.schedulers.background import BackgroundScheduler
@@ -111,6 +132,11 @@ def _register_jobs(scheduler):
                     job_automation_task,
                     IntervalTrigger(seconds=automation.task_interval(task)),
                     args=[task], id=f"automation-{task}", replace_existing=True)
+    # 自我更新侦察（线 B）：每日到期检查，周期由 su_config 配置（默认每周）
+    if os.environ.get("SELF_UPDATE_ENABLED", "1") == "1":
+        scheduler.add_job(job_self_update_scout,
+                          IntervalTrigger(hours=24),
+                          id="self-update-scout", replace_existing=True)
 
 
 def start_foundation() -> dict:

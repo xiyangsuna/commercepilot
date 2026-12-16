@@ -708,7 +708,10 @@ def _explicit_side_effect_names() -> dict:
     try:
         from .connectors.mcp_tools import MCP_TOOL_DESCRIPTORS
         for d in MCP_TOOL_DESCRIPTORS:
-            out[d["name"]] = "explicit" if "side_effect" in d else "derived"
+            ann = d.get("annotations") or {}
+            out[d["name"]] = ("explicit" if ("side_effect" in d
+                                             or "side_effect" in ann)
+                              else "derived")
     except Exception:
         pass
     try:
@@ -739,8 +742,17 @@ def _tool_connector_map() -> dict:
         "request_approval": ("approval", "审批请求"),
     }
     try:
+        from .connectors.freefall_connector import FREEFALL_TOOL_DEFS
+        for _name in FREEFALL_TOOL_DEFS:
+            out[_name] = ("freefall", "Freefall（桌面电脑操作 MCP）",
+                          "mcp_server")
+    except Exception:
+        pass
+    try:
         from .connectors.mcp_tools import MCP_TOOL_DESCRIPTORS
         for d in MCP_TOOL_DESCRIPTORS:
+            if d["name"].startswith("freefall."):
+                continue  # Freefall 映射已在上方登记（mcp_server）
             cid, cname = platform_of.get(
                 d["name"], ("connector-tools", "连接器工具服务"))
             out[d["name"]] = (cid, cname, "platform_connector")
@@ -1121,6 +1133,53 @@ def _write_safety() -> dict:
     }
 
 
+def smoothness_metrics(runs=None) -> dict:
+    """运行丝滑度治理指标（Agent 体验重做轮）：看门狗恢复、停滞报错、
+    澄清自动填充、证据修复成功率。全部来自 agent_run_events 真实聚合，
+    无事件时诚实空态，不造假。"""
+    if not _table_exists("agent_run_events"):
+        return {"available": False,
+                "note": "agent_run_events 表不存在，丝滑度指标无从聚合"}
+    rows = _rows(
+        "SELECT type AS event_type, COUNT(*) AS n FROM agent_run_events"
+        " WHERE type IN ('watchdog.triggered','watchdog.recovered',"
+        "'input.auto_filled','input.required','evidence.gap_diagnosed',"
+        "'evidence.repair_attempted','evidence.repaired',"
+        "'evidence.action_required','approval.required',"
+        "'clarification.timeout','step.blocked')"
+        " GROUP BY type")
+    counts = {r["event_type"]: int(r["n"] or 0) for r in rows}
+    runs = runs if runs is not None else _runs()
+    stall_failed = [r.get("run_id") for r in runs
+                    if r.get("run_status") == "failed"
+                    and any(k in str(r.get("stop_reason") or "")
+                            for k in ("stall", "watchdog", "停滞", "看门狗"))]
+    diagnosed = counts.get("evidence.gap_diagnosed", 0)
+    repaired = counts.get("evidence.repaired", 0)
+    return {
+        "available": True,
+        "watchdog_triggered": counts.get("watchdog.triggered", 0),
+        "watchdog_recovered": counts.get("watchdog.recovered", 0),
+        "stall_failed_runs": len(stall_failed),
+        "stall_failed_sample": stall_failed[:20],
+        "auto_filled": counts.get("input.auto_filled", 0),
+        "input_required": counts.get("input.required", 0),
+        "clarification_timeouts": counts.get("clarification.timeout", 0),
+        "evidence_gap_diagnosed": diagnosed,
+        "evidence_repair_attempted": counts.get("evidence.repair_attempted", 0),
+        "evidence_repaired": repaired,
+        "evidence_action_required": counts.get("evidence.action_required", 0),
+        "evidence_repair_success_rate": (
+            round(repaired / diagnosed, 4) if diagnosed else None),
+        "approval_required": counts.get("approval.required", 0),
+        "step_blocked": counts.get("step.blocked", 0),
+        "basis": ("看门狗恢复 = watchdog.recovered 事件数；停滞报错 = "
+                  "failed 且 stop_reason 含 stall/watchdog 的运行数；"
+                  "自动填充 = input.auto_filled 事件数；证据修复成功率 = "
+                  "evidence.repaired / evidence.gap_diagnosed。"),
+    }
+
+
 def gate_metrics(run_limit=RUN_LIMIT) -> dict:
     """评测与发布门禁指标：成功率/事件完整性/credits/写动作安全。"""
     runs = _runs(run_limit)
@@ -1207,6 +1266,7 @@ def gate_metrics(run_limit=RUN_LIMIT) -> dict:
         "eval_panel": eval_panel,
         "eval_panel_source": eval_panel_source,
         "chain_metrics": chain_metrics(runs),
+        "smoothness": smoothness_metrics(runs),
         "basis": ("任务成功率 = completed 且 result_quality=verified 占比"
                   "（分母为 completed 运行）；缺数据"
                   "（insufficient_evidence）与安全拦截（stop_reason 含 "
@@ -1300,7 +1360,7 @@ import re as _re
 from pathlib import Path as _Path
 
 GOV_CONFIG_KEYS = ("two_tier_model", "crawl4ai_source", "browser_tools",
-                   "mcp_exposure")
+                   "mcp_exposure", "freefall_connector")
 _DOMAIN_RE = _re.compile(
     r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
 SNAPSHOT_FIXED_NOTE = ("配置变更只影响新运行（或显式重规划）：在途运行固定其"
@@ -1418,6 +1478,33 @@ def _apply_gov_env(key, value):
                 ",".join(allow) if enabled else "")
             _os.environ["CP_DRY_RUN"] = (
                 "1" if value.get("dry_run_default") else "0")
+        elif key == "freefall_connector":
+            _os.environ["FREEFALL_ENABLED"] = (
+                "1" if value.get("enabled", True) else "0")
+            _os.environ["FREEFALL_TRANSPORT"] = str(
+                value.get("transport") or "stdio")
+            _os.environ["FREEFALL_MCP_COMMAND"] = str(
+                value.get("command") or "freefall mcp")
+            _os.environ["FREEFALL_MCP_URL"] = str(
+                value.get("endpoint") or "http://127.0.0.1:8766/mcp")
+            _os.environ["FREEFALL_DEFAULT_MODE"] = str(
+                value.get("default_mode") or "dry-run")
+            _os.environ["FREEFALL_ALLOWED_MODES"] = ",".join(
+                str(m) for m in (value.get("allowed_modes") or []))
+            _os.environ["FREEFALL_ALLOW_DRIVE"] = (
+                "1" if value.get("allow_drive") else "0")
+            _os.environ["FREEFALL_APP_ALLOWLIST"] = ",".join(
+                str(a) for a in (value.get("app_allowlist") or []))
+            _os.environ["FREEFALL_DOMAIN_ALLOWLIST"] = ",".join(
+                str(d) for d in (value.get("domain_allowlist") or []))
+            _os.environ["FREEFALL_PLANNER_MODEL"] = str(
+                value.get("planner_model") or "")
+            _os.environ["FREEFALL_DECIDER_MODEL"] = str(
+                value.get("decider_model") or "")
+            _os.environ["FREEFALL_RISK_FLOOR"] = str(
+                value.get("risk_floor") or "medium")
+            if value.get("timeout_s") is not None:
+                _os.environ["FREEFALL_TIMEOUT_S"] = str(value["timeout_s"])
     except Exception:
         pass
 
@@ -2008,6 +2095,186 @@ def update_browser_tools(payload, actor):
     from . import config as _config
     return {**saved, "value": value, "status": _config.browser_status(),
             "dry_run_default": _config.dry_run_default()}
+
+
+# ------------------------------------------------------------ 6.5b Freefall 连接器
+
+def freefall_governance(probe=True):
+    """Freefall 连接器治理视图：配置版本 + 健康状态 + 工具分级。
+
+    配置落 admin_governance_config（freefall_connector，带版本与
+    历史）；令牌只读 env FREEFALL_MCP_TOKEN，不落库、不回显。
+    未安装/未配置时 status=needs_config 并附安装指引（用户在自己
+    Mac 上自行安装，本项目不运行其安装脚本）。
+    """
+    from .connectors.freefall_connector import (
+        FREEFALL_MODES, freefall_status, resolve_config)
+    cfg = gov_config_get("freefall_connector", {})
+    value = cfg["value"] or {}
+    status = freefall_status(probe=bool(probe))
+    effective = resolve_config()
+    tools = []
+    for item in tool_governance_list():
+        name = str(item.get("name") or "")
+        if name.startswith("freefall."):
+            tools.append({
+                "name": name, "description": item.get("description") or "",
+                "side_effect": item.get("side_effect"),
+                "side_effect_label": item.get("side_effect_label"),
+                "risk_label": item.get("risk_label"),
+                "approval_required": item.get("approval_required"),
+                "enabled": item.get("enabled"),
+                "run_ref_count": item.get("run_ref_count")})
+    return {
+        "config": {"value": {
+            "enabled": bool(value.get("enabled", effective["enabled"])),
+            "transport": value.get("transport") or effective["transport"],
+            "command": value.get("command") or effective["command"],
+            "endpoint": value.get("endpoint") or effective["endpoint"],
+            "default_mode": value.get("default_mode")
+            or effective["default_mode"],
+            "allowed_modes": value.get("allowed_modes")
+            or effective["allowed_modes"],
+            "allow_drive": bool(value.get("allow_drive",
+                                          effective["allow_drive"])),
+            "app_allowlist": value.get("app_allowlist")
+            or effective["app_allowlist"],
+            "domain_allowlist": value.get("domain_allowlist")
+            or effective["domain_allowlist"],
+            "planner_model": value.get("planner_model")
+            or effective["planner_model"],
+            "decider_model": value.get("decider_model")
+            or effective["decider_model"],
+            "risk_floor": value.get("risk_floor") or effective["risk_floor"],
+            "timeout_s": value.get("timeout_s", effective["timeout_s"])},
+            "version": cfg["version"], "updated_by": cfg["updated_by"],
+            "updated_at": cfg["updated_at"], "source": cfg["source"]},
+        "status": status,
+        "modes": list(FREEFALL_MODES),
+        "tools": tools,
+        "safety_note": ("桌面写动作（act/run_task/point/set_mode）须人工"
+                        "批准；目标应用须在应用白名单内，浏览器目标须声明"
+                        "域名并在域名白名单内；动作前后截图证据必存；"
+                        "drive 模式需管理端允许且 Freefall 应用端同意。"
+                        "工具面仅限 Freefall MCP 暴露的动作，无任意命令通道。"),
+        "token_note": ("HTTP 令牌只经后端环境变量 FREEFALL_MCP_TOKEN 提供，"
+                       "不落库、不回显；当前"
+                       + ("已设置。" if status.get("token_set") else "未设置。")),
+        "applies_to": "new_runs_only", "note": SNAPSHOT_FIXED_NOTE,
+        "generated_at": _now()}
+
+
+def update_freefall_connector(payload, actor):
+    """保存 Freefall 连接器配置：校验 → 落库新版本 → env 同步。"""
+    from .connectors.freefall_connector import (
+        FREEFALL_MODES, FreefallBlocked, validate_command)
+    payload = payload or {}
+    transport = str(payload.get("transport") or "stdio").strip()
+    if transport not in ("stdio", "http"):
+        raise GovernanceValidationError("传输方式须为 stdio 或 http")
+    command = str(payload.get("command") or "freefall mcp").strip()
+    try:
+        validate_command(command)
+    except FreefallBlocked as e:
+        raise GovernanceValidationError(str(e))
+    endpoint = str(payload.get("endpoint")
+                   or "http://127.0.0.1:8766/mcp").strip()
+    parsed = _re.match(r"^(https?)://([^/:]+)(?::(\d+))?(/.*)?$", endpoint)
+    if not parsed:
+        raise GovernanceValidationError(
+            f"MCP 地址非法：{endpoint}（形如 http://127.0.0.1:8766/mcp）")
+    host = parsed.group(2).lower().strip("[]")
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        raise GovernanceValidationError(
+            "Freefall MCP HTTP 只允许本机回环地址（127.0.0.1/localhost）："
+            "桌面控制通道不得暴露到远程")
+    default_mode = str(payload.get("default_mode") or "dry-run").strip()
+    if default_mode not in FREEFALL_MODES:
+        raise GovernanceValidationError(
+            f"默认模式须为 {'/'.join(FREEFALL_MODES)}")
+    allowed_modes = []
+    for m in (payload.get("allowed_modes") or []):
+        m = str(m or "").strip()
+        if m and m not in allowed_modes:
+            allowed_modes.append(m)
+    bad_modes = [m for m in allowed_modes if m not in FREEFALL_MODES]
+    if bad_modes:
+        raise GovernanceValidationError(
+            f"允许模式含非法值：{', '.join(bad_modes)}")
+    if not allowed_modes:
+        allowed_modes = ["dry-run", "background", "guide"]
+    allow_drive = bool(payload.get("allow_drive", False))
+    if "drive" in allowed_modes and not allow_drive:
+        raise GovernanceValidationError(
+            "allowed_modes 含 drive 时须同时开启 allow_drive"
+            "（drive 还需 Freefall 应用端同意）")
+    if default_mode not in allowed_modes:
+        raise GovernanceValidationError("默认模式须在允许模式内")
+    app_allowlist = []
+    for item in (payload.get("app_allowlist") or []):
+        app = str(item or "").strip()
+        if not app:
+            continue
+        if len(app) > 100 or _re.search(r"[;\n\r]", app):
+            raise GovernanceValidationError(f"应用名非法：{item}")
+        if app not in app_allowlist:
+            app_allowlist.append(app)
+    if len(app_allowlist) > 50:
+        raise GovernanceValidationError("应用白名单最多 50 个")
+    domain_allowlist = _validate_domains(
+        payload.get("domain_allowlist"), "域名白名单")
+    models = {}
+    for key, label in (("planner_model", "规划模型（planner）"),
+                       ("decider_model", "快速决策模型（decider）")):
+        name = str(payload.get(key) or "").strip()
+        if len(name) > 128 or (name and _re.search(r"\s", name)):
+            raise GovernanceValidationError(f"{label}名称非法（无空格、上限 128）")
+        models[key] = name
+    risk_floor = str(payload.get("risk_floor") or "medium").strip()
+    if risk_floor not in ("low", "medium", "high"):
+        raise GovernanceValidationError("风险地板须为 low/medium/high")
+    try:
+        timeout_s = float(payload.get("timeout_s", 30))
+    except (TypeError, ValueError):
+        raise GovernanceValidationError("超时须为数字（秒）")
+    if timeout_s < 2 or timeout_s > 120:
+        raise GovernanceValidationError("超时须在 2–120 秒之间")
+    value = {"enabled": bool(payload.get("enabled", True)),
+             "transport": transport, "command": command,
+             "endpoint": endpoint, "default_mode": default_mode,
+             "allowed_modes": allowed_modes, "allow_drive": allow_drive,
+             "app_allowlist": app_allowlist,
+             "domain_allowlist": domain_allowlist,
+             "planner_model": models["planner_model"],
+             "decider_model": models["decider_model"],
+             "risk_floor": risk_floor, "timeout_s": timeout_s}
+    saved = gov_config_set("freefall_connector", value, actor)
+    try:
+        from .connectors import freefall_connector as _ff
+        _ff._health_cache.update({"at": 0.0, "value": None})
+    except Exception:
+        pass
+    from .connectors.freefall_connector import freefall_status
+    return {**saved, "value": value, "status": freefall_status(probe=False)}
+
+
+def test_freefall_connection():
+    """Freefall 测试连接：真实 initialize + tools/list 探活。
+
+    未配置返回 needs_config + 安装指引；不可达返回 unreachable；
+    不假成功、不启动安装流程。
+    """
+    from .connectors import freefall_connector as _ff
+    _ff._health_cache.update({"at": 0.0, "value": None})
+    status = _ff.freefall_status(probe=True)
+    return {"ok": status["status"] == "connected",
+            "status": status["status"],
+            "detail": status.get("detail_zh") or "",
+            "missing": status.get("missing") or [],
+            "remote_tools": status.get("remote_tools") or [],
+            "missing_remote_tools": status.get("missing_remote_tools") or [],
+            "install_guide": status.get("install_guide") or "",
+            "generated_at": _now()}
 
 
 # ------------------------------------------------------------ 6.6 MCP 暴露

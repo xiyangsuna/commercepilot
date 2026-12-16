@@ -117,6 +117,16 @@ export interface GateMetrics {
     blocked_total: number; approvals_rejected: number; basis: string };
   eval_panel: Record<string, unknown>; eval_panel_source: string;
   chain_metrics?: ChainMetrics;
+  smoothness?: {
+    available: boolean; note?: string;
+    watchdog_triggered: number; watchdog_recovered: number;
+    stall_failed_runs: number; stall_failed_sample: string[];
+    auto_filled: number; input_required: number;
+    clarification_timeouts: number;
+    evidence_gap_diagnosed: number; evidence_repair_attempted: number;
+    evidence_repaired: number; evidence_action_required: number;
+    evidence_repair_success_rate: number | null;
+    approval_required: number; step_blocked: number; basis: string };
   basis: string; note: string;
 }
 
@@ -235,6 +245,12 @@ export const agentAdminApi = {
   govBrowserPut: (value: BrowserValue) => call<GovSaveResp>(
     '/api/admin/agent-governance/browser-tools', {
       method: 'PUT', body: JSON.stringify(value) }),
+  govFreefall: () => call<FreefallGovernance>('/api/admin/agent-governance/freefall'),
+  govFreefallPut: (value: FreefallValue) => call<GovSaveResp>(
+    '/api/admin/agent-governance/freefall', {
+      method: 'PUT', body: JSON.stringify(value) }),
+  govFreefallTest: () => call<FreefallTestResp>(
+    '/api/admin/agent-governance/freefall/test', { method: 'POST' }),
   govMcpExposure: () => call<McpExposureGovernance>('/api/admin/agent-governance/mcp-exposure'),
   govMcpExposurePut: (value: { enabled: boolean; exposed_tools: string[]; acknowledge_approval_gate?: boolean }) =>
     call<GovSaveResp>('/api/admin/agent-governance/mcp-exposure', {
@@ -352,6 +368,30 @@ export interface BrowserGovernance {
     approval_required: boolean; enabled: boolean; run_ref_count: number }[];
   tool_grading_note: string; applies_to: string; note: string;
   generated_at: string;
+}
+export interface FreefallValue {
+  enabled: boolean; transport: 'stdio' | 'http'; command: string;
+  endpoint: string; default_mode: string; allowed_modes: string[];
+  allow_drive: boolean; app_allowlist: string[]; domain_allowlist: string[];
+  planner_model: string; decider_model: string; risk_floor: string;
+  timeout_s: number;
+}
+export interface FreefallGovernance {
+  config: GovConfigMeta<FreefallValue>;
+  status: { status: string; configured: boolean; missing: string[];
+    detail_zh: string; remote_tools: string[]; missing_remote_tools: string[];
+    token_set: boolean; install_guide: string; transport: string };
+  modes: string[];
+  tools: { name: string; description: string; side_effect: string | null;
+    side_effect_label: string; risk_label: string;
+    approval_required: boolean; enabled: boolean; run_ref_count: number }[];
+  safety_note: string; token_note: string;
+  applies_to: string; note: string; generated_at: string;
+}
+export interface FreefallTestResp {
+  ok: boolean; status: string; detail: string; missing: string[];
+  remote_tools: string[]; missing_remote_tools: string[];
+  install_guide: string; generated_at: string;
 }
 export interface McpExposureGovernance {
   config: GovConfigMeta<{ enabled: boolean; exposed_tools: string[] }>;

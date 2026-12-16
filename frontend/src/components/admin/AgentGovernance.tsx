@@ -5,8 +5,8 @@
 // 时诚实空状态，不造假。
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Bot, Globe, KeyRound, MessagesSquare, RefreshCw, Save, Server,
-  ShieldCheck, TriangleAlert,
+  Bot, Globe, KeyRound, MessagesSquare, MonitorSmartphone, RefreshCw,
+  Save, Server, ShieldCheck, TriangleAlert,
 } from 'lucide-react';
 import { friendlyError } from '../../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -23,14 +23,15 @@ import {
 } from '../shared';
 import {
   agentAdminApi, confirmConfigImpact, opsRunUrl, RUN_STATUS_LABELS,
-  type BrowserGovernance, type Crawl4aiGovernance, type GrantUsageResp,
+  type BrowserGovernance, type Crawl4aiGovernance,
+  type FreefallGovernance, type FreefallTestResp, type GrantUsageResp,
   type GrantsGovernanceResp, type McpExposureGovernance,
   type ThreadGovernanceDetail, type ThreadGovernanceListResp,
   type TwoTierGovernance, type TwoTierTestResp,
 } from './agentAdminApi';
 
 export type GovernanceTab = 'threads' | 'grants' | 'two-tier' | 'crawl4ai'
-  | 'browser' | 'mcp';
+  | 'browser' | 'freefall' | 'mcp';
 
 function useLoader<T>(load: () => Promise<T>, fallback: string) {
   const [data, setData] = useState<T | null>(null);
@@ -658,6 +659,257 @@ function BrowserTab() {
   );
 }
 
+// ------------------------------------------------------------ Freefall 连接器
+const FREEFALL_STATUS_LABELS: Record<string, string> = {
+  connected: '已连接', needs_config: '待配置', unreachable: '不可达',
+  disabled: '已停用', configured_unverified: '已配置未探活',
+};
+const FREEFALL_MODE_LABELS: Record<string, string> = {
+  'dry-run': 'dry-run（只记录不执行）', background: 'background（后台操作）',
+  drive: 'drive（直接操控，需应用端同意）', guide: 'guide（只指引不动作）',
+};
+
+function FreefallTab() {
+  const gov = useLoader<FreefallGovernance>(
+    useCallback(() => agentAdminApi.govFreefall(), []), 'Freefall 连接器配置加载失败');
+  const [enabled, setEnabled] = useState(true);
+  const [transport, setTransport] = useState<'stdio' | 'http'>('stdio');
+  const [command, setCommand] = useState('freefall mcp');
+  const [endpoint, setEndpoint] = useState('http://127.0.0.1:8766/mcp');
+  const [defaultMode, setDefaultMode] = useState('dry-run');
+  const [allowedModes, setAllowedModes] = useState<Set<string>>(new Set());
+  const [allowDrive, setAllowDrive] = useState(false);
+  const [appAllowlist, setAppAllowlist] = useState('');
+  const [domainAllowlist, setDomainAllowlist] = useState('');
+  const [plannerModel, setPlannerModel] = useState('');
+  const [deciderModel, setDeciderModel] = useState('');
+  const [riskFloor, setRiskFloor] = useState('medium');
+  const [timeoutS, setTimeoutS] = useState('30');
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<FreefallTestResp | null>(null);
+
+  useEffect(() => {
+    if (gov.data) {
+      const v = gov.data.config.value;
+      setEnabled(v.enabled);
+      setTransport(v.transport === 'http' ? 'http' : 'stdio');
+      setCommand(v.command ?? 'freefall mcp');
+      setEndpoint(v.endpoint ?? 'http://127.0.0.1:8766/mcp');
+      setDefaultMode(v.default_mode ?? 'dry-run');
+      setAllowedModes(new Set(v.allowed_modes ?? []));
+      setAllowDrive(v.allow_drive);
+      setAppAllowlist((v.app_allowlist ?? []).join('\n'));
+      setDomainAllowlist((v.domain_allowlist ?? []).join('\n'));
+      setPlannerModel(v.planner_model ?? '');
+      setDeciderModel(v.decider_model ?? '');
+      setRiskFloor(v.risk_floor ?? 'medium');
+      setTimeoutS(String(v.timeout_s ?? 30));
+    }
+  }, [gov.data]);
+
+  if (gov.loading && !gov.data) return <LoadingState label="正在加载 Freefall 连接器配置…" variant="table" />;
+  if (gov.error) return <ErrorState text={gov.error} onRetry={() => void gov.reload()} />;
+  const data = gov.data;
+  if (!data) return null;
+
+  const toggleMode = (mode: string, checked: boolean) => {
+    setAllowedModes((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(mode); else next.delete(mode);
+      return next;
+    });
+  };
+
+  const save = async () => {
+    const ok = await confirmConfigImpact({
+      kind: 'freefall_connector', target: 'freefall',
+      summary: `启用=${enabled}，传输=${transport}，授权应用 ${linesOf(appAllowlist).length} 个，允许模式 ${[...allowedModes].join('/')}` });
+    if (!ok) return;
+    setSaving(true);
+    try {
+      await agentAdminApi.govFreefallPut({
+        enabled, transport, command, endpoint,
+        default_mode: defaultMode, allowed_modes: [...allowedModes],
+        allow_drive: allowDrive,
+        app_allowlist: linesOf(appAllowlist),
+        domain_allowlist: linesOf(domainAllowlist),
+        planner_model: plannerModel, decider_model: deciderModel,
+        risk_floor: riskFloor, timeout_s: Number(timeoutS) || 30 });
+      toast.success('Freefall 连接器配置已保存（只影响新运行）');
+      await gov.reload();
+    } catch (err) {
+      toast.error(friendlyError(err, '保存失败'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const test = async () => {
+    setTesting(true);
+    try {
+      const r = await agentAdminApi.govFreefallTest();
+      setTestResult(r);
+      if (r.ok) toast.success('Freefall MCP 连接正常');
+      else toast.error(`连接未就绪：${r.detail}`);
+      await gov.reload();
+    } catch (err) {
+      toast.error(friendlyError(err, '测试连接失败'));
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const st = data.status;
+  return (
+    <div className="space-y-4">
+      <SnapshotNote version={data.config.version}
+        updatedBy={data.config.updated_by} updatedAt={data.config.updated_at} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard title="连接状态"
+          value={FREEFALL_STATUS_LABELS[st.status] ?? st.status}
+          hint={st.detail_zh}
+          tone={st.status === 'connected' ? 'success' : 'warning'} />
+        <MetricCard title="远端工具" value={st.remote_tools.length}
+          hint={st.missing_remote_tools.length
+            ? `缺失：${st.missing_remote_tools.join('、')}` : 'Freefall MCP 工具面齐全'} />
+        <MetricCard title="授权应用" value={data.config.value.app_allowlist.length}
+          hint="白名单为空时桌面写动作全部拒绝" />
+        <MetricCard title="HTTP 令牌" value={st.token_set ? '已设置（env）' : '未设置'}
+          hint={data.token_note} />
+      </div>
+      {st.status !== 'connected' && (
+        <Alert>
+          <TriangleAlert className="h-4 w-4" />
+          <AlertTitle>Freefall 未就绪（{FREEFALL_STATUS_LABELS[st.status] ?? st.status}）</AlertTitle>
+          <AlertDescription>
+            <span className="whitespace-pre-line">{st.install_guide}</span>
+          </AlertDescription>
+        </Alert>
+      )}
+      <SectionCard title="Freefall 连接器配置"
+        description={data.safety_note}>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-6">
+            <label className="flex items-center gap-3 text-sm">
+              <Switch checked={enabled} onCheckedChange={setEnabled} />启用 Freefall 连接器</label>
+            <label className="flex items-center gap-3 text-sm">
+              <Switch checked={allowDrive} onCheckedChange={setAllowDrive} />
+              允许 drive 模式（还需 Freefall 应用端同意）</label>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField label="传输方式" hint="stdio：后端同机启动 freefall mcp；HTTP：连接本机回环地址的 MCP 服务。">
+              <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={transport}
+                onChange={(e) => setTransport(e.target.value as 'stdio' | 'http')}>
+                <option value="stdio">stdio（启动命令）</option>
+                <option value="http">HTTP（本机地址 + 令牌）</option>
+              </select>
+            </FormField>
+            {transport === 'stdio' ? (
+              <FormField label="MCP 启动命令" hint="只启动 Freefall MCP server 本身，不经 shell、不运行安装脚本。">
+                <Input value={command} onChange={(e) => setCommand(e.target.value)}
+                  placeholder="freefall mcp" />
+              </FormField>
+            ) : (
+              <FormField label="MCP 地址" hint="仅允许 127.0.0.1/localhost；令牌经后端环境变量 FREEFALL_MCP_TOKEN 提供。">
+                <Input value={endpoint} onChange={(e) => setEndpoint(e.target.value)}
+                  placeholder="http://127.0.0.1:8766/mcp" />
+              </FormField>
+            )}
+            <FormField label="默认模式" hint="run_task 未指定模式时使用；须在允许模式内。">
+              <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={defaultMode} onChange={(e) => setDefaultMode(e.target.value)}>
+                {data.modes.map((m) => (
+                  <option key={m} value={m}>{FREEFALL_MODE_LABELS[m] ?? m}</option>))}
+              </select>
+            </FormField>
+            <FormField label="风险地板" hint="桌面写动作的风险下限（只升不降，审批强度据此）。">
+              <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={riskFloor} onChange={(e) => setRiskFloor(e.target.value)}>
+                <option value="low">低</option>
+                <option value="medium">中</option>
+                <option value="high">高</option>
+              </select>
+            </FormField>
+            <FormField label="规划模型（planner）" hint="映射 Freefall provider（vendor:model），留空用 Freefall 自身配置。">
+              <Input value={plannerModel} onChange={(e) => setPlannerModel(e.target.value)}
+                placeholder="如 anthropic:claude-sonnet-4-5" />
+            </FormField>
+            <FormField label="快速决策模型（decider）" hint="映射 Freefall decider，留空用 Freefall 自身配置。">
+              <Input value={deciderModel} onChange={(e) => setDeciderModel(e.target.value)}
+                placeholder="如 openai:gpt-5-mini" />
+            </FormField>
+            <FormField label="超时（秒）" hint="单次 MCP 请求超时，2–120。">
+              <Input value={timeoutS} onChange={(e) => setTimeoutS(e.target.value)}
+                inputMode="numeric" />
+            </FormField>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium">允许模式</p>
+            <div className="flex flex-wrap gap-4">
+              {data.modes.map((m) => (
+                <label key={m} className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={allowedModes.has(m)}
+                    onCheckedChange={(c) => toggleMode(m, c === true)} />
+                  {FREEFALL_MODE_LABELS[m] ?? m}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField label="授权应用白名单（每行一个）"
+              hint="仅这些应用可被桌面写动作操作；为空时写动作全部拒绝。">
+              <Textarea rows={4} value={appAllowlist}
+                onChange={(e) => setAppAllowlist(e.target.value)}
+                placeholder={'Safari\n备忘录'} />
+            </FormField>
+            <FormField label="域名白名单（每行一个）"
+              hint="浏览器类应用须声明目标域名且在白名单内。">
+              <Textarea rows={4} value={domainAllowlist}
+                onChange={(e) => setDomainAllowlist(e.target.value)}
+                placeholder={'seller.example.com'} />
+            </FormField>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button disabled={saving} onClick={() => void save()}>
+              <Save className="mr-1 h-3.5 w-3.5" />{saving ? '保存中…' : '保存配置'}</Button>
+            <Button variant="outline" disabled={testing} onClick={() => void test()}>
+              <RefreshCw className="mr-1 h-3.5 w-3.5" />{testing ? '测试中…' : '测试连接'}</Button>
+          </div>
+          {testResult && (
+            <Alert>
+              <ShieldCheck className="h-4 w-4" />
+              <AlertTitle>测试连接：{FREEFALL_STATUS_LABELS[testResult.status] ?? testResult.status}</AlertTitle>
+              <AlertDescription>
+                {testResult.detail}
+                {testResult.remote_tools.length > 0
+                  && <> 远端工具：{testResult.remote_tools.join('、')}。</>}
+              </AlertDescription>
+            </Alert>
+          )}
+        </div>
+      </SectionCard>
+      <SectionCard title="Freefall 工具分级"
+        description="写动作须人工批准后经网关执行；动作前后截图证据必存；只读工具自动放行。">
+        <DataTable data={data.tools} getRowId={(t) => t.name}
+          enableSearch={false} emptyText="未注册 Freefall 工具"
+          columns={[
+            { accessorKey: 'name', header: '工具' },
+            { id: 'desc', header: '说明', cell: ({ row }) => (
+              <span className="text-xs">{row.original.description}</span>) },
+            { id: 'grade', header: '分级', cell: ({ row }) => (
+              <Badge variant={row.original.side_effect === 'commit' ? 'warning' : 'success'}>
+                {row.original.side_effect_label}</Badge>) },
+            { id: 'approval', header: '审批', cell: ({ row }) => row.original.approval_required ? '须批准' : '自动放行' },
+            { accessorKey: 'risk_label', header: '风险' },
+            { accessorKey: 'run_ref_count', header: '运行引用' },
+          ]} />
+      </SectionCard>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------ MCP 暴露
 const MCP_GROUPS: { key: string; label: string; hint: string }[] = [
   { key: 'read', label: '只读工具（read）', hint: '自动放行类，暴露风险最低。' },
@@ -789,6 +1041,7 @@ export function AgentGovernance({ initialTab = 'threads' }: {
     { value: 'two-tier' as const, label: '两级模型', icon: Bot },
     { value: 'crawl4ai' as const, label: 'Crawl4AI 数据源', icon: Globe },
     { value: 'browser' as const, label: '浏览器工具', icon: Globe },
+    { value: 'freefall' as const, label: 'Freefall 连接器', icon: MonitorSmartphone },
     { value: 'mcp' as const, label: 'MCP 暴露', icon: Server },
   ];
   return (
@@ -810,6 +1063,7 @@ export function AgentGovernance({ initialTab = 'threads' }: {
         <TabsContent value="two-tier"><TwoTierTab /></TabsContent>
         <TabsContent value="crawl4ai"><Crawl4aiTab /></TabsContent>
         <TabsContent value="browser"><BrowserTab /></TabsContent>
+        <TabsContent value="freefall"><FreefallTab /></TabsContent>
         <TabsContent value="mcp"><McpExposureTab /></TabsContent>
       </Tabs>
     </div>

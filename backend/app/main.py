@@ -353,9 +353,15 @@ app.include_router(_task_center_router)
 # Agent-first 统一运行底座（P0）：统一 Task/Run/事件/审批 API（§9.1）
 from .agent_runs_router import router as _agent_runs_router
 app.include_router(_agent_runs_router)
+# Agent 记忆系统（线6）：商家长期记忆 CRUD/召回 + 管理端记忆审计
+from .agent_memory_router import router as _agent_memory_router
+app.include_router(_agent_memory_router)
 # 对外开放 API（enterprise-pg-demock C 线）：API Key 鉴权 + 快拉数据端点
 from .open_api import router as _open_api_router
 app.include_router(_open_api_router)
+# 自我更新能力（Agent 体验重做 · 线 B）：GitHub 侦察/沙箱/提案/审批集成
+from .self_update.router import router as _self_update_router
+app.include_router(_self_update_router)
 
 @app.get("/api/health")
 def health():

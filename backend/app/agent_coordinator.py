@@ -131,6 +131,16 @@ def _fail_run(run_id, token, reason, exc=None):
         return
     if st in TERMINAL_RUN_STATUSES:
         return
+    if st == RunStatus.cancelling:
+        # 用户已请求取消：异常收尾不得覆盖为 failed，按取消终结
+        try:
+            store.transition(run_id, RunStatus.cancelled, **{"fencing_token": token},
+                             stop_reason="cancelled",
+                             event_payload={"error": f"{type(exc).__name__}: {exc}"[:300]}
+                             if exc else {})
+        except Exception:
+            logger.exception("取消收尾异常 run_id=%s", run_id)
+        return
     try:
         store.transition(
             run_id, RunStatus.failed, fencing_token=token,
@@ -339,6 +349,7 @@ _dispatcher_lock = threading.Lock()
 def _dispatcher_loop():
     import time
     last_recover = 0.0
+    last_watchdog = 0.0
     while True:
         try:
             dispatch_pending()
@@ -351,6 +362,14 @@ def _dispatcher_loop():
                 recover_interrupted_runs()
             except Exception:
                 logger.exception("dispatcher 恢复轮次异常")
+        # 看门狗：澄清/审批超时兜底 + 运行停滞诊断恢复（禁止无声挂起）
+        if now - last_watchdog >= 10:
+            last_watchdog = now
+            try:
+                from . import agent_watchdog
+                agent_watchdog.sweep()
+            except Exception:
+                logger.exception("dispatcher 看门狗轮次异常")
         time.sleep(2)
 
 

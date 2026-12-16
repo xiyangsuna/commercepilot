@@ -362,6 +362,8 @@ def _fake_selection_result():
 
 
 def test_loop_b_waiting_input_then_continue(fake, monkeypatch):
+    """证据处置口径：缺商家成本先诊断并自动填充默认成本（明示来源），
+    同一 run 直接推进到审批；批准后完成交付（不自动上架）。"""
     store, _ = fake
     from app import tools_robust
     spec = tools_robust.get_spec("selection.analyze")
@@ -372,26 +374,23 @@ def test_loop_b_waiting_input_then_continue(fake, monkeypatch):
                               "selection": {"keyword": "宠物喂食器"}})
     sup.execute_run("run-b")
     run = store.get_run("run-b")
-    assert run["status"] == "waiting_input", run
-    partial = next(a for a in store.artifacts
-                   if a["kind"] == "selection_research_partial")
-    assert any(m["item"] == "商家成本"
-               for m in partial["content"]["missing_items"])
-    assert "input.required" in _types(store)
-
-    # 用户补齐成本 → 恢复（重规划吸收新上下文）→ 结论 → 待审批交付
-    store.runs["run-b"]["context"] = {
-        "domain": "selection",
-        "selection": {"keyword": "宠物喂食器", "cost_cny": 80.0,
-                      "price_cny": 199.0}}
-    sup.execute_run("run-b")
-    run = store.get_run("run-b")
     assert run["status"] == "waiting_approval", run
-    assert "plan.revised" in _types(store)
+    types = _types(store)
+    assert "evidence.gap_diagnosed" in types
+    assert "evidence.repaired" in types
+    assert "input.required" not in types
+    repaired = [e["payload"] for e in store.events
+                if e["type"] == "evidence.repaired"]
+    assert repaired[0]["action"] == "merchant_memory_or_default_cost"
+    assert repaired[0]["cost_source"] in (
+        "merchant_memory", "default_pending_confirmation")
+
     decision = next(a for a in store.artifacts
                     if a["kind"] == "selection_decision")
     assert decision["content"]["go"] is True
     assert decision["content"]["basis"]["profit"]["unit_profit"] > 0
+    assert decision["content"]["basis"]["cost_source"] == \
+        repaired[0]["cost_source"]
     listing = next(a for a in store.artifacts if a["kind"] == "listing_draft")
     assert listing["content"]["status"] == "draft_not_listed"
 
@@ -403,8 +402,6 @@ def test_loop_b_waiting_input_then_continue(fake, monkeypatch):
     receipt = next(a for a in store.artifacts if a["kind"] == "action_receipt")
     assert receipt["content"]["receipts"][0]["listed"] is False
 
-
-# ---------------------------------------------------------------- 预算/暂停/取消
 
 def test_budget_exceeded_delivers_partial(fake):
     store, _ = fake

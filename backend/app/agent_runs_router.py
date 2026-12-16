@@ -127,10 +127,51 @@ def _current_step(run):
     return None
 
 
+def _pending_question(run):
+    """结构化澄清问题卡（快照直达，刷新页面可见）。
+
+    新口径下问题卡不阻塞推进（auto_filled=true）：运行中与完成后
+    均返回，作为可改入口；旧 waiting_input 运行同口径返回。
+    """
+    try:
+        ckpt = store.load_checkpoint(run["run_id"], "step_done") or {}
+        payload = ckpt.get("payload") or ckpt
+        q = payload.get("pending_question")
+        if q:
+            return q
+        if run.get("run_status") == "waiting_input":
+            needs = payload.get("needs_input")
+            if needs:
+                if isinstance(needs, str):
+                    needs = [needs]
+                return {"question": needs[0], "clarifications": needs,
+                        "questions": [{"id": "q1", "text": needs[0],
+                                       "options": []}],
+                        "options": []}
+    except Exception:
+        pass
+    # 检查点被后续 step_done 覆盖时，从事件流恢复最近的问题卡
+    try:
+        for ev in reversed(agent_events.list_events(
+                run["run_id"], 0, 500) or []):
+            if ev.get("type") == "input.required":
+                return ev.get("payload") or {}
+    except Exception:
+        pass
+    plan = run.get("plan") or {}
+    clar = plan.get("clarifications") or []
+    if clar:
+        return {"question": clar[0], "clarifications": clar,
+                "questions": [{"id": "q1", "text": clar[0], "options": []}],
+                "options": []}
+    return None
+
+
 def _snapshot(run) -> dict:
     approvals = store.list_approvals(run["run_id"])
     artifacts = store.list_artifacts(run["run_id"])
     evidence_total = store.count_evidence(run["run_id"])
+    _scope = (run.get("plan") or {}).get("scope") or {}
     return {
         "run_id": run["run_id"],
         "task_id": run["task_id"],
@@ -150,6 +191,9 @@ def _snapshot(run) -> dict:
         "budget": store.get_budget(run["run_id"]),
         "budget_used": run["budget_used"],
         "allowed_actions": _allowed_actions(run, approvals),
+        "pending_question": _pending_question(run),
+        "execution_mode": _scope.get("execution_mode"),
+        "execution_mode_reason": _scope.get("execution_mode_reason"),
         "current_step": _current_step(run),
         "last_event_seq": run["last_event_seq"],
         "owner_id": run["owner_id"],
@@ -639,6 +683,34 @@ def _post_message(task_id: str, req: TaskMessageRequest, request: Request):
             prev = store.load_checkpoint(run_id, f"message:{idem}")
             if prev:
                 return prev["payload"].get("result") or {}
+        # 终态运行收到补充消息：开启同线程新一轮 run 续跑（多轮续跑），
+        # 而不是把消息挂在已终结运行上无声丢弃。
+        if run_id:
+            run0 = store.get_run(run_id)
+            if run0 and run0["run_status"] in (
+                    "completed", "failed", "cancelled"):
+                goal = run0.get("goal") or task.get("instruction") or ""
+                turn_req = CreateTurnRequest(
+                    instruction=f"{goal}\n补充：{req.text}",
+                    idempotency_key=idem)
+                _tid, new_run_id, turn_index = store.create_turn(
+                    task.get("owner_id"), task_id, turn_req)
+                try:
+                    agent_coordinator.dispatch_pending()
+                except Exception:
+                    logger.exception("补充消息新轮次派发失败"
+                                     "（Outbox 将由 dispatcher 重投）")
+                msgs = store.list_messages(task_id) or []
+                result = {"message": msgs[-1] if msgs else
+                          {"text": req.text},
+                          "run_id": new_run_id,
+                          "run_status": (store.get_run(new_run_id) or {})
+                          .get("run_status"),
+                          "turn_index": turn_index}
+                if idem:
+                    store.save_checkpoint(
+                        new_run_id, f"message:{idem}", {"result": result})
+                return result
         msg = store.add_message(task_id, run_id, _owner_id(request),
                                 req.text, req.attachment_ids)
         run_status = None

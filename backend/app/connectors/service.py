@@ -189,5 +189,7 @@ def connector_status() -> dict:
     status["url_approval_enabled"] = url_approval_enabled()
     status["notify_direct"] = _notify_direct()
     status["domestic_mcp"] = list_domestic_mcp_status()
+    from .freefall_connector import freefall_status
+    status["freefall"] = freefall_status()
     status["pending_approvals"] = approvals.list_approvals(status="pending")
     return status

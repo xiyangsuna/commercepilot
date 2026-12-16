@@ -36,14 +36,14 @@ REAL_CHAIN_EVENT_TYPES = {
 
 # 事件字段契约（前端跟进线据此渲染；测试以此断言字段完备性）
 EVENT_CONTRACT = {
-    "plan.created": ["rationale", "execution_mode"],
+    "plan.created": ["rationale", "execution_mode", "execution_mode_reason"],
     "plan.round": ["round", "rationale", "execution_mode", "finish",
                    "tool_calls"],
     "tool.started": ["tool", "tool_call_id", "args_summary", "args_keys"],
     "tool.completed": ["tool", "tool_call_id", "status", "duration_ms",
-                       "evidence_summary"],
+                       "evidence_summary", "human_summary", "detail"],
     "tool.failed": ["tool", "tool_call_id", "status", "duration_ms",
-                    "evidence_summary"],
+                    "evidence_summary", "human_summary", "detail"],
     "evidence.added": ["evidence_id", "source"],
     "reflection.round": ["round", "phase", "present_kinds", "missing_kinds",
                          "sufficient", "note", "decision",
@@ -56,6 +56,39 @@ EVENT_CONTRACT = {
     "conclusion.emitted": ["status", "verdict", "execution_mode",
                            "evidence_ids", "missing"],
 }
+
+# 等待/看门狗事件契约（Supervisor 链路，非 loop 链路）：等待状态必须
+# 可见——澄清问题事件带问题文本+选项+超时默认假设，前端据此渲染
+# 问题卡（question 为主渲染字段，clarifications 为兼容字段）。
+WAITING_EVENT_CONTRACT = {
+    # 澄清不阻塞：input.required 带推荐值与自动填充说明，问题卡为
+    # 可改入口；options 每项 {value,label,recommended}，allow_other=true。
+    "input.required": ["question", "questions", "options", "allow_other",
+                       "recommended_value", "auto_filled", "auto_fill",
+                       "clarifications", "default_assumption", "timeout_s",
+                       "deadline_at", "timeout_action", "touchpoint"],
+    "input.auto_filled": ["field", "value", "reason", "touchpoint"],
+    # 证据不足处置：诊断 → 自动修复 → 行动卡（拒绝是最后手段）
+    "evidence.gap_diagnosed": ["gaps", "missing_items", "repair_plan",
+                               "max_repair_rounds", "touchpoint"],
+    "evidence.repair_attempted": ["gap_kind", "action", "attempt",
+                                  "max_attempts"],
+    "evidence.repaired": ["gap_kind", "action", "attempt"],
+    "evidence.action_required": ["missing", "why", "entry_path",
+                                 "entry_label", "quick_fill_fields",
+                                 "options", "touchpoint",
+                                 "repair_attempts"],
+    "approval.required": ["approval_id", "touchpoint"],
+    "clarification.timeout": ["assumed", "assumption", "timeout_action",
+                              "question"],
+    "approval.timeout": ["assumed", "assumption", "approval_id"],
+    "step.blocked": ["step_id", "reason"],
+    "step.skipped": ["step_id", "reason"],
+    "watchdog.triggered": ["diagnosis", "action", "stall_s"],
+    "watchdog.recovered": ["diagnosis", "action"],
+}
+
+EVENT_CONTRACT_ALL = {**EVENT_CONTRACT, **WAITING_EVENT_CONTRACT}
 
 
 def summarize_args(args, max_chars=240):
@@ -73,6 +106,68 @@ def summarize_args(args, max_chars=240):
         parts.append(f"{k}={str(text)[:60]}")
     out = "，".join(parts)
     return out[:max_chars]
+
+
+def human_tool_summary(tool, ok, value=None, error=None) -> str:
+    """工具完成人话摘要：一句商家能懂的话（原始参数串进 detail）。
+
+    只陈述工具实际产出（计数/状态/数据时间），不编造数字；失败时
+    给出可行动的简述。前端 tool 卡片主文案读此字段（human_summary）。
+    """
+    tool = str(tool or "工具")
+    v = value if isinstance(value, dict) else {}
+    if not ok:
+        reason = str(error or "执行失败").strip()
+        return f"{tool} 未能完成：{reason[:80]}"
+    if tool == "selection.analyze":
+        n = len(v.get("candidates") or [])
+        ds = v.get("data_status") or ""
+        when = v.get("data_time") or v.get("data_as_of") or ""
+        when_txt = f"，数据时间 {str(when)[:10]}" if when else ""
+        if ds in ("real", "real_partial") and n:
+            return f"已获取 {n} 个候选的真实价格数据{when_txt}"
+        return (f"选品研究完成：候选 {n} 个，数据状态 {ds or '未知'}"
+                f"{when_txt}（未取得真实价格样本时结论会明示缺口）")
+    if tool == "selection.calc_profit":
+        profit = v.get("unit_profit")
+        margin = v.get("margin_rate")
+        if profit is not None:
+            margin_txt = (f"，毛利率 {float(margin) * 100:.1f}%"
+                          if isinstance(margin, (int, float)) else "")
+            return f"已完成利润测算：单件利润 {profit} 元{margin_txt}"
+        return "已完成利润测算"
+    if tool == "orders.anomaly_scan":
+        total = v.get("total_orders_scanned") or 0
+        n = len(v.get("anomalies") or [])
+        return f"已扫描 {total} 条订单，发现异常 {n} 条"
+    if tool == "inventory.low_stock":
+        n = len(v.get("items") or [])
+        return f"已检查库存：低库存 {n} 个 SKU"
+    if tool == "inventory.overview":
+        return (f"库存总览：共 {v.get('total_skus') or 0} 个 SKU，"
+                f"低库存 {v.get('low_stock_count') or 0} 个")
+    if tool == "orders.create_anomaly_ticket":
+        return "已创建站内异常工单"
+    if tool == "support.create_ticket":
+        return "已创建站内客服工单草稿"
+    if tool == "listing.deliver_draft":
+        return "上架物料草稿已交付确认（未自动上架）"
+    if tool == "station.write_draft":
+        return "站内草稿已写入"
+    if tool.startswith("browser."):
+        frames = v.get("frames") or []
+        return f"已完成页面观察取证（{len(frames)} 帧截图）" if frames \
+            else "已完成页面观察取证"
+    count = None
+    for k in ("items", "candidates", "products", "hotspots", "anomalies"):
+        if isinstance(v.get(k), list):
+            count = len(v[k])
+            break
+    if count is not None:
+        return f"已完成 {tool}，获得 {count} 条结果"
+    if isinstance(value, (list, tuple)):
+        return f"已完成 {tool}，获得 {len(value)} 条结果"
+    return f"已完成 {tool}"
 
 
 def summarize_evidence(items, cap=8):

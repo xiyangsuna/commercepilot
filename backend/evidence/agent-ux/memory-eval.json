@@ -1,0 +1,177 @@
+{
+  "generated_at": "2026-12-16T07:33:23+0000",
+  "stack": "trial 127.0.0.1:8000 (PG)",
+  "total": 10,
+  "hits": 10,
+  "hit_rate": 1.0,
+  "scenarios": [
+    {
+      "scenario": "S1 成本参数跨线程引用",
+      "expected": "新任务计划阶段自动引用进价12.5元记忆并带出处",
+      "actual": "citations=2 run=run_78ba2b838d604332",
+      "hit": true,
+      "evidence": {
+        "run_id": "run_78ba2b838d604332",
+        "memory_id": "mmem_28c8fe92182047ad",
+        "citations": [
+          {
+            "memory_id": "mmem_28c8fe92182047ad",
+            "category": "cost",
+            "category_label": "成本",
+            "content": "进价为 12.5元",
+            "value": {
+              "key": "进价",
+              "amount": 12.5,
+              "unit": "元"
+            },
+            "score": 0.09,
+            "source_run_id": null,
+            "source_thread_id": null,
+            "source_kind": "correction",
+            "created_at": "2026-12-16T07:31:05.393340+00:00",
+            "basis": "运营端手动录入（商家确认）",
+            "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+          },
+          {
+            "memory_id": "mmem_09a93f96228e4919",
+            "category": "conclusion",
+            "category_label": "结论",
+            "content": "候选 0 个；产物 selection_research_partial",
+            "value": {
+              "key": "基于真实价格与成本依据判断当前选品方向是否值得进入，给出结论与证据；证据不足时明"
+            },
+            "score": 0.04,
+            "source_run_id": "run_b110a88322bb4e9b",
+            "source_thread_id": "task_8c307b1a2b7b4820",
+            "source_kind": "verified",
+            "created_at": "2026-12-16T07:31:29.887748+00:00",
+            "basis": "任务结论沉淀（证据见来源运行）",
+            "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "S2 用户纠正偏好生效",
+      "expected": "偏好记忆被召回",
+      "actual": "citations=3",
+      "hit": true,
+      "evidence": {
+        "memory_id": "mmem_d3ba1992bd1c4406"
+      }
+    },
+    {
+      "scenario": "S3 引用带来源与时间",
+      "expected": "引用含 memory_id/来源/created_at 且标注非证据",
+      "actual": "{'memory_id': 'mmem_28c8fe92182047ad', 'created_at': '2026-12-16T07:31:05.393340+00:00', 'source_thread_id': None}",
+      "hit": true,
+      "evidence": {
+        "citation": {
+          "memory_id": "mmem_28c8fe92182047ad",
+          "category": "cost",
+          "category_label": "成本",
+          "content": "进价为 12.5元",
+          "value": {
+            "key": "进价",
+            "amount": 12.5,
+            "unit": "元"
+          },
+          "score": 0.09,
+          "source_run_id": null,
+          "source_thread_id": null,
+          "source_kind": "correction",
+          "created_at": "2026-12-16T07:31:05.393340+00:00",
+          "basis": "运营端手动录入（商家确认）",
+          "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+        }
+      }
+    },
+    {
+      "scenario": "S4 删除记忆后不再召回",
+      "expected": "删除后召回不含该记忆",
+      "actual": "citations=2",
+      "hit": true,
+      "evidence": {
+        "memory_id": "mmem_656c416db5ac4da4"
+      }
+    },
+    {
+      "scenario": "S5 停用不召回且启用恢复",
+      "expected": "停用后不召回、启用后恢复",
+      "actual": "disable->absent, enable->present",
+      "hit": true,
+      "evidence": {
+        "memory_id": "mmem_d3ba1992bd1c4406"
+      }
+    },
+    {
+      "scenario": "S6 否决方案被召回",
+      "expected": "否决类记忆被召回（供计划避开）",
+      "actual": "citations=3",
+      "hit": true,
+      "evidence": {
+        "memory_id": "mmem_ba980b744011403a"
+      }
+    },
+    {
+      "scenario": "S7 冲突以最新为准并提示",
+      "expected": "召回只含35%且conflicts提示取代关系",
+      "actual": "contents=['毛利率为 35%', '进价为 12.5元', '偏好只做国产平价品牌，不做进口高端']",
+      "hit": true,
+      "evidence": {
+        "conflicts": [
+          {
+            "memory_id": "mmem_fd34c42a62fe4324",
+            "superseded_memory_id": "mmem_157178bef7584463",
+            "old_content": "毛利率为 30%",
+            "old_created_at": "2026-12-16T07:32:40.729634+00:00",
+            "new_content": "毛利率为 35%",
+            "new_created_at": "2026-12-16T07:32:41.015331+00:00",
+            "resolution": "冲突以最新记忆为准"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "S8 敏感字段拦截并记审计",
+      "expected": "写入返回422且审计有blocked_sensitive",
+      "actual": "status=422",
+      "hit": true,
+      "evidence": {
+        "status": 422,
+        "blocked": 1
+      }
+    },
+    {
+      "scenario": "S9 线程多轮继承上下文",
+      "expected": "第二轮可取上一轮上下文（recent_turns含首轮）且计划引用记忆",
+      "actual": "thread=task_1babbb8766ab4281 run_a_status=waiting_input recent=1",
+      "hit": true,
+      "evidence": {
+        "thread_id": "task_1babbb8766ab4281",
+        "run_a": "run_c5e1b637993d49db",
+        "run_a_status": "waiting_input",
+        "run_b": null,
+        "recent_turns": [
+          {
+            "run_id": "run_c5e1b637993d49db",
+            "goal": "测算家居用品利润：进价12.5元时毛利率多少",
+            "turn_index": 1,
+            "conclusions": []
+          }
+        ],
+        "run_b_citations": 0
+      }
+    },
+    {
+      "scenario": "S10 写入门槛（闲聊拦截/同值NOOP）",
+      "expected": "闲聊类别422；同键同值返回NOOP不重复",
+      "actual": "chitchat=422 noop=NOOP",
+      "hit": true,
+      "evidence": {
+        "chitchat_status": 422,
+        "noop": "NOOP"
+      }
+    }
+  ]
+}
