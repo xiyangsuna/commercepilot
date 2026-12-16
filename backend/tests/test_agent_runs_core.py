@@ -63,6 +63,10 @@ def fake_supervisor(monkeypatch):
     mod.execute_run = execute_run
     mod.validate_plan = validate_plan
     monkeypatch.setitem(sys.modules, "app.agent_supervisor", mod)
+    # 同步包属性，避免 `from . import agent_supervisor` 命中先导入的真实模块
+    # （CI xdist 分片顺序与本地不同，曾致真实 supervisor 执行进入 waiting_input）
+    import app as _app_pkg
+    monkeypatch.setattr(_app_pkg, "agent_supervisor", mod, raising=False)
     return mod
 
 

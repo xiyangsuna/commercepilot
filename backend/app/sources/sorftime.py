@@ -151,8 +151,27 @@ def health(cached: bool = True) -> dict:
     return value
 
 def static_status() -> dict:
-    """不发网络请求的静态状态（供 /api/sources 列表快速返回）。"""
+    """不发网络请求的静态状态（供 /api/sources 列表快速返回）。
+
+    MCP 健康唯一口径：mcp_adapters.mcp_health('sorftime') 转调此处，
+    needs_key 语义全仓一致（无 key 即 needs_key，与端点 env 无关）。
+    """
     if _api_key():
         return {"status": "available", "detail": "已配置 SORFTIME_KEY，健康状态以 /api/sources/refresh 探活为准"}
     return {"status": "needs_key",
             "detail": "未配置 SORFTIME_KEY：握手可达但工具目录被鉴权闸门隐藏（NotAuthorization）；open.sorftime.com 免费领取 Account-SK"}
+
+
+def has_api_key() -> bool:
+    return bool(_api_key())
+
+
+def tool_gate_status() -> dict:
+    """Agent 工具环闸门状态：Sorftime 工具注册可见性与可用性判定。
+
+    无 key：工具仍注册进模型工具集，但标记不可用（描述明示 + 调用返回
+    needs_key，不发网络请求）；有 key：可调用（真调用走 call_tool 的
+    握手与错误分类）。"""
+    st = static_status()
+    return {"available": st["status"] == "available",
+            "status": st["status"], "detail": st["detail"]}

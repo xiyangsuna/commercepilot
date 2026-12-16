@@ -32,11 +32,31 @@ def parse_last_event_id(request: Request = None, after_seq: int = 0) -> int:
     return after_seq or 0
 
 
+# 单分析终态：进入这些状态且轨迹事件排空后发 done(terminal=True) 收尾，
+# 前端收到后关闭 EventSource，不再重连。interrupted/rejected_queue_full
+# 同样是终态（进程重启中断/队列拒绝），不可让前端无限等待。
+TERMINAL_ANALYSIS_STATUSES = ("completed", "failed", "interrupted",
+                              "rejected_queue_full")
+
+
+def _done_frame(seq: int, payload: dict) -> str:
+    return (f"id: {seq}\nevent: done\n"
+            f"data: {json.dumps(payload, ensure_ascii=False)}\n\n")
+
+
 async def event_stream(analysis_id: str, after_seq: int = 0,
-                       poll_s: float = 0.5, max_polls: int = 600):
-    """异步生成器：增量推送；分析完成且无新事件时发 done 并结束。"""
+                       poll_s: float = 0.5, max_polls: int = 3600):
+    """异步生成器：增量推送；分析终态且无新事件时发 done(terminal=True) 并结束。
+
+    done 语义（前端据此收尾，见 frontend/src/api.ts subscribeAnalysisEvents）：
+    - terminal=True：分析已终态，前端关闭连接、拉取结果，不再重连；
+    - terminal=False（reason=stream_timeout）：单连接轮询预算耗尽但分析未
+      终态，前端以 last_seq 续订（after_seq），不丢事件也不误判完成。
+    断线重连：浏览器 EventSource 自动带 Last-Event-ID，服务端按 seq 续传。
+    """
     seq = after_seq
     idle = 0
+    status = None
     for _ in range(max_polls):
         events = [ev for ev in db.list_trace(analysis_id) if ev["seq"] > seq]
         for ev in events:
@@ -45,14 +65,18 @@ async def event_stream(analysis_id: str, after_seq: int = 0,
             yield format_sse_event(ev)
         analysis = db.get_analysis(analysis_id)
         status = (analysis or {}).get("status")
-        if status in ("completed", "failed") and not events:
-            yield f"id: {seq}\nevent: done\ndata: {json.dumps({'analysis_id': analysis_id, 'status': status, 'last_seq': seq}, ensure_ascii=False)}\n\n"
+        if status in TERMINAL_ANALYSIS_STATUSES and not events:
+            yield _done_frame(seq, {"analysis_id": analysis_id, "status": status,
+                                    "last_seq": seq, "terminal": True})
             return
         if not events:
             idle += 1
             if idle % 20 == 0:
                 yield ": heartbeat\n\n"
         await asyncio.sleep(poll_s)
+    yield _done_frame(seq, {"analysis_id": analysis_id, "status": status or "running",
+                            "last_seq": seq, "terminal": False,
+                            "reason": "stream_timeout"})
 
 
 router = APIRouter(tags=["sse"])
@@ -246,6 +270,98 @@ async def live_event_stream(poll_s: float = 2.0, max_polls: int = 1800):
 @router.get("/api/live/events")
 async def live_events(request: Request):
     return StreamingResponse(live_event_stream(),
+                             media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache",
+                                      "X-Accel-Buffering": "no"})
+
+
+# ============================================================
+# 深度链 SSE：GET /api/analysis/chain/{run_id}/events
+# 六阶段链条的阶段轨迹经 SSE 推送（替代前端 1500ms 轮询为主路径，
+# 轮询保留为 SSE 失败时的降级兜底）。事件：
+# - snapshot：首帧全量 run（断线重连后亦先发快照对齐状态）
+# - stage：某阶段状态变化（stage/status/起止时间/错误），前端据此刷新
+# - done：terminal=True 表示链条终态（completed/failed/blocked_by_critic），
+#   前端关闭连接并拉取最终 run；terminal=False（stream_timeout）表示
+#   单连接预算耗尽，前端以 last_seq 续订。
+# seq 为连接内单调事件序号；Last-Event-ID/after_seq 续订时先发 snapshot
+# （id=after_seq+1），保证重连后状态对齐、不重不漏阶段变化。
+# ============================================================
+CHAIN_TERMINAL_STATUSES = ("completed", "failed", "blocked_by_critic")
+
+
+def _chain_stage_signature(run: dict) -> dict:
+    return {s.get("stage"): (s.get("status"), s.get("finished_at"), s.get("error"))
+            for s in run.get("stages") or []}
+
+
+def format_chain_event(seq: int, event_type: str, payload: dict) -> str:
+    data = json.dumps({"seq": seq, **payload}, ensure_ascii=False, default=str)
+    return f"id: {seq}\nevent: {event_type}\ndata: {data}\n\n"
+
+
+async def chain_event_stream(run_id: str, after_seq: int = 0,
+                             poll_s: float = 0.5, max_polls: int = 3600):
+    """深度链事件流：snapshot → stage* → done。"""
+    from .agents.analysis_chain import get_run
+    seq = after_seq
+    prev_sig = None
+    status = None
+    idle = 0
+    for _ in range(max_polls):
+        run = get_run(run_id)
+        if run is None:
+            seq += 1
+            yield format_chain_event(seq, "done", {
+                "run_id": run_id, "status": "not_found", "terminal": True,
+                "last_seq": seq})
+            return
+        status = run.get("status")
+        sig = _chain_stage_signature(run)
+        if prev_sig is None:
+            seq += 1
+            yield format_chain_event(seq, "snapshot", {
+                "run_id": run_id, "status": status, "run": run})
+        else:
+            changed = [s for s in run.get("stages") or []
+                       if prev_sig.get(s.get("stage")) != sig.get(s.get("stage"))]
+            for stage in changed:
+                seq += 1
+                idle = 0
+                yield format_chain_event(seq, "stage", {
+                    "run_id": run_id, "run_status": status,
+                    "stage": stage.get("stage"), "label": stage.get("label"),
+                    "status": stage.get("status"),
+                    "started_at": stage.get("started_at"),
+                    "finished_at": stage.get("finished_at"),
+                    "duration_ms": stage.get("duration_ms"),
+                    "error": stage.get("error")})
+            if not changed:
+                idle += 1
+                if idle % 20 == 0:
+                    yield ": heartbeat\n\n"
+        prev_sig = sig
+        if status in CHAIN_TERMINAL_STATUSES:
+            seq += 1
+            yield format_chain_event(seq, "done", {
+                "run_id": run_id, "status": status, "terminal": True,
+                "last_seq": seq})
+            return
+        await asyncio.sleep(poll_s)
+    seq += 1
+    yield format_chain_event(seq, "done", {
+        "run_id": run_id, "status": status or "running", "terminal": False,
+        "reason": "stream_timeout", "last_seq": seq})
+
+
+@router.get("/api/analysis/chain/{run_id}/events")
+async def chain_events(run_id: str, request: Request, after_seq: int = 0):
+    from .agents.analysis_chain import get_run
+    if get_run(run_id) is None:
+        return JSONResponse(status_code=404,
+                            content={"error": {"code": "not_found", "message": "链条运行不存在"}})
+    start = parse_last_event_id(request, after_seq)
+    return StreamingResponse(chain_event_stream(run_id, start),
                              media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache",
                                       "X-Accel-Buffering": "no"})

@@ -179,7 +179,10 @@ def run_execution(run_id, attempt_id="", fencing_token=None):
             return
         # planning/running/waiting_*/paused：supervisor 按当前状态续跑
         try:
-            from . import agent_supervisor
+            # 经 sys.modules 解析（importlib），保证测试注入的替身与真实模块
+            # 判定一致，不受包属性导入顺序影响
+            import importlib
+            agent_supervisor = importlib.import_module("app.agent_supervisor")
         except ImportError as e:
             _fail_run(run_id, token, "supervisor_unavailable", e)
             return
