@@ -380,8 +380,8 @@ backend/evidence/。
 
 | 指标 | 实测结果 | 证据 |
 |---|---|---|
-| 后端测试 | 本地真实 PostgreSQL 全量 1,540 passed / 17 skipped / 0 failed（1557 收集，4 分片） | [Actions](https://github.com/xiyangsuna/commercepilot/actions) |
-| 代码覆盖率 | 全仓 83.37%（10 核心模块全部 ≥70% 门禁） | [coverage-gate #16](https://github.com/xiyangsuna/commercepilot/actions/runs/49695041683) |
+| 后端测试 | CI 实测 1,540 passed / 17 skipped / 0 failed（PostgreSQL 全量，8m17s） | [CI #80](https://github.com/xiyangsuna/commercepilot/actions/runs/49736332225) |
+| 代码覆盖率 | 全仓 83.41%（10 核心模块全部 ≥70% 门禁） | [coverage-gate #18](https://github.com/xiyangsuna/commercepilot/actions/runs/49736332182) |
 | Agent 运行平台 | 任务受理 p95 0.50s、工具事件可见 p95 0.14s、未批准写动作执行 0、多专家协作 99/99（288 次委派=288 个真实子运行） | backend/evidence/agent-first/acceptance-metrics.json |
 | 真实回答链路 | 证据引用覆盖率 100%（23/23）、无证据结论拦截率 100%（4/4）、运行中 steer 实测 206ms 生效、首个工具事件中位 11.5ms、平均工具调用 3.08/任务 | backend/evidence/agent-first/codex-round-metrics-summary.json |
 | 两级模型与安全门 | Freefall 模式：规划模型+快速 Decider（路由/风险分级/审批分诊）；全部写动作 dry-run 预览，实测 0 次未批准写执行；浏览器工具带截图证据 | docs/codex-workbench-freefall.md |
