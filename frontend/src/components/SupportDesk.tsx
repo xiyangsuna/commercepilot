@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { PageHeader, SavedViewTabs } from '@/components/ui/list-kit';
 import { DescriptionList, EmptyState, ErrorState, FormField, LoadingState, SectionCard, SegmentedControl, StatusBadge, fmtTime, money, toast } from './shared';
+import AgentHandoffBar from './AgentHandoffBar';
 
 type SourceScope = 'real' | 'seed' | 'all';
 
@@ -388,6 +389,27 @@ export default function SupportDesk() {
         {sla && <span className="text-xs text-muted-foreground">平均首响 {sla.avg_first_response_minutes.toFixed(1)} 分钟（真实工单口径）</span>}
         {counts.demoPending > 0 && <span className="text-xs text-muted-foreground">示例工单（演示数据）待批准 {counts.demoPending}，不计入真实待办</span>}
       </div>
+
+      <AgentHandoffBar
+        domain="support"
+        domainLabel="客服处理"
+        route="support"
+        resourceIds={selectedIds.length ? selectedIds : activeTicket ? [activeTicket.id] : []}
+        selection={{
+          status_view: statusView, scope, search,
+          active_ticket_id: activeTicket?.id ?? null,
+          active_category: activeTicket?.category ?? null,
+          pending_count: counts.pending, overdue_count: counts.overdue,
+          pending_send: counts.pendingSend, selected_count: selectedIds.length,
+        }}
+        contextSummary={`待批准 ${counts.pending} · 超时 ${counts.overdue} · 已选 ${selectedIds.length} 单${activeTicket ? ` · 当前工单 ${activeTicket.id}` : ''}`}
+        presets={[
+          { label: '为当前工单拟回复', instruction: '针对当前选中的客服工单，结合订单与政策依据生成回复草稿并标注依据；先不要发送。', artifacts: ['support_draft'], title: '工单回复草稿' },
+          { label: '批量梳理待批准', instruction: '梳理当前待批准工单，按紧急程度排序并逐单生成回复草稿；先不要发送，超时工单优先。', artifacts: ['support_draft'], title: '待批准工单梳理' },
+          { label: '超时工单处置', instruction: '针对超时工单给出处置顺序与安抚话术草稿，标注每单的风险点；先不要发送。', artifacts: ['support_draft', 'disposition_plan'], title: '超时工单处置' },
+        ]}
+        className="mt-3"
+      />
 
       {deepError && (
         <Alert variant="warning" className="mt-3">

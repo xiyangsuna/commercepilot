@@ -4,6 +4,7 @@ import {
   PackagePlus, RefreshCw, Search, Sparkles, X,
 } from 'lucide-react';
 import { friendlyError } from '../api';
+import AgentHandoffBar from './AgentHandoffBar';
 import {
   RaError, productsApi, type ExportRecord, type PriceProposal,
   type ProductDetail, type ProductItem, type ProductsListResult,
@@ -595,6 +596,27 @@ export default function ProductsCenter() {
       <p className="mt-1 text-xs text-muted-foreground">
         指标口径：当前视图筛选后全集 · 数据来源：手工 / CSV 导入 / 选品结论 / 上架物料建档 · 可售天数=库存÷近30日日均销量（按商品名匹配订单）
       </p>
+
+      <AgentHandoffBar
+        domain="products"
+        domainLabel="商品中心"
+        route="products"
+        resourceIds={[...selected]}
+        selection={{
+          filters: { q: filters.q, view: filters.view, channel: filters.channel, lifecycle: filters.lifecycle, sort: filters.sort },
+          tab, total: totalAll, page_items: items.length,
+          selected_count: selected.size,
+          pending_proposal_ids: proposals.slice(0, 20).map((p) => p.id),
+          pending_proposals: proposals.length,
+        }}
+        contextSummary={`在售 ${totalAll} 个 · 已选 ${selected.size} 个 · 待审调价 ${proposals.length} 条`}
+        presets={[
+          { label: '价格巡检', instruction: '巡检当前筛选下在售商品的价格与竞品变化，给出调价建议（先生成提议，不要直接改价），标注证据与毛利影响。', artifacts: ['disposition_plan'], title: '价格巡检' },
+          { label: '核对待审调价', instruction: '逐条核对当前待审调价提议的证据与毛利影响，给出批准/驳回建议与理由；不要直接改价。', artifacts: ['disposition_plan'], title: '调价提议核对' },
+          { label: '优化已选商品物料', instruction: '为当前已选商品优化标题与卖点草稿，标注改动理由；先不要发布。', artifacts: ['listing_draft'], title: '商品物料优化' },
+        ]}
+        className="mt-3"
+      />
 
       <div className="mt-3 flex gap-1 border-b" role="tablist" aria-label="商品中心页签">
         {[{ key: 'list', label: '商品列表' }, { key: 'pricing', label: '价格管理' }].map((t) => (

@@ -111,12 +111,15 @@ _RUN_COLUMNS = [
     ("pause_requested", "INTEGER DEFAULT 0"),
     ("last_event_seq", "INTEGER DEFAULT 0"), ("updated_at", "TEXT"),
     ("create_idem_key", "TEXT"),
+    # Codex 工作台：Thread=Task、Turn=Run（thread_id 旧列已存在时不重复加）
+    ("thread_id", "TEXT"), ("turn_index", "INTEGER"),
 ]
 _TC_TASK_COLUMNS = [("active_run_id", "TEXT"), ("owner_id", "TEXT")]
 _ARTIFACT_COLUMNS = [
     ("version", "INTEGER DEFAULT 1"), ("content_hash", "TEXT"),
     ("evidence_ids_json", "TEXT"), ("business_ref", "TEXT"),
     ("approval_status", "TEXT"), ("execution_status", "TEXT"),
+    ("thread_id", "TEXT"), ("turn_index", "INTEGER"),
 ]
 
 _migration_report: dict = {}
@@ -139,7 +142,9 @@ def _create_schema():
         # 迁移前核查：既有表行数与唯一键（PK 天然唯一，核查重复 id 计数）
         report = {"checked_at": _now(), "tables": {}}
         for table, pk in (("runs", "run_id"), ("artifacts", "id"),
-                          ("tc_tasks", "id")):
+                          ("tc_tasks", "id"), ("agent_threads", "thread_id"),
+                          ("agent_steer_messages", "id"),
+                          ("agent_session_grants", "id")):
             if _cols(c, table):
                 total = c.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
                 dup = c.execute(
@@ -192,6 +197,21 @@ def _create_schema():
             source TEXT, domain TEXT, resource_ref TEXT, fetched_at TEXT,
             content_hash TEXT, is_demo INTEGER, quality_scope TEXT,
             summary TEXT, payload_json TEXT, created_at TEXT);
+        CREATE TABLE IF NOT EXISTS agent_threads(
+            thread_id TEXT PRIMARY KEY, task_id TEXT, owner_id TEXT,
+            title TEXT, status TEXT DEFAULT 'active', last_run_id TEXT,
+            created_at TEXT, updated_at TEXT);
+        CREATE TABLE IF NOT EXISTS agent_steer_messages(
+            id TEXT PRIMARY KEY, run_id TEXT, thread_id TEXT,
+            message TEXT, idem_key TEXT, status TEXT DEFAULT 'received',
+            boundary TEXT, applied_step_id TEXT, latency_ms INTEGER,
+            received_at TEXT, applied_at TEXT,
+            UNIQUE(run_id, idem_key));
+        CREATE TABLE IF NOT EXISTS agent_session_grants(
+            id TEXT PRIMARY KEY, thread_id TEXT, tool_name TEXT,
+            owner_id TEXT, status TEXT DEFAULT 'active',
+            created_at TEXT, revoked_at TEXT, expires_at TEXT,
+            last_used_at TEXT, use_count INTEGER DEFAULT 0);
         """)
         _add_columns(c, "runs", _RUN_COLUMNS)
         _add_columns(c, "tc_tasks", _TC_TASK_COLUMNS)
@@ -205,6 +225,11 @@ def _create_schema():
             "CREATE INDEX IF NOT EXISTS idx_agent_approvals_run ON agent_approvals(run_id, status)",
             "CREATE INDEX IF NOT EXISTS idx_agent_messages_task ON agent_messages(task_id, version)",
             "CREATE INDEX IF NOT EXISTS idx_agent_checkpoints_run ON agent_checkpoints(run_id, kind)",
+            "CREATE INDEX IF NOT EXISTS idx_runs_thread_turn ON runs(task_id, turn_index)",
+            "CREATE INDEX IF NOT EXISTS idx_runs_thread_id ON runs(thread_id, turn_index)",
+            "CREATE INDEX IF NOT EXISTS idx_agent_steer_run ON agent_steer_messages(run_id, status)",
+            "CREATE INDEX IF NOT EXISTS idx_agent_grants_thread ON agent_session_grants(thread_id, status)",
+            "CREATE INDEX IF NOT EXISTS idx_agent_threads_owner ON agent_threads(owner_id, updated_at)",
         ):
             try:
                 c.execute(stmt)
@@ -214,6 +239,68 @@ def _create_schema():
                 except Exception:
                     pass
                 _begin_immediate(c)
+        # DDL 先提交：回填失败只回滚回填事务，绝不连带撤销增量迁移
+        # （PG 下 rollback 会撤销同事务全部 DDL，task_id 等加列会丢失）
+        c.commit()
+        # ---- Codex 工作台增量回填（守卫式、幂等、失败不删原表）----
+        # 旧任务 → 线程行（thread_id=task_id，旧入口历史可读）
+        try:
+            _begin_immediate(c)
+            c.execute(
+                "INSERT INTO agent_threads(thread_id, task_id, owner_id,"
+                " title, status, last_run_id, created_at, updated_at)"
+                " SELECT id, id, owner_id, title, 'active', active_run_id,"
+                " created_at, created_at FROM tc_tasks"
+                " ON CONFLICT(thread_id) DO NOTHING")
+            c.commit()
+        except Exception:
+            try:
+                c.rollback()
+            except Exception:
+                pass
+            _begin_immediate(c)
+        # 旧 runs 回填 thread_id / turn_index：重试子 run 与父 run 同轮次
+        try:
+            _begin_immediate(c)
+            rows = c.execute(
+                "SELECT run_id, task_id, parent_run_id, thread_id,"
+                " turn_index FROM runs WHERE task_id IS NOT NULL"
+                " ORDER BY task_id, created_at ASC, run_id ASC").fetchall()
+            turn_of: dict = {}
+            next_turn: dict = {}
+            for r in rows:
+                d = {k: r[k] for k in r.keys()}
+                tid = d["task_id"]
+                if d.get("turn_index"):
+                    turn_of[d["run_id"]] = int(d["turn_index"])
+                    next_turn[tid] = max(next_turn.get(tid, 0),
+                                         int(d["turn_index"]))
+                    continue
+                parent_turn = turn_of.get(d.get("parent_run_id"))
+                if parent_turn:
+                    turn = parent_turn
+                else:
+                    turn = next_turn.get(tid, 0) + 1
+                    next_turn[tid] = turn
+                turn_of[d["run_id"]] = turn
+                c.execute(
+                    "UPDATE runs SET turn_index=?,"
+                    " thread_id=COALESCE(thread_id, ?) WHERE run_id=?",
+                    (turn, tid, d["run_id"]))
+            dup = c.execute(
+                "SELECT COUNT(*) FROM (SELECT task_id, turn_index,"
+                " parent_run_id FROM runs WHERE task_id IS NOT NULL"
+                " AND turn_index IS NOT NULL AND parent_run_id IS NULL"
+                " GROUP BY task_id, turn_index HAVING COUNT(*)>1) d"
+            ).fetchone()[0]
+            report["thread_turn_root_duplicates"] = int(dup)
+        except Exception:
+            try:
+                c.rollback()
+            except Exception:
+                pass
+            _begin_immediate(c)
+            report["thread_turn_root_duplicates"] = None
         c.commit()
         _migration_report = report
         # 迁移核查记录落 agent_evidence（可追溯，不冒充业务证据）
@@ -250,7 +337,8 @@ def _run_row(r):
         "task_id": d.get("task_id"),
         "parent_run_id": d.get("parent_run_id"),
         "attempt_id": d.get("attempt_id") or "",
-        "thread_id": d.get("thread_id"),
+        "thread_id": d.get("thread_id") or d.get("task_id"),
+        "turn_index": int(d.get("turn_index") or 1),
         "goal": d.get("goal"),
         "status": d.get("status"),
         "run_status": d.get("run_status") or d.get("status") or "queued",
@@ -319,6 +407,9 @@ def _artifact_row(r):
         "artifact_id": d.get("id"),
         "id": d.get("id"),
         "run_id": d.get("owner_id") if d.get("owner_type") == "agent_run" else None,
+        "thread_id": d.get("thread_id"),
+        "turn_index": (int(d["turn_index"])
+                       if d.get("turn_index") is not None else None),
         "owner_type": d.get("owner_type"),
         "owner_id": d.get("owner_id"),
         "stage": d.get("stage"),
@@ -350,10 +441,35 @@ def _normalize_action(action):
     return action
 
 
+def _approval_tool_name(action) -> str:
+    """审批动作 → 注册工具名（与 tool_executions.tool_name 同口径）。
+
+    映射单一事实源在 agent_approvals._action_tool_name（懒导入防循环）；
+    导入失败时回落同口径本地映射。
+    """
+    try:
+        from .agent_approvals import _action_tool_name
+        return _action_tool_name(action or {})
+    except Exception:
+        action = action or {}
+        tool = action.get("tool") or action.get("tool_name")
+        if tool:
+            return str(tool)
+        kind = str(action.get("action") or action.get("kind") or "")
+        return {
+            "create_anomaly_tickets": "orders.create_anomaly_ticket",
+            "create_support_ticket": "support.create_ticket",
+            "create_ticket": "support.create_ticket",
+            "deliver_listing_draft": "listing.deliver_draft",
+            "write_station_draft": "station.write_draft",
+        }.get(kind, kind or "approved_action")
+
+
 def _approval_row(r):
     if r is None:
         return None
     d = {k: r[k] for k in r.keys()}
+    action = _normalize_action(_loads(d.get("action_json"), {}))
     return {
         "approval_id": d.get("id"),
         "id": d.get("id"),
@@ -365,7 +481,9 @@ def _approval_row(r):
         "artifact_hash": d.get("artifact_hash") or "",
         "resource_ref": d.get("resource_ref") or "",
         "resource_version": d.get("resource_version") or "",
-        "action": _normalize_action(_loads(d.get("action_json"), {})),
+        "action": action,
+        # 注册工具名：前端按此创建会话授权（grants 以工具名为键）
+        "tool_name": _approval_tool_name(action),
         "risk_level": d.get("risk_level") or "medium",
         "status": d.get("status") or "pending",
         "decided_by": d.get("decided_by"),
@@ -473,7 +591,8 @@ def create_task_run(owner_id, req):
             " suite_id, route_json, status, approval_status, source,"
             " created_by, attachments_json, created_at, active_run_id,"
             " owner_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (task_id, req.instruction[:40], req.instruction, None,
+            (task_id, getattr(req, "title", None) or req.instruction[:40],
+             req.instruction, None,
              req.suite_id, _dumps({"suite_id": req.suite_id,
                                    "route_source": "agent_unified"}),
              "queued", "pending", "agent", owner_id, "[]", now,
@@ -485,8 +604,8 @@ def create_task_run(owner_id, req):
             " approval_status, execution_status, stop_reason, owner_id,"
             " config_snapshot_json, budget_json, budget_used_json,"
             " fencing_token, cancel_requested, pause_requested,"
-            " last_event_seq, updated_at, create_idem_key)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " last_event_seq, updated_at, create_idem_key, turn_index)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (run_id, task_id, req.instruction, "queued",
              _dumps(req.model_dump()), now, task_id, None, attempt_id, 1, 0,
              None, "queued", "not_applicable", "not_required",
@@ -495,13 +614,17 @@ def create_task_run(owner_id, req):
              _dumps({"credits_reserved": 0.0, "credits_used": 0.0,
                      "steps_reserved": 0, "steps_used": 0,
                      "tool_calls_reserved": 0, "tool_calls_used": 0}),
-             0, 0, 0, 0, now, idem))
+             0, 0, 0, 0, now, idem, 1))
+        _insert_thread_row(c, task_id, owner_id,
+                           getattr(req, "title", None) or req.instruction[:40],
+                           run_id, now)
         _insert_outbox(c, run_id, attempt_id, "dispatch",
                        {"run_id": run_id, "attempt_id": attempt_id})
         from . import agent_events
         agent_events.emit_in_txn(
             c, run_id, "run.queued",
-            {"task_id": task_id, "instruction": req.instruction[:200]},
+            {"task_id": task_id, "thread_id": task_id, "turn_index": 1,
+             "instruction": req.instruction[:200]},
             attempt_id=attempt_id)
         c.commit()
         return task_id, run_id
@@ -900,8 +1023,8 @@ def create_retry_run(old_run_id):
             " approval_status, execution_status, stop_reason, owner_id,"
             " config_snapshot_json, budget_json, budget_used_json,"
             " fencing_token, cancel_requested, pause_requested,"
-            " last_event_seq, updated_at, create_idem_key)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " last_event_seq, updated_at, create_idem_key, turn_index)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (new_run_id, old["thread_id"], old["goal"], "queued",
              _dumps(old["payload"]), now, old["task_id"], old_run_id,
              attempt_id, 1, 0, None, "queued", "not_applicable",
@@ -910,7 +1033,7 @@ def create_retry_run(old_run_id):
              _dumps({"credits_reserved": 0.0, "credits_used": 0.0,
                      "steps_reserved": 0, "steps_used": 0,
                      "tool_calls_reserved": 0, "tool_calls_used": 0}),
-             0, 0, 0, 0, now, None))
+             0, 0, 0, 0, now, None, int(old.get("turn_index") or 1)))
         if old["task_id"]:
             c.execute(
                 "UPDATE tc_tasks SET active_run_id=?, status='queued'"
@@ -1255,15 +1378,21 @@ def create_artifact(run_id, kind, content, evidence_ids=None,
     c = db.conn()
     try:
         _begin_immediate(c)
+        _rrow = c.execute(
+            "SELECT task_id, thread_id, turn_index FROM runs WHERE run_id=?",
+            (run_id,)).fetchone()
+        _thread_id = (_rrow[1] or _rrow[0]) if _rrow else None
+        _turn_index = int(_rrow[2] or 1) if _rrow else None
         c.execute(
             "INSERT INTO artifacts(id, owner_type, owner_id, stage, kind,"
             " status, payload_json, created_at, version, content_hash,"
             " evidence_ids_json, business_ref, approval_status,"
-            " execution_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " execution_status, thread_id, turn_index)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (aid, "agent_run", run_id, "agent", kind, "ready",
              _dumps(payload), _now(), 1, chash,
              _dumps(list(evidence_ids or [])), business_ref,
-             "not_required", "not_requested"))
+             "not_required", "not_requested", _thread_id, _turn_index))
         exists = c.execute("SELECT run_id FROM runs WHERE run_id=?",
                            (run_id,)).fetchone()
         if exists:
@@ -1752,6 +1881,667 @@ def get_tool_execution(idem_key):
         return _tool_row(c.execute(
             "SELECT * FROM tool_executions WHERE idem_key=?",
             (idem_key,)).fetchone())
+    finally:
+        c.close()
+
+
+# ---------------------------------------------------------------- 线程/轮次
+def _insert_thread_row(c, task_id, owner_id, title, run_id, now):
+    c.execute(
+        "INSERT INTO agent_threads(thread_id, task_id, owner_id, title,"
+        " status, last_run_id, created_at, updated_at)"
+        " VALUES(?,?,?,?,?,?,?,?)"
+        " ON CONFLICT(thread_id) DO UPDATE SET last_run_id=excluded.last_run_id,"
+        " updated_at=excluded.updated_at",
+        (task_id, task_id, owner_id, (title or "")[:200], "active",
+         run_id, now, now))
+
+
+def _thread_status_from_run(run_status):
+    """线程状态 = 活跃运行的 run_status（规范状态集直通，前端同口径）。"""
+    canonical = {s.value for s in RunStatus}
+    return run_status if run_status in canonical else (run_status or "queued")
+
+
+def _thread_row(c, task_id):
+    r = c.execute("SELECT * FROM agent_threads WHERE thread_id=?",
+                  (task_id,)).fetchone()
+    if r is None:
+        return None
+    return {k: r[k] for k in r.keys()}
+
+
+def _is_delegation_child(run) -> bool:
+    """委派子运行（config_snapshot.delegation 标记）：不计入轮次。"""
+    snap = run.get("config_snapshot") or {}
+    return isinstance(snap, dict) and bool(snap.get("delegation"))
+
+
+def _turn_runs(runs):
+    """轮次运行集：排除委派子运行（子运行 completed 不得掩盖父运行
+    waiting_approval 等活跃状态）。"""
+    return [r for r in runs if not _is_delegation_child(r)]
+
+
+def _active_turn_run(task, runs):
+    """线程活跃运行：tc_tasks.active_run_id 优先；无活跃指针时取
+    最新轮次运行（turn_index 最大、创建最晚的轮次运行）。"""
+    turns = _turn_runs(runs)
+    if not turns:
+        return None
+    by_id = {r["run_id"]: r for r in turns}
+    active = by_id.get(task.get("active_run_id"))
+    if active is not None:
+        return active
+    return sorted(
+        turns, key=lambda r: (int(r.get("turn_index") or 1),
+                              r.get("created_at") or "",
+                              r["run_id"]))[-1]
+
+
+def _thread_summary(task, runs):
+    turns = _turn_runs(runs)
+    active = _active_turn_run(task, runs)
+    turn_count = max((int(r.get("turn_index") or 1) for r in turns),
+                     default=0)
+    updated = max((r.get("updated_at") or r.get("created_at") or ""
+                   for r in turns), default=task.get("created_at"))
+    active_id = active["run_id"] if active else task.get("active_run_id")
+    domain = ""
+    if active:
+        domain = ((active.get("config_snapshot") or {}).get("context")
+                  or {}).get("domain") or ""
+    return {
+        "thread_id": task["task_id"],
+        "task_id": task["task_id"],
+        "title": task.get("title") or (task.get("instruction") or "")[:40],
+        # 状态取活跃运行（最新 turn）的 run_status：
+        # waiting_approval/waiting_input/running/planning 优先于
+        # 已完成的子运行/旧轮次
+        "status": _thread_status_from_run(
+            active["run_status"] if active else task.get("status")),
+        "updated_at": updated,
+        "last_run_id": active_id,
+        "active_run_id": active_id,
+        "run_ids": [r["run_id"] for r in sorted(
+            turns, key=lambda r: (int(r.get("turn_index") or 1),
+                                  r.get("created_at") or ""))],
+        "domain": domain,
+        "turn_count": turn_count,
+        "owner_id": task.get("owner_id"),
+        "created_at": task.get("created_at"),
+    }
+
+
+def list_threads(owner_id, limit=50, offset=0, q=None):
+    """线程列表：Thread=Task、Turn=Run；旧任务经回填同口径可读。
+
+    分页 limit/offset（按 updated_at 倒序切片）；q 按标题/指令过滤。
+    """
+    ensure_schema()
+    c = db.conn()
+    try:
+        sql = "SELECT * FROM tc_tasks WHERE id IN (SELECT DISTINCT task_id" \
+              " FROM runs WHERE task_id IS NOT NULL)"
+        params = []
+        if owner_id is not None:
+            sql += " AND (owner_id=? OR created_by=?)"
+            params += [owner_id, owner_id]
+        if q:
+            sql += " AND (title LIKE ? OR instruction LIKE ?)"
+            params += [f"%{q}%", f"%{q}%"]
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        params.append(int(limit) + int(offset))
+        tasks = [_task_row(r) for r in c.execute(sql, params).fetchall()]
+        out = []
+        for task in tasks:
+            rows = c.execute(
+                "SELECT * FROM runs WHERE task_id=? ORDER BY created_at ASC",
+                (task["task_id"],)).fetchall()
+            out.append(_thread_summary(task, [_run_row(r) for r in rows]))
+        out.sort(key=lambda t: t["updated_at"] or "", reverse=True)
+        return out[int(offset):int(offset) + int(limit)]
+    finally:
+        c.close()
+
+
+def thread_summary(thread_id):
+    """轻量线程摘要（创建响应/列表复用，不聚合产物审批，保受理延迟）。"""
+    ensure_schema()
+    task = get_task(thread_id)
+    if task is None:
+        return None
+    c = db.conn()
+    try:
+        rows = c.execute(
+            "SELECT * FROM runs WHERE task_id=? ORDER BY created_at ASC",
+            (thread_id,)).fetchall()
+        return _thread_summary(task, [_run_row(r) for r in rows])
+    finally:
+        c.close()
+
+
+def get_thread(thread_id):
+    """线程详情聚合：{thread, turns, artifacts, approvals, last_event_seq}。"""
+    ensure_schema()
+    task = get_task(thread_id)
+    if task is None:
+        return None
+    c = db.conn()
+    try:
+        rows = c.execute(
+            "SELECT * FROM runs WHERE task_id=?"
+            " ORDER BY turn_index ASC, created_at ASC",
+            (thread_id,)).fetchall()
+        runs = [_run_row(r) for r in rows]
+    finally:
+        c.close()
+    turns, artifacts, approvals = [], [], []
+    for run in _turn_runs(runs):
+        arts = list_artifacts(run["run_id"])
+        apprs = list_approvals(run["run_id"])
+        artifacts.extend(arts)
+        approvals.extend(apprs)
+        turns.append({
+            "turn_id": f"{thread_id}:turn-{int(run.get('turn_index') or 1)}"
+                       f":{run['run_id']}",
+            "run_id": run["run_id"], "task_id": run["task_id"],
+            "thread_id": thread_id,
+            "role": "user", "text": run["goal"],
+            "turn_index": int(run.get("turn_index") or 1),
+            "parent_run_id": run["parent_run_id"],
+            "attempt_id": run["attempt_id"],
+            "goal": run["goal"], "run_status": run["run_status"],
+            "result_quality": run["result_quality"],
+            "approval_status": run["approval_status"],
+            "execution_status": run["execution_status"],
+            "stop_reason": run["stop_reason"],
+            "version": run["version"], "plan_version": run["plan_version"],
+            "last_event_seq": run["last_event_seq"],
+            "artifact_ids": [a["artifact_id"] for a in arts],
+            "approval_ids": [a["approval_id"] for a in apprs],
+            "created_at": run["created_at"], "updated_at": run["updated_at"],
+        })
+    active = _active_turn_run(task, runs)
+    return {
+        "thread": _thread_summary(task, runs),
+        "turns": turns,
+        "artifacts": artifacts,
+        "approvals": approvals,
+        "last_event_seq": int(active["last_event_seq"]) if active else 0,
+        "messages": list_messages(thread_id),
+    }
+
+
+def _thread_history(runs):
+    """上一轮结论/成果引用（进入新轮次计划上下文，事件可追溯）。"""
+    history = []
+    for run in runs:
+        arts = list_artifacts(run["run_id"])
+        history.append({
+            "run_id": run["run_id"],
+            "turn_index": int(run.get("turn_index") or 1),
+            "goal": (run.get("goal") or "")[:300],
+            "run_status": run["run_status"],
+            "result_quality": run["result_quality"],
+            "stop_reason": run.get("stop_reason"),
+            "artifact_refs": [
+                {"artifact_id": a["artifact_id"], "kind": a["kind"],
+                 "version": a["version"],
+                 "content_hash": a["content_hash"],
+                 "business_ref": a["business_ref"]} for a in arts],
+        })
+    return history
+
+
+def create_turn(owner_id, thread_id, req):
+    """同线程新轮次：继承上下文（上一轮结论/成果引用进计划上下文）。
+
+    上一轮非终态时拒绝（409 语义由 InvalidTransition 承载）：运行中
+    转向请用 steer，等待审批/输入请先处理或取消。幂等键同 create 口径。
+    返回 (thread_id, run_id, turn_index)。
+    """
+    from .agent_dto import CreateTurnRequest
+    ensure_schema()
+    if isinstance(req, dict):
+        req = CreateTurnRequest(**req)
+    task = get_task(thread_id)
+    if task is None:
+        raise NotFound("线程不存在")
+    assert_run_owner({"owner_id": task.get("owner_id")},
+                     {"username": owner_id} if isinstance(owner_id, str)
+                     else owner_id)
+    idem = req.idempotency_key
+    c = db.conn()
+    try:
+        _begin_immediate(c)
+        if idem:
+            hit = c.execute(
+                "SELECT run_id, task_id, turn_index FROM runs"
+                " WHERE owner_id=? AND create_idem_key=?"
+                " ORDER BY created_at ASC LIMIT 1",
+                (task.get("owner_id"), idem)).fetchone()
+            if hit:
+                c.commit()
+                return hit[1], hit[0], int(hit[2] or 1)
+        rows = c.execute(
+            "SELECT * FROM runs WHERE task_id=?"
+            " ORDER BY turn_index ASC, created_at ASC",
+            (thread_id,)).fetchall()
+        runs = [_run_row(r) for r in rows]
+        if not runs:
+            raise NotFound("线程不存在")
+        # 上一轮判定与历史继承只看轮次运行（委派子运行不算轮次）
+        runs = _turn_runs(runs)
+        if not runs:
+            raise NotFound("线程不存在")
+        last = _active_turn_run(task, runs) or runs[-1]
+        try:
+            last_status = RunStatus(last["run_status"])
+        except ValueError:
+            last_status = None
+        if last_status not in TERMINAL_RUN_STATUSES:
+            raise InvalidTransition(
+                f"上一轮运行仍处于 {last['run_status']}，不能开启新轮次；"
+                "运行中转向请使用 steer，或先取消当前运行")
+        turn_index = max(int(r.get("turn_index") or 1) for r in runs) + 1
+        history = _thread_history(runs)
+        inherited_ids = [ref["artifact_id"] for h in history
+                         for ref in h["artifact_refs"]]
+        prev_snapshot = dict(last.get("config_snapshot") or {})
+        context = (req.context.model_dump() if req.context is not None
+                   else dict(prev_snapshot.get("context") or {}))
+        context["thread_history"] = history
+        context["inherited_artifact_ids"] = inherited_ids
+        constraints = (req.constraints.model_dump()
+                       if req.constraints is not None
+                       else dict(prev_snapshot.get("constraints") or {}))
+        budget = (req.budget.model_dump() if req.budget is not None
+                  else dict(last.get("budget") or {}))
+        config_snapshot = {
+            "suite_id": prev_snapshot.get("suite_id"),
+            "context": context, "constraints": constraints,
+            "expected_artifacts": list(req.expected_artifacts),
+            "model_preference": getattr(req, "model_preference", None),
+            "thread_context": {
+                "thread_id": thread_id, "turn_index": turn_index,
+                "previous_run_id": last["run_id"], "history": history,
+                "inherited_artifact_ids": inherited_ids,
+            },
+        }
+        run_id = f"run_{uuid.uuid4().hex[:16]}"
+        attempt_id = "attempt_1"
+        now = _now()
+        payload = {"instruction": req.instruction, "context": context,
+                   "constraints": constraints, "budget": budget,
+                   "expected_artifacts": list(req.expected_artifacts),
+                   "thread_id": thread_id, "turn_index": turn_index}
+        c.execute(
+            "INSERT INTO runs(run_id, thread_id, goal, status, payload_json,"
+            " created_at, task_id, parent_run_id, attempt_id, version,"
+            " plan_version, plan_json, run_status, result_quality,"
+            " approval_status, execution_status, stop_reason, owner_id,"
+            " config_snapshot_json, budget_json, budget_used_json,"
+            " fencing_token, cancel_requested, pause_requested,"
+            " last_event_seq, updated_at, create_idem_key, turn_index)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (run_id, thread_id, req.instruction, "queued", _dumps(payload),
+             now, thread_id, last["run_id"], attempt_id, 1, 0, None,
+             "queued", "not_applicable", "not_required", "not_requested",
+             None, task.get("owner_id"), _dumps(config_snapshot),
+             _dumps(budget),
+             _dumps({"credits_reserved": 0.0, "credits_used": 0.0,
+                     "steps_reserved": 0, "steps_used": 0,
+                     "tool_calls_reserved": 0, "tool_calls_used": 0}),
+             0, 0, 0, 0, now, idem, turn_index))
+        c.execute(
+            "UPDATE tc_tasks SET active_run_id=?, status='queued' WHERE id=?",
+            (run_id, thread_id))
+        _insert_thread_row(c, thread_id, task.get("owner_id"),
+                           task.get("title"), run_id, now)
+        _insert_outbox(c, run_id, attempt_id, "dispatch",
+                       {"run_id": run_id, "attempt_id": attempt_id,
+                        "thread_id": thread_id, "turn_index": turn_index})
+        from . import agent_events
+        agent_events.emit_in_txn(
+            c, run_id, "thread.turn_created",
+            {"thread_id": thread_id, "turn_index": turn_index,
+             "previous_run_id": last["run_id"],
+             "inherited_artifact_ids": inherited_ids,
+             "instruction": req.instruction[:200]},
+            attempt_id=attempt_id)
+        agent_events.emit_in_txn(
+            c, run_id, "run.queued",
+            {"task_id": thread_id, "thread_id": thread_id,
+             "turn_index": turn_index,
+             "previous_run_id": last["run_id"],
+             "instruction": req.instruction[:200]},
+            attempt_id=attempt_id)
+        c.commit()
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        c.close()
+    # 轮次指令落消息（supervisor 参数解析/上下文读取同口径）
+    add_message(thread_id, run_id, task.get("owner_id"), req.instruction, [])
+    return thread_id, run_id, turn_index
+
+
+# ---------------------------------------------------------------- Steer 队列
+class RunTerminalError(Exception):
+    """终态运行收到 steer（路由映射 409 run_terminal）。"""
+
+
+def _steer_row(r):
+    if r is None:
+        return None
+    d = {k: r[k] for k in r.keys()}
+    return {
+        "steer_id": d.get("id"), "id": d.get("id"),
+        "run_id": d.get("run_id"), "thread_id": d.get("thread_id"),
+        "message": d.get("message"), "idempotency_key": d.get("idem_key"),
+        "status": d.get("status") or "received",
+        "boundary": d.get("boundary"),
+        "applied_step_id": d.get("applied_step_id"),
+        "latency_ms": d.get("latency_ms"),
+        "received_at": d.get("received_at"), "applied_at": d.get("applied_at"),
+    }
+
+
+def add_steer(run_id, message, idem_key=None, author=""):
+    """运行中转向消息落库 + steer.received 事件（同事务）。
+
+    终态/cancelling 运行抛 RunTerminalError；幂等键命中返回既有
+    steer（deduped=True，不重复发事件）。返回 (steer, deduped)。
+    """
+    ensure_schema()
+    run = get_run(run_id)
+    if run is None:
+        raise NotFound(f"运行不存在: {run_id}")
+    try:
+        st = RunStatus(run["run_status"])
+    except ValueError:
+        st = None
+    if st in TERMINAL_RUN_STATUSES or st == RunStatus.cancelling:
+        raise RunTerminalError(
+            f"运行已处于终态 {run['run_status']}，不能再 steer；"
+            "请在同一线程开启新轮次")
+    c = db.conn()
+    try:
+        _begin_immediate(c)
+        if idem_key:
+            hit = c.execute(
+                "SELECT * FROM agent_steer_messages WHERE run_id=?"
+                " AND idem_key=?", (run_id, idem_key)).fetchone()
+            if hit:
+                c.commit()
+                return _steer_row(hit), True
+        sid = f"steer_{uuid.uuid4().hex[:16]}"
+        now = _now()
+        thread_id = run.get("thread_id") or run.get("task_id")
+        c.execute(
+            "INSERT INTO agent_steer_messages(id, run_id, thread_id,"
+            " message, idem_key, status, received_at)"
+            " VALUES(?,?,?,?,?,'received',?)",
+            (sid, run_id, thread_id, message, idem_key, now))
+        from . import agent_events
+        agent_events.emit_in_txn(
+            c, run_id, "steer.received",
+            {"steer_id": sid, "message": str(message)[:500],
+             "author": author, "received_at": now,
+             "run_status": run["run_status"]},
+            attempt_id=run["attempt_id"])
+        c.commit()
+        return get_steer(sid), False
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        c.close()
+
+
+def get_steer(steer_id):
+    ensure_schema()
+    c = db.conn()
+    try:
+        return _steer_row(c.execute(
+            "SELECT * FROM agent_steer_messages WHERE id=?",
+            (steer_id,)).fetchone())
+    finally:
+        c.close()
+
+
+def list_steers(run_id, status=None):
+    ensure_schema()
+    c = db.conn()
+    try:
+        sql = "SELECT * FROM agent_steer_messages WHERE run_id=?"
+        params = [run_id]
+        if status:
+            sql += " AND status=?"
+            params.append(status)
+        sql += " ORDER BY received_at ASC, id ASC"
+        return [_steer_row(r) for r in c.execute(sql, params).fetchall()]
+    finally:
+        c.close()
+
+
+def apply_pending_steers(run_id, boundary, step_id=None):
+    """下一步边界注入：received → applied + steer.applied 事件。
+
+    每条 applied 事件带 latency_ms（received→applied），供验收指标
+    直接从事件流复算。返回本轮应用的 steer 列表。
+    """
+    ensure_schema()
+    c = db.conn()
+    try:
+        _begin_immediate(c)
+        rows = c.execute(
+            "SELECT * FROM agent_steer_messages WHERE run_id=?"
+            " AND status='received' ORDER BY received_at ASC, id ASC",
+            (run_id,)).fetchall()
+        if not rows:
+            c.commit()
+            return []
+        from . import agent_events
+        applied = []
+        for r in rows:
+            steer = _steer_row(r)
+            now_dt = _now_dt()
+            try:
+                recv_dt = datetime.fromisoformat(
+                    str(steer["received_at"]).replace("Z", "+00:00"))
+                latency_ms = max(0, int((now_dt - recv_dt).total_seconds()
+                                        * 1000))
+            except Exception:
+                latency_ms = 0
+            now = now_dt.isoformat()
+            c.execute(
+                "UPDATE agent_steer_messages SET status='applied',"
+                " boundary=?, applied_step_id=?, latency_ms=?,"
+                " applied_at=? WHERE id=?",
+                (boundary, step_id, latency_ms, now, steer["steer_id"]))
+            agent_events.emit_in_txn(
+                c, run_id, "steer.applied",
+                {"steer_id": steer["steer_id"], "boundary": boundary,
+                 "step_id": step_id, "latency_ms": latency_ms,
+                 "message": str(steer["message"])[:500],
+                 "received_at": steer["received_at"], "applied_at": now},
+                step_id=step_id)
+            steer.update({"status": "applied", "boundary": boundary,
+                          "applied_step_id": step_id,
+                          "latency_ms": latency_ms, "applied_at": now})
+            applied.append(steer)
+        c.commit()
+        return applied
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        c.close()
+
+
+# ---------------------------------------------------------------- 会话授权
+def _grant_row(r):
+    if r is None:
+        return None
+    d = {k: r[k] for k in r.keys()}
+    return {
+        "grant_id": d.get("id"), "id": d.get("id"),
+        "thread_id": d.get("thread_id"), "tool_name": d.get("tool_name"),
+        "scope": "thread",
+        "owner_id": d.get("owner_id"), "status": d.get("status") or "active",
+        "created_at": d.get("created_at"), "revoked_at": d.get("revoked_at"),
+        "expires_at": d.get("expires_at"),
+        "last_used_at": d.get("last_used_at"),
+        "use_count": int(d.get("use_count") or 0),
+    }
+
+
+def _grant_expired(grant, now_iso=None):
+    expires = grant.get("expires_at")
+    return bool(expires) and str(expires) <= (now_iso or _now())
+
+
+def create_grant(thread_id, tool_name, owner_id, expires_at=None):
+    """创建会话授权（同线程同工具 active 已存在则返回既有，幂等）。"""
+    ensure_schema()
+    c = db.conn()
+    try:
+        _begin_immediate(c)
+        hit = c.execute(
+            "SELECT * FROM agent_session_grants WHERE thread_id=?"
+            " AND tool_name=? AND status='active' ORDER BY created_at DESC",
+            (thread_id, tool_name)).fetchone()
+        if hit:
+            grant = _grant_row(hit)
+            if not _grant_expired(grant):
+                c.commit()
+                return grant, True
+            c.execute(
+                "UPDATE agent_session_grants SET status='expired'"
+                " WHERE id=?", (grant["grant_id"],))
+        gid = f"grant_{uuid.uuid4().hex[:16]}"
+        now = _now()
+        c.execute(
+            "INSERT INTO agent_session_grants(id, thread_id, tool_name,"
+            " owner_id, status, created_at, expires_at, use_count)"
+            " VALUES(?,?,?,?, 'active', ?, ?, 0)",
+            (gid, thread_id, tool_name, owner_id, now, expires_at))
+        c.commit()
+        return get_grant(gid), False
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        c.close()
+
+
+def get_grant(grant_id):
+    ensure_schema()
+    c = db.conn()
+    try:
+        return _grant_row(c.execute(
+            "SELECT * FROM agent_session_grants WHERE id=?",
+            (grant_id,)).fetchone())
+    finally:
+        c.close()
+
+
+def list_grants(thread_id, include_inactive=False):
+    ensure_schema()
+    c = db.conn()
+    try:
+        sql = "SELECT * FROM agent_session_grants WHERE thread_id=?"
+        if not include_inactive:
+            sql += " AND status='active'"
+        sql += " ORDER BY created_at ASC"
+        rows = c.execute(sql, (thread_id,)).fetchall()
+        out = []
+        for r in rows:
+            grant = _grant_row(r)
+            if grant["status"] == "active" and _grant_expired(grant):
+                grant["status"] = "expired"
+                if not include_inactive:
+                    continue
+            out.append(grant)
+        return out
+    finally:
+        c.close()
+
+
+def revoke_grant(thread_id, tool_name):
+    """撤销授权：active→revoked（过期者标 expired）；无 active 返回 None。"""
+    ensure_schema()
+    c = db.conn()
+    try:
+        _begin_immediate(c)
+        hit = c.execute(
+            "SELECT * FROM agent_session_grants WHERE thread_id=?"
+            " AND tool_name=? AND status='active' ORDER BY created_at DESC",
+            (thread_id, tool_name)).fetchone()
+        if not hit:
+            c.commit()
+            return None
+        grant = _grant_row(hit)
+        now = _now()
+        new_status = "expired" if _grant_expired(grant, now) else "revoked"
+        c.execute(
+            "UPDATE agent_session_grants SET status=?, revoked_at=?"
+            " WHERE id=?", (new_status, now, grant["grant_id"]))
+        c.commit()
+        return get_grant(grant["grant_id"])
+    finally:
+        c.close()
+
+
+def find_active_grant(thread_id, tool_name):
+    """审批门查询：仅同线程、active、未过期授权生效（跨线程不生效）。"""
+    if not thread_id or not tool_name:
+        return None
+    ensure_schema()
+    c = db.conn()
+    try:
+        hit = c.execute(
+            "SELECT * FROM agent_session_grants WHERE thread_id=?"
+            " AND tool_name=? AND status='active' ORDER BY created_at DESC",
+            (thread_id, tool_name)).fetchone()
+        if not hit:
+            return None
+        grant = _grant_row(hit)
+        if _grant_expired(grant):
+            c.execute(
+                "UPDATE agent_session_grants SET status='expired'"
+                " WHERE id=?", (grant["grant_id"],))
+            c.commit()
+            return None
+        return grant
+    finally:
+        c.close()
+
+
+def mark_grant_used(grant_id):
+    ensure_schema()
+    c = db.conn()
+    try:
+        c.execute(
+            "UPDATE agent_session_grants SET use_count=use_count+1,"
+            " last_used_at=? WHERE id=?", (_now(), grant_id))
+        c.commit()
+        return get_grant(grant_id)
     finally:
         c.close()
 

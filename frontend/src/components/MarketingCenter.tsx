@@ -4,6 +4,7 @@ import {
   Save, Search, ShoppingBag, Trash2, Truck, X,
 } from 'lucide-react';
 import { friendlyError } from '../api';
+import AgentHandoffBar from './AgentHandoffBar';
 import {
   marketingApi, type AdsDiagnosis, type CalcResult, type Campaign,
   type CampaignsList, type EffectReview, type PlanSummary, type RefNode,
@@ -400,6 +401,23 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
         效果回收列口径：活动日期窗口内真实订单聚合，销售额为实收合计；让利为关联方案规则估算，毛利为商家成本配置口径（销售≠利润，未计佣金/广告/退货损耗）。无订单显示无数据。
       </p>
       {error && <ErrorState text={error} onRetry={() => void load()} />}
+
+      <AgentHandoffBar
+        domain="marketing"
+        domainLabel="营销中心"
+        route="marketing"
+        resourceIds={selected}
+        selection={{
+          filters: { tab: filters.tab, view: filters.view, platform: filters.platform, type: filters.type, q: filters.q, sort: filters.sort },
+          total_campaigns: data?.status_counts.all ?? null,
+          selected_count: selected.length,
+        }}
+        contextSummary={`活动 ${data?.status_counts.all ?? '—'} 个 · 已选 ${selected.length} 个`}
+        presets={[
+          { label: '活动复盘与优化', instruction: '复盘当前活动效果（曝光、转化、毛利影响），给出优化方案与预算建议；先不要发布或改价。', artifacts: ['disposition_plan', 'review_report'], title: '活动复盘' },
+          { label: '为已选活动拟方案', instruction: '为当前已选活动生成优化方案草稿（人群、让利、节奏），标注预期毛利影响；先不要发布。', artifacts: ['disposition_plan'], title: '活动优化方案' },
+        ]}
+      />
 
       <Tabs value={filters.tab} onValueChange={(tab) => setFilters({ tab })}>
         <TabsList>

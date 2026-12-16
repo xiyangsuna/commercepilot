@@ -4,6 +4,7 @@ import {
   RefreshCw, Search, Tag, X,
 } from 'lucide-react';
 import { friendlyError } from '../api';
+import AgentHandoffBar from './AgentHandoffBar';
 import {
   customersApi, type CustomerDetail, type CustomersList, type ExportRecord,
   type UnlinkedList,
@@ -205,6 +206,23 @@ export default function CustomersCenter({ onOpenSupport }: { onOpenSupport?: () 
         </Alert>
       )}
       {error && <ErrorState text={error} onRetry={() => void load()} />}
+
+      <AgentHandoffBar
+        domain="customers"
+        domainLabel="客户中心"
+        route="customers"
+        resourceIds={selected}
+        selection={{
+          filters: { view: filters.view, q: filters.q, sort: filters.sort, risk: filters.risk },
+          total_customers: data?.segment_counts.all ?? null,
+          selected_count: selected.length,
+        }}
+        contextSummary={`客户 ${data?.segment_counts.all ?? '—'} 位 · 已选 ${selected.length} 位`}
+        presets={[
+          { label: '识别高风险客户', instruction: '基于订单与售后记录识别当前筛选下高风险/高价值客户，给出分层跟进建议与话术草稿；先不要发送。', artifacts: ['disposition_plan'], title: '客户分层跟进' },
+          { label: '为已选客户拟跟进', instruction: '为当前已选客户逐个生成跟进要点与话术草稿，标注依据（订单/售后记录）；先不要发送。', artifacts: ['support_draft'], title: '客户跟进草稿' },
+        ]}
+      />
 
       <SavedViewTabs
         views={views}

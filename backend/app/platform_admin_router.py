@@ -2353,3 +2353,179 @@ def admin_eval_gate_metrics(request: Request):
         return deny
     from . import agent_admin
     return agent_admin.gate_metrics()
+
+
+# ---------------- v19 运行治理（管理端同步更新线） ----------------
+# Thread/Turn 线程审计、会话授权治理、两级模型、Crawl4AI 数据源、
+# 浏览器工具、MCP 对外暴露。全部 admin-only（_require_admin + auth
+# ADMIN_ONLY 矩阵对 /api/admin/ 全方法拦截双保险）；治理写操作落
+# audit_log 并返回 applies_to=new_runs_only（在途运行固定快照）。
+
+def _gov_validation(fn):
+    from . import agent_admin
+    try:
+        return fn()
+    except agent_admin.GovernanceValidationError as exc:
+        return _err("validation_error", str(exc), 422)
+
+
+@router.get("/api/admin/agent-governance/threads")
+def gov_threads(request: Request, page: int = 1, page_size: int = 20,
+                status: str = "", q: str = "", owner: str = ""):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.thread_governance_list(
+        page=page, page_size=page_size, status=status, q=q, owner=owner)
+
+
+@router.get("/api/admin/agent-governance/threads/{thread_id}")
+def gov_thread_detail(thread_id: str, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    result = agent_admin.thread_governance_detail(thread_id)
+    if result is None:
+        return _err("not_found",
+                    f"线程不存在：{thread_id}，请核对 thread_id 后重试", 404)
+    return result
+
+
+@router.get("/api/admin/agent-governance/grants")
+def gov_grants(request: Request, page: int = 1, page_size: int = 20,
+               status: str = "", thread_id: str = "", tool_name: str = ""):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.session_grants_list(
+        page=page, page_size=page_size, status=status,
+        thread_id=thread_id, tool_name=tool_name)
+
+
+@router.get("/api/admin/agent-governance/grants/usage")
+def gov_grants_usage(request: Request, limit: int = 100,
+                     thread_id: str = ""):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.session_grant_usage(limit=limit, thread_id=thread_id)
+
+
+@router.delete("/api/admin/agent-governance/grants/{thread_id}/{tool_name}")
+def gov_grant_revoke(thread_id: str, tool_name: str, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    actor = _actor(request)["username"]
+    grant = agent_admin.revoke_session_grant(thread_id, tool_name, actor)
+    if grant is None:
+        return _err("grant_not_found", "该工具无生效中的会话授权", 404)
+    _audit(request, "agent_governance.grant_revoke",
+           f"{thread_id}/{tool_name}",
+           {"grant_id": grant.get("grant_id"), "thread_id": thread_id,
+            "tool_name": tool_name, "new_status": grant.get("status")})
+    return {**grant, "revoked_by": actor,
+            "note": "授权已撤销：后续同线程 commit 工具调用恢复逐次审批。"}
+
+
+@router.get("/api/admin/agent-governance/two-tier-model")
+def gov_two_tier_get(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.two_tier_governance()
+
+
+@router.put("/api/admin/agent-governance/two-tier-model")
+def gov_two_tier_put(payload: dict, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    actor = _actor(request)["username"]
+    return _gov_validation(lambda: _gov_saved(
+        request, "agent_governance.two_tier_model", "two_tier_model",
+        agent_admin.update_two_tier_model(payload or {}, actor)))
+
+
+@router.post("/api/admin/agent-governance/two-tier-model/test")
+def gov_two_tier_test(payload: dict, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    role = str((payload or {}).get("role") or "planner")
+    result = _gov_validation(
+        lambda: agent_admin.test_two_tier_connection(role))
+    if isinstance(result, dict):
+        _audit(request, "agent_governance.two_tier_test", role,
+               {"ok": result.get("ok"), "status": result.get("status"),
+                "model": result.get("model")})
+    return result
+
+
+@router.get("/api/admin/agent-governance/crawl4ai")
+def gov_crawl4ai_get(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.crawl4ai_governance()
+
+
+@router.put("/api/admin/agent-governance/crawl4ai")
+def gov_crawl4ai_put(payload: dict, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    actor = _actor(request)["username"]
+    return _gov_validation(lambda: _gov_saved(
+        request, "agent_governance.crawl4ai", "crawl4ai_source",
+        agent_admin.update_crawl4ai(payload or {}, actor)))
+
+
+@router.get("/api/admin/agent-governance/browser-tools")
+def gov_browser_get(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.browser_governance()
+
+
+@router.put("/api/admin/agent-governance/browser-tools")
+def gov_browser_put(payload: dict, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    actor = _actor(request)["username"]
+    return _gov_validation(lambda: _gov_saved(
+        request, "agent_governance.browser_tools", "browser_tools",
+        agent_admin.update_browser_tools(payload or {}, actor)))
+
+
+@router.get("/api/admin/agent-governance/mcp-exposure")
+def gov_mcp_exposure_get(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    return agent_admin.mcp_exposure_governance()
+
+
+@router.put("/api/admin/agent-governance/mcp-exposure")
+def gov_mcp_exposure_put(payload: dict, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_admin
+    actor = _actor(request)["username"]
+    return _gov_validation(lambda: _gov_saved(
+        request, "agent_governance.mcp_exposure", "mcp_exposure",
+        agent_admin.update_mcp_exposure(payload or {}, actor)))
+
+
+def _gov_saved(request: Request, action: str, target: str, result: dict):
+    """治理配置保存后统一落审计（版本与生效口径入审计详情）。"""
+    detail = {"version": result.get("version"),
+              "applies_to": result.get("applies_to")}
+    if result.get("diff"):
+        detail["diff"] = result["diff"]
+    if result.get("value") is not None:
+        detail["value"] = result["value"]
+    _audit(request, action, target, detail)
+    return result

@@ -161,6 +161,9 @@ def run_execution(run_id, attempt_id="", fencing_token=None):
     hb = threading.Thread(target=_heartbeat_loop, args=(run_id, token, stop_evt),
                           daemon=True)
     hb.start()
+    # 协作式取消令牌树根：cancel 命令经 agent_controls 向此令牌发信号
+    from . import agent_cancel
+    agent_cancel.register_run(run_id)
     try:
         run = store.get_run(run_id)
         if run is None:
@@ -197,6 +200,11 @@ def run_execution(run_id, attempt_id="", fencing_token=None):
         _fail_run(run_id, token, "execution_error", e)
     finally:
         stop_evt.set()
+        try:
+            from . import agent_cancel
+            agent_cancel.unregister_run(run_id)
+        except Exception:
+            pass
         try:
             store.release_lease(run_id, token)
         except Exception:

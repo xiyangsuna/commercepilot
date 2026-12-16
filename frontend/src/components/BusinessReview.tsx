@@ -9,6 +9,7 @@ import TrendChart from './TrendChart';
 import HypothesesPanel from './HypothesesPanel';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import AgentHandoffBar from './AgentHandoffBar';
 import { Button } from '@/components/ui/button';
 import { DataTable, DescriptionList, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard, StatusBadge, fmtTime, percent } from './shared';
 import type { RouteKey } from '../App';
@@ -460,6 +461,29 @@ export default function BusinessReview({
     >
       {loading ? <LoadingState label={loadSeconds < 3 ? '正在生成经营复盘：汇总订单与成本…' : loadSeconds < 7 ? '正在生成经营复盘：核对结论命中与评估门禁…' : `正在生成经营复盘：整理周报与跟进行动…（已等待 ${loadSeconds}s）`} /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
+          <AgentHandoffBar
+            domain="review"
+            domainLabel="经营复盘"
+            route="review"
+            resourceIds={[]}
+            selection={{
+              market,
+              pending_tickets: realPendingTickets.length,
+              awaiting_runs: awaitingRuns.length,
+              completed_runs: completedRuns.length,
+              failed_logs: failedLogs.length,
+              actionable_hotspots: actionable.length,
+              top_hotspot: topHotspot?.topic ?? null,
+              daily_date: daily?.date ?? null,
+              eval_baseline_pass: evalReport?.baseline_pass ?? null,
+            }}
+            contextSummary={`待批工单 ${realPendingTickets.length} · 待审批运行 ${awaitingRuns.length} · 可行动热点 ${actionable.length}`}
+            presets={[
+              { label: '本周复盘', instruction: '复盘最近 7 天经营情况：指出异常与机会，给出下周可执行动作清单，每条标注依据。', artifacts: ['review_report'], title: '本周经营复盘' },
+              { label: '生成下周动作清单', instruction: '基于最近 7 天经营数据生成下周动作清单（选品/价格/客服/库存），按预期收益排序。', artifacts: ['review_report', 'disposition_plan'], title: '下周动作清单' },
+              { label: '异常归因', instruction: '归因本周期经营异常（工单积压、失败运行、自动化失败），给出根因与修复顺序。', artifacts: ['anomaly_report', 'review_report'], title: '异常归因' },
+            ]}
+          />
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="真实待批工单" value={realPendingTickets.length} hint={seedPendingTickets.length ? `示例工单（演示数据） ${seedPendingTickets.length} 条待核实` : '客服队列状态'} tone={realPendingTickets.length ? 'warning' : 'success'} />
             <MetricCard title="可行动热点" value={actionable.length} suffix="条" hint={topHotspot ? `最高优先级：${topHotspot.topic}` : '暂无达到阈值的热点'} tone="primary" />

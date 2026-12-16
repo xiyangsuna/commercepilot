@@ -1,7 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Bell, Bot, Boxes, ClipboardCheck, ClipboardList, FileOutput, FileText, Flame, Headphones, Inbox, LayoutDashboard, ListChecks, Megaphone, Package, RotateCcw, ScrollText, Settings, ShoppingBag, Star, TriangleAlert, Truck, Users } from 'lucide-react';
+import { BarChart3, Bell, Bot, Boxes, ClipboardCheck, ClipboardList, FileText, Flame, Headphones, Inbox, LayoutDashboard, Megaphone, Package, RotateCcw, ScrollText, Settings, ShoppingBag, Star, TriangleAlert, Truck, Users } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary';
-import { PENDING_CHANGED_EVENT, UNAUTHORIZED_EVENT, api, hasCachedGet, probeHealth } from './api';
+import { PENDING_CHANGED_EVENT, UNAUTHORIZED_EVENT, api, getWorkspace, hasCachedGet, probeHealth } from './api';
+import { THREAD_ID_STORAGE_KEY, stashWorkbenchFilter } from './components/agentHandoff';
 import { isAdminLike, loadSession, logout, openAdmin, verifySession, type Session } from './auth';
 import { normalizeSourceHealth } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -32,12 +33,10 @@ const ReviewsCenter = lazy(() => import('./components/ReviewsCenter'));
 const MarketingCenter = lazy(() => import('./components/MarketingCenter'));
 const AlertsCenter = lazy(() => import('./components/AlertsCenter'));
 const TeamCenter = lazy(() => import('./components/TeamCenter'));
-const ResidentAgentCard = lazy(() => import('./components/ResidentAgentCard'));
-const TeamStatusBar = lazy(() => import('./components/TeamStatusBar'));
+// 定版去拥挤：驻场卡（ResidentAgentCard）与今日团队状态条（TeamStatusBar）已退出业务页
+// 常驻渲染——等待/成果计数由紧凑融入条（AgentHandoffBar）一行承载，状态详情在工作台。
+// 组件文件保留（退役路径见 docs/module-fusion-review.md），此处不再挂载，避免双条叠加。
 const AgentWorkspace = lazy(() => import('./components/agent/AgentWorkspace'));
-const AgentRunDetail = lazy(() => import('./components/agent/AgentRunDetail'));
-const AgentResults = lazy(() => import('./components/agent/AgentResults'));
-const AgentRunList = lazy(() => import('./components/agent/RunList'));
 const ApprovalsQueue = lazy(() => import('./components/ApprovalsQueue'));
 const NotificationsCenter = lazy(() => import('./components/gap/NotificationsCenter'));
 const ExportCenter = lazy(() => import('./components/gap/ExportCenter'));
@@ -114,14 +113,70 @@ const ROUTE_KEYS: RouteKey[] = [
   'activity', 'team',
 ];
 
-/** Hash 路由解析：#/agent/runs/{run_id} 为运行深链，其余沿用 #route 风格。默认进 Agent 工作台。 */
-function parseHashRoute(): { route: RouteKey; runId: string } {
+/**
+ * 旧路径别名（路由兼容：只加不删，旧链接/书签继续可用）：
+ * workspace→工作台、approvals→待我处理深链页（保留）、dashboard→今日待办。
+ * 定版重定向（见 legacyRedirectTarget）：任务与运行/成果中心/旧任务中心
+ * 不再是独立页面，统一落到工作台线程列表对应筛选。
+ */
+const ROUTE_ALIASES: Record<string, RouteKey> = {
+  workspace: 'agent',
+  approvals: 'agent-approvals',
+  dashboard: 'today',
+};
+
+function hashQueryOf(raw: string): URLSearchParams {
+  const qIndex = raw.indexOf('?');
+  return new URLSearchParams(qIndex >= 0 ? raw.slice(qIndex + 1) : '');
+}
+
+/**
+ * 定版兼容重定向：旧独立页 → 工作台线程列表筛选（页面组件保留，导航不再一级露出）。
+ * 返回目标 hash（不带 #）；无需重定向时返回 null。
+ * - agent-runs / runs / tasks（任务与运行）→ agent?filter=all
+ * - agent-results / results（成果中心）→ agent?filter=delivered（保留 domain 查询）
+ * - task-center / taskcenter（旧任务中心）→ agent?filter=all（新建任务在工作台 composer；
+ *   定时/技能/套件/连接器/IM 的迁移落点见团队中心任务页迁移面板与审查清单）
+ */
+function legacyRedirectTarget(raw: string): string | null {
+  const head = raw.split(/[/?#]/)[0];
+  const query = hashQueryOf(raw);
+  const domain = query.get('domain') ?? '';
+  const withDomain = (base: string) => (domain ? `${base}&domain=${encodeURIComponent(domain)}` : base);
+  if (head === 'agent-runs' || head === 'runs' || head === 'tasks') return withDomain('agent?filter=all');
+  if (head === 'agent-results' || head === 'results') return withDomain('agent?filter=delivered');
+  if (head === 'task-center' || head === 'taskcenter') return 'agent?filter=all';
+  return null;
+}
+
+/** Hash 路由解析：#/agent/runs/{run_id} 运行深链、#/agent/threads/{thread_id} 线程深链，其余沿用 #route 风格。默认进 Agent 工作台。 */
+function parseHashRoute(): { route: RouteKey; runId: string; threadId: string } {
   const raw = window.location.hash.replace(/^#\/?/, '');
   const runMatch = raw.match(/^agent\/runs\/([^/?#]+)/);
-  if (runMatch) return { route: 'agent-run', runId: decodeURIComponent(runMatch[1]) };
+  if (runMatch) return { route: 'agent-run', runId: decodeURIComponent(runMatch[1]), threadId: '' };
+  const threadMatch = raw.match(/^agent\/threads\/([^/?#]+)/);
+  if (threadMatch) return { route: 'agent', runId: '', threadId: decodeURIComponent(threadMatch[1]) };
   const key = raw.split(/[/?#]/)[0] as RouteKey;
-  if (key === 'analysis' || key === 'knowledge') return { route: 'team', runId: '' };
-  return { route: ROUTE_KEYS.includes(key) ? key : 'agent', runId: '' };
+  if (key === 'analysis' || key === 'knowledge') return { route: 'team', runId: '', threadId: '' };
+  if (legacyRedirectTarget(raw)) return { route: 'agent', runId: '', threadId: '' };
+  const aliased = ROUTE_ALIASES[key as string];
+  if (aliased) return { route: aliased, runId: '', threadId: '' };
+  return { route: ROUTE_KEYS.includes(key) ? key : 'agent', runId: '', threadId: '' };
+}
+
+/** 工作台筛选落地：#agent?filter=&domain= 的筛选存 sessionStorage 供工作台首帧消费，hash 本身亦为真源。 */
+function stashFilterFromHash(): void {
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  const head = raw.split(/[/?#]/)[0];
+  if (head !== 'agent') return;
+  const query = hashQueryOf(raw);
+  stashWorkbenchFilter(query.get('filter') ?? '', query.get('domain') ?? '');
+}
+
+/** 线程深链落地：id 存 sessionStorage 供工作台（前端线）消费，hash 本身亦为真源。 */
+function stashThreadId(threadId: string): void {
+  if (!threadId) return;
+  try { sessionStorage.setItem(THREAD_ID_STORAGE_KEY, threadId); } catch { /* 存储不可用时仅靠 hash */ }
 }
 
 function formatTime(iso?: string | null): string {
@@ -136,13 +191,19 @@ export default function App() {
   const [live, setLive] = useState(false);
   const [route, setRoute] = useState<RouteKey>(() => parseHashRoute().route);
   const [activeRunId, setActiveRunId] = useState<string>(() => parseHashRoute().runId);
-  const [teamTab, setTeamTab] = useState<'overview' | 'pipelines' | 'graph' | 'replay' | 'analysis' | 'knowledge' | 'runs'>('overview');
+  const [activeThreadId, setActiveThreadId] = useState<string>(() => parseHashRoute().threadId);
+  // 定版：团队中心降级为辅助页，默认落知识库；总览/回放/协作图等旧 Tab 为兼容视图（迁移面板）。
+  const [teamTab, setTeamTab] = useState<'overview' | 'tasks' | 'office' | 'approvals' | 'pipelines' | 'graph' | 'replay' | 'analysis' | 'knowledge' | 'runs'>('knowledge');
   const [teamAgentId, setTeamAgentId] = useState<string | undefined>(undefined);
   const [teamNonce, setTeamNonce] = useState(0);
   const [market, setMarket] = useState('both');
   const [, setFreshness] = useState('');
   const [pendingTickets, setPendingTickets] = useState(0);
   const [actionCount, setActionCount] = useState(0);
+  // 统一 Agent 等待数（workspace 等待补充+等待批准）：与待我处理页、业务页融入条同源。
+  // 导航角标 = actionCount（历史队列：工单/提案/连接器/旧运行）+ agentWaiting（统一 Agent），
+  // 与待我处理页两区（统一审批 + 历史待批准）一一对应，不另造队列。
+  const [agentWaiting, setAgentWaiting] = useState(0);
   const [selectionSeed, setSelectionSeed] = useState<SelectionSeed>({ keyword: '宠物智能喂食器', market: 'both', budget: 10000, nonce: 0 });
   const [listingSeed, setListingSeed] = useState<ListingSeed>({ category: '宠物智能喂食器', market: 'both', budget: 10000, nonce: 0, autoStart: false });
   const [analysisSeed, setAnalysisSeed] = useState<AnalysisSeed>({ question: '宠物智能喂食器现在入场晚不晚', nonce: 0 });
@@ -159,6 +220,25 @@ export default function App() {
     setPendingTickets(liveSnapshot.counts.pending_tickets);
     setActionCount(liveSnapshot.counts.approvals_total + liveSnapshot.agent.awaiting_approval);
   }, [liveSnapshot]);
+
+  // 统一 Agent 等待数刷新：待处理变化事件（runsKey）与路由切换时重拉 workspace。
+  useEffect(() => {
+    if (!ready || !live) return;
+    let cancelled = false;
+    void getWorkspace()
+      .then((ws) => { if (!cancelled) setAgentWaiting(ws.waiting_input.length + ws.waiting_approval.length); })
+      .catch(() => { if (!cancelled) setAgentWaiting(0); });
+    return () => { cancelled = true; };
+  }, [ready, live, runsKey, route]);
+
+  // 首屏线程深链（#/agent/threads/{id}）与工作台筛选落地；旧独立页首屏即归一到工作台筛选。
+  useEffect(() => {
+    stashThreadId(parseHashRoute().threadId);
+    stashFilterFromHash();
+    const raw = window.location.hash.replace(/^#\/?/, '');
+    const target = legacyRedirectTarget(raw);
+    if (target) window.location.hash = target;
+  }, []);
 
   useEffect(() => {
     // /api/llm/status 为 admin-only：operator 不发请求，徽章回退健康接口口径。
@@ -269,10 +349,24 @@ export default function App() {
   }, [ready, live, runsKey]);
 
   const navigate = useCallback((next: RouteKey) => {
-    // 旧路由兼容：深度分析/知识库已归入 Agent 团队中心
+    // 旧路由兼容：深度分析/知识库已归入团队中心辅助页（分析为兼容视图，见迁移面板）
     if (next === 'analysis') { setTeamTab('analysis'); setTeamNonce((n) => n + 1); setRoute('team'); window.location.hash = 'team'; return; }
     if (next === 'knowledge') { setTeamTab('knowledge'); setTeamNonce((n) => n + 1); setRoute('team'); window.location.hash = 'team'; return; }
     if (next === 'agent-run') return; // 运行详情只经 goRun 深链进入
+    // 定版重定向：任务与运行→全部线程筛选；成果中心→已交付筛选（筛选存 sessionStorage 供工作台消费）。
+    if (next === 'agent-runs') {
+      stashWorkbenchFilter('all');
+      setActiveRunId(''); setActiveThreadId(''); setRoute('agent');
+      window.location.hash = 'agent?filter=all';
+      return;
+    }
+    if (next === 'agent-results') {
+      stashWorkbenchFilter('delivered');
+      setActiveRunId(''); setActiveThreadId(''); setRoute('agent');
+      window.location.hash = 'agent?filter=delivered';
+      return;
+    }
+    if (next === 'agent') { setActiveRunId(''); setActiveThreadId(''); stashWorkbenchFilter(''); }
     setRoute(next);
     if (window.location.hash.replace(/^#\/?/, '') !== next) window.location.hash = next;
   }, []);
@@ -295,29 +389,41 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const raw = window.location.hash.replace(/^#\/?/, '');
-      if (raw === 'analysis') { setTeamTab('analysis'); setRoute('team'); return; }
-      if (raw === 'knowledge') { setTeamTab('knowledge'); setRoute('team'); return; }
+      const head = raw.split(/[/?#]/)[0];
+      if (head === 'analysis') { setTeamTab('analysis'); setRoute('team'); return; }
+      if (head === 'knowledge') { setTeamTab('knowledge'); setRoute('team'); return; }
+      // 办公能力包路径：归入团队中心辅助页对应 Tab（模块保留，不删路由）。
+      if (head === 'office') { setTeamTab('office'); setTeamNonce((n) => n + 1); setRoute('team'); return; }
+      // 定版兼容重定向：旧独立页（任务与运行/成果中心/旧任务中心）→ 工作台线程列表筛选。
+      const target = legacyRedirectTarget(raw);
+      if (target) {
+        setRoute('agent');
+        setActiveRunId('');
+        setActiveThreadId('');
+        window.location.hash = target;
+        return;
+      }
       const parsed = parseHashRoute();
       setRoute(parsed.route);
       if (parsed.runId) setActiveRunId(parsed.runId);
+      else if (parsed.route === 'agent') setActiveRunId('');
+      setActiveThreadId(parsed.threadId);
+      stashThreadId(parsed.threadId);
+      stashFilterFromHash();
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   const goTeam = useCallback((agentId?: string) => {
-    setTeamTab('overview');
+    // 定版：团队中心为辅助页，默认落知识库；指定 Agent 时仍可打开其工作台抽屉。
+    setTeamTab('knowledge');
     setTeamAgentId(agentId);
     setTeamNonce((n) => n + 1);
     setRoute('team');
     window.location.hash = 'team';
   }, []);
-
-  // 驻场卡跳转：route='agent' 进 Agent 工作台，'team' 进团队辅助页，其余按 route 跳对应业务域页。
-  const goResident = useCallback((route: string, agentId?: string) => {
-    if (route === 'team') goTeam(agentId);
-    else navigate(route as RouteKey);
-  }, [goTeam, navigate]);
+  void goTeam;
 
   const goSelection = useCallback((keyword: string, nextMarket = market, budget = 10000) => {
     setMarket(nextMarket);
@@ -339,25 +445,29 @@ export default function App() {
     window.location.hash = 'team';
   }, []);
 
+  // 定版导航（去拥挤）：工作台为唯一一等入口，待处理角标并到工作台项上；
+  // 任务与运行/成果中心并入工作台线程列表筛选，待我处理保留深链页（批量/历史），
+  // 三者不再一级露出。九域数据页收敛为单一「业务数据」分组二级页（按商家生命周期排序）。
+  // 五大闭环的一等入口（建议卡 + 快捷 chip）在工作台主界面（前端线实现），业务页只留紧凑交接入口。
   const navGroups: ShellNavGroup[] = useMemo(() => [
     {
       label: 'Agent',
       items: [
-        { key: 'agent', label: 'Agent 工作台', icon: Bot },
-        { key: 'agent-runs', label: '任务与运行', icon: ListChecks },
-        { key: 'agent-approvals', label: '待我处理', icon: Inbox, badge: actionCount },
-        { key: 'agent-results', label: '成果中心', icon: FileOutput },
+        { key: 'agent', label: 'Agent 工作台', icon: Bot, badge: actionCount + agentWaiting },
       ],
     },
+    // 业务数据按商家生命周期拆可折叠分组（去拥挤：默认只展开含当前路由的分组）。
     {
-      label: '业务数据 · 今日运营',
+      label: '今日运营',
+      collapsible: true,
       items: [
-        { key: 'today', label: '今日待办', icon: LayoutDashboard, badge: actionCount },
+        { key: 'today', label: '今日待办', icon: LayoutDashboard },
         { key: 'notifications', label: '通知中心', icon: Bell },
       ],
     },
     {
-      label: '业务数据 · 商品中心',
+      label: '商品中心',
+      collapsible: true,
       items: [
         { key: 'selection', label: '选品决策', icon: ShoppingBag },
         { key: 'listing', label: '上架物料', icon: FileText },
@@ -366,21 +476,24 @@ export default function App() {
       ],
     },
     {
-      label: '业务数据 · 交易中心',
+      label: '交易中心',
+      collapsible: true,
       items: [
         { key: 'orders', label: '订单管理', icon: ClipboardList },
         { key: 'aftersale', label: '售后工单', icon: RotateCcw, badge: pendingTickets },
       ],
     },
     {
-      label: '业务数据 · 库存履约',
+      label: '库存履约',
+      collapsible: true,
       items: [
         { key: 'inventory', label: '库存台账', icon: Boxes },
         { key: 'shipments', label: '发货记录', icon: Truck },
       ],
     },
     {
-      label: '业务数据 · 客户中心',
+      label: '客户中心',
+      collapsible: true,
       items: [
         { key: 'customers', label: '客户档案', icon: Users },
         { key: 'reviews', label: '评价管理', icon: Star },
@@ -388,20 +501,23 @@ export default function App() {
       ],
     },
     {
-      label: '业务数据 · 营销中心',
+      label: '营销中心',
+      collapsible: true,
       items: [
         { key: 'marketing', label: '活动策划', icon: Megaphone },
       ],
     },
     {
-      label: '业务数据 · 市场洞察',
+      label: '市场洞察',
+      collapsible: true,
       items: [
         { key: 'hotspots', label: '热点日报', icon: Flame },
         { key: 'alerts', label: '经营告警', icon: Bell },
       ],
     },
     {
-      label: '业务数据 · 数据分析',
+      label: '数据分析',
+      collapsible: true,
       items: [
         { key: 'review', label: '经营复盘', icon: BarChart3 },
         { key: 'exports', label: '导出中心', icon: ClipboardList },
@@ -409,12 +525,16 @@ export default function App() {
       ],
     },
     {
-      label: 'Agent 团队（辅助）',
+      label: '辅助',
       items: [
-        { key: 'team', label: '团队总览与知识库', icon: ClipboardCheck },
+        { key: 'team', label: '知识库 · 办公能力', icon: ClipboardCheck },
       ],
     },
-  ], [actionCount, pendingTickets]);
+  ], [actionCount, agentWaiting, pendingTickets]);
+
+  // 工作台统一边栏的业务数据分组（Agent 组之外全部并入工作台边栏，去双重导航）。
+  const businessNavGroups = useMemo(() => navGroups.filter((g) => g.label !== 'Agent'), [navGroups]);
+  const isWorkbenchRoute = route === 'agent' || route === 'agent-run' || route === 'agent-runs' || route === 'agent-results';
 
   if (!session) return <LoginPage variant="operator" onLogin={setSession} />;
 
@@ -430,6 +550,7 @@ export default function App() {
       onNavigate={(key) => navigate(key as RouteKey)}
       session={session}
       onLogout={() => { void logout().then(() => setSession(null)); }}
+      variant={live && ready && isWorkbenchRoute ? 'workbench' : 'default'}
       live={live}
       onRefreshConnection={() => void connect()}
       headerExtra={(
@@ -470,27 +591,46 @@ export default function App() {
           </Card>
         </div>
       ) : (
-        <ErrorBoundary key={route} label="运营页面"><div key={route} className="live-page-in"><Suspense fallback={<LoadingState label="正在加载页面…" />}>
-          {route === 'agent' && (
-            <AgentWorkspace onOpenRun={goRun} onOpenApprovals={() => navigate('agent-approvals')} />
-          )}
-          {route === 'agent-runs' && (
-            <div className="page-shell">
-              <h1 className="mb-4 flex items-center gap-2 text-xl font-semibold"><ListChecks className="h-5 w-5" /> 任务与运行</h1>
-              <AgentRunList onOpenRun={goRun} refreshKey={runsKey} />
-            </div>
+        <ErrorBoundary key={isWorkbenchRoute ? 'agent' : route} label="运营页面"><div key={isWorkbenchRoute ? 'agent' : route} className={isWorkbenchRoute ? 'flex min-h-0 flex-1 flex-col' : 'live-page-in'}><Suspense fallback={<LoadingState label="正在加载页面…" />}>
+          {(route === 'agent' || route === 'agent-runs') && (
+            <AgentWorkspace
+              initialRunId={activeRunId || undefined}
+              initialThreadId={activeThreadId || undefined}
+              refreshKey={runsKey}
+              onOpenRun={goRun}
+              onOpenApprovals={() => navigate('agent-approvals')}
+              businessNavGroups={businessNavGroups}
+              activeRoute={route}
+              onNavigateRoute={(key) => navigate(key as RouteKey)}
+            />
           )}
           {route === 'agent-approvals' && (
             <div className="page-shell">
-              <h1 className="mb-4 flex items-center gap-2 text-xl font-semibold"><Inbox className="h-5 w-5" /> 待我处理</h1>
+              <h1 className="mb-3 flex items-center gap-2 text-xl font-semibold"><Inbox className="h-5 w-5" /> 待我处理</h1>
+              {/* 定版：日常审批已并入工作台（边栏角标 + 线程内审批），本页保留批量审批与历史队列。 */}
+              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-primary/20 bg-primary/[0.03] p-3 text-sm" role="status">
+                <p className="min-w-0 flex-1">
+                  日常审批已并入 <span className="font-medium">Agent 工作台</span>：边栏角标提醒，批准在线程内完成。
+                  本页保留<span className="font-medium">批量审批</span>与<span className="font-medium">历史待批准队列</span>，深链继续可用。
+                </p>
+                <Button size="sm" onClick={() => { stashWorkbenchFilter('waiting'); setRoute('agent'); window.location.hash = 'agent?filter=waiting'; }}>
+                  去工作台处理 →
+                </Button>
+              </div>
               <ApprovalsQueue onOpenRun={goRun} />
             </div>
           )}
-          {route === 'agent-results' && (
-            <AgentResults onOpenRun={goRun} />
-          )}
+          {/* agent-results 已定版重定向到工作台「已完成」筛选（legacyRedirectTarget），不再渲染独立成果页。 */}
           {route === 'agent-run' && activeRunId && (
-            <AgentRunDetail key={activeRunId} runId={activeRunId} onBack={() => navigate('agent')} />
+            <AgentWorkspace
+              initialRunId={activeRunId}
+              refreshKey={runsKey}
+              onOpenRun={goRun}
+              onOpenApprovals={() => navigate('agent-approvals')}
+              businessNavGroups={businessNavGroups}
+              activeRoute={route}
+              onNavigateRoute={(key) => navigate(key as RouteKey)}
+            />
           )}
           {route === 'agent-run' && !activeRunId && (
             <div className="page-shell">
@@ -499,9 +639,9 @@ export default function App() {
           )}
           {route === 'today' && (
             <>
-              <TeamStatusBar onNavigate={() => navigate('agent')} className="mb-4" />
               <Overview
                 market={market}
+                agentWaiting={agentWaiting}
                 onNavigate={navigate}
                 onSelection={goSelection}
                 onAnalysis={goAnalysis}
@@ -512,7 +652,6 @@ export default function App() {
           )}
           {route === 'selection' && (
             <>
-              <ResidentAgentCard domain="selection" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <SelectionLab
                 market={market}
                 seed={selectionSeed}
@@ -525,79 +664,66 @@ export default function App() {
           )}
           {route === 'listing' && (
             <>
-              <ResidentAgentCard domain="listing" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <PipelineWorkbench market={market} seed={listingSeed} onSelection={goSelection} onPrefillToProducts={() => navigate('products')} />
             </>
           )}
           {route === 'products' && (
             <>
-              <ResidentAgentCard domain="products" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <ProductsCenter />
             </>
           )}
           {route === 'orders' && (
             <>
-              <ResidentAgentCard domain="orders" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <OrdersCenter />
             </>
           )}
           {route === 'aftersale' && (
             <>
-              <ResidentAgentCard domain="orders" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <AftersaleCenter onTransferToSupport={() => navigate('support')} />
             </>
           )}
           {route === 'inventory' && (
             <>
-              <ResidentAgentCard domain="inventory" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <InventoryCenter initialTab="ledger" />
             </>
           )}
           {route === 'shipments' && (
             <>
-              <ResidentAgentCard domain="inventory" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <InventoryCenter initialTab="shipments" />
             </>
           )}
           {route === 'customers' && (
             <>
-              <ResidentAgentCard domain="customers" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <CustomersCenter onOpenSupport={() => navigate('support')} />
             </>
           )}
           {route === 'reviews' && (
             <>
-              <ResidentAgentCard domain="customers" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <ReviewsCenter />
             </>
           )}
           {route === 'support' && (
             <>
-              <ResidentAgentCard domain="support" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <SupportDesk />
             </>
           )}
           {route === 'marketing' && (
             <>
-              <ResidentAgentCard domain="marketing" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <MarketingCenter onNavigate={(r) => navigate(r as RouteKey)} />
             </>
           )}
           {route === 'hotspots' && (
             <>
-              <ResidentAgentCard domain="hotspots" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <HotspotBrand market={market} onSelection={goSelection} onAnalysis={goAnalysis} />
             </>
           )}
           {route === 'alerts' && (
             <>
-              <ResidentAgentCard domain="hotspots" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <AlertsCenter />
             </>
           )}
           {route === 'review' && (
             <>
-              <ResidentAgentCard domain="review" onNavigate={goResident} onOpenRun={goRun} className="mb-4" />
               <BusinessReview
                 market={market}
                 onNavigate={(next) => { if (next === 'admin') openAdmin('overview'); else navigate(next); }}
@@ -626,7 +752,8 @@ export default function App() {
           )}
         </Suspense></div></ErrorBoundary>
       )}
-      {live && <AgentEntry route={route} onOpenRun={goRun} />}
+      {/* Agent 区页面自带工作台输入与审批流，浮动入口只在业务页出现，避免双入口。 */}
+      {live && !route.startsWith('agent') && <AgentEntry route={route} onOpenRun={goRun} />}
     </AppShell>
   );
 }

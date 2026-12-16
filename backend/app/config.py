@@ -470,6 +470,242 @@ def llm_status() -> dict:
 def has_openai_key() -> bool:
     return bool(os.environ.get("OPENAI_API_KEY"))
 
+# ---------- 浏览器操作工具配置（Freefall 集成线） ----------
+#
+# 数据红线：只允许操作商家授权域名白名单内的页面；登录态由用户以
+# Playwright storage_state / cookie 文件路径形式提供，缺失即
+# needs_config（诚实空状态），绝不绕登录墙/破验证码/伪造账号。
+
+def browser_allowlist() -> list:
+    """商家后台域名白名单（env BROWSER_ALLOWLIST_DOMAINS，逗号分隔）。"""
+    raw = os.environ.get("BROWSER_ALLOWLIST_DOMAINS", "")
+    return [d.strip().lower() for d in raw.split(",") if d.strip()]
+
+
+def browser_session_state_path() -> str:
+    """登录态文件路径（env BROWSER_SESSION_STATE_PATH 或 BROWSER_COOKIE_FILE）。"""
+    return (os.environ.get("BROWSER_SESSION_STATE_PATH", "").strip()
+            or os.environ.get("BROWSER_COOKIE_FILE", "").strip())
+
+
+def browser_evidence_dir() -> Path:
+    p = os.environ.get("BROWSER_EVIDENCE_DIR", "").strip()
+    d = Path(p) if p else (DATA_DIR / "browser_evidence")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def browser_status() -> dict:
+    """浏览器工具就绪状态：驱动/白名单/登录态三项全齐才 configured。"""
+    import importlib.util
+    driver_ok = importlib.util.find_spec("playwright") is not None
+    allow = browser_allowlist()
+    session = browser_session_state_path()
+    session_ok = bool(session) and Path(session).is_file()
+    missing = []
+    if not driver_ok:
+        missing.append("playwright 驱动未安装（pip install playwright 后执行 playwright install chromium）")
+    if not allow:
+        missing.append("BROWSER_ALLOWLIST_DOMAINS 未配置（商家授权域名白名单）")
+    if not session_ok:
+        missing.append("BROWSER_SESSION_STATE_PATH 未配置或文件不存在（用户提供的登录态）")
+    return {"configured": not missing, "driver_available": driver_ok,
+            "allowlist": allow, "session_state_configured": session_ok,
+            "missing": missing,
+            "note": "未就绪时浏览器工具返回 needs_config，不假成功；"
+                    "仅操作白名单域名，不绕登录墙/验证码"}
+
+
+# ---------- Crawl4AI 公开网页抽取配置（数据真实性硬门线） ----------
+#
+# 借用 unclecode/crawl4ai（Apache-2.0）作公开页面结构化抽取层。
+# 数据红线：只抓公开免登录页面；域名须在 CRAWL4AI_ALLOWLIST_DOMAINS
+# 白名单内；尊重 robots.txt 与限流（请求间隔+UA 明示）；不绕登录墙/
+# 验证码/反爬。未装包/未配置时诚实 needs_config，不假成功。抽取证据
+# 等级为 web_extracted（网页抽取·待核验），单独不支撑 go 结论。
+
+def crawl4ai_enabled() -> bool:
+    return os.environ.get("CRAWL4AI_ENABLED", "1").strip() not in ("0", "false", "False")
+
+
+def crawl4ai_allowlist() -> list:
+    """可抓取域名白名单（env CRAWL4AI_ALLOWLIST_DOMAINS，逗号分隔）。"""
+    raw = os.environ.get("CRAWL4AI_ALLOWLIST_DOMAINS", "")
+    return [d.strip().lower() for d in raw.split(",") if d.strip()]
+
+
+def crawl4ai_search_templates() -> list:
+    """关键词搜索页 URL 模板（env CRAWL4AI_SEARCH_URL_TEMPLATES，逗号分隔，
+    须含 {keyword} 占位；模板域名同样受白名单约束）。"""
+    raw = os.environ.get("CRAWL4AI_SEARCH_URL_TEMPLATES", "")
+    return [t.strip() for t in raw.split(",") if t.strip()]
+
+
+def crawl4ai_user_agent() -> str:
+    """明示 UA（不伪装浏览器指纹；站点可据此识别并限流/拒绝）。"""
+    return (os.environ.get("CRAWL4AI_USER_AGENT", "").strip()
+            or "CommercePilot/0.2 (public-page extractor; respects robots.txt)")
+
+
+def crawl4ai_min_interval_s() -> float:
+    try:
+        return max(0.0, min(60.0, float(os.environ.get("CRAWL4AI_MIN_INTERVAL_S", "2"))))
+    except ValueError:
+        return 2.0
+
+
+def crawl4ai_timeout_s() -> float:
+    try:
+        return max(5.0, min(120.0, float(os.environ.get("CRAWL4AI_TIMEOUT_S", "30"))))
+    except ValueError:
+        return 30.0
+
+
+def crawl4ai_cache_ttl_s() -> int:
+    try:
+        return max(60, int(os.environ.get("CRAWL4AI_CACHE_TTL_S", "21600")))
+    except ValueError:
+        return 21600
+
+
+def crawl4ai_status() -> dict:
+    """Crawl4AI 抽取层就绪状态：启用+包可用+白名单三项全齐才 configured。"""
+    import importlib.util
+    package_ok = importlib.util.find_spec("crawl4ai") is not None
+    allow = crawl4ai_allowlist()
+    templates = crawl4ai_search_templates()
+    missing = []
+    if not crawl4ai_enabled():
+        missing.append("CRAWL4AI_ENABLED=0（抽取层已禁用）")
+    if not package_ok:
+        missing.append("crawl4ai 未安装（pip install crawl4ai 后执行 crawl4ai-setup 安装浏览器）")
+    if not allow:
+        missing.append("CRAWL4AI_ALLOWLIST_DOMAINS 未配置（可抓取公开域名白名单）")
+    return {"configured": not missing, "enabled": crawl4ai_enabled(),
+            "package_available": package_ok, "allowlist": allow,
+            "search_templates": templates,
+            "search_configured": bool(templates),
+            "user_agent": crawl4ai_user_agent(),
+            "min_interval_s": crawl4ai_min_interval_s(),
+            "cache_ttl_s": crawl4ai_cache_ttl_s(),
+            "missing": missing,
+            "note": "未就绪时抽取源返回 needs_config，不假成功；仅抓白名单内"
+                    "公开免登录页面，尊重 robots.txt 与限流，不绕登录墙/验证码/反爬；"
+                    "抽取证据为网页抽取·待核验，单独不支撑 go"}
+
+
+# ---------- 两级模型分工（Freefall planner+decider 模式） ----------
+#
+# PLANNER_MODEL：计划与结论（大模型）；DECIDER_MODEL：工具选择/动作
+# 判断等小步快速决策。未配置 decider 时回退单模型并诚实标注
+# single_model_fallback，记账沿用既有 usage/预算面板口径。
+
+def planner_model_name() -> str:
+    return os.environ.get("PLANNER_MODEL", "").strip()
+
+
+def decider_model_name() -> str:
+    return os.environ.get("DECIDER_MODEL", "").strip()
+
+
+def decider_enabled() -> bool:
+    """decider 开关（DECIDER_ENABLED）：显式 0 关闭模型 decider（只走本地
+    启发式）；显式 1 启用；未设置时配了 DECIDER_MODEL 才启用模型 decider。
+    关闭/未配置时决策由本地启发式承担并在事件中标注 heuristic，
+    绝不假装模型已决策（Freefall local decider 回退口径）。"""
+    raw = os.environ.get("DECIDER_ENABLED", "").strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    return bool(decider_model_name())
+
+
+def decider_timeout_s() -> float:
+    """decider 单次判断超时预算（秒，默认 2.5，对齐 Freefall risk_timeout）：
+    超时即回退本地启发式并标注，不拖慢主线。"""
+    try:
+        return max(0.1, min(30.0, float(os.environ.get("DECIDER_TIMEOUT_S", "2.5"))))
+    except ValueError:
+        return 2.5
+
+
+def decider_risk_thresholds() -> dict:
+    """风险分级阈值（0..1）：score>=high 为高风险，>=med 为中风险。"""
+    def _f(name, default):
+        try:
+            return max(0.0, min(1.0, float(os.environ.get(name, "") or default)))
+        except ValueError:
+            return default
+    med = _f("DECIDER_RISK_MED_THRESHOLD", 0.3)
+    high = _f("DECIDER_RISK_HIGH_THRESHOLD", 0.6)
+    if high < med:
+        high = med
+    return {"med": med, "high": high}
+
+
+def decider_fast_allow_enabled() -> bool:
+    """审批分诊 fast-allow 总开关（CP_DECIDER_FAST_ALLOW，默认关）。
+
+    开启后 decider 判定「明显安全」的站内可逆草稿类 commit 可免人工
+    直接执行（仍建审批记录留审计）；关闭时明显安全只做 fast_track
+    标注、仍走人工审批。run 级 context.decider_fast_allow=true 可单
+    运行开启（见 agent_supervisor._decider_fast_allow_for_run）。"""
+    return _env_flag("CP_DECIDER_FAST_ALLOW", False)
+
+
+def mcp_expose_commit_tools() -> bool:
+    """MCP 是否暴露 commit 工具（默认暴露但执行走审批门；关则只暴露
+    read/draft）。env MCP_EXPOSE_COMMIT_TOOLS=0 关闭。"""
+    return _env_flag("MCP_EXPOSE_COMMIT_TOOLS", True)
+
+
+def mcp_require_run_for_commit() -> bool:
+    """MCP commit 调用是否必须绑定 run_id 以落审批（默认是；无 run
+    无法落审批记录时拒绝而非直接执行）。"""
+    return _env_flag("MCP_REQUIRE_RUN_FOR_COMMIT", True)
+
+
+def two_tier_status() -> dict:
+    planner = planner_model_name()
+    decider = decider_model_name()
+    base = llm_config()
+    effective_planner = planner or base.model or ""
+    enabled = decider_enabled()
+    if decider and enabled:
+        backend = "model"
+        mode = "two_tier"
+    elif decider and not enabled:
+        backend = "heuristic"
+        mode = "decider_disabled"
+    else:
+        backend = "heuristic"
+        mode = "single_model_fallback"
+    return {
+        "planner_model": effective_planner,
+        "planner_source": "PLANNER_MODEL" if planner else "llm_config 默认模型",
+        "decider_model": decider or effective_planner,
+        "decider_source": "DECIDER_MODEL" if decider else "未配置，回退规划模型",
+        "two_tier": bool(decider and enabled),
+        "mode": mode,
+        "decider_enabled": enabled,
+        "decider_backend": backend,
+        "decider_timeout_s": decider_timeout_s(),
+        "risk_thresholds": decider_risk_thresholds(),
+        "fast_allow_enabled": decider_fast_allow_enabled(),
+        "note": ("planner 负责计划与结论，decider 负责工具路由/风险分级/审批分诊；"
+                 "credits/token 记账沿用既有预算面板口径"
+                 if backend == "model" else
+                 "模型 decider 未启用（未配置 DECIDER_MODEL 或 DECIDER_ENABLED=0）："
+                 "小步决策由本地启发式承担并在 decider.decision 事件标注 "
+                 "heuristic，规划仍为单模型（single_model_fallback 诚实标注）"),
+    }
+
+
+def dry_run_default() -> bool:
+    """全局 dry-run 默认（env CP_DRY_RUN=1）：run 级标志优先于此默认。"""
+    return _env_flag("CP_DRY_RUN", False)
+
 def engine_mode() -> str:
     return "llm" if llm_config().enabled else "rules"
 

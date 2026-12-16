@@ -137,6 +137,20 @@ def _connector_tool_entries() -> list:
     return entries
 
 
+def _browser_tool_entries() -> list:
+    """浏览器工具的模型可见条目（Freefall 集成线）：与连接器工具同源
+    路径——描述/schema 取自 browser_tools 的 MCP 描述符，权限域取自
+    其 ToolSpec；未就绪时描述明示 needs_config（见 _model_description）。"""
+    from ..browser_tools import BROWSER_MCP_DESCRIPTORS, build_browser_tool_specs
+    schemas = {d["name"]: d["inputSchema"] for d in BROWSER_MCP_DESCRIPTORS}
+    entries = []
+    for spec in build_browser_tool_specs():
+        entries.append({"name": spec.name, "description": spec.description,
+                        "parameters": schemas.get(spec.name, {"type": "object", "properties": {}}),
+                        "permission_scope": tuple(spec.permission_scope)})
+    return entries
+
+
 def _model_description(name: str, description: str) -> str:
     """模型可见描述：Sorftime 工具按闸门状态明示可用性（无 key 不伪装可用）。"""
     if name == "sorftime_call":
@@ -144,6 +158,12 @@ def _model_description(name: str, description: str) -> str:
         gate = tool_gate_status()
         if not gate["available"]:
             return description + "【当前不可用：未配置 SORFTIME_KEY，调用将返回 needs_key】"
+    if name.startswith("browser."):
+        from ..config import browser_status
+        st = browser_status()
+        if not st["configured"]:
+            return (description + "【当前未就绪：浏览器工具 needs_config（缺："
+                    + "；".join(st["missing"]) + "）】")
     return description
 
 
@@ -165,6 +185,13 @@ def build_openai_tool_schemas(agent_name: str = None) -> list:
             continue
         schemas.append({"type": "function", "function": {
             "name": entry["name"], "description": entry["description"],
+            "parameters": entry["parameters"]}})
+    for entry in _browser_tool_entries():
+        if agent_name and entry["permission_scope"] and agent_name not in entry["permission_scope"]:
+            continue
+        schemas.append({"type": "function", "function": {
+            "name": entry["name"],
+            "description": _model_description(entry["name"], entry["description"]),
             "parameters": entry["parameters"]}})
     return schemas
 
@@ -188,6 +215,7 @@ def tool_counts() -> dict:
         "static_local": len(STATIC_LOCAL_TOOL_NAMES),
         "runtime_local": len(LOCAL_TOOLS),
         "connector_tools": len(_connector_tool_entries()),
+        "browser_tools": len(_browser_tool_entries()),
         "executable_specs": len(specs),
         "robust_registered": len(ROBUST_TOOLS),
         "model_visible": visible,
@@ -201,6 +229,9 @@ def _rebuild_allowlist() -> dict:
         for agent in spec["permission_scope"]:
             allowlist.setdefault(agent, []).append(name)
     for entry in _connector_tool_entries():
+        for agent in entry["permission_scope"]:
+            allowlist.setdefault(agent, []).append(entry["name"])
+    for entry in _browser_tool_entries():
         for agent in entry["permission_scope"]:
             allowlist.setdefault(agent, []).append(entry["name"])
     return allowlist
@@ -228,7 +259,8 @@ def build_robust_specs():
                      category=spec["category"])
             for name, spec in LOCAL_TOOLS.items()]
     from ..connectors.mcp_tools import build_connector_tool_specs
-    return specs + build_connector_tool_specs()
+    from ..browser_tools import build_browser_tool_specs
+    return specs + build_connector_tool_specs() + build_browser_tool_specs()
 
 def call_tool_robust(name: str, agent: str = "Supervisor", run_id: str = None, **kwargs):
     """经健壮包装器执行工具，返回 ToolResult（审计/重试/降级全程留痕）。"""

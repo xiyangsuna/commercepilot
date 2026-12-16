@@ -179,9 +179,18 @@ const RUN_EVENT_TYPES = [
   'agent.delegated', 'agent.started', 'agent.completed', 'agent.handoff',
   'tool.started', 'tool.completed', 'tool.failed', 'tool.outcome_unknown',
   'evidence.added', 'critic.completed',
+  // 真实链路事件（后端线补齐中）：反思轮次 / 补查 / Critic 质疑与修正 / 结论。
+  'reflection.round', 'reflection.completed',
+  'requery', 'requery.requested', 'requery.completed', 'requery.failed',
+  'critic.challenge', 'critic.revision', 'critic.revised',
+  'conclusion.created', 'conclusion.ready', 'run.conclusion',
   'approval.required', 'approval.decided', 'approval.expired',
   'artifact.created', 'artifact.revised', 'action.receipt',
   'budget.updated',
+  // Codex 式工作台新增事件（后端线契约）：流式文本 / steer / 会话授权。
+  'message.delta', 'message.completed', 'message.final',
+  'steer.received', 'steer.applied',
+  'session_grant.created', 'session_grant.revoked', 'session_grant.used',
 ];
 
 const runChannels = new Map<string, RunChannel>();
@@ -218,7 +227,7 @@ function rememberEventId(channel: RunChannel, eventId: string) {
 function deliver(channel: RunChannel, event: RunEvent) {
   channel.lastDeliveredSeq = Math.max(channel.lastDeliveredSeq, event.seq);
   for (const sub of channel.subscribers) {
-    if (event.seq <= (sub.afterSeq ?? 0)) continue;
+    if (event.seq > 0 && event.seq <= (sub.afterSeq ?? 0)) continue;
     try { sub.onEvent(event); } catch { /* 订阅方异常不中断通道 */ }
   }
 }
@@ -254,6 +263,12 @@ function flushBuffer(channel: RunChannel) {
 function ingest(channel: RunChannel, event: RunEvent) {
   if (event.event_id && channel.seenEventIds.has(event.event_id)) return;
   rememberEventId(channel, event.event_id);
+  // 无 seq 的高频增量（如 message.delta 未分配序号时）直接派发，
+  // 不进保序缓冲，避免被 seq 基线逻辑误吞；去重仍由 event_id 保证。
+  if (event.seq <= 0) {
+    deliver(channel, event);
+    return;
+  }
   if (channel.expectedSeq === 0) {
     // 首个事件定基线：游标之后的第一条即期望 seq。
     channel.expectedSeq = event.seq;

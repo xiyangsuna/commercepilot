@@ -119,6 +119,21 @@
 | 产品路径零模拟数据（去 Mock） | 已具备 | 前端生产构建无模拟数据层与演示账号；后端生产 profile 演示种子默认关（CP_PROFILE=production / CP_SEED_DEMO 显式覆盖）；needs_key/needs_config 项保留诚实标注 |
 | 全栈真机版部署（VPS/命名隧道） | 部分 | 代码与部署文档就绪，等用户选部署（docs/enterprise-deploy.md） |
 
+## 六点五、Codex 工作台 + Freefall 轮新增（2026-12-16）
+
+| 项 | 归属 | 状态 | 备注 |
+|---|---|---|---|
+| Codex 式工作台（两栏：边栏+对话，成果抽屉，assistant-ui 原语） | 运营端·Agent 工作台 | 已具备 | 五大闭环建议卡+能力 chip；线程四筛选吸收任务与运行/成果中心；截图 docs/screenshots/v19-declutter-workbench/ |
+| Thread/Turn 多轮续跑 + Steer 插话 + 协作式取消令牌树 | 运营端·Agent 工作台 | 已具备 | steer 生效延迟实测 206ms（PG 探针）；终态拒绝、幂等落库 |
+| 流式输出（message.delta 真流式，无流 provider 诚实等待） | 运营端·Agent 工作台 | 已具备 | 首 token 实测 70ms（mock 流）；真实 provider 待 Key 复测 |
+| 会话级授权「本线程始终允许」 | 运营端+管理后台 | 已具备 | 仅 commit 工具、高风险禁用、跨线程不生效、全审计 |
+| 真实回答链路（计划理由→工具证据→反思→补查→Critic→结论引用） | 运营端·Agent 工作台 | 已具备 | 证据引用覆盖率 100%、无证据拦截率 100%（real-chain-metrics.json） |
+| Crawl4AI 公开页抽取源（网页抽取·待核验分级） | 运营端·数据面 | needs_config | 本机未装包；白名单/robots/限流/登录墙拒绝已实现，装包+配置即通 |
+| 浏览器操作工具（白名单商家后台、截图帧证据、dry-run 预览） | 运营端·Agent 工作台 | needs_config | Playwright 惰性导入；需用户提供白名单域名与登录态 storage_state |
+| Freefall 两级模型（规划+快速决策：路由/风险分级/审批分诊） | 管理后台·运行治理 | 已具备 | 未配置诚实回退启发式并标注；决策落 decider.decision 事件 |
+| MCP 对外暴露（stdio server，写调用落审批） | 管理后台·运行治理 | 已具备 | 只读/草稿默认暴露；写工具 pending_approval，批准后执行 |
+| 运行治理七项（线程审计/授权/两级模型/数据源/浏览器/MCP/门禁指标） | 管理后台·运行治理 | 已具备 | 配置只影响新运行（快照固定），写操作落审计 |
+
 ## 七、不做项（写明理由）
 
 | 项 | 理由 |
@@ -131,7 +146,7 @@
 
 ## 汇总数字
 
-- 已具备：电商域 13、Agent 平台 29、模型平面 5、连接器平面 5、治理控制台 19、账号与启动 6 → **77 项**（2026-12-15 Agent-first 改造新增 13 项）
+- 已具备：电商域 13、Agent 平台 29、模型平面 5、连接器平面 5、治理控制台 19、账号与启动 6 → **77 项**（2026-12-15 Agent-first 改造新增 13 项）；2026-12-16 Codex 工作台 + Freefall 轮再增 8 项已具备、2 项 needs_config（Crawl4AI 抽取源、浏览器操作工具，接入点就绪）
 - 部分：选品决策、客服处理、市场洞察、IM 频道、组织管理、全栈部署 → **6 项**（均明示边界）
 - needs_key / needs_config：真实模型调用、联盟价格、1688、Sorftime/Shopme、通知与 PM 真实发送凭据、LLM Judge 实跑 → **6 类**（接入点一键可通）
 - 不做：5 项（理由如上）

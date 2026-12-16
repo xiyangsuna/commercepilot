@@ -28,6 +28,7 @@ import {
   agentAdminApi, confirmConfigImpact, opsRunUrl, RUN_STATUS_LABELS,
   type ToolGovernanceItem,
 } from './agentAdminApi';
+import { AgentGovernance, type GovernanceTab } from './AgentGovernance';
 
 // Agent 平台管理页（refactor-rd 三段式）：六模块统一
 // 「列表（搜索+状态筛选）→ 详情抽屉（schema/配置/日志）→ 抽屉内试运行」，
@@ -1723,7 +1724,13 @@ function ConfigTab({ onJumpTab }: { onJumpTab: (tab: string) => void }) {
 // ---------------- 主组件 ----------------
 
 export function AgentPlatform() {
-  const [tab, setTab] = useState('mcp');
+  // 深链：admin.html?ptab=governance&gov=threads#platform（截图/书签直达）
+  const params = new URLSearchParams(window.location.search);
+  const govParam = params.get('gov');
+  const govTabs: GovernanceTab[] = ['threads', 'grants', 'two-tier', 'crawl4ai', 'browser', 'mcp'];
+  const initialGov: GovernanceTab = govTabs.includes(govParam as GovernanceTab)
+    ? (govParam as GovernanceTab) : 'threads';
+  const [tab, setTab] = useState(params.get('ptab') ?? (govParam ? 'governance' : 'mcp'));
   const tabs = useMemo(() => [
     { value: 'mcp', label: 'MCP 管理', icon: Server },
     { value: 'skills', label: 'Skill 管理', icon: Braces },
@@ -1733,6 +1740,7 @@ export function AgentPlatform() {
     { value: 'workflows', label: '工作流', icon: Workflow },
     { value: 'usage', label: '用量', icon: Gauge },
     { value: 'config', label: '配置状态', icon: Settings2 },
+    { value: 'governance', label: '运行治理', icon: ShieldCheck },
   ], []);
 
   return (
@@ -1758,6 +1766,7 @@ export function AgentPlatform() {
         <TabsContent value="workflows"><WorkflowsTab /></TabsContent>
         <TabsContent value="usage"><UsageTab /></TabsContent>
         <TabsContent value="config"><ConfigTab onJumpTab={setTab} /></TabsContent>
+        <TabsContent value="governance"><AgentGovernance initialTab={initialGov} /></TabsContent>
       </Tabs>
     </PageShell>
   );

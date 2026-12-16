@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, EmptyState, ErrorState, FormField, LoadingState, MetricCard, PageShell, SectionCard, fmtTime, toast } from './shared';
+import AgentHandoffBar from './AgentHandoffBar';
 import { useLiveEvent } from '../live/hooks';
 
 // ---- 经营告警本地接口封装：相对路径 + credentials。
@@ -208,6 +209,23 @@ export default function AlertsCenter() {
         <ErrorState text={error} onRetry={() => void load()} />
       ) : (
         <div className="space-y-4">
+          <AgentHandoffBar
+            domain="alerts"
+            domainLabel="市场洞察"
+            route="alerts"
+            resourceIds={[]}
+            selection={{
+              filters: { status: filters.status, level: filters.level, domain: filters.domain },
+              total: data?.summary.total ?? null,
+              open: data?.summary.by_status.open ?? null,
+              open_high: data?.summary.open_high ?? null,
+            }}
+            contextSummary={`告警 ${data?.summary.total ?? 0} 条 · 待处理 ${data?.summary.by_status.open ?? 0} 条 · 高级别 ${data?.summary.open_high ?? 0} 条`}
+            presets={[
+              { label: '扫描经营告警', instruction: '扫描当前经营告警并按影响排序，给出处置建议与责任归属；依赖数据缺失的规则明示跳过。', artifacts: ['anomaly_report', 'disposition_plan'], title: '告警扫描' },
+              { label: '高级别告警处置', instruction: '针对高级别待处理告警逐条核对依据数据，给出处置顺序与验证方法。', artifacts: ['anomaly_report', 'disposition_plan'], title: '高级别告警处置' },
+            ]}
+          />
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="告警总数" value={data?.summary.total ?? 0} icon={<BellRing />} />
             <MetricCard title="待处理" value={data?.summary.by_status.open ?? 0} tone={(data?.summary.by_status.open ?? 0) > 0 ? 'danger' : 'default'} />

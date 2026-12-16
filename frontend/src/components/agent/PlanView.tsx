@@ -1,7 +1,7 @@
 // 计划卡与协作图（方案 §5.2/§6.4）：规划图（计划步骤依赖）与
 // 实际运行图（由 delegated/handoff 事件生成）分开呈现。
 import { useMemo, useState } from 'react';
-import { ArrowRight, Check, CircleHelp, GitBranch, Lock, Pencil, RefreshCw, Wrench } from 'lucide-react';
+import { ArrowRight, Check, Circle, CircleHelp, GitBranch, Loader2, Lock, Pencil, RefreshCw, Wrench, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -71,7 +71,15 @@ function StepRow({ step, state, editable, disabled, onToggle }: {
   );
 }
 
-export default function PlanView({ plan, stepStates, editable, confirming, conflict, onConfirm, onRefresh }: {
+function ChecklistIcon({ status }: { status: string }) {
+  if (status === 'completed') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white" aria-hidden><Check className="h-3 w-3" /></span>;
+  if (status === 'running') return <Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary" aria-hidden />;
+  if (status === 'failed') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-red-500 text-white" aria-hidden><X className="h-3 w-3" /></span>;
+  if (status === 'waiting') return <CircleHelp className="h-5 w-5 shrink-0 text-amber-500" aria-hidden />;
+  return <Circle className="h-5 w-5 shrink-0 text-muted-foreground/50" aria-hidden />;
+}
+
+export default function PlanView({ plan, stepStates, editable, confirming, conflict, onConfirm, onRefresh, variant = 'full', rationale, ruleEngine }: {
   plan: AgentPlan | null;
   stepStates: Record<string, StepState>;
   editable: boolean;
@@ -79,6 +87,12 @@ export default function PlanView({ plan, stepStates, editable, confirming, confl
   conflict?: string;
   onConfirm?: (plan: AgentPlan) => void;
   onRefresh?: () => void;
+  /** checklist：Codex 式清单（对话流内嵌，实时勾选）；full：原计划卡。 */
+  variant?: 'full' | 'checklist';
+  /** 规划理由摘要（事件 rationale 优先于计划自带字段）。 */
+  rationale?: string;
+  /** 规则引擎路径明示徽标。 */
+  ruleEngine?: boolean;
 }) {
   const [disabledSteps, setDisabledSteps] = useState<Set<string>>(new Set());
   const [days, setDays] = useState<string>('');
@@ -114,6 +128,98 @@ export default function PlanView({ plan, stepStates, editable, confirming, confl
   };
 
   const canEdit = editable && editing;
+
+  if (variant === 'checklist') {
+    const doneCount = plan.steps.filter((s) => stepStates[s.step_id]?.status === 'completed').length;
+    return (
+      <div className="rounded-xl border bg-card p-3.5" aria-label={`计划清单，已完成 ${doneCount} / ${plan.steps.length}`}>
+        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+          <GitBranch className="h-4 w-4 text-muted-foreground" /> 计划
+          <Badge variant="outline" className="text-[11px]">v{plan.plan_version}</Badge>
+          {ruleEngine && <Badge variant="info" className="text-[11px]" title="规则引擎执行：步骤、工具与证据均来自真实事件">规则执行</Badge>}
+          <span className="ml-auto text-xs tabular-nums text-muted-foreground">{doneCount} / {plan.steps.length} 已完成</span>
+        </p>
+        {plan.goal && <p className="mt-1 text-sm leading-6 text-muted-foreground">{plan.goal}</p>}
+        {(rationale || plan.rationale) && (
+          <p className="mt-1.5 rounded-md bg-muted/50 px-2.5 py-2 text-xs leading-5 text-muted-foreground">
+            <span className="font-medium text-foreground">规划理由：</span>{rationale || plan.rationale}
+          </p>
+        )}
+        <ol className="mt-2.5 space-y-1">
+          {plan.steps.map((step) => {
+            const st = stepStates[step.step_id];
+            const status = st?.status ?? 'pending';
+            const disabled = disabledSteps.has(step.step_id);
+            return (
+              <li key={step.step_id} className={`flex items-start gap-2.5 rounded-md px-1.5 py-1.5 ${disabled ? 'opacity-45' : ''} ${status === 'running' ? 'bg-primary/5' : ''}`}>
+                {canEdit ? (
+                  <Checkbox
+                    checked={!disabled}
+                    onCheckedChange={(checked) => toggleStep(step.step_id, checked === true)}
+                    aria-label={`启用步骤：${step.title || step.step_id}`}
+                    className="mt-0.5"
+                  />
+                ) : <ChecklistIcon status={status} />}
+                <div className="min-w-0 flex-1">
+                  <p className={`flex flex-wrap items-center gap-1.5 text-sm ${status === 'completed' ? 'text-muted-foreground' : 'font-medium'}`}>
+                    <span className={status === 'completed' ? 'line-through decoration-muted-foreground/50' : ''}>{step.title || step.step_id}</span>
+                    <SideEffectBadge sideEffect={step.side_effect} />
+                    {step.approval_required && <Badge variant="warning" className="text-[11px]"><Lock className="mr-0.5 h-3 w-3" />需批准</Badge>}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                    {roleLabel(step.agent_role)}
+                    {step.expected_output && <> · 产出：{step.expected_output}</>}
+                    {st?.summary && <> · {st.summary}</>}
+                  </p>
+                  {step.rationale && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">理由：{step.rationale}</p>}
+                  {step.allowed_tools.length > 0 && (
+                    <p className="mt-0.5 flex flex-wrap gap-1">
+                      {step.allowed_tools.map((t) => <span key={t} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{t}</span>)}
+                    </p>
+                  )}
+                </div>
+                <span className="shrink-0 text-[11px] text-muted-foreground">{STEP_STATUS_META[status]?.label}</span>
+              </li>
+            );
+          })}
+        </ol>
+        {(plan.unknowns.length > 0 || plan.clarifications.length > 0) && (
+          <p className="mt-2 rounded-md border border-amber-200 bg-amber-50/60 px-2.5 py-2 text-xs leading-5 text-amber-900/80">
+            尚不明确：{[...plan.clarifications, ...plan.unknowns].join('；')}
+          </p>
+        )}
+        {conflict && (
+          <div className="mt-2 rounded-md border border-destructive/40 bg-destructive/5 p-2.5 text-sm" role="alert">
+            <p className="font-medium text-destructive">内容已变化，需要重新确认</p>
+            <p className="mt-0.5 text-muted-foreground">{conflict}</p>
+            {onRefresh && <Button size="sm" variant="outline" className="mt-2" onClick={onRefresh}><RefreshCw /> 刷新到最新计划</Button>}
+          </div>
+        )}
+        {editable && (
+          <div className="mt-3 space-y-2">
+            {editing ? (
+              <>
+                <label className="flex items-center gap-2 text-sm">
+                  时间窗（最近天数）
+                  <Input type="number" min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} placeholder="不改则保持原范围" className="w-40" aria-label="时间窗天数" />
+                </label>
+                <p className="text-xs text-muted-foreground">取消勾选的步骤不会执行，依赖它们的步骤会自动去掉该依赖。</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" disabled={confirming || !effectivePlan?.steps.length} onClick={() => effectivePlan && onConfirm?.(effectivePlan)}><Check /> {confirming ? '确认中…' : '确认修改后的计划'}</Button>
+                  <Button size="sm" variant="outline" onClick={() => { setEditing(false); setDisabledSteps(new Set()); setDays(''); }}>放弃修改</Button>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" disabled={confirming} onClick={() => onConfirm?.(plan)}><Check /> {confirming ? '确认中…' : '确认计划并开始'}</Button>
+                <Button size="sm" variant="outline" onClick={() => setEditing(true)}><Pencil /> 修改计划</Button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">

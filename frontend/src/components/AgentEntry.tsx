@@ -1,12 +1,16 @@
-// 页面助手（Agent-first 升级，方案 §5.3）：创建统一任务并直达运行现场，
-// 带 domain / resource_ids / selection 上下文；不再统一跳转深度分析。
+// 页面助手（全局浮动入口）：与业务页顶部 AgentHandoffBar 共用 agentHandoff 交接层——
+// 同一建线程通道（threads 优先、tasks 回退）、同一模板库、同一待处理数据源。
+// 业务页顶部融入条是带页面上下文的主入口；本浮动入口保留为任意页面的快捷通道。
 import { useEffect, useState } from 'react';
 import { Bot, Loader2, Send, X } from 'lucide-react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Textarea } from './ui/textarea';
-import { createAgentTask, friendlyError, getWorkspace } from '../api';
+import { getWorkspace } from '../api';
 import { toast } from 'sonner';
+import {
+  createThreadHandoff, handoffErrorText, presetsForDomain, type HandoffContext,
+} from './agentHandoff';
 
 export interface AgentEntryContext {
   domain: string;
@@ -15,47 +19,22 @@ export interface AgentEntryContext {
   selection?: Record<string, unknown>;
 }
 
-const DOMAIN_BY_ROUTE: Record<string, { domain: string; label: string; presets: { label: string; instruction: string; artifacts: string[] }[] }> = {
-  orders: {
-    domain: 'orders', label: '交易中心',
-    presets: [{ label: '巡检订单异常', instruction: '巡检最近 7 天订单异常，优先处理影响发货的问题，给我可执行方案；先不要给客户发消息。', artifacts: ['anomaly_report', 'disposition_plan'] }],
-  },
-  aftersale: {
-    domain: 'orders', label: '交易中心',
-    presets: [{ label: '巡检订单异常', instruction: '巡检最近 7 天订单异常，优先处理影响发货的问题，给我可执行方案；先不要给客户发消息。', artifacts: ['anomaly_report', 'disposition_plan'] }],
-  },
-  products: {
-    domain: 'products', label: '商品中心',
-    presets: [{ label: '价格巡检', instruction: '巡检在售商品价格与竞品变化，给出调价建议（先生成提议，不要直接改价）。', artifacts: ['disposition_plan'] }],
-  },
-  inventory: {
-    domain: 'inventory', label: '库存履约',
-    presets: [{ label: '生成补货建议', instruction: '根据库存与近期销量生成补货建议，标注缺货风险；先不要下采购单。', artifacts: ['replenishment_plan'] }],
-  },
-  selection: {
-    domain: 'selection', label: '选品决策',
-    presets: [{ label: '判断入场机会', instruction: '基于真实价格与成本依据判断当前选品方向是否值得进入，证据不足时明确说缺什么。', artifacts: ['selection_report'] }],
-  },
-  listing: {
-    domain: 'listing', label: '上架物料',
-    presets: [{ label: '生成物料草稿', instruction: '生成上架物料草稿（标题、卖点、详情），先不要上架。', artifacts: ['listing_draft'] }],
-  },
-  support: {
-    domain: 'support', label: '客服处理',
-    presets: [{ label: '梳理待处理工单', instruction: '梳理待处理客服工单，按紧急程度排序并生成回复草稿；先不要发送。', artifacts: ['support_draft'] }],
-  },
-  hotspots: {
-    domain: 'market', label: '市场洞察',
-    presets: [{ label: '热点简报', instruction: '汇总近期热点并判断与我们品类的相关性，给出可跟进的机会清单。', artifacts: ['review_report'] }],
-  },
-  alerts: {
-    domain: 'market', label: '市场洞察',
-    presets: [{ label: '扫描经营告警', instruction: '扫描经营告警并按影响排序，给出处置建议。', artifacts: ['anomaly_report', 'disposition_plan'] }],
-  },
-  review: {
-    domain: 'review', label: '经营复盘',
-    presets: [{ label: '本周复盘', instruction: '复盘最近 7 天经营情况：指出异常与机会，给出下周可执行动作清单。', artifacts: ['review_report'] }],
-  },
+const DOMAIN_BY_ROUTE: Record<string, { domain: string; label: string }> = {
+  orders: { domain: 'orders', label: '交易中心' },
+  aftersale: { domain: 'aftersale', label: '交易中心' },
+  products: { domain: 'products', label: '商品中心' },
+  inventory: { domain: 'inventory', label: '库存履约' },
+  shipments: { domain: 'shipments', label: '库存履约' },
+  selection: { domain: 'selection', label: '选品决策' },
+  listing: { domain: 'listing', label: '上架物料' },
+  customers: { domain: 'customers', label: '客户中心' },
+  reviews: { domain: 'reviews', label: '客户中心' },
+  support: { domain: 'support', label: '客服处理' },
+  marketing: { domain: 'marketing', label: '营销中心' },
+  hotspots: { domain: 'hotspots', label: '市场洞察' },
+  alerts: { domain: 'alerts', label: '市场洞察' },
+  review: { domain: 'review', label: '经营复盘' },
+  today: { domain: 'today', label: '今日运营' },
 };
 
 export default function AgentEntry({ route, onOpenRun, context }: {
@@ -68,9 +47,10 @@ export default function AgentEntry({ route, onOpenRun, context }: {
   const [busy, setBusy] = useState('');
   const [pendingCount, setPendingCount] = useState<number | null>(null);
 
-  const ctx = context
-    ? { domain: context.domain, label: context.label, presets: DOMAIN_BY_ROUTE[route]?.presets ?? [] }
-    : DOMAIN_BY_ROUTE[route] ?? { domain: 'general', label: '综合经营', presets: [] };
+  const base = DOMAIN_BY_ROUTE[route] ?? { domain: 'today', label: '综合经营' };
+  const domain = context?.domain ?? base.domain;
+  const label = context?.label ?? base.label;
+  const presets = presetsForDomain(domain);
 
   useEffect(() => {
     if (!open) return;
@@ -81,33 +61,24 @@ export default function AgentEntry({ route, onOpenRun, context }: {
     return () => { cancelled = true; };
   }, [open]);
 
-  const createTask = async (text: string, artifacts: string[], key: string) => {
+  const createTask = async (text: string, artifacts: string[], key: string, title?: string) => {
     setBusy(key);
     try {
-      const created = await createAgentTask({
-        instruction: text,
-        context: {
-          domain: ctx.domain,
-          resource_ids: context?.resourceIds ?? [],
-          time_range: { kind: 'last_days', days: 7 },
-          selection: { route, ...(context?.selection ?? {}) },
-        },
-        constraints: {
-          allow_external_send: false,
-          allow_purchase: false,
-          allow_listing: false,
-          forbidden_actions: ['external_send', 'purchase', 'listing_publish'],
-        },
-        budget: { max_steps: 12, max_wall_seconds: 300, max_credits: 3, max_tool_calls: 40 },
-        expected_artifacts: artifacts,
-      });
-      if (!created.run_id) throw new Error('任务受理回执缺少运行编号');
+      const ctx: HandoffContext = {
+        domain,
+        domainLabel: label,
+        route,
+        resourceIds: context?.resourceIds ?? [],
+        selection: context?.selection ?? {},
+      };
+      const result = await createThreadHandoff(ctx, text, artifacts, title);
       setOpen(false);
       setInstruction('');
-      toast.success('任务已受理，正在进入运行现场');
-      onOpenRun(created.run_id);
+      toast.success(result.via === 'threads' ? '线程已创建，正在进入运行现场' : '任务已受理，正在进入运行现场');
+      if (result.runId) onOpenRun(result.runId);
+      else window.location.hash = result.threadId ? `#/agent/threads/${encodeURIComponent(result.threadId)}` : '#agent';
     } catch (err) {
-      toast.error(friendlyError(err, '任务提交失败，请稍后重试'));
+      toast.error(handoffErrorText(err));
     } finally {
       setBusy('');
     }
@@ -127,15 +98,15 @@ export default function AgentEntry({ route, onOpenRun, context }: {
         <div className="fixed bottom-20 right-5 z-40 w-[360px] max-w-[calc(100vw-2.5rem)] rounded-xl border bg-popover p-4 shadow-xl" role="dialog" aria-label="Agent 页面助手">
           <div className="flex items-center justify-between">
             <p className="font-medium">交给 Agent</p>
-            <Badge variant="secondary">{ctx.label}上下文</Badge>
+            <Badge variant="secondary">{label}上下文</Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            当前在「{ctx.label}」页{pendingCount != null && pendingCount > 0 ? `，有 ${pendingCount} 项等待你处理` : ''}。提交后直接进入运行现场，可看计划、证据并随时补充约束；批准前不会对外执行。
+            当前在「{label}」页{pendingCount != null && pendingCount > 0 ? `，有 ${pendingCount} 项等待你处理` : ''}。提交后直接进入运行现场，可看计划、证据并随时补充约束；批准前不会对外执行。
           </p>
-          {ctx.presets.length > 0 && (
+          {presets.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
-              {ctx.presets.map((p) => (
-                <Button key={p.label} size="sm" variant="outline" disabled={busy === p.label} onClick={() => void createTask(p.instruction, p.artifacts, p.label)}>
+              {presets.map((p) => (
+                <Button key={p.label} size="sm" variant="outline" disabled={busy === p.label} onClick={() => void createTask(p.instruction, p.artifacts, p.label, p.title)}>
                   {busy === p.label && <Loader2 className="animate-spin" />} {p.label}
                 </Button>
               ))}
@@ -145,7 +116,7 @@ export default function AgentEntry({ route, onOpenRun, context }: {
             <Textarea
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
-              placeholder={`在「${ctx.label}」上下文里交代一件事，如「把影响发货的异常挑出来并给出处置方案」`}
+              placeholder={`在「${label}」上下文里交代一件事，如「把影响发货的异常挑出来并给出处置方案」`}
               rows={3}
               aria-label="任务指令"
             />

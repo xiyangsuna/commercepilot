@@ -8,8 +8,23 @@ import {
 } from '../shared';
 import { friendlyError } from './govApi';
 import {
-  agentAdminApi, opsRunUrl, type GateMetrics,
+  agentAdminApi, opsRunUrl, type ChainMetricItem, type GateMetrics,
 } from '../admin/agentAdminApi';
+
+function formatChainValue(item: ChainMetricItem): string {
+  const v = item.measured;
+  if (typeof v === 'number') {
+    return item.unit === 'ratio' ? percent(v) : `${v}${item.unit ? ` ${item.unit}` : ''}`;
+  }
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    if (o.median_ms != null) {
+      return `中位 ${o.median_ms} ms · p95 ${o.p95_ms} ms（n=${o.n}）`;
+    }
+    return JSON.stringify(v);
+  }
+  return v == null ? '—' : String(v);
+}
 
 /**
  * Agent 评测与发布门禁指标（Agent-first 管理端线）。
@@ -199,6 +214,56 @@ export default function GateMetricsPanel() {
           </div>
         </>
       )}
+
+          <SectionCard title="真实链路指标"
+            description={data.chain_metrics?.basis
+              ?? '证据引用覆盖率、无证据拦截率、steer 生效延迟、dry-run 零副作用'}>
+            {data.chain_metrics ? (
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {data.chain_metrics.items.map((item) => (
+                    <div key={item.key} className="rounded-lg border p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-medium">{item.label}</span>
+                        {!item.available ? (
+                          <Badge variant="warning">暂无数据</Badge>
+                        ) : item.passed === null ? (
+                          <Badge variant="info">实测记录</Badge>
+                        ) : (
+                          <Badge variant={item.passed ? 'success' : 'destructive'}>
+                            {item.passed ? '达标' : '未达标'}</Badge>
+                        )}
+                      </div>
+                      <p className="mt-1 text-lg font-semibold">
+                        {!item.available ? '—' : formatChainValue(item)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {item.available
+                          ? `${item.threshold != null ? `阈值 ${String(item.threshold)} · ` : ''}${item.note}`
+                          : item.note}
+                      </p>
+                      {item.available && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          来源：{item.source}
+                          {item.measured_at ? ` · ${fmtTime(item.measured_at)}` : ''}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {data.chain_metrics.evidence_sources.length > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    证据文件：{data.chain_metrics.evidence_sources
+                      .map((s) => `${s.file}（${fmtTime(s.generated_at ?? '')}）`)
+                      .join('；')}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <EmptyState title="暂无真实链路指标"
+                description="后端未返回 chain_metrics：运行真实链路验收后，这里会出现四项指标。" />
+            )}
+          </SectionCard>
     </div>
   );
 }

@@ -116,6 +116,7 @@ export interface GateMetrics {
       budget_exceeded: number; schema_invalid: number };
     blocked_total: number; approvals_rejected: number; basis: string };
   eval_panel: Record<string, unknown>; eval_panel_source: string;
+  chain_metrics?: ChainMetrics;
   basis: string; note: string;
 }
 
@@ -195,7 +196,183 @@ export const agentAdminApi = {
   gateMetrics: () => call<GateMetrics>('/api/admin/eval/agent-gate-metrics'),
   auditByRun: (runId: string) => call<AuditByRunResp>(
     `/api/admin/audit/by-run/${encodeURIComponent(runId)}`),
+  // ---- v19 运行治理（管理端同步更新线）----
+  govThreads: (params: { page?: number; pageSize?: number; status?: string; q?: string } = {}) => {
+    const qs = new URLSearchParams();
+    qs.set('page', String(params.page ?? 1));
+    qs.set('page_size', String(params.pageSize ?? 20));
+    if (params.status) qs.set('status', params.status);
+    if (params.q) qs.set('q', params.q);
+    return call<ThreadGovernanceListResp>(`/api/admin/agent-governance/threads?${qs.toString()}`);
+  },
+  govThreadDetail: (threadId: string) => call<ThreadGovernanceDetail>(
+    `/api/admin/agent-governance/threads/${encodeURIComponent(threadId)}`),
+  govGrants: (params: { page?: number; pageSize?: number; status?: string; toolName?: string } = {}) => {
+    const qs = new URLSearchParams();
+    qs.set('page', String(params.page ?? 1));
+    qs.set('page_size', String(params.pageSize ?? 20));
+    if (params.status) qs.set('status', params.status);
+    if (params.toolName) qs.set('tool_name', params.toolName);
+    return call<GrantsGovernanceResp>(`/api/admin/agent-governance/grants?${qs.toString()}`);
+  },
+  govGrantsUsage: (limit = 100) => call<GrantUsageResp>(
+    `/api/admin/agent-governance/grants/usage?limit=${limit}`),
+  govGrantRevoke: (threadId: string, toolName: string) => call<Record<string, unknown>>(
+    `/api/admin/agent-governance/grants/${encodeURIComponent(threadId)}/${encodeURIComponent(toolName)}`,
+    { method: 'DELETE' }),
+  govTwoTier: () => call<TwoTierGovernance>('/api/admin/agent-governance/two-tier-model'),
+  govTwoTierPut: (value: { planner_model: string; decider_model: string }) =>
+    call<GovSaveResp>('/api/admin/agent-governance/two-tier-model', {
+      method: 'PUT', body: JSON.stringify(value) }),
+  govTwoTierTest: (role: 'planner' | 'decider') => call<TwoTierTestResp>(
+    '/api/admin/agent-governance/two-tier-model/test', {
+      method: 'POST', body: JSON.stringify({ role }) }),
+  govCrawl4ai: () => call<Crawl4aiGovernance>('/api/admin/agent-governance/crawl4ai'),
+  govCrawl4aiPut: (value: Crawl4aiValue) => call<GovSaveResp>(
+    '/api/admin/agent-governance/crawl4ai', {
+      method: 'PUT', body: JSON.stringify(value) }),
+  govBrowser: () => call<BrowserGovernance>('/api/admin/agent-governance/browser-tools'),
+  govBrowserPut: (value: BrowserValue) => call<GovSaveResp>(
+    '/api/admin/agent-governance/browser-tools', {
+      method: 'PUT', body: JSON.stringify(value) }),
+  govMcpExposure: () => call<McpExposureGovernance>('/api/admin/agent-governance/mcp-exposure'),
+  govMcpExposurePut: (value: { enabled: boolean; exposed_tools: string[]; acknowledge_approval_gate?: boolean }) =>
+    call<GovSaveResp>('/api/admin/agent-governance/mcp-exposure', {
+      method: 'PUT', body: JSON.stringify(value) }),
 };
+
+// ---- v19 运行治理类型 ----
+export interface GovConfigMeta<T> {
+  value: T; version: number; updated_by: string | null;
+  updated_at: string | null; source: string;
+}
+export interface GovSaveResp {
+  key: string; version: number; updated_by: string; updated_at: string;
+  applies_to: string; note: string; value?: Record<string, unknown>;
+  diff?: { added: string[]; removed: string[] };
+  [k: string]: unknown;
+}
+export interface ThreadGovernanceItem {
+  thread_id: string; task_id: string; owner_id: string | null;
+  title: string; status: string; last_run_id: string | null;
+  run_count: number; turn_count: number;
+  terminal_distribution: { completed: number; cancelled: number; failed: number };
+  in_flight_runs: number; steer_count: number; active_grants: number;
+  created_at: string | null; updated_at: string | null;
+}
+export interface ThreadGovernanceListResp {
+  available: boolean; items: ThreadGovernanceItem[]; total: number;
+  page: number; page_size: number;
+  terminal_distribution: Record<string, number>;
+  note: string; generated_at: string;
+}
+export interface ThreadGovernanceDetail {
+  thread: { thread_id: string; task_id: string; owner_id: string | null;
+    title: string; status: string; last_run_id: string | null;
+    created_at: string | null; updated_at: string | null };
+  turns: { run_id: string; turn_index: number; run_status: string;
+    result_quality: string | null; stop_reason: string;
+    cancel_requested: boolean; parent_run_id: string | null;
+    plan_version: number | null; credits_used: number;
+    created_at: string | null; updated_at: string | null }[];
+  steers: { steer_id: string; run_id: string; message: string;
+    status: string; boundary: string; applied_step_id: string;
+    latency_ms: number | null; received_at: string | null;
+    applied_at: string | null }[];
+  cancels: { run_id: string; turn_index: number; cancel_reason: string;
+    cancel_requested: boolean; updated_at: string | null }[];
+  grants: { grant_id: string; tool_name: string; owner_id: string | null;
+    status: string; created_at: string | null; revoked_at: string | null;
+    expires_at: string | null; last_used_at: string | null;
+    use_count: number }[];
+  terminal_distribution: { completed: number; cancelled: number; failed: number };
+  in_flight_runs: number; note: string; generated_at: string;
+}
+export interface GrantsGovernanceResp {
+  available: boolean; total: number; page: number; page_size: number;
+  items: { grant_id: string; thread_id: string; thread_title: string;
+    tool_name: string; owner_id: string | null; status: string;
+    created_at: string | null; revoked_at: string | null;
+    expires_at: string | null; last_used_at: string | null;
+    use_count: number }[];
+  note: string; generated_at: string;
+}
+export interface GrantUsageResp {
+  available: boolean; counts: Record<string, number>;
+  items: { event_type: string; run_id: string; seq: number;
+    occurred_at: string | null; grant_id: string | null;
+    tool_name: string | null; thread_id: string | null;
+    actor: string; step_id: string }[];
+  note: string; generated_at: string;
+}
+export interface TwoTierGovernance {
+  config: GovConfigMeta<{ planner_model?: string; decider_model?: string }>;
+  effective: { planner_model: string; planner_source: string;
+    decider_model: string; decider_source: string; two_tier: boolean;
+    mode: string; note: string };
+  provider: { provider: string | null; model: string | null; enabled: boolean };
+  run_usage: { planner_model: string; decider_model: string;
+    run_count: number; in_flight_count: number; last_run_at: string | null;
+    runs: RunRef[]; runs_truncated: boolean }[];
+  total_runs: number; recorded_runs: number;
+  applies_to: string; note: string; basis: string; generated_at: string;
+}
+export interface TwoTierTestResp {
+  role: string; model: string; ok: boolean; status: string;
+  detail: string; latency_ms: number | null; generated_at: string;
+}
+export interface Crawl4aiValue {
+  enabled: boolean; allowlist: string[]; search_templates: string[];
+  min_interval_s: number;
+}
+export interface Crawl4aiGovernance {
+  config: GovConfigMeta<Crawl4aiValue>;
+  status: { configured: boolean; enabled: boolean; package_available: boolean;
+    allowlist: string[]; search_templates: string[]; search_configured: boolean;
+    user_agent: string; min_interval_s: number; cache_ttl_s: number;
+    missing: string[]; note: string };
+  registry: { id: string; name: string; status: string; detail: string;
+    last_checked: string | null; last_count: number | null } | null;
+  truth_tier: { tier: string; label: string; confidence_note: string };
+  evidence_stats: { available: boolean; evidence_rows: number;
+    runs_with_evidence: number };
+  applies_to: string; note: string; generated_at: string;
+}
+export interface BrowserValue {
+  enabled: boolean; allowlist: string[]; dry_run_default: boolean;
+}
+export interface BrowserGovernance {
+  config: GovConfigMeta<BrowserValue>;
+  status: { configured: boolean; driver_available: boolean;
+    allowlist: string[]; session_state_configured: boolean;
+    missing: string[]; note: string };
+  effective_allowlist: string[]; dry_run_default: boolean;
+  tools: { name: string; description: string; side_effect: string | null;
+    side_effect_label: string; risk_label: string;
+    approval_required: boolean; enabled: boolean; run_ref_count: number }[];
+  tool_grading_note: string; applies_to: string; note: string;
+  generated_at: string;
+}
+export interface McpExposureGovernance {
+  config: GovConfigMeta<{ enabled: boolean; exposed_tools: string[] }>;
+  catalog: Record<string, { name: string; description: string;
+    side_effect_label: string; risk_label: string;
+    approval_required: boolean; enabled: boolean; exposed: boolean }[]>;
+  exposed_commit_tools: string[]; approval_gate_note: string;
+  applies_to: string; note: string; generated_at: string;
+}
+export interface ChainMetricItem {
+  key: string; label: string; available: boolean;
+  measured: unknown; threshold: unknown; unit: string;
+  passed: boolean | null; source: string; note: string;
+  measured_at: string | null; environment: string;
+}
+export interface ChainMetrics {
+  available: boolean; items: ChainMetricItem[];
+  evidence_sources: { file: string; generated_at: string | null;
+    source: string | null }[];
+  basis: string; generated_at: string;
+}
 
 /**
  * 配置变更保存前影响预检：调用 impact 端点，弹窗明示「只影响新运行」。

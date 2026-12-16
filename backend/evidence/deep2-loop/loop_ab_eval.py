@@ -138,6 +138,9 @@ def _golden_conclude(case_ctx, case_findings, critic_done):
         critic = run_critic(ctx, ev, case_findings)
         concl = synthesize(ctx, ev, case_findings, critic,
                            critic_completed=critic_done)
+        # 与真实循环结论路径同口径：findings 随结论承载（loop_engine
+        # _conclude_analysis 同样 attach findings），供引用硬门校验断言引用
+        concl["findings"] = case_findings
         gate = concl.get("gate") or {}
         return concl, gate, "completed" if gate.get("passed") else "blocked_by_critic"
 

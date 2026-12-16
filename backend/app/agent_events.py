@@ -20,6 +20,75 @@ _SENSITIVE_SUBSTRINGS = (
 )
 _MAX_STR = 2000
 
+# ---------------------------------------------------------------- 真实链路事件契约
+# Codex 式真实回答链路：计划→工具→反思→补查→Critic→结论全程可见。
+# 工具终态沿用既有 tool.completed/tool.failed（即 tool.finished 契约：
+# 带 duration_ms 与 evidence_summary）；新增类型如下。前端按本表渲染
+# 反思/Critic 轮次行；payload 字段为最小保证集（可多不可少）。
+REAL_CHAIN_EVENT_TYPES = {
+    "plan.round",          # 循环逐轮规划决策（理由摘要+拟调工具）
+    "reflection.round",    # 反思轮次（证据账本裁决与下一步决定）
+    "requery.started",     # 补查（关联触发它的证据缺口）
+    "critic.challenge",    # Critic 单条质疑
+    "critic.revision",     # Critic 修正动作（拦截/降级/剥离无据断言）
+    "conclusion.emitted",  # 结论发出（带证据引用；被拦截时带 missing）
+}
+
+# 事件字段契约（前端跟进线据此渲染；测试以此断言字段完备性）
+EVENT_CONTRACT = {
+    "plan.created": ["rationale", "execution_mode"],
+    "plan.round": ["round", "rationale", "execution_mode", "finish",
+                   "tool_calls"],
+    "tool.started": ["tool", "tool_call_id", "args_summary", "args_keys"],
+    "tool.completed": ["tool", "tool_call_id", "status", "duration_ms",
+                       "evidence_summary"],
+    "tool.failed": ["tool", "tool_call_id", "status", "duration_ms",
+                    "evidence_summary"],
+    "evidence.added": ["evidence_id", "source"],
+    "reflection.round": ["round", "phase", "present_kinds", "missing_kinds",
+                         "sufficient", "note", "decision",
+                         "independent_source_count"],
+    "requery.started": ["tool", "gap", "origin"],
+    "critic.challenge": ["issue_type", "severity", "detail"],
+    "critic.revision": ["action", "detail"],
+    "critic.completed": ["passed", "reasons", "independent_source_count",
+                         "missing"],
+    "conclusion.emitted": ["status", "verdict", "execution_mode",
+                           "evidence_ids", "missing"],
+}
+
+
+def summarize_args(args, max_chars=240):
+    """工具参数摘要：键=值截断串（脱敏后），供 tool.started 展示。
+
+    只展示执行摘要，不含思维链；敏感键经 redact 剔除，长值截断。
+    """
+    clean = redact(args or {})
+    if not isinstance(clean, dict) or not clean:
+        return "（无参数）"
+    parts = []
+    for k in sorted(clean):
+        v = clean[k]
+        text = v if isinstance(v, str) else _dumps(v)
+        parts.append(f"{k}={str(text)[:60]}")
+    out = "，".join(parts)
+    return out[:max_chars]
+
+
+def summarize_evidence(items, cap=8):
+    """证据摘要：条数 + 前 cap 条 {id,kind,source,title}（截断）。"""
+    items = list(items or [])
+    return {
+        "count": len(items),
+        "items": [{"id": e.get("id"), "kind": e.get("kind"),
+                   "source": e.get("source"),
+                   "title": str(e.get("title") or e.get("summary") or "")[:60],
+                   "is_demo": bool(e.get("is_demo"))}
+                  for e in items[:cap]],
+        "sources": sorted({str(e.get("source")) for e in items
+                           if e.get("source")}),
+    }
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()

@@ -11,6 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { DescriptionList, EmptyState, ErrorState, FormField, LoadingState, MarketBadge, PageShell, ProvenanceBadge, SectionCard, StatusBadge, fmtTime, money, toast } from './shared';
+import AgentHandoffBar from './AgentHandoffBar';
 import type { ListingSeed } from '../App';
 import ListingMaterials from './ListingMaterials';
 
@@ -165,6 +166,25 @@ export default function PipelineWorkbench({
       workflow="① 带入选品结论 → ② 生成物料与版本 → ③ 开店计划与审批门 → ④ 导出"
       extra={run && <Button variant="outline" disabled={busy === 'export'} onClick={() => void exportPack()}><Download /> 导出开店包</Button>}
     >
+      <AgentHandoffBar
+        domain="listing"
+        domainLabel="上架物料"
+        route="listing"
+        resourceIds={run ? [run.id] : []}
+        selection={{
+          category, market: pipelineMarket, budget,
+          candidate_name: seed.candidate?.name ?? null,
+          pipeline_run_id: run?.id ?? null,
+          pipeline_status: run?.status ?? null,
+          pending_gate: pendingGate?.label ?? null,
+          material_id: materialInfo?.materialId ?? null,
+        }}
+        contextSummary={`品类「${category || '未填写'}」${run ? ` · 流水线 ${run.status}` : ' · 流水线未启动'}${pendingGate ? ` · 待审批门：${pendingGate.label}` : ''}`}
+        presets={[
+          { label: '生成物料草稿', instruction: `为「${category || '当前品类'}」生成上架物料草稿（标题、卖点、详情结构与定价依据），先不要上架；缺成本或资质条件时明确标注。`, artifacts: ['listing_draft'], title: `物料草稿：${category || '当前品类'}` },
+          { label: '核对审批门待办', instruction: '核对当前上架流水线的审批门待办与缺失条件，给出逐项处理建议；不要直接推进或上架。', artifacts: ['disposition_plan'], title: '审批门核对' },
+        ]}
+      />
       <ol className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="上架物料工作台步骤">
         {steps.map((step, index) => (
           <li key={step.label} className={`flex items-start gap-3 rounded-lg border p-3 ${step.done ? 'border-emerald-200 bg-emerald-50' : 'bg-card'}`}>

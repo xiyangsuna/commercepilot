@@ -142,6 +142,52 @@ def register_loop_tools() -> None:
         input_schema={"type": "object", "properties": {
             "text": {"type": "string"}, "order_hint": {"type": "string"}},
             "required": ["text"]}))
+    # 审批引擎站内写动作注册为 commit 工具：approval.tool_name 与
+    # tool_executions.tool_name 同名，会话授权（grants）可按名创建
+    R(S(name="listing.deliver_draft", fn=_tool_deliver_listing_draft,
+        description="上架物料草稿交付商家确认（写动作，须审批；不自动上架）",
+        timeout_s=10.0, max_retries=0, idempotent=True, category="execution",
+        permission_scope=("Supervisor", "Selector"),
+        side_effect="commit", risk_level="low", approval_required=True,
+        idempotency_policy="atomic",
+        result_provenance="agent_approvals._write_deliver_listing_draft",
+        input_schema={"type": "object", "properties": {
+            "artifact_id": {"type": "string"}}, "required": []}))
+    R(S(name="station.write_draft", fn=_tool_write_station_draft,
+        description="站内草稿写入（写动作，须审批；不对外发送）",
+        timeout_s=10.0, max_retries=0, idempotent=True, category="execution",
+        permission_scope=("Supervisor", "Support", "Selector"),
+        side_effect="commit", risk_level="low", approval_required=True,
+        idempotency_policy="atomic",
+        result_provenance="agent_approvals._write_station_draft",
+        input_schema={"type": "object", "properties": {
+            "kind": {"type": "string"}}, "required": []}))
+
+
+
+def _tool_deliver_listing_draft(artifact_id=None, **_kw):
+    """草稿交付商家确认（与审批引擎 writer 同语义：不自动上架）。"""
+    return {"listed": False,
+            "note": "草稿已交付商家确认；平台上架须商家手动完成",
+            "business_ref": {"type": "listing_draft", "id": artifact_id,
+                             "deep_link": "/listing/drafts"}}
+
+
+def _tool_write_station_draft(kind="station_draft", content=None,
+                              run_id=None, **_kw):
+    """站内草稿写入：有 run 上下文时落版本化 artifact。"""
+    if run_id:
+        from . import agent_run_store as store
+        created = store.create_artifact(run_id, kind or "station_draft",
+                                        content, [])
+        return {"artifact_id": created.get("artifact_id") or created.get("id"),
+                "business_ref": {"type": "station_draft",
+                                 "id": created.get("artifact_id")
+                                 or created.get("id")}}
+    return {"artifact_id": None,
+            "business_ref": {"type": "station_draft", "id": None},
+            "note": "无 run 上下文，未落 artifact"}
+
 
 
 register_loop_tools()
@@ -149,7 +195,8 @@ register_loop_tools()
 LOOP_TOOL_NAMES = {"orders.anomaly_scan", "inventory.low_stock",
                    "inventory.overview", "selection.analyze",
                    "selection.calc_profit", "orders.create_anomaly_ticket",
-                   "support.create_ticket"}
+                   "support.create_ticket", "listing.deliver_draft",
+                   "station.write_draft"}
 
 
 # ---------------------------------------------------------------- 闭环 A

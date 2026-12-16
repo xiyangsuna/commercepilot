@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Bot, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Coins, FileOutput,
   GitBranch, History, ListChecks, Pause, Play, Radio, RefreshCw, RotateCcw, StepBack,
   StepForward, Users, Wrench,
 } from 'lucide-react';
 import { API_BASE, api, friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
-import ApprovalsQueue from './ApprovalsQueue';
 import RunningTasks from './RunningTasks';
 import { AGENT_LABELS } from '../types';
 import type { RunListItem } from '../types';
@@ -25,6 +24,8 @@ import KnowledgePanel from './KnowledgePanel';
 import MyRuns from './MyRuns';
 import TaskCenter from './taskcenter/TaskCenter';
 import OfficePack from './OfficePack';
+import { openAdmin } from '../auth';
+import { openApprovalsPage, openRunDeepLink, openWorkbenchFilter } from './agentHandoff';
 import type { AnalysisSeed } from '../App';
 
 // ============================================================
@@ -58,18 +59,60 @@ export interface TeamCenterProps {
   onOpenRun?: (runId: string) => void;
 }
 
-const TABS: { key: TeamTabKey; label: string }[] = [
+// 定版降级：本页为辅助页，一级 Tab 只留知识库与办公能力包（数据/工具面）；
+// 其余 Tab 为兼容旧入口——功能已迁往工作台或管理端，旧视图保留在迁移面板后，
+// 深链（initialTab）继续可用，退役时间表见 docs/module-fusion-review.md。
+const PRIMARY_TABS: { key: TeamTabKey; label: string }[] = [
+  { key: 'knowledge', label: '知识库' },
+  { key: 'office', label: '办公能力包' },
+];
+
+const LEGACY_TABS: { key: TeamTabKey; label: string }[] = [
   { key: 'overview', label: '团队总览' },
   { key: 'tasks', label: '任务中心' },
-  { key: 'office', label: '办公能力包' },
   { key: 'approvals', label: '待批准集合' },
   { key: 'pipelines', label: '协作流水线' },
   { key: 'graph', label: '协作图' },
   { key: 'replay', label: '运行回放' },
   { key: 'analysis', label: '深度分析' },
-  { key: 'knowledge', label: '知识库' },
   { key: 'runs', label: '我的运行' },
 ];
+
+/** 迁移面板：说明旧视图的新家并给出直达按钮；旧内容可展开保留（页面保留、不 404）。 */
+function MigrationPanel({
+  title, description, actions, legacyLabel, defaultOpen = false, children,
+}: {
+  title: string;
+  description: string;
+  actions: { label: string; onClick: () => void; primary?: boolean }[];
+  legacyLabel?: string;
+  /** 分析历史/历史运行等保留面默认展开（深链种子与回填查询不被折叠挡住）。 */
+  defaultOpen?: boolean;
+  children?: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="space-y-3">
+      <div className="rounded-lg border border-primary/20 bg-primary/[0.03] p-3.5" role="status">
+        <p className="text-sm font-medium">{title}已迁移</p>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {actions.map((action) => (
+            <Button key={action.label} size="sm" variant={action.primary ? 'default' : 'outline'} onClick={action.onClick}>
+              {action.label} →
+            </Button>
+          ))}
+          {children && (
+            <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              {open ? '收起旧视图' : (legacyLabel ?? '仍查看旧视图')}
+            </Button>
+          )}
+        </div>
+      </div>
+      {children && open && children}
+    </div>
+  );
+}
 
 // ---------------- 组件内 fetch 封装（不改 api.ts） ----------------
 
@@ -1533,7 +1576,7 @@ export default function TeamCenter({
   onNavigate,
   onOpenRun,
 }: TeamCenterProps) {
-  const [tab, setTab] = useState<TeamTabKey>(initialTab ?? (initialRunId ? 'replay' : 'overview'));
+  const [tab, setTab] = useState<TeamTabKey>(initialTab ?? (initialRunId ? 'replay' : 'knowledge'));
   const [visitedSlots, setVisitedSlots] = useState<ReadonlySet<TeamTabKey>>(() => new Set());
   const [workbenchAgent, setWorkbenchAgent] = useState<TeamAgent | null>(null);
   const [workbenchOpen, setWorkbenchOpen] = useState(false);
@@ -1588,14 +1631,14 @@ export default function TeamCenter({
 
   return (
     <PageShell
-      title="Agent 团队中心"
-      description="团队的在岗状态、协作链路与运行回放都在这里：看每个 Agent 正在做什么、产出了什么、哪些事项等你批准。"
-      breadcrumb={['运营端', 'Agent 团队中心']}
-      workflow="看团队状态 → 进 Agent 工作台 → 查协作链路与运行回放 → 批准待办"
+      title="知识库 · 办公能力"
+      description="辅助页：运营侧知识只读面与办公工具包。团队状态、审批、回放与协作图已并入 Agent 工作台，治理配置在管理后台。"
+      breadcrumb={['运营端', '辅助', '知识库 · 办公能力']}
+      workflow="查知识 → 用办公能力 → 复杂任务进 Agent 工作台"
     >
       <div className="space-y-4">
-        <div role="tablist" aria-label="团队中心页签" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground">
-          {TABS.map((item) => (
+        <div role="tablist" aria-label="辅助页页签" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground">
+          {PRIMARY_TABS.map((item) => (
             <button
               key={item.key}
               role="tab"
@@ -1611,24 +1654,116 @@ export default function TeamCenter({
             </button>
           ))}
         </div>
+        <div className="flex max-w-full flex-wrap items-center gap-1.5 text-xs text-muted-foreground" aria-label="兼容旧入口">
+          <span className="shrink-0">兼容旧入口（已迁移）：</span>
+          {LEGACY_TABS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-current={tab === item.key ? 'page' : undefined}
+              onClick={() => switchTab(item.key)}
+              className={cn(
+                'shrink-0 rounded-md border px-2 py-1 transition-colors',
+                tab === item.key ? 'border-primary/40 bg-primary/[0.05] text-foreground' : 'hover:text-foreground',
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
 
-        {tab === 'overview' && <OverviewTab onOpenWorkbench={openWorkbench} onOpenRun={onOpenRun} />}
-        {tab === 'tasks' && <TaskCenter />}
+        {tab === 'overview' && (
+          <MigrationPanel
+            title="团队总览"
+            description="团队在岗状态与待处理事项已并入 Agent 工作台边栏（状态点 + 待处理角标）；Agent 角色与配置治理在管理后台「数字员工」。"
+            actions={[
+              { label: '进入工作台', primary: true, onClick: () => openWorkbenchFilter('all') },
+              { label: '管理后台 · 数字员工', onClick: () => openAdmin('gov-employees') },
+            ]}
+            legacyLabel="仍查看旧总览"
+          >
+            <OverviewTab onOpenWorkbench={openWorkbench} onOpenRun={onOpenRun} />
+          </MigrationPanel>
+        )}
+        {tab === 'tasks' && (
+          <MigrationPanel
+            title="旧任务中心"
+            description="新建任务在工作台 composer；定时任务迁管理后台「自动化任务」（触发产出走统一线程）；技能迁管理后台 Agent 平台注册表；套件转为工作台线程模板（五大闭环建议卡）；连接器与 IM 迁管理后台集成管理。旧任务中心六个子页在迁移完成前保留在下方，退役时间表见融合审查清单。"
+            actions={[
+              { label: '去工作台新建任务', primary: true, onClick: () => openWorkbenchFilter('all') },
+              { label: '管理后台 · 自动化任务', onClick: () => openAdmin('automation') },
+              { label: '管理后台 · Agent 平台', onClick: () => openAdmin('platform') },
+            ]}
+            legacyLabel="仍打开旧任务中心"
+          >
+            <TaskCenter />
+          </MigrationPanel>
+        )}
         {tab === 'office' && <OfficePack />}
-        {tab === 'approvals' && <ApprovalsQueue onOpenRun={onOpenRun} />}
-        {tab === 'pipelines' && <PipelinesTab />}
-        {tab === 'graph' && <GraphTab onOpenWorkbenchById={openWorkbenchById} />}
-        {tab === 'replay' && <ReplayTab initialRunId={replayRunId || undefined} />}
+        {tab === 'approvals' && (
+          <MigrationPanel
+            title="待批准集合"
+            description="日常审批已并入工作台线程内审批（边栏角标提醒）；批量审批与历史待批准队列保留在「待我处理」深链页，本 Tab 不再重复挂载同一队列。"
+            actions={[
+              { label: '去工作台处理', primary: true, onClick: () => openWorkbenchFilter('waiting') },
+              { label: '打开待我处理页（批量/历史）', onClick: () => openApprovalsPage() },
+            ]}
+          />
+        )}
+        {tab === 'pipelines' && (
+          <MigrationPanel
+            title="协作流水线"
+            description="流水线执行已并入工作台线程的计划清单（专家执行 + Critic 检查 + 审批门）；流水线与套件的定义治理在管理后台 AI 资产管理。"
+            actions={[
+              { label: '进入工作台', primary: true, onClick: () => openWorkbenchFilter('all') },
+              { label: '管理后台 · AI 资产', onClick: () => openAdmin('gov-assets') },
+            ]}
+            legacyLabel="仍查看旧流水线"
+          >
+            <PipelinesTab />
+          </MigrationPanel>
+        )}
+        {tab === 'graph' && (
+          <MigrationPanel
+            title="协作图"
+            description="协作关系图已并入工作台运行现场（计划清单内的协作视图），与具体运行的证据、审批同屏，不再单独成页。"
+            actions={[{ label: '进入工作台', primary: true, onClick: () => openWorkbenchFilter('all') }]}
+            legacyLabel="仍查看旧协作图"
+          >
+            <GraphTab onOpenWorkbenchById={openWorkbenchById} />
+          </MigrationPanel>
+        )}
+        {tab === 'replay' && (
+          <MigrationPanel
+            title="运行回放"
+            description="回放已并入工作台运行现场的事件流：打开任一运行即可按事件回看计划、工具证据、审批与回执。"
+            actions={[
+              ...(replayRunId ? [{ label: '打开该运行现场', primary: true, onClick: () => openRunDeepLink(replayRunId) }] : []),
+              { label: '进入工作台', primary: !replayRunId, onClick: () => openWorkbenchFilter('all') },
+            ]}
+            legacyLabel="仍查看旧回放"
+          >
+            <ReplayTab initialRunId={replayRunId || undefined} />
+          </MigrationPanel>
+        )}
 
         {/* 既有组件插槽：首次访问后保持挂载，切换 Tab 不丢状态 */}
         {visitedSlots.has('analysis') && (
           <div className={tab === 'analysis' ? undefined : 'hidden'}>
-            <AnalysisStudio
-              market={market}
-              seed={analysisSeed ?? DEFAULT_ANALYSIS_SEED}
-              onSelection={onSelection ?? (() => undefined)}
-              onListing={onListing ?? (() => undefined)}
-            />
+            <MigrationPanel
+              title="深度分析"
+              description="深度分析已融入工作台为线程任务（多专家 + 证据链，结论落成果）；下方保留分析历史与旧分析面，历史结论不丢失。"
+              actions={[{ label: '去工作台做深度分析', primary: true, onClick: () => openWorkbenchFilter('all') }]}
+              legacyLabel="查看分析历史（旧分析面）"
+              defaultOpen
+            >
+              <AnalysisStudio
+                market={market}
+                seed={analysisSeed ?? DEFAULT_ANALYSIS_SEED}
+                onSelection={onSelection ?? (() => undefined)}
+                onListing={onListing ?? (() => undefined)}
+              />
+            </MigrationPanel>
           </div>
         )}
         {visitedSlots.has('knowledge') && (
@@ -1638,11 +1773,22 @@ export default function TeamCenter({
         )}
         {visitedSlots.has('runs') && (
           <div className={tab === 'runs' ? undefined : 'hidden'}>
-            <MyRuns
-              onAnalysis={onAnalysis}
-              onGoToday={onNavigate ? () => onNavigate('agent') : undefined}
-              onOpenRun={onOpenRun}
-            />
+            <MigrationPanel
+              title="我的运行"
+              description="运行列表已并入工作台线程列表（全部/待处理/已交付筛选）；下方保留历史运行与选品结论回填查询。"
+              actions={[
+                { label: '去工作台看全部线程', primary: true, onClick: () => openWorkbenchFilter('all') },
+                { label: '只看已交付成果', onClick: () => openWorkbenchFilter('delivered') },
+              ]}
+              legacyLabel="查看历史运行（旧列表）"
+              defaultOpen
+            >
+              <MyRuns
+                onAnalysis={onAnalysis}
+                onGoToday={onNavigate ? () => onNavigate('agent') : undefined}
+                onOpenRun={onOpenRun}
+              />
+            </MigrationPanel>
           </div>
         )}
       </div>

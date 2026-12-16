@@ -214,6 +214,54 @@ class TaskMessageRequest(BaseModel):
     idempotency_key: Optional[str] = None
 
 
+# ---------------------------------------------------------------- Codex 工作台
+class CreateThreadRequest(CreateTaskRequest):
+    """建线程 + 首轮（Thread=Task、Turn=Run；与 /api/agent/tasks 同口径）。"""
+    title: Optional[str] = Field(default=None, max_length=200)
+
+
+class CreateTurnRequest(BaseModel):
+    """同线程新轮次：继承上一轮结论/成果引用进入计划上下文。
+
+    前端 threadApi.postTurn 发送 message/text 别名，与 instruction
+    等价（instruction 优先）；model_preference 记录进运行快照。
+    """
+    instruction: Optional[str] = Field(default=None, max_length=8000)
+    message: Optional[str] = Field(default=None, max_length=8000)
+    text: Optional[str] = Field(default=None, max_length=8000)
+    model_preference: Optional[str] = Field(default=None, max_length=200)
+    context: Optional[TaskContext] = None
+    constraints: Optional[TaskConstraints] = None
+    budget: Optional[BudgetSpec] = None
+    expected_artifacts: list[str] = Field(default_factory=list)
+    idempotency_key: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _resolve_instruction(self) -> "CreateTurnRequest":
+        resolved = (self.instruction or self.message or self.text or "").strip()
+        if not resolved:
+            raise ValueError("instruction/message 不能为空")
+        self.instruction = resolved
+        return self
+
+
+class SteerRequest(BaseModel):
+    """运行中转向消息：在下一步边界注入计划上下文。"""
+    message: str = Field(min_length=1, max_length=8000)
+    idempotency_key: Optional[str] = None
+
+
+class SessionGrantRequest(BaseModel):
+    """两级安全会话授权：仅对 commit 类工具的审批门生效。
+
+    scope 为前端兼容字段（当前仅 "thread" 作用域，跨线程不生效）。
+    """
+    tool_name: str = Field(min_length=1, max_length=200)
+    scope: Optional[str] = Field(default=None, max_length=50)
+    ttl_seconds: Optional[int] = Field(default=None, ge=1, le=86400 * 30)
+    expires_at: Optional[str] = None
+
+
 class ApprovalDecision(str, Enum):
     approve = "approve"
     reject = "reject"
@@ -250,10 +298,19 @@ EVENT_TYPES = {
     "plan.created", "plan.confirmed", "plan.revised",
     "agent.delegated", "agent.started", "agent.completed", "agent.handoff",
     "tool.started", "tool.completed", "tool.failed", "tool.outcome_unknown",
+    "tool.cancelled",
     "evidence.added", "critic.completed",
+    # Codex 式真实回答链路（契约见 agent_events.EVENT_CONTRACT）
+    "plan.round", "reflection.round", "requery.started",
+    "critic.challenge", "critic.revision", "conclusion.emitted",
     "approval.required", "approval.decided", "approval.expired",
     "artifact.created", "artifact.revised", "action.receipt",
     "budget.updated",
+    # Codex 工作台：线程轮次 / Steer / 流式输出 / 会话授权审计
+    "thread.turn_created",
+    "steer.received", "steer.applied",
+    "message.delta", "message.status",
+    "session_grant.created", "session_grant.revoked", "session_grant.used",
 }
 
 

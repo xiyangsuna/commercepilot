@@ -4,6 +4,7 @@ import {
   RefreshCw, Search, Truck, Upload, X,
 } from 'lucide-react';
 import { friendlyError } from '../api';
+import AgentHandoffBar from './AgentHandoffBar';
 import {
   inventoryApi, type DeductResult, type ExportRecord, type ForecastResult,
   type InventoryList, type Purchase, type Shipment, type Sku, type SkuDetail,
@@ -261,6 +262,26 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
         {data ? ` 当前筛选：在手合计 ${data.total_quantity} 件 · 可用 ${data.total_available} 件 · 在途 ${data.total_in_transit} 件 · 低库存 ${data.low_stock_count} 个。` : ''}
       </p>
       {error && <ErrorState text={error} onRetry={() => void load()} />}
+
+      <AgentHandoffBar
+        domain={filters.tab === 'shipments' ? 'shipments' : 'inventory'}
+        domainLabel="库存履约"
+        route={filters.tab === 'shipments' ? 'shipments' : 'inventory'}
+        resourceIds={selected}
+        selection={{
+          filters: { tab: filters.tab, view: filters.view, q: filters.q, channel: filters.channel, sort: filters.sort },
+          total_sku: data?.total ?? null,
+          low_stock_count: data?.low_stock_count ?? null,
+          selected_count: selected.length,
+        }}
+        contextSummary={`SKU ${data?.total ?? '—'} 个 · 低库存 ${data?.low_stock_count ?? '—'} 个 · 已选 ${selected.length} 个`}
+        presets={filters.tab === 'shipments' ? [
+          { label: '巡检发货异常', instruction: '巡检发货记录异常（超时未揽收、物流停滞），按影响排序给出处置方案；先不要给客户发消息。', artifacts: ['anomaly_report', 'disposition_plan'], title: '发货异常巡检' },
+        ] : [
+          { label: '生成补货建议', instruction: '根据当前库存与近期销量生成补货建议，标注缺货风险与可售天数；先不要下采购单。', artifacts: ['replenishment_plan'], title: '补货建议' },
+          { label: '核对低库存 SKU', instruction: '逐个核对低库存 SKU 的可售天数与在途情况，给出补货优先级与数量建议。', artifacts: ['replenishment_plan', 'anomaly_report'], title: '低库存核对' },
+        ]}
+      />
 
       <Tabs value={filters.tab} onValueChange={(tab) => setFilters({ tab })}>
         <TabsList>

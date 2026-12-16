@@ -37,6 +37,8 @@ SOURCES = [
     {"id":"gh-smzdm","name":"什么值得买好价（RSSHub 路由借用）","platform":"multi","tier":"EXT","method":"RSSHub 独立服务路由调用","default_status":"available","detail":"DIYgod/RSSHub（AGPL-3.0）/smzdm/keyword 路由：好价标题明示到手价解析为带价样本。自托管 RSSHub 优先、官方公共实例兜底；2026-12-14 实测公共实例自本机出口不可用，失败如实降级。排行榜路由需登录 Cookie 不借用","ttl_seconds":21600},
     {"id":"gh-openprices","name":"Open Prices 跨境带价（借用）","platform":"openprices","tier":"A","method":"公开 API 真请求","default_status":"available","detail":"openfoodfacts/open-prices（数据 ODbL）众包真实零售价：OFF 检索+价格查询，样本带采集日期与署名；食品杂货类跨境带价样本，不做汇率换算","ttl_seconds":21600},
     {"id":"open-meteo-weather","name":"Open-Meteo 天气（公开 API）","platform":"weather","tier":"A","method":"公开 API 真请求（免密钥）","default_status":"available","detail":"Open-Meteo 地理编码+预报（CC BY 4.0）：选品季节性/物流时效/大促天气风险；每次真实查询更新探活状态与延迟，响应带 data_time，缓存 30min","ttl_seconds":1800},
+    # 数据真实性硬门线（2026-12-16）：crawl4ai 借用接入，借用决策见 docs/borrow-list.md
+    {"id":"crawl4ai-web","name":"Crawl4AI 公开网页抽取（借用）","platform":"web","tier":"EXT","method":"公开页面结构化抽取（crawl4ai）","default_status":"needs_config","detail":"unclecode/crawl4ai（Apache-2.0）公开商品/竞品/榜单页结构化抽取：配置 CRAWL4AI_ALLOWLIST_DOMAINS（可抓取域名白名单）+ CRAWL4AI_SEARCH_URL_TEMPLATES 后启用；只抓公开免登录页面，尊重 robots.txt 与限流（间隔+UA 明示），不绕登录墙/验证码/反爬。证据等级 web_extracted（网页抽取·待核验，带来源 URL/抓取时间/内容哈希/置信度），单独不支撑 go 结论","ttl_seconds":21600},
 ]
 
 _AFFILIATE_ENV = {
@@ -78,6 +80,10 @@ def _dynamic_status(s):
         from .gh_dailyhot import dailyhot_status
         st = dailyhot_status()
         return st["status"], st["detail"]
+    if s["id"] == "crawl4ai-web":
+        from .crawl4ai_source import static_status
+        st = static_status()
+        return st["status"], st["detail"]
     return None, None
 
 def list_sources():
@@ -116,6 +122,11 @@ def list_sources():
         if s["id"] in ("rsshub", "trendradar", "douyin-evil0ctal", "gh-newsnow", "gh-dailyhot", "gh-smzdm"):
             entry["health_status"] = entry["status"]
             entry["borrowed_service"] = True
+        if s["id"] == "crawl4ai-web":
+            entry["health_status"] = entry["status"]
+            entry["borrowed_service"] = True
+            entry["truth_tier"] = "web_extracted"
+            entry["truth_tier_label"] = "网页抽取·待核验"
         if s["id"] == "spider-xhs":
             entry["license_risk"] = "无开源许可证：仅可选外部工具导入兼容，不并入代码"
         out.append(entry)

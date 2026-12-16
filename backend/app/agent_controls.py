@@ -207,6 +207,12 @@ def cancel_run(run_id: str, actor: Any, reason: str = "") -> dict:
     if st in (RunStatus.completed, RunStatus.failed):
         raise store.InvalidTransition(f"当前状态 {st.value} 不能取消")
     _set_cancel(run_id, True)
+    # 取消信号沿令牌树传播：在途工具/流式 LLM 尽快收场
+    try:
+        from . import agent_cancel
+        agent_cancel.cancel_run(run_id, reason or "cancelled_by_user")
+    except Exception:
+        pass
     if st != RunStatus.cancelling:
         run = store.transition(
             run_id, RunStatus.cancelling,
@@ -263,6 +269,11 @@ def finalize_cancel(run_id: str, actor: Any = "", reason: str = "",
     if st in (RunStatus.completed, RunStatus.failed):
         raise store.InvalidTransition(f"当前状态 {st.value} 不能取消收尾")
     _set_cancel(run_id, True)
+    try:
+        from . import agent_cancel
+        agent_cancel.cancel_run(run_id, reason or "cancelled_by_user")
+    except Exception:
+        pass
     if st != RunStatus.cancelling:
         run = store.transition(run_id, RunStatus.cancelling,
                                event_payload={"actor": _actor_name(actor),
@@ -318,17 +329,27 @@ def retry_run(run_id: str, actor: Any) -> dict:
 
 # ------------------------------------------------------------------ 执行线守卫
 def guard_late_result(run_id: str, fencing_token: Optional[int] = None,
-                      step_id: Optional[str] = None) -> bool:
+                      step_id: Optional[str] = None,
+                      store_override: Any = None) -> bool:
     """迟到结果守卫：运行已 cancelling/cancelled/终态、已请求取消
-    或 fencing 不符时返回 False——调用方只记录，不触发写动作。"""
-    run = store.get_run(run_id)
+    或 fencing 不符时返回 False——调用方只记录，不触发写动作。
+
+    store_override：调用方注入的 store（如 supervisor 的 STORE 注入点，
+    测试 FakeStore 同口径）；缺省走真实底座。守卫判定必须与执行线
+    绑定的 store 一致，否则测试替身下会误判终态。
+    """
+    _store = store_override if store_override is not None else store
+    run = _store.get_run(run_id)
     if run is None:
         return False
     st = _status(run)
     if st in (RunStatus.cancelling, RunStatus.cancelled,
               RunStatus.completed, RunStatus.failed):
         return False
-    if run.get("cancel_requested") or store.is_cancel_requested(run_id):
+    if run.get("cancel_requested"):
+        return False
+    is_cancel = getattr(_store, "is_cancel_requested", None)
+    if callable(is_cancel) and is_cancel(run_id):
         return False
     if fencing_token is not None:
         if int(fencing_token) != int(run.get("fencing_token") or 0):

@@ -52,14 +52,19 @@ def _litellm_available() -> bool:
 
 
 class LLMClient:
+    # 无原生 token 流的 provider：流式接口只发等待状态，不伪造 delta
+    NON_STREAMING_PROVIDERS = frozenset({"qoder", "claude_code", "muse_bridge"})
+
     def __init__(self, config: LLMConfig = None, transport=None,
                  http_client=None, sleep_fn=None, extra_kwargs: dict = None,
-                 scene: str = None):
+                 scene: str = None, stream_transport=None):
         # deep2-models：scene 给定时按场景路由取模型（config.llm_config(scene)），
         # 未命中回退既有 env 链；显式 config 优先（测试注入不变）。
         self.scene = scene
         self.config = config or llm_config(scene)
         self._transport = transport          # callable(messages, tools, max_tokens) -> dict
+        # 流式注入点（测试）：callable(messages, tools, max_tokens) -> Iterable[str|dict]
+        self._stream_transport = stream_transport
         self._http = http_client             # httpx.Client（可注入 MockTransport）
         self._sleep = sleep_fn or time.sleep
         self._extra_kwargs = extra_kwargs or {}
@@ -385,7 +390,12 @@ class LLMClient:
         out = self.chat(messages, tools=tools, max_tokens=max_tokens, run_id=run_id)
         if out["tool_calls"]:
             return out
-        text = (out["content"] or "").strip()
+        out["json"] = self._parse_json_text(out["content"])
+        return out
+
+    @staticmethod
+    def _parse_json_text(content) -> dict:
+        text = (content or "").strip()
         if text.startswith("```"):
             text = text.strip("`")
             if text.startswith("json"):
@@ -393,10 +403,215 @@ class LLMClient:
             text = text.strip()
         try:
             start, end = text.index("{"), text.rindex("}") + 1
-            out["json"] = json.loads(text[start:end])
+            return json.loads(text[start:end])
         except Exception as e:
             raise LLMOutputInvalid(f"LLM 输出非 JSON：{text[:200]}") from e
-        return out
+
+    # ---- 流式输出（Codex 工作台） ----
+
+    def supports_streaming(self) -> bool:
+        """当前生效 provider 是否支持原生 token 流。
+
+        Qoder/Claude CLI/Muse 桥接无原生 token 流 → False（调用方
+        只发等待状态事件，绝不拆分整段文本伪造 delta）。
+        """
+        if self._stream_transport is not None:
+            return True
+        if self._transport is not None:
+            return callable(getattr(self._transport, "stream", None))
+        return self.config.provider not in self.NON_STREAMING_PROVIDERS
+
+    def chat_stream(self, messages: list, tools: list = None,
+                    max_tokens: int = None, run_id: str = None,
+                    cancel_token=None):
+        """流式 chat：逐 token 产出 delta，末尾产出 final。
+
+        产出序列：
+        - {"type":"status","status":"started","streaming":bool,...}
+        - {"type":"delta","text":..., "delta_index":n}（仅真流式）
+        - {"type":"final","content":..., "tool_calls":[...],
+           "finish_reason":..., "usage":{..., "first_token_latency_ms":...}}
+
+        无原生流 provider：status(waiting, streaming=False) → 非流式
+        chat() → final，不产出任何 delta。cancel_token 取消时抛
+        LLMCancelled（不 fallback、不伪装成功）。
+        """
+        if run_id:
+            self.run_id = run_id
+        self._check_cost_cap()
+        streaming = self.supports_streaming()
+        yield {"type": "status", "status": "started" if streaming else "waiting",
+               "streaming": streaming, "provider": self.config.provider,
+               "model": self.config.model}
+        if not streaming:
+            if cancel_token is not None and getattr(
+                    cancel_token, "is_cancelled", lambda: False)():
+                raise LLMCancelled("运行已取消，流式调用中止")
+            out = self.chat(messages, tools=tools, max_tokens=max_tokens,
+                            run_id=run_id)
+            self.usage["first_token_latency_ms"] = None
+            yield {"type": "final", "content": out["content"],
+                   "tool_calls": out["tool_calls"],
+                   "finish_reason": out["finish_reason"],
+                   "usage": dict(self.usage), "streaming": False}
+            return
+        t0 = time.time()
+        self._rate_limit()
+        full_text = ""
+        tool_calls_acc: dict = {}
+        finish_reason = ""
+        usage_chunk = None
+        first_token_latency_ms = None
+        delta_index = 0
+        try:
+            for chunk in self._iter_stream_chunks(messages, tools, max_tokens):
+                if cancel_token is not None and getattr(
+                        cancel_token, "is_cancelled", lambda: False)():
+                    raise LLMCancelled("运行已取消，流式调用中止")
+                text, tc_parts, fr, usage_part = self._stream_chunk_parts(chunk)
+                if fr:
+                    finish_reason = fr
+                if usage_part:
+                    usage_chunk = usage_part
+                for part in tc_parts:
+                    idx = part.get("index", 0)
+                    acc = tool_calls_acc.setdefault(
+                        idx, {"id": "", "name": "", "arguments": ""})
+                    if part.get("id"):
+                        acc["id"] = part["id"]
+                    fn = part.get("function") or {}
+                    if fn.get("name"):
+                        acc["name"] += fn["name"]
+                    if fn.get("arguments"):
+                        acc["arguments"] += fn["arguments"]
+                if text:
+                    if first_token_latency_ms is None:
+                        first_token_latency_ms = int((time.time() - t0) * 1000)
+                    full_text += text
+                    delta_index += 1
+                    yield {"type": "delta", "text": text,
+                           "delta_index": delta_index}
+        except LLMCancelled:
+            raise
+        except LLMError:
+            raise
+        except Exception as e:
+            raise LLMUnavailable(f"流式调用失败：{type(e).__name__}: {e}") from e
+        latency_ms = int((time.time() - t0) * 1000)
+        self._last_call_ts = time.time()
+        self.usage["latency_ms"] += latency_ms
+        self.usage["calls"] += 1
+        self.usage["first_token_latency_ms"] = first_token_latency_ms
+        if usage_chunk:
+            if hasattr(usage_chunk, "model_dump"):
+                usage_chunk = usage_chunk.model_dump()
+            self.usage["prompt_tokens"] += int(
+                usage_chunk.get("prompt_tokens") or 0)
+            self.usage["completion_tokens"] += int(
+                usage_chunk.get("completion_tokens") or 0)
+            cny = self.config.cost_cny(
+                int(usage_chunk.get("prompt_tokens") or 0),
+                int(usage_chunk.get("completion_tokens") or 0))
+            self.usage["cost_cny"] = round(self.usage["cost_cny"] + cny, 6)
+            self.usage["cost_usd"] = round(
+                self.usage["cost_usd"] + cny / self.config.usd_cny_rate, 6)
+        else:
+            # 流式未回 usage：如实标注，不编造 token 数
+            self.usage["stream_usage_unavailable"] = True
+        tool_calls = []
+        for idx in sorted(tool_calls_acc):
+            acc = tool_calls_acc[idx]
+            try:
+                args = json.loads(acc["arguments"]) if acc["arguments"] else {}
+            except Exception:
+                args = {}
+            tool_calls.append({"id": acc["id"] or f"call-{idx}",
+                               "name": acc["name"], "arguments": args})
+        self.usage["tool_calls"] += len(tool_calls)
+        yield {"type": "final", "content": full_text,
+               "tool_calls": tool_calls, "finish_reason": finish_reason,
+               "usage": dict(self.usage), "streaming": True,
+               "first_token_latency_ms": first_token_latency_ms}
+
+    def _iter_stream_chunks(self, messages, tools, max_tokens):
+        if self._stream_transport is not None:
+            yield from self._stream_transport(messages, tools, max_tokens)
+            return
+        if self._transport is not None:
+            yield from self._transport.stream(messages, tools, max_tokens)
+            return
+        entry = self.config.provider_chain()[0]
+        if _litellm_available():
+            import litellm
+            kwargs = {"model": entry["litellm_model"], "messages": messages,
+                      "temperature": 0, "timeout": self.config.timeout_s,
+                      "num_retries": 0, "stream": True,
+                      "stream_options": {"include_usage": True}}
+            if entry.get("api_key"):
+                kwargs["api_key"] = entry["api_key"]
+            if entry.get("api_base"):
+                kwargs["api_base"] = entry["api_base"]
+            if tools:
+                kwargs["tools"] = tools
+                kwargs["tool_choice"] = "auto"
+            if max_tokens:
+                kwargs["max_tokens"] = max_tokens
+            kwargs.update(self._extra_kwargs)
+            yield from litellm.completion(**kwargs)
+            return
+        # httpx SSE 回退（OpenAI 兼容 /chat/completions stream=true）
+        client = self._http or httpx.Client(timeout=self.config.timeout_s)
+        payload = {"model": entry["litellm_model"].split("/", 1)[-1],
+                   "temperature": 0, "messages": messages, "stream": True,
+                   "stream_options": {"include_usage": True}}
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
+        if max_tokens:
+            payload["max_tokens"] = max_tokens
+        headers = {"Content-Type": "application/json"}
+        if entry.get("api_key"):
+            headers["Authorization"] = f"Bearer {entry['api_key']}"
+        with client.stream("POST", f"{entry['api_base']}/chat/completions",
+                           headers=headers, json=payload) as resp:
+            resp.raise_for_status()
+            for line in resp.iter_lines():
+                if not line or not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    yield json.loads(data)
+                except Exception:
+                    continue
+
+    @staticmethod
+    def _stream_chunk_parts(chunk):
+        """把单个流式 chunk 拆为 (text, tool_call_parts, finish, usage)。"""
+        if isinstance(chunk, str):
+            return chunk, [], "", None
+        if hasattr(chunk, "model_dump"):
+            chunk = chunk.model_dump()
+        if not isinstance(chunk, dict):
+            return "", [], "", None
+        if "text" in chunk and "choices" not in chunk:
+            return str(chunk.get("text") or ""), [], "", chunk.get("usage")
+        choices = chunk.get("choices") or []
+        if not choices:
+            return "", [], "", chunk.get("usage")
+        choice = choices[0]
+        delta = choice.get("delta") or choice.get("message") or {}
+        if hasattr(delta, "model_dump"):
+            delta = delta.model_dump()
+        text = delta.get("content") or ""
+        tc_parts = []
+        for tc in delta.get("tool_calls") or []:
+            if hasattr(tc, "model_dump"):
+                tc = tc.model_dump()
+            tc_parts.append(tc)
+        return text, tc_parts, choice.get("finish_reason") or "", \
+            chunk.get("usage")
 
 
 def _start_generation(model_name, messages, entry, attempt):

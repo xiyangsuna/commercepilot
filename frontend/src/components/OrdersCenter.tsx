@@ -4,6 +4,7 @@ import {
   MoreHorizontal, Plus, Printer, RefreshCw, Search, TicketPlus, Truck,
 } from 'lucide-react';
 import { friendlyError } from '../api';
+import AgentHandoffBar from './AgentHandoffBar';
 import {
   RaError, ordersApi, type ExportRecord, type OrderDetail, type OrderItem,
   type OrdersListResult,
@@ -478,6 +479,25 @@ export default function OrdersCenter() {
       <p className="mt-1 text-xs text-muted-foreground">
         指标口径：当前视图筛选后全集 · 数据来源：平台导出表导入 / 手工补录 · 发货时限为下单后 48 小时
       </p>
+
+      <AgentHandoffBar
+        domain="orders"
+        domainLabel="交易中心"
+        route="orders"
+        resourceIds={[...selected].map(String)}
+        selection={{
+          filters: { view: filters.view, q: filters.q, platform: filters.platform, sort: filters.sort, from: filters.from, to: filters.to },
+          total: totalAll, anomaly_count: anomalyCount,
+          selected_count: selected.size,
+          shippable_selected: shippable.length,
+        }}
+        contextSummary={`订单 ${totalAll} 单 · 异常 ${anomalyCount} 单 · 已选 ${selected.size} 单`}
+        presets={[
+          { label: '巡检订单异常', instruction: '巡检当前筛选下订单异常，优先处理影响发货的问题，给我可执行方案；先不要给客户发消息。', artifacts: ['anomaly_report', 'disposition_plan'], title: '订单异常巡检' },
+          { label: '处理已选订单', instruction: '针对当前已选订单逐单核对履约状态与风险，给出处理顺序与话术草稿；先不要发送。', artifacts: ['disposition_plan', 'support_draft'], title: '已选订单处理' },
+        ]}
+        className="mt-3"
+      />
 
       {anomalyCount > 0 && filters.view !== 'anomaly' && (
         <Alert variant="warning" className="mt-3">

@@ -9,6 +9,7 @@ import { Badge } from './ui/badge';
 import { EmptyState } from './ui/empty-state';
 import { SectionCard, toast } from './shared';
 import { api, decideApproval, friendlyError, getRun, getWorkspace, isVersionConflict } from '../api';
+import { hashQueryParam, openRouteDeepLink, runMatchesDomain } from './agentHandoff';
 import type { AgentApproval, AgentRunListItem } from '../types';
 import ActionApprovalCard from './agent/ActionApprovalCard';
 import { RunListItemRow } from './agent/RunList';
@@ -26,12 +27,24 @@ export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: stri
   const [busy, setBusy] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [agentError, setAgentError] = useState('');
+  // 域过滤：业务页融入条以 #agent-approvals?domain=xxx 深链进入，只看本域统一待批；
+  // 历史待批准区不按域过滤（旧队列无统一域口径），过滤 chip 明示。
+  const [domainFilter, setDomainFilter] = useState(() => hashQueryParam('domain'));
+  const [runDomains, setRunDomains] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const onHash = () => setDomainFilter(hashQueryParam('domain'));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   const load = useCallback(async () => {
     setAgentError('');
     try {
       const ws = await getWorkspace();
       setWaitingInput(ws.waiting_input);
+      const domains: Record<string, string> = {};
+      for (const run of [...ws.waiting_input, ...ws.waiting_approval]) domains[run.run_id] = run.domain ?? '';
+      setRunDomains(domains);
       const collected: AgentApproval[] = [];
       for (const run of ws.waiting_approval.slice(0, 12)) {
         try {
@@ -82,6 +95,15 @@ export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: stri
 
   useEffect(() => { void load(); }, [load]);
   useLiveEvent('approvals.count_changed', () => { void load(); });
+
+  const visibleWaitingInput = useMemo(
+    () => (domainFilter ? waitingInput.filter((item) => runMatchesDomain(item.domain, domainFilter)) : waitingInput),
+    [waitingInput, domainFilter],
+  );
+  const visibleApprovals = useMemo(
+    () => (domainFilter ? approvals.filter((a) => runMatchesDomain(runDomains[a.run_id], domainFilter)) : approvals),
+    [approvals, domainFilter, runDomains],
+  );
 
   const selectedApprovals = useMemo(
     () => approvals.filter((a) => selected.has(a.approval_id)),
@@ -140,17 +162,24 @@ export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: stri
 
   return (
     <div className="space-y-4">
+      {domainFilter && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm" role="status">
+          <Badge variant="info">域过滤：{domainFilter}</Badge>
+          <span className="text-muted-foreground">仅显示该业务域的统一待批（等待补充 {visibleWaitingInput.length} · 待批准 {visibleApprovals.length}）；历史待批准区不受过滤影响。</span>
+          <Button size="sm" variant="ghost" onClick={() => openRouteDeepLink('agent-approvals')}>清除过滤，看全部</Button>
+        </div>
+      )}
       <SectionCard
         title="等待补充"
         description="Agent 缺少关键条件时停在这里；进入运行现场补充后，同一运行会继续，不会重新跑一遍。"
         extra={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw /> 刷新</Button>}
       >
-        {waitingInput.length ? (
+        {visibleWaitingInput.length ? (
           <ul className="space-y-2">
-            {waitingInput.map((item) => <RunListItemRow key={item.run_id} item={item} onOpenRun={onOpenRun} />)}
+            {visibleWaitingInput.map((item) => <RunListItemRow key={item.run_id} item={item} onOpenRun={onOpenRun} />)}
           </ul>
         ) : (
-          <EmptyState title="暂无等待补充的任务" description="需要你提供成本、范围或数据源时，任务会出现在这里。" compact />
+          <EmptyState title={domainFilter ? '本域暂无等待补充的任务' : '暂无等待补充的任务'} description="需要你提供成本、范围或数据源时，任务会出现在这里。" compact />
         )}
       </SectionCard>
 
@@ -178,11 +207,11 @@ export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: stri
             <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>清空选择</Button>
           </div>
         )}
-        {loaded && !approvals.length ? (
-          <EmptyState title="暂无待批准动作" description="Agent 产出（调价、客服草稿、活动方案等）会先进入这里等你审理，批准前不会对外执行。" />
+        {loaded && !visibleApprovals.length ? (
+          <EmptyState title={domainFilter ? '本域暂无待批准动作' : '暂无待批准动作'} description="Agent 产出（调价、客服草稿、活动方案等）会先进入这里等你审理，批准前不会对外执行。" />
         ) : (
           <div className="space-y-3">
-            {approvals.map((approval) => (
+            {visibleApprovals.map((approval) => (
               <div key={approval.approval_id}>
                 <ActionApprovalCard
                   approval={approval}
@@ -238,8 +267,8 @@ export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: stri
       )}
 
       {!loaded && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" /> 正在汇总待处理事项…</p>}
-      {loaded && !approvals.length && !waitingInput.length && !legacyTotal && (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground"><CircleHelp className="h-4 w-4" /> 目前没有需要你处理的事项。</p>
+      {loaded && !visibleApprovals.length && !visibleWaitingInput.length && !legacyTotal && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><CircleHelp className="h-4 w-4" /> {domainFilter ? '本域目前没有需要你处理的事项。' : '目前没有需要你处理的事项。'}</p>
       )}
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldAlert className="h-3.5 w-3.5" /> 批准仅对卡片上的具体版本生效；内容变化后批准自动失效，需要重新确认。</p>
     </div>

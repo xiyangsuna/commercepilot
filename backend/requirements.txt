@@ -41,3 +41,11 @@ python-docx==1.2.0
 python-pptx==1.0.2
 reportlab==5.1.3
 openpyxl==3.1.5
+# Freefall 集成线：浏览器操作工具驱动（Playwright 官方，Apache-2.0）。
+# 惰性导入：未安装/未执行 playwright install chromium 时浏览器工具
+# 返回 needs_config，不影响其余功能。
+playwright>=1.40
+# 数据真实性硬门线：公开网页结构化抽取层（unclecode/crawl4ai，
+# Apache-2.0）。惰性导入：未安装/未执行 crawl4ai-setup 时抽取源
+# 返回 needs_config；抽取证据为网页抽取·待核验，单独不支撑 go。
+crawl4ai>=0.6.0,<1.0

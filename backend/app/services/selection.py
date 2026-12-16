@@ -17,6 +17,7 @@ import re
 from collections import Counter
 
 from ..seed import CANDIDATES_RAW, KEYWORD_MAP
+from ..sources.evidence_truth import TIER_WEB_EXTRACTED, tier_for_product
 from . import merchant_config
 
 DEFAULT_WEIGHTS = {"demand": 0.25, "competition": 0.20, "margin": 0.25, "trend": 0.15, "risk": 0.15}
@@ -377,6 +378,21 @@ def _analyze_real(keyword, market, budget_cny, w, force_refresh=False):
         else:
             verdict, approval = "no_go", "not_required"
 
+        # 真实性硬门（候选层）：带价样本全部为网页抽取·待核验时，
+        # 价格数字未经 API 直连源交叉核验，go 不可达，最高 watch
+        # （待核验）；与直连源样本混合时等级为已交叉核验。
+        _priced_items = [p for p in cl["products"] if p.get("price_cny")]
+        _web_priced = sum(1 for p in _priced_items
+                          if tier_for_product(p) == TIER_WEB_EXTRACTED)
+        _verified_priced = len(_priced_items) - _web_priced
+        _truth_capped = False
+        if verdict == "go" and _priced_items and _verified_priced == 0:
+            verdict, approval = "watch", "not_required"
+            _truth_capped = True
+        _conclusion_grade = ("pending_verification"
+                             if _priced_items and _verified_priced == 0
+                             else "cross_verified" if _web_priced else "verified")
+
         miss_txt = "、".join(sorted(set(missing_signals + rate_missing)))
         if verdict == "insufficient_data":
             reason = (f"数据不足，拒绝结论：带价样本 {stats['priced_count']} 个、样本共 {stats['count']} 个；"
@@ -388,6 +404,13 @@ def _analyze_real(keyword, market, budget_cny, w, force_refresh=False):
                       f"成本口径：{cost_basis}。")
             if cost_basis == "merchant_default":
                 reason += " 使用默认成本参数（待确认），置信度已下调；请在管理后台确认真实拿货价后重跑。"
+            if _truth_capped:
+                reason += (f" 价格样本全部为网页抽取·待核验（crawl4ai，{_web_priced} 条），"
+                           "未经 API 直连源交叉核验，结论最高 watch（待核验）；"
+                           "配置联盟 API 等直连源取数后重跑可复评 go。")
+            elif _web_priced:
+                reason += (f" 价格样本含网页抽取·待核验 {_web_priced} 条，"
+                           f"已与 API 直连样本 {_verified_priced} 条交叉核验。")
             if miss_txt:
                 reason += f" 缺失信号：{miss_txt}。"
         for m in missing_signals + rate_missing:
@@ -411,10 +434,15 @@ def _analyze_real(keyword, market, budget_cny, w, force_refresh=False):
                        "assumptions_missing": profit.get("assumptions_missing", [])},
             "verdict": verdict, "verdict_reason": reason, "approval_status": approval,
             "is_demo": False,
+            "conclusion_grade": _conclusion_grade,
             "provenance": {"source": provider or "real", "is_demo": False, "fetched_at": fetched_at,
                            "sample_count": stats["count"], "priced_count": stats["priced_count"],
                            "price_basis": "real_median" if price is not None else "missing",
                            "cost_basis": cost_basis, "cost_detail": cost_detail,
+                           "truth_tiers": sorted({tier_for_product(p) for p in cl["products"]}),
+                           "web_extracted_priced": _web_priced,
+                           "verified_priced": _verified_priced,
+                           "conclusion_grade": _conclusion_grade,
                            "price_note": "簇内真实商品价格带中位（终端零售价口径）" if price is not None else "无带价样本"},
         })
     out.sort(key=lambda x: (x["total_score"] is None, -(x["total_score"] or 0)))

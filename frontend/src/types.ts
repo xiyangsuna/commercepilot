@@ -853,6 +853,8 @@ export interface PlanStep {
   approval_required: boolean;
   resource_ids: string[];
   budget_allocation?: Record<string, unknown> | null;
+  /** 步骤理由摘要（后端 plan.created rationale 链路字段；缺失时不编造）。 */
+  rationale?: string;
 }
 
 export interface AgentPlan {
@@ -864,6 +866,8 @@ export interface AgentPlan {
   clarifications: string[];
   plan_version: number;
   steps: PlanStep[];
+  /** 规划理由摘要（后端 plan.created 带 rationale 时呈现）。 */
+  rationale?: string;
 }
 
 export interface RunEvent {
@@ -891,6 +895,10 @@ export const RUN_EVENT_LABELS: Record<string, string> = {
   'tool.started': '工具开始执行', 'tool.completed': '工具执行完成',
   'tool.failed': '工具执行失败', 'tool.outcome_unknown': '工具结果未知',
   'evidence.added': '新增证据', 'critic.completed': '审查完成',
+  'reflection.round': '本轮反思', 'reflection.completed': '反思完成',
+  'requery': '补查', 'requery.requested': '发起补查', 'requery.completed': '补查完成', 'requery.failed': '补查失败',
+  'critic.challenge': 'Critic 质疑', 'critic.revision': '质疑已修正', 'critic.revised': '质疑已修正',
+  'conclusion.created': '结论已生成', 'conclusion.ready': '结论已生成', 'run.conclusion': '结论已生成',
   'approval.required': '需要批准', 'approval.decided': '批准已处理', 'approval.expired': '批准已过期',
   'artifact.created': '成果已生成', 'artifact.revised': '成果已修订',
   'action.receipt': '业务回执', 'budget.updated': '预算更新',
@@ -1090,6 +1098,7 @@ export function normalizePlanStep(rawIn: unknown): PlanStep {
     approval_required: asBool(r.approval_required),
     resource_ids: asArr<unknown>(r.resource_ids).map((x) => asStr(x)).filter(Boolean),
     budget_allocation: r.budget_allocation && typeof r.budget_allocation === 'object' ? (r.budget_allocation as Record<string, unknown>) : null,
+    rationale: asStr(r.rationale ?? r.reason ?? r.why) || undefined,
   };
 }
 
@@ -1105,6 +1114,7 @@ export function normalizePlan(rawIn: unknown): AgentPlan | null {
     clarifications: asArr<unknown>(r.clarifications).map((x) => asStr(x)).filter(Boolean),
     plan_version: asNum(r.plan_version ?? r.version, 1),
     steps: asArr<unknown>(r.steps).map(normalizePlanStep),
+    rationale: asStr(r.rationale ?? r.reason ?? r.planning_rationale) || undefined,
   };
 }
 

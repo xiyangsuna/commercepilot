@@ -1206,6 +1206,7 @@ def gate_metrics(run_limit=RUN_LIMIT) -> dict:
         "write_safety": _write_safety(),
         "eval_panel": eval_panel,
         "eval_panel_source": eval_panel_source,
+        "chain_metrics": chain_metrics(runs),
         "basis": ("任务成功率 = completed 且 result_quality=verified 占比"
                   "（分母为 completed 运行）；缺数据"
                   "（insufficient_evidence）与安全拦截（stop_reason 含 "
@@ -1281,3 +1282,964 @@ def audit_by_run(run_id: str, limit=300) -> dict:
                  if items else
                  "该 run_id 暂无审计记录与运行事件（运行不存在或尚未产生记录）。"),
     }
+
+
+# ------------------------------------------------------------ 6. v19 运行治理
+# Thread/Turn 线程审计、会话授权治理、两级模型、Crawl4AI 数据源、
+# 浏览器工具、MCP 对外暴露、真实链路门禁指标（管理端同步更新线）。
+#
+# 配置口径（与全站一致）：治理配置落 admin_governance_config（带版本
+# 与历史），写入后同步应用到进程 env（PLANNER_MODEL / CRAWL4AI_* /
+# BROWSER_ALLOWLIST_DOMAINS / CP_DRY_RUN 等既有 env 口径），使既有
+# config.* 读取面立即反映；进程重启后首次治理读取时按落库值再水合
+# env。所有配置变更只影响新运行：在途运行固定其启动时的配置快照，
+# 本模块不改任何运行状态。治理写操作由路由层落 audit_log。
+
+import os as _os
+import re as _re
+from pathlib import Path as _Path
+
+GOV_CONFIG_KEYS = ("two_tier_model", "crawl4ai_source", "browser_tools",
+                   "mcp_exposure")
+_DOMAIN_RE = _re.compile(
+    r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
+SNAPSHOT_FIXED_NOTE = ("配置变更只影响新运行（或显式重规划）：在途运行固定其"
+                       "启动时的配置快照，不会被静默改变。")
+
+
+class GovernanceValidationError(ValueError):
+    """治理配置校验失败（路由层映射 422，文案可直达用户）。"""
+
+
+def _gov_ensure_schema():
+    c = db.conn()
+    try:
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS admin_governance_config(
+            key TEXT PRIMARY KEY, value_json TEXT, version INTEGER DEFAULT 1,
+            updated_by TEXT, updated_at TEXT);
+        CREATE TABLE IF NOT EXISTS admin_governance_config_history(
+            id TEXT PRIMARY KEY, key TEXT, version INTEGER,
+            value_json TEXT, actor TEXT, created_at TEXT);
+        """)
+        c.commit()
+    finally:
+        c.close()
+
+
+def _gov_row(key):
+    _gov_ensure_schema()
+    rows = _rows("SELECT * FROM admin_governance_config WHERE key=?", (key,))
+    return rows[0] if rows else None
+
+
+def gov_config_get(key, default=None):
+    """读治理配置：{value, version, updated_by, updated_at, source}。
+
+    未落库时 source='default'（调用方以 env/默认口径填充展示值）。
+    读取时按落库值再水合进程 env（重启后首次读取恢复治理配置）。
+    """
+    row = _gov_row(key)
+    if not row:
+        return {"value": default, "version": 0, "updated_by": None,
+                "updated_at": None, "source": "default"}
+    value = _loads(row.get("value_json"), default)
+    _apply_gov_env(key, value)
+    return {"value": value, "version": int(row.get("version") or 1),
+            "updated_by": row.get("updated_by"),
+            "updated_at": row.get("updated_at"), "source": "db"}
+
+
+def gov_config_set(key, value, actor):
+    """写治理配置：版本递增 + 历史留痕 + env 同步应用。返回新版本。"""
+    if key not in GOV_CONFIG_KEYS:
+        raise GovernanceValidationError(f"未知治理配置键：{key}")
+    _gov_ensure_schema()
+    prev = _gov_row(key)
+    version = int((prev or {}).get("version") or 0) + 1
+    now = _now()
+    payload = json.dumps(value, ensure_ascii=False)
+    c = db.conn()
+    try:
+        c.execute(
+            "INSERT INTO admin_governance_config(key, value_json, version,"
+            " updated_by, updated_at) VALUES(?,?,?,?,?)"
+            " ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,"
+            " version=excluded.version, updated_by=excluded.updated_by,"
+            " updated_at=excluded.updated_at",
+            (key, payload, version, actor or "", now))
+        c.execute(
+            "INSERT INTO admin_governance_config_history(id, key, version,"
+            " value_json, actor, created_at) VALUES(?,?,?,?,?,?)",
+            (f"govcfg_{key}_{version}", key, version, payload,
+             actor or "", now))
+        c.commit()
+    finally:
+        c.close()
+    _apply_gov_env(key, value)
+    return {"key": key, "version": version, "updated_by": actor or "",
+            "updated_at": now, "applies_to": "new_runs_only",
+            "note": SNAPSHOT_FIXED_NOTE}
+
+
+def _apply_gov_env(key, value):
+    """把治理配置应用到既有 env 读取面（同进程立即生效）。"""
+    if not isinstance(value, dict):
+        return
+    try:
+        if key == "two_tier_model":
+            planner = str(value.get("planner_model") or "").strip()
+            decider = str(value.get("decider_model") or "").strip()
+            if planner:
+                _os.environ["PLANNER_MODEL"] = planner
+            else:
+                _os.environ.pop("PLANNER_MODEL", None)
+            if decider:
+                _os.environ["DECIDER_MODEL"] = decider
+            else:
+                _os.environ.pop("DECIDER_MODEL", None)
+        elif key == "crawl4ai_source":
+            _os.environ["CRAWL4AI_ENABLED"] = (
+                "1" if value.get("enabled", True) else "0")
+            allow = [str(d) for d in (value.get("allowlist") or [])]
+            _os.environ["CRAWL4AI_ALLOWLIST_DOMAINS"] = ",".join(allow)
+            templates = [str(t) for t in (value.get("search_templates") or [])]
+            _os.environ["CRAWL4AI_SEARCH_URL_TEMPLATES"] = ",".join(templates)
+            interval = value.get("min_interval_s")
+            if interval is not None:
+                _os.environ["CRAWL4AI_MIN_INTERVAL_S"] = str(interval)
+        elif key == "browser_tools":
+            enabled = bool(value.get("enabled", True))
+            allow = [str(d) for d in (value.get("allowlist") or [])]
+            # 停用语义：生效白名单清空（browser_tools 对空白名单返回
+            # needs_config，真实停用）；配置白名单保留在落库值中，
+            # 重新启用即恢复。生效/配置两口径在治理视图分开呈现。
+            _os.environ["BROWSER_ALLOWLIST_DOMAINS"] = (
+                ",".join(allow) if enabled else "")
+            _os.environ["CP_DRY_RUN"] = (
+                "1" if value.get("dry_run_default") else "0")
+    except Exception:
+        pass
+
+
+def _validate_domains(raw, field_label, max_items=50):
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise GovernanceValidationError(f"{field_label}须为域名列表")
+    out = []
+    for item in raw:
+        domain = str(item or "").strip().lower()
+        domain = _re.sub(r"^https?://", "", domain).split("/")[0].strip()
+        if not domain:
+            continue
+        if not _DOMAIN_RE.match(domain):
+            raise GovernanceValidationError(
+                f"{field_label}含非法域名：{item}（须为形如 example.com 的域名）")
+        if domain not in out:
+            out.append(domain)
+    if len(out) > max_items:
+        raise GovernanceValidationError(f"{field_label}最多 {max_items} 个域名")
+    return out
+
+
+def _page_params(page, page_size, max_size=100):
+    page = max(1, int(page or 1))
+    page_size = max(1, min(int(page_size or 20), max_size))
+    return page, page_size, (page - 1) * page_size
+
+
+# ------------------------------------------------------------ 6.1 线程审计
+
+def thread_governance_list(page=1, page_size=20, status="", q="",
+                           owner=""):
+    """线程级审计列表（分页、索引友好）。
+
+    数据源：agent_threads（idx_agent_threads_owner）+ runs 聚合
+    （idx_runs_task / idx_runs_thread_turn）+ agent_steer_messages
+    （idx_agent_steer_run）。表缺失时诚实空态（available=False）。
+    """
+    page, page_size, offset = _page_params(page, page_size)
+    if not _table_exists("agent_threads"):
+        return {"available": False, "items": [], "total": 0,
+                "page": page, "page_size": page_size,
+                "terminal_distribution": {},
+                "note": "agent_threads 表不存在（线程服务未初始化），"
+                        "线程审计暂无数据。", "generated_at": _now()}
+    where, params = [], []
+    if status:
+        where.append("t.status=?")
+        params.append(status)
+    if owner:
+        where.append("t.owner_id=?")
+        params.append(owner)
+    if q:
+        where.append("(t.title LIKE ? OR t.thread_id LIKE ?)")
+        params += [f"%{q}%", f"%{q}%"]
+    where_sql = (" WHERE " + " AND ".join(where)) if where else ""
+    total_rows = _rows(
+        f"SELECT COUNT(*) AS n FROM agent_threads t{where_sql}", params)
+    total = int(total_rows[0]["n"]) if total_rows else 0
+    rows = _rows(
+        "SELECT t.thread_id, t.task_id, t.owner_id, t.title, t.status,"
+        " t.last_run_id, t.created_at, t.updated_at,"
+        " COUNT(r.run_id) AS run_count,"
+        " COALESCE(MAX(r.turn_index), 0) AS turn_count,"
+        " SUM(CASE WHEN r.run_status='completed' THEN 1 ELSE 0 END)"
+        "   AS completed_runs,"
+        " SUM(CASE WHEN r.run_status='cancelled' THEN 1 ELSE 0 END)"
+        "   AS cancelled_runs,"
+        " SUM(CASE WHEN r.run_status='failed' THEN 1 ELSE 0 END)"
+        "   AS failed_runs,"
+        " SUM(CASE WHEN r.run_status IN ('queued','planning','running',"
+        "   'waiting_input','waiting_approval','pausing','paused',"
+        "   'cancelling','interrupted') THEN 1 ELSE 0 END) AS in_flight_runs,"
+        " (SELECT COUNT(*) FROM agent_steer_messages s"
+        "   WHERE s.thread_id=t.thread_id) AS steer_count,"
+        " (SELECT COUNT(*) FROM agent_session_grants g"
+        "   WHERE g.thread_id=t.thread_id AND g.status='active')"
+        "   AS active_grants"
+        " FROM agent_threads t LEFT JOIN runs r ON r.task_id=t.task_id"
+        f"{where_sql} GROUP BY t.thread_id, t.task_id, t.owner_id,"
+        " t.title, t.status, t.last_run_id, t.created_at, t.updated_at"
+        " ORDER BY t.updated_at DESC, t.thread_id DESC LIMIT ? OFFSET ?",
+        (*params, page_size, offset))
+    items = []
+    for r in rows:
+        terminal = {"completed": int(r.get("completed_runs") or 0),
+                    "cancelled": int(r.get("cancelled_runs") or 0),
+                    "failed": int(r.get("failed_runs") or 0)}
+        items.append({
+            "thread_id": r.get("thread_id"), "task_id": r.get("task_id"),
+            "owner_id": r.get("owner_id"), "title": r.get("title") or "",
+            "status": r.get("status") or "active",
+            "last_run_id": r.get("last_run_id"),
+            "run_count": int(r.get("run_count") or 0),
+            "turn_count": int(r.get("turn_count") or 0),
+            "terminal_distribution": terminal,
+            "in_flight_runs": int(r.get("in_flight_runs") or 0),
+            "steer_count": int(r.get("steer_count") or 0),
+            "active_grants": int(r.get("active_grants") or 0),
+            "created_at": r.get("created_at"),
+            "updated_at": r.get("updated_at"),
+        })
+    return {"available": True, "items": items, "total": total,
+            "page": page, "page_size": page_size,
+            "terminal_distribution": _terminal_distribution(),
+            "note": ("线程=任务、轮次=运行（turn_index）；终态分布按线程内"
+                     "全部运行聚合。管理端只读审计，不执行任务、不改运行"
+                     "状态；运行深链回运营端现场。"),
+            "generated_at": _now()}
+
+
+def _terminal_distribution():
+    if not _table_exists("runs"):
+        return {}
+    rows = _rows("SELECT run_status, COUNT(*) AS n FROM runs"
+                 " GROUP BY run_status")
+    return {str(r["run_status"]): int(r["n"] or 0) for r in rows}
+
+
+def thread_governance_detail(thread_id):
+    """单线程审计：轮次（turns）/ steer 记录 / 取消原因 / 终态分布。"""
+    if not _table_exists("agent_threads"):
+        return None
+    trows = _rows("SELECT * FROM agent_threads WHERE thread_id=?",
+                  (thread_id,))
+    if not trows:
+        return None
+    thread = trows[0]
+    task_id = thread.get("task_id") or thread_id
+    runs = _rows(
+        "SELECT run_id, run_status, result_quality, stop_reason,"
+        " cancel_requested, turn_index, parent_run_id, plan_version,"
+        " budget_used_json, created_at, updated_at FROM runs"
+        " WHERE task_id=? ORDER BY turn_index ASC, created_at ASC,"
+        " run_id ASC LIMIT 200", (task_id,))
+    turns, cancels = [], []
+    terminal = {"completed": 0, "cancelled": 0, "failed": 0}
+    in_flight = 0
+    for r in runs:
+        status = r.get("run_status") or ""
+        if status in terminal:
+            terminal[status] += 1
+        if status in IN_FLIGHT_STATUSES:
+            in_flight += 1
+        used = _loads(r.get("budget_used_json"), {}) or {}
+        turn = {
+            "run_id": r.get("run_id"),
+            "turn_index": int(r.get("turn_index") or 1),
+            "run_status": status,
+            "result_quality": r.get("result_quality"),
+            "stop_reason": r.get("stop_reason") or "",
+            "cancel_requested": bool(r.get("cancel_requested")),
+            "parent_run_id": r.get("parent_run_id"),
+            "plan_version": r.get("plan_version"),
+            "credits_used": round(float(used.get("credits_used") or 0), 6),
+            "created_at": r.get("created_at"),
+            "updated_at": r.get("updated_at"),
+        }
+        turns.append(turn)
+        if status == "cancelled":
+            cancels.append({
+                "run_id": r.get("run_id"),
+                "turn_index": turn["turn_index"],
+                "cancel_reason": (r.get("stop_reason")
+                                  or "未记录取消原因（stop_reason 为空）"),
+                "cancel_requested": bool(r.get("cancel_requested")),
+                "updated_at": r.get("updated_at")})
+    steers = []
+    if _table_exists("agent_steer_messages"):
+        for s in _rows(
+                "SELECT id, run_id, message, status, boundary,"
+                " applied_step_id, latency_ms, received_at, applied_at"
+                " FROM agent_steer_messages WHERE thread_id=?"
+                " ORDER BY received_at ASC, id ASC LIMIT 200",
+                (thread_id,)):
+            steers.append({
+                "steer_id": s.get("id"), "run_id": s.get("run_id"),
+                "message": str(s.get("message") or "")[:200],
+                "status": s.get("status") or "received",
+                "boundary": s.get("boundary") or "",
+                "applied_step_id": s.get("applied_step_id") or "",
+                "latency_ms": s.get("latency_ms"),
+                "received_at": s.get("received_at"),
+                "applied_at": s.get("applied_at")})
+    grants = []
+    if _table_exists("agent_session_grants"):
+        grants = _rows(
+            "SELECT id AS grant_id, tool_name, owner_id, status,"
+            " created_at, revoked_at, expires_at, last_used_at, use_count"
+            " FROM agent_session_grants WHERE thread_id=?"
+            " ORDER BY created_at ASC LIMIT 200", (thread_id,))
+    return {
+        "thread": {"thread_id": thread.get("thread_id"),
+                   "task_id": task_id, "owner_id": thread.get("owner_id"),
+                   "title": thread.get("title") or "",
+                   "status": thread.get("status") or "active",
+                   "last_run_id": thread.get("last_run_id"),
+                   "created_at": thread.get("created_at"),
+                   "updated_at": thread.get("updated_at")},
+        "turns": turns, "steers": steers, "cancels": cancels,
+        "grants": grants,
+        "terminal_distribution": terminal, "in_flight_runs": in_flight,
+        "note": ("轮次按 turn_index 排序（重试子运行与父运行同轮次）；"
+                 "取消原因取运行 stop_reason，未记录时明示；steer 延迟"
+                 "为 received→applied 的 latency_ms。"),
+        "generated_at": _now()}
+
+
+# ------------------------------------------------------------ 6.2 会话授权
+
+def session_grants_list(page=1, page_size=20, status="", thread_id="",
+                        tool_name=""):
+    """全部会话授权治理视图（跨线程；授权人/时间/使用次数）。"""
+    page, page_size, offset = _page_params(page, page_size)
+    if not _table_exists("agent_session_grants"):
+        return {"available": False, "items": [], "total": 0,
+                "page": page, "page_size": page_size,
+                "note": "agent_session_grants 表不存在（会话授权未初始化）。",
+                "generated_at": _now()}
+    where, params = [], []
+    if status:
+        where.append("g.status=?")
+        params.append(status)
+    if thread_id:
+        where.append("g.thread_id=?")
+        params.append(thread_id)
+    if tool_name:
+        where.append("g.tool_name LIKE ?")
+        params.append(f"%{tool_name}%")
+    where_sql = (" WHERE " + " AND ".join(where)) if where else ""
+    total_rows = _rows(
+        f"SELECT COUNT(*) AS n FROM agent_session_grants g{where_sql}",
+        params)
+    total = int(total_rows[0]["n"]) if total_rows else 0
+    rows = _rows(
+        "SELECT g.id AS grant_id, g.thread_id, g.tool_name, g.owner_id,"
+        " g.status, g.created_at, g.revoked_at, g.expires_at,"
+        " g.last_used_at, g.use_count, t.title AS thread_title"
+        " FROM agent_session_grants g"
+        " LEFT JOIN agent_threads t ON t.thread_id=g.thread_id"
+        f"{where_sql} ORDER BY g.created_at DESC, g.id DESC"
+        " LIMIT ? OFFSET ?", (*params, page_size, offset))
+    items = []
+    now = _now()
+    for r in rows:
+        status = r.get("status") or "active"
+        expired = bool(r.get("expires_at")) and str(r["expires_at"]) <= now
+        items.append({
+            "grant_id": r.get("grant_id"), "thread_id": r.get("thread_id"),
+            "thread_title": r.get("thread_title") or "",
+            "tool_name": r.get("tool_name"), "owner_id": r.get("owner_id"),
+            "status": "expired" if (status == "active" and expired)
+            else status,
+            "created_at": r.get("created_at"),
+            "revoked_at": r.get("revoked_at"),
+            "expires_at": r.get("expires_at"),
+            "last_used_at": r.get("last_used_at"),
+            "use_count": int(r.get("use_count") or 0)})
+    return {"available": True, "items": items, "total": total,
+            "page": page, "page_size": page_size,
+            "note": ("会话授权仅对同线程 commit 类工具生效（跨线程不生效）；"
+                     "撤销走既有 grants 撤销路径（store.revoke_grant）并落"
+                     "审计与 session_grant.revoked 事件。"),
+            "generated_at": _now()}
+
+
+def session_grant_usage(limit=100, thread_id=""):
+    """授权使用审计：session_grant.used/created/revoked 事件查询。"""
+    limit = max(1, min(int(limit or 100), 500))
+    if not _table_exists("agent_run_events"):
+        return {"available": False, "items": [], "counts": {},
+                "note": "agent_run_events 表不存在，授权事件无从查询。",
+                "generated_at": _now()}
+    rows = _rows(
+        "SELECT run_id, seq, type, payload_json, occurred_at"
+        " FROM agent_run_events WHERE type IN ('session_grant.used',"
+        " 'session_grant.created', 'session_grant.revoked')"
+        " ORDER BY occurred_at DESC, run_id DESC, seq DESC LIMIT ?",
+        (limit * 3 if thread_id else limit,))
+    items, counts = [], {}
+    for r in rows:
+        payload = _loads(r.get("payload_json"), {}) or {}
+        if thread_id and str(payload.get("thread_id") or "") != thread_id:
+            continue
+        counts[r["type"]] = counts.get(r["type"], 0) + 1
+        items.append({
+            "event_type": r.get("type"), "run_id": r.get("run_id"),
+            "seq": r.get("seq"), "occurred_at": r.get("occurred_at"),
+            "grant_id": payload.get("grant_id"),
+            "tool_name": payload.get("tool_name"),
+            "thread_id": payload.get("thread_id"),
+            "actor": payload.get("actor") or payload.get("owner_id") or "",
+            "step_id": payload.get("step_id") or "",
+            "detail": payload})
+        if len(items) >= limit:
+            break
+    return {"available": True, "items": items, "counts": counts,
+            "note": ("事件来自 agent_run_events：used 为授权自动放行 commit "
+                     "工具时落账（审批记录仍留痕）；created/revoked 为授权"
+                     "创建与撤销。"),
+            "generated_at": _now()}
+
+
+def revoke_session_grant(thread_id, tool_name, actor):
+    """管理端撤销会话授权：既有撤销路径 + 审计事件（路由层落 audit_log）。"""
+    grant = _store().revoke_grant(thread_id, tool_name)
+    if grant is None:
+        return None
+    try:
+        detail = _store().get_thread(thread_id)
+        run_id = ((detail or {}).get("thread") or {}).get("last_run_id")
+        if run_id:
+            from . import agent_events
+            agent_events.emit(run_id, "session_grant.revoked", {
+                "grant_id": grant["grant_id"], "tool_name": tool_name,
+                "thread_id": thread_id, "actor": actor or "",
+                "via": "admin_governance"})
+    except Exception:
+        pass
+    return grant
+
+
+# ------------------------------------------------------------ 6.3 两级模型
+
+def _two_tier_snapshot(run):
+    """运行快照中的两级模型记录（planner/decider 段；缺失诚实未记录）。"""
+    snap = _snapshot(run)
+    seg = {}
+    for key in ("two_tier", "model_tiers", "two_tier_model"):
+        if isinstance(snap.get(key), dict):
+            seg = snap[key]
+            break
+    planner = (seg.get("planner_model") or snap.get("planner_model")
+               or (_model_snapshot(snap).get("model") if seg else None))
+    decider = seg.get("decider_model") or snap.get("decider_model")
+    return {"planner_model": planner, "decider_model": decider,
+            "recorded": bool(planner or decider)}
+
+
+def two_tier_governance():
+    """两级模型治理视图：生效版本 + 运行引用计数（快照口径）。"""
+    from . import config as _config
+    cfg = gov_config_get("two_tier_model", {})
+    status = _config.two_tier_status()
+    llm = _config.llm_config()
+    groups = {}
+    total = recorded = 0
+    for run in _runs():
+        total += 1
+        snap = _two_tier_snapshot(run)
+        model = _model_snapshot(_snapshot(run))
+        planner = snap["planner_model"] or model.get("model")
+        decider = snap["decider_model"]
+        if snap["recorded"] or model.get("recorded"):
+            recorded += 1
+            key = (planner or "未记录", decider or "未记录（单模型）")
+        else:
+            key = ("未记录模型快照", "未记录")
+        bucket = groups.setdefault(key, {
+            "planner_model": key[0], "decider_model": key[1],
+            "run_count": 0, "in_flight_count": 0, "last_run_at": None,
+            "runs": [], "runs_truncated": False})
+        bucket["run_count"] += 1
+        if run.get("run_status") in IN_FLIGHT_STATUSES:
+            bucket["in_flight_count"] += 1
+        created = run.get("created_at")
+        if created and (bucket["last_run_at"] is None
+                        or str(created) > str(bucket["last_run_at"])):
+            bucket["last_run_at"] = created
+        if len(bucket["runs"]) < RUN_SAMPLE:
+            bucket["runs"].append(_run_brief(run))
+        else:
+            bucket["runs_truncated"] = True
+    usage = sorted(groups.values(), key=lambda g: -g["run_count"])
+    return {
+        "config": {"value": cfg["value"] or {}, "version": cfg["version"],
+                   "updated_by": cfg["updated_by"],
+                   "updated_at": cfg["updated_at"], "source": cfg["source"]},
+        "effective": status,
+        "provider": {"provider": llm.provider or None,
+                     "model": llm.model or None,
+                     "enabled": bool(llm.enabled),
+                     "mode_label": getattr(llm, "mode_label", None)},
+        "run_usage": usage, "total_runs": total, "recorded_runs": recorded,
+        "applies_to": "new_runs_only", "note": SNAPSHOT_FIXED_NOTE,
+        "basis": ("运行引用来自 runs.config_snapshot_json 的两级模型段"
+                  "（planner_model/decider_model）与模型段；快照未记录的"
+                  "运行诚实归入「未记录模型快照」，不按当前配置倒推。"),
+        "generated_at": _now()}
+
+
+def update_two_tier_model(payload, actor):
+    payload = payload or {}
+    planner = str(payload.get("planner_model") or "").strip()
+    decider = str(payload.get("decider_model") or "").strip()
+    for label, name in (("规划模型", planner), ("快速决策模型", decider)):
+        if len(name) > 128:
+            raise GovernanceValidationError(f"{label}名称过长（上限 128 字符）")
+        if name and _re.search(r"\s", name):
+            raise GovernanceValidationError(f"{label}名称不能含空格：{name}")
+    value = {"planner_model": planner, "decider_model": decider}
+    saved = gov_config_set("two_tier_model", value, actor)
+    from . import config as _config
+    return {**saved, "value": value, "effective": _config.two_tier_status()}
+
+
+def test_two_tier_connection(role):
+    """两级模型测试连接：复用 model_providers.test_connection 真实探活。
+
+    未配置提供商时诚实返回 not_configured，不假成功；探活至多 1 次
+    请求（models 列表或最小 chat），不落密钥。
+    """
+    if role not in ("planner", "decider"):
+        raise GovernanceValidationError("role 须为 planner 或 decider")
+    from . import config as _config
+    status = _config.two_tier_status()
+    model = (status["planner_model"] if role == "planner"
+             else status["decider_model"])
+    llm = _config.llm_config()
+    if not llm.enabled or not llm.provider:
+        return {"role": role, "model": model, "ok": False,
+                "status": "not_configured",
+                "detail": "LLM 提供商未配置（无可用 API Key/本地登录），"
+                          "两级模型测试连接无从探活；配置提供商后重试。",
+                "latency_ms": None, "generated_at": _now()}
+    provider_id = str(llm.provider)
+    candidates = [provider_id, provider_id.replace("_", "-")]
+    if provider_id == "muse_bridge":
+        candidates = ["muse-bridge", "bridge", provider_id]
+    from .agents import model_providers as mp
+    result = None
+    for cand in candidates:
+        if cand in getattr(mp, "PRESET_BY_ID", {}):
+            result = mp.test_connection(cand, model=model or None)
+            break
+    if result is None:
+        return {"role": role, "model": model, "ok": False,
+                "status": "not_configured",
+                "detail": f"提供商 {provider_id} 不在连接测试预置清单，"
+                          "无法探活（不冒充已验证）。",
+                "latency_ms": None, "generated_at": _now()}
+    return {"role": role, "model": model, "provider": provider_id,
+            "ok": bool(result.get("ok")),
+            "status": result.get("status") or "",
+            "detail": result.get("detail") or "",
+            "latency_ms": result.get("latency_ms"),
+            "generated_at": _now()}
+
+
+# ------------------------------------------------------------ 6.4 Crawl4AI
+
+def crawl4ai_governance():
+    """Crawl4AI 抽取源治理视图：注册表状态 + 治理配置 + 证据等级。"""
+    from . import config as _config
+    cfg = gov_config_get("crawl4ai_source", {})
+    status = _config.crawl4ai_status()
+    registry_entry = None
+    try:
+        from .sources.registry import list_sources
+        for entry in list_sources().get("items", []):
+            if entry.get("id") == "crawl4ai-web":
+                registry_entry = entry
+                break
+    except Exception:
+        registry_entry = None
+    evidence_stats = {"available": False, "evidence_rows": 0,
+                      "runs_with_evidence": 0}
+    if _table_exists("agent_evidence"):
+        rows = _rows(
+            "SELECT COUNT(*) AS n, COUNT(DISTINCT run_id) AS runs"
+            " FROM agent_evidence WHERE source LIKE '%crawl%'"
+            " OR quality_scope='web_extracted'")
+        if rows:
+            evidence_stats = {"available": True,
+                              "evidence_rows": int(rows[0]["n"] or 0),
+                              "runs_with_evidence": int(rows[0]["runs"] or 0)}
+    value = cfg["value"] or {}
+    return {
+        "config": {"value": {
+            "enabled": bool(value.get("enabled", status["enabled"])),
+            "allowlist": value.get("allowlist") or status["allowlist"],
+            "search_templates": (value.get("search_templates")
+                                 or status["search_templates"]),
+            "min_interval_s": value.get("min_interval_s",
+                                        status["min_interval_s"])},
+            "version": cfg["version"], "updated_by": cfg["updated_by"],
+            "updated_at": cfg["updated_at"], "source": cfg["source"]},
+        "status": status, "registry": registry_entry,
+        "truth_tier": {"tier": "web_extracted",
+                       "label": "网页抽取·待核验",
+                       "confidence_note": ("抽取证据带来源 URL/抓取时间/"
+                                           "内容哈希/抽取置信度；单独不"
+                                           "支撑 go 结论，须与官方/带价"
+                                           "源交叉核验（证据硬门）。")},
+        "evidence_stats": evidence_stats,
+        "applies_to": "new_runs_only", "note": SNAPSHOT_FIXED_NOTE,
+        "generated_at": _now()}
+
+
+def update_crawl4ai(payload, actor):
+    payload = payload or {}
+    allowlist = _validate_domains(payload.get("allowlist"), "域名白名单")
+    templates = []
+    for item in (payload.get("search_templates") or []):
+        template = str(item or "").strip()
+        if not template:
+            continue
+        if "{keyword}" not in template:
+            raise GovernanceValidationError(
+                f"搜索模板须含 {{keyword}} 占位：{template}")
+        host = _re.sub(r"^https?://", "", template).split("/")[0].lower()
+        host = host.split("?")[0].split(":")[0]
+        if allowlist and host not in allowlist:
+            raise GovernanceValidationError(
+                f"搜索模板域名 {host} 不在域名白名单内（模板域名同样受"
+                "白名单约束）")
+        if len(template) > 500:
+            raise GovernanceValidationError("搜索模板过长（上限 500 字符）")
+        templates.append(template)
+    if len(templates) > 10:
+        raise GovernanceValidationError("搜索模板最多 10 条")
+    try:
+        interval = float(payload.get("min_interval_s", 2))
+    except (TypeError, ValueError):
+        raise GovernanceValidationError("请求间隔须为数字（秒）")
+    if interval < 0 or interval > 60:
+        raise GovernanceValidationError("请求间隔须在 0–60 秒之间")
+    value = {"enabled": bool(payload.get("enabled", True)),
+             "allowlist": allowlist, "search_templates": templates,
+             "min_interval_s": interval}
+    saved = gov_config_set("crawl4ai_source", value, actor)
+    from . import config as _config
+    return {**saved, "value": value, "status": _config.crawl4ai_status()}
+
+
+# ------------------------------------------------------------ 6.5 浏览器工具
+
+def browser_governance():
+    """浏览器工具治理视图：就绪状态 + 白名单 + dry-run 默认 + 工具分级。"""
+    from . import config as _config
+    cfg = gov_config_get("browser_tools", {})
+    value = cfg["value"] or {}
+    status = _config.browser_status()
+    tools = []
+    for item in tool_governance_list():
+        name = str(item.get("name") or "")
+        if name.startswith("browser_") or "browser" in name:
+            tools.append({
+                "name": name, "description": item.get("description") or "",
+                "side_effect": item.get("side_effect"),
+                "side_effect_label": item.get("side_effect_label"),
+                "risk_label": item.get("risk_label"),
+                "approval_required": item.get("approval_required"),
+                "enabled": item.get("enabled"),
+                "run_ref_count": item.get("run_ref_count")})
+    configured_allow = value.get("allowlist")
+    if configured_allow is None:
+        configured_allow = status["allowlist"]
+    enabled = bool(value.get("enabled", True))
+    return {
+        "config": {"value": {
+            "enabled": enabled, "allowlist": configured_allow,
+            "dry_run_default": bool(value.get(
+                "dry_run_default", _config.dry_run_default()))},
+            "version": cfg["version"], "updated_by": cfg["updated_by"],
+            "updated_at": cfg["updated_at"], "source": cfg["source"]},
+        "status": status,
+        "effective_allowlist": status["allowlist"],
+        "dry_run_default": _config.dry_run_default(),
+        "tools": tools,
+        "tool_grading_note": ("read 工具自动放行；commit 工具（click/fill"
+                              " 等）须人工批准或会话授权；dry-run 下 "
+                              "commit 工具只产预览、零副作用。"),
+        "applies_to": "new_runs_only", "note": SNAPSHOT_FIXED_NOTE,
+        "generated_at": _now()}
+
+
+def update_browser_tools(payload, actor):
+    payload = payload or {}
+    allowlist = _validate_domains(payload.get("allowlist"), "允许域名白名单")
+    value = {"enabled": bool(payload.get("enabled", True)),
+             "allowlist": allowlist,
+             "dry_run_default": bool(payload.get("dry_run_default", False))}
+    saved = gov_config_set("browser_tools", value, actor)
+    from . import config as _config
+    return {**saved, "value": value, "status": _config.browser_status(),
+            "dry_run_default": _config.dry_run_default()}
+
+
+# ------------------------------------------------------------ 6.6 MCP 暴露
+
+def mcp_exposure_governance():
+    """MCP 对外暴露治理视图：工具目录分级 + 当前暴露清单。"""
+    cfg = gov_config_get("mcp_exposure", {})
+    value = cfg["value"] or {}
+    exposed = [str(t) for t in (value.get("exposed_tools") or [])]
+    catalog = {"read": [], "draft": [], "commit": [], "unannotated": []}
+    for item in tool_governance_list():
+        entry = {"name": item.get("name"),
+                 "description": item.get("description") or "",
+                 "side_effect_label": item.get("side_effect_label"),
+                 "risk_label": item.get("risk_label"),
+                 "approval_required": item.get("approval_required"),
+                 "enabled": item.get("enabled"),
+                 "exposed": item.get("name") in exposed}
+        bucket = item.get("side_effect") or "unannotated"
+        catalog.setdefault(bucket, []).append(entry)
+    return {
+        "config": {"value": {"enabled": bool(value.get("enabled", False)),
+                             "exposed_tools": exposed},
+                   "version": cfg["version"],
+                   "updated_by": cfg["updated_by"],
+                   "updated_at": cfg["updated_at"], "source": cfg["source"]},
+        "catalog": catalog,
+        "exposed_commit_tools": [t["name"] for t in catalog.get("commit", [])
+                                 if t["exposed"]],
+        "approval_gate_note": ("写工具（commit）即使对外暴露，调用仍走审批"
+                               "门：须人工批准或同线程会话授权后才执行，"
+                               "暴露不等于放行。"),
+        "applies_to": "new_runs_only", "note": SNAPSHOT_FIXED_NOTE,
+        "generated_at": _now()}
+
+
+def update_mcp_exposure(payload, actor):
+    payload = payload or {}
+    exposed = [str(t).strip() for t in (payload.get("exposed_tools") or [])
+               if str(t).strip()]
+    known = {item.get("name"): item for item in tool_governance_list()}
+    unknown = [t for t in exposed if t not in known]
+    if unknown:
+        raise GovernanceValidationError(
+            f"暴露清单含未知工具：{', '.join(unknown[:5])}")
+    commit_tools = [t for t in exposed
+                    if (known.get(t) or {}).get("side_effect") == "commit"]
+    if commit_tools and not payload.get("acknowledge_approval_gate"):
+        raise GovernanceValidationError(
+            "暴露写工具（commit）须先确认：写工具调用仍走审批门，"
+            "暴露不等于放行（acknowledge_approval_gate）")
+    prev = (gov_config_get("mcp_exposure", {})["value"] or {})
+    prev_exposed = set(prev.get("exposed_tools") or [])
+    value = {"enabled": bool(payload.get("enabled", False)),
+             "exposed_tools": sorted(set(exposed))}
+    saved = gov_config_set("mcp_exposure", value, actor)
+    return {**saved, "value": value,
+            "diff": {"added": sorted(set(exposed) - prev_exposed),
+                     "removed": sorted(prev_exposed - set(exposed))},
+            "exposed_commit_tools": commit_tools,
+            "approval_gate_note": ("写工具即使对外暴露，调用仍走审批门："
+                                   "须人工批准或同线程会话授权。")}
+
+
+# ------------------------------------------------------------ 6.7 真实链路指标
+
+_EVIDENCE_FILES = ("real-chain-metrics.json", "codex-workbench-metrics.json",
+                   "acceptance-metrics.json")
+_CHAIN_METRIC_DEFS = (
+    ("evidence_citation_coverage", "证据引用覆盖率",
+     ("evidence_citation_coverage",)),
+    ("no_evidence_block_rate", "无证据拦截率",
+     ("no_evidence_block_rate",)),
+    ("steer_effect_latency", "steer 生效延迟",
+     ("steer_apply_latency_ms", "steer_effect_latency_ms",
+      "steer_latency_ms")),
+    ("dry_run_zero_side_effect", "dry-run 零副作用",
+     ("dry_run_zero_side_effect", "dry_run_side_effects",
+      "dry_run_zero_side_effects")),
+)
+
+
+def _evidence_metrics():
+    """读 backend/evidence/agent-first 指标文件（缺失诚实空，不造假）。"""
+    base = _Path(__file__).resolve().parent.parent / "evidence" / "agent-first"
+    found = {}
+    sources = []
+    for name in _EVIDENCE_FILES:
+        path = base / name
+        if not path.is_file():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        sources.append({"file": f"backend/evidence/agent-first/{name}",
+                        "generated_at": data.get("generated_at"),
+                        "source": data.get("source")})
+        for metric in data.get("metrics") or []:
+            mname = metric.get("name")
+            if mname and mname not in found:
+                found[mname] = {**metric, "evidence_file": name}
+    return found, sources
+
+
+def _percentile(values, pct):
+    if not values:
+        return None
+    ordered = sorted(values)
+    idx = min(len(ordered) - 1,
+              max(0, int(round((pct / 100.0) * (len(ordered) - 1)))))
+    return ordered[idx]
+
+
+def _live_steer_latency():
+    if not _table_exists("agent_steer_messages"):
+        return None
+    rows = _rows("SELECT latency_ms FROM agent_steer_messages"
+                 " WHERE status='applied' AND latency_ms IS NOT NULL")
+    values = [int(r["latency_ms"]) for r in rows
+              if r.get("latency_ms") is not None]
+    if not values:
+        return {"n": 0, "median_ms": None, "p95_ms": None}
+    return {"n": len(values), "median_ms": _percentile(values, 50),
+            "p95_ms": _percentile(values, 95)}
+
+
+def _run_is_dry_run(run):
+    if run.get("dry_run") is True:
+        return True
+    snap = _snapshot(run)
+    for seg_key in ("context", "constraints"):
+        seg = snap.get(seg_key)
+        if isinstance(seg, dict) and seg.get("dry_run") is True:
+            return True
+    return str(run.get("stop_reason") or "") == "dry_run_preview_only"
+
+
+def _live_dry_run_safety(runs):
+    dry_runs = [r for r in runs if _run_is_dry_run(r)]
+    commit_tools = set()
+    try:
+        from . import tools_robust
+        commit_tools = {s["name"] for s in tools_robust.list_specs()
+                        if s.get("side_effect") == "commit"}
+    except Exception:
+        commit_tools = set()
+    side_effects = 0
+    if dry_runs and commit_tools and _table_exists("tool_executions"):
+        ids = [r.get("run_id") for r in dry_runs if r.get("run_id")]
+        if ids:
+            marks = ",".join("?" for _ in ids)
+            rows = _rows(
+                "SELECT tool_name, status, COUNT(*) AS n FROM"
+                f" tool_executions WHERE run_id IN ({marks})"
+                " GROUP BY tool_name, status", tuple(ids))
+            for r in rows:
+                if (r.get("tool_name") in commit_tools
+                        and r.get("status") == "succeeded"):
+                    side_effects += int(r.get("n") or 0)
+    return {"dry_run_runs": len(dry_runs),
+            "commit_side_effects": side_effects,
+            "zero_side_effect": (side_effects == 0 if dry_runs else None)}
+
+
+def chain_metrics(runs=None):
+    """真实链路门禁指标：证据引用覆盖率/无证据拦截率/steer 生效延迟/
+    dry-run 零副作用。证据文件与治理接口实时聚合双口径，缺失诚实空态。
+    """
+    if runs is None:
+        runs = _runs()
+    file_metrics, sources = _evidence_metrics()
+    steer_live = _live_steer_latency()
+    dry_live = _live_dry_run_safety(runs)
+    items = []
+    for key, label, aliases in _CHAIN_METRIC_DEFS:
+        file_metric = next((file_metrics[a] for a in aliases
+                            if a in file_metrics), None)
+        item = {"key": key, "label": label, "available": False,
+                "measured": None, "threshold": None, "unit": "",
+                "passed": None, "source": "", "note": "",
+                "measured_at": None, "environment": ""}
+        if key == "steer_effect_latency" and steer_live \
+                and steer_live.get("n"):
+            item.update({
+                "available": True,
+                "measured": {"median_ms": steer_live["median_ms"],
+                             "p95_ms": steer_live["p95_ms"],
+                             "n": steer_live["n"]},
+                "unit": "ms", "source": "治理接口实时聚合（agent_steer_messages）",
+                "note": "已应用 steer 的 received→applied 延迟分布"})
+            if file_metric:
+                item["file_metric"] = file_metric
+        elif key == "dry_run_zero_side_effect" \
+                and dry_live["dry_run_runs"]:
+            item.update({
+                "available": True,
+                "measured": dry_live["commit_side_effects"],
+                "threshold": "0", "unit": "次副作用",
+                "passed": bool(dry_live["zero_side_effect"]),
+                "source": "治理接口实时聚合（tool_executions）",
+                "note": (f"dry-run 运行 {dry_live['dry_run_runs']} 个，"
+                         "其中 commit 工具成功执行 "
+                         f"{dry_live['commit_side_effects']} 次")})
+            if file_metric:
+                item["file_metric"] = file_metric
+        elif file_metric:
+            item.update({
+                "available": True,
+                "measured": file_metric.get("measured"),
+                "threshold": file_metric.get("threshold"),
+                "unit": file_metric.get("unit") or "",
+                "passed": file_metric.get("passed"),
+                "source": (f"证据文件 backend/evidence/agent-first/"
+                           f"{file_metric.get('evidence_file')}"),
+                "note": file_metric.get("note") or "",
+                "measured_at": file_metric.get("measured_at"),
+                "environment": file_metric.get("environment") or ""})
+        else:
+            item["note"] = ("暂无该指标数据：证据文件未包含且治理接口无"
+                            "实时样本（不造假）")
+            if key == "steer_effect_latency":
+                item["note"] = ("暂无已应用 steer 样本：产生 steer 并应用"
+                                "后自动聚合延迟分布")
+            if key == "dry_run_zero_side_effect":
+                item["note"] = ("暂无 dry-run 运行样本：以 dry_run 模式"
+                                "运行后自动校验零副作用")
+        items.append(item)
+    return {"available": any(i["available"] for i in items),
+            "items": items, "evidence_sources": sources,
+            "live": {"steer_latency": steer_live, "dry_run": dry_live},
+            "basis": ("证据引用覆盖率/无证据拦截率来自真实链路证据文件；"
+                      "steer 生效延迟与 dry-run 零副作用优先治理接口实时"
+                      "聚合（真实运行样本），证据文件作交叉参考。"),
+            "generated_at": _now()}

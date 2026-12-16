@@ -34,6 +34,7 @@ from ..services.selection import MIN_PRICED_SAMPLES, analyze as selection_analyz
 from ..services.selection_deep import price_distribution, sensitivity_for_candidate
 from ..services import merchant_config
 from ..services import watchlist as watchlist_svc
+from ..sources import evidence_truth as truth
 from .critic import critique
 from .guardrails import validate_claims
 
@@ -434,17 +435,21 @@ def _match_hotspots(keyword):
 
 def _ev(idx, kind, title, source, platform="", url="", fetched_at=None,
         is_demo=False, sample_count=None, key_numbers=None, tool="",
-        sub_question_ids=None, detail=None, independent=True):
+        sub_question_ids=None, detail=None, independent=True,
+        truth_tier=None, provenance=None):
     # 后端单一事实源：证据卡中文标签由 knowledge.label_evidence 产出（deep2-rag）。
+    # 真实性等级（truth_tier）与溯源（来源+时间+哈希）由 evidence_truth
+    # 统一标注：网页抽取证据为 web_extracted，结论层硬门据此拦截单源 go。
     from ..services import knowledge as _knowledge
-    return _knowledge.label_evidence({
+    ev = truth.annotate_evidence({
         "id": f"ev-chain-{idx}", "kind": kind, "title": title, "source": source,
         "platform": platform, "url": url, "fetched_at": fetched_at or _now(),
         "is_demo": bool(is_demo), "sample_count": sample_count,
         "key_numbers": key_numbers or {}, "tool": tool,
         "sub_question_ids": sub_question_ids or [],
         "detail": detail or {}, "independent": bool(independent),
-    })
+    }, truth_tier=truth_tier, provenance=provenance)
+    return _knowledge.label_evidence(ev)
 
 
 def gather(plan, understanding):
@@ -538,6 +543,7 @@ def gather(plan, understanding):
             ctx["real_error"] = res.get("error")
 
     for p in products[:30]:
+        ext = p.get("extraction") or {}
         evidence.append(_ev(
             next_idx(), "product", p.get("title", ""), p.get("source") or "real",
             platform=p.get("platform", ""), url=p.get("url", ""),
@@ -547,7 +553,13 @@ def gather(plan, understanding):
                          "shop": p.get("shop")},
             tool="selection.analyze" if sel else "domestic_price.search",
             sub_question_ids=tool_to_subs.get("selection.analyze", []),
-            detail={"price_note": p.get("price_note")}, independent=True))
+            detail={"price_note": p.get("price_note")}, independent=True,
+            truth_tier=truth.tier_for_product(p),
+            provenance={"source_url": ext.get("source_url") or p.get("url", ""),
+                        "fetched_at": p.get("fetched_at"),
+                        "content_hash": ext.get("content_hash") or p.get("content_hash", ""),
+                        "extraction_method": ext.get("extraction_method", ""),
+                        "extraction_confidence": ext.get("extraction_confidence")}))
 
     priced = [p for p in products if p.get("price_cny")]
     ctx["priced_count"] = len(priced)
@@ -789,6 +801,13 @@ def gather(plan, understanding):
                                   if e.get("independent") and not e.get("is_demo") and e.get("source")})
     ctx["independent_sources"] = independent_sources
     ctx["independent_source_count"] = len(independent_sources)
+    # 真实性汇总：已核验独立源（API 直连等）与网页抽取源分开计数，
+    # 供 Critic/结论硬门判定抽取证据是否已有交叉核验。
+    _tsum = truth.summarize(evidence)
+    ctx["truth_summary"] = _tsum
+    ctx["verified_independent_sources"] = _tsum["verified_independent_sources"]
+    ctx["verified_independent_source_count"] = _tsum["verified_independent_source_count"]
+    ctx["web_extracted_sources"] = _tsum["web_extracted_sources"]
     ctx["missing_evidence"] = missing_evidence
     ctx["requested_tools"] = sorted(requested)
     return {"evidence": evidence, "tool_calls": tool_calls, "context": ctx}
@@ -1232,6 +1251,27 @@ def run_critic(ctx, evidence, findings):
                       f"（{','.join(ctx.get('independent_sources') or []) or '无'}），低于硬门槛 2 个",
             "suggested_evidence": "补充独立来源（其他平台商品/真实热点/知识库条目）后重跑",
             "resolvable_by_refetch": True, "resolved": False})
+    # 真实性硬门质疑：网页抽取·待核验证据无已核验独立源交叉 / 数字不可溯源
+    _tg = truth.evaluate_truth_gate(
+        evidence, candidate_verdict=(candidate or {}).get("verdict"))
+    if _tg["conclusion_grade"] == "pending_verification" and \
+            (candidate or {}).get("verdict") == "go":
+        challenges.append({
+            "target_claim": "整体结论", "issue_type": "web_extracted_unverified",
+            "severity": "high",
+            "detail": "候选 go 仅由网页抽取·待核验证据支撑（来源："
+                      + ",".join(_tg["summary"]["unverified_independent_sources"])
+                      + "），无 API 直连等已核验独立源交叉核验",
+            "suggested_evidence": "配置淘宝/京东/拼多多联盟 API 或公开 API 源取数交叉核验后重跑",
+            "resolvable_by_refetch": True, "resolved": False})
+    if _tg["untraceable_evidence_ids"]:
+        challenges.append({
+            "target_claim": "关键数字", "issue_type": "untraceable_numbers",
+            "severity": "high",
+            "detail": "证据 " + ",".join(str(i) for i in _tg["untraceable_evidence_ids"])
+                      + " 含关键数字但不可溯源（缺来源 URL/抓取时间/内容哈希）",
+            "suggested_evidence": "以带来源+时间+哈希的可溯源证据替换后复评",
+            "resolvable_by_refetch": True, "resolved": False})
     demo_only = [f for f in findings if f["evidence_ids"] and all(
         next((e for e in evidence if e["id"] == eid), {}).get("is_demo")
         for eid in f["evidence_ids"])]
@@ -1316,6 +1356,17 @@ def synthesize(ctx, evidence, findings, critic_out, critic_completed=True):
 
     missing_items = []
     gate_reasons = []
+    # 真实性硬门（与独立源/Critic/样本门并列）：无真实证据不结论；
+    # 网页抽取·待核验证据无已核验独立源交叉时不支撑 go；不可溯源
+    # 数字不予采信。判定基于证据本身，链条与自主循环共用此门。
+    cand_verdict_pre = (candidate or {}).get("verdict")
+    truth_gate = truth.evaluate_truth_gate(evidence, candidate_verdict=cand_verdict_pre)
+    if not truth_gate["passed"]:
+        for r in truth_gate["reasons"]:
+            if r not in gate_reasons:
+                gate_reasons.append(r)
+        for m in truth_gate["missing_items"]:
+            missing_items.append(m)
     if ctx.get("independent_source_count", 0) < 2:
         gate_reasons.append(f"独立证据来源 {ctx.get('independent_source_count', 0)} 个 < 2")
         missing_items.append("独立证据来源（需 ≥2 个非演示独立来源）")
@@ -1385,7 +1436,8 @@ def synthesize(ctx, evidence, findings, critic_out, critic_completed=True):
         conclusion_text = (f"「{ctx['keyword']}」深度链条结论：趋势「{trend_stage}」，"
                            f"候选判定 {verdict}，置信度 {confidence['score']}（{confidence['level']}）；"
                            f"独立来源 {ctx.get('independent_source_count')} 个，"
-                           f"带价样本 {ctx.get('priced_count')} 个，Critic 未决质疑 {len(unresolved)} 条。")
+                           f"带价样本 {ctx.get('priced_count')} 个，Critic 未决质疑 {len(unresolved)} 条；"
+                           f"结论真实性等级：{truth_gate['conclusion_grade_label']}。")
 
     claims = [{"kind": f["kind"], "agent": f["expert"], "text": f["text"],
                "evidence_ids": f["evidence_ids"], "speculated": f["speculated"]}
@@ -1398,6 +1450,8 @@ def synthesize(ctx, evidence, findings, critic_out, critic_completed=True):
     actions = []
     if verdict == "insufficient_evidence":
         actions.append("按缺失项补证：配置真实数据源/补齐商家成本/扩大样本后重跑深度链条")
+        for hint in truth_gate.get("access_hints") or []:
+            actions.append(f"数据接入入口：{hint}")
     elif verdict == "go":
         actions.append("进入 Pipeline 决策链：选品审批 → Listing 策略 → 开店计划")
     elif verdict == "watch":
@@ -1440,7 +1494,24 @@ def synthesize(ctx, evidence, findings, critic_out, critic_completed=True):
                  "independent_sources": ctx.get("independent_sources") or [],
                  "priced_count": ctx.get("priced_count", 0),
                  "critic_completed": bool(critic_completed),
-                 "rule": "独立来源<2 或 Critic 未跑完 或 带价样本不足 或 未决 high 证据深度质疑（过期/冲突/数字陷阱）→ 证据不足"},
+                 "truth_gate_passed": truth_gate["passed"],
+                 "verified_independent_source_count":
+                     truth_gate["summary"]["verified_independent_source_count"],
+                 "verified_independent_sources":
+                     truth_gate["summary"]["verified_independent_sources"],
+                 "web_extracted_sources":
+                     truth_gate["summary"]["web_extracted_sources"],
+                 "rule": "独立来源<2 或 Critic 未跑完 或 带价样本不足 或 未决 high 证据深度质疑（过期/冲突/数字陷阱）或 真实性硬门未过（无真实证据/网页抽取·待核验证据无已核验独立源交叉/数字不可溯源）→ 证据不足"},
+        "conclusion_grade": truth_gate["conclusion_grade"],
+        "conclusion_grade_label": truth_gate["conclusion_grade_label"],
+        "truth_gate": {"passed": truth_gate["passed"],
+                       "conclusion_grade": truth_gate["conclusion_grade"],
+                       "conclusion_grade_label": truth_gate["conclusion_grade_label"],
+                       "reasons": truth_gate["reasons"],
+                       "access_hints": truth_gate["access_hints"],
+                       "summary": truth_gate["summary"],
+                       "traceable_numbers": truth_gate["traceable_numbers"],
+                       "untraceable_evidence_ids": truth_gate["untraceable_evidence_ids"]},
         "missing_items": missing_items,
         "evidence_chain": evidence_chain,
         "sensitivity": sens, "sensitivity_chart": sensitivity_chart,

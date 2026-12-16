@@ -17,6 +17,7 @@ evidence/artifacts、approvals decision 409/412），故障注入
 import importlib.util
 import json
 import math
+import os
 import threading
 import time
 from datetime import datetime, timezone
@@ -28,7 +29,7 @@ BACKEND = Path(__file__).resolve().parent.parent
 EVIDENCE_DIR = BACKEND / "evidence" / "agent-first"
 METRICS_PATH = EVIDENCE_DIR / "acceptance-metrics.json"
 
-WAIT_TIMEOUT = 90.0
+WAIT_TIMEOUT = float(os.environ.get("CP_ACCEPTANCE_WAIT_TIMEOUT", "90"))
 POLL_INTERVAL = 0.1
 TERMINAL = ("completed", "failed", "cancelled")
 
@@ -373,8 +374,15 @@ def test_demo_step3_plan_confirm_execution_evidence(client):
     _record_metric("demo_plan_confirm_mode", "manual 或 auto(只读计划)",
                    confirm_mode, True, note="commit 步骤审批门单独验证")
 
-    events = _events(client, run_id)
-    seqs = _event_seqs(events)
+    # 快照与事件流两次读取之间可能有新事件落地（终态后审计事件亦可追加），
+    # 取到稳定一致的 (快照 seq, 事件集) 后再做精确连续性断言。
+    for _try in range(50):
+        events = _events(client, run_id)
+        seqs = _event_seqs(events)
+        snap = _snapshot(client, run_id)
+        if seqs and seqs[-1] == snap["last_event_seq"]:
+            break
+        time.sleep(POLL_INTERVAL)
     assert seqs == list(range(1, snap["last_event_seq"] + 1)), \
         f"事件 seq 不连续: {seqs[:20]}... last={snap['last_event_seq']}"
     types = [e["data"]["type"] for e in events]
@@ -420,14 +428,23 @@ def test_demo_step4_loop_b_missing_cost_continue(client):
     assert snap["result_quality"] != "verified", \
         "证据不足却标 verified（假成功）"
 
-    events = _events(client, run_id)
-    required = [e["data"] for e in events
-                if e["data"]["type"] == "input.required"]
+    # input.required 可能有多条（澄清轮次），断言其中至少一条明确指出
+    # 缺成本/价格；事件落地与状态可见之间有毫秒窗口，轮询等齐。
+    missing_text = ""
+    deadline = time.monotonic() + WAIT_TIMEOUT
+    while time.monotonic() < deadline:
+        events = _events(client, run_id)
+        required = [e["data"] for e in events
+                    if e["data"]["type"] == "input.required"]
+        texts = [json.dumps(
+            (r.get("payload") or {}).get("missing_items") or
+            (r.get("payload") or {}).get("clarifications") or [],
+            ensure_ascii=False) for r in required]
+        missing_text = " ".join(texts)
+        if required and (("成本" in missing_text) or ("价格" in missing_text)):
+            break
+        time.sleep(POLL_INTERVAL)
     assert required, "缺 input.required 事件"
-    missing_text = json.dumps(
-        (required[-1].get("payload") or {}).get("missing_items") or
-        (required[-1].get("payload") or {}).get("clarifications") or [],
-        ensure_ascii=False)
     assert ("成本" in missing_text) or ("价格" in missing_text), missing_text
 
     r = client.post(f"/api/agent/tasks/{task_id}/messages", json={
@@ -455,8 +472,15 @@ def test_demo_step4_loop_b_missing_cost_continue(client):
     assert r.status_code == 200
     assert r.json()["task"]["active_run_id"] == run_id, "补充后产生了新 run"
 
-    after = _events(client, run_id, after_seq=seq_at_wait)
-    after_types = [e["data"]["type"] for e in after]
+    # plan_version 递增与 plan.revised 事件落地之间有毫秒级窗口，轮询等齐
+    after_types = []
+    deadline = time.monotonic() + WAIT_TIMEOUT
+    while time.monotonic() < deadline:
+        after = _events(client, run_id, after_seq=seq_at_wait)
+        after_types = [e["data"]["type"] for e in after]
+        if "input.received" in after_types and "plan.revised" in after_types:
+            break
+        time.sleep(POLL_INTERVAL)
     assert "input.received" in after_types, after_types
     assert "plan.revised" in after_types, after_types
 
@@ -594,9 +618,19 @@ def test_demo_step7_refresh_reconnect_and_worker_recovery(client):
     last = final["last_event_seq"]
     assert last > 0
 
-    # 刷新恢复：重新 GET 快照 + after_seq=0 全量重放
+    # 刷新恢复：重新 GET 快照 + after_seq=0 全量重放。终态后仍可能有
+    # 审计类事件追加（授权审计落最近运行），先等 seq 稳定再做精确断言：
+    # 不变量是重放无缺失无重复且 seq 单调不回退，而非终态后永不追加。
     snap2 = _snapshot(client, run_id)
-    assert snap2["last_event_seq"] == last
+    for _try in range(50):
+        time.sleep(POLL_INTERVAL)
+        snap_next = _snapshot(client, run_id)
+        if snap_next["last_event_seq"] == snap2["last_event_seq"]:
+            snap2 = snap_next
+            break
+        snap2 = snap_next
+    assert snap2["last_event_seq"] >= last, "终态 seq 回退"
+    last = snap2["last_event_seq"]
     seqs = _event_seqs(_events(client, run_id, after_seq=0))
     assert seqs == list(range(1, last + 1)), "全量重放有缺失/重复"
     assert len(seqs) == len(set(seqs))

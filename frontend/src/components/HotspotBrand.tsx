@@ -6,6 +6,7 @@ import { actionableHotspots, hotspotAction, hotspotRelevance } from '../utils/ho
 import BrandPanel from './BrandPanel';
 import HotspotList from './HotspotList';
 import { Badge } from '@/components/ui/badge';
+import AgentHandoffBar from './AgentHandoffBar';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard, fmtDate } from './shared';
@@ -187,6 +188,25 @@ export default function HotspotBrand({
     >
       {loading ? <LoadingState label="正在生成热点日报…" variant="list" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
+          <AgentHandoffBar
+            domain="hotspots"
+            domainLabel="市场洞察"
+            route="hotspots"
+            resourceIds={actionable.slice(0, 10).map((item) => item.id)}
+            selection={{
+              market, view,
+              actionable_count: actionable.length,
+              selection_ready: selectionReady.length,
+              analysis_ready: analysisReady.length,
+              top_topics: actionable.slice(0, 5).map((item) => item.topic),
+            }}
+            contextSummary={`可行动热点 ${actionable.length} 条 · 可直接选品 ${selectionReady.length} 条`}
+            presets={[
+              { label: '热点简报', instruction: '汇总当前可行动热点并判断与我们品类的相关性，给出可跟进的机会清单与证据；敏感话题直接跳过。', artifacts: ['review_report'], title: '热点简报' },
+              { label: '热点转选品清单', instruction: '把当前可行动热点转成选品候选清单，标注每个候选的信号强度与待核实项。', artifacts: ['selection_report'], title: '热点转选品' },
+              { label: '深挖最高优先级', instruction: `深挖当前最高优先级热点「${topHotspot?.topic ?? '暂无'}」：核实信号真实性、竞品格局与入场窗口，给出是否进入选品的建议。`, artifacts: ['review_report', 'selection_report'], title: '热点深挖' },
+            ]}
+          />
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="可行动热点" value={actionable.length} suffix="条" hint={`原始热点 ${hotspots.length} 条，已过滤敏感/重复`} tone="success" icon={<Flame />} />
             <MetricCard title="可直接选品" value={selectionReady.length} suffix="条" hint="相关性与速度达到行动阈值" tone="primary" icon={<Search />} />

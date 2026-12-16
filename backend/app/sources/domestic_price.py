@@ -50,10 +50,15 @@ def _providers():
     from .gh_smzdm import GhSmzdmProvider
     from .shopme import ShopmeProvider
     from .gh_openprices import GhOpenPricesProvider
+    from .crawl4ai_source import Crawl4AIProvider
     from .affiliate_1688 import Alibaba1688Provider
+    # Crawl4AI 公开网页抽取（web_extracted·待核验）排在 API 直连源之后：
+    # 抽取样本只作补充证据，结论层由真实性硬门要求直连源交叉（见
+    # sources/evidence_truth.py）；未配置时 needs_config 快速降级。
     return [TaobaoAffiliateProvider(), JdUnionProvider(), PddDdkProvider(),
             GhSuningPriceProvider(), GhSmzdmProvider(), SuningProvider(),
-            ShopmeProvider(), GhOpenPricesProvider(), Alibaba1688Provider()]
+            ShopmeProvider(), GhOpenPricesProvider(), Crawl4AIProvider(),
+            Alibaba1688Provider()]
 
 PROVIDERS = None  # 测试可 monkeypatch 注入假 provider 列表
 
@@ -221,6 +226,10 @@ def search_with_fallback(keyword: str, platform: str = None, limit: int = 20,
                 notes.append(f"{p.name} 需企业认证（needs_license），暂无该源数据")
             elif e.reason_code == "unsupported_platform":
                 notes.append(f"{p.name} 不支持平台 {platform}")
+            elif e.reason_code == "needs_config":
+                notes.append(f"{p.name} 未配置（needs_config），暂无该源数据")
+            elif e.reason_code in ("robots_disallowed", "login_wall", "captcha_wall"):
+                notes.append(f"{p.name} 公开路线受限（{e.reason_code}），不绕过站点规则")
         except Exception as e:  # 源实现异常按不可达处理，不冒充真实
             source_status.append({"source": p.name, "status": "unreachable",
                                   "items": 0, "detail": f"{type(e).__name__}: {e}",

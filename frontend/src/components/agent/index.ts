@@ -1,10 +1,16 @@
 export { default as AgentWorkspace } from './AgentWorkspace';
 export { default as AgentRunDetail } from './AgentRunDetail';
+export { default as CodexWorkbench } from './CodexWorkbench';
 export { default as AgentResults } from './AgentResults';
 export { default as PlanView, CollaborationGraph } from './PlanView';
 export { default as RunTimeline } from './RunTimeline';
+export type { ComposerOptions } from './Composer';
+export { default as AssistantChat } from './AssistantChat';
+export { default as ThreadSidebar } from './ThreadSidebar';
 export { default as EvidencePanel } from './EvidencePanel';
+export { default as GrantsPanel } from './GrantsPanel';
 export { default as ArtifactPreview } from './ArtifactPreview';
+export { default as ArtifactFileCard } from './ArtifactFileCard';
 export { default as ActionApprovalCard } from './ActionApprovalCard';
 export { default as RunList, RunListItemRow } from './RunList';
 export { default as SafeMarkdown } from './SafeMarkdown';

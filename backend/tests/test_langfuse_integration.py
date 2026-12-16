@@ -174,7 +174,9 @@ def test_loop_run_produces_round_tool_critic_spans_and_scores(fake_lf):
                                         make_reflect_fn, run_loop_custom)
 
     def _conclude(state):
-        return ({"verdict": "done", "confidence": 0.87},
+        ev_ids = [e["id"] for e in state.evidence if e.get("id")]
+        claims = [{"text": "两源证据一致", "evidence_ids": ev_ids[:2]}] if ev_ids else []
+        return ({"verdict": "done", "confidence": 0.87, "claims": claims},
                 {"passed": True, "reasons": ["证据充分"], "challenges": []},
                 "completed")
 
@@ -183,8 +185,9 @@ def test_loop_run_produces_round_tool_critic_spans_and_scores(fake_lf):
     def fn(state, **_args):
         counter["n"] += 1
         from app.agents.loop_engine import ToolOutcome
+        src = "src-x" if counter["n"] % 2 else "src-y"  # 双独立源满足真实链路硬门
         ev = make_evidence(state.next_ev_seq(), "product", f"证据{counter['n']}",
-                           "src-x", key_numbers={"n": counter["n"]}, tool="novel")
+                           src, key_numbers={"n": counter["n"]}, tool="novel")
         return ToolOutcome(ok=True, evidence=[ev], summary="ok")
 
     class Planner:

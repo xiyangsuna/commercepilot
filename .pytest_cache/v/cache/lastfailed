@@ -1,1 +1,4 @@
-{}
+{
+  "backend/tests/test_rag_embedding.py::test_coverage_gate_logic": true,
+  "backend/tests/test_agent_admin_governance.py::test_thread_governance_list_and_detail": true
+}

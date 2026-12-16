@@ -94,14 +94,21 @@ def evidence_fingerprint(ev: dict) -> str:
 
 def make_evidence(seq, kind, title, source, platform="", url="", fetched_at=None,
                   is_demo=False, sample_count=None, key_numbers=None, tool="",
-                  detail=None, independent=True):
-    """构造与链条 gather 同构的证据条目（供 Critic/合成直接消费）。"""
-    return {"id": f"ev-l{seq}", "kind": kind, "title": title, "source": source,
-            "platform": platform, "url": url, "fetched_at": fetched_at or _now(),
-            "is_demo": bool(is_demo), "sample_count": sample_count,
-            "key_numbers": key_numbers or {}, "tool": tool,
-            "sub_question_ids": [], "detail": detail or {},
-            "independent": bool(independent)}
+                  detail=None, independent=True, truth_tier=None, provenance=None):
+    """构造与链条 gather 同构的证据条目（供 Critic/合成直接消费）。
+
+    真实性等级与溯源经 evidence_truth 标注，与链条 _ev 同口径：
+    网页抽取证据为 web_extracted，结论硬门在 synthesize 统一判定。
+    """
+    from ..sources import evidence_truth as _truth
+    return _truth.annotate_evidence(
+        {"id": f"ev-l{seq}", "kind": kind, "title": title, "source": source,
+         "platform": platform, "url": url, "fetched_at": fetched_at or _now(),
+         "is_demo": bool(is_demo), "sample_count": sample_count,
+         "key_numbers": key_numbers or {}, "tool": tool,
+         "sub_question_ids": [], "detail": detail or {},
+         "independent": bool(independent)},
+        truth_tier=truth_tier, provenance=provenance)
 
 
 @dataclass
@@ -123,6 +130,10 @@ class LoopTool:
     fn: object                   # fn(state, **args) -> ToolOutcome
     params_schema: dict = field(default_factory=lambda: {"type": "object", "properties": {}})
     prerequisites: object = None  # fn(state) -> bool；None 表示无前置
+    # decider 风险分级口径（Freefall 两级分工）：循环工具默认只读取证；
+    # 未来 commit 类循环工具须显式声明，decider 高风险时拦截执行。
+    side_effect: str = "read"    # read | draft | commit
+    risk_level: str = "low"      # low | medium | high
 
 
 class LoopState:
@@ -148,6 +159,11 @@ class LoopState:
         self.degrade_reason = ""
         self.mode = "rule"
         self.missing_evidence = []
+        # 真实链路事件账本：无论是否接统一根 Run 都完整记录
+        # （计划/工具/反思/补查/Critic/结论），供回放、指标与回归断言；
+        # 接 root_run_id 时同步经 agent_events 落库（seq 保序）。
+        self.chain_events = []
+        self.chain_started_at = None   # monotonic 起点（首工具延迟口径）
 
     def next_ev_seq(self):
         self.ev_seq += 1
@@ -478,8 +494,10 @@ def _recompute_product_ctx(state):
 
 
 def _product_evidence(state, products, tool):
+    from ..sources import evidence_truth as _truth
     evs = []
     for p in products[:30]:
+        ext = p.get("extraction") or {}
         evs.append(make_evidence(
             state.next_ev_seq(), "product", p.get("title", ""),
             p.get("source") or "real", platform=p.get("platform", ""),
@@ -487,7 +505,13 @@ def _product_evidence(state, products, tool):
             is_demo=bool(p.get("is_demo")), sample_count=1,
             key_numbers={"price_cny": p.get("price_cny"), "sales": p.get("sales"),
                          "shop": p.get("shop")},
-            tool=tool, detail={"price_note": p.get("price_note")}, independent=True))
+            tool=tool, detail={"price_note": p.get("price_note")}, independent=True,
+            truth_tier=_truth.tier_for_product(p),
+            provenance={"source_url": ext.get("source_url") or p.get("url", ""),
+                        "fetched_at": p.get("fetched_at"),
+                        "content_hash": ext.get("content_hash") or p.get("content_hash", ""),
+                        "extraction_method": ext.get("extraction_method", ""),
+                        "extraction_confidence": ext.get("extraction_confidence")}))
     return evs
 
 
@@ -1158,11 +1182,21 @@ def _conclude_analysis(state):
     conclusion = synthesize(ctx, state.evidence, findings, critic_out,
                             critic_completed=True)
     conclusion["findings"] = findings
+    # 结论断言显式化（真实链路引用门禁与前端证据引用渲染的真源）
+    conclusion["claims"] = [
+        {"kind": f.get("kind"), "agent": f.get("expert"),
+         "text": f.get("text"), "evidence_ids": f.get("evidence_ids") or [],
+         "speculated": bool(f.get("speculated"))}
+        for f in findings if isinstance(f, dict)]
     conclusion["critic_pairs"] = critic_out.get("pairs") or []
     if isinstance(experts_out, dict):
         conclusion["expert_mode"] = experts_out.get("expert_mode")
         conclusion["expert_caliber_note"] = experts_out.get("caliber_note")
     gate = conclusion.get("gate") or {}
+    # Critic 质疑透传到 gate（真实链路 critic.challenge 事件数据源）
+    gate["challenges"] = critic_out.get("challenges") or []
+    gate["unresolved"] = critic_out.get("unresolved") or []
+    conclusion["gate"] = gate
     status = "completed" if gate.get("passed") else "blocked_by_critic"
     return conclusion, gate, status
 
@@ -1268,7 +1302,7 @@ def _conclude_support(state):
         text = ("循环结论未通过门禁，草稿不放行：" + "；".join(gate["reasons"])
                 + f"。已建工单 {ticket['id']} 以模板草稿待人工处理。")
     conclusion = {"verdict": verdict, "verdict_label": label, "conclusion": text,
-                  "gate": gate, "ticket_id": ticket["id"],
+                  "gate": gate, "claims": claims, "ticket_id": ticket["id"],
                   "ticket_status": ticket["status"], "category": tri.get("category"),
                   "draft": ticket["draft"], "draft_source": ticket.get("draft_source"),
                   "guardrail_tripped": ticket.get("guardrail_tripped"),
@@ -1360,12 +1394,51 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
     hooks = _root_hooks(state)
 
     def _emit(etype, payload, step_id=None):
+        # 真实链路账本先行记录（脱敏同 agent_events 口径），统一运行时
+        # 再同步落 agent_run_events；两条路径事件内容一致。
+        try:
+            from ..agent_events import redact as _redact
+            clean = _redact(payload or {})
+        except Exception:
+            clean = payload or {}
+        elapsed = None
+        if state.chain_started_at is not None:
+            elapsed = int((time.monotonic() - state.chain_started_at) * 1000)
+        state.chain_events.append({"type": etype, "payload": clean,
+                                   "step_id": step_id, "elapsed_ms": elapsed,
+                                   "occurred_at": _now()})
         if hooks is not None:
             try:
                 hooks["events"].emit(hooks["run_id"], etype, payload,
                                      step_id=step_id, agent_role="LoopEngine")
             except Exception:
                 pass
+
+    def _args_summary(args):
+        try:
+            from ..agent_events import summarize_args
+            return summarize_args(args)
+        except Exception:
+            return "（参数摘要不可用）"
+
+    def _evidence_summary(items):
+        try:
+            from ..agent_events import summarize_evidence
+            return summarize_evidence(items)
+        except Exception:
+            return {"count": len(items or []), "items": [], "sources": []}
+
+    def _reflection_payload(round_no, phase, reflection, decision):
+        return {"round": round_no, "phase": phase,
+                "present_kinds": reflection.present_kinds,
+                "missing_kinds": reflection.missing_kinds,
+                "sufficient": reflection.sufficient,
+                "note": reflection.note, "decision": decision,
+                "independent_source_count": len(state.independent_sources()),
+                "independent_sources": state.independent_sources(),
+                "evidence_count": len(state.evidence),
+                "gate_forecast": reflection.gate_forecast,
+                "execution_mode": state.mode}
 
     def _control_stop():
         """轮次边界控制检查：返回 stop_reason 或 None。"""
@@ -1397,6 +1470,22 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                                      "max_cost_cny": config.cost_cap(),
                                      "no_evidence_patience": config.no_evidence_patience},
                           "tools": sorted(by_name)})
+    # 真实链路起点：计划事件带理由摘要与执行模式（规则路径明示
+    # execution_mode=rule 及其真实策略，不伪装 LLM 思考）。
+    state.chain_started_at = time.monotonic()
+    _plan_rationale = (
+        "LLM 规划器逐轮决策取证：每轮以证据账本反思裁决是否继续补查，"
+        "结论须过 Critic 门禁与引用门禁" if state.mode == "llm" else
+        "规则策略（固定优先级迭代取证，非 LLM 推理）：按证据缺口补查，"
+        "反思判定充分或缰绳触发后停，结论须过 Critic 门禁与引用门禁")
+    _emit("plan.created",
+          {"scope": "loop", "task_kind": state.task_kind,
+           "question": str(state.question)[:200],
+           "rationale": _plan_rationale, "execution_mode": state.mode,
+           "tools_available": sorted(by_name),
+           "max_steps": config.max_steps,
+           "evidence_gate": "独立来源 ≥2 且 Critic 通过且断言引用覆盖达标才出结论",
+           "degraded": state.degraded})
     # 案例先例检索（规划时）：命中先例入证据账本（source=case_precedent），
     # 统一运行时下同步 emit evidence.added。
     try:
@@ -1414,9 +1503,14 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                     detail={"value": _pev.get("value", ""),
                             "case_id": _pev.get("case_id")}))
             _delta, _added = state.add_evidence(_items)
+            _by_id = {e["id"]: e for e in _items}
             for _eid in _added:
+                _ev = _by_id.get(_eid) or {}
                 _emit("evidence.added",
-                      {"evidence_id": _eid, "source": "case_precedent"})
+                      {"evidence_id": _eid, "source": "case_precedent",
+                       "kind": _ev.get("kind"),
+                       "summary": str(_ev.get("title") or "")[:120],
+                       "is_demo": bool(_ev.get("is_demo"))})
     except Exception:
         pass
     _loop_started = time.monotonic()
@@ -1468,6 +1562,65 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
             planner = getattr(planner, "fallback", None) or rule_fallback
             action = planner.plan(state, reflection_before)
         round_cost = _record_round_cost(state, planner)
+        _round_no = state.steps + 1
+        # 真实链路：本轮规划决策与规划前反思先行可见（执行摘要，
+        # 不伪造思维链；规则路径 rationale 明示规则策略）。
+        _emit("plan.round",
+              {"round": _round_no, "rationale": str(action.rationale or "")[:300],
+               "execution_mode": state.mode, "finish": bool(action.finish),
+               "degraded": state.degraded,
+               "tool_calls": [{"tool": n, "args_summary": _args_summary(a)}
+                              for n, a in (action.tool_calls or [])]},
+              step_id=f"loop-round-{_round_no}")
+        _emit("reflection.round",
+              _reflection_payload(_round_no, "before_plan", reflection_before,
+                                  "finish" if action.finish else "gather"),
+              step_id=f"loop-round-{_round_no}")
+        # decider 接入（Freefall 两级分工）：规划模型出本轮工具提议，
+        # decider 做小步判断——多候选时路由排序、逐工具风险分级
+        # （commit 类高风险拦截）、步末 step_done 判定（咨询性，
+        # 证据门仍以确定性反思为准）。每次判断落 decider.decision。
+        _decider_blocked = {}
+        if not action.finish and action.tool_calls:
+            try:
+                from ..agent_supervisor import (
+                    _answer_of as _dec_answer,
+                    _decider_question as _dec_q,
+                    decide as _decide,
+                    decider_risk_grade as _dec_grade)
+                _names = [n for n, _a in action.tool_calls]
+                if len(_names) > 1:
+                    _route = _decide(
+                        [_dec_q("tool_route", "choice",
+                                "从本轮候选工具中选下一个最该先执行的"
+                                "（优先补证据缺口）", options=_names)],
+                        text=(f"任务：{state.question}；缺失证据种类："
+                              f"{reflection_before.missing_kinds}；"
+                              f"候选：{'、'.join(_names)}"),
+                        state={"option_descriptions": {
+                            n: by_name[n].description for n in _names
+                            if n in by_name}},
+                        run_id=(hooks["run_id"] if hooks else None),
+                        step_id=f"loop-round-{_round_no}", emit_fn=_emit)
+                    _pick = (_dec_answer(_route, "tool_route") or {}).get("choice")
+                    if _pick in _names and _names[0] != _pick:
+                        action.tool_calls = (
+                            [c for c in action.tool_calls if c[0] == _pick]
+                            + [c for c in action.tool_calls if c[0] != _pick])
+                for _n, _a in action.tool_calls:
+                    _lt = by_name.get(_n)
+                    if _lt is None:
+                        continue
+                    _g = _dec_grade(
+                        _n, _a or {},
+                        run_id=(hooks["run_id"] if hooks else None),
+                        step_id=f"loop-round-{_round_no}", emit_fn=_emit)
+                    # LoopTool 自声明风险为地板：规格外工具以工具声明为准
+                    if getattr(_lt, "side_effect", "read") == "commit" \
+                            and _g["level"] == "high":
+                        _decider_blocked[_n] = _g
+            except Exception:
+                _decider_blocked = {}
         if action.finish:
             stop_reason = "sufficient" if reflection_before.sufficient else "planner_finish"
             if action.claims:
@@ -1478,11 +1631,60 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                                        "rationale": action.rationale})
             break
         tool_results, round_delta, added_all = [], 0, []
-        for name, args in action.tool_calls:
+        for _call_idx, (name, args) in enumerate(action.tool_calls):
             tool = by_name.get(name)
             if tool is None:
                 tool_results.append({"tool": name, "status": "unknown_tool"})
                 continue
+            if name in _decider_blocked:
+                _tool_call_id = f"{state.run_id}:r{_round_no}:{name}:{_call_idx}"
+                _emit("tool.failed",
+                      {"tool": name, "tool_call_id": _tool_call_id,
+                       "status": "failed", "duration_ms": 0,
+                       "evidence_delta": 0, "new_evidence_ids": [],
+                       "evidence_summary": _evidence_summary([]),
+                       "summary": "decider 高风险拦截：commit 类循环工具未执行",
+                       "error": "decider_blocked_high_risk",
+                       "risk_grade": _decider_blocked[name],
+                       "round": _round_no, "execution_mode": state.mode},
+                      step_id=f"loop-round-{_round_no}")
+                tool_results.append({"tool": name, "status": "failed",
+                                     "duration_ms": 0,
+                                     "summary": "decider 高风险拦截",
+                                     "error": "decider_blocked_high_risk",
+                                     "evidence_delta": 0,
+                                     "new_evidence_ids": [],
+                                     "args": _jsonable(args or {})})
+                continue
+            _tool_call_id = f"{state.run_id}:r{_round_no}:{name}:{_call_idx}"
+            _targeted = sorted(set(tool.kinds) & set(reflection_before.missing_kinds))
+            _blockers = (reflection_before.gate_forecast or {}).get("blockers") or []
+            _is_requery = bool(
+                _round_no > 1 and (_targeted or _blockers
+                                   or state.tools_run.get(name)
+                                   or name.endswith(".expand")))
+            if _is_requery:
+                _emit("requery.started",
+                      {"round": _round_no, "tool": name,
+                       "tool_call_id": _tool_call_id,
+                       "gap": {"missing_kinds": _targeted or
+                               list(reflection_before.missing_kinds),
+                               "blockers": _blockers,
+                               "independent_source_count":
+                                   len(state.independent_sources())},
+                       "origin": {"reflection_round": _round_no - 1,
+                                  "note": reflection_before.note},
+                       "reason": (f"上一轮反思判定证据不足（{_targeted or '硬门槛未达'}），"
+                                  "本轮补查"),
+                       "execution_mode": state.mode},
+                      step_id=f"loop-round-{_round_no}")
+            _emit("tool.started",
+                  {"tool": name, "tool_call_id": _tool_call_id,
+                   "args_summary": _args_summary(args),
+                   "args_keys": sorted((args or {}).keys()),
+                   "round": _round_no, "requery": _is_requery,
+                   "execution_mode": state.mode},
+                  step_id=f"loop-round-{_round_no}")
             if trace_ctx is not None:
                 with trace_ctx.span(f"tool:{name}", as_type="tool",
                                     agent="LoopEngine", node="loop",
@@ -1495,15 +1697,25 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                 outcome, delta, added_ids = _execute_tool(state, tool, args)
             round_delta += delta
             added_all += added_ids
+            _new_items = [e for e in state.evidence if e["id"] in added_ids]
             _emit("tool.completed" if outcome.ok else "tool.failed",
-                  {"tool": name, "status": "succeeded" if outcome.ok else "failed",
+                  {"tool": name, "tool_call_id": _tool_call_id,
+                   "status": "succeeded" if outcome.ok else "failed",
+                   "duration_ms": outcome.duration_ms,
                    "evidence_delta": delta, "new_evidence_ids": added_ids,
+                   "evidence_summary": _evidence_summary(_new_items),
                    "summary": outcome.summary, "error": outcome.error or None,
+                   "round": _round_no, "execution_mode": state.mode,
                    "child_run_id": f"{hooks['run_id']}:loop:{name}" if hooks else None},
-                  step_id=f"loop-round-{state.steps + 1}")
-            for _eid in added_ids:
-                _emit("evidence.added", {"evidence_id": _eid, "tool": name},
-                      step_id=f"loop-round-{state.steps + 1}")
+                  step_id=f"loop-round-{_round_no}")
+            for _ev in _new_items:
+                _emit("evidence.added",
+                      {"evidence_id": _ev["id"], "tool": name,
+                       "source": _ev.get("source"), "kind": _ev.get("kind"),
+                       "summary": str(_ev.get("title") or "")[:120],
+                       "is_demo": bool(_ev.get("is_demo")),
+                       "independent": bool(_ev.get("independent"))},
+                      step_id=f"loop-round-{_round_no}")
             tool_results.append({"tool": name,
                                  "status": "ok" if outcome.ok else "failed",
                                  "duration_ms": outcome.duration_ms,
@@ -1542,6 +1754,56 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                   "reins": reins, "mode": state.mode}
         state.rounds.append(record)
         _trace("loop_round", record, duration_ms=sum(r["duration_ms"] for r in tool_results))
+        if zero_streak >= config.no_evidence_patience:
+            _decision = "stop_no_new_evidence"
+        elif reins["cost_cap"]:
+            _decision = "stop_cost_cap"
+        elif reflection_after.sufficient:
+            _decision = "stop_sufficient"
+        elif state.steps >= config.max_steps:
+            _decision = "stop_step_budget"
+        else:
+            _decision = "continue_requery"
+        # decider step_done 判定（Freefall step_done 谓词）：咨询性记录，
+        # 证据充分性仍以确定性反思门为准——decider 认为完成但证据门
+        # 未过时不放行结论，差异明示在反思事件中。
+        _step_done = {}
+        try:
+            from ..agent_supervisor import (
+                _answer_of as _dec_answer2,
+                _decider_question as _dec_q2, decide as _decide2)
+            _present_n = len(reflection_after.present_kinds)
+            _missing_n = len(reflection_after.missing_kinds)
+            _prob = 0.9 if reflection_after.sufficient else round(
+                _present_n / max(_present_n + _missing_n, 1) * 0.6, 3)
+            _sd = _decide2(
+                [_dec_q2("step_done", "predicate",
+                         "结合最新证据账本，本步预期效果是否已达成？")],
+                text=(f"任务：{state.question}；已有证据 {len(state.evidence)} 条；"
+                      f"缺失种类：{reflection_after.missing_kinds}；"
+                      f"反思判定充分：{reflection_after.sufficient}"),
+                state={"step_done_probability": _prob},
+                run_id=(hooks["run_id"] if hooks else None),
+                step_id=f"loop-round-{state.steps}", emit_fn=_emit)
+            _ans = _dec_answer2(_sd, "step_done") or {}
+            _step_done = {
+                "probability": _ans.get("probability"),
+                "backend": _sd["backend"], "heuristic": _sd["heuristic"],
+                "reflection_sufficient": reflection_after.sufficient,
+                "note": ("decider 与证据门一致" if (
+                    (_ans.get("probability") or 0) >= 0.5)
+                    == reflection_after.sufficient else
+                    "decider 判定与证据门不一致，以证据门为准（不放行无据结论）")}
+        except Exception:
+            _step_done = {}
+        _emit("reflection.round",
+              {**_reflection_payload(state.steps, "after_tools",
+                                     reflection_after, _decision),
+               "evidence_delta": round_delta,
+               "new_evidence_ids": added_all,
+               "decider_step_done": _step_done,
+               "next_gap": list(reflection_after.missing_kinds)},
+              step_id=f"loop-round-{state.steps}")
         if round_span is not None:
             round_span.end(output={"evidence_delta": round_delta,
                                    "evidence_total": len(state.evidence),
@@ -1621,26 +1883,169 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
     conclusion["loop"] = loop_meta
     if (state.payload or {}).get("root_run_id"):
         conclusion["root_run_id"] = state.payload["root_run_id"]
-    # 引用覆盖率门禁：claims 覆盖率 < 阈值 → result_quality 降 partial
-    try:
-        from ..context import assemble_context, coverage_gate
-        _claims = conclusion.get("claims") or state.llm_claims or []
-        _assembled = assemble_context(state.question, state.evidence,
-                                      state={"rounds": state.steps})
-        _gate_cov = coverage_gate(_claims, _assembled)
-        conclusion["citation_coverage"] = _gate_cov["citation_coverage"]
-        if not _gate_cov["passed"] and gate.get("passed"):
-            conclusion["result_quality"] = "partial"
-            conclusion["coverage_downgrade"] = _gate_cov["note"]
-        elif gate.get("passed"):
-            conclusion.setdefault("result_quality", "verified")
+    # ---- 真实链路硬门（禁止瞬间/无据出答案）：独立来源与引用双门 ----
+    # 门1：独立来源 <2 → 无论 conclude_fn 如何判定都拦截为证据不足。
+    # 门2：断言引用——无有效引用的断言剥离为推测（critic.revision 留痕）；
+    #      放行结论必须至少含 1 条带引用断言，剥离后覆盖率恒为 100%。
+    _revisions = []
+    _sources = state.independent_sources()
+    if gate.get("passed") and len(_sources) < 2:
+        _reason = f"独立证据来源 {len(_sources)} 个 < 2（硬门拦截）"
+        gate = {**gate, "passed": False,
+                "reasons": list(gate.get("reasons") or []) + [_reason]}
+        conclusion["gate"] = gate
+        status = "blocked_by_critic"
+        _revisions.append({"action": "block_conclusion",
+                           "detail": _reason})
+    _valid_ids = {e["id"] for e in state.evidence}
+    _raw_claims = [c for c in (conclusion.get("claims")
+                               or state.llm_claims or [])
+                   if isinstance(c, dict)]
+    if not _raw_claims and conclusion.get("findings"):
+        # 分析链结论断言承载于 findings（专家发现）：同口径派生断言
+        _raw_claims = [{"kind": f.get("kind"), "agent": f.get("expert"),
+                        "text": f.get("text"),
+                        "evidence_ids": f.get("evidence_ids") or [],
+                        "speculated": bool(f.get("speculated"))}
+                       for f in conclusion["findings"]
+                       if isinstance(f, dict)]
+    _cited_claims, _stripped = [], []
+    for _c in _raw_claims:
+        _refs = [r for r in (_c.get("evidence_ids") or []) if r in _valid_ids]
+        if _refs:
+            _cited_claims.append({**_c, "evidence_ids": _refs,
+                                  "speculated": False})
         else:
-            conclusion.setdefault("result_quality", "insufficient_evidence")
+            _stripped.append({**_c, "evidence_ids": [],
+                              "speculated": True, "label": "推测（无证据）"})
+    _coverage_before = (round(len(_cited_claims) / len(_raw_claims), 3)
+                        if _raw_claims else 0.0)
+    if _stripped:
+        conclusion["speculations"] = _stripped
+        _revisions.append({
+            "action": "strip_uncited_claims",
+            "detail": f"{len(_stripped)} 条断言无有效证据引用，已剥离为推测"
+                      "（不计入结论断言）",
+            "stripped_texts": [str(s.get("text") or "")[:80]
+                               for s in _stripped[:5]]})
+    if gate.get("passed") and not _cited_claims:
+        _reason = "结论断言缺少证据引用（无带引用断言，硬门拦截）"
+        gate = {**gate, "passed": False,
+                "reasons": list(gate.get("reasons") or []) + [_reason]}
+        conclusion["gate"] = gate
+        status = "blocked_by_critic"
+        _revisions.append({"action": "block_conclusion", "detail": _reason})
+    conclusion["claims"] = _cited_claims
+    _cited_union = sorted({r for c in _cited_claims
+                           for r in c["evidence_ids"]})
+    conclusion["evidence_ids"] = _cited_union
+    conclusion["citation_coverage"] = _coverage_before
+    conclusion["citation_coverage_assertive"] = (
+        1.0 if _cited_claims else 0.0)
+    if not gate.get("passed"):
+        if conclusion.get("verdict") not in (None, "insufficient_evidence"):
+            conclusion["blocked_verdict"] = conclusion.get("verdict")
+            conclusion["verdict"] = "insufficient_evidence"
+            conclusion["verdict_label"] = "证据不足"
+        conclusion["result_quality"] = "insufficient_evidence"
+        if not any(r.get("action") == "block_conclusion" for r in _revisions):
+            _revisions.append({
+                "action": "block_conclusion",
+                "detail": "Critic 门禁未通过，结论停在证据不足："
+                          + "；".join(gate.get("reasons") or [])[:300]})
+    elif _stripped:
+        conclusion["result_quality"] = "partial"
+        conclusion["coverage_downgrade"] = (
+            f"剥离 {len(_stripped)} 条无引用断言后放行，"
+            f"剥离前覆盖率 {_coverage_before}")
+    else:
+        conclusion.setdefault("result_quality", "verified")
+    # 缺失清单：门禁原因 + 最终反思缺口 + 工具层缺失证据（事件明示缺什么）
+    try:
+        _final_reflection = reflect_fn(state)
     except Exception:
-        pass
-    _emit("critic.completed", {"passed": gate.get("passed"),
-                               "reasons": gate.get("reasons"),
-                               "result_quality": conclusion.get("result_quality")})
+        _final_reflection = None
+    _missing = []
+    if not gate.get("passed"):
+        _missing += list(gate.get("reasons") or [])
+        if _final_reflection is not None:
+            _missing += [f"缺证据种类：{k}"
+                         for k in _final_reflection.missing_kinds]
+        if len(_sources) < 2:
+            _missing.append(f"独立证据来源（需 ≥2 个，当前 {len(_sources)} 个）")
+        _missing += [str(m.get("reason") or m)
+                     for m in state.missing_evidence]
+        _missing += [str(m) for m in (conclusion.get("missing_items") or [])]
+    _missing = list(dict.fromkeys(_missing))
+    conclusion["missing"] = _missing
+    if _missing:
+        conclusion["missing_items"] = list(dict.fromkeys(
+            list(conclusion.get("missing_items") or []) + _missing))
+    # Critic 链路事件：质疑逐条 → 修正动作 → 终审汇总 → 结论发出
+    _challenges = gate.get("challenges") or []
+    for _ch in _challenges[:20]:
+        if isinstance(_ch, dict):
+            _emit("critic.challenge",
+                  {"issue_type": _ch.get("issue_type"),
+                   "severity": _ch.get("severity"),
+                   "detail": str(_ch.get("detail") or "")[:300],
+                   "target_claim": str(_ch.get("target_claim") or "")[:120],
+                   "suggested_evidence":
+                       str(_ch.get("suggested_evidence") or "")[:200],
+                   "resolvable_by_refetch":
+                       bool(_ch.get("resolvable_by_refetch")),
+                   "execution_mode": state.mode})
+    for _rev in _revisions:
+        _emit("critic.revision", {**_rev, "execution_mode": state.mode})
+    _emit("critic.completed",
+          {"passed": bool(gate.get("passed")),
+           "reasons": gate.get("reasons") or [],
+           "challenge_count": len(_challenges),
+           "revision_count": len(_revisions),
+           "independent_source_count": len(_sources),
+           "independent_sources": _sources,
+           "citation_coverage": _coverage_before,
+           "citation_coverage_assertive":
+               conclusion["citation_coverage_assertive"],
+           "missing": _missing,
+           "result_quality": conclusion.get("result_quality"),
+           "execution_mode": state.mode})
+    _first_tool = next((e for e in state.chain_events
+                        if e["type"] == "tool.started"), None)
+    _first_tool_latency = (_first_tool or {}).get("elapsed_ms")
+    conclusion["real_chain"] = {
+        "execution_mode": state.mode,
+        "event_count": len(state.chain_events) + 1,
+        "event_types": [e["type"] for e in state.chain_events]
+                       + ["conclusion.emitted"],
+        "first_tool_latency_ms": _first_tool_latency,
+        "tool_call_count": state.tool_calls_total,
+        "rounds": state.steps,
+        "independent_source_count": len(_sources),
+        "citation_coverage_assertive":
+            conclusion["citation_coverage_assertive"],
+        "events": state.chain_events,
+    }
+    loop_meta["execution_mode"] = state.mode
+    loop_meta["first_tool_latency_ms"] = _first_tool_latency
+    loop_meta["chain_event_count"] = len(state.chain_events) + 1
+    _emit("conclusion.emitted",
+          {"status": "concluded" if gate.get("passed") else "blocked",
+           "verdict": conclusion.get("verdict"),
+           "verdict_label": conclusion.get("verdict_label"),
+           "execution_mode": state.mode,
+           "evidence_ids": _cited_union,
+           "claims": [{"text": str(c.get("text") or "")[:120],
+                       "evidence_ids": c["evidence_ids"]}
+                      for c in _cited_claims[:10]],
+           "citation_coverage_assertive":
+               conclusion["citation_coverage_assertive"],
+           "independent_source_count": len(_sources),
+           "missing": _missing, "stop_reason": stop_reason,
+           "result_quality": conclusion.get("result_quality"),
+           "tool_call_count": state.tool_calls_total,
+           "steps": state.steps,
+           "first_tool_latency_ms": _first_tool_latency})
     # 案例记忆：仅 Critic 通过的结论沉淀（失败推测不入长期记忆）
     if gate.get("passed") and conclusion.get("result_quality") in ("verified", "partial"):
         try:

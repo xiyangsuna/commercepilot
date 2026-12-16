@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { fmtTime, toast } from './shared';
+import { DOMAIN_MATCH } from './agentHandoff';
 import { ACTIVE_RUN_STATUSES, WAITING_RUN_STATUSES } from './agent/RunList';
 import { domainLabel, isToday } from './agent/statusMeta';
 import { roleLabel } from './agent/PlanView';
@@ -33,18 +34,7 @@ const KIND_LABELS: Record<string, string> = {
   supervisor_todo: '编排待办',
 };
 
-const DOMAIN_MATCH: Record<string, string[]> = {
-  selection: ['selection', 'products'],
-  listing: ['listing', 'selection'],
-  products: ['products', 'selection'],
-  orders: ['orders', 'aftersale'],
-  inventory: ['inventory', 'orders'],
-  customers: ['customers', 'support'],
-  support: ['support', 'customers'],
-  marketing: ['marketing'],
-  hotspots: ['market', 'hotspots'],
-  review: ['review'],
-};
+// 域匹配口径与 AgentHandoffBar 共用单一真源（agentHandoff.DOMAIN_MATCH），避免两处漂移。
 
 interface RunSummary {
   running: AgentRunListItem[];

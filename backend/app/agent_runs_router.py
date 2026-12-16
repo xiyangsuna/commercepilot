@@ -17,8 +17,9 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from . import agent_coordinator, agent_events, agent_run_store as store
 from .agent_dto import (
     ApprovalDecision, ApprovalDecisionRequest, CommandRequest,
-    CreateTaskRequest, CreateTaskResponse, PlanConfirmRequest, RunStatus,
-    TaskMessageRequest,
+    CreateTaskRequest, CreateTaskResponse, CreateThreadRequest,
+    CreateTurnRequest, PlanConfirmRequest, RunStatus, SessionGrantRequest,
+    SteerRequest, TaskMessageRequest,
 )
 
 logger = logging.getLogger("commercepilot.agent_runs")
@@ -61,6 +62,8 @@ def _guard(fn):
         return _err(str(e), 409, "invalid_transition")
     except store.FencingError as e:
         return _err(str(e), 409, "fencing_conflict")
+    except store.RunTerminalError as e:
+        return _err(str(e), 409, "run_terminal")
     except Exception:
         logger.exception("agent runs endpoint failed")
         return _err("Agent 运行服务暂时不可用，请稍后重试", 500, "internal_error")
@@ -97,6 +100,9 @@ def _allowed_actions(run, approvals=None) -> list:
         actions.append("confirm_plan")
     if st == "waiting_input":
         actions.append("send_message")
+    if st in ("queued", "planning", "running", "waiting_input",
+              "waiting_approval", "paused", "pausing"):
+        actions.append("steer")
     if st in ("failed", "cancelled", "interrupted"):
         actions.append("retry")
     if approvals and any(a["status"] == "pending" for a in approvals):
@@ -128,6 +134,8 @@ def _snapshot(run) -> dict:
     return {
         "run_id": run["run_id"],
         "task_id": run["task_id"],
+        "thread_id": run.get("thread_id") or run["task_id"],
+        "turn_index": int(run.get("turn_index") or 1),
         "parent_run_id": run["parent_run_id"],
         "attempt_id": run["attempt_id"],
         "goal": run["goal"],
@@ -162,6 +170,7 @@ def _snapshot(run) -> dict:
                                           offset=max(0, evidence_total - 5)),
         },
         "approvals": approvals,
+        "steers": store.list_steers(run["run_id"]),
         "created_at": run["created_at"],
         "updated_at": run["updated_at"],
     }
@@ -221,6 +230,183 @@ def task_detail(task_id: str, request: Request):
             "messages": store.list_messages(task_id),
             "active_run": _snapshot(run) if run else None,
         }
+    return _guard(_do)
+
+
+# ---------------------------------------------------------------- 线程/轮次
+@router.get("/api/agent/threads")
+def list_threads(request: Request,
+                 limit: int = Query(50, ge=1, le=200),
+                 offset: int = Query(0, ge=0),
+                 q: Optional[str] = None):
+    def _do():
+        owner = None if _is_admin(request) else _owner_id(request)
+        items = store.list_threads(owner, limit=limit, offset=offset, q=q)
+        return {"items": items, "total": len(items),
+                "limit": limit, "offset": offset}
+    return _guard(_do)
+
+
+@router.post("/api/agent/threads", status_code=202)
+def create_thread(req: CreateThreadRequest, request: Request):
+    """建线程 + 首轮（与 POST /api/agent/tasks 同口径，响应多 thread 字段）。"""
+    def _do():
+        req.idempotency_key = _idem_key(request, req.idempotency_key)
+        task_id, run_id = store.create_task_run(_owner_id(request), req)
+        try:
+            agent_coordinator.dispatch_pending()
+        except Exception:
+            logger.exception("创建后派发失败（Outbox 将由 dispatcher 重投）")
+        run = store.get_run(run_id)
+        return {
+            "thread_id": task_id, "task_id": task_id, "run_id": run_id,
+            "turn_id": f"{task_id}:turn-1:{run_id}",
+            "turn_index": int(run.get("turn_index") or 1),
+            "status": run["run_status"], "version": run["version"],
+            "next_action": "wait_for_plan",
+            "thread": store.thread_summary(task_id),
+        }
+    return _guard(_do)
+
+
+@router.get("/api/agent/threads/{thread_id}")
+def thread_detail(thread_id: str, request: Request):
+    def _do():
+        _owned_task(request, thread_id)
+        detail = store.get_thread(thread_id)
+        if detail is None:
+            raise store.NotFound("线程不存在")
+        return detail
+    return _guard(_do)
+
+
+@router.post("/api/agent/threads/{thread_id}/turns", status_code=202)
+def create_turn(thread_id: str, req: CreateTurnRequest, request: Request):
+    """同线程新轮次：继承上一轮结论/成果引用进入计划上下文。"""
+    def _do():
+        task = _owned_task(request, thread_id)
+        req.idempotency_key = _idem_key(request, req.idempotency_key)
+        _tid, run_id, turn_index = store.create_turn(
+            task.get("owner_id"), thread_id, req)
+        try:
+            agent_coordinator.dispatch_pending()
+        except Exception:
+            logger.exception("新轮次派发失败（Outbox 将由 dispatcher 重投）")
+        run = store.get_run(run_id)
+        return {
+            "thread_id": thread_id, "task_id": thread_id,
+            "run_id": run_id, "turn_index": turn_index,
+            "turn_id": f"{thread_id}:turn-{turn_index}:{run_id}",
+            "status": run["run_status"], "version": run["version"],
+            "next_action": "wait_for_plan",
+            "thread": store.thread_summary(thread_id),
+        }
+    return _guard(_do)
+
+
+# ---------------------------------------------------------------- Steer
+@router.post("/api/agent/runs/{run_id}/steer", status_code=202)
+def steer_run(run_id: str, req: SteerRequest, request: Request):
+    """运行中转向：落库 + steer.received，下一步边界注入计划上下文。
+
+    终态运行返回 409 run_terminal；幂等键命中返回既有 steer
+    （deduped=true，不重复发事件）。
+    """
+    def _do():
+        run = _owned_run(request, run_id)
+        idem = _idem_key(request, req.idempotency_key)
+        steer, deduped = store.add_steer(
+            run_id, req.message, idem_key=idem,
+            author=_owner_id(request))
+        if not deduped:
+            st = run["run_status"]
+            if st == "waiting_input":
+                run = store.transition(
+                    run_id, RunStatus.planning,
+                    event_type="input.received",
+                    event_payload={"steer_id": steer["steer_id"],
+                                   "via": "steer"})
+                agent_coordinator._dispatch_run(run)
+            elif st in ("queued", "planning", "running"):
+                # 派发兜底：执行线在下一步边界应用（租约防并发重复执行）
+                agent_coordinator._dispatch_run(run)
+        return {
+            "steer_id": steer["steer_id"], "run_id": run_id,
+            "thread_id": steer.get("thread_id"),
+            "status": steer["status"], "deduped": deduped,
+            "received_at": steer["received_at"],
+            "applied_at": steer.get("applied_at"),
+            "run_status": (store.get_run(run_id) or {}).get("run_status"),
+        }
+    return _guard(_do)
+
+
+# ---------------------------------------------------------------- 会话授权
+def _tool_side_effect(tool_name: str):
+    try:
+        from . import tools_robust
+        return tools_robust.get_spec(tool_name).side_effect
+    except Exception:
+        return None
+
+
+def _grant_audit_event(thread_id, event_type, payload):
+    """授权审计事件落线程最近运行的事件流（无运行则跳过，授权行本身留痕）。"""
+    detail = store.get_thread(thread_id)
+    run_id = (detail or {}).get("thread", {}).get("last_run_id")
+    if run_id:
+        agent_events.emit(run_id, event_type, payload)
+
+
+@router.post("/api/agent/threads/{thread_id}/grants", status_code=201)
+def create_grant(thread_id: str, req: SessionGrantRequest, request: Request):
+    """两级安全会话授权：仅 commit 类工具可授权（read/draft 本就自动放行）。"""
+    def _do():
+        task = _owned_task(request, thread_id)
+        side_effect = _tool_side_effect(req.tool_name)
+        if side_effect is None:
+            return _err(f"工具 {req.tool_name} 未注册", 422, "unknown_tool")
+        if side_effect != "commit":
+            return _err(
+                f"工具 {req.tool_name} 为 {side_effect} 类，本就自动放行，"
+                "无需会话授权", 422, "grant_not_applicable")
+        expires_at = req.expires_at
+        if req.ttl_seconds:
+            from datetime import datetime, timedelta, timezone
+            expires_at = (datetime.now(timezone.utc)
+                          + timedelta(seconds=req.ttl_seconds)).isoformat()
+        grant, deduped = store.create_grant(
+            thread_id, req.tool_name, task.get("owner_id"),
+            expires_at=expires_at)
+        if not deduped:
+            _grant_audit_event(thread_id, "session_grant.created", {
+                "grant_id": grant["grant_id"], "tool_name": req.tool_name,
+                "thread_id": thread_id, "expires_at": expires_at,
+                "actor": _owner_id(request)})
+        return {**grant, "deduped": deduped}
+    return _guard(_do)
+
+
+@router.get("/api/agent/threads/{thread_id}/grants")
+def list_grants(thread_id: str, request: Request):
+    def _do():
+        _owned_task(request, thread_id)
+        items = store.list_grants(thread_id)
+        return {"items": items, "total": len(items)}
+    return _guard(_do)
+
+
+@router.delete("/api/agent/threads/{thread_id}/grants/{tool_name}")
+def revoke_grant(thread_id: str, tool_name: str, request: Request):
+    def _do():
+        _owned_task(request, thread_id)
+        grant = store.revoke_grant(thread_id, tool_name)
+        if grant is None:
+            return _err("该工具无生效中的会话授权", 404, "grant_not_found")
+        _grant_audit_event(thread_id, "session_grant.revoked", {
+            "grant_id": grant["grant_id"], "tool_name": tool_name,
+            "thread_id": thread_id, "actor": _owner_id(request)})
+        return grant
     return _guard(_do)
 
 

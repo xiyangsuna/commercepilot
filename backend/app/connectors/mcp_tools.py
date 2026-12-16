@@ -126,16 +126,41 @@ _TOOL_FNS = {
 }
 
 
+def _descriptor_annotations(name: str) -> dict:
+    """MCP safety annotations（Freefall MCP 模式）：发送类为站外
+    commit（MCP 面经审批门），查询类为 read。"""
+    _fn, _scope, category, idempotent = _TOOL_FNS[name]
+    is_send = name.startswith("send_")
+    return {"readOnlyHint": category == "perception",
+            "destructiveHint": is_send,
+            "idempotentHint": bool(idempotent),
+            "side_effect": "commit" if is_send else
+            ("draft" if name == "request_approval" else "read"),
+            "risk_level": "medium" if is_send else "low",
+            "approval_required": is_send,
+            "safety_gate": "approval+dry_run_preview+decider_risk"
+            if is_send else "gateway"}
+
+
+for _d in MCP_TOOL_DESCRIPTORS:
+    _d["annotations"] = _descriptor_annotations(_d["name"])
+
+
 def build_connector_tool_specs():
     """返回 tools_robust.ToolSpec 列表（协调者并入 build_robust_specs）。"""
     from ..tools_robust import ToolSpec
     desc = {d["name"]: d["description"] for d in MCP_TOOL_DESCRIPTORS}
     specs = []
     for name, (fn, scope, category, idempotent) in _TOOL_FNS.items():
+        ann = _descriptor_annotations(name)
         specs.append(ToolSpec(
             name=name, fn=fn, description=desc[name],
             timeout_s=15.0, max_retries=2, idempotent=idempotent,
-            permission_scope=tuple(scope), category=category))
+            permission_scope=tuple(scope), category=category,
+            side_effect=ann["side_effect"], risk_level=ann["risk_level"],
+            input_schema=next(d["inputSchema"] for d in MCP_TOOL_DESCRIPTORS
+                              if d["name"] == name),
+            result_provenance="connectors.mcp_tools"))
     return specs
 
 

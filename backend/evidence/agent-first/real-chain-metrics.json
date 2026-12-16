@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-12-16T05:17:48.898466+00:00",
+  "source": "backend/tests/test_real_chain.py",
+  "metrics": [
+    {
+      "name": "avg_tool_calls_per_task",
+      "threshold": "实测记录",
+      "measured": 3.08,
+      "unit": "calls/task",
+      "passed": true,
+      "measured_at": "2026-12-16T05:17:48.895747+00:00",
+      "environment": "pytest 隔离测试库（SQLite tmp），无真实 LLM Key；LLM 路径为注入 mock transport，规则路径为真实服务/假价格源",
+      "note": "样本任务数 13（循环+Supervisor 场景）"
+    },
+    {
+      "name": "evidence_citation_coverage",
+      "threshold": "1.0",
+      "measured": 1.0,
+      "unit": "ratio",
+      "passed": true,
+      "measured_at": "2026-12-16T05:17:48.895757+00:00",
+      "environment": "pytest 隔离测试库（SQLite tmp），无真实 LLM Key；LLM 路径为注入 mock transport，规则路径为真实服务/假价格源",
+      "note": "放行结论断言 23/23 带有效evidence 引用（无引用断言经 critic.revision 剥离）"
+    },
+    {
+      "name": "first_tool_event_latency_ms",
+      "threshold": "实测记录（中位/p95）",
+      "measured": {
+        "median": 63.5,
+        "p95": 290,
+        "n": 10
+      },
+      "unit": "ms",
+      "passed": true,
+      "measured_at": "2026-12-16T05:17:48.895597+00:00",
+      "environment": "pytest 隔离测试库（SQLite tmp），无真实 LLM Key；LLM 路径为注入 mock transport，规则路径为真实服务/假价格源",
+      "note": "run 起点（plan.created）→首个 tool.started 的链路 elapsed_ms；Supervisor 路径另以事件occurred_at 差计入样本"
+    },
+    {
+      "name": "no_evidence_block_rate",
+      "threshold": "1.0",
+      "measured": 1.0,
+      "unit": "ratio",
+      "passed": true,
+      "measured_at": "2026-12-16T05:17:48.895763+00:00",
+      "environment": "pytest 隔离测试库（SQLite tmp），无真实 LLM Key；LLM 路径为注入 mock transport，规则路径为真实服务/假价格源",
+      "note": "无证据/单来源/无引用场景 4/4 被拦截为证据不足"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Check, Copy, Eye, Headset, ImageOff, RefreshCw, Search, X } from 'lucide-react';
 import { friendlyError } from '../api';
+import AgentHandoffBar from './AgentHandoffBar';
 import { aftersaleApi, type AftersaleCase, type AftersaleDetail, type AftersaleStage } from '../api-re';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -252,6 +253,23 @@ export default function AftersaleCenter({ onTransferToSupport }: {
         actions={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
       />
       <p className="mt-1 text-sm text-muted-foreground">交易中心 · 按订单聚合退款/退货协商，与客服咨询分开处理。</p>
+
+      <AgentHandoffBar
+        domain="aftersale"
+        domainLabel="交易中心"
+        route="aftersale"
+        resourceIds={selectedIds}
+        selection={{
+          filters: { stage: filters.stage, platform: filters.platform, keyword: filters.keyword, demo: filters.demo },
+          views, selected_count: selectedIds.length,
+        }}
+        contextSummary={`待处理售后 ${views.all} 单 · 协商中 ${views.negotiating} 单 · 已选 ${selectedIds.length} 单`}
+        presets={[
+          { label: '梳理售后积压', instruction: '梳理当前售后工单积压，按金额与时效排序，给出每单的处置建议与话术草稿；先不要发送。', artifacts: ['support_draft', 'disposition_plan'], title: '售后积压梳理' },
+          { label: '为已选售后拟方案', instruction: '针对当前已选售后单，结合订单与政策依据给出退款/退货处置方案与协商话术草稿；先不要发送。', artifacts: ['support_draft'], title: '售后处置方案' },
+        ]}
+        className="mt-3"
+      />
 
       <div className="mt-4">
         <SavedViewTabs

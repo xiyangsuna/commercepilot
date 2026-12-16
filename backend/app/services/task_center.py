@@ -709,7 +709,7 @@ def _office_conclude(state):
         verdict, label = "insufficient_evidence", "证据不足"
         text = "办公任务未通过门禁：" + "；".join(gate["reasons"])
     conclusion = {"verdict": verdict, "verdict_label": label, "conclusion": text,
-                  "gate": gate, "draft_markdown": draft,
+                  "gate": gate, "claims": claims, "draft_markdown": draft,
                   "analysis_mode": "loop_custom_office", "mode_label": "办公任务（自主循环）",
                   "missing_items": gate["reasons"],
                   "next_actions": ["人工批准草稿后使用"] if gate["passed"] else ["补齐附件或站内数据后重跑"]}

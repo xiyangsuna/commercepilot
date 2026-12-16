@@ -7,12 +7,14 @@ import { EmptyState } from '@/components/ui/empty-state';
 import type { AgentEvidence } from '../../types';
 import { domainLabel, fmtDateTime, shortHash } from './statusMeta';
 
-export default function EvidencePanel({ evidence, total, loading, onLoadMore, onRefresh }: {
+export default function EvidencePanel({ evidence, total, loading, onLoadMore, onRefresh, highlightId }: {
   evidence: AgentEvidence[];
   total: number;
   loading?: boolean;
   onLoadMore?: () => void;
   onRefresh?: () => void;
+  /** 对话流证据 chip 点击时高亮对应条目。 */
+  highlightId?: string;
 }) {
   return (
     <div className="space-y-3">
@@ -35,7 +37,11 @@ export default function EvidencePanel({ evidence, total, loading, onLoadMore, on
       ) : (
         <ul className="space-y-2">
           {evidence.map((item) => (
-            <li key={item.evidence_id} className="rounded-lg border p-3 text-sm">
+            <li
+              key={item.evidence_id}
+              id={`evidence-${item.evidence_id}`}
+              className={`rounded-lg border p-3 text-sm ${highlightId && item.evidence_id === highlightId ? 'border-primary ring-2 ring-primary/30' : ''}`}
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="flex items-center gap-1 font-medium"><Database className="h-3.5 w-3.5 text-muted-foreground" />{item.source}</span>
                 {item.domain && <Badge variant="secondary" className="text-[11px]">{domainLabel(item.domain)}</Badge>}

@@ -1,0 +1,84 @@
+{
+ "generated_at": "2026-12-16",
+ "round": "codex-workbench-freefall",
+ "sources": {
+  "codex-workbench-metrics.json": [
+   {
+    "name": "core_read_p95_ms",
+    "threshold": "p95 ≤ 200",
+    "measured": 142.5,
+    "unit": "ms",
+    "passed": true
+   },
+   {
+    "name": "event_visible_p95_ms",
+    "threshold": "p95 ≤ 1000",
+    "measured": 142.7,
+    "unit": "ms",
+    "passed": true
+   },
+   {
+    "name": "steer_apply_latency_ms",
+    "threshold": "p95 ≤ 1000",
+    "measured": 570,
+    "unit": "ms",
+    "passed": true
+   },
+   {
+    "name": "stream_first_token_latency_ms",
+    "threshold": "实测记录（mock 流）",
+    "measured": 72,
+    "unit": "ms",
+    "passed": true
+   },
+   {
+    "name": "task_accept_p95_ms",
+    "threshold": "p95 ≤ 1000",
+    "measured": 1019.6,
+    "unit": "ms",
+    "passed": false
+   },
+   {
+    "name": "threads_list_p95_ms",
+    "threshold": "p95 ≤ 1000",
+    "measured": 29.5,
+    "unit": "ms",
+    "passed": true
+   }
+  ],
+  "real-chain-metrics.json": [
+   {
+    "name": "avg_tool_calls_per_task",
+    "threshold": "实测记录",
+    "measured": 3.08,
+    "unit": "calls/task",
+    "passed": true
+   },
+   {
+    "name": "evidence_citation_coverage",
+    "threshold": "1.0",
+    "measured": 1.0,
+    "unit": "ratio",
+    "passed": true
+   },
+   {
+    "name": "first_tool_event_latency_ms",
+    "threshold": "实测记录（中位/p95）",
+    "measured": {
+     "median": 11.5,
+     "p95": 206,
+     "n": 10
+    },
+    "unit": "ms",
+    "passed": true
+   },
+   {
+    "name": "no_evidence_block_rate",
+    "threshold": "1.0",
+    "measured": 1.0,
+    "unit": "ratio",
+    "passed": true
+   }
+  ]
+ }
+}

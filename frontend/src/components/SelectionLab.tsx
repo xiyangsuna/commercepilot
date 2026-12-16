@@ -16,6 +16,7 @@ import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
 import { DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingState, MarketBadge, PageShell, ScoreBar, SectionCard, StatusBadge, money, percent, toast } from './shared';
 import type { SelectionSeed } from '../App';
+import AgentHandoffBar from './AgentHandoffBar';
 
 const DEFAULT_WEIGHTS: Scores = { demand: 0.25, competition: 0.2, margin: 0.25, trend: 0.15, risk: 0.15 };
 /** 利润面板的 what-if 初始假设（可调）；后端结论使用管理端商家成本配置，不受此处影响。 */
@@ -841,6 +842,24 @@ export default function SelectionLab({
         </>
       )}
     >
+      <AgentHandoffBar
+        domain="selection"
+        domainLabel="选品决策"
+        route="selection"
+        resourceIds={checkedIds.length ? checkedIds : selectedId ? [selectedId] : []}
+        selection={{
+          keyword, market: queryMarket, budget,
+          verdict_filter: verdictFilter, provenance_filter: provenanceFilter,
+          candidate_count: candidates.length,
+          selected_candidate: selected ? { id: selected.id, name: selected.name, verdict: selected.verdict, total_score: selected.total_score } : null,
+        }}
+        contextSummary={`关键词「${keyword || '未填写'}」· 候选 ${candidates.length} 个 · 已勾选 ${checkedIds.length} 个`}
+        presets={[
+          { label: '判断入场机会', instruction: `基于真实价格与成本依据判断「${keyword || '当前方向'}」是否值得进入，给出结论与证据；证据不足时明确说缺什么，不要用模拟数据补齐。`, artifacts: ['selection_report'], title: `选品入场判断：${keyword || '当前方向'}` },
+          { label: '对比已勾选候选', instruction: '对比当前已勾选候选（价格、成本口径、样本量、利润空间），排出优先级并说明取舍理由。', artifacts: ['selection_report'], title: '候选对比' },
+          { label: '为胜出候选备物料', instruction: '为当前最优候选准备上架物料草稿要点（标题方向、卖点、定价依据），先不要上架。', artifacts: ['selection_report', 'listing_draft'], title: '胜出候选物料要点' },
+        ]}
+      />
       <SectionCard title="查询条件" description="关键词、市场与启动预算决定候选池与回本测算基准">
         <div className="flex flex-wrap items-end gap-3">
           <FormField label="关键词" error={queryError} className="min-w-[240px] flex-1">

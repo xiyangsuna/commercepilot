@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { DataTable, EmptyState, ErrorState, FormField, LoadingState, MetricCard, PageShell, SectionCard, fmtTime, toast } from './shared';
+import AgentHandoffBar from './AgentHandoffBar';
 
 // ---- 评价管理本地接口封装：相对路径 + credentials。
 // 协调者合并 api.ts 后可替换为 api.* 方法（签名见模块汇报）。
@@ -229,6 +230,23 @@ export default function ReviewsCenter() {
         <ErrorState text={error} onRetry={() => void load()} />
       ) : (
         <div className="space-y-4">
+          <AgentHandoffBar
+            domain="reviews"
+            domainLabel="客户中心"
+            route="reviews"
+            resourceIds={[]}
+            selection={{
+              filters: { sentiment: filters.sentiment, attribution: filters.attribution, status: filters.status, keyword: filters.keyword },
+              total: data?.total ?? null,
+              negative_count: negativeCount,
+              unhandled_count: unhandledCount,
+            }}
+            contextSummary={`评价 ${data?.total ?? 0} 条 · 差评 ${negativeCount} 条 · 未处理 ${unhandledCount} 条`}
+            presets={[
+              { label: '差评归因与回复草稿', instruction: '归因当前筛选下差评（商品/物流/服务），按商品汇总问题并生成回复草稿；先不要发送。', artifacts: ['support_draft', 'review_report'], title: '差评归因' },
+              { label: '物料修补清单', instruction: '基于差评归因生成物料修补清单（标题/详情/规格说明/包装），按影响排序；先不要发布。', artifacts: ['listing_draft', 'disposition_plan'], title: '物料修补清单' },
+            ]}
+          />
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="评价总数" value={data?.total ?? 0} icon={<ClipboardList />} />
             <MetricCard title="平均评分" value={data?.avg_rating != null ? `${data.avg_rating} 星` : '暂无'} icon={<Star />} />

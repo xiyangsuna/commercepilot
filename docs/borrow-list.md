@@ -52,3 +52,90 @@
 | Outbox/租约/fencing | 事务 Outbox 与租约模式（业界通用模式） | 模式非代码 | 薄自研于既有 db.conn 抽象（无成熟库与现有双模式 DB 层契合，引入框架级 outbox 库耦合过重） |
 | 统计区间 | Wilson 区间/标准库统计 | PSF | 基线对照与门禁显著性标注 |
 | 前端 diff/虚拟列表 | jsdiff、@tanstack/react-virtual（既有） | BSD/MIT | 审批 Diff 与长列表复用 |
+
+## Freefall 集成借用决策（2026-12-16）
+
+研读对象：walidboulanouar/freefall（GitHub 连接器只读研读，未运行其
+安装脚本/二进制，未整仓 vendoring）。许可证 MIT；活跃度：仓库持续
+提交（main 分支多模块演进：brain/decide/mcp/server/clients），含
+BENCHMARKS 与测试；契合度：其「语音+屏幕实时电脑操作」与本项目
+「商家后台浏览器操作」同属 computer-use，但本项目已有工具网关/
+审批/证据/预算体系，故只借设计模式、薄适配接入既有体系。
+
+| Freefall 模式 | 借/不借 | 本项目落地 |
+|---|---|---|
+| dry-run 默认安全门（Config.dry_run=True，CLI 须 --live 且确认才真执行，DryRunOnly 异常） | 借 | run 级 dry_run 标志贯通 supervisor：commit 工具只产 dry_run_preview artifact 零副作用；browser.click/fill 的 dry_run 预览返回计划与预期效果 |
+| planner+decider 两级分工（provider 规划 + decider 快速决策，含 local 离线启发式回退） | 借 | PLANNER_MODEL/DECIDER_MODEL 配置项；_role_client(planner/decider)，decider 做工具选择小步，未配置时 single_model_fallback 诚实标注，记账沿用既有 usage 口径带 model_role |
+| 流式动作+每步帧观察（brain loop 帧环 wait_for 下一帧确认效果） | 借（形态） | 每步动作前后截图取证落 evidence（sha256 关联 run/tool_call），动作后回读 snapshot 确认 |
+| 代码级安全门（发送/删除/付款/密码前确认） | 借 | 映射既有 side_effect 分级：browser.open_page/snapshot/preview=read，click/fill=commit+approval_required，经 tools_robust 网关审批门 |
+| Esc 两次全停 | 借（映射） | browser_tools interrupt 注册表 + 既有 pause/cancel 控制面 |
+| MCP server（FastMCP，外部 Agent 经同一安全门驱动） | 借（对齐） | BROWSER_MCP_DESCRIPTORS 与 connectors MCP 描述符同格式暴露，annotations 标 side_effect/approval/safety_gate，同一网关执行不另开通道 |
+| SwiftUI 桌面端/语音/STT/屏幕捕获 | 不借 | 本项目为 Web 商家运营台，无桌面端与语音场景；引入即重复造轮子且扩大攻击面 |
+| 桌面二进制/DMG/安装脚本 | 不借（红线） | 安全边界禁止运行；仅只读研读 |
+| 自主全桌面操作（任意应用） | 不借 | 数据红线：仅商家授权域名白名单（BROWSER_ALLOWLIST_DOMAINS），不绕登录墙/验证码/伪造账号，登录态由用户提供 storage_state 文件 |
+
+浏览器驱动选型：Playwright 官方（Apache-2.0）同步 API 薄适配
+（requirements 声明、惰性导入，未装返回 needs_config）；browser-use
+（MIT）为 LLM 自主浏览框架，与既有工具网关/审批体系重叠且自主性
+过强，不引入其运行时，仅借其 indexed elements 的 ref 交互形态
+（自研薄实现于 PlaywrightDriver.snapshot）。未复制 Freefall 源码；
+模式借鉴处已在 browser_tools.py 头注释署名。
+
+### Freefall 深度集成补充（2026-12-16 深度轮）
+
+用户强调重点集成、深度而非浅借鉴。本轮深度研读其 decide/
+safety/brain/mcp/providers/clock 模块后补齐（映射表见
+docs/codex-workbench-freefall.md）：
+
+| Freefall 机制 | 深度落地 | 与首轮差异 |
+|---|---|---|
+| Decider 类型化问题契约（predicate/choice/score + 答集校验 + MalformedDecision 失败关闭） | `decide()` 统一入口：结构化 JSON 校验（完整/类型/越界）、畸形回复失败关闭（风险按高、分诊转人工、路由保序）、超时丢弃迟到答案走启发式 | 首轮只有工具选择小步；本轮三类判断（路由/风险分级/审批分诊）全走同一契约 |
+| SafetyGate 顺序与 floor/fast_path（阈值 0.6、超时 2.5s、目标名地板） | `decider_risk_grade`：规格基线+目标/参数风险词地板（只扫目标不扫描述样板）+decider 分取 max；高风险增强审批且禁用会话授权自动放行；fast_path 映射 fast_track/fast_allow（后者商家 opt-in） | 首轮只有 side_effect 静态分级；本轮动态分级决定审批强度 |
+| Brain loop 帧环与 step_done（Frame seq、wait_change_after、再观察确认） | 浏览器帧环（frame_seq+sha256 哈希链、tool.progress 帧引用）+ `browser.loop` 观察→动作→再观察；LoopEngine 步末 step_done 判定（咨询性，证据门为准） | 首轮只有前后截图；本轮帧序可回放、链可校验、循环成工具 |
+| KillSwitch 端到端（Esc 全停、迟到动作不触发写） | run 取消令牌回调中断浏览器会话 + 写动作前复检 + 迟到丢弃（commit 记 unknown） | 首轮中断注册表与控制面并行未打通；本轮取消即中断 |
+| MCP server 同门暴露（FastMCP 工具面与站内同一安全门） | `connectors/mcp_server.py` stdio JSON-RPC：tools/list 带 safety annotations，commit 调用落待审批（预览+分级+分诊）不直接执行，批准后经审批引擎原子执行 | 首轮只有描述符对齐；本轮真实 MCP server 且有审批拦截测试 |
+| 离线 fake decider/provider 测试方式 | FakeDeciderClient（脚本化答案/模拟延迟/畸形回复）覆盖路由/分级/分诊/超时/失败关闭 | 新增 `tests/test_freefall_deep.py` 27 项 |
+
+未落地项及原因（诚实标注）：Decisions API/Jev/Nemotron 后端
+（无服务/key，structured 路径覆盖）、连续屏幕流变化门（按需
+取帧足够）、逐行命令即时执行（计划须先授权校验）、六时钟
+独立遥测表（以 latency/duration/帧时间戳近似）、语音/桌面端/
+坐标车道（无场景）。
+
+## Codex 式工作台前端借用决策（2026-12-16）
+
+| 项目 | 许可证/活跃度 | 契合度 | 决策 |
+|---|---|---|---|
+| assistant-ui/assistant-ui（@assistant-ui/react 0.15.40） | MIT；约 13.6k 星，2026-12 仍频繁发版；peer react ^18\|\|^19 与本项目 React 19.3.1 兼容 | 高：external-store runtime 正好适配本项目领域事件流（seq 保序、计划、审批、证据、steer） | 直接集成。useExternalStoreRuntime + Thread/Message/Composer 原语承载对话流、工具行、ToolGroup 折叠、流式光标、Web Speech 听写；自研薄适配层 AssistantChat.tsx（RunViewState→ThreadMessageLike 映射）。一处偏离：其队列 steer 语义与后端即时 steer 不符，发送用 submitMode="none" 直达后端。代价：工作台路由 chunk gzip 23.2kB→137kB（路由懒加载） |
+| dgesteves/signoff-ui | MIT v0.14.1；2026-10 创建约 17 星；peer 依赖 ai ^6\|\|^7 + @assistant-ui/react | 中：DiffReview 为文件 hunk 级 accept/reject，与本项目「产物版本/hash 绑定整单批准」契约不匹配 | 借交互模式不借包：统一 Diff（行号+等宽+增删计数、统一/并排切换）、批准范围分段控件（仅本次/本线程同类工具）、键盘 Y/E/N、风险徽标与影响范围行。理由：peer 依赖链重且语义不匹配 |
+| formulahendry/acp-ui | MIT，约 520 星 | 低：Vue+Tauri 技术栈无法集成 React 组件 | 借呈现模式：会话列表时间分组（今天/昨天/更早）、运行中呼吸状态点、模式/模型 pill、工具紧凑行 |
+| Vercel AI SDK UI（@ai-sdk/react） | Apache-2.0，活跃 | 中：UI Message Stream 协议与本项目领域事件流不匹配 | 未采用：assistant-ui external-store 适配成本更低、语义更贴 |
+
+视觉对齐 Codex App 蓝本 + assistant-ui 设计语言：克制浅色、细边框+
+微阴影、8px 间距体系、三档排版、等宽字体仅工具参数与 diff、工具行
+hover 展开、状态点呼吸动画、空状态与骨架屏、移动端抽屉边栏。未复制
+Codex 商标/图标/专有素材。
+
+## 数据拉取集成与真实性硬门借用决策（2026-12-16）
+
+用户要求：数据拉取查 GitHub 项目集成保证数据真实。父代理铁律核查
+后选定两项，本线落地如下（未复制第三方源码，均为包依赖/模式借鉴）。
+
+| 项目 | 许可证/活跃度 | 契合度 | 借了什么 | 没借/禁用 |
+|---|---|---|---|---|
+| unclecode/crawl4ai | Apache-2.0；约 89k 星；持续发版（0.6+ 线，2026-12 仍活跃） | 高：LLM 友好网页抓取+结构化抽取（JsonCssExtractionStrategy/CSS schema、markdown 生成），正补「公开商品/竞品/榜单页无 API 时的数据拉取」缺口 | pip 依赖集成（requirements `crawl4ai>=0.6.0,<1.0`，惰性导入）：AsyncWebCrawler + JsonCssExtractionStrategy 通用商品卡片 schema 作抽取层；自研薄适配层（backend/app/sources/crawl4ai_source.py）负责 URL 安全门/robots/限流/证据标注/落库缓存，接入既有 sources 注册与 domestic_price 回退链 | 其 stealth/undetected 浏览器模式、代理与指纹相关配置一律不启用：BrowserConfig 只设 headless+明示 UA；不绕登录墙/验证码/反爬，检出即拒绝 |
+| browser-use/browser-use | MIT；约 123k 星；活跃维护 | 中：LLM 自主浏览 Agent 框架，与本项目既有工具网关/审批/证据体系重叠，自主性过强，不引入运行时 | 仅借交互模式（自研薄实现于 browser_tools.py，BROWSER_POLICY 机器可读清单）：indexed elements（元素 index+ref 稳定引用）、元素签名失效校验（页面变化后旧 ref 拒绝）、动作规划（browser.plan 先规划逐步预期效果、commit 步标审批）、每步观察回读；快照强化 tag/type/可见性/禁用态，密码值掩码、href 脱敏 | 禁用清单（红线）：stealth/指纹伪装、过 bot 墙、验证码破解、代理轮换、UA 伪装、登录墙绕过；浏览器工具仍只用于公开页面与用户授权商家后台（白名单+审批门控不变） |
+
+真实性硬门（自研薄层，无成熟项目覆盖本项目证据等级口径）：
+证据分 api_direct（API 直连）/ web_extracted（网页抽取·待核验）/
+merchant_config / manual_import / demo 五级（sources/evidence_truth.py）。
+抽取证据带 source_url+fetched_at+content_hash+置信度+抽取方式标记；
+结论硬门：无真实证据不结论；含关键数字的独立证据不可溯源不采信；
+网页抽取证据无已核验独立源交叉时不支撑 go（结论等级标注待核验，
+候选层最高 watch）。回归测试见 backend/tests/test_crawl4ai_source.py
+（无证据不结论 / 单抽取源不 go / 交叉核验放行 / 数字溯源）。
+
+联调条件：本机未装 crawl4ai 时逻辑层以 fake fetcher 全绿，真实抓取
+路径标 needs_config；联调需 pip install crawl4ai + crawl4ai-setup
+（装浏览器）+ 配置 CRAWL4AI_ALLOWLIST_DOMAINS 与
+CRAWL4AI_SEARCH_URL_TEMPLATES 后对白名单公开页实抓复验。

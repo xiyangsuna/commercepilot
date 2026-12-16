@@ -15,6 +15,8 @@ import { CardSkeleton, ChartSkeleton, KpiGridSkeleton, TableSkeleton } from '@/c
 // 图表懒加载：recharts 分包不进首屏关键路径，KPI/待办先渲染，图表流式加载。
 const OverviewCharts = lazy(() => import('./OverviewCharts'));
 import { DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingState, MetricCard, PageShell, ProvenanceBadge, SectionCard, StatusBadge, fmtTime, toast } from './shared';
+import AgentHandoffBar from './AgentHandoffBar';
+import { createThreadHandoff, handoffErrorText, openHandoffResult } from './agentHandoff';
 import { useLiveEvent } from '../live/hooks';
 import type { RouteKey } from '../App';
 
@@ -131,6 +133,7 @@ async function seedHotspotToSelection(topic: string, market: string, onSelection
 
 export default function Overview({
   market,
+  agentWaiting = 0,
   onNavigate,
   onSelection,
   onAnalysis,
@@ -138,6 +141,8 @@ export default function Overview({
   onOpenAdmin,
 }: {
   market: string;
+  /** 统一 Agent 等待数（workspace 等待补充+等待批准，App 层同源下发，与导航角标一致）。 */
+  agentWaiting?: number;
   onNavigate: (route: RouteKey) => void;
   onSelection: (keyword: string, market?: string, budget?: number) => void;
   onAnalysis: (question: string) => void;
@@ -156,10 +161,6 @@ export default function Overview({
   const [connectors, setConnectors] = useState<ConnectorStatus | null>(null);
   const [sources, setSources] = useState<SourceItem[]>([]);
   const [busyKey, setBusyKey] = useState('');
-  const [teamOpen, setTeamOpen] = useState(false);
-  const [teamRun, setTeamRun] = useState<TeamRun | null>(null);
-  const [teamIndex, setTeamIndex] = useState(0);
-  const [teamRunning, setTeamRunning] = useState(false);
   const [detailRun, setDetailRun] = useState<TeamRun | null>(null);
   const [ordersMetrics, setOrdersMetrics] = useState<OrdersMetrics | null>(null);
   const [ordersMetricsError, setOrdersMetricsError] = useState('');
@@ -168,7 +169,6 @@ export default function Overview({
   const [ignoreReasons, setIgnoreReasons] = useState<Record<string, string>>({});
   const [drillCategory, setDrillCategory] = useState<string | null>(null);
   const [queueFilter, setQueueFilter] = useState<QueueFilter>('all');
-  const timerRef = useRef<number | null>(null);
   const queueRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async (silent = false) => {
@@ -249,10 +249,6 @@ export default function Overview({
     window.addEventListener(CACHE_UPDATED_EVENT, onCache);
     return () => window.removeEventListener(CACHE_UPDATED_EVENT, onCache);
   }, [load]);
-
-  useEffect(() => () => {
-    if (timerRef.current) window.clearInterval(timerRef.current);
-  }, []);
 
   const actionable = useMemo(() => actionableHotspots(hotspots), [hotspots]);
   const pendingRealTickets = useMemo(() => tickets.filter((ticket) => ticket.status === 'pending_approval' && !ticket.is_demo), [tickets]);
@@ -354,24 +350,8 @@ export default function Overview({
     return items.sort((a, b) => rank[a.priority] - rank[b.priority]);
   }, [actionable, awaitingRuns, connectorIssues, ordersMetrics, pendingProposals, pendingRealTickets, pendingSeedTickets.length, sourceIssues]);
 
-  const playTeam = useCallback((run: TeamRun) => {
-    if (timerRef.current) window.clearInterval(timerRef.current);
-    setTeamRun(run);
-    setTeamOpen(true);
-    setTeamIndex(0);
-    setTeamRunning(true);
-    timerRef.current = window.setInterval(() => {
-      setTeamIndex((index) => {
-        if (index >= run.steps.length) {
-          if (timerRef.current) window.clearInterval(timerRef.current);
-          setTeamRunning(false);
-          return index;
-        }
-        return index + 1;
-      });
-    }, 650);
-  }, []);
-
+  // 定版迁移：经营目标不再走 legacy runTeam 内联运行，统一建线程进工作台
+  // （计划/证据/审批/回执都在运行现场）；批准前不对外执行（约束默认全关）。
   const startTeam = async () => {
     if (goal.trim().length < 6) {
       setGoalError('目标至少 6 个字，便于 Agent 拆解任务');
@@ -380,12 +360,17 @@ export default function Overview({
     setGoalError('');
     setBusyKey('team');
     try {
-      const run = await api.runTeam(goal.trim(), market);
-      playTeam(run);
-      await load();
+      const result = await createThreadHandoff(
+        { domain: 'today', domainLabel: '今日运营', route: 'today', selection: { market } },
+        goal.trim(),
+        ['disposition_plan', 'review_report'],
+        goal.trim().slice(0, 24),
+      );
+      toast.success('线程已创建，正在进入工作台');
       onRunsChanged();
+      openHandoffResult(result);
     } catch (err) {
-      toast.error(friendlyError(err, 'Agent Team 运行失败'));
+      toast.error(handoffErrorText(err));
     } finally {
       setBusyKey('');
     }
@@ -397,7 +382,6 @@ export default function Overview({
       await api.resumeRun(id, decision);
       toast.success(decision === 'approve' ? '已批准运行' : '已拒绝运行');
       setDetailRun(null);
-      setTeamOpen(false);
       await load();
       onRunsChanged();
     } catch (err) {
@@ -633,6 +617,25 @@ export default function Overview({
     >
       {loading ? <OverviewSkeleton /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
+          <AgentHandoffBar
+            domain="today"
+            domainLabel="今日运营"
+            route="today"
+            resourceIds={[]}
+            selection={{
+              market,
+              pending_tickets: pendingRealTickets.length,
+              awaiting_runs: awaitingRuns.length,
+              pending_proposals: pendingProposals.length,
+              agent_waiting: agentWaiting,
+              actionable_hotspots: actionable.length,
+            }}
+            contextSummary={`待批工单 ${pendingRealTickets.length} · Agent 等待 ${agentWaiting} · 可行动热点 ${actionable.length}`}
+            presets={[
+              { label: '今日经营巡检', instruction: '巡检今日经营异常（订单、库存、客服、价格），按影响排序给我可执行方案；先不要对外执行。', artifacts: ['anomaly_report', 'disposition_plan'], title: '今日经营巡检' },
+              { label: '清待办计划', instruction: '把今日待办（工单、待审批、异常订单）排成处理顺序，标注每项的预期耗时与风险。', artifacts: ['disposition_plan'], title: '今日待办计划' },
+            ]}
+          />
           {/* 经营指标条：生意数字（订单导入/接口数据），无数据诚实空状态 */}
           {ordersMetricsError ? (
             <SectionCard title="今日经营" description="销售额/订单数/客单价来自订单数据">
@@ -696,7 +699,7 @@ export default function Overview({
           )}
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard title="今日待办" value={tickets.filter((t) => t.status === 'pending_approval').length + awaitingRuns.length + pendingProposals.length + (connectors?.pending_approvals ?? 0)} hint={`行动队列共 ${actions.length} 项（含订单/热点/提案）`} tone="primary" icon={<ListChecks />} caliber="待批准工单+待审批运行+待审批提案+连接器待审批，与导航角标同口径" source="工单/运行接口汇总" onClick={() => scrollToQueue('all')} actionLabel="查看行动队列" />
+            <MetricCard title="今日待办" value={tickets.filter((t) => t.status === 'pending_approval').length + awaitingRuns.length + pendingProposals.length + (connectors?.pending_approvals ?? 0) + agentWaiting} hint={`行动队列共 ${actions.length} 项（含订单/热点/提案）${agentWaiting > 0 ? `；Agent 等待处理 ${agentWaiting} 项` : ''}`} tone="primary" icon={<ListChecks />} caliber="待批准工单+待审批运行+待审批提案+连接器待审批+Agent 等待补充/批准（workspace），与导航角标同口径" source="工单/运行/workspace 接口汇总" onClick={() => scrollToQueue('all')} actionLabel="查看行动队列" />
             <MetricCard title="真实待批工单" value={pendingRealTickets.length} hint={pendingSeedTickets.length ? `另有 ${pendingSeedTickets.length} 条示例工单（演示数据）待核实` : '示例工单不计入真实待办'} tone={pendingRealTickets.length ? 'warning' : 'success'} caliber="状态为待批准的真实客户工单" source="客服工单接口" onClick={() => goQueue('support', { queue: 'pending_approval' })} actionLabel="去客服处理" />
             <MetricCard title="待发货订单" value={ordersMetrics?.pendingShip ?? '—'} noData={ordersMetrics != null && !ordersMetrics.hasOrders} hint={ordersMetrics?.refunding ? `另有 ${ordersMetrics.refunding} 单退款中` : '需及时履约，避免超时'} tone={(ordersMetrics?.pendingShip ?? 0) > 0 ? 'warning' : 'success'} icon={<Truck />} caliber="状态为待发货的订单数" source="订单导入/接口数据" asOf={ordersMetrics?.asOf} onClick={() => goQueue('orders', { status: 'pending_ship' })} actionLabel="去发货" emptyAction={{ label: '去导入订单', onClick: () => goQueue('orders', { action: 'import' }) }} />
             <MetricCard title="可行动热点" value={actionable.length} suffix="条" hint={`数据源健康 ${sources.length ? `${sourceHealth}%（${connectedSources}/${sources.length}）` : '未上报'}`} tone="success" icon={<Flame />} caliber="过滤敏感/重复后达到行动阈值的热点" source="热点接口汇总" onClick={() => onNavigate('hotspots')} actionLabel="打开热点日报" />
@@ -878,13 +881,13 @@ export default function Overview({
               )}
             </SectionCard>
             </div>
-            <SectionCard title="发起运营分析" description="让 Agent Team 对一个经营目标做一次完整协作运行">
+            <SectionCard title="发起运营分析" description="写下经营目标，Agent 在工作台线程中协作完成（计划、证据、审批都在运行现场）">
               <div className="space-y-4">
                 <FormField label="经营目标" error={goalError} hint={`${goal.length}/160`}>
                   <Textarea value={goal} maxLength={160} rows={4} onChange={(event) => setGoal(event.target.value)} placeholder="例如：评估汽车座椅缝隙收纳盒是否值得上架" />
                 </FormField>
-                <Button className="w-full" disabled={busyKey === 'team'} onClick={() => void startTeam()}><Play /> 运行 Agent Team</Button>
-                <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-blue-800">运行过程可在抽屉中查看节点点亮；涉及发送或上架的高风险动作仍需人工批准。</p>
+                <Button className="w-full" disabled={busyKey === 'team'} onClick={() => void startTeam()}><Play /> 在工作台运行 →</Button>
+                <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-blue-800">提交后进入工作台运行现场，可实时看计划与证据、插话修正；涉及发送或上架的高风险动作仍需人工批准。</p>
               </div>
             </SectionCard>
           </div>
@@ -937,49 +940,6 @@ export default function Overview({
           </div>
         </>
       )}
-
-      <Sheet open={teamOpen} onOpenChange={setTeamOpen}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
-          <SheetHeader>
-            <SheetTitle>Agent Team 运行</SheetTitle>
-            <SheetDescription>节点按真实步骤顺序点亮；待审批时可在本抽屉批准继续。</SheetDescription>
-          </SheetHeader>
-          <div className="mt-5">
-            {teamRun ? (
-              <div className="space-y-4">
-                <DescriptionList columns={2} items={[
-                  { label: '目标', value: teamRun.goal, span: true },
-                  { label: '状态', value: <StatusBadge status={teamRun.status} /> },
-                  { label: '运行 ID', value: teamRun.run_id },
-                  { label: '市场', value: market },
-                  { label: '创建时间', value: fmtTime(teamRun.created_at) },
-                ]} />
-                <AgentGraph steps={teamRun.steps} activeIndex={teamIndex} running={teamRunning} />
-                {teamRun.conclusions && !teamRunning && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm leading-6 text-emerald-900">
-                    <p className="font-semibold">团队结论</p>
-                    <p className="mt-1">{teamRun.conclusions}</p>
-                  </div>
-                )}
-                <ol className="space-y-3">
-                  {teamRun.steps.map((step, index) => (
-                    <li key={`${step.agent}-${index}`} className="flex gap-3 text-sm">
-                      <span className={index < teamIndex ? 'mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500' : index === teamIndex && teamRunning ? 'mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-primary' : 'mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-slate-300'} />
-                      <span><strong>{step.agent}</strong> · {step.action} · <span className="text-muted-foreground">{step.duration_ms}ms</span></span>
-                    </li>
-                  ))}
-                </ol>
-                {teamRun.status === 'awaiting_approval' && !teamRunning && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button disabled={busyKey === `run-${teamRun.run_id}`} onClick={() => void decideRun(teamRun.run_id, 'approve')}><Check /> 批准继续</Button>
-                    <Button variant="destructive" disabled={busyKey === `run-${teamRun.run_id}`} onClick={() => void decideRun(teamRun.run_id, 'reject')}><X /> 拒绝</Button>
-                  </div>
-                )}
-              </div>
-            ) : <LoadingState />}
-          </div>
-        </SheetContent>
-      </Sheet>
 
       <Sheet open={!!detailRun} onOpenChange={(open) => { if (!open) setDetailRun(null); }}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">

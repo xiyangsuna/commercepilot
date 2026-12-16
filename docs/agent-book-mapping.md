@@ -345,3 +345,16 @@
 | P2 | 上下文工程：状态栏、Skills 包、注入防御、混合检索 | 2、3、4 | ✅/🟡 Skill 与混合检索完成；context.py 收尾中 |
 | P2 | 双执行器对比选型报告（质量/成本/时延） | 7 | 🟡 rule 基线完成；SDK 侧待有 key 环境 |
 | — | FDE 交付：docker-compose 私有化、ERP webhook、验收材料 | 1、4、6 | ✅（Docker 未实测，替代验证见 `docs/fde/deploy-manual.md` §3） |
+
+---
+
+## Codex 工作台 + Freefall 轮口径刷新（2026-12-16）
+
+| 书中主题 | 本轮落地 | 状态 |
+|---|---|---|
+| 上下文工程（第 2 章） | Thread/Turn 多轮上下文继承（thread_history+成果引用注入计划 scope）；steer 在规划/重规划/步骤边界注入上下文 | ✅ |
+| 工具与 MCP（第 4 章） | 工具注册表对外 MCP server（stdio，safety annotations，写调用落审批）；浏览器工具帧证据与 ref 签名校验 | ✅ |
+| 多 Agent 协作（第 10 章） | 两级模型分工：规划模型出计划，快速决策模型做工具路由/风险分级/审批分诊（Freefall 模式），决策落事件可审计 | ✅ |
+| 评测与门禁（第 7 章） | 真实链路指标入评测门禁：证据引用覆盖率 100%、无证据拦截率 100%、steer 生效延迟、dry-run 零副作用 | ✅ |
+| 可靠性与安全 | 协作式取消令牌树、dry-run 全写动作预览、会话级授权（高风险禁用）、证据真实性硬门（抽取源分级、单源不 go） | ✅ |
+| 数据获取 | Crawl4AI 公开页抽取层（robots/限流/登录墙拒绝、溯源哈希）；browser-use 模式强化（禁用 stealth/过墙） | 🟡 本机未装包，needs_config |
