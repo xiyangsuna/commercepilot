@@ -1,7 +1,6 @@
 // 实时执行时间线（方案 §5.2）：展示执行摘要与真实工具事件，
 // 不伪造思维链；模型等待显示已等待秒数。视觉沿用 LoopRoundsView
 // 的轮次卡片语言（徽标 + 摘要行）。
-import { useEffect, useState } from 'react';
 import {
   AlertTriangle, ArrowRightLeft, CheckCircle2, CircleHelp, FileOutput,
   GitBranch, Loader2, MessageSquare, Play, Search, ShieldAlert, Sparkles,
@@ -12,6 +11,7 @@ import { RUN_EVENT_LABELS, type RunEvent } from '../../types';
 import type { ToolCallState } from './runReducer';
 import { fmtClock } from './statusMeta';
 import { roleLabel } from './PlanView';
+import { useNow } from './useNow';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
 
@@ -47,15 +47,25 @@ function eventSummary(event: RunEvent, toolCalls: Record<string, ToolCallState>)
   if (event.type === 'approval.required') return '已形成待批准动作，批准前不会执行任何对外动作';
   if (event.type === 'run.degraded') return '模型不可用，已降级为规则执行并明确标注';
   if (event.type === 'critic.completed') return '审查已完成';
+  if (event.type === 'plan.phase' || event.type === 'message.status') return str(p.label ?? p.note ?? p.phase);
+  if (event.type === 'plan.preview') return str(p.note) || '计划草稿已生成，模型规划中';
+  if (event.type === 'plan.step_added') {
+    const step = (p.step && typeof p.step === 'object' ? p.step : {}) as Record<string, unknown>;
+    return str(step.title) ? `计划步：${str(step.title)}` : '计划步已生成';
+  }
+  if (event.type === 'conclusion.delta') return str(p.claim_text ?? p.text).slice(0, 120);
+  if (event.type === 'tool.retry') return `第 ${typeof p.attempt === 'number' ? p.attempt : ''} 次重试${str(p.reason) ? `：${str(p.reason)}` : ''}`;
+  if (event.type === 'tool.progress') return str(p.progress_label ?? p.label) || (typeof p.elapsed_s === 'number' ? `已运行 ${Math.round(p.elapsed_s)}s` : '');
+  if (event.type === 'watchdog.triggered') return str(p.note ?? p.summary) || '看门狗检测到停滞，正在恢复';
+  if (event.type === 'watchdog.recovered') return str(p.note ?? p.summary) || '看门狗已恢复执行';
+  if (event.type === 'decider.decision') return str(p.decision_label ?? p.decision ?? p.summary);
+  if (event.type === 'tool.args_repaired') return '工具参数已自动修复';
+  if (event.type === 'memory.recalled') return '已召回商家记忆';
   return '';
 }
 
 function ModelWaitLine({ since }: { since: number }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const now = useNow(true);
   const seconds = Math.max(0, Math.floor((now - since) / 1000));
   return (
     <li className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm" role="status">

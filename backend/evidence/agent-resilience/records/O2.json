@@ -6,19 +6,78 @@
  "outcome": "detour_completed",
  "pass": true,
  "final_status": "waiting_approval",
- "routes_attempted": 1,
- "attempts_total": 1,
+ "routes_attempted": 8,
+ "attempts_total": 8,
  "route_types": [
-  "source_switch"
+  "query_expand",
+  "source_switch",
+  "strategy_switch",
+  "tool_switch"
  ],
  "routes": [
+  {
+   "event": "route.attempted",
+   "route_id": "source.market_cross_border",
+   "route_type": "source_switch",
+   "action": "selection.analyze",
+   "outcome": "repaired",
+   "reason": "路线「切换数据源市场：跨境源」已补齐证据，继续原任务"
+  },
   {
    "event": "route.attempted",
    "route_id": "source.market_domestic",
    "route_type": "source_switch",
    "action": "selection.analyze",
-   "outcome": "repaired",
-   "reason": "路线「切换数据源市场：国内源（公开抽取链路）」已补齐证据，继续原任务"
+   "outcome": "cancelled_superseded",
+   "reason": "路线「切换数据源市场：国内源（公开抽取链路）」并行探针已被先补齐的路线取代，结果作废"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "tool.analyze_selection",
+   "route_type": "tool_switch",
+   "action": "analyze_selection",
+   "outcome": "cancelled_superseded",
+   "reason": "路线「换同能力选品工具 analyze_selection」并行探针已被先补齐的路线取代，结果作废"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "query.brand.3",
+   "route_type": "query_expand",
+   "action": "selection.analyze",
+   "outcome": "cancelled_superseded",
+   "reason": "路线「换查询策略（品牌词）：宠物喂食器旗舰店」并行探针已被先补齐的路线取代，结果作废"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "query.longtail.4",
+   "route_type": "query_expand",
+   "action": "selection.analyze",
+   "outcome": "cancelled_superseded",
+   "reason": "路线「换查询策略（长尾词）：宠物喂食器家用」并行探针已被先补齐的路线取代，结果作废"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "query.longtail.5",
+   "route_type": "query_expand",
+   "action": "selection.analyze",
+   "outcome": "cancelled_superseded",
+   "reason": "路线「换查询策略（长尾词）：宠物喂食器性价比」并行探针已被先补齐的路线取代，结果作废"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "strategy.decompose",
+   "route_type": "strategy_switch",
+   "action": "",
+   "outcome": "cancelled_superseded",
+   "reason": "路线「子任务分解探路（子品类词逐个探查）」并行探针已被先补齐的路线取代，结果作废"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "tool.sorftime",
+   "route_type": "tool_switch",
+   "action": "sorftime_call",
+   "outcome": "cancelled_superseded",
+   "reason": "路线「换跨境数据工具 Sorftime」并行探针已被先补齐的路线取代，结果作废"
   }
  ],
  "route_basis": "route_events",
@@ -30,7 +89,7 @@
  "touchpoints_by_type": {
   "approval": 1
  },
- "event_count": 57,
- "duration_s": 6.84,
+ "event_count": 102,
+ "duration_s": 1.98,
  "layer": "pytest"
 }

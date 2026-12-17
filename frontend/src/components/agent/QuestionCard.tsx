@@ -16,13 +16,14 @@
  * - 超时说明：倒计时 + 超时将自动按推荐值继续 / 按证据不足收尾（真实 deadline_at）。
  * - 键盘：数字键选、↑↓ 移动、Enter 确认（输入框内 Enter 发送，Shift+Enter 换行）。
  */
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, CornerDownLeft, HelpCircle, Loader2, Sparkles, Timer } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { recommendedLabelOf, type AnsweredQuestion, type PendingQuestion, type QuestionOption } from './runReducer';
 import { cn } from '@/lib/utils';
+import { useNow } from './useNow';
 
 export const QUESTION_CARD_ID = 'agent-question-card';
 
@@ -44,11 +45,7 @@ function exampleOf(option: QuestionOption): string {
 }
 
 function DeadlineNote({ q }: { q: PendingQuestion }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, []);
+  const now = useNow(true);
   const recommended = q.options.find((o) => o.recommended);
   const timeoutLine = q.autoFilled
     ? '主流程已按推荐值继续推进；改选其他选项将以插话影响后续步骤'
@@ -78,7 +75,7 @@ function DeadlineNote({ q }: { q: PendingQuestion }) {
 
 type Selection = { kind: 'option'; index: number } | { kind: 'other' } | null;
 
-export function QuestionCard({
+function QuestionCardInner({
   question,
   answering,
   onAnswer,
@@ -91,6 +88,8 @@ export function QuestionCard({
   const [multiSel, setMultiSel] = useState<Set<number>>(new Set());
   const [inputText, setInputText] = useState('');
   const [focusedIdx, setFocusedIdx] = useState(0);
+  // auto_filled 紧凑态：已按推荐值继续时默认单行呈现，点「改一下」展开完整选项卡。
+  const [expanded, setExpanded] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -99,10 +98,12 @@ export function QuestionCard({
   const otherIndex = options.length; // Other 行的焦点序号
 
   useEffect(() => {
+    // 自动填充卡不抢滚动/焦点（主流程已在推进）；真正阻塞的问题卡才入镜聚焦。
+    if (question.autoFilled) return undefined;
     cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const t = window.setTimeout(() => optionRefs.current[0]?.focus(), 350);
     return () => window.clearTimeout(t);
-  }, [question.questionId]);
+  }, [question.questionId, question.autoFilled]);
 
   useEffect(() => {
     if (selection && (selection.kind === 'other' || (selection.kind === 'option' && options[selection.index]?.needsInput))) {
@@ -176,6 +177,36 @@ export function QuestionCard({
     active ? 'border-primary/60 bg-primary/5' : 'border-border hover:border-primary/40 hover:bg-muted/50',
     answering && 'pointer-events-none opacity-60',
   );
+
+  // 紧凑单行（S10）：auto_filled 时不与计划卡同簇弹出大卡；
+  // 已按推荐值继续，可改——点「改一下」展开完整选项卡。
+  if (question.autoFilled && !expanded) {
+    return (
+      <div
+        ref={cardRef}
+        id={QUESTION_CARD_ID}
+        role="status"
+        aria-label="已按推荐值继续，可改"
+        className="my-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-sm"
+      >
+        <Sparkles className="size-3.5 shrink-0 text-sky-600" aria-hidden />
+        <span className="min-w-0 flex-1 truncate">
+          已按推荐值「{recommendedLabelOf(question)}」继续
+          {question.autoFillReason ? <span className="text-muted-foreground"> · {question.autoFillReason}</span> : null}
+          <span className="text-muted-foreground"> · {question.question}</span>
+        </span>
+        <DeadlineNote q={question} />
+        <button
+          type="button"
+          disabled={answering}
+          onClick={() => setExpanded(true)}
+          className="shrink-0 rounded-full border bg-background px-2.5 py-0.5 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+        >
+          改一下
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -324,6 +355,8 @@ export function QuestionCard({
     </div>
   );
 }
+
+export const QuestionCard = memo(QuestionCardInner);
 
 /** 已回答条目：答后固化（Codex request_user_input 历史格同构：问题+答复+answered 计数）。 */
 export function AnsweredQuestionCard({ entry }: { entry: AnsweredQuestion }) {

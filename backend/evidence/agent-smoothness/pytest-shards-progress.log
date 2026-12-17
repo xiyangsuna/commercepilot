@@ -1,0 +1,23 @@
+=== SHARD 1 start 2026-12-17T05:03:50+00:00
+=== RUNTIME RESTART 2026-12-17T05:27Z killed shard1 at ~65%; PG+backend restored via systemd units from hidden_files; rerunning all shards ===
+=== SHARD 1 start 2026-12-17T05:29:04+00:00
+=== SHARD 1 exit=1 2026-12-17T05:57:52+00:00
+=========================== short test summary info ============================
+FAILED tests/test_accounts.py::test_login_lockout_expires - AssertionError: a...
+1 failed, 496 passed, 84 warnings in 1725.73s (0:28:45)
+=== SHARD 2 start 2026-12-17T05:57:52+00:00
+=== SHARD 2 exit=0 2026-12-17T06:17:45+00:00
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+537 passed, 16 skipped, 21 warnings in 1190.06s (0:19:50)
+=== SHARD 3 start 2026-12-17T06:17:45+00:00
+=== SHARD 3 exit=0 2026-12-17T06:36:00+00:00
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+426 passed, 1 skipped, 122 warnings in 1091.57s (0:18:11)
+=== SHARD 4 start 2026-12-17T06:36:00+00:00
+=== SHARD 4 exit=0 2026-12-17T06:46:48+00:00
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+254 passed, 8 warnings in 645.04s (0:10:45)
+ALL SHARDS DONE 2026-12-17T06:46:48+00:00

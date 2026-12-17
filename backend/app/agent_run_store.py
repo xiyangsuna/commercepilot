@@ -41,6 +41,31 @@ class NotFound(Exception):
 
 
 # ---------------------------------------------------------------- 基础
+def _commit(c) -> None:
+    """提交事务并发布事务内事件到事件总线（丝滑度 S4 即时推送）。
+
+    emit_in_txn 只登记 pending；commit 成功后 publish_pending 才
+    投递 SSE 订阅者，杜绝回滚幻影事件。发布失败不阻断已提交事务
+    （SSE 层 DB 对账兜底）。
+    """
+    c.commit()
+    try:
+        from . import agent_events
+        agent_events.publish_pending(c)
+    except Exception:
+        pass
+
+
+def _rollback(c) -> None:
+    """回滚事务并丢弃未提交的待发布事件。"""
+    c.rollback()
+    try:
+        from . import agent_events
+        agent_events.discard_pending(c)
+    except Exception:
+        pass
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -82,7 +107,7 @@ def _cols(c, table):
         return {r[1] for r in c.execute(f"PRAGMA table_info({table})").fetchall()}
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         return set()
@@ -115,6 +140,7 @@ _RUN_COLUMNS = [
     ("thread_id", "TEXT"), ("turn_index", "INTEGER"),
 ]
 _TC_TASK_COLUMNS = [("active_run_id", "TEXT"), ("owner_id", "TEXT")]
+_OUTBOX_COLUMNS = [("claimed_at", "TEXT")]
 _ARTIFACT_COLUMNS = [
     ("version", "INTEGER DEFAULT 1"), ("content_hash", "TEXT"),
     ("evidence_ids_json", "TEXT"), ("business_ref", "TEXT"),
@@ -215,6 +241,7 @@ def _create_schema():
         """)
         _add_columns(c, "runs", _RUN_COLUMNS)
         _add_columns(c, "tc_tasks", _TC_TASK_COLUMNS)
+        _add_columns(c, "agent_outbox", _OUTBOX_COLUMNS)
         _add_columns(c, "artifacts", _ARTIFACT_COLUMNS)
         for stmt in (
             "CREATE INDEX IF NOT EXISTS idx_agent_events_run_seq ON agent_run_events(run_id, seq)",
@@ -235,13 +262,13 @@ def _create_schema():
                 c.execute(stmt)
             except Exception:
                 try:
-                    c.rollback()
+                    _rollback(c)
                 except Exception:
                     pass
                 _begin_immediate(c)
         # DDL 先提交：回填失败只回滚回填事务，绝不连带撤销增量迁移
         # （PG 下 rollback 会撤销同事务全部 DDL，task_id 等加列会丢失）
-        c.commit()
+        _commit(c)
         # ---- Codex 工作台增量回填（守卫式、幂等、失败不删原表）----
         # 旧任务 → 线程行（thread_id=task_id，旧入口历史可读）
         try:
@@ -252,10 +279,10 @@ def _create_schema():
                 " SELECT id, id, owner_id, title, 'active', active_run_id,"
                 " created_at, created_at FROM tc_tasks"
                 " ON CONFLICT(thread_id) DO NOTHING")
-            c.commit()
+            _commit(c)
         except Exception:
             try:
-                c.rollback()
+                _rollback(c)
             except Exception:
                 pass
             _begin_immediate(c)
@@ -296,12 +323,12 @@ def _create_schema():
             report["thread_turn_root_duplicates"] = int(dup)
         except Exception:
             try:
-                c.rollback()
+                _rollback(c)
             except Exception:
                 pass
             _begin_immediate(c)
             report["thread_turn_root_duplicates"] = None
-        c.commit()
+        _commit(c)
         _migration_report = report
         # 迁移核查记录落 agent_evidence（可追溯，不冒充业务证据）
         try:
@@ -317,10 +344,10 @@ def _create_schema():
                  "migration_check",
                  "Agent 运行底座增量迁移前唯一键核查",
                  _dumps(report), _now()))
-            c.commit()
+            _commit(c)
         except Exception:
             try:
-                c.rollback()
+                _rollback(c)
             except Exception:
                 pass
     finally:
@@ -573,7 +600,7 @@ def create_task_run(owner_id, req):
                 " AND create_idem_key=? ORDER BY created_at ASC LIMIT 1",
                 (owner_id, idem)).fetchone()
             if hit:
-                c.commit()
+                _commit(c)
                 return hit[1], hit[0]
         task_id = f"task_{uuid.uuid4().hex[:16]}"
         run_id = f"run_{uuid.uuid4().hex[:16]}"
@@ -626,11 +653,11 @@ def create_task_run(owner_id, req):
             {"task_id": task_id, "thread_id": task_id, "turn_index": 1,
              "instruction": req.instruction[:200]},
             attempt_id=attempt_id)
-        c.commit()
+        _commit(c)
         return task_id, run_id
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -668,7 +695,7 @@ def enqueue_outbox(run_id, attempt_id, kind="dispatch", payload=None):
         row = c.execute(
             "SELECT id FROM agent_outbox WHERE run_id=? AND attempt_id=?"
             " AND kind=?", (run_id, attempt_id, kind)).fetchone()
-        c.commit()
+        _commit(c)
         return row[0] if row else oid
     finally:
         c.close()
@@ -779,6 +806,50 @@ def _check_fencing(row, fencing_token):
             "旧 worker 提交已被拦截")
 
 
+def mark_run_terminal_direct(run_id, status, *, stop_reason=None,
+                             error=None) -> bool:
+    """终态直写兜底：正常 transition 因 DB 冲突失败时最后手段。
+
+    直写 runs 置终态（只动非终态行），保证运行有界终止不悬挂；
+    事件通道恢复后由调用方补发说明事件。返回是否实际更新。
+    """
+    ensure_schema()
+    st = getattr(status, "value", status)
+    if st not in ("completed", "failed", "cancelled"):
+        return False
+    c = db.conn()
+    try:
+        try:
+            cur = c.execute(
+                "UPDATE runs SET run_status=?, status=?, stop_reason=?,"
+                " error=?, version=COALESCE(version,1)+1, updated_at=?"
+                " WHERE run_id=?"
+                " AND run_status NOT IN ('completed','failed','cancelled')",
+                (st, st, (stop_reason or "")[:200],
+                 (error or "")[:500], _now(), run_id))
+        except Exception:
+            try:
+                _rollback(c)
+            except Exception:
+                pass
+            cur = c.execute(
+                "UPDATE runs SET run_status=?, status=?, stop_reason=?,"
+                " version=COALESCE(version,1)+1, updated_at=?"
+                " WHERE run_id=?"
+                " AND run_status NOT IN ('completed','failed','cancelled')",
+                (st, st, (stop_reason or "")[:200], _now(), run_id))
+        _commit(c)
+        return bool(getattr(cur, "rowcount", 0))
+    except Exception:
+        try:
+            _rollback(c)
+        except Exception:
+            pass
+        return False
+    finally:
+        c.close()
+
+
 def transition(run_id, to_status, *, expected_version=None, fencing_token=None,
                result_quality=None, approval_status=None,
                execution_status=None, stop_reason=None, event_type=None,
@@ -846,11 +917,11 @@ def transition(run_id, to_status, *, expected_version=None, fencing_token=None,
         agent_events.emit_in_txn(
             c, run_id, event_type or _DEFAULT_EVENT[to_status], payload,
             attempt_id=run["attempt_id"])
-        c.commit()
+        _commit(c)
         return get_run(run_id)
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -885,11 +956,11 @@ def update_run_meta(run_id, *, result_quality=None, approval_status=None,
             agent_events.emit_in_txn(c, run_id, event_type,
                                      event_payload or {},
                                      attempt_id=_run_row(row)["attempt_id"])
-        c.commit()
+        _commit(c)
         return get_run(run_id)
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1001,11 +1072,11 @@ def set_plan(run_id, plan_dict, expected_version, *, event_payload=None,
                            else "plan.revised"),
             payload,
             attempt_id=run["attempt_id"])
-        c.commit()
+        _commit(c)
         return get_run(run_id)
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1061,11 +1132,11 @@ def create_retry_run(old_run_id):
             c, new_run_id, "run.queued",
             {"retry_of": old_run_id, "attempt_id": attempt_id},
             attempt_id=attempt_id)
-        c.commit()
+        _commit(c)
         return get_run(new_run_id)
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1091,11 +1162,11 @@ def new_attempt(run_id):
             " WHERE run_id=?", (attempt_id, _now(), run_id))
         _insert_outbox(c, run_id, attempt_id, "dispatch",
                        {"run_id": run_id, "attempt_id": attempt_id})
-        c.commit()
+        _commit(c)
         return attempt_id
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1118,7 +1189,7 @@ def acquire_lease(run_id, worker_id, ttl_s=120):
         expires = run["lease_expires_at"]
         if (run["lease_owner"] and run["lease_owner"] != worker_id
                 and expires and expires > now.isoformat()):
-            c.commit()
+            _commit(c)
             return None
         token = run["fencing_token"] + 1
         c.execute(
@@ -1126,11 +1197,11 @@ def acquire_lease(run_id, worker_id, ttl_s=120):
             " fencing_token=?, heartbeat_at=?, updated_at=? WHERE run_id=?",
             (worker_id, (now + timedelta(seconds=int(ttl_s))).isoformat(),
              token, now.isoformat(), now.isoformat(), run_id))
-        c.commit()
+        _commit(c)
         return token
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1148,7 +1219,7 @@ def heartbeat(run_id, fencing_token):
         if row is None:
             return False
         if int(row["fencing_token"] or 0) != int(fencing_token):
-            c.commit()
+            _commit(c)
             return False
         now = _now_dt()
         c.execute(
@@ -1156,7 +1227,7 @@ def heartbeat(run_id, fencing_token):
             " updated_at=? WHERE run_id=?",
             (now.isoformat(), (now + timedelta(seconds=120)).isoformat(),
              now.isoformat(), run_id))
-        c.commit()
+        _commit(c)
         return True
     finally:
         c.close()
@@ -1172,7 +1243,7 @@ def release_lease(run_id, fencing_token):
             c.execute(
                 "UPDATE runs SET lease_owner=NULL, lease_expires_at=NULL,"
                 " updated_at=? WHERE run_id=?", (_now(), run_id))
-        c.commit()
+        _commit(c)
     finally:
         c.close()
 
@@ -1202,7 +1273,7 @@ def set_pause_requested(run_id, value=True):
     try:
         c.execute("UPDATE runs SET pause_requested=?, updated_at=?"
                   " WHERE run_id=?", (1 if value else 0, _now(), run_id))
-        c.commit()
+        _commit(c)
     finally:
         c.close()
 
@@ -1213,18 +1284,28 @@ def set_cancel_requested(run_id, value=True):
     try:
         c.execute("UPDATE runs SET cancel_requested=?, updated_at=?"
                   " WHERE run_id=?", (1 if value else 0, _now(), run_id))
-        c.commit()
+        _commit(c)
     finally:
         c.close()
 
 
 # ---------------------------------------------------------------- Outbox
 def claim_outbox(limit=20):
-    """领取待派发记录（pending/failed 且 attempts<5），原子置 dispatching。"""
+    """领取待派发记录（pending/failed 且 attempts<5），原子置 dispatching。
+
+    进程重启加固：dispatching 超过 120s 未完成标记的记录视为派发者
+    已死，回收为 failed 重新领取（重复派发由租约 fencing 防双跑）。
+    """
     ensure_schema()
     c = db.conn()
     try:
         _begin_immediate(c)
+        from datetime import timedelta as _td
+        _cutoff = (datetime.now(timezone.utc) - _td(seconds=120)).isoformat()
+        c.execute(
+            "UPDATE agent_outbox SET status='failed'"
+            " WHERE status='dispatching'"
+            " AND COALESCE(claimed_at, created_at) < ?", (_cutoff,))
         if is_postgres():
             rows = c.execute(
                 "SELECT * FROM agent_outbox WHERE status IN ('pending','failed')"
@@ -1240,7 +1321,8 @@ def claim_outbox(limit=20):
             d = {k: r[k] for k in r.keys()}
             c.execute(
                 "UPDATE agent_outbox SET status='dispatching',"
-                " attempts=attempts+1 WHERE id=?", (d["id"],))
+                " attempts=attempts+1, claimed_at=? WHERE id=?",
+                (_now(), d["id"]))
             out.append({
                 "id": d["id"], "run_id": d["run_id"],
                 "attempt_id": d["attempt_id"], "kind": d["kind"],
@@ -1249,11 +1331,11 @@ def claim_outbox(limit=20):
                 "attempts": int(d.get("attempts") or 0) + 1,
                 "created_at": d.get("created_at"),
             })
-        c.commit()
+        _commit(c)
         return out
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1268,7 +1350,7 @@ def mark_outbox(outbox_id, status):
         c.execute(
             "UPDATE agent_outbox SET status=?, dispatched_at=? WHERE id=?",
             (status, _now() if status == "dispatched" else None, outbox_id))
-        c.commit()
+        _commit(c)
     finally:
         c.close()
 
@@ -1301,7 +1383,7 @@ def add_message(task_id, run_id, author, text, attachment_ids):
                     c, run_id, "input.received",
                     {"message_id": mid, "author": author,
                      "text": str(text)[:500], "version": version})
-        c.commit()
+        _commit(c)
         return {"id": mid, "message_id": mid, "task_id": task_id,
                 "run_id": run_id, "author": author, "text": text,
                 "version": version,
@@ -1309,7 +1391,7 @@ def add_message(task_id, run_id, author, text, attachment_ids):
                 "created_at": now}
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1348,7 +1430,7 @@ def save_checkpoint(run_id, kind, payload):
             "INSERT INTO agent_checkpoints(id, run_id, kind, payload_json,"
             " created_at) VALUES(?,?,?,?,?)",
             (cid, run_id, kind, _dumps(payload or {}), _now()))
-        c.commit()
+        _commit(c)
         return cid
     finally:
         c.close()
@@ -1417,11 +1499,11 @@ def create_artifact(run_id, kind, content, evidence_ids=None,
                             "content_hash": chash})
             agent_events.emit_in_txn(
                 c, run_id, "artifact.created", payload)
-        c.commit()
+        _commit(c)
         return get_artifact(aid)
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1464,11 +1546,11 @@ def revise_artifact(artifact_id, content, *, event_payload=None):
                             "content_hash": new_hash})
             agent_events.emit_in_txn(
                 c, art["run_id"], "artifact.revised", payload)
-        c.commit()
+        _commit(c)
         return get_artifact(artifact_id)
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1515,7 +1597,7 @@ def update_artifact_status(artifact_id, *, approval_status=None,
     try:
         params.append(artifact_id)
         c.execute(f"UPDATE artifacts SET {', '.join(sets)} WHERE id=?", params)
-        c.commit()
+        _commit(c)
         return get_artifact(artifact_id)
     finally:
         c.close()
@@ -1559,11 +1641,11 @@ def add_evidence(run_id, ev: dict, *, event_payload=None):
             agent_events.emit_in_txn(
                 c, run_id, "evidence.added", payload,
                 step_id=ev.get("step_id"), agent_role=ev.get("agent_role"))
-        c.commit()
+        _commit(c)
         return eid
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1644,15 +1726,15 @@ def reserve_budget(run_id, credits=0.0, steps=0, tool_calls=0):
         budget, used = _budget_state(run)
         if (used["credits_used"] + used["credits_reserved"] + float(credits)
                 > float(budget.get("max_credits") or 0)):
-            c.commit()
+            _commit(c)
             return False
         if (used["steps_used"] + used["steps_reserved"] + int(steps)
                 > int(budget.get("max_steps") or 0)):
-            c.commit()
+            _commit(c)
             return False
         if (used["tool_calls_used"] + used["tool_calls_reserved"]
                 + int(tool_calls) > int(budget.get("max_tool_calls") or 0)):
-            c.commit()
+            _commit(c)
             return False
         used["credits_reserved"] = round(
             used["credits_reserved"] + float(credits), 6)
@@ -1667,11 +1749,11 @@ def reserve_budget(run_id, credits=0.0, steps=0, tool_calls=0):
             {"action": "reserve", "credits": float(credits),
              "steps": int(steps), "tool_calls": int(tool_calls),
              "used": used}, attempt_id=run["attempt_id"])
-        c.commit()
+        _commit(c)
         return True
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1712,11 +1794,11 @@ def settle_budget(run_id, credits_actual=0.0, usage=None):
             c, run_id, "budget.updated",
             {"action": "settle", "credits_actual": ca, "usage": usage,
              "used": used}, attempt_id=run["attempt_id"])
-        c.commit()
+        _commit(c)
         return get_budget(run_id)
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1766,11 +1848,11 @@ def create_approval(run_id, step_id, artifact_id, action: dict,
                                 "approval_id": aid},
                  "risk_level": risk_level},
                 step_id=step_id)
-        c.commit()
+        _commit(c)
         return get_approval(aid)
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1824,7 +1906,7 @@ def update_approval(approval_id, **fields):
         params.append(approval_id)
         c.execute(f"UPDATE agent_approvals SET {', '.join(sets)} WHERE id=?",
                   params)
-        c.commit()
+        _commit(c)
         return get_approval(approval_id)
     finally:
         c.close()
@@ -1865,11 +1947,11 @@ def claim_tool_execution(idem_key, run_id, step_id, tool_name, args_hash):
         row = _tool_row(c.execute(
             "SELECT * FROM tool_executions WHERE idem_key=?",
             (idem_key,)).fetchone())
-        c.commit()
+        _commit(c)
         return row, created
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -1886,7 +1968,7 @@ def finish_tool_execution(idem_key, status, result=None, external_ref=None):
             " external_ref=?, updated_at=? WHERE idem_key=?",
             (status, _dumps(result) if result is not None else None,
              external_ref, _now(), idem_key))
-        c.commit()
+        _commit(c)
         return get_tool_execution(idem_key)
     finally:
         c.close()
@@ -2140,7 +2222,7 @@ def create_turn(owner_id, thread_id, req):
                 " ORDER BY created_at ASC LIMIT 1",
                 (task.get("owner_id"), idem)).fetchone()
             if hit:
-                c.commit()
+                _commit(c)
                 return hit[1], hit[0], int(hit[2] or 1)
         rows = c.execute(
             "SELECT * FROM runs WHERE task_id=?"
@@ -2235,10 +2317,10 @@ def create_turn(owner_id, thread_id, req):
              "previous_run_id": last["run_id"],
              "instruction": req.instruction[:200]},
             attempt_id=attempt_id)
-        c.commit()
+        _commit(c)
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -2296,7 +2378,7 @@ def add_steer(run_id, message, idem_key=None, author=""):
                 "SELECT * FROM agent_steer_messages WHERE run_id=?"
                 " AND idem_key=?", (run_id, idem_key)).fetchone()
             if hit:
-                c.commit()
+                _commit(c)
                 return _steer_row(hit), True
         sid = f"steer_{uuid.uuid4().hex[:16]}"
         now = _now()
@@ -2313,11 +2395,11 @@ def add_steer(run_id, message, idem_key=None, author=""):
              "author": author, "received_at": now,
              "run_status": run["run_status"]},
             attempt_id=run["attempt_id"])
-        c.commit()
+        _commit(c)
         return get_steer(sid), False
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -2366,7 +2448,7 @@ def apply_pending_steers(run_id, boundary, step_id=None):
             " AND status='received' ORDER BY received_at ASC, id ASC",
             (run_id,)).fetchall()
         if not rows:
-            c.commit()
+            _commit(c)
             return []
         from . import agent_events
         applied = []
@@ -2397,11 +2479,11 @@ def apply_pending_steers(run_id, boundary, step_id=None):
                           "applied_step_id": step_id,
                           "latency_ms": latency_ms, "applied_at": now})
             applied.append(steer)
-        c.commit()
+        _commit(c)
         return applied
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -2444,7 +2526,7 @@ def create_grant(thread_id, tool_name, owner_id, expires_at=None):
         if hit:
             grant = _grant_row(hit)
             if not _grant_expired(grant):
-                c.commit()
+                _commit(c)
                 return grant, True
             c.execute(
                 "UPDATE agent_session_grants SET status='expired'"
@@ -2456,11 +2538,11 @@ def create_grant(thread_id, tool_name, owner_id, expires_at=None):
             " owner_id, status, created_at, expires_at, use_count)"
             " VALUES(?,?,?,?, 'active', ?, ?, 0)",
             (gid, thread_id, tool_name, owner_id, now, expires_at))
-        c.commit()
+        _commit(c)
         return get_grant(gid), False
     except Exception:
         try:
-            c.rollback()
+            _rollback(c)
         except Exception:
             pass
         raise
@@ -2512,7 +2594,7 @@ def revoke_grant(thread_id, tool_name):
             " AND tool_name=? AND status='active' ORDER BY created_at DESC",
             (thread_id, tool_name)).fetchone()
         if not hit:
-            c.commit()
+            _commit(c)
             return None
         grant = _grant_row(hit)
         now = _now()
@@ -2520,7 +2602,7 @@ def revoke_grant(thread_id, tool_name):
         c.execute(
             "UPDATE agent_session_grants SET status=?, revoked_at=?"
             " WHERE id=?", (new_status, now, grant["grant_id"]))
-        c.commit()
+        _commit(c)
         return get_grant(grant["grant_id"])
     finally:
         c.close()
@@ -2544,7 +2626,7 @@ def find_active_grant(thread_id, tool_name):
             c.execute(
                 "UPDATE agent_session_grants SET status='expired'"
                 " WHERE id=?", (grant["grant_id"],))
-            c.commit()
+            _commit(c)
             return None
         return grant
     finally:
@@ -2558,7 +2640,7 @@ def mark_grant_used(grant_id):
         c.execute(
             "UPDATE agent_session_grants SET use_count=use_count+1,"
             " last_used_at=? WHERE id=?", (_now(), grant_id))
-        c.commit()
+        _commit(c)
         return get_grant(grant_id)
     finally:
         c.close()

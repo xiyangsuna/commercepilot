@@ -20,7 +20,7 @@
  "touchpoints_one_click": 0,
  "touchpoints_by_type": {},
  "event_count": 0,
- "duration_s": 2.92,
+ "duration_s": 0.6,
  "layer": "pytest",
  "route_basis_note": "critic 冲突裁决：high 拦截+补证建议，medium 明示放行",
  "conflict_high_verdict": "insufficient_evidence",

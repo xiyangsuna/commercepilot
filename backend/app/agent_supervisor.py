@@ -141,7 +141,12 @@ def _emit(run_id, etype, payload, step_id=None, agent_role=None):
 
 
 def _transition(run_id, to: RunStatus, **kw) -> bool:
-    """合法迁移才执行；非法迁移返回 False（不硬闯状态机）。"""
+    """合法迁移才执行；非法迁移返回 False（不硬闯状态机）。
+
+    DB 冲突类失败重试一次；终态迁移仍失败时直写终态兜底
+    （mark_run_terminal_direct），保证运行有界终止不悬挂；
+    语义类拒绝（非法迁移/版本冲突/fencing）不重试不直写。
+    """
     store = _store()
     run = store.get_run(run_id)
     if run is None:
@@ -149,35 +154,67 @@ def _transition(run_id, to: RunStatus, **kw) -> bool:
     cur = _status(run)
     if cur == to:
         return True
-    if not can_transition(cur, to):
-        # 经中间态补齐常见路径（queued→planning→running 等）
-        paths = {(RunStatus.queued, RunStatus.running):
-                 [RunStatus.planning, RunStatus.running],
-                 (RunStatus.planning, RunStatus.paused):
-                 [RunStatus.running, RunStatus.pausing, RunStatus.paused],
-                 (RunStatus.running, RunStatus.paused):
-                 [RunStatus.pausing, RunStatus.paused],
-                 (RunStatus.running, RunStatus.cancelled):
-                 [RunStatus.cancelling, RunStatus.cancelled],
-                 (RunStatus.waiting_approval, RunStatus.completed):
-                 [RunStatus.running, RunStatus.completed],
-                 (RunStatus.waiting_input, RunStatus.running):
-                 [RunStatus.planning, RunStatus.running],
-                 # 澄清超时按假设收尾：waiting_input 经 planning 直接完成
-                 (RunStatus.waiting_input, RunStatus.completed):
-                 [RunStatus.planning, RunStatus.completed],
-                 (RunStatus.waiting_approval, RunStatus.completed):
-                 [RunStatus.running, RunStatus.completed],
-                 (RunStatus.paused, RunStatus.completed):
-                 [RunStatus.running, RunStatus.completed]}
-        path = paths.get((cur, to))
-        if not path:
-            return False
-        for mid in path:
-            store.transition(run_id, mid.value, **kw)
+
+    def _do_transition(target_value):
+        import time as _time
+        try:
+            store.transition(run_id, target_value, **kw)
+        except Exception as e:
+            _semantic = tuple(
+                t for t in (getattr(store, "InvalidTransition", None),
+                            getattr(store, "VersionConflict", None),
+                            getattr(store, "FencingError", None),
+                            getattr(store, "RunTerminalError", None),
+                            getattr(store, "NotFound", None)) if t)
+            if _semantic and isinstance(e, _semantic):
+                raise
+            _time.sleep(0.1)
+            store.transition(run_id, target_value, **kw)
+
+    try:
+        if not can_transition(cur, to):
+            # 经中间态补齐常见路径（queued→planning→running 等）
+            paths = {(RunStatus.queued, RunStatus.running):
+                     [RunStatus.planning, RunStatus.running],
+                     (RunStatus.planning, RunStatus.paused):
+                     [RunStatus.running, RunStatus.pausing, RunStatus.paused],
+                     (RunStatus.running, RunStatus.paused):
+                     [RunStatus.pausing, RunStatus.paused],
+                     (RunStatus.running, RunStatus.cancelled):
+                     [RunStatus.cancelling, RunStatus.cancelled],
+                     (RunStatus.waiting_approval, RunStatus.completed):
+                     [RunStatus.running, RunStatus.completed],
+                     (RunStatus.waiting_input, RunStatus.running):
+                     [RunStatus.planning, RunStatus.running],
+                     # 澄清超时按假设收尾：waiting_input 经 planning 直接完成
+                     (RunStatus.waiting_input, RunStatus.completed):
+                     [RunStatus.planning, RunStatus.completed],
+                     (RunStatus.waiting_approval, RunStatus.completed):
+                     [RunStatus.running, RunStatus.completed],
+                     (RunStatus.paused, RunStatus.completed):
+                     [RunStatus.running, RunStatus.completed]}
+            path = paths.get((cur, to))
+            if not path:
+                return False
+            for mid in path:
+                _do_transition(mid.value)
+            return True
+        _do_transition(to.value)
         return True
-    store.transition(run_id, to.value, **kw)
-    return True
+    except Exception as e:
+        if to in (RunStatus.completed, RunStatus.failed,
+                  RunStatus.cancelled):
+            try:
+                marked = store.mark_run_terminal_direct(
+                    run_id, to.value,
+                    stop_reason=str(kw.get("stop_reason") or
+                                    "transition_failed_direct"),
+                    error=f"{type(e).__name__}: {str(e)[:200]}")
+            except Exception:
+                marked = False
+            if marked:
+                return True
+        raise
 
 
 # ---------------------------------------------------------------- 授权
@@ -599,13 +636,29 @@ def _default_assumptions(run: dict, ctx: dict) -> list:
     return out
 
 
-def emit_llm_stream(run_id, client, messages, cancel_token=None) -> dict:
+LLM_PHASE_LABELS = {
+    "planning": "模型规划中",
+    "validating": "校验计划中",
+    "repairing": "修复计划中",
+    "concluding": "生成结论中",
+    "reflecting": "反思中",
+}
+
+
+class LLMCallTimeout(RuntimeError):
+    """单次 LLM 调用硬超时：规划路径重试一次后回退规则计划。"""
+
+
+def emit_llm_stream(run_id, client, messages, cancel_token=None,
+                    phase="planning", timeout_s=None) -> dict:
     """流式 LLM 调用并落事件：message.status → message.delta* → final。
 
     delta 经 agent_events.emit 分配 seq（保序、SSE after_seq 可重连
     补发）；无原生流 provider 只发 message.status(waiting)，不产生
-    假 delta。返回 {content, tool_calls, usage, first_token_latency_ms,
-    streaming}。
+    假 delta。phase 为真实阶段（planning/validating/repairing/
+    concluding/reflecting），心跳 4s 带 phase 中文 label，状态行
+    据此呈现「仍在执行·阶段·已等待 Xs」（丝滑度 S3）。返回
+    {content, tool_calls, usage, first_token_latency_ms, streaming}。
     """
     import queue as _queue
     import threading as _threading
@@ -613,15 +666,30 @@ def emit_llm_stream(run_id, client, messages, cancel_token=None) -> dict:
     import uuid as _uuid
     message_id = f"msg_{_uuid.uuid4().hex[:12]}"
     final = None
+    if timeout_s is None:
+        try:
+            from .config import llm_call_timeout_s
+            timeout_s = float(llm_call_timeout_s())
+        except Exception:
+            timeout_s = 180.0
+    # 子令牌隔离：超时只取消本次调用，不误伤整轮运行令牌
+    _child_token = cancel_token
+    try:
+        if cancel_token is not None and hasattr(cancel_token, "child"):
+            _child_token = cancel_token.child(f"llm:{phase}")
+    except Exception:
+        _child_token = cancel_token
     # 非流式 provider（Qoder CLI）单次规划可达 60s+：迭代放子线程，
-    # 主线每 15s 发 message.status 心跳，事件流保持可见活性，
-    # 看门狗据此区分「真停滞」与「模型在算」（禁止无声长等）。
+    # 主线每 4s 发 message.status 心跳（带真实 phase），事件流保持
+    # 可见活性，看门狗据此区分「真停滞」与「模型在算」（禁止无声长等）。
+    # 硬超时：pump 线程永久阻塞时主线到点发 timeout 状态并抛
+    # LLMCallTimeout，规划路径重试一次后回退规则计划（完整性加固）。
     _q: _queue.Queue = _queue.Queue()
 
     def _pump():
         try:
             for _item in client.chat_stream(messages, run_id=run_id,
-                                            cancel_token=cancel_token):
+                                            cancel_token=_child_token):
                 _q.put(("item", _item))
             _q.put(("done", None))
         except BaseException as _e:  # 异常回传主线原样抛出
@@ -631,17 +699,34 @@ def emit_llm_stream(run_id, client, messages, cancel_token=None) -> dict:
                       name=f"llm-stream-{str(run_id)[:8]}").start()
     _t0 = _time.monotonic()
     _last_beat = _t0
+    _label = LLM_PHASE_LABELS.get(phase, "模型规划中")
     while True:
+        _elapsed = _time.monotonic() - _t0
+        if _elapsed > timeout_s:
+            try:
+                if _child_token is not None and hasattr(_child_token, "cancel"):
+                    _child_token.cancel("llm_call_timeout")
+            except Exception:
+                pass
+            _emit(run_id, "message.status",
+                  {"message_id": message_id, "status": "timeout",
+                   "streaming": False, "phase": phase,
+                   "elapsed_s": round(_elapsed, 1),
+                   "timeout_s": timeout_s,
+                   "note": f"{_label}超时（{timeout_s:.0f}s），"
+                           "将重试一次或回退规则计划"})
+            raise LLMCallTimeout(
+                f"LLM 调用超时（phase={phase}，>{timeout_s:.0f}s）")
         try:
             _kind, _payload = _q.get(timeout=1.0)
         except _queue.Empty:
-            if _time.monotonic() - _last_beat >= 15.0:
+            if _time.monotonic() - _last_beat >= 4.0:
                 _last_beat = _time.monotonic()
                 _emit(run_id, "message.status",
                       {"message_id": message_id, "status": "waiting",
-                       "streaming": False, "phase": "planning",
+                       "streaming": False, "phase": phase,
                        "elapsed_s": round(_time.monotonic() - _t0, 1),
-                       "note": "模型规划中"})
+                       "note": _label})
             continue
         if _kind == "error":
             raise _payload
@@ -654,12 +739,13 @@ def emit_llm_stream(run_id, client, messages, cancel_token=None) -> dict:
                   {"message_id": message_id, "status": item.get("status"),
                    "streaming": bool(item.get("streaming")),
                    "provider": item.get("provider"),
-                   "model": item.get("model"), "phase": "planning"})
+                   "model": item.get("model"), "phase": phase,
+                   "note": _label})
         elif kind == "delta":
             _emit(run_id, "message.delta",
                   {"message_id": message_id,
                    "delta_index": item.get("delta_index"),
-                   "text": item.get("text") or "", "phase": "planning"})
+                   "text": item.get("text") or "", "phase": phase})
         elif kind == "final":
             final = item
     if final is None:
@@ -668,7 +754,7 @@ def emit_llm_stream(run_id, client, messages, cancel_token=None) -> dict:
           {"message_id": message_id, "status": "completed",
            "streaming": bool(final.get("streaming")),
            "first_token_latency_ms": final.get("first_token_latency_ms"),
-           "phase": "planning"})
+           "phase": phase, "note": _label})
     return {"content": final.get("content") or "",
             "tool_calls": final.get("tool_calls") or [],
             "usage": final.get("usage") or {},
@@ -1237,7 +1323,75 @@ def _pending_grade_and_preview(pending: dict, run: dict, ctx):
     return grade, preview
 
 
-def _llm_plan(run: dict, store) -> Plan:
+# ---------------------------------------------------------------- 规划里程碑
+# 丝滑度 S2：规划期 22–89s 无内容产出 → 真实阶段里程碑 + 确定性
+# 骨架预览填充。里程碑只报真实节点（不编造进度百分比）；预览为
+# 规则模板草稿并明示 draft，plan.created 权威覆盖。新增 emit 全部
+# try/except 包裹，失败不阻断规划。
+
+_PLAN_PHASE_LABELS = {
+    "context_ready": "已理解目标，正在拆解计划",
+    "model_calling": "模型规划中",
+    "response_received": "已收到模型响应",
+    "validating": "校验计划中",
+    "repairing": "修复计划中",
+    "plan_ready": "计划已就绪",
+}
+
+
+def _plan_run_id(run: dict):
+    return (run or {}).get("id") or (run or {}).get("run_id")
+
+
+def _emit_plan_phase(run_id, phase, t0, **extra) -> None:
+    if not run_id:
+        return
+    try:
+        import time as _time
+        _emit(run_id, "plan.phase",
+              {"phase": phase,
+               "label": _PLAN_PHASE_LABELS.get(phase, phase),
+               "elapsed_s": round(_time.monotonic() - t0, 2), **extra},
+              agent_role="Supervisor")
+    except Exception:
+        pass
+
+
+def _emit_plan_preview(run: dict, run_id) -> None:
+    """LLM 调用发出前发确定性骨架预览（loop 模板步骤，draft 明示）。"""
+    if not run_id:
+        return
+    try:
+        template = _rule_plan(run)
+        steps = [{"step_id": s.step_id, "title": s.title,
+                  "agent_role": s.agent_role} for s in template.steps]
+        _emit(run_id, "plan.preview",
+              {"steps": steps, "draft": True,
+               "note": "规划草稿，正式计划生成中",
+               "loop": (template.scope or {}).get("loop")},
+              agent_role="Supervisor")
+    except Exception:
+        pass
+
+
+def _emit_plan_steps(run_id, plan) -> None:
+    """plan.created 发出前逐条发 plan.step_added（正式计划增量上屏）。"""
+    if not run_id or plan is None:
+        return
+    steps = list(getattr(plan, "steps", None) or [])
+    total = len(steps)
+    for i, s in enumerate(steps, start=1):
+        try:
+            _emit(run_id, "plan.step_added",
+                  {"index": i, "total": total,
+                   "step": {"step_id": s.step_id, "title": s.title,
+                            "agent_role": s.agent_role}},
+                  agent_role="Supervisor")
+        except Exception:
+            pass
+
+
+def _llm_plan(run: dict, store, _t0=None) -> Plan:
     """LLM 结构化规划：流式取文本 → JSON → Plan 校验，失败修复 1 次。"""
     client = _role_client("planner")
     if not client.enabled:
@@ -1269,15 +1423,35 @@ def _llm_plan(run: dict, store) -> Plan:
         f"约束：{json.dumps(_constraints(run), ensure_ascii=False)}")
     messages = [{"role": "user", "content": prompt}]
     last_err = ""
-    for attempt in range(2):  # 首次 + 有限修复 1 次
-        streamed = emit_llm_stream(run_id, client, messages,
-                                   cancel_token=cancel_token)
+    import time as _time
+    t0 = _t0 if _t0 is not None else _time.monotonic()
+    _timeout_retry = False
+    for attempt in range(2):  # 首次 + 有限修复/超时重试 1 次
+        if attempt == 0:
+            _emit_plan_phase(run_id, "model_calling", t0)
+        elif _timeout_retry:
+            _emit_plan_phase(run_id, "model_calling", t0, retry=1,
+                             note="首次规划调用超时，重试一次")
+        else:
+            _emit_plan_phase(run_id, "repairing", t0, attempt=attempt + 1)
+        try:
+            streamed = emit_llm_stream(
+                run_id, client, messages, cancel_token=cancel_token,
+                phase="planning" if (attempt == 0 or _timeout_retry)
+                else "repairing")
+        except LLMCallTimeout:
+            if attempt == 0:
+                _timeout_retry = True
+                continue
+            raise RuntimeError("LLM 规划调用超时（重试后仍超时）")
+        _emit_plan_phase(run_id, "response_received", t0)
         out = {"content": streamed["content"],
                "tool_calls": streamed["tool_calls"]}
         if streamed["tool_calls"]:
             data = {}
         else:
             data = client._parse_json_text(streamed["content"])
+        _emit_plan_phase(run_id, "validating", t0)
         try:
             plan = Plan.model_validate(data)
             break
@@ -1433,7 +1607,8 @@ _RULE_RATIONALE = {
 }
 
 
-def _llm_repair_plan(run: dict, store, plan: Plan, errors: list) -> Plan:
+def _llm_repair_plan(run: dict, store, plan: Plan, errors: list,
+                     _t0=None) -> Plan:
     """授权校验失败修复轮：把校验错误回喂 LLM 修一份新计划（只修 1 次）。"""
     client = _role_client("planner")
     run_id = run.get("id") or run.get("run_id")
@@ -1454,12 +1629,18 @@ def _llm_repair_plan(run: dict, store, plan: Plan, errors: list) -> Plan:
         "信息不足时 clarifications 非空。\n"
         f"上一份计划：{json.dumps(plan.model_dump(mode='json'), ensure_ascii=False)[:4000]}\n"
         f"目标：{_instruction(run)}")
+    import time as _time
+    t0 = _t0 if _t0 is not None else _time.monotonic()
+    _emit_plan_phase(run_id, "repairing", t0,
+                     validation_errors=[str(e)[:120] for e in errors[:3]])
     streamed = emit_llm_stream(run_id, client,
                                [{"role": "user", "content": prompt}],
-                               cancel_token=cancel_token)
+                               cancel_token=cancel_token, phase="repairing")
+    _emit_plan_phase(run_id, "response_received", t0)
     if streamed["tool_calls"]:
         raise RuntimeError("LLM 修复轮未输出计划 JSON")
     data = client._parse_json_text(streamed["content"])
+    _emit_plan_phase(run_id, "validating", t0)
     return Plan.model_validate(data)
 
 
@@ -1543,6 +1724,18 @@ def _apply_thinking(plan: Plan, run: dict) -> Plan:
         return plan
 
 
+def _call_plan_fn(fn, *args, t0=None):
+    """调用规划函数并透传里程碑计时起点（兼容旧签名替身）。"""
+    import inspect
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        params = {}
+    if "_t0" in params:
+        return fn(*args, _t0=t0)
+    return fn(*args)
+
+
 def build_plan(run: dict) -> Plan:
     """构建计划：LLM 优先，失败/无 LLM 时确定性规则计划。
 
@@ -1552,16 +1745,31 @@ def build_plan(run: dict) -> Plan:
     等待用户决定（超时默认假设见澄清契约）。取消信号不降级。
     """
     store = _store()
+    import time as _time
+    _t0 = _time.monotonic()
+    _run_id = _plan_run_id(run)
+    _ctx = _context(run)
+    _phase_extra = {"goal_summary": _instruction(run)[:80]}
+    _mem = _ctx.get("memory_citations") or _as_dict(
+        run.get("config_snapshot")).get("memory_citations")
+    if _mem is not None:
+        _phase_extra["memory_recalled_count"] = len(_mem or [])
+    _emit_plan_phase(_run_id, "context_ready", _t0, **_phase_extra)
     unavailable = _llm_available_reason(run)
     try:
         if unavailable:
             raise RuntimeError(unavailable)
-        plan = _llm_plan(run, store)
+        # 骨架预览在 LLM 调用发出前上屏（规则路径不发 preview，
+        # 直接 plan.created）；model_calling 由 _llm_plan 在真实
+        # 调用节点发出。
+        _emit_plan_preview(run, _run_id)
+        plan = _call_plan_fn(_llm_plan, run, store, t0=_t0)
         plan = _cap_allocations(_normalize_plan_roles(plan), run)
         errors = validate_plan(plan, run, _user_task_tools(run),
                                _authorized_resources(run))
         if errors:
-            plan = _llm_repair_plan(run, store, plan, errors)
+            plan = _call_plan_fn(_llm_repair_plan, run, store, plan,
+                                 errors, t0=_t0)
             plan = _cap_allocations(_normalize_plan_roles(plan), run)
             errors = validate_plan(plan, run, _user_task_tools(run),
                                    _authorized_resources(run))
@@ -1581,8 +1789,12 @@ def build_plan(run: dict) -> Plan:
             "步末反思与 Critic 门禁后才出结论",
             reason=f"LLM 规划成功（provider={provider or 'llm'}"
                    f"，model={model or 'default'}）")
-        return _apply_thinking(
+        plan = _apply_thinking(
             _inject_thread_history(_merge_supplemented(plan, run), run), run)
+        _emit_plan_phase(_run_id, "plan_ready", _t0,
+                         step_count=len(plan.steps),
+                         execution_mode="llm")
+        return plan
     except _CancelRequested:
         raise
     except Exception as e:
@@ -1599,14 +1811,21 @@ def build_plan(run: dict) -> Plan:
                 "LLM 规划失败且 llm_only 约束生效：仅生成规则计划草案"
                 "等待用户决定，不冒充 LLM 规划结论",
                 reason=reason)
+            _emit_plan_phase(_run_id, "plan_ready", _t0,
+                             step_count=len(plan.steps),
+                             execution_mode="rule")
             return _inject_thread_history(plan, run)
         plan = _cap_allocations(_rule_plan(run), run)
         plan = _tag_plan_chain(
             plan, "rule",
             _RULE_RATIONALE.get((plan.scope or {}).get("loop"), _RULE_RATIONALE["generic"]),
             reason=reason)
-        return _apply_thinking(_inject_thread_history(
+        plan = _apply_thinking(_inject_thread_history(
             _merge_supplemented(plan, run), run), run)
+        _emit_plan_phase(_run_id, "plan_ready", _t0,
+                         step_count=len(plan.steps),
+                         execution_mode="rule")
+        return plan
 
 
 def _authorized_resources(run: dict) -> set:
@@ -1720,6 +1939,9 @@ class _Ctx:
         # Esc/停止端到端：run 取消即中断本运行用过的浏览器会话
         # （Freefall Esc 全停映射），在途浏览器动作下一次复检即停。
         self.browser_sessions = set()
+        # 工具终态恰好一次守卫：同一 tool_call_id 只发一条
+        # completed/failed/cancelled 终态事件（完整性加固）
+        self._terminal_tool_calls = set()
 
         def _interrupt_browser(_reason=""):
             try:
@@ -2104,6 +2326,7 @@ class _Ctx:
                        "summary": "dry-run 预览（未执行）",
                        "risk_grade": grade},
                       step_id=step_id, agent_role=agent)
+                self._terminal_tool_calls.add(key)
                 return _TR(ok=True, tool=tool, agent=agent, value=preview,
                            status="succeeded")
         # 浏览器工具注入 dry_run；run/tool_call 关联在证据落点时补齐
@@ -2154,8 +2377,22 @@ class _Ctx:
                "execution_mode": (self.plan.scope or {}).get(
                    "execution_mode", "rule")},
               step_id=step_id, agent_role=agent)
-        res = self._execute_tool_cancellable(
-            step_id, tool, key, agent, approved, args)
+        try:
+            res = self._execute_tool_cancellable(
+                step_id, tool, key, agent, approved, args)
+        except (_CancelRequested, _PauseRequested, _BudgetExceeded):
+            raise
+        except Exception as _tool_exc:
+            # 工具线程/网关内部异常不得让 run 悬挂（完整性加固）：
+            # 转失败 ToolResult 走既有终态路径发 tool.failed（恰好
+            # 一次），步骤失败后由路线引擎/有界收尾接管。
+            from .tools_robust import ToolResult as _TR2
+            res = _TR2(
+                ok=False, tool=tool, agent=agent,
+                error=(f"tool_execution_error: "
+                       f"{type(_tool_exc).__name__}: "
+                       f"{str(_tool_exc)[:200]}"),
+                status="failed", duration_ms=0)
         # 浏览器截图证据落 evidence（关联 run/tool_call）；帧引用
         # （frame_seq+sha256 哈希链）随 tool.progress/tool.completed
         # 事件流出，前端可按帧序回放观察→动作→再观察。
@@ -2213,6 +2450,10 @@ class _Ctx:
                  "tool.outcome_unknown" if res.status == "unknown" else "tool.failed")
         from .agent_events import human_tool_summary
         _detail = (_summarize_tool_value(res.value) if res.ok else res.error)
+        # 终态恰好一次：同 tool_call_id 已发终态则不再重复发
+        if key in self._terminal_tool_calls:
+            return res
+        self._terminal_tool_calls.add(key)
         _emit(self.run_id, etype,
               {"tool": tool, "tool_call_id": key, "status": res.status,
                # 人话摘要供卡片主文案；detail 保留原摘要串（参数/结构串），
@@ -2340,12 +2581,46 @@ class _Ctx:
             target=_run_tool, daemon=True,
             name=f"tool-{self.run_id[:8]}-{tool[:24]}")
         worker.start()
-        while worker.is_alive():
-            if tool_token.is_cancelled() or self.cancel_token.is_cancelled():
-                self._discard_late_tool(step_id, tool, key, side_effect,
-                                        in_flight=True)
-                raise _CancelRequested()
-            worker.join(timeout=0.02)
+        # 长工具进度 ticker（丝滑度 S5）：每 2s 发 tool.progress
+        # （阶段+已耗时，不编造百分比；首 tick 在 2s，短工具不发）。
+        # 停 ticker 并等其收尾后才返回/抛错，保证 progress 的 seq
+        # 不晚于调用方随后的 tool.completed/tool.cancelled。
+        import time as _time
+        _t_start = _time.monotonic()
+        _stop_ticker = _threading.Event()
+
+        def _ticker():
+            while not _stop_ticker.wait(2.0):
+                _elapsed = _time.monotonic() - _t_start
+                try:
+                    _emit(self.run_id, "tool.progress",
+                          {"tool": tool, "tool_call_id": key,
+                           "phase": "running",
+                           "elapsed_s": round(_elapsed, 1),
+                           "progress_label": f"执行中 · 已用 {_elapsed:.0f}s"},
+                          step_id=step_id, agent_role=agent)
+                except Exception:
+                    pass
+
+        _ticker_thread = _threading.Thread(
+            target=_ticker, daemon=True,
+            name=f"tool-progress-{self.run_id[:8]}")
+        _ticker_thread.start()
+
+        def _halt_ticker():
+            _stop_ticker.set()
+            _ticker_thread.join(timeout=5.0)
+
+        try:
+            while worker.is_alive():
+                if tool_token.is_cancelled() or self.cancel_token.is_cancelled():
+                    _halt_ticker()
+                    self._discard_late_tool(step_id, tool, key, side_effect,
+                                            in_flight=True)
+                    raise _CancelRequested()
+                worker.join(timeout=0.02)
+        finally:
+            _halt_ticker()
         if "error" in outcome:
             raise outcome["error"]
         # 迟到结果守卫：取消/终态/fencing 不符时只记录不触发写动作。
@@ -2392,6 +2667,7 @@ class _Ctx:
                "side_effect": side_effect, "in_flight": in_flight,
                "late_result_discarded": not in_flight},
               step_id=step_id)
+        self._terminal_tool_calls.add(key)
 
     # -- 证据/产物 --
     def add_evidence(self, step_id, ev: dict) -> str:
@@ -3003,6 +3279,25 @@ def _run_critic(run, plan, ctx, result) -> dict:
     for rev in revisions:
         _emit(ctx.run_id, "critic.revision", {**rev, "execution_mode": mode},
               agent_role="Critic")
+    # 结论分节增量（丝滑度 S6）：通过门禁的 claims 逐条发
+    # conclusion.delta（带证据引用），前端逐节渲染；未通过时发
+    # 一条 missing 节明示缺什么。顺序：challenge/revision →
+    # delta×N → critic.completed → conclusion.emitted（权威汇总）。
+    if passed:
+        for _i, _c in enumerate(claims, start=1):
+            _emit(ctx.run_id, "conclusion.delta",
+                  {"section_index": _i, "claim_text": _c["text"],
+                   "evidence_ids": _c["evidence_ids"],
+                   "section_kind": "claim", "execution_mode": mode},
+                  agent_role="Critic")
+    else:
+        _emit(ctx.run_id, "conclusion.delta",
+              {"section_index": 1,
+               "claim_text": "证据不足，结论暂不能成立，缺失："
+                             + "；".join(missing)[:500],
+               "evidence_ids": [], "section_kind": "missing",
+               "missing": missing, "execution_mode": mode},
+              agent_role="Critic")
     _emit(ctx.run_id, "critic.completed",
           {"passed": passed, "reasons": missing,
            "citation_coverage": gate["citation_coverage"],
@@ -3356,6 +3651,14 @@ def _conclude_insufficient_now(run_id, plan, *, missing, missing_items=None,
             "max_repair_rounds": 3,
             "touchpoint": _tp("none", False, True, "自动排查")})
     if emit_conclusion:
+        # 结论分节增量（丝滑度 S6）：证据不足收尾同样先发 missing 节
+        _emit(run_id, "conclusion.delta",
+              {"section_index": 1,
+               "claim_text": "证据不足，结论暂不能成立，缺失："
+                             + "；".join(str(m) for m in (missing or []))[:500],
+               "evidence_ids": [], "section_kind": "missing",
+               "missing": missing or [], "execution_mode": mode},
+              agent_role="Critic")
         _emit(run_id, "conclusion.emitted", {
             "status": "blocked", "verdict": "insufficient_evidence",
             "execution_mode": mode, "evidence_ids": [],
@@ -3674,7 +3977,50 @@ def _approval_decision(store, run, checkpoint) -> str:
     return "pending"
 
 
+def _emit_budget_conclusion(run_id, extra=None):
+    """预算耗尽收尾必发结论（丝滑度断点 B-预算）：此前 budget 路径
+    直接 _complete 无 conclusion，用户只看到任务结束无结论呈现。
+    基于已完成步与已收集证据发部分结论节 + conclusion.emitted，
+    不编造未执行部分的结论。"""
+    try:
+        from . import agent_events as _ev
+        _prior = _ev.list_events(run_id, after_seq=0, limit=1000)
+        if any(e.get("type") == "conclusion.emitted" for e in _prior):
+            return
+        _completed = list((extra or {}).get("completed_steps") or [])
+        _ev_ids = []
+        for e in _prior:
+            if e.get("type") == "evidence.added":
+                _eid = (e.get("payload") or {}).get("evidence_id")
+                if _eid:
+                    _ev_ids.append(_eid)
+        _steps_txt = "、".join(_completed) if _completed else "（无）"
+        _emit(run_id, "conclusion.delta",
+              {"section_index": 1,
+               "claim_text": f"任务预算已耗尽，按已完成步骤（{_steps_txt}）"
+                             f"与已收集证据（{len(_ev_ids)} 条）给出部分结论；"
+                             "未执行部分未下结论，可提高预算后重跑续完。",
+               "evidence_ids": _ev_ids[:20], "section_kind": "budget",
+               "missing": ["预算耗尽，未执行步骤的结论缺失"],
+               "execution_mode": "rule"},
+              agent_role="Critic")
+        _emit(run_id, "conclusion.emitted",
+              {"status": "concluded", "verdict": "partial",
+               "execution_mode": "rule", "evidence_ids": _ev_ids[:20],
+               "claims": [], "citation_coverage_assertive": 0.0,
+               "independent_source_count": 0,
+               "missing": ["预算耗尽，未执行步骤的结论缺失"],
+               "result_quality": "partial",
+               "stop_reason": "budget_exceeded",
+               "completed_steps": _completed},
+              agent_role="Critic")
+    except Exception:
+        pass
+
+
 def _complete(run_id, quality, stop_reason=None, extra=None):
+    if stop_reason == "budget_exceeded":
+        _emit_budget_conclusion(run_id, extra)
     payload = {"result_quality": quality}
     if stop_reason:
         payload["stop_reason"] = stop_reason
@@ -4129,6 +4475,9 @@ def _execute_run_impl(run_id: str) -> None:
         except Exception:
             pass
         fresh_run = store.get_run(run_id) or run
+        # plan.created 发出前逐条发 plan.step_added（正式计划增量
+        # 上屏，plan.created 权威覆盖骨架预览）
+        _emit_plan_steps(run_id, plan)
         store.set_plan(run_id, plan.model_dump(mode="json"),
                        expected_version=int(fresh_run.get("version") or 1),
                        event_payload={
@@ -4235,6 +4584,15 @@ def _execute_run_impl(run_id: str) -> None:
                     else ResultQuality.partial.value)
         _evidence_ids = [e.get("id") for e in ctx.evidence_local
                          if e.get("id")]
+        if _evidence_ids:
+            _emit(run_id, "conclusion.delta",
+                  {"section_index": 1,
+                   "claim_text": "已批准动作已执行并落回执",
+                   "evidence_ids": _evidence_ids[:10],
+                   "section_kind": "claim",
+                   "execution_mode": (plan.scope or {}).get(
+                       "execution_mode", "rule")},
+                  agent_role="Critic")
         _emit(run_id, "conclusion.emitted",
               {"status": "concluded", "verdict": _quality,
                "execution_mode": (plan.scope or {}).get(

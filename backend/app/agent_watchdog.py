@@ -70,6 +70,11 @@ def _diagnose(run, now) -> str:
     heartbeat = _parse_ts(run.get("heartbeat_at"))
     if not run.get("lease_owner") or (lease_exp is not None and lease_exp < now):
         return "worker_lost"
+    # 心跳线程每 30s 写 heartbeat_at：>90s 无心跳视为 worker 已死
+    # （进程重启后旧租约未过期场景）；重派发由租约 fencing 防双跑，
+    # 新 worker 在旧租约过期后接管，不会重复执行。
+    if heartbeat is not None and (now - heartbeat).total_seconds() > 90:
+        return "worker_lost"
     if heartbeat is not None and (now - heartbeat).total_seconds() <= 45:
         return "worker_alive_silent"
     return "worker_silent"
@@ -101,20 +106,56 @@ def sweep(now=None, store=None, events=None, dispatch=None,
         status = run.get("run_status") or run.get("status") or ""
         report["examined"] += 1
         try:
-            if status == "waiting_input":
-                out = sup.handle_clarification_timeout(run_id, now=now)
-                if out.get("handled"):
-                    report["clarification_timeouts"] += 1
-                    if out.get("dispatch"):
-                        fresh = store.get_run(run_id)
-                        if fresh:
-                            dispatch(fresh)
-                            report["recovered"] += 1
+            if status in ("waiting_input", "waiting_approval"):
+                if status == "waiting_input":
+                    out = sup.handle_clarification_timeout(run_id, now=now)
+                    if out.get("handled"):
+                        report["clarification_timeouts"] += 1
+                        if out.get("dispatch"):
+                            fresh = store.get_run(run_id)
+                            if fresh:
+                                dispatch(fresh)
+                                report["recovered"] += 1
+                        continue
+                else:
+                    out = sup.handle_approval_timeout(run_id, now=now)
+                    if out.get("handled"):
+                        report["approval_timeouts"] += 1
+                        continue
+                # 等待期间心跳可见（完整性加固）：未超时时每 ≥30s 发
+                # run.heartbeat，等待状态不呈静默；心跳不计入进展，
+                # 不干扰超时判定。
+                _prog_at, _wd_at = _last_progress(events, run, now)
+                if _wd_at is None or (now - _wd_at).total_seconds() >= 30:
+                    events.emit(run_id, "run.heartbeat", {
+                        "note": ("等待补充信息（问题卡可改，超时按推荐值"
+                                 "自动推进）" if status == "waiting_input"
+                                 else "等待人工审批（超时按不执行收尾）"),
+                        "waiting_status": status,
+                        "waiting_s": round(
+                            (now - _prog_at).total_seconds(), 1)})
                 continue
-            if status == "waiting_approval":
-                out = sup.handle_approval_timeout(run_id, now=now)
-                if out.get("handled"):
-                    report["approval_timeouts"] += 1
+            if status == "cancelling":
+                # 取消中 worker 丢失：停滞超阈值直接按取消终结
+                progress_at, _wd = _last_progress(events, run, now)
+                if (now - progress_at).total_seconds() >= stall:
+                    events.emit(run_id, "watchdog.triggered", {
+                        "diagnosis": _diagnose(run, now),
+                        "action": "cancel_finish",
+                        "stall_s": round(
+                            (now - progress_at).total_seconds(), 1),
+                        "status": status,
+                        "note": "取消中执行者丢失，看门狗按取消终结"})
+                    try:
+                        store.transition(
+                            run_id, "cancelled",
+                            stop_reason="cancelled_after_worker_loss")
+                    except Exception:
+                        store.mark_run_terminal_direct(
+                            run_id, "cancelled",
+                            stop_reason="cancelled_after_worker_loss",
+                            error="watchdog cancel_finish direct")
+                    report["failed"] += 1
                 continue
             if status not in _ACTIVE_STALL_STATUSES:
                 continue
@@ -155,13 +196,19 @@ def sweep(now=None, store=None, events=None, dispatch=None,
                 "diagnosis": diagnosis, "action": "fail",
                 "stall_s": round(silent_s, 1), "status": status,
                 "note": "连续停滞且无进展，看门狗终结运行并明示原因"})
-            store.transition(
-                run_id, "failed", stop_reason="watchdog_stall",
-                event_payload={
-                    "message": "运行长时间无进展，已由看门狗安全停止；"
-                               "已完成的取证与产物保留，可重试",
-                    "diagnosis": diagnosis,
-                    "stall_s": round(silent_s, 1)})
+            try:
+                store.transition(
+                    run_id, "failed", stop_reason="watchdog_stall",
+                    event_payload={
+                        "message": "运行长时间无进展，已由看门狗安全停止；"
+                                   "已完成的取证与产物保留，可重试",
+                        "diagnosis": diagnosis,
+                        "stall_s": round(silent_s, 1)})
+            except Exception:
+                # transition 持续失败时直写终态，禁止悬挂
+                store.mark_run_terminal_direct(
+                    run_id, "failed", stop_reason="watchdog_stall",
+                    error=f"watchdog stall direct: {diagnosis}")
             report["failed"] += 1
         except Exception:
             logger.exception("看门狗处理运行失败 run_id=%s", run_id)

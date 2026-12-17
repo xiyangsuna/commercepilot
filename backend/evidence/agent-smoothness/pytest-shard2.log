@@ -1,0 +1,89 @@
+bringing up nodes...
+bringing up nodes...
+
+......................................................s................. [ 13%]
+...................................................s.................... [ 26%]
+........................................................................ [ 39%]
+........................................................................ [ 52%]
+........................................................................ [ 65%]
+........ssssssss..............ssss....ss................................ [ 78%]
+........................................................................ [ 91%]
+.................................................                        [100%]
+=============================== warnings summary ===============================
+app/main.py:176
+app/main.py:176
+  /home/hatch/workspace/commercepilot/backend/app/main.py:176: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+app/main.py:252
+app/main.py:252
+  /home/hatch/workspace/commercepilot/backend/app/main.py:252: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'device_code', 'user_code', 'verification_uri' on TypedDict class '_DeviceCode' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'access_token', 'error' on TypedDict class '_AccessTokenPoll' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'access_type_sku', 'chat_enabled', 'endpoints' on TypedDict class '_CopilotUserPayload' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'device_code', 'user_code', 'verification_uri', 'expires_in', 'interval' on TypedDict class '_DeviceCodePayload' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'access_token', 'error', 'error_description', 'interval' on TypedDict class '_AccessTokenPollPayload' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'login' on TypedDict class '_GithubUserPayload' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'api' on TypedDict class '_CopilotEndpointsPayload' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'index' on TypedDict class 'ChatCompletionThinkingBlock' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'index' on TypedDict class 'ChatCompletionRedactedThinkingBlock' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+tests/test_enterprise_llm_listing.py::test_litellm_library_mock_integration
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'summary' on TypedDict class 'ChatCompletionReasoningItem' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+537 passed, 16 skipped, 21 warnings in 1190.06s (0:19:50)

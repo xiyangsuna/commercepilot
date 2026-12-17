@@ -25,22 +25,6 @@
   },
   {
    "event": "route.attempted",
-   "route_id": "source.market_domestic",
-   "route_type": "source_switch",
-   "action": "selection.analyze",
-   "outcome": "evidence_added",
-   "reason": "路线「切换数据源市场：国内源（公开抽取链路）」补到新证据，继续尝试下一条路线"
-  },
-  {
-   "event": "route.attempted",
-   "route_id": "source.market_cross_border",
-   "route_type": "source_switch",
-   "action": "selection.analyze",
-   "outcome": "evidence_added",
-   "reason": "路线「切换数据源市场：跨境源」补到新证据，继续尝试下一条路线"
-  },
-  {
-   "event": "route.attempted",
    "route_id": "tool.sorftime",
    "route_type": "tool_switch",
    "action": "sorftime_call",
@@ -57,6 +41,22 @@
   },
   {
    "event": "route.attempted",
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「切换数据源市场：国内源（公开抽取链路）」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "source.market_cross_border",
+   "route_type": "source_switch",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「切换数据源市场：跨境源」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
    "route_id": "query.brand.3",
    "route_type": "query_expand",
    "action": "selection.analyze",
@@ -65,19 +65,19 @@
   },
   {
    "event": "route.attempted",
-   "route_id": "query.longtail.4",
-   "route_type": "query_expand",
-   "action": "selection.analyze",
-   "outcome": "evidence_added",
-   "reason": "路线「换查询策略（长尾词）：宠物喂食器家用」补到新证据，继续尝试下一条路线"
-  },
-  {
-   "event": "route.attempted",
    "route_id": "query.longtail.5",
    "route_type": "query_expand",
    "action": "selection.analyze",
    "outcome": "evidence_added",
    "reason": "路线「换查询策略（长尾词）：宠物喂食器性价比」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "query.longtail.4",
+   "route_type": "query_expand",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「换查询策略（长尾词）：宠物喂食器家用」补到新证据，继续尝试下一条路线"
   }
  ],
  "route_basis": "route_events",
@@ -89,7 +89,7 @@
  "touchpoints_by_type": {
   "credential": 1
  },
- "event_count": 94,
- "duration_s": 2.72,
+ "event_count": 102,
+ "duration_s": 2.04,
  "layer": "pytest"
 }

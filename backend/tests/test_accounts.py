@@ -359,7 +359,11 @@ def test_login_lockout_with_remaining(anon, monkeypatch):
 
 
 def test_login_lockout_expires(anon, monkeypatch):
-    monkeypatch.setenv("LOGIN_LOCK_SECONDS", "1")
+    # 锁定期须显著大于单次登录请求耗时：xdist 并行负载下一次登录可达
+    # 1.2s，1s 锁定期会在第三次请求前过期导致 429 断言 flaky（2026-12-17
+    # 丝滑度轮分片实测）。本用例断言的是锁定期内行为（错误密码 429、
+    # 正确密码立即解锁），不等待自然过期，故锁定期取 5s 不改变语义。
+    monkeypatch.setenv("LOGIN_LOCK_SECONDS", "5")
     monkeypatch.setenv("LOGIN_FAIL_LIMIT", "2")
     for _ in range(2):
         assert anon.post("/api/auth/login", json={

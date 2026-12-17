@@ -1,0 +1,497 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 16%]
+........................................................................ [ 33%]
+........................................................................ [ 50%]
+.......................................................s................ [ 67%]
+........................................................................ [ 84%]
+...................................................................      [100%]
+=============================== warnings summary ===============================
+app/main.py:176
+app/main.py:176
+  /home/hatch/workspace/commercepilot/backend/app/main.py:176: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+../.venv/lib/python3.12/site-packages/fastapi/applications.py:5037
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+app/main.py:252
+app/main.py:252
+  /home/hatch/workspace/commercepilot/backend/app/main.py:252: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/test_model_providers.py::test_router_endpoints
+tests/test_model_providers.py::test_router_endpoints
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/httpx/_config.py:51: DeprecationWarning: `verify=<str>` is deprecated. Use `verify=ssl.create_default_context(cafile=...)` or `verify=ssl.create_default_context(capath=...)` instead.
+    warnings.warn(message, DeprecationWarning)
+
+tests/test_platform_deep.py::test_migration_postgres_real
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/platformdirs/api.py:441: RuntimeDirWarning: XDG_RUNTIME_DIR is not set, falling back to /tmp/runtime-0
+    return Path(self.user_runtime_dir)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_servers_api_platform_mcp_servers_get for function mcp_servers at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_server_tools_api_platform_mcp_servers__server_id__tools_get for function mcp_server_tools at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_toggle_api_platform_mcp_servers__server_id__toggle_post for function mcp_toggle at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_tool_try_api_platform_mcp_servers__server_id__tools__tool_name__try_post for function mcp_tool_try at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_create_custom_api_platform_mcp_servers_post for function mcp_create_custom at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platform_skills_api_platform_skills_get for function platform_skills at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_toggle_api_platform_skills__name__toggle_post for function skill_toggle at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_try_api_platform_skills__name__try_post for function skill_try at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_import_preview_api_platform_skills_import_preview_post for function skill_import_preview at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_import_api_platform_skills_import_post for function skill_import at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_logs_api_platform_skills__name__logs_get for function skill_logs at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platform_agents_api_platform_agents_get for function platform_agents at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_config_api_platform_agents__agent_id__config_put for function agent_config at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_runs_api_platform_agents__agent_id__runs_get for function agent_runs at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platform_tools_api_platform_tools_get for function platform_tools at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tool_calls_api_platform_tools__tool_id__calls_get for function tool_calls at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID prompts_list_api_platform_prompts_get for function prompts_list at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID prompt_create_api_platform_prompts_post for function prompt_create at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID prompt_update_api_platform_prompts__prompt_id__put for function prompt_update at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID prompt_preview_api_platform_prompts__prompt_id__preview_post for function prompt_preview at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platform_workflows_api_platform_workflows_get for function platform_workflows at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID workflow_trigger_api_platform_workflows__workflow_id__trigger_post for function workflow_trigger at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_server_detail_api_platform_mcp_servers__server_id__get for function mcp_server_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_tool_toggle_api_platform_mcp_servers__server_id__tools__tool_name__toggle_post for function mcp_tool_toggle at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID skill_detail_api_platform_skills__name__get for function skill_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_detail_api_platform_agents__agent_id__get for function agent_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_versions_api_platform_agents__agent_id__versions_get for function agent_versions at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_try_api_platform_agents__agent_id__try_post for function agent_try at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tool_detail_api_platform_tools__tool_id__get for function tool_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tool_try_api_platform_tools__tool_id__try_post for function tool_try at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID prompt_detail_api_platform_prompts__prompt_id__get for function prompt_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID workflow_detail_api_platform_workflows__workflow_id__get for function workflow_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platform_usage_api_platform_usage_get for function platform_usage at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID config_status_api_platform_config_status_get for function config_status at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID observability_status_api_observability_status_get for function observability_status at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID observability_backfill_api_observability_backfill__run_id__post for function observability_backfill at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID observability_chain_health_api_observability_chain_health_get for function observability_chain_health at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID observability_chain_health_run_api_observability_chain_health_run_post for function observability_chain_health_run at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID observability_datasets_sync_api_observability_datasets_sync_post for function observability_datasets_sync at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_config_model_usage_api_admin_agent_config_model_usage_get for function agent_config_model_usage at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_config_skill_usage_api_admin_agent_config_skill_usage_get for function agent_config_skill_usage at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_config_agent_usage_api_admin_agent_config_agent_usage_get for function agent_config_agent_usage at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_run_effective_config_api_admin_agent_runs__run_id__effective_config_get for function agent_run_effective_config at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_config_impact_api_admin_agent_config_impact_post for function agent_config_impact at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_resilience_metrics_api_admin_agent_resilience_metrics_get for function agent_resilience_metrics at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_resilience_policy_api_admin_agent_resilience_route_policy_get for function agent_resilience_policy at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_resilience_policy_save_api_admin_agent_resilience_route_policy_put for function agent_resilience_policy_save at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_resilience_switches_api_admin_agent_resilience_route_switches_get for function agent_resilience_switches at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID agent_resilience_switch_detail_api_admin_agent_resilience_route_switches__switch_id__get for function agent_resilience_switch_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID admin_tools_governance_api_admin_tools_governance_get for function admin_tools_governance at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID admin_connectors_run_refs_api_admin_connectors_run_refs_get for function admin_connectors_run_refs at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID admin_eval_gate_metrics_api_admin_eval_agent_gate_metrics_get for function admin_eval_gate_metrics at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_threads_api_admin_agent_governance_threads_get for function gov_threads at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_thread_detail_api_admin_agent_governance_threads__thread_id__get for function gov_thread_detail at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_grants_api_admin_agent_governance_grants_get for function gov_grants at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_grants_usage_api_admin_agent_governance_grants_usage_get for function gov_grants_usage at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_grant_revoke_api_admin_agent_governance_grants__thread_id___tool_name__delete for function gov_grant_revoke at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_two_tier_get_api_admin_agent_governance_two_tier_model_get for function gov_two_tier_get at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_two_tier_put_api_admin_agent_governance_two_tier_model_put for function gov_two_tier_put at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_two_tier_test_api_admin_agent_governance_two_tier_model_test_post for function gov_two_tier_test at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_crawl4ai_get_api_admin_agent_governance_crawl4ai_get for function gov_crawl4ai_get at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_crawl4ai_put_api_admin_agent_governance_crawl4ai_put for function gov_crawl4ai_put at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_browser_get_api_admin_agent_governance_browser_tools_get for function gov_browser_get at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_browser_put_api_admin_agent_governance_browser_tools_put for function gov_browser_put at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_freefall_get_api_admin_agent_governance_freefall_get for function gov_freefall_get at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_freefall_put_api_admin_agent_governance_freefall_put for function gov_freefall_put at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_freefall_test_api_admin_agent_governance_freefall_test_post for function gov_freefall_test at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_mcp_exposure_get_api_admin_agent_governance_mcp_exposure_get for function gov_mcp_exposure_get at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID gov_mcp_exposure_put_api_admin_agent_governance_mcp_exposure_put for function gov_mcp_exposure_put at /home/hatch/workspace/commercepilot/backend/app/platform_admin_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID office_overview_api_office_overview_get for function office_overview at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID office_registry_view_api_office_registry_get for function office_registry_view at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID create_report_api_office_reports_post for function create_report at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID list_reports_api_office_reports_get for function list_reports at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID get_report_api_office_reports__report_id__get for function get_report at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID download_report_api_office_reports__report_id__download_get for function download_report at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID report_outline_api_office_reports__report_id__outline_post for function report_outline at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID create_deck_api_office_decks_post for function create_deck at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID download_deck_api_office_decks__deck_id__download_get for function download_deck at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID upload_sheet_api_office_sheets_post for function upload_sheet at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID sheet_from_text_api_office_sheets_text_post for function sheet_from_text at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID get_sheet_api_office_sheets__sheet_id__get for function get_sheet at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID backfill_sheet_api_office_sheets__sheet_id__backfill_post for function backfill_sheet at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID create_minutes_api_office_minutes_post for function create_minutes at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID upload_minutes_api_office_minutes_upload_post for function upload_minutes at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID confirm_actions_api_office_minutes__minutes_id__confirm_actions_post for function confirm_actions at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID list_actions_api_office_actions_get for function list_actions at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID complete_action_api_office_actions__action_id__done_post for function complete_action at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID office_qa_endpoint_api_office_qa_post for function office_qa_endpoint at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID run_task_api_office_tasks_post for function run_task at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID list_outputs_api_office_outputs_get for function list_outputs at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID decide_output_api_office_outputs__output_id__decide_post for function decide_output at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID publish_payload_api_office_outputs__output_id__publish_payload_get for function publish_payload at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID connectors_api_office_connectors_get for function connectors at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID mcp_template_api_office_connectors_workbuddy_mcp_template_get for function mcp_template at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID probe_api_office_connectors__connector_id__probe_post for function probe at /home/hatch/workspace/commercepilot/backend/app/office_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID platforms_api_pm_platforms_get for function platforms at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID configs_api_pm_configs_get for function configs at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID save_config_api_pm_configs__platform__put for function save_config at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID test_config_api_pm_configs__platform__test_post for function test_config at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID projects_api_pm__platform__projects_get for function projects at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID tasks_api_pm__platform__tasks_get for function tasks at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID action_queue_api_pm_action_queue_get for function action_queue at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID create_from_action_api_pm_tasks_create_from_action_post for function create_from_action at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID links_api_pm_links_get for function links at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID sync_link_api_pm_links__link_id__sync_post for function sync_link at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID station_status_api_pm_links__link_id__station_status_post for function station_status at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID comment_api_pm_links__link_id__comment_post for function comment at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID poll_api_pm__platform__poll_post for function poll at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID sync_logs_api_pm_sync_logs_get for function sync_logs at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID webhook_api_pm_webhook__platform__post for function webhook at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_real_data_plane.py::test_openapi_docs_complete
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID webhook_verify_api_pm_webhook__platform__get for function webhook_verify at /home/hatch/workspace/commercepilot/backend/app/connectors/pm_router.py
+    warnings.warn(message, stacklevel=1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+426 passed, 1 skipped, 122 warnings in 1091.57s (0:18:11)

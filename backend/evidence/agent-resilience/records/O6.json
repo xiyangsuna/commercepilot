@@ -16,14 +16,6 @@
  "routes": [
   {
    "event": "route.attempted",
-   "route_id": "source.market_domestic",
-   "route_type": "source_switch",
-   "action": "selection.analyze",
-   "outcome": "evidence_added",
-   "reason": "路线「切换数据源市场：国内源（公开抽取链路）」补到新证据，继续尝试下一条路线"
-  },
-  {
-   "event": "route.attempted",
    "route_id": "source.market_cross_border",
    "route_type": "source_switch",
    "action": "selection.analyze",
@@ -40,11 +32,27 @@
   },
   {
    "event": "route.attempted",
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「切换数据源市场：国内源（公开抽取链路）」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
    "route_id": "query.brand.3",
    "route_type": "query_expand",
    "action": "selection.analyze",
    "outcome": "evidence_added",
    "reason": "路线「换查询策略（品牌词）：宠物喂食器品牌」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "source.precedent",
+   "route_type": "source_switch",
+   "action": "",
+   "outcome": "not_found",
+   "reason": "路线「检索历史先例案例」未找到可用数据，继续下一条路线"
   },
   {
    "event": "route.attempted",
@@ -56,14 +64,6 @@
   },
   {
    "event": "route.attempted",
-   "route_id": "query.longtail.5",
-   "route_type": "query_expand",
-   "action": "selection.analyze",
-   "outcome": "evidence_added",
-   "reason": "路线「换查询策略（长尾词）：宠物喂食器家用」补到新证据，继续尝试下一条路线"
-  },
-  {
-   "event": "route.attempted",
    "route_id": "source.hotspots",
    "route_type": "source_switch",
    "action": "search_hotspots",
@@ -72,11 +72,11 @@
   },
   {
    "event": "route.attempted",
-   "route_id": "source.precedent",
-   "route_type": "source_switch",
-   "action": "",
-   "outcome": "not_found",
-   "reason": "路线「检索历史先例案例」未找到可用数据，继续下一条路线"
+   "route_id": "query.longtail.5",
+   "route_type": "query_expand",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「换查询策略（长尾词）：宠物喂食器家用」补到新证据，继续尝试下一条路线"
   }
  ],
  "route_basis": "route_events",
@@ -88,7 +88,7 @@
  "touchpoints_by_type": {
   "user_input": 1
  },
- "event_count": 90,
- "duration_s": 10.78,
+ "event_count": 98,
+ "duration_s": 1.96,
  "layer": "pytest"
 }

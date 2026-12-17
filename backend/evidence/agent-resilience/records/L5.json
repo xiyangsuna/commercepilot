@@ -6,21 +6,15 @@
  "expected": "多路线尝试后完成或有界收尾",
  "outcome": "bounded_close",
  "pass": true,
- "thread_id": "task_744f01095629463c",
- "run_id": "run_59e656113a9f48c3",
+ "thread_id": "task_4e54cb13161a4350",
+ "run_id": "run_b351bbbb71204cec",
  "final_status": "completed",
- "duration_s": 68.3,
+ "duration_s": 66.2,
  "stalls_over_60s": 0,
- "max_event_gap_s": 14.6,
+ "max_event_gap_s": 2.2,
  "route_switch_visible": true,
  "layer": "live",
  "routes": [
-  {
-   "route_id": "source.market_domestic",
-   "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
   {
    "route_id": "source.market_cross_border",
    "route_type": "source_switch",
@@ -32,6 +26,24 @@
    "route_type": "tool_switch",
    "outcome": "evidence_added",
    "tool": "sorftime_call"
+  },
+  {
+   "route_id": "repair.cost_fill",
+   "route_type": "evidence_repair",
+   "outcome": "evidence_added",
+   "tool": ""
+  },
+  {
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "source.hotspots",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "search_hotspots"
   },
   {
    "route_id": "query.brand.3",
@@ -46,22 +58,10 @@
    "tool": "selection.analyze"
   },
   {
-   "route_id": "repair.cost_fill",
-   "route_type": "evidence_repair",
-   "outcome": "evidence_added",
-   "tool": ""
-  },
-  {
    "route_id": "query.longtail.5",
    "route_type": "query_expand",
    "outcome": "evidence_added",
    "tool": "selection.analyze"
-  },
-  {
-   "route_id": "source.hotspots",
-   "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "search_hotspots"
   }
  ],
  "routes_attempted": 8,
@@ -83,10 +83,10 @@
  "conclusion_status": "blocked",
  "touchpoints_required": 1,
  "touchpoints_one_click": 1,
- "event_count": 141,
+ "event_count": 175,
  "event_types_tail": [
-  "critic.challenge",
   "critic.revision",
+  "conclusion.delta",
   "critic.completed",
   "conclusion.emitted",
   "input.required",

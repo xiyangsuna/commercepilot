@@ -30,7 +30,7 @@
  "touchpoints_by_type": {
   "approval": 1
  },
- "event_count": 41,
- "duration_s": 5.57,
+ "event_count": 50,
+ "duration_s": 1.35,
  "layer": "pytest"
 }

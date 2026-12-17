@@ -244,7 +244,9 @@ def test_sse_after_seq_replay(client, no_dispatch):
     body = resp.text
     assert "id: 2" in body and "id: 3" in body
     assert "id: 1\n" not in body
-    assert "event: plan.created" in body
+    # 无名帧（丝滑度 S1）：无 event: 行，type 在 JSON 载荷内
+    assert "event:" not in body
+    assert '"type": "plan.created"' in body
     # Last-Event-ID 头等效
     resp2 = client.get(f"/api/agent/runs/{run_id}/events",
                        params={"once": 1}, headers={"Last-Event-ID": "2"})
@@ -572,7 +574,9 @@ def test_sse_stream_reset_cursor_ahead(client, no_dispatch):
     resp = client.get(f"/api/agent/runs/{run_id}/events",
                       params={"after_seq": 999, "once": 1})
     assert resp.status_code == 200
-    assert "event: stream.reset" in resp.text
+    # 无名帧（丝滑度 S1）：stream.reset 同样只发 id+data
+    assert "event:" not in resp.text
+    assert '"type": "stream.reset"' in resp.text
     assert '"reason": "cursor_ahead"' in resp.text
     assert '"last_event_seq": 1' in resp.text
 

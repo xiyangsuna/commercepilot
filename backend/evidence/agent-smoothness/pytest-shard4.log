@@ -1,0 +1,42 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 28%]
+........................................................................ [ 56%]
+........................................................................ [ 85%]
+......................................                                   [100%]
+=============================== warnings summary ===============================
+tests/test_reports.py::test_daily_report
+tests/test_routers_b.py::test_b_routers
+  /home/hatch/workspace/commercepilot/backend/app/main.py:176: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+tests/test_reports.py::test_daily_report
+tests/test_reports.py::test_daily_report
+tests/test_routers_b.py::test_b_routers
+tests/test_routers_b.py::test_b_routers
+  /home/hatch/workspace/commercepilot/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_reports.py::test_daily_report
+tests/test_routers_b.py::test_b_routers
+  /home/hatch/workspace/commercepilot/backend/app/main.py:252: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+254 passed, 8 warnings in 645.04s (0:10:45)

@@ -2,35 +2,26 @@
 // 实际运行图（由 delegated/handoff 事件生成）分开呈现。
 // 清单原地更新语义移植自 openai/codex 的 update_plan todo 清单（Apache-2.0，
 // codex-rs/tui/src/history_cell/plans.rs）：同一步骤原地推进状态、重规划只标注增量，不复述全文。
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { ArrowRight, Check, Circle, CircleHelp, GitBranch, Loader2, Lock, Pencil, RefreshCw, Wrench, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { AGENT_LABELS, type AgentPlan, type PlanStep } from '../../types';
-import type { Delegation, HandoffEdge, StepState, ToolCallState } from './runReducer';
+import type { Delegation, HandoffEdge, PlanPreview, StepState, ToolCallState } from './runReducer';
 import { SideEffectBadge } from './statusMeta';
 import { humanToolTitle } from './toolHuman';
+import { useNow } from './useNow';
 
 const PLAN_CHANGE_LABELS: Record<string, string> = { added: 'v2 新增', modified: '已修改', rerun: '重跑' };
-
-function useNowTick(active: boolean): number {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (!active) return undefined;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [active]);
-  return now;
-}
 
 /** 步内实时子状态：正在跑哪个工具（人话）+ 已运行时长；等待步说明在等什么。 */
 function StepSubStatus({ state, toolCalls }: { state?: StepState; toolCalls?: Record<string, ToolCallState> }) {
   const running = (state?.toolCallIds ?? [])
     .map((id) => toolCalls?.[id])
     .filter((c): c is ToolCallState => Boolean(c) && c!.status === 'running');
-  const now = useNowTick(running.length > 0);
+  const now = useNow(running.length > 0);
   if (state?.status === 'waiting') {
     return <p className="mt-0.5 text-xs leading-5 text-amber-700">这一步在等你的回答或批准，处理后自动继续。</p>;
   }
@@ -116,7 +107,7 @@ function ChecklistIcon({ status }: { status: string }) {
   return <Circle className="h-5 w-5 shrink-0 text-muted-foreground/50" aria-hidden />;
 }
 
-export default function PlanView({ plan, stepStates, editable, confirming, conflict, onConfirm, onRefresh, variant = 'full', rationale, ruleEngine, toolCalls, planChanges, lastPlanDiff, questionPending }: {
+function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onConfirm, onRefresh, variant = 'full', rationale, ruleEngine, toolCalls, planChanges, lastPlanDiff, questionPending }: {
   plan: AgentPlan | null;
   stepStates: Record<string, StepState>;
   editable: boolean;
@@ -214,7 +205,7 @@ export default function PlanView({ plan, stepStates, editable, confirming, confl
             const change = planChanges?.[step.step_id];
             const isCurrent = status === 'running' || status === 'waiting';
             return (
-              <li key={step.step_id} className={`flex items-start gap-2.5 rounded-md px-1.5 py-1.5 ${disabled ? 'opacity-45' : ''} ${isCurrent ? 'border-l-2 border-primary bg-primary/5' : 'border-l-2 border-transparent'}`}>
+              <li key={step.step_id} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${disabled ? 'opacity-45' : ''} ${isCurrent ? 'border-l-2 border-primary bg-primary/5' : 'border-l-2 border-transparent'}`}>
                 {canEdit ? (
                   <Checkbox
                     checked={!disabled}
@@ -367,6 +358,45 @@ export default function PlanView({ plan, stepStates, editable, confirming, confl
     </div>
   );
 }
+
+/** memo 化：plan/stepStates/toolCalls 引用不变时整卡跳过重渲染（事件帧内只更新变化的步）。 */
+const PlanView = memo(PlanViewInner);
+export default PlanView;
+
+/**
+ * 计划草稿预览（plan.preview / plan.step_added）：确定性骨架先行上屏，
+ * 灰色步骤 +「草稿 · 规划中」明示；plan.created 到达后由正式计划权威替换。
+ * step_added 增量追加的步以 opacity 入场（keyed li 挂载动画）。
+ */
+export const PlanPreviewView = memo(function PlanPreviewView({ preview }: { preview: PlanPreview }) {
+  return (
+    <div className="rounded-xl border border-dashed bg-card p-3.5" aria-label={`计划草稿，已生成 ${preview.steps.length} / ${preview.total} 步`}>
+      <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+        <GitBranch className="h-4 w-4 text-muted-foreground" /> 计划草稿
+        <Badge variant="outline" className="text-[11px]">草稿 · 规划中</Badge>
+        <span className="ml-auto text-xs tabular-nums text-muted-foreground">{preview.steps.length} / {preview.total} 步</span>
+      </p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">{preview.note}。正式计划生成后将自动替换本草稿，草稿步不会被执行。</p>
+      <ol className="mt-2.5 space-y-1">
+        {preview.steps.map((step) => (
+          <li key={step.stepId} className="flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 opacity-70 fade-in duration-500">
+            <Circle className="h-5 w-5 shrink-0 text-muted-foreground/50" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-muted-foreground">{step.title || step.stepId}</p>
+              {step.agentRole && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{roleLabel(step.agentRole)}</p>}
+            </div>
+            <span className="shrink-0 text-[11px] text-muted-foreground">草稿</span>
+          </li>
+        ))}
+      </ol>
+      {preview.steps.length < preview.total && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> 计划步生成中…
+        </p>
+      )}
+    </div>
+  );
+});
 
 /** 实际运行图：由 delegated / handoff 事件生成的真实协作关系。 */
 export function CollaborationGraph({ delegations, handoffs, currentRole }: {

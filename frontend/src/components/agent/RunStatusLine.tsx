@@ -13,6 +13,7 @@ import { stepProgress, type RunViewState } from './runReducer';
 import { executionModeLabel } from './statusMeta';
 import { humanToolTitle } from './toolHuman';
 import { scrollToQuestionCard } from './QuestionCard';
+import { useNow } from './useNow';
 
 // 移植自 Codex fmt_elapsed_compact（status_indicator_widget.rs，Apache-2.0）：
 // 0s / 59s / 1m 00s / 59m 59s / 1h 00m 00s / 25h 02m 03s。
@@ -22,16 +23,6 @@ function fmtElapsed(totalSeconds: number): string {
   const m = Math.floor(s / 60);
   if (m < 60) return `${m}m ${String(s % 60).padStart(2, '0')}s`;
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s`;
-}
-
-function useNow(active: boolean): number {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (!active) return undefined;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [active]);
-  return now;
 }
 
 export default function RunStatusLine({ state, connectionState, active, onStop, stopping }: {
@@ -71,7 +62,21 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
   }, [state.firstEventAt, snapshot?.created_at]);
   const elapsedSec = runStartMs != null ? (now - runStartMs) / 1000 : null;
   const sinceEventSec = state.lastEventAtMs != null ? (now - state.lastEventAtMs) / 1000 : null;
-  const stale = active && connectionState === 'connected' && sinceEventSec != null && sinceEventSec > 15;
+  // 心跳 4s 周期到达即刷新 lastEventAtMs；stale 阈值 12s 与心跳解耦（S3），
+  // 只有真实静默 >12s 才提示确认状态，正常规划等待不再误报。
+  const stale = active && connectionState === 'connected' && sinceEventSec != null && sinceEventSec > 12;
+  // 阶段文案：latestPhase（心跳/里程碑）与 latestSignal（反思/Critic/路线/结论）取较新者；
+  // 已等待秒数由单时钟在后端 elapsed_s 基础上递增，不只靠事件驱动。
+  const phase = state.latestPhase;
+  const phaseElapsedSec = phase
+    ? (phase.elapsedS ?? 0) + Math.max(0, (now - phase.atMs) / 1000)
+    : null;
+  const signal = state.latestSignal;
+  const signalIsNewer = Boolean(signal && (!phase || signal.atMs >= phase.atMs));
+  const stageLabel = signalIsNewer && signal?.kind !== 'phase'
+    ? signal!.label
+    : (phase?.label || '');
+  const evidenceSuffix = state.evidenceTotal > 0 ? ` · 已收集证据 ${state.evidenceTotal} 条` : '';
 
   let dotClass = 'bg-muted-foreground/50';
   let text = '';
@@ -87,17 +92,22 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
   } else {
     switch (runStatus) {
       case 'queued':
-        text = `任务已受理，等待开始执行${elapsedSec != null ? ` · 已等待 ${fmtElapsed(elapsedSec)}` : ''}`;
+        text = `${stageLabel || '任务已受理，等待开始执行'}${phaseElapsedSec != null ? ` · 已等待 ${fmtElapsed(phaseElapsedSec)}` : elapsedSec != null ? ` · 已等待 ${fmtElapsed(elapsedSec)}` : ''}${evidenceSuffix}`;
         dotClass = 'live-breath bg-primary';
         break;
       case 'planning':
-        text = `正在理解目标并拆解计划${elapsedSec != null ? ` · 已等待 ${fmtElapsed(elapsedSec)}` : ''}`;
+        // 规划期里程碑文案（plan.phase/message.status 真实阶段），秒数单时钟递增。
+        text = `${stageLabel || '正在理解目标并拆解计划'}${phaseElapsedSec != null ? ` · 已等待 ${fmtElapsed(phaseElapsedSec)}` : elapsedSec != null ? ` · 已等待 ${fmtElapsed(elapsedSec)}` : ''}${evidenceSuffix}`;
         dotClass = 'live-breath bg-primary';
         break;
       case 'running': {
         if (runningTool) {
           const toolSec = runningTool.startedAt ? (now - new Date(runningTool.startedAt).getTime()) / 1000 : null;
-          text = `正在${humanToolTitle(runningTool.tool, runningTool.humanSummary)}${runningTool.progressLabel ? ` · ${runningTool.progressLabel}` : ''}${toolSec != null && Number.isFinite(toolSec) ? ` · 已运行 ${fmtElapsed(toolSec)}` : ''}`;
+          const retrySuffix = runningTool.retryCount > 0 ? ` · 已重试 ${runningTool.retryCount} 次` : '';
+          text = `正在${humanToolTitle(runningTool.tool, runningTool.humanSummary)}${runningTool.progressLabel ? ` · ${runningTool.progressLabel}` : ''}${toolSec != null && Number.isFinite(toolSec) ? ` · 已运行 ${fmtElapsed(toolSec)}` : ''}${retrySuffix}`;
+        } else if (stageLabel) {
+          // 反思/Critic/路线/结论/看门狗阶段文案（最新信号派生），不再回落泛化「思考与执行」。
+          text = `${stageLabel}${phaseElapsedSec != null && signal?.kind === 'phase' ? ` · 已等待 ${fmtElapsed(phaseElapsedSec)}` : sinceEventSec != null ? ` · 已等待 ${fmtElapsed(sinceEventSec)}` : ''}`;
         } else if (currentStep) {
           text = `正在执行：${currentStep.title || currentStep.step_id}${sinceEventSec != null ? ` · 已等待 ${fmtElapsed(sinceEventSec)}` : ''}`;
         } else if (!state.events.length) {
@@ -105,6 +115,8 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
         } else {
           text = `正在思考与执行${sinceEventSec != null ? ` · 已等待 ${fmtElapsed(sinceEventSec)}` : ''}`;
         }
+        text += evidenceSuffix;
+        if (state.watchdogStatus === 'triggered') text += ' · 看门狗恢复中';
         if (stale) text += ' · 正在确认运行状态…';
         dotClass = 'live-breath bg-primary';
         break;
@@ -165,7 +177,10 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
       aria-label={`运行状态：${text}`}
     >
       <span className={cn('h-2 w-2 shrink-0 rounded-full', dotClass)} aria-hidden />
-      <span className="min-w-0 flex-1 truncate font-medium">{text}</span>
+      <span
+        className="min-w-0 flex-1 truncate font-medium"
+        title={state.phaseMilestones.length ? `规划里程碑：${state.phaseMilestones.map((m) => m.label).join(' → ')}` : undefined}
+      >{text}</span>
       {action && (
         <button
           type="button"
@@ -201,7 +216,7 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
           className="shrink-0 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           aria-label="停止运行（Esc）"
         >
-          {stopping ? '停止中…' : 'Esc 停止'}
+          {stopping ? '中断中…' : 'Esc 停止'}
         </button>
       )}
     </div>

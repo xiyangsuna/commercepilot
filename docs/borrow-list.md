@@ -280,3 +280,31 @@ LLM 规划路径产出的计划同样过思考层自检），未复制第三方�
 域口径，薄自研于既有 Supervisor。测量：10 任务集（跨域组合+
 模糊任务）基线 vs 优化开关对比落
 `backend/evidence/agent-resilience/thinking-metrics.json`。
+
+## 丝滑度对标借用决策（2026-12-17，Agent 丝滑度轮）
+
+研读对象：openai/codex（Apache-2.0，Rust；协议文档与源码结构）、
+OpenAI Agents SDK openai-agents-python（MIT）。研读报告：
+docs/research-codex-smoothness.md、docs/research-agents-sdk-smoothness.md；
+审计与方案：docs/agent-smoothness-audit.md、docs/agent-smoothness-plan.md。
+两者均无可直接复制的代码（Rust 实现 / 与 Responses 数据模型耦合），
+全部按模式重写，借契约与机制；对应文件头注明借鉴来源。
+
+| 机制 | 来源 | 本项目落地 |
+|---|---|---|
+| Item 三段生命周期（started→delta→completed，completed 权威） | Codex app-server 协议 | plan/tool/conclusion 事件带 item_id；plan.preview/step_added 增量、plan.created 权威覆盖；conclusion.delta 分节、conclusion.emitted 收尾 |
+| SQ/EQ 事件通道 + 单队列定序 | Codex protocol.rs / Agents SDK RunResultStreaming | agent_event_bus 进程内 pub/sub，emit 后即时推送，DB 真源+seq 重放 |
+| 等待显式状态广播 | Codex ThreadStatus active_flags | plan.phase 里程碑 + message.status 4s 带真实 phase，状态行事件驱动 |
+| 工具输出增量回显 | Codex commandExecution/outputDelta | tool.progress 2s 周期（阶段+已耗时+真实子进度） |
+| 分层可见重试 | Codex StreamError{retry_attempt} | tool.retry 事件（attempt/原因/退避），工具卡原地徽标 |
+| 工具失败自愈 | Agents SDK failure_error_function | 既有路线引擎（失败转路线尝试），本轮补可见性与并行尝试 |
+| Guardrail 并行/逐节放行 | Agents SDK guardrails 并行模式 | Critic 逐 claim 放行 conclusion.delta（拦截节不发） |
+| 帧率限流/渲染合并 | Codex TUI frame_rate_limiter | 前端 rAF 帧合并派发（一帧一次渲染） |
+| 快照续跑 | Agents SDK RunState / Codex rollout 重放 | 快照先行渲染 + seq 尾补放 |
+| 推理摘要流填充规划期 | Codex reasoning summary delta | Qoder 非流式无 token 流：以真实里程碑+确定性骨架预览（明示草稿）填充，不造假流 |
+| 上下文压缩双阈值 | Codex compaction | 不借（本轮范围外；证据折叠已有压缩机制，留待后续） |
+| Codex/SDK 运行时本体 | — | 不借：与既有 Supervisor/LangGraph 执行面及证据硬门重叠，只借机制 |
+
+自研部分（无成熟项目覆盖）：SSE 无名帧全量接收（消除注册表漏登记
+的本项目特有缺陷）、商家域规划里程碑文案与骨架预览模板、路线组
+聚合呈现、证据计数状态行——薄自研于既有事件管线。

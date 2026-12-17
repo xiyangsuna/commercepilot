@@ -1,7 +1,7 @@
 // 安全 Markdown 渲染（方案 §5.4）：禁用原始 HTML（全部按文本转义后
 // 由 React 节点渲染），链接仅允许 http/https/mailto 与站内 hash，
 // 其余协议降级为纯文本。不使用 dangerouslySetInnerHTML。
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, memo, useMemo, type ReactNode } from 'react';
 
 const SAFE_PROTOCOLS = ['http:', 'https:', 'mailto:'];
 
@@ -48,7 +48,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
   return nodes;
 }
 
-export default function SafeMarkdown({ text, className }: { text: string; className?: string }) {
+function parseMarkdownBlocks(text: string): ReactNode[] {
   const lines = (text ?? '').split(/\r?\n/);
   const blocks: ReactNode[] = [];
   let listItems: string[] = [];
@@ -95,10 +95,17 @@ export default function SafeMarkdown({ text, className }: { text: string; classN
   }
   flushList();
   if (codeLines) blocks.push(<pre key={`pre-${key++}`} className="overflow-x-auto rounded-md bg-muted p-3 text-xs leading-5">{codeLines.join('\n')}</pre>);
+  return blocks;
+}
 
+/** memo 化：text 不变不重解析（结论/思考块在事件帧中反复渲染时跳过全量解析）。 */
+const SafeMarkdown = memo(function SafeMarkdown({ text, className }: { text: string; className?: string }) {
+  const blocks = useMemo(() => parseMarkdownBlocks(text ?? ''), [text]);
   return (
     <div className={className ?? 'space-y-2 text-sm leading-6'}>
       {blocks.map((b, i) => <Fragment key={i}>{b}</Fragment>)}
     </div>
   );
-}
+});
+
+export default SafeMarkdown;

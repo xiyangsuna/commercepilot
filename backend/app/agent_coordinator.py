@@ -154,8 +154,30 @@ def _fail_run(run_id, token, reason, exc=None):
                              fencing_token=token, stop_reason=reason)
         except Exception:
             logger.exception("运行失败收尾异常 run_id=%s", run_id)
+            _mark_failed_direct(run_id, reason, exc)
     except Exception:
         logger.exception("运行失败收尾异常 run_id=%s", run_id)
+        _mark_failed_direct(run_id, reason, exc)
+
+
+def _mark_failed_direct(run_id, reason, exc=None):
+    """失败收尾直写兜底：transition 持续失败时直写 failed 终态，
+    并尽力补一条 run.degraded 事件说明（完整性加固）。"""
+    try:
+        marked = store.mark_run_terminal_direct(
+            run_id, "failed", stop_reason=reason,
+            error=f"{type(exc).__name__}: {exc}"[:300] if exc else reason)
+    except Exception:
+        marked = False
+    if marked:
+        try:
+            from . import agent_events
+            agent_events.emit(run_id, "run.degraded", {
+                "phase": "fail_run_direct",
+                "note": "状态迁移失败已直写 failed 终态，运行有界终止",
+                "reason": reason})
+        except Exception:
+            pass
 
 
 def run_execution(run_id, attempt_id="", fencing_token=None):

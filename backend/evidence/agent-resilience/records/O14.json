@@ -24,11 +24,11 @@
   },
   {
    "event": "route.attempted",
-   "route_id": "source.market_cross_border",
-   "route_type": "source_switch",
+   "route_id": "query.brand.3",
+   "route_type": "query_expand",
    "action": "selection.analyze",
    "outcome": "evidence_added",
-   "reason": "路线「切换数据源市场：跨境源」补到新证据，继续尝试下一条路线"
+   "reason": "路线「换查询策略（品牌词）：宠物喂食器旗舰店」补到新证据，继续尝试下一条路线"
   },
   {
    "event": "route.attempted",
@@ -40,11 +40,19 @@
   },
   {
    "event": "route.attempted",
-   "route_id": "query.brand.3",
-   "route_type": "query_expand",
+   "route_id": "source.market_cross_border",
+   "route_type": "source_switch",
    "action": "selection.analyze",
    "outcome": "evidence_added",
-   "reason": "路线「换查询策略（品牌词）：宠物喂食器旗舰店」补到新证据，继续尝试下一条路线"
+   "reason": "路线「切换数据源市场：跨境源」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "source.precedent",
+   "route_type": "source_switch",
+   "action": "",
+   "outcome": "not_found",
+   "reason": "路线「检索历史先例案例」未找到可用数据，继续下一条路线"
   },
   {
    "event": "route.attempted",
@@ -69,14 +77,6 @@
    "action": "search_hotspots",
    "outcome": "evidence_added",
    "reason": "路线「切换热点/需求数据源」补到新证据，继续尝试下一条路线"
-  },
-  {
-   "event": "route.attempted",
-   "route_id": "source.precedent",
-   "route_type": "source_switch",
-   "action": "",
-   "outcome": "not_found",
-   "reason": "路线「检索历史先例案例」未找到可用数据，继续下一条路线"
   }
  ],
  "route_basis": "route_events",
@@ -88,7 +88,7 @@
  "touchpoints_by_type": {
   "credential": 1
  },
- "event_count": 93,
- "duration_s": 2.44,
+ "event_count": 101,
+ "duration_s": 1.94,
  "layer": "pytest"
 }

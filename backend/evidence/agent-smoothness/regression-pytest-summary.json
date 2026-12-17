@@ -1,0 +1,66 @@
+{
+ "generated_at": "2026-12-17T14:50:08.590090+08:00",
+ "mode": "real PG (systemd cp-postgres 15433), pytest -n 2 --timeout=180 -q, 4 shards by test-file alphabetical order (33/33/33/30 files)",
+ "shards": [
+  {
+   "shard": 1,
+   "tests": 497,
+   "passed": 496,
+   "skipped": 0,
+   "failed": 1,
+   "log": "backend/evidence/agent-smoothness/pytest-shard1.log",
+   "junitxml": "backend/evidence/agent-smoothness/pytest-shard1.xml"
+  },
+  {
+   "shard": 2,
+   "tests": 553,
+   "passed": 537,
+   "skipped": 16,
+   "failed": 0,
+   "log": "backend/evidence/agent-smoothness/pytest-shard2.log",
+   "junitxml": "backend/evidence/agent-smoothness/pytest-shard2.xml"
+  },
+  {
+   "shard": 3,
+   "tests": 427,
+   "passed": 426,
+   "skipped": 1,
+   "failed": 0,
+   "log": "backend/evidence/agent-smoothness/pytest-shard3.log",
+   "junitxml": "backend/evidence/agent-smoothness/pytest-shard3.xml"
+  },
+  {
+   "shard": 4,
+   "tests": 254,
+   "passed": 254,
+   "skipped": 0,
+   "failed": 0,
+   "log": "backend/evidence/agent-smoothness/pytest-shard4.log",
+   "junitxml": "backend/evidence/agent-smoothness/pytest-shard4.xml"
+  }
+ ],
+ "totals": {
+  "tests": 1731,
+  "passed": 1713,
+  "skipped": 17,
+  "failed": 1
+ },
+ "baseline": {
+  "passed": 1690,
+  "skipped": 17,
+  "failed": 0,
+  "note": "resilience round CI-green; this round adds 24 tests (test_agent_smoothness 14 + test_agent_full_flow_integrity 10), expected ~1714 passed"
+ },
+ "expected_total_tests": 1731,
+ "failures": [
+  {
+   "test": "tests/test_accounts.py::test_login_lockout_expires",
+   "shard": 1,
+   "root_cause": "既有 timing flaky，非本轮改动引入：LOGIN_LOCK_SECONDS=1，xdist 负载下第二次登录耗时 1226ms，1s 锁定期在第三次请求断言前已过期，得到 401 而非 429（日志时间戳实证）。单进程隔离复跑通过（9.38s）。",
+   "fix": "测试侧最小修复：backend/tests/test_accounts.py 该用例 LOGIN_LOCK_SECONDS 1→5 并加注释（用例断言锁定期内行为、不等自然过期，语义不变）。修复后 test_accounts.py 全文件 -n 2 复跑 23 passed。未改产品代码。",
+   "rerun_after_fix": "tests/test_accounts.py -n 2: 23 passed"
+  }
+ ],
+ "runtime_restart_note": "2026-12-17T05:27Z runtime/VM 重启杀掉首轮 shard1（约65%）及试用栈；已用 hidden_files 中 systemd unit 恢复 cp-postgres（新建 pgserver uid999 用户、chmod o+x /home/hatch）与 commercepilot-backend，PG 崩溃恢复后连接验证通过，随后 4 分片全量重跑。被杀日志保留为 pytest-shard1-killed-by-restart.log。",
+ "verdict": "1713 passed / 17 skipped / 1 failed(已修复复跑通过)；修复后等效 1714/17/0，与预期 1714 一致"
+}

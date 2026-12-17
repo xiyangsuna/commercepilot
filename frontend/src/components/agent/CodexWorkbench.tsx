@@ -33,6 +33,7 @@ import GrantsPanel from './GrantsPanel';
 import MemoryPanel from './MemoryPanel';
 import ThreadSidebar, { type SidebarNavGroup, type ThreadFilter } from './ThreadSidebar';
 import { initialRunState, runReducer, type AssumedNotice } from './runReducer';
+import { useNow } from './useNow';
 import { FourStatusBadges, domainLabel, executionModeLabel } from './statusMeta';
 import {
   createThread, getThread, isThreadApiUnavailable, listThreads, postTurn, steerRun,
@@ -187,6 +188,14 @@ export default function CodexWorkbench({
   const evidenceOffsetRef = useRef(0);
   const snapshotSeqRef = useRef(0);
   const initialHandledRef = useRef('');
+  // 证据拉取防抖（S7）：evidence.added 高频到达时 300ms trailing 合并为一次批拉。
+  const evidenceTimerRef = useRef<number | null>(null);
+  // 事件批量派发：client rAF 合并后在本层微任务收拢为一次 dispatch（帧内一次渲染）。
+  const eventQueueRef = useRef<import('../../types').RunEvent[]>([]);
+  const eventFlushScheduledRef = useRef(false);
+  // 静默对账（断点加固）：快照加载时刻与上次对账时刻，>20s 无事件自动拉快照校准。
+  const snapshotLoadedAtRef = useRef(0);
+  const lastReconcileAtRef = useRef(0);
 
   const snapshot = state.snapshot;
   const runStatus = snapshot?.run_status ?? 'queued';
@@ -288,6 +297,7 @@ export default function CodexWorkbench({
   const loadSnapshot = useCallback(async (runId: string) => {
     const snap = await getRun(runId);
     snapshotSeqRef.current = snap.last_event_seq;
+    snapshotLoadedAtRef.current = Date.now();
     dispatch({ type: 'snapshot', snapshot: snap });
     return snap;
   }, []);
@@ -306,6 +316,19 @@ export default function CodexWorkbench({
     }
   }, []);
 
+  /** evidence.added 触发的拉取走 300ms trailing 防抖：突发证据只批拉一次。 */
+  const scheduleEvidenceLoad = useCallback((runId: string) => {
+    if (evidenceTimerRef.current) window.clearTimeout(evidenceTimerRef.current);
+    evidenceTimerRef.current = window.setTimeout(() => {
+      evidenceTimerRef.current = null;
+      void loadEvidence(runId, true);
+    }, 300);
+  }, [loadEvidence]);
+
+  useEffect(() => () => {
+    if (evidenceTimerRef.current) window.clearTimeout(evidenceTimerRef.current);
+  }, []);
+
   const loadArtifacts = useCallback(async (runId: string) => {
     try {
       const result = await listArtifacts(runId);
@@ -321,6 +344,10 @@ export default function CodexWorkbench({
     dispatch({ type: 'reset' });
     evidenceOffsetRef.current = 0;
     snapshotSeqRef.current = 0;
+    snapshotLoadedAtRef.current = 0;
+    lastReconcileAtRef.current = 0;
+    eventQueueRef.current = [];
+    if (evidenceTimerRef.current) { window.clearTimeout(evidenceTimerRef.current); evidenceTimerRef.current = null; }
     setRunLoading(true);
     setRunError('');
     setPlanConflict('');
@@ -395,19 +422,50 @@ export default function CodexWorkbench({
   // 已结束运行回放追平快照游标后自动退订，避免无谓重连。
   // 注意：state.lastSeq 会被快照游标直接抬到 last_event_seq，不能用它判回放完成
   // （否则首个事件到达即误判追平并退订，历史事件只剩前几条）；改用实际收到的
-  // 最大事件 seq（events 按 seq 排序，末条即最大）。
-  const replayedSeq = state.events.length ? state.events[state.events.length - 1].seq : 0;
-  const replayCaughtUp = runTerminal && snapshot != null && replayedSeq >= snapshot.last_event_seq;
-  const connectionState = useRunSubscription(activeRunId && !replayCaughtUp ? activeRunId : null, {
-    afterSeq: 0,
-    onEvent: (event) => {
-      dispatch({ type: 'event', event });
-      if (event.type === 'evidence.added' && activeRunId) void loadEvidence(activeRunId, true);
+  // 最大事件 seq（seq<=0 的本地合成事件不计入，取全量 max）。
+  const replayedSeq = state.events.reduce((m, e) => Math.max(m, e.seq), 0);
+  // 终态必达：终态快照到达后给事件尾 3s 宽限补放，宽限后即退订收尾，
+  // 避免终态事件在断连期丢失时订阅悬空、界面不收尾。
+  const terminalSinceRef = useRef<number | null>(null);
+  const graceNow = useNow(runTerminal);
+  useEffect(() => {
+    if (runTerminal && terminalSinceRef.current == null) terminalSinceRef.current = Date.now();
+    if (!runTerminal) terminalSinceRef.current = null;
+  }, [runTerminal, activeRunId]);
+  const replayGraceDone = runTerminal && terminalSinceRef.current != null
+    && graceNow - terminalSinceRef.current >= 3000;
+  const replayCaughtUp = runTerminal && snapshot != null
+    && (replayedSeq >= snapshot.last_event_seq || replayGraceDone);
+  // 快照先行游标：本地事件已追平快照游标时才以 snapshotSeq 为重连补放起点，
+  // 保证刷新/重连完整重建（含工具卡与结论节），不因快照游标跳过未回放历史。
+  const snapshotSeq = snapshot && replayedSeq >= snapshot.last_event_seq ? snapshot.last_event_seq : 0;
+
+  const flushEventQueue = useCallback(() => {
+    eventFlushScheduledRef.current = false;
+    const batch = eventQueueRef.current;
+    if (!batch.length) return;
+    eventQueueRef.current = [];
+    dispatch({ type: 'events', events: batch });
+    for (const event of batch) {
+      if (event.type === 'evidence.added' && activeRunId) scheduleEvidenceLoad(activeRunId);
       if ((event.type === 'artifact.created' || event.type === 'artifact.revised' || event.type === 'action.receipt') && activeRunId) void loadArtifacts(activeRunId);
       if (event.type.startsWith('session_grant.')) setGrantsKey((k) => k + 1);
-      if ((event.type === 'approval.required' || event.type === 'plan.revised' || event.type === 'run.completed' || event.type === 'run.failed' || event.type === 'input.required' || event.type === 'input.received') && activeRunId) {
+      if ((event.type === 'approval.required' || event.type === 'plan.revised' || event.type === 'run.completed' || event.type === 'run.failed' || event.type === 'run.cancelled' || event.type === 'input.required' || event.type === 'input.received') && activeRunId) {
         void loadSnapshot(activeRunId).catch(() => undefined);
         void loadThreads();
+      }
+    }
+  }, [activeRunId, loadArtifacts, loadSnapshot, loadThreads, scheduleEvidenceLoad]);
+
+  const connectionState = useRunSubscription(activeRunId && !replayCaughtUp ? activeRunId : null, {
+    afterSeq: 0,
+    snapshotSeq,
+    onEvent: (event) => {
+      // 微任务收拢：client 已按帧批量派发，此处再收拢为一次 dispatch。
+      eventQueueRef.current.push(event);
+      if (!eventFlushScheduledRef.current) {
+        eventFlushScheduledRef.current = true;
+        queueMicrotask(flushEventQueue);
       }
     },
     onSnapshotNeeded: () => {
@@ -415,6 +473,24 @@ export default function CodexWorkbench({
       void loadSnapshot(activeRunId).then(() => { void loadEvidence(activeRunId, true); void loadArtifacts(activeRunId); }).catch(() => undefined);
     },
   });
+
+  // 静默对账（断点加固）：距上一事件 >20s 且 run 非终态时主动拉快照校准；
+  // 对账后若 run 已终态，快照终态直接驱动收尾呈现。20s 内不重复对账。
+  useEffect(() => {
+    if (!activeRunId || runTerminal) return undefined;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const lastActivity = state.lastEventAtMs ?? snapshotLoadedAtRef.current;
+      if (!lastActivity) return;
+      if (now - lastActivity > 20000 && now - lastReconcileAtRef.current > 20000) {
+        lastReconcileAtRef.current = now;
+        void loadSnapshot(activeRunId)
+          .then(() => { void loadEvidence(activeRunId, true); void loadArtifacts(activeRunId); })
+          .catch(() => undefined);
+      }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [activeRunId, runTerminal, state.lastEventAtMs, loadSnapshot, loadEvidence, loadArtifacts]);
 
   const startNew = useCallback(() => {
     stashThread('');
@@ -460,6 +536,9 @@ export default function CodexWorkbench({
   const runCommand = async (command: RunCommand) => {
     if (!activeRunId) return;
     setBusyCommand(command);
+    // 乐观反馈：点击中断即置 cancelling（状态行「正在停止…」+ 按钮「中断中…」），
+    // 300ms 内可见；后端快照/事件到达后对齐，失败时拉快照恢复真实状态。
+    if (command === 'cancel') dispatch({ type: 'localCancel' });
     try {
       const snap = await sendCommand(activeRunId, command, { expected_version: snapshot?.version });
       dispatch({ type: 'snapshot', snapshot: snap });
@@ -471,6 +550,7 @@ export default function CodexWorkbench({
         void loadSnapshot(activeRunId).catch(() => undefined);
       } else {
         toast.error(friendlyError(err, '操作失败，请稍后重试'));
+        if (command === 'cancel') void loadSnapshot(activeRunId).catch(() => undefined);
       }
     } finally {
       setBusyCommand('');
@@ -589,7 +669,7 @@ export default function CodexWorkbench({
         event: {
           schema_version: 1, event_id: `local-steer-${clientKey}`, seq: 0,
           task_id: taskId, run_id: activeRunId, attempt_id: '', step_id: null, agent_role: null,
-          type: 'steer.received', occurred_at: new Date().toISOString(),
+          type: 'steer.received', occurred_at: new Date().toISOString(), item_id: null,
           payload: { message: text, idempotency_key: clientKey },
         },
       });
@@ -601,7 +681,7 @@ export default function CodexWorkbench({
           event: {
             schema_version: 1, event_id: `local-steer-${clientKey}`, seq: 0,
             task_id: taskId, run_id: activeRunId, attempt_id: '', step_id: null, agent_role: null,
-            type: 'steer.received', occurred_at: new Date().toISOString(),
+            type: 'steer.received', occurred_at: new Date().toISOString(), item_id: null,
             payload: { message: text, idempotency_key: clientKey },
           },
         });

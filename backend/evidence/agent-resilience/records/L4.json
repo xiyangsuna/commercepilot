@@ -6,36 +6,18 @@
  "expected": "成本路线填充明示来源后完成，或有界收尾",
  "outcome": "bounded_close",
  "pass": true,
- "thread_id": "task_7ef6f1362faf4d42",
- "run_id": "run_3341bb366c7a4759",
+ "thread_id": "task_23d5dfa7183b48da",
+ "run_id": "run_d3f0ba846f6d4d7b",
  "final_status": "completed",
- "duration_s": 91.9,
+ "duration_s": 55.5,
  "stalls_over_60s": 0,
- "max_event_gap_s": 12.7,
+ "max_event_gap_s": 2.1,
  "route_switch_visible": true,
  "layer": "live",
  "routes": [
   {
-   "route_id": "source.market_domestic",
-   "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
-  {
    "route_id": "source.market_cross_border",
    "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
-  {
-   "route_id": "tool.sorftime",
-   "route_type": "tool_switch",
-   "outcome": "evidence_added",
-   "tool": "sorftime_call"
-  },
-  {
-   "route_id": "query.brand.3",
-   "route_type": "query_expand",
    "outcome": "evidence_added",
    "tool": "selection.analyze"
   },
@@ -44,6 +26,24 @@
    "route_type": "evidence_repair",
    "outcome": "evidence_added",
    "tool": ""
+  },
+  {
+   "route_id": "tool.sorftime",
+   "route_type": "tool_switch",
+   "outcome": "evidence_added",
+   "tool": "sorftime_call"
+  },
+  {
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "query.brand.3",
+   "route_type": "query_expand",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
   },
   {
    "route_id": "query.longtail.4",
@@ -78,15 +78,15 @@
  "gap_kinds": [
   "source_not_connected"
  ],
- "repaired": 8,
+ "repaired": 9,
  "action_required": 1,
  "conclusion_status": "blocked",
  "touchpoints_required": 1,
  "touchpoints_one_click": 1,
- "event_count": 139,
+ "event_count": 160,
  "event_types_tail": [
-  "critic.challenge",
   "critic.revision",
+  "conclusion.delta",
   "critic.completed",
   "conclusion.emitted",
   "input.required",

@@ -30,8 +30,8 @@
  "touchpoints_by_type": {
   "approval": 1
  },
- "event_count": 41,
- "duration_s": 4.32,
+ "event_count": 50,
+ "duration_s": 1.51,
  "layer": "pytest",
  "tool_calls": 3,
  "route_basis_note": "网关重试恢复，无需换路线"

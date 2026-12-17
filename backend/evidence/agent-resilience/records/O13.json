@@ -32,6 +32,14 @@
   },
   {
    "event": "route.attempted",
+   "route_id": "query.brand.3",
+   "route_type": "query_expand",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「换查询策略（品牌词）：宠物喂食器品牌」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
    "route_id": "tool.sorftime",
    "route_type": "tool_switch",
    "action": "sorftime_call",
@@ -40,11 +48,11 @@
   },
   {
    "event": "route.attempted",
-   "route_id": "query.brand.3",
-   "route_type": "query_expand",
-   "action": "selection.analyze",
-   "outcome": "evidence_added",
-   "reason": "路线「换查询策略（品牌词）：宠物喂食器品牌」补到新证据，继续尝试下一条路线"
+   "route_id": "source.precedent",
+   "route_type": "source_switch",
+   "action": "",
+   "outcome": "not_found",
+   "reason": "路线「检索历史先例案例」未找到可用数据，继续下一条路线"
   },
   {
    "event": "route.attempted",
@@ -69,14 +77,6 @@
    "action": "search_hotspots",
    "outcome": "evidence_added",
    "reason": "路线「切换热点/需求数据源」补到新证据，继续尝试下一条路线"
-  },
-  {
-   "event": "route.attempted",
-   "route_id": "source.precedent",
-   "route_type": "source_switch",
-   "action": "",
-   "outcome": "not_found",
-   "reason": "路线「检索历史先例案例」未找到可用数据，继续下一条路线"
   }
  ],
  "route_basis": "route_events",
@@ -88,8 +88,8 @@
  "touchpoints_by_type": {
   "credential": 1
  },
- "event_count": 93,
- "duration_s": 3.02,
+ "event_count": 101,
+ "duration_s": 1.92,
  "layer": "pytest",
  "analyze_calls": 9
 }

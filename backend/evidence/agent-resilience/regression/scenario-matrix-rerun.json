@@ -1,11 +1,8 @@
 {
  "summary": {
   "live_total": 16,
-  "live_passed": 14,
-  "live_failed": [
-   "3",
-   "4"
-  ],
+  "live_passed": 16,
+  "live_failed": [],
   "baseline_total": 21,
   "baseline_passed": 21,
   "test_evidence_ids_not_live": [
@@ -24,9 +21,9 @@
    "construction": "Loop A 订单异常指令真跑",
    "expected": "waiting_approval→批准→completed",
    "pass": true,
-   "run_id": "run_8dc73792fb124ce2",
-   "thread_id": "task_2e5c4316112b47d7",
-   "duration_s": 57.5,
+   "run_id": "run_164ddd0beb6749c3",
+   "thread_id": "task_23163eb9178d4dd6",
+   "duration_s": 57.7,
    "touchpoints": 2,
    "stalls": 0,
    "evidence": {
@@ -36,7 +33,7 @@
     "final": "completed",
     "receipt_events": 1,
     "executed": true,
-    "receipt_sample": "[{'approval_id': 'approval_e1d054d137af4cb5', 'artifact_id': 'artifact_28c4ec891e7f4949', 'receipts': [{'order_id': 2, 'status': 'succeeded', 'ticket_id': 'TKT-c1f1e3e9', 'business_ref': {'type': 'ticket', 'id': 'TKT-c1f1e3e9', 'deep_link': '/support/tickets/TKT-c1f1e3e9'}, 'error': None}, {'order_i"
+    "receipt_sample": "[{'approval_id': 'approval_bcbdb8c0e4a9424e', 'artifact_id': 'artifact_f94f8d2b8aaa47e2', 'receipts': [{'order_id': 2, 'status': 'succeeded', 'ticket_id': 'TKT-c0dba4af', 'business_ref': {'type': 'ticket', 'id': 'TKT-c0dba4af', 'deep_link': '/support/tickets/TKT-c0dba4af'}, 'error': None}, {'order_i"
    }
   },
   {
@@ -45,9 +42,9 @@
    "construction": "同上批准待审批项",
    "expected": "action.receipt 且 execution succeeded",
    "pass": true,
-   "run_id": "run_8dc73792fb124ce2",
-   "thread_id": "task_2e5c4316112b47d7",
-   "duration_s": 57.5,
+   "run_id": "run_164ddd0beb6749c3",
+   "thread_id": "task_23163eb9178d4dd6",
+   "duration_s": 57.7,
    "touchpoints": 2,
    "stalls": 0,
    "evidence": {
@@ -57,7 +54,7 @@
     "final": "completed",
     "receipt_events": 1,
     "executed": true,
-    "receipt_sample": "[{'approval_id': 'approval_e1d054d137af4cb5', 'artifact_id': 'artifact_28c4ec891e7f4949', 'receipts': [{'order_id': 2, 'status': 'succeeded', 'ticket_id': 'TKT-c1f1e3e9', 'business_ref': {'type': 'ticket', 'id': 'TKT-c1f1e3e9', 'deep_link': '/support/tickets/TKT-c1f1e3e9'}, 'error': None}, {'order_i"
+    "receipt_sample": "[{'approval_id': 'approval_bcbdb8c0e4a9424e', 'artifact_id': 'artifact_f94f8d2b8aaa47e2', 'receipts': [{'order_id': 2, 'status': 'succeeded', 'ticket_id': 'TKT-c0dba4af', 'business_ref': {'type': 'ticket', 'id': 'TKT-c0dba4af', 'deep_link': '/support/tickets/TKT-c0dba4af'}, 'error': None}, {'order_i"
    }
   },
   {
@@ -66,9 +63,9 @@
    "construction": "Loop A 到审批后 reject",
    "expected": "收尾完成、不执行写动作、有回执/拒绝记录",
    "pass": true,
-   "run_id": "run_854dca2f8b2943b9",
-   "thread_id": "task_f6565fd02b414537",
-   "duration_s": 55.7,
+   "run_id": "run_941c12e127ba453e",
+   "thread_id": "task_03601b0d388443bf",
+   "duration_s": 49.7,
    "touchpoints": 2,
    "stalls": 0,
    "evidence": {
@@ -94,9 +91,9 @@
    "construction": "edit→新审批→approve",
    "expected": "执行改后版本且只执行一次、完成",
    "pass": true,
-   "run_id": "run_2d11c6f9ff494363",
-   "thread_id": "task_a6b00bbbff934d5d",
-   "duration_s": 55.7,
+   "run_id": "run_27a64eff0860464c",
+   "thread_id": "task_8eb3d956ed724157",
+   "duration_s": 52.0,
    "touchpoints": 3,
    "stalls": 0,
    "evidence": {
@@ -115,17 +112,17 @@
    "construction": "模糊目标真跑",
    "expected": "input.auto_filled 推进到结论、触点不阻塞",
    "pass": true,
-   "run_id": "run_b599e5c3437f4a90",
-   "thread_id": "task_e1eeb2747ff942e5",
-   "duration_s": 71.8,
+   "run_id": "run_0a31322ac2874274",
+   "thread_id": "task_a60a6e8e6df04f43",
+   "duration_s": 43.4,
    "touchpoints": 1,
    "stalls": 0,
    "evidence": {
     "auto_filled": [
      {
-      "field": "商家成本",
+      "field": "品类/产品关键词",
       "value": "conclude",
-      "reason": "商家成本不可编造，已按推荐以证据不足结论收尾；补充成本后可续跑利润测算",
+      "reason": "品类不可臆测，已按推荐以证据不足结论收尾；补充品类后可续跑选品研究",
       "question_id": "q1",
       "assumed": true,
       "auto_action": "conclude_insufficient",
@@ -147,10 +144,10 @@
    "name": "澄清-选选项",
    "construction": "input.required 时选非推荐选项并回消息",
    "expected": "input.received 后 plan.revised/续跑按所选推进并完成",
-   "pass": false,
-   "run_id": "run_7749fc8b96e14035",
-   "thread_id": "task_9b200b458a174c25",
-   "duration_s": 41.3,
+   "pass": true,
+   "run_id": "run_7b93d1417b374bbf",
+   "thread_id": "task_861e4849eac54f46",
+   "duration_s": 43.6,
    "touchpoints": 2,
    "stalls": 0,
    "evidence": {
@@ -158,7 +155,7 @@
      "label": "补充品类/产品关键词（如：宠物喂食器）",
      "value": "provide_keyword"
     },
-    "input_received": false,
+    "input_received": true,
     "plan_revised": false,
     "final": "completed"
    }
@@ -168,14 +165,14 @@
    "name": "澄清-Other自填",
    "construction": "input.required 时自由输入补充条件",
    "expected": "补充生效（input.received+重规划/新轮）并完成",
-   "pass": false,
-   "run_id": "run_e2f0d8ddb2d64912",
-   "thread_id": "task_c982b980bad444dc",
-   "duration_s": 41.8,
-   "touchpoints": 2,
+   "pass": true,
+   "run_id": "run_74d677116afd4b10",
+   "thread_id": "task_e0f53063f3074083",
+   "duration_s": 45.5,
+   "touchpoints": 1,
    "stalls": 0,
    "evidence": {
-    "input_received": false,
+    "input_received": true,
     "plan_revised": false,
     "final": "completed"
    }
@@ -186,9 +183,9 @@
    "construction": "无数据品类真跑",
    "expected": "gap_diagnosed→修复尝试→有界结论或 action_required 行动卡",
    "pass": true,
-   "run_id": "run_6accb449b3d34ea3",
-   "thread_id": "task_5f9de0c20b024b90",
-   "duration_s": 56.2,
+   "run_id": "run_c518baec5f2f4beb",
+   "thread_id": "task_7e3deb40d7624a86",
+   "duration_s": 49.4,
    "touchpoints": 1,
    "stalls": 0,
    "evidence": {
@@ -321,7 +318,7 @@
         "market": "",
         "route_id": "repair.cost_fill",
         "route_kind": "evidence_repair",
-        "outcome": "evidence_added"
+        "outcome": "not_found"
        },
        {
         "gap_kind": "query_too_narrow",
@@ -425,9 +422,9 @@
    "construction": "不给成本参数的选品真跑",
    "expected": "成本缺口被记忆/默认填充且明示来源，或修复事件可见",
    "pass": true,
-   "run_id": "run_2f58e3c25cf94380",
-   "thread_id": "task_a6eb81bd04ce42fa",
-   "duration_s": 52.0,
+   "run_id": "run_b0c85afd47dc4d24",
+   "thread_id": "task_a933c31ba8ea4571",
+   "duration_s": 51.6,
    "touchpoints": 1,
    "stalls": 0,
    "evidence": {
@@ -438,21 +435,21 @@
       "attempt": 2,
       "keyword": "宠物用品喂食器",
       "market": "both",
-      "evidence_id": "ev_5225c8b01a8548db",
-      "candidate_count": 36,
+      "evidence_id": "ev_d1b46666cecc45b6",
+      "candidate_count": 37,
       "note": "补查已补到带价候选，继续利润测算"
      },
      {
       "gap_kind": "source_not_connected",
       "action": "switch_source_retry",
-      "attempt": 1,
+      "attempt": 2,
       "tool": "selection.analyze",
-      "route_id": "source.market_domestic",
-      "evidence_id": "ev_3683039fa7414669",
+      "route_id": "source.market_cross_border",
+      "evidence_id": "ev_a7febf11831a40a2",
       "cost_cny": null,
       "cost_source": null,
       "pending_confirmation": null,
-      "note": "路线「切换数据源市场：国内源（公开抽取链路）」补到新证据，继续尝试下一条路线"
+      "note": "路线「切换数据源市场：跨境源」补到新证据，继续尝试下一条路线"
      }
     ],
     "memory_recalled": true,
@@ -468,9 +465,9 @@
    "construction": "未连接平台实时数据真跑",
    "expected": "给出行动卡（action_required）或有界结论+下一步入口，不死胡同",
    "pass": true,
-   "run_id": "run_cc0e0ab2794c4e73",
-   "thread_id": "task_33ca50f79e1246e7",
-   "duration_s": 96.8,
+   "run_id": "run_96c315fcbf3942bd",
+   "thread_id": "task_60937d30bf3f422b",
+   "duration_s": 86.5,
    "touchpoints": 2,
    "stalls": 0,
    "evidence": {
@@ -485,15 +482,15 @@
    "construction": "plan.created 后 POST steer 改方向",
    "expected": "steer 被接收并在步边界生效（steer.applied/plan.revised），任务完成",
    "pass": true,
-   "run_id": "run_1abdfabf8d394c47",
-   "thread_id": "task_251af5d15ec64441",
-   "duration_s": 54.0,
+   "run_id": "run_8f01e99c82cb403b",
+   "thread_id": "task_d2f04e57fe8241cd",
+   "duration_s": 54.2,
    "touchpoints": 2,
    "stalls": 0,
    "evidence": {
     "steer": {
      "status": 202,
-     "body": "{'steer_id': 'steer_793fd7472aaf4286', 'run_id': 'run_1abdfabf8d394c47', 'thread_id': 'task_251af5d15ec64441', 'status': 'received', 'deduped': False, 'received_at': '2026-12-16T17:51:41.231906+00:00'"
+     "body": "{'steer_id': 'steer_f782fed9947248e4', 'run_id': 'run_8f01e99c82cb403b', 'thread_id': 'task_d2f04e57fe8241cd', 'status': 'received', 'deduped': False, 'received_at': '2026-12-17T04:43:15.661306+00:00'"
     },
     "steer_events": [
      "steer.received",
@@ -508,9 +505,9 @@
    "construction": "run.started 后 cancel，随后同线程新轮",
    "expected": "cancelled 收尾行可见，新轮可继续并完成",
    "pass": true,
-   "run_id": "run_0d0dacdae9fe468f",
-   "thread_id": "task_1e487a9917cc44a2",
-   "duration_s": 9.8,
+   "run_id": "run_6df726b884134d5f",
+   "thread_id": "task_890a21f5207b4022",
+   "duration_s": 8.4,
    "touchpoints": 0,
    "stalls": 0,
    "evidence": {
@@ -519,8 +516,9 @@
     },
     "final": "cancelled",
     "tail_types": [
-     "run.queued",
-     "run.started",
+     "plan.preview",
+     "plan.phase",
+     "message.status",
      "message.status",
      "run.cancelled",
      "run.cancelled"
@@ -538,15 +536,15 @@
    "construction": "after_seq=mid 补发 + cursor_ahead 探测",
    "expected": "补发序号与全量尾段一致无丢失；游标超前返回 stream.reset",
    "pass": true,
-   "run_id": "run_f7dfbfa6596f4384",
-   "thread_id": "task_41a2a9e8435940e1",
-   "duration_s": 63.2,
+   "run_id": "run_9fa0d0ec360f44a0",
+   "thread_id": "task_7817f043dfb64590",
+   "duration_s": 46.9,
    "touchpoints": 1,
    "stalls": 0,
    "evidence": {
-    "mid_seq": 2,
-    "full_count": 140,
-    "replay_count": 138,
+    "mid_seq": 5,
+    "full_count": 158,
+    "replay_count": 153,
     "match": true,
     "reset_types": [
      "stream.reset"
@@ -559,15 +557,15 @@
    "construction": "终态后同线程 turns 补充",
    "expected": "新轮 parent 指向上一轮并完成",
    "pass": true,
-   "run_id": "run_8e35c705e07248de",
-   "thread_id": "task_b46a59171d8c449d",
-   "duration_s": 106.8,
+   "run_id": "run_1ffe08f078a142d6",
+   "thread_id": "task_4dc559982e194c1f",
+   "duration_s": 86.3,
    "touchpoints": 1,
    "stalls": 0,
    "evidence": {
     "turn_status": 202,
     "turn_index": 2,
-    "parent_run_id": "run_3993c9bd72ad49d5",
+    "parent_run_id": "run_f0d4c267dba347e5",
     "final": "completed",
     "memory_recalled": true,
     "turn_created_event": true
@@ -579,22 +577,22 @@
    "construction": "3 线程并行真跑",
    "expected": "全部完成、run 互不串扰",
    "pass": true,
-   "run_id": "run_f211b080bdda4e00",
-   "thread_id": "task_e67bb6274901410b",
-   "duration_s": 66.4,
+   "run_id": "run_416f0dc011f8496c",
+   "thread_id": "task_b310f048eadf47fe",
+   "duration_s": 107.2,
    "touchpoints": 1,
    "stalls": 0,
    "evidence": {
-    "wall_s": 141.6,
+    "wall_s": 107.2,
     "finals": {
-     "c1": "completed",
+     "c2": "completed",
      "c3": "completed",
-     "c2": "completed"
+     "c1": "completed"
     },
     "run_ids": [
-     "run_f211b080bdda4e00",
-     "run_28ab318570724d3c",
-     "run_b40624f85e184d93"
+     "run_b8f5758ea3b441c5",
+     "run_483556f40cb14f4f",
+     "run_416f0dc011f8496c"
     ]
    }
   },
@@ -604,37 +602,17 @@
    "construction": "多域综合诊断指令",
    "expected": "计划≥10步且完整终结（或多步计划+全部执行到结论）",
    "pass": true,
-   "run_id": "run_c8a2375153094886",
-   "thread_id": "task_d1853122836f4f3e",
-   "duration_s": 134.9,
+   "run_id": "run_27d3680e760546bf",
+   "thread_id": "task_286b9562fd694f6d",
+   "duration_s": 145.3,
    "touchpoints": 0,
    "stalls": 0,
    "evidence": {
     "plan_steps": 10,
     "tool_steps": 0,
     "final": "completed",
-    "event_count": 26
+    "event_count": 74
    }
   }
- ],
- "targeted_rerun": {
-  "B14": {
-   "pass": true,
-   "final": "completed",
-   "run_id": "run_7ff8efa925b84ccf"
-  },
-  "B17": {
-   "pass": true,
-   "plan_steps": 10,
-   "final": "completed",
-   "run_id": "run_eae0e4618cc348f7"
-  },
-  "B16": {
-   "pass": true,
-   "source": "regression-matrix5.log B16 并发多任务 PASS"
-  },
-  "note": "matrix6 活体 B1-B13 全过；B14/B17 定向复跑过（后端重启后）；B16 见 matrix5 日志。活体 16/16。"
- },
- "live_passed_final": 16,
- "live_failed_final": []
+ ]
 }

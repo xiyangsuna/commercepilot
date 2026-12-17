@@ -1,0 +1,39 @@
+登录成功
+
+=== T1-selection 选品类 ===
+指令：帮我看看宠物用品最近什么好卖，给选品建议
+run=run_7912a5400970472a 提交耗时 0.347s
+  [21s] status=planning events=11 静默=1s
+  [42s] status=planning events=16 静默=1s
+完成：status=completed 时长=54.1s 事件=41 首事件=0.383s 首内容=49.502s 最大静默=4.11s 停止=terminal
+
+=== T2-support 客服类 ===
+指令：帮我生成一条客服回复草稿：顾客问宠物喂食器保修多久、能不能退换货
+run=run_5132f710a8024c9e 提交耗时 0.109s
+  [21s] status=planning events=11 静默=0s
+完成：status=completed 时长=40.9s 事件=80 首事件=0.145s 首内容=33.55s 最大静默=4.06s 停止=terminal
+
+=== T3-review 经营复盘类 ===
+指令：帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议
+run=run_3583f50244094650 提交耗时 0.119s
+  [20s] status=planning events=10 静默=4s
+  [41s] status=planning events=16 静默=-0s
+  [61s] status=planning events=21 静默=0s
+  [82s] status=planning events=31 静默=3s
+  [102s] status=planning events=36 静默=3s
+  [122s] status=running events=156 静默=0s
+完成：status=completed 时长=128.4s 事件=180 首事件=0.156s 首内容=112.543s 最大静默=4.09s 停止=terminal
+
+=== T4-long 长任务（多步综合） ===
+指令：综合分析宠物用品：先判断宠物喂食器值不值得做，再测算利润，最后给上架文案草稿
+run=run_38602fa343e84a28 提交耗时 0.18s
+  [20s] status=planning events=10 静默=4s
+  [41s] status=running events=43 静默=1s
+  [61s] status=running events=104 静默=0s
+完成：status=completed 时长=73.1s 事件=181 首事件=0.206s 首内容=38.487s 最大静默=4.11s 停止=terminal
+
+=== 汇总 ===
+T1-selection: status=completed dur=54.1s ev=41 first=0.383 content=49.502 silence_max=4.11 burst=19 delta=0 tools=0
+T2-support: status=completed dur=40.9s ev=80 first=0.145 content=33.55 silence_max=4.06 burst=24 delta=0 tools=2
+T3-review: status=completed dur=128.4s ev=180 first=0.156 content=112.543 silence_max=4.09 burst=23 delta=0 tools=6
+T4-long: status=completed dur=73.1s ev=181 first=0.206 content=38.487 silence_max=4.11 burst=30 delta=0 tools=11

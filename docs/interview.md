@@ -34,7 +34,7 @@ AI应用开发 52%、类2 测试开发 40%、类4 FDE 32%——主攻类1+类3�
 
 | 数字 | 值 | 证据 |
 |---|---|---|
-| 后端测试 | 1540 passed / 17 skipped / 0 failed（2026-12-16 本地真实 PG 全量分片，Codex 工作台轮） | 本地 PG 全量记录；CI 以推送后 Actions 为准（上一轮 CI #76：1399 passed） |
+| 后端测试 | 1714 passed / 17 skipped / 0 failed（2026-12-17 本地真实 PG 全量四分片，丝滑度对标轮） | 本地 PG 全量记录；CI 以推送后 Actions 为准（上一轮 CI #76：1399 passed） |
 | 黄金集命中 | 79/79，Spearman 1.0，违规率 0，引用覆盖率 1.0 | docs/eval/eval-report.md |
 | Judge 一致率 | 规则 0.929（κ 0.857）；LLM 桥接基线 26/26、1.0（κ 1.0） | eval-report.md；llm-judge-baseline.md |
 | 对抗集 | 32 例（9 类攻击） | backend/evidence/deep-rag-eval/adversarial_run.json |
@@ -239,7 +239,7 @@ API（needs_key），不用爬虫冒充；1688 批发价官方接口需营业执
 ## 验证方式
 
 OpenSpec 规格先行：validate --strict 通过才写代码，任务勾选只认
-测试证据，完成后 archive。后端 pytest 1540 项全绿（2026-12-16 本地真实 PG 全量；CI #76 为 1399），
+测试证据，完成后 archive。后端 pytest 1714 项全绿（2026-12-17 本地真实 PG 全量；上一轮 CI #87 为 1690），
 含评估门禁、权限矩阵（运营账号调管理接口 403）、备份恢复演练、
 双 Executor 契约、故障注入五场景。前端 tsc+双入口构建门禁，
 生产构建 grep localhost:8000 必须为空。

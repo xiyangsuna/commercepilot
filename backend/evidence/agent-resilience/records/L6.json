@@ -6,36 +6,18 @@
  "expected": "冲突被明示裁决（质疑/有界结论），不无声取一",
  "outcome": "bounded_close",
  "pass": true,
- "thread_id": "task_ba8b171750a741e5",
- "run_id": "run_94a8f316b5114517",
+ "thread_id": "task_8871b91c4ff64c00",
+ "run_id": "run_6e6dbad1f34e4308",
  "final_status": "completed",
- "duration_s": 67.9,
+ "duration_s": 53.7,
  "stalls_over_60s": 0,
- "max_event_gap_s": 12.9,
+ "max_event_gap_s": 2.1,
  "route_switch_visible": true,
  "layer": "live",
  "routes": [
   {
-   "route_id": "source.market_domestic",
-   "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
-  {
    "route_id": "source.market_cross_border",
    "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
-  {
-   "route_id": "tool.sorftime",
-   "route_type": "tool_switch",
-   "outcome": "evidence_added",
-   "tool": "sorftime_call"
-  },
-  {
-   "route_id": "query.brand.3",
-   "route_type": "query_expand",
    "outcome": "evidence_added",
    "tool": "selection.analyze"
   },
@@ -46,7 +28,19 @@
    "tool": ""
   },
   {
-   "route_id": "query.longtail.4",
+   "route_id": "tool.sorftime",
+   "route_type": "tool_switch",
+   "outcome": "evidence_added",
+   "tool": "sorftime_call"
+  },
+  {
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "query.brand.3",
    "route_type": "query_expand",
    "outcome": "evidence_added",
    "tool": "selection.analyze"
@@ -62,6 +56,12 @@
    "route_type": "source_switch",
    "outcome": "evidence_added",
    "tool": "search_hotspots"
+  },
+  {
+   "route_id": "query.longtail.4",
+   "route_type": "query_expand",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
   }
  ],
  "routes_attempted": 8,
@@ -83,10 +83,10 @@
  "conclusion_status": "blocked",
  "touchpoints_required": 1,
  "touchpoints_one_click": 1,
- "event_count": 140,
+ "event_count": 160,
  "event_types_tail": [
-  "critic.challenge",
   "critic.revision",
+  "conclusion.delta",
   "critic.completed",
   "conclusion.emitted",
   "input.required",

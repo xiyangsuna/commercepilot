@@ -1,0 +1,67 @@
+=== Q1-选品go/no-go: 帮我判断宠物喂食器是否适合进入；需要真实价格和成本依据，通过后生成上架物料草稿，不要自动上架
+[saved] A-Q1-选品go_no-go
+Q1-选品go/no-go 133.8 completed 结论 tp= 0 stalls= 0
+=== Q2-客服草稿: 最近有客户反馈发货慢，帮我生成一版客服安抚回复草稿，先不要发送
+[saved] A-Q2-客服草稿
+Q2-客服草稿 41.6 completed 结论 tp= 0 stalls= 0
+=== Q3-热点日报: 帮我生成今天的热点日报，看看哪些热点和我的店铺品类相关
+[saved] A-Q3-热点日报
+Q3-热点日报 73.7 completed 结论 tp= 0 stalls= 0
+=== Q4-经营复盘: 帮我做一次最近7天的经营复盘，看看销售、订单和库存有什么变化
+[saved] A-Q4-经营复盘
+Q4-经营复盘 109.5 completed 结论 tp= 0 stalls= 0
+=== Q5-上架物料: 帮我给一款新上架的宠物饮水机生成上架物料：标题、卖点和详情页文案草稿
+[saved] A-Q5-上架物料
+Q5-上架物料 46.9 completed 结论 tp= 0 stalls= 0
+=== Q6-数据查询: 查一下宠物喂食器这个品类现在的价格带和主要竞品
+[saved] A-Q6-数据查询
+Q6-数据查询 51.5 completed 结论 tp= 1 stalls= 0
+=== Q7-闲聊: 你好，你能帮我做什么
+[saved] A-Q7-闲聊
+Q7-闲聊 28.9 completed 结论 tp= 0 stalls= 0
+=== Q8-模糊提问: 帮我看看最近什么好卖
+[saved] A-Q8-模糊提问
+Q8-模糊提问 47.4 completed 结论 tp= 1 stalls= 0
+=== Q9-跨域组合: 帮我判断宠物喂食器值不值得做，如果值得，再顺便写一版上架后客户问发货时效的客服回复草稿
+[saved] A-Q9-跨域组合
+Q9-跨域组合 53.8 completed 结论 tp= 1 stalls= 0
+=== Q10-证据不足: 帮我判断月球土壤样本纪念摆件这个品类值不值得进入，给我结论
+[saved] A-Q10-证据不足
+Q10-证据不足 82.8 completed 结论 tp= 1 stalls= 0
+[saved] A-ten-questions
+10Q rerun: {'total': 10, 'passed': 10, 'total_stalls': 0, 'total_touchpoints': 4, 'baseline_passed': 10, 'baseline_stalls': 0, 'baseline_touchpoints': 5, 'no_regression': True}
+[saved] B-1
+B1 正常完成（选品/订单全程到审批并完成）: PASS
+[saved] B-5
+B5 审批-批准（写动作真实执行）: PASS
+[saved] B-6
+B6 审批-拒绝: PASS
+[saved] B-7
+B7 审批-改后批准: PASS
+[saved] B-2
+B2 澄清-自动推荐: PASS
+[saved] B-3
+B3 澄清-选选项: PASS
+[saved] B-4
+B4 澄清-Other自填: PASS
+[saved] B-9e
+B9e 证据不足-真缺→有界结论+行动卡: PASS
+[saved] B-9d
+B9d 证据不足-成本缺失→记忆/默认填充明示: PASS
+[saved] B-9a
+B9a 证据不足-源未连接→行动卡: PASS
+[saved] B-10
+B10 运行中steer: PASS
+[saved] B-11
+B11 运行中取消: PASS
+[saved] B-13
+B13 断线重连补发: PASS
+[saved] B-14
+B14 多轮续跑: PASS
+[saved] B-16
+B16 并发多任务: PASS
+[saved] B-17
+B17 超长任务: PASS
+[saved] B-matrix-live
+matrix rerun: {'live_total': 16, 'live_passed': 16, 'live_failed': [], 'baseline_total': 21, 'baseline_passed': 21, 'test_evidence_ids_not_live': ['12', '15', '8', '9b', '9c'], 'note': '8/9b/9c/12/15 等测试证据型条目由 pytest 回归（test_agent_stall_fix 等）覆盖，见 pytest-regression.json'}
+REGRESSION DONE

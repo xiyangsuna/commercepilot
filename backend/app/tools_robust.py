@@ -329,6 +329,23 @@ def _audit(run_id, agent, payload, duration_ms=None):
         return None
 
 
+def _emit_tool_retry(run_id, tool, tool_call_id, attempt, reason,
+                     backoff_ms, step_id=None, agent=None):
+    """网关重试事件（tool.retry）：run 上下文缺失时静默跳过。"""
+    if not run_id:
+        return
+    try:
+        from . import agent_events
+        agent_events.emit(
+            run_id, "tool.retry",
+            {"tool": tool, "tool_call_id": tool_call_id or "",
+             "attempt": attempt, "reason": str(reason or "")[:160],
+             "backoff_ms": int(backoff_ms)},
+            step_id=step_id, agent_role=agent)
+    except Exception:
+        pass
+
+
 def _run_with_timeout(fn, kwargs, timeout_s):
     ex = ThreadPoolExecutor(max_workers=1)
     fut = ex.submit(fn, **kwargs)
@@ -497,7 +514,14 @@ def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
             last_error = f"{type(e).__name__}: {e}"
         retries = attempt + 1 if attempt < attempts - 1 else attempt
         if attempt < attempts - 1:
-            time.sleep(spec.backoff_base_s * (2 ** attempt))
+            _backoff_s = spec.backoff_base_s * (2 ** attempt)
+            # 重试可见（丝滑度 S12）：网关退避重试发 tool.retry，
+            # 工具卡原地显示 attempt/原因/退避；emit 失败不阻断重试。
+            _emit_tool_retry(run_id, spec.name, idempotency_key or "",
+                             attempt + 2, last_error,
+                             int(_backoff_s * 1000), step_id=step_id,
+                             agent=agent)
+            time.sleep(_backoff_s)
 
     duration = int((time.time() - t0) * 1000)
     # 6) commit 超时 → unknown：不降级、不重试、落账待对账

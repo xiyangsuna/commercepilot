@@ -4,21 +4,17 @@
  * → 待你一步（仅用户侧缺项：选项卡式行动卡，推荐项置顶+一键完成）。
  * 数据全部来自后端 evidence.* 事件与真实缺项（runReducer EvidenceGap），不编造修复动作。
  */
-import { useEffect, useState } from 'react';
+import { memo, useState } from 'react';
 import { CheckCircle2, CornerDownLeft, ExternalLink, Loader2, Search, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { EvidenceGap } from './runReducer';
 import { cn } from '@/lib/utils';
+import { useNow } from './useNow';
 
 function useElapsedSec(startedAt: string, active: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return undefined;
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, [active]);
+  const now = useNow(active);
   const start = new Date(startedAt).getTime();
   return Number.isFinite(start) ? Math.max(0, Math.floor((now - start) / 1000)) : 0;
 }
@@ -46,7 +42,7 @@ export function isCostLike(gap: EvidenceGap): boolean {
   return gap.actionKind === 'cost_input' || /成本|售价|进价/.test(`${gap.missing.join(' ')} ${gap.cause}`);
 }
 
-export function EvidenceGapCard({
+function EvidenceGapCardInner({
   gap,
   onFillCost,
   onBoundedConclusion,
@@ -227,3 +223,5 @@ export function EvidenceGapCard({
     </div>
   );
 }
+
+export const EvidenceGapCard = memo(EvidenceGapCardInner);

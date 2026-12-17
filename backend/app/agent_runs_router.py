@@ -577,53 +577,96 @@ async def run_events(run_id: str, request: Request,
             "occurred_at": datetime.now(timezone.utc).isoformat(),
             "payload": {"reason": reason, "last_event_seq": last_seq},
         }
-        return (f"id: {last_seq}\nevent: stream.reset\n"
+        # 无名帧（丝滑度 S1）：只发 id+data，type 在 JSON 内，前端
+        # 单监听全量接收，命名事件注册表漏登记从结构上消失。
+        return f"id: {last_seq}\ndata: {json.dumps(ev, ensure_ascii=False)}\n\n"
+
+    def _frame(ev):
+        return (f"id: {ev['seq']}\n"
                 f"data: {json.dumps(ev, ensure_ascii=False)}\n\n")
 
     async def _stream():
+        # 事件即时推送（S4）：先订阅总线再 DB 重放，订阅与重放之间
+        # 的事件经队列补齐（seq 去重），无竞态缺口；队列 await 5s
+        # 超时发心跳注释帧；每 10s DB 对账补拉（防总线溢出/跨进程
+        # 遗漏）；终态后补一轮尾事件再关。事件真源仍为
+        # agent_run_events，after_seq/Last-Event-ID 语义不变。
+        import time as _time
+
+        from . import agent_event_bus
+        agent_event_bus.register_loop(asyncio.get_running_loop())
+        queue = agent_event_bus.subscribe(run_id)
         cursor = after_seq
-        idle_rounds = 0
-        # 游标校验：超前于服务端（库重置等）或落在已清理区间 → stream.reset，
-        # 前端收到后重新拉快照并以快照 last_event_seq 重连
-        run0 = store.get_run(run_id)
-        last_seq = run0["last_event_seq"] if run0 else 0
-        if cursor > last_seq:
-            yield _reset_frame("cursor_ahead", last_seq,
-                               run0["task_id"] if run0 else "")
-            cursor = last_seq
-        elif cursor > 0:
-            nxt = agent_events.list_events(run_id, after_seq=cursor, limit=1)
-            if nxt and nxt[0]["seq"] > cursor + 1:
-                yield _reset_frame("cursor_expired", last_seq,
+        try:
+            # 游标校验：超前于服务端（库重置等）或落在已清理区间 →
+            # stream.reset，前端收到后重新拉快照并以快照
+            # last_event_seq 重连
+            run0 = store.get_run(run_id)
+            last_seq = run0["last_event_seq"] if run0 else 0
+            if cursor > last_seq:
+                yield _reset_frame("cursor_ahead", last_seq,
                                    run0["task_id"] if run0 else "")
-                cursor = nxt[0]["seq"] - 1
-        while True:
-            events = agent_events.list_events(run_id, after_seq=cursor,
-                                              limit=200)
-            for ev in events:
-                cursor = ev["seq"]
-                data = json.dumps(ev, ensure_ascii=False)
-                yield f"id: {ev['seq']}\nevent: {ev['type']}\ndata: {data}\n\n"
-            if events:
-                idle_rounds = 0
+                cursor = last_seq
+            elif cursor > 0:
+                nxt = agent_events.list_events(run_id, after_seq=cursor,
+                                               limit=1)
+                if nxt and nxt[0]["seq"] > cursor + 1:
+                    yield _reset_frame("cursor_expired", last_seq,
+                                       run0["task_id"] if run0 else "")
+                    cursor = nxt[0]["seq"] - 1
+
+            def _drain_db():
+                """DB 补拉 cursor 之后事件（保序推进 cursor）。"""
+                nonlocal cursor
+                frames = []
+                while True:
+                    events = agent_events.list_events(
+                        run_id, after_seq=cursor, limit=200)
+                    for ev in events:
+                        cursor = ev["seq"]
+                        frames.append(_frame(ev))
+                    if len(events) < 200:
+                        return frames
+
+            for frame in _drain_db():
+                yield frame
             if once:
                 return
-            run = store.get_run(run_id)
-            if run and run["run_status"] in ("completed", "failed", "cancelled"):
-                # 终态后再补一轮，避免漏掉收尾事件
-                tail = agent_events.list_events(run_id, after_seq=cursor,
-                                                limit=200)
-                for ev in tail:
-                    cursor = ev["seq"]
-                    data = json.dumps(ev, ensure_ascii=False)
-                    yield f"id: {ev['seq']}\nevent: {ev['type']}\ndata: {data}\n\n"
-                return
-            idle_rounds += 1
-            if idle_rounds % 5 == 0:
-                yield ": heartbeat\n\n"
-            if await request.is_disconnected():
-                return
-            await asyncio.sleep(2)
+            last_reconcile = _time.monotonic()
+            while True:
+                run = store.get_run(run_id)
+                if run and run["run_status"] in (
+                        "completed", "failed", "cancelled"):
+                    # 终态后再补一轮尾事件，避免漏掉收尾事件
+                    for frame in _drain_db():
+                        yield frame
+                    return
+                timeout = 5.0
+                try:
+                    ev = await asyncio.wait_for(queue.get(), timeout=timeout)
+                except asyncio.TimeoutError:
+                    yield ": heartbeat\n\n"
+                    ev = None
+                if ev is not None:
+                    seq = int(ev.get("seq") or 0)
+                    if seq == cursor + 1:
+                        cursor = seq
+                        yield _frame(ev)
+                    elif seq > cursor + 1:
+                        # 缺口：DB 对账补拉（保序），队列事件随之去重
+                        for frame in _drain_db():
+                            yield frame
+                    # seq <= cursor：重放/对账已覆盖，去重跳过
+                now = _time.monotonic()
+                if (agent_event_bus.pop_overflow(queue)
+                        or now - last_reconcile >= 10.0):
+                    last_reconcile = now
+                    for frame in _drain_db():
+                        yield frame
+                if await request.is_disconnected():
+                    return
+        finally:
+            agent_event_bus.unsubscribe(run_id, queue)
 
     return StreamingResponse(
         _stream(), media_type="text/event-stream",

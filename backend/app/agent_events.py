@@ -35,15 +35,22 @@ REAL_CHAIN_EVENT_TYPES = {
 }
 
 # 事件字段契约（前端跟进线据此渲染；测试以此断言字段完备性）
+# item_id 为丝滑度改造的条目关联键：工具事件 item_id=tool_call_id，
+# 计划事件 item_id=f"plan_{run_id}"，结论事件 item_id=f"conclusion_{run_id}"
+# （emit_in_txn 统一补齐，见 enrich_item_id）。
 EVENT_CONTRACT = {
-    "plan.created": ["rationale", "execution_mode", "execution_mode_reason"],
+    "plan.created": ["rationale", "execution_mode", "execution_mode_reason",
+                     "item_id"],
     "plan.round": ["round", "rationale", "execution_mode", "finish",
                    "tool_calls"],
-    "tool.started": ["tool", "tool_call_id", "args_summary", "args_keys"],
-    "tool.completed": ["tool", "tool_call_id", "status", "duration_ms",
-                       "evidence_summary", "human_summary", "detail"],
-    "tool.failed": ["tool", "tool_call_id", "status", "duration_ms",
-                    "evidence_summary", "human_summary", "detail"],
+    "tool.started": ["tool", "tool_call_id", "item_id", "args_summary",
+                     "args_keys"],
+    "tool.completed": ["tool", "tool_call_id", "item_id", "status",
+                       "duration_ms", "evidence_summary", "human_summary",
+                       "detail"],
+    "tool.failed": ["tool", "tool_call_id", "item_id", "status",
+                    "duration_ms", "evidence_summary", "human_summary",
+                    "detail"],
     "evidence.added": ["evidence_id", "source"],
     "reflection.round": ["round", "phase", "present_kinds", "missing_kinds",
                          "sufficient", "note", "decision",
@@ -54,7 +61,28 @@ EVENT_CONTRACT = {
     "critic.completed": ["passed", "reasons", "independent_source_count",
                          "missing"],
     "conclusion.emitted": ["status", "verdict", "execution_mode",
-                           "evidence_ids", "missing"],
+                           "evidence_ids", "missing", "item_id"],
+}
+
+# 丝滑度事件契约（S2/S3/S5/S6/S12）：规划里程碑/骨架预览/步骤增量、
+# 结论分节、工具进度与重试。payload 字段为最小保证集（可多不可少）。
+SMOOTHNESS_EVENT_CONTRACT = {
+    # 规划真实里程碑：phase ∈ context_ready/model_calling/
+    # response_received/validating/repairing/plan_ready
+    "plan.phase": ["item_id", "phase", "label", "elapsed_s"],
+    # 确定性骨架预览（规则模板草稿，plan.created 权威覆盖）
+    "plan.preview": ["item_id", "steps", "draft", "note"],
+    # 正式计划步骤增量（index 为 1 起序号，step={step_id,title,agent_role}）
+    "plan.step_added": ["item_id", "index", "total", "step"],
+    # 结论分节：Critic 逐 claim 放行一节；拦截时 section_kind=missing
+    "conclusion.delta": ["item_id", "section_index", "claim_text",
+                         "evidence_ids", "section_kind"],
+    # 长工具周期进度（ticker 发出带 elapsed_s/progress_label；
+    # 浏览器截帧进度带 frames，契约只保证三字段）
+    "tool.progress": ["tool", "tool_call_id", "item_id", "phase"],
+    # 网关退避重试可见（attempt 为即将执行的尝试序号）
+    "tool.retry": ["tool", "tool_call_id", "item_id", "attempt",
+                   "reason", "backoff_ms"],
 }
 
 # 等待/看门狗事件契约（Supervisor 链路，非 loop 链路）：等待状态必须
@@ -101,7 +129,27 @@ ROUTE_EVENT_TYPES = {
     "route.planned", "route.switched", "route.attempted", "route.exhausted",
 }
 
-EVENT_CONTRACT_ALL = {**EVENT_CONTRACT, **WAITING_EVENT_CONTRACT}
+EVENT_CONTRACT_ALL = {**EVENT_CONTRACT, **WAITING_EVENT_CONTRACT,
+                      **SMOOTHNESS_EVENT_CONTRACT}
+
+
+def enrich_item_id(type, payload, run_id):
+    """item_id 统一补齐（条目原地演进关联键）：
+
+    工具类事件（带 tool_call_id）item_id 复用 tool_call_id 并显式
+    带字段；plan.* 条目 item_id=f"plan_{run_id}"；conclusion.*
+    item_id=f"conclusion_{run_id}"。已有 item_id 不覆盖。
+    """
+    p = dict(payload or {})
+    if p.get("item_id"):
+        return p
+    if p.get("tool_call_id"):
+        p["item_id"] = p["tool_call_id"]
+    elif str(type or "").startswith("plan."):
+        p["item_id"] = f"plan_{run_id}"
+    elif str(type or "").startswith("conclusion."):
+        p["item_id"] = f"conclusion_{run_id}"
+    return p
 
 
 def summarize_args(args, max_chars=240):
@@ -247,12 +295,37 @@ def _begin_immediate(c):
         pass
 
 
+# 事务内待发布事件登记：emit_in_txn 只落库不发布（事务可能回滚），
+# 事件先登记到连接的 pending 列表；调用方 commit 后调
+# publish_pending(conn) 发布到事件总线，rollback 后调
+# discard_pending(conn) 丢弃。未发布的事件由 SSE 的 DB 对账兜底
+# （list_events 补拉），不丢不重（seq 去重）。
+# 值保留 conn 强引用防 id 复用误发已回滚事件；publish/discard 后释放。
+_pending: dict = {}  # id(conn) -> (conn, [event, ...])
+
+
+def publish_pending(conn) -> None:
+    """commit 后发布该连接事务内登记的全部事件到总线（保序）。"""
+    entry = _pending.pop(id(conn), None)
+    if not entry:
+        return
+    from . import agent_event_bus
+    for ev in entry[1]:
+        agent_event_bus.publish(ev)
+
+
+def discard_pending(conn) -> None:
+    """rollback 后丢弃该连接未提交的待发布事件。"""
+    _pending.pop(id(conn), None)
+
+
 def emit_in_txn(c, run_id, type, payload=None, *, step_id=None,
                 agent_role=None, attempt_id=""):
     """在调用方已开启的事务内分配 seq 并插入事件（不 commit）。
 
     调用方须已持有 runs 行锁（PG: SELECT ... FOR UPDATE；SQLite:
     BEGIN IMMEDIATE）。供 agent_run_store.transition 等同事务复用。
+    事件登记 pending，commit 后由调用方 publish_pending 发布。
     """
     if is_postgres():
         # 原子递增分配 seq：UPDATE 行锁串行化，不依赖先行 SELECT 锁的可见性；
@@ -286,7 +359,7 @@ def emit_in_txn(c, run_id, type, payload=None, *, step_id=None,
         "agent_role": agent_role,
         "type": type,
         "occurred_at": _now(),
-        "payload": redact(payload or {}),
+        "payload": redact(enrich_item_id(type, payload, run_id)),
     }
     c.execute(
         "INSERT INTO agent_run_events(id, run_id, seq, schema_version, type,"
@@ -294,6 +367,7 @@ def emit_in_txn(c, run_id, type, payload=None, *, step_id=None,
         " VALUES(?,?,?,?,?,?,?,?,?,?)",
         (event["event_id"], run_id, seq, 1, type, step_id, agent_role,
          event["attempt_id"], _dumps(event["payload"]), event["occurred_at"]))
+    _pending.setdefault(id(c), (c, []))[1].append(event)
     return event
 
 
@@ -301,8 +375,10 @@ def emit(run_id, type, payload=None, *, step_id=None, agent_role=None,
          attempt_id="", conn=None):
     """写入一条运行事件并返回事件 dict（RunEvent 形状）。
 
-    conn 给定时在该连接事务内写入且不 commit（调用方负责提交）；
-    否则自开事务：PG 锁 runs 行、SQLite BEGIN IMMEDIATE，串行分配 seq。
+    conn 给定时在该连接事务内写入且不 commit（调用方负责提交，
+    并在 commit 后调 publish_pending(conn) 发布到事件总线；未发布
+    时 SSE 对账兜底）；否则自开事务：PG 锁 runs 行、SQLite
+    BEGIN IMMEDIATE，串行分配 seq，commit 后即时 publish。
     """
     from . import agent_run_store as store
     store.ensure_schema()
@@ -310,6 +386,7 @@ def emit(run_id, type, payload=None, *, step_id=None, agent_role=None,
         return emit_in_txn(conn, run_id, type, payload, step_id=step_id,
                            agent_role=agent_role, attempt_id=attempt_id)
     last_exc = None
+    import time as _time
     for _attempt in range(10):
         c = db.conn()
         try:
@@ -320,18 +397,91 @@ def emit(run_id, type, payload=None, *, step_id=None, agent_role=None,
             event = emit_in_txn(c, run_id, type, payload, step_id=step_id,
                                 agent_role=agent_role, attempt_id=attempt_id)
             c.commit()
+            publish_pending(c)
             return event
-        except Exception as e:  # 唯一键冲突等：回滚后重试分配
+        except Exception as e:  # 唯一键冲突等：回滚后退避重试分配
             last_exc = e
             try:
                 c.rollback()
             except Exception:
                 pass
+            discard_pending(c)
             if isinstance(e, KeyError):
                 raise
+            _time.sleep(min(0.5, 0.02 * (2 ** _attempt)))
         finally:
             c.close()
+    # 重试耗尽不得让 run 静默死亡（完整性加固）：先尝试落一条
+    # run.degraded 明示事件写失败；仍写不进则直接置 run failed
+    # 并写 error 字段（绕过事件通道的最后手段），再抛错让执行线
+    # 收尾。看门狗对终态不再干预，运行有界终止且原因可见。
+    _degraded_ok = False
+    try:
+        c = db.conn()
+        try:
+            _begin_immediate(c)
+            if is_postgres():
+                c.execute("SELECT run_id FROM runs WHERE run_id=? FOR UPDATE",
+                          (run_id,)).fetchone()
+            emit_in_txn(c, run_id, "run.degraded",
+                        {"phase": "event_write",
+                         "failed_event_type": type,
+                         "error": f"{last_exc.__class__.__name__}: {last_exc}"[:300],
+                         "note": "事件写入重试耗尽，运行将有界收尾"},
+                        step_id=step_id, agent_role=agent_role,
+                        attempt_id=attempt_id)
+            c.commit()
+            publish_pending(c)
+            _degraded_ok = True
+        except Exception:
+            try:
+                c.rollback()
+            except Exception:
+                pass
+            discard_pending(c)
+        finally:
+            c.close()
+    except Exception:
+        pass
+    if not _degraded_ok:
+        _mark_run_failed_direct(
+            run_id, f"event_write_failed: {last_exc.__class__.__name__}: "
+                    f"{str(last_exc)[:200]}")
     raise RuntimeError(f"事件写入失败（重试耗尽）: {last_exc}")
+
+
+def _mark_run_failed_direct(run_id, reason) -> None:
+    """事件通道不可用时的最后收尾：直写 runs 置 failed + error。
+
+    只动非终态运行；error 列不存在时降级为只写 stop_reason。
+    """
+    try:
+        c = db.conn()
+        try:
+            try:
+                c.execute(
+                    "UPDATE runs SET run_status='failed', status='failed',"
+                    " stop_reason=?, error=?,"
+                    " version=COALESCE(version,1)+1, updated_at=?"
+                    " WHERE run_id=?"
+                    " AND run_status NOT IN ('completed','failed','cancelled')",
+                    (str(reason)[:200], str(reason)[:500], _now(), run_id))
+            except Exception:
+                try:
+                    c.rollback()
+                except Exception:
+                    pass
+                c.execute(
+                    "UPDATE runs SET run_status='failed', status='failed',"
+                    " stop_reason=?, version=COALESCE(version,1)+1,"
+                    " updated_at=? WHERE run_id=?"
+                    " AND run_status NOT IN ('completed','failed','cancelled')",
+                    (str(reason)[:200], _now(), run_id))
+            c.commit()
+        finally:
+            c.close()
+    except Exception:
+        pass
 
 
 def _event_row(r):

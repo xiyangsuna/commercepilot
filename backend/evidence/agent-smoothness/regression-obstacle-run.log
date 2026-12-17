@@ -1,0 +1,7 @@
+L1 源未连接真跑（未接入平台实时数据）: detour_completed status=waiting_approval routes=0 stalls=0 tp=2 pass=True
+L2 生僻窄词选品（扩词路线）: bounded_close status=completed routes=0 stalls=0 tp=1 pass=True
+L3 真缺品类（路线穷尽）: bounded_close status=completed routes=8 stalls=0 tp=1 pass=True
+L4 成本缺失选品（记忆/默认填充路线）: bounded_close status=completed routes=8 stalls=0 tp=1 pass=True
+L5 组合阻断真跑（窄词+成本缺失）: bounded_close status=completed routes=8 stalls=0 tp=1 pass=True
+L6 证据冲突裁决真跑（两渠道价格说法不一）: bounded_close status=completed routes=8 stalls=0 tp=1 pass=True
+[{"id": "L1", "outcome": "detour_completed", "pass": true}, {"id": "L2", "outcome": "bounded_close", "pass": true}, {"id": "L3", "outcome": "bounded_close", "pass": true}, {"id": "L4", "outcome": "bounded_close", "pass": true}, {"id": "L5", "outcome": "bounded_close", "pass": true}, {"id": "L6", "outcome": "bounded_close", "pass": true}]

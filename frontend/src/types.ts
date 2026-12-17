@@ -881,6 +881,8 @@ export interface RunEvent {
   agent_role: string | null;
   type: string;
   occurred_at: string;
+  /** 丝滑度契约：item 关联键（tool/plan/conclusion 事件带 item_id），前端按 item 原地更新渲染。 */
+  item_id: string | null;
   payload: Record<string, unknown>;
 }
 
@@ -904,6 +906,22 @@ export const RUN_EVENT_LABELS: Record<string, string> = {
   'action.receipt': '业务回执', 'budget.updated': '预算更新',
   'route.planned': '已规划替代路线', 'route.switched': '已切换路线继续',
   'route.attempted': '替代路线尝试结果', 'route.exhausted': '替代路线已用尽',
+  // 丝滑度契约新增事件（无名帧全量接收，type 在载荷内）。
+  'message.status': '状态心跳', 'message.delta': '流式文本', 'message.completed': '消息完成',
+  'plan.phase': '规划阶段', 'plan.preview': '计划草稿', 'plan.step_added': '计划步已生成', 'plan.round': '规划轮次',
+  'conclusion.delta': '结论生成中', 'conclusion.emitted': '结论已生成',
+  'tool.progress': '工具进度', 'tool.retry': '工具重试', 'tool.routed': '工具路由',
+  'tool.args_repaired': '参数已修复', 'tool.result_compressed': '结果已压缩',
+  'tool.budget_allocated': '工具预算分配', 'tool.parallel_started': '工具并行启动', 'tool.cancelled': '工具已取消',
+  'watchdog.triggered': '看门狗触发', 'watchdog.recovered': '看门狗已恢复',
+  'decider.decision': '决策', 'memory.recalled': '记忆召回', 'memory.conflict': '记忆冲突',
+  'requery.started': '发起补查', 'assumption.verified': '假设已核验',
+  'approval.timeout': '批准已超时', 'run.heartbeat': '运行心跳',
+  'steer.received': '插话已接收', 'steer.applied': '插话已生效', 'steer.rejected': '插话已拒绝',
+  'evidence.gap_diagnosed': '证据缺口已诊断', 'evidence.repair_attempted': '证据补查尝试',
+  'evidence.repaired': '证据已补齐', 'evidence.action_required': '证据待你一步',
+  'input.auto_filled': '已自动填充', 'clarification.timeout': '澄清超时自动继续',
+  'step.blocked': '步骤受阻', 'step.skipped': '步骤已跳过',
 };
 
 export interface BusinessRef {
@@ -1298,6 +1316,7 @@ export function normalizeRunEvent(rawIn: unknown): RunEvent | null {
   const r = rawIn as Raw;
   const type = asStr(r.type);
   if (!type) return null;
+  const payload = r.payload && typeof r.payload === 'object' ? (r.payload as Record<string, unknown>) : {};
   return {
     schema_version: asNum(r.schema_version, 1),
     event_id: asStr(r.event_id),
@@ -1309,7 +1328,8 @@ export function normalizeRunEvent(rawIn: unknown): RunEvent | null {
     agent_role: asStr(r.agent_role) || null,
     type,
     occurred_at: asStr(r.occurred_at ?? r.ts),
-    payload: r.payload && typeof r.payload === 'object' ? (r.payload as Record<string, unknown>) : {},
+    item_id: asStr(r.item_id ?? payload.item_id) || null,
+    payload,
   };
 }
 

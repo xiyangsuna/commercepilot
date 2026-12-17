@@ -148,6 +148,12 @@ export const RUN_CONNECTION_TEXT: Record<RunConnectionState, string> = {
 
 export interface RunSubscriptionHandlers {
   afterSeq?: number;
+  /**
+   * 快照先行游标：调用方已有快照时传其 last_event_seq。
+   * connect 时 afterSeq = max(snapshotSeq, lastDelivered, afterSeq)，
+   * 重连/重订阅只补放快照 seq 之后的事件；快照状态由调用方先行渲染。
+   */
+  snapshotSeq?: number;
   onEvent: (event: RunEvent) => void;
   onSnapshotNeeded: (reason: 'cursor_expired' | 'gap' | 'reset') => void;
   onConnectionState?: (state: RunConnectionState) => void;
@@ -169,34 +175,19 @@ interface RunChannel {
   state: RunConnectionState;
   closed: boolean;
   snapshotSignaledForSeq: number;
+  /** rAF 帧合并队列：ingest 定序后累积，下一动画帧批量按序派发（一帧一次渲染）。 */
+  pendingDeliver: RunEvent[];
+  frameHandle: number | null;
+  frameIsRaf: boolean;
 }
 
-const RUN_EVENT_TYPES = [
-  'run.queued', 'run.started', 'run.completed', 'run.failed',
-  'run.paused', 'run.cancelled', 'run.interrupted', 'run.degraded',
-  'input.required', 'input.received', 'input.auto_filled', 'clarification.timeout', 'step.blocked', 'step.skipped',
-  'plan.created', 'plan.confirmed', 'plan.revised',
-  'agent.delegated', 'agent.started', 'agent.completed', 'agent.handoff',
-  'tool.started', 'tool.progress', 'tool.completed', 'tool.failed', 'tool.outcome_unknown', 'tool.cancelled',
-  'evidence.added', 'evidence.gap_diagnosed', 'evidence.repair_attempted', 'evidence.repaired', 'evidence.action_required', 'critic.completed',
-  // 真实链路事件（后端线补齐中）：反思轮次 / 补查 / Critic 质疑与修正 / 结论。
-  'reflection.round', 'reflection.completed',
-  'requery', 'requery.requested', 'requery.completed', 'requery.failed',
-  'critic.challenge', 'critic.revision', 'critic.revised',
-  'conclusion.created', 'conclusion.ready', 'run.conclusion',
-  'approval.required', 'approval.decided', 'approval.expired',
-  'artifact.created', 'artifact.revised', 'action.receipt',
-  'budget.updated',
-  // Codex 式工作台新增事件（后端线契约）：流式文本 / steer / 会话授权。
-  'message.delta', 'message.completed', 'message.final',
-  'steer.received', 'steer.applied', 'steer.rejected',
-  'session_grant.created', 'session_grant.revoked', 'session_grant.used',
-  // 执行韧性路线引擎事件（v22）：SSE 命名事件必须在此登记才会被接收。
-  'route.planned', 'route.switched', 'route.attempted', 'route.exhausted',
-];
+// 丝滑度契约（S1 根治）：SSE 改无名帧（只有 id+data，type 在 JSON 内），
+// 前端单 'message' 监听全量接收——逐类型注册表漏登记从结构上消失。
+// 未知 type 仍 ingest 推进 seq 基线（reducer 忽略内容但 seq 必须推进），
+// 不再有事件被 EventSource 吞掉后 seq 缺口惩罚后续事件的问题。
 
 const runChannels = new Map<string, RunChannel>();
-const GAP_TIMEOUT_MS = 3000;
+const GAP_TIMEOUT_MS = 1500;
 const MAX_SEEN_IDS = 2000;
 
 function setChannelState(channel: RunChannel, state: RunConnectionState) {
@@ -226,12 +217,52 @@ function rememberEventId(channel: RunChannel, eventId: string) {
   }
 }
 
-function deliver(channel: RunChannel, event: RunEvent) {
-  channel.lastDeliveredSeq = Math.max(channel.lastDeliveredSeq, event.seq);
+function deliverNow(channel: RunChannel, event: RunEvent) {
   for (const sub of channel.subscribers) {
     if (event.seq > 0 && event.seq <= (sub.afterSeq ?? 0)) continue;
     try { sub.onEvent(event); } catch { /* 订阅方异常不中断通道 */ }
   }
+}
+
+function flushPendingDeliver(channel: RunChannel) {
+  channel.frameHandle = null;
+  if (channel.closed) { channel.pendingDeliver = []; return; }
+  const batch = channel.pendingDeliver;
+  channel.pendingDeliver = [];
+  // 队列内已由 flushBuffer 按 seq 定序（seq<=0 的无序增量保持到达序）；
+  // 批量派发在同一帧内完成，订阅方一帧只渲染一次。
+  for (const event of batch) deliverNow(channel, event);
+}
+
+function scheduleFrameFlush(channel: RunChannel) {
+  if (channel.frameHandle != null) return;
+  if (typeof requestAnimationFrame === 'function') {
+    channel.frameIsRaf = true;
+    channel.frameHandle = requestAnimationFrame(() => flushPendingDeliver(channel));
+  } else {
+    // 无 rAF 环境（测试/SSR）回退 16ms 定时器，语义同帧合并。
+    channel.frameIsRaf = false;
+    channel.frameHandle = window.setTimeout(() => flushPendingDeliver(channel), 16);
+  }
+}
+
+function cancelFrameFlush(channel: RunChannel) {
+  if (channel.frameHandle == null) return;
+  if (channel.frameIsRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(channel.frameHandle);
+  else window.clearTimeout(channel.frameHandle);
+  channel.frameHandle = null;
+}
+
+/**
+ * 定序提交点：lastDeliveredSeq 在入队时推进（与旧同步派发语义一致，
+ * 重连游标不回退）；真正通知订阅方延迟到下一动画帧批量进行。
+ * 断线重连时服务端按 lastDeliveredSeq 补发，队列中事件已记 seenEventIds，
+ * 补发副本会被去重丢弃、队列原件照常派发，不丢不重。
+ */
+function deliver(channel: RunChannel, event: RunEvent) {
+  channel.lastDeliveredSeq = Math.max(channel.lastDeliveredSeq, event.seq);
+  channel.pendingDeliver.push(event);
+  scheduleFrameFlush(channel);
 }
 
 function flushBuffer(channel: RunChannel) {
@@ -309,7 +340,13 @@ function parseRunMessage(channel: RunChannel, message: MessageEvent) {
 
 function connectRunChannel(channel: RunChannel) {
   if (channel.closed) return;
-  const afterSeq = Math.max(channel.lastDeliveredSeq, ...[...channel.subscribers].map((s) => s.afterSeq ?? 0), 0);
+  // 快照先行：已有快照的订阅方以 snapshotSeq 为补放起点，
+  // 与已派发游标取最大值，避免快照已覆盖的事件重复回放。
+  const afterSeq = Math.max(
+    channel.lastDeliveredSeq,
+    ...[...channel.subscribers].map((s) => Math.max(s.afterSeq ?? 0, s.snapshotSeq ?? 0)),
+    0,
+  );
   const url = `${getApiBase()}/api/agent/runs/${encodeURIComponent(channel.runId)}/events?after_seq=${afterSeq}`;
   let source: EventSource;
   try {
@@ -320,21 +357,16 @@ function connectRunChannel(channel: RunChannel) {
   }
   channel.source = source;
   source.addEventListener('open', () => {
+    const wasReconnect = channel.retry > 0;
     channel.retry = 0;
     setChannelState(channel, 'connected');
+    // 断点加固：重连成功后主动快照对账——after_seq 补发覆盖事件尾，
+    // 快照校准运行状态（终态事件若在断连期丢失，快照终态补齐呈现）。
+    if (wasReconnect) signalSnapshotNeeded(channel, 'reset');
   });
+  // 无名帧全量接收：单 'message' 监听承接全部事件（含 stream.reset /
+  // snapshot.required，type 在 JSON 内由 parseRunMessage 分发）。
   source.addEventListener('message', (message) => parseRunMessage(channel, message as MessageEvent));
-  for (const type of RUN_EVENT_TYPES) {
-    source.addEventListener(type, (message) => parseRunMessage(channel, message as MessageEvent));
-  }
-  source.addEventListener('stream.reset', () => {
-    signalSnapshotNeeded(channel, 'reset');
-    channel.expectedSeq = 0;
-    channel.buffer.clear();
-  });
-  source.addEventListener('snapshot.required', () => {
-    signalSnapshotNeeded(channel, 'cursor_expired');
-  });
   source.addEventListener('error', () => {
     source.close();
     if (channel.source === source) channel.source = null;
@@ -367,6 +399,9 @@ export function subscribeRun(runId: string, handlers: RunSubscriptionHandlers): 
       state: 'disconnected',
       closed: false,
       snapshotSignaledForSeq: -1,
+      pendingDeliver: [],
+      frameHandle: null,
+      frameIsRaf: false,
     };
     runChannels.set(runId, channel);
     channel.subscribers.add(handlers);
@@ -383,6 +418,8 @@ export function subscribeRun(runId: string, handlers: RunSubscriptionHandlers): 
     ch.closed = true;
     if (ch.retryTimer) window.clearTimeout(ch.retryTimer);
     if (ch.gapTimer) window.clearTimeout(ch.gapTimer);
+    cancelFrameFlush(ch);
+    ch.pendingDeliver = [];
     ch.source?.close();
     ch.source = null;
     runChannels.delete(runId);

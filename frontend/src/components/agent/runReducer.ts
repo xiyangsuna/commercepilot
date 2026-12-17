@@ -36,6 +36,12 @@ export interface ToolCallState {
   evidenceSources: string[];
   /** 浏览器帧数量（tool.progress/tool.completed 的 frames）；无则为 0。 */
   framesCount: number;
+  /** 工具已运行秒数（tool.progress 的 elapsed_s 周期上报）；未知为 null。 */
+  elapsedS: number | null;
+  /** 网关重试次数（tool.retry 的 attempt）；无重试为 0。 */
+  retryCount: number;
+  /** 最近一次重试原因（tool.retry 的 reason）；无则为空。 */
+  lastRetryReason: string;
 }
 
 /** 提问选项（后端 input.required 的结构化 options：label/value/action；推荐项由后端标记或按超时假设派生）。 */
@@ -222,6 +228,8 @@ export interface RouteSwitch {
   attemptsTotal: number;
   at: string;
   seq: number;
+  /** 路线组键（route.planned 批次）：同组尝试聚合为一张可展开卡，避免同簇刷屏。 */
+  groupId: string;
 }
 
 /** 会话授权（session_grant.* 事件派生；权威列表以 grants API 为准）。 */
@@ -239,6 +247,65 @@ export interface StepState {
   role: string | null;
   summary: string;
   toolCallIds: string[];
+}
+
+/** 最新阶段（message.status 心跳 / plan.phase 里程碑）：状态行文案真源。 */
+export interface LatestPhase {
+  phase: string;
+  label: string;
+  /** 后端上报的本阶段已耗时秒数（elapsed_s）；未知为 null。 */
+  elapsedS: number | null;
+  at: string;
+  /** 本地到达时刻 ms：状态行以单时钟在此基础上递增秒数，不只靠事件驱动。 */
+  atMs: number;
+}
+
+/** 规划里程碑（plan.phase）：真实阶段播报序列，供状态行/计划区呈现。 */
+export interface PhaseMilestone {
+  phase: string;
+  label: string;
+  at: string;
+  seq: number;
+}
+
+/** 计划草稿步（plan.preview / plan.step_added）：确定性骨架，明示草稿不冒充正式计划。 */
+export interface PreviewStep {
+  stepId: string;
+  title: string;
+  agentRole: string;
+}
+
+export interface PlanPreview {
+  steps: PreviewStep[];
+  draft: boolean;
+  note: string;
+  total: number;
+}
+
+/** 结论分节（conclusion.delta 逐节追加，conclusion.emitted 权威覆盖）。 */
+export interface ConclusionSection {
+  index: number;
+  text: string;
+  evidenceIds: string[];
+  kind: string;
+  at: string;
+}
+
+/** 轻量活动条目（decider/memory/tool 路由修复等）：不丢弃、推进新鲜度、供时间线呈现。 */
+export interface ActivityNote {
+  id: string;
+  kind: string;
+  label: string;
+  detail: string;
+  at: string;
+  seq: number;
+}
+
+/** 最新信号（反思/Critic/路线/看门狗/重试/结论/阶段）：状态行阶段文案派生源。 */
+export interface LatestSignal {
+  kind: 'reflection' | 'critic' | 'route' | 'watchdog' | 'retry' | 'conclusion' | 'phase' | 'decider';
+  label: string;
+  atMs: number;
 }
 
 export interface HandoffEdge {
@@ -260,6 +327,8 @@ export interface Delegation {
 export interface RunViewState {
   snapshot: RunSnapshot | null;
   events: RunEvent[];
+  /** 已见 event_id 集合（O(1) 去重，替代 events.some 全扫）；只增不减，随 reset 清空。 */
+  eventIds: Set<string>;
   lastSeq: number;
   steps: Record<string, StepState>;
   toolCalls: Record<string, ToolCallState>;
@@ -309,11 +378,27 @@ export interface RunViewState {
   routeSwitches: RouteSwitch[];
   /** route.planned 的候选路线全集（供切换条目解析路线标题/评分）。 */
   routePlan: PlannedRoute[];
+  /** 最新阶段（message.status / plan.phase）：状态行阶段文案+已等待秒数真源。 */
+  latestPhase: LatestPhase | null;
+  /** 规划里程碑序列（plan.phase）。 */
+  phaseMilestones: PhaseMilestone[];
+  /** 计划草稿预览（plan.preview/step_added）；plan.created 到达后清空并由正式计划权威替换。 */
+  planPreview: PlanPreview | null;
+  /** 结论分节（conclusion.delta 增量；conclusion.emitted 后为权威 claims 分节）。 */
+  conclusionSections: ConclusionSection[];
+  /** 看门狗状态文案（watchdog.triggered/recovered）；空表示未触发。 */
+  watchdogNote: string;
+  watchdogStatus: '' | 'triggered' | 'recovered';
+  /** 轻量活动条目（decider/memory/tool 路由与修复等），保留最近 60 条。 */
+  activityNotes: ActivityNote[];
+  /** 最新信号（状态行反思/Critic/路线阶段文案派生）。 */
+  latestSignal: LatestSignal | null;
 }
 
 export const initialRunState: RunViewState = {
   snapshot: null,
   events: [],
+  eventIds: new Set<string>(),
   lastSeq: 0,
   steps: {},
   toolCalls: {},
@@ -350,11 +435,23 @@ export const initialRunState: RunViewState = {
   grants: [],
   routeSwitches: [],
   routePlan: [],
+  latestPhase: null,
+  phaseMilestones: [],
+  planPreview: null,
+  conclusionSections: [],
+  watchdogNote: '',
+  watchdogStatus: '',
+  activityNotes: [],
+  latestSignal: null,
 };
 
 export type RunAction =
   | { type: 'snapshot'; snapshot: RunSnapshot }
   | { type: 'event'; event: RunEvent }
+  /** 帧内批量事件（client rAF 合并后微任务收拢）：一次 dispatch 折叠应用，渲染一帧一次。 */
+  | { type: 'events'; events: RunEvent[] }
+  /** 本地乐观中断：点击即置 cancelling，后端快照/事件到达后对齐。 */
+  | { type: 'localCancel' }
   | { type: 'evidence'; items: AgentEvidence[]; total: number }
   | { type: 'artifacts'; items: AgentArtifact[] }
   | { type: 'localSteer'; text: string; clientKey: string }
@@ -691,6 +788,8 @@ function applySnapshot(state: RunViewState, snapshot: RunSnapshot): RunViewState
   return {
     ...state,
     snapshot,
+    // 正式计划已在快照中：草稿预览使命结束，权威计划替换呈现。
+    planPreview: snapshot.plan ? null : state.planPreview,
     lastSeq: Math.max(state.lastSeq, snapshot.last_event_seq),
     steps,
     artifacts,
@@ -844,24 +943,63 @@ function paramsSummaryOf(p: Record<string, unknown>): string {
   }
 }
 
+const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/** 阶段机器名 → 人话（后端 label 优先；label 缺失时按 phase 映射，不编造进度）。 */
+const PHASE_LABELS: Record<string, string> = {
+  understanding: '正在理解目标', planning: '模型规划中', validating: '正在校验计划',
+  repairing: '正在修复计划', executing: '执行中', reflecting: '反思中',
+  critic: 'Critic 审查中', concluding: '正在生成结论', waiting: '等待模型返回',
+};
+function phaseLabelOf(p: Record<string, unknown>): { phase: string; label: string } {
+  const phase = str(p.phase).trim();
+  const label = str(p.label ?? p.note ?? p.phase_label).trim() || PHASE_LABELS[phase] || phase;
+  return { phase, label };
+}
+
+function pushActivityNote(state: RunViewState, note: ActivityNote): ActivityNote[] {
+  if (state.activityNotes.some((n) => n.id === note.id)) return state.activityNotes;
+  const list = [...state.activityNotes, note];
+  return list.length > 60 ? list.slice(list.length - 60) : list;
+}
+
 function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
-  if (event.event_id && state.events.some((e) => e.event_id === event.event_id)) {
+  // O(1) 去重（eventIds Set）+ 二分增量插入，替代 events.some 全扫 + 全排序的 O(n²)。
+  // client 通道已按 seq 定序派发，绝大多数事件直接尾插；乱序/回放重叠由二分插入兜底。
+  if (event.event_id && state.eventIds.has(event.event_id)) {
     return state;
   }
-  if (event.seq > 0 && event.seq <= state.lastSeq && state.events.some((e) => e.event_id === event.event_id)) {
-    return state;
+  let eventIds = state.eventIds;
+  if (event.event_id) {
+    eventIds = new Set(state.eventIds);
+    eventIds.add(event.event_id);
   }
-  const events = [...state.events, event].sort((a, b) => a.seq - b.seq);
+  const events = state.events.slice();
+  if (event.seq > 0) {
+    let lo = 0;
+    let hi = events.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (events[mid].seq <= event.seq) lo = mid + 1;
+      else hi = mid;
+    }
+    events.splice(lo, 0, event);
+  } else {
+    events.push(event);
+  }
   const p = event.payload ?? {};
   let next: RunViewState = {
     ...state,
     events,
+    eventIds,
     lastSeq: Math.max(state.lastSeq, event.seq),
     lastEventAtMs: Date.now(),
     firstEventAt: state.firstEventAt ?? event.occurred_at,
   };
   const snap = state.snapshot;
 
+  // 断点加固：单条坏事件不得中断整流——switch 异常时保留已记录事件与 seq 推进，继续处理后续事件。
+  try {
   switch (event.type) {
     case 'run.started':
       next = { ...next, modelWaitSince: Date.now() };
@@ -931,6 +1069,8 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
         }
         next = {
           ...next,
+          // 正式计划权威替换草稿预览（Codex delta/completed 权威分离模式）。
+          planPreview: null,
           snapshot: snap ? { ...snap, plan, plan_version: plan.plan_version } : snap,
           replanNotes: [...state.replanNotes, note],
           planRationale: str(p.rationale ?? p.planning_rationale) || plan.rationale || state.planRationale,
@@ -950,6 +1090,94 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
     case 'plan.confirmed':
       next = { ...next, planConfirmed: true, modelWaitSince: Date.now() };
       break;
+    case 'message.status':
+    case 'run.heartbeat': {
+      // 心跳带真实 phase/label/elapsed_s（4s 周期）：驱动状态行阶段文案，
+      // lastEventAtMs 已在基线刷新，stale 误报随之消失。
+      const { phase, label } = phaseLabelOf(p);
+      const elapsedS = numOrNull(p.elapsed_s);
+      const atMs = Date.now();
+      next = {
+        ...next,
+        latestPhase: { phase, label: label || state.latestPhase?.label || '', elapsedS, at: event.occurred_at, atMs },
+        latestSignal: { kind: 'phase', label: label || phase, atMs },
+        modelWaitSince: elapsedS != null ? atMs - elapsedS * 1000 : (state.modelWaitSince ?? atMs),
+      };
+      break;
+    }
+    case 'plan.phase': {
+      const { phase, label } = phaseLabelOf(p);
+      const atMs = Date.now();
+      const milestones = [...state.phaseMilestones];
+      const last = milestones[milestones.length - 1];
+      if (!last || last.phase !== phase || last.label !== label) {
+        milestones.push({ phase, label, at: event.occurred_at, seq: event.seq });
+      }
+      next = {
+        ...next,
+        latestPhase: { phase, label, elapsedS: numOrNull(p.elapsed_s), at: event.occurred_at, atMs },
+        phaseMilestones: milestones,
+        latestSignal: { kind: 'phase', label, atMs },
+      };
+      break;
+    }
+    case 'plan.round': {
+      const roundNum = typeof p.round === 'number' ? p.round : state.phaseMilestones.length + 1;
+      const label = str(p.label ?? p.summary).trim() || `第 ${roundNum} 轮规划`;
+      const atMs = Date.now();
+      next = {
+        ...next,
+        latestPhase: { phase: 'planning', label, elapsedS: numOrNull(p.elapsed_s), at: event.occurred_at, atMs },
+        phaseMilestones: [...state.phaseMilestones, { phase: 'planning', label, at: event.occurred_at, seq: event.seq }],
+        latestSignal: { kind: 'phase', label, atMs },
+        activityNotes: pushActivityNote(state, {
+          id: event.event_id || `plan-round-${event.seq}`, kind: 'plan-round',
+          label, detail: str(p.reason ?? p.note), at: event.occurred_at, seq: event.seq,
+        }),
+      };
+      break;
+    }
+    case 'plan.preview': {
+      const stepsRaw = Array.isArray(p.steps) ? (p.steps as Record<string, unknown>[]) : [];
+      const steps: PreviewStep[] = stepsRaw.map((s, i) => ({
+        stepId: str(s.step_id ?? s.id) || `preview-${i + 1}`,
+        title: str(s.title ?? s.name),
+        agentRole: str(s.agent_role ?? s.role),
+      })).filter((s) => s.title || s.stepId);
+      const note = str(p.note).trim() || '确定性骨架草稿，模型规划完成后替换为正式计划';
+      const atMs = Date.now();
+      next = {
+        ...next,
+        planPreview: { steps, draft: p.draft !== false, note, total: steps.length },
+        latestPhase: { phase: 'planning', label: '已生成计划草稿，模型规划中', elapsedS: numOrNull(p.elapsed_s), at: event.occurred_at, atMs },
+        latestSignal: { kind: 'phase', label: '已生成计划草稿，模型规划中', atMs },
+      };
+      break;
+    }
+    case 'plan.step_added': {
+      const stepRaw = (p.step && typeof p.step === 'object' ? p.step : p) as Record<string, unknown>;
+      const step: PreviewStep = {
+        stepId: str(stepRaw.step_id ?? stepRaw.id) || `preview-step-${event.seq}`,
+        title: str(stepRaw.title ?? stepRaw.name),
+        agentRole: str(stepRaw.agent_role ?? stepRaw.role),
+      };
+      const prev = state.planPreview ?? { steps: [], draft: true, note: '计划步生成中', total: 0 };
+      const steps = [...prev.steps];
+      const existing = steps.findIndex((s) => s.stepId === step.stepId);
+      const indexRaw = typeof p.index === 'number' ? p.index : steps.length;
+      if (existing >= 0) steps[existing] = step;
+      else steps.splice(Math.max(0, Math.min(indexRaw, steps.length)), 0, step);
+      const total = typeof p.total === 'number' ? p.total : Math.max(prev.total, steps.length);
+      const atMs = Date.now();
+      const label = str(p.label).trim() || `计划步生成中（${steps.length}/${total}）`;
+      next = {
+        ...next,
+        planPreview: { ...prev, steps, total },
+        latestPhase: { phase: 'planning', label, elapsedS: numOrNull(p.elapsed_s), at: event.occurred_at, atMs },
+        latestSignal: { kind: 'phase', label, atMs },
+      };
+      break;
+    }
     case 'input.required': {
       const parsed = parsePendingQuestion(p, questionIdOfEvent(event), event.occurred_at, 'event')
         ?? parsePendingQuestion({ clarifications: snap?.plan?.clarifications ?? [] }, questionIdOfEvent(event), event.occurred_at, 'event')
@@ -1142,6 +1370,7 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
             sideEffect: str(p.side_effect), durationMs: null, evidenceSummary: ev.text,
             humanSummary: humanSummaryOf(p), progressLabel: str(p.progress_label).trim(),
             evidenceCount: ev.count, evidenceSources: ev.sources, framesCount: 0,
+            elapsedS: numOrNull(p.elapsed_s), retryCount: 0, lastRetryReason: '',
           },
         },
         steps: patchStep(next, event.step_id, {
@@ -1157,13 +1386,16 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       if (prev) {
         const frames = Array.isArray(p.frames) ? p.frames.length : (typeof p.frame_count === 'number' ? p.frame_count : prev.framesCount);
         const phase = str(p.phase);
+        const elapsedS = numOrNull(p.elapsed_s) ?? prev.elapsedS;
         const progressLabel = str(p.progress_label ?? p.label).trim()
-          || (phase === 'frames_captured' ? `已截取 ${frames} 帧页面证据` : phase ? `阶段：${phase}` : prev.progressLabel);
+          || (phase === 'frames_captured' ? `已截取 ${frames} 帧页面证据`
+            : phase === 'running' ? `执行中${elapsedS != null ? ` · 已运行 ${Math.round(elapsedS)}s` : ''}`
+              : phase ? `阶段：${phase}` : prev.progressLabel);
         next = {
           ...next,
           toolCalls: {
             ...state.toolCalls,
-            [callId]: { ...prev, progressLabel, framesCount: frames, humanSummary: humanSummaryOf(p) || prev.humanSummary },
+            [callId]: { ...prev, progressLabel, framesCount: frames, elapsedS, humanSummary: humanSummaryOf(p) || prev.humanSummary },
           },
         };
       }
@@ -1207,12 +1439,125 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
             evidenceCount: ev.count ?? prev?.evidenceCount ?? null,
             evidenceSources: ev.sources.length ? ev.sources : (prev?.evidenceSources ?? []),
             framesCount: frames,
+            elapsedS: numOrNull(p.elapsed_s) ?? prev?.elapsedS ?? null,
+            retryCount: prev?.retryCount ?? 0,
+            lastRetryReason: prev?.lastRetryReason ?? '',
           },
         },
       };
       if (status === 'failed') {
         next = { ...next, steps: patchStep(next, event.step_id, { status: 'failed', summary: str(p.error ?? p.summary) }) };
       }
+      break;
+    }
+    case 'tool.retry': {
+      // 网关重试可见（S12）：工具卡原地徽标 + 状态行信号，不新建卡片刷屏。
+      const toolName = str(p.tool);
+      const callId = str(p.tool_call_id)
+        || Object.keys(state.toolCalls).find((id) => state.toolCalls[id].status === 'running' && (!toolName || state.toolCalls[id].tool === toolName))
+        || '';
+      const prev = callId ? state.toolCalls[callId] : undefined;
+      const attempt = typeof p.attempt === 'number' ? p.attempt : (prev?.retryCount ?? 0) + 1;
+      const reason = str(p.reason ?? p.error).trim();
+      const backoffMs = numOrNull(p.backoff_ms);
+      const label = `工具重试中（第 ${attempt} 次）${reason ? `：${reason}` : ''}${backoffMs != null ? ` · ${Math.round(backoffMs / 100) / 10}s 后重试` : ''}`;
+      next = {
+        ...next,
+        latestSignal: { kind: 'retry', label, atMs: Date.now() },
+        activityNotes: pushActivityNote(state, {
+          id: event.event_id || `tool-retry-${event.seq}`, kind: 'tool-retry',
+          label, detail: toolName, at: event.occurred_at, seq: event.seq,
+        }),
+      };
+      if (prev) {
+        next = {
+          ...next,
+          toolCalls: {
+            ...state.toolCalls,
+            [callId]: { ...prev, retryCount: attempt, lastRetryReason: reason || prev.lastRetryReason, progressLabel: label },
+          },
+        };
+      }
+      break;
+    }
+    case 'tool.routed':
+    case 'tool.args_repaired':
+    case 'tool.result_compressed':
+    case 'tool.budget_allocated':
+    case 'tool.parallel_started': {
+      // 工具治理轻量事件：进活动条目并推进新鲜度，不丢弃（S1/S12）。
+      const toolName = str(p.tool ?? p.tool_name);
+      const label = event.type === 'tool.routed' ? `工具路由${toolName ? `：${toolName}` : ''}${str(p.provider ?? p.route) ? ` → ${str(p.provider ?? p.route)}` : ''}`
+        : event.type === 'tool.args_repaired' ? '工具参数已自动修复，继续执行'
+          : event.type === 'tool.result_compressed' ? '工具结果已压缩后继续分析'
+            : event.type === 'tool.budget_allocated' ? '工具预算已分配'
+              : '工具并行启动';
+      const callId = str(p.tool_call_id);
+      const prev = callId ? state.toolCalls[callId] : undefined;
+      next = {
+        ...next,
+        activityNotes: pushActivityNote(state, {
+          id: event.event_id || `${event.type}-${event.seq}`, kind: event.type,
+          label, detail: str(p.summary ?? p.reason ?? p.note), at: event.occurred_at, seq: event.seq,
+        }),
+      };
+      if (prev && event.type === 'tool.args_repaired' && prev.status === 'running') {
+        next = { ...next, toolCalls: { ...state.toolCalls, [callId]: { ...prev, progressLabel: label } } };
+      }
+      break;
+    }
+    case 'decider.decision': {
+      const detail = str(p.decision_label ?? p.decision ?? p.summary ?? p.label).trim();
+      next = {
+        ...next,
+        latestSignal: { kind: 'decider', label: detail ? `决策：${detail}` : '决策已完成', atMs: Date.now() },
+        activityNotes: pushActivityNote(state, {
+          id: event.event_id || `decider-${event.seq}`, kind: 'decider',
+          label: detail ? `决策：${detail}` : '决策已完成', detail: str(p.reason ?? p.rationale), at: event.occurred_at, seq: event.seq,
+        }),
+      };
+      break;
+    }
+    case 'memory.recalled':
+    case 'memory.conflict': {
+      const count = typeof p.count === 'number' ? p.count : (Array.isArray(p.memories) ? p.memories.length : null);
+      const label = event.type === 'memory.recalled'
+        ? `已召回商家记忆${count != null ? ` ${count} 条` : ''}`
+        : '记忆冲突已识别，按最新事实处理';
+      next = {
+        ...next,
+        activityNotes: pushActivityNote(state, {
+          id: event.event_id || `${event.type}-${event.seq}`, kind: event.type,
+          label, detail: str(p.summary ?? p.note), at: event.occurred_at, seq: event.seq,
+        }),
+      };
+      break;
+    }
+    case 'assumption.verified': {
+      next = {
+        ...next,
+        activityNotes: pushActivityNote(state, {
+          id: event.event_id || `assumption-${event.seq}`, kind: 'assumption',
+          label: '默认假设已核验', detail: str(p.assumption ?? p.summary ?? p.label), at: event.occurred_at, seq: event.seq,
+        }),
+      };
+      break;
+    }
+    case 'watchdog.triggered':
+    case 'watchdog.recovered': {
+      const triggered = event.type === 'watchdog.triggered';
+      const note = str(p.note ?? p.summary ?? p.reason).trim()
+        || (triggered ? '看门狗检测到停滞，正在自动恢复' : '看门狗已恢复执行');
+      next = {
+        ...next,
+        watchdogNote: note,
+        watchdogStatus: triggered ? 'triggered' : 'recovered',
+        latestSignal: { kind: 'watchdog', label: note, atMs: Date.now() },
+        activityNotes: pushActivityNote(state, {
+          id: event.event_id || `watchdog-${event.seq}`, kind: event.type,
+          label: note, detail: '', at: event.occurred_at, seq: event.seq,
+        }),
+      };
       break;
     }
     case 'evidence.added': {
@@ -1244,10 +1589,14 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       const list = [...state.reflections];
       if (existing >= 0) list[existing] = { ...list[existing], ...entry, requeryStatus: entry.requeryStatus === 'none' ? list[existing].requeryStatus : entry.requeryStatus };
       else list.push(entry);
-      next = { ...next, reflections: list, modelWaitSince: Date.now() };
+      next = {
+        ...next, reflections: list, modelWaitSince: Date.now(),
+        latestSignal: { kind: 'reflection', label: `第 ${roundNum} 轮反思${entry.decision ? ` · ${entry.decision}` : ''}`, atMs: Date.now() },
+      };
       break;
     }
     case 'requery':
+    case 'requery.started':
     case 'requery.requested':
     case 'requery.completed':
     case 'requery.failed': {
@@ -1272,11 +1621,15 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
           requeryQuery: query, requeryStatus: status, requerySummary: summary, at: event.occurred_at,
         });
       }
-      next = { ...next, reflections: list, modelWaitSince: status === 'requested' ? null : Date.now() };
+      next = {
+        ...next, reflections: list, modelWaitSince: status === 'requested' ? null : Date.now(),
+        latestSignal: { kind: 'reflection', label: status === 'completed' ? '补查完成，继续反思' : status === 'failed' ? '补查未成功，正在换路' : '证据不足，正在补查', atMs: Date.now() },
+      };
       break;
     }
     case 'critic.challenge': {
       const challengeId = str(p.challenge_id ?? p.id) || event.event_id;
+      next = { ...next, latestSignal: { kind: 'critic', label: 'Critic 质疑审查中', atMs: Date.now() } };
       if (!state.criticChallenges.some((c) => c.challengeId === challengeId)) {
         next = {
           ...next,
@@ -1302,21 +1655,62 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       if (idx < 0) idx = list.map((c, i) => (c.status === 'open' ? i : -1)).filter((i) => i >= 0).pop() ?? -1;
       if (idx >= 0) list[idx] = { ...list[idx], status: 'revised', revision: revision || list[idx].revision };
       else if (revision) list.push({ challengeId: challengeId || event.event_id, target: str(p.target ?? p.target_claim), issue: '', severity: '', status: 'revised', revision, at: event.occurred_at });
-      next = { ...next, criticChallenges: list };
+      next = { ...next, criticChallenges: list, latestSignal: { kind: 'critic', label: 'Critic 质疑已修正，继续生成结论', atMs: Date.now() } };
       break;
     }
+    case 'conclusion.delta': {
+      // 分节增量：Critic 逐条放行即发一节，前端逐节追加渲染，不再整块蹦出。
+      const index = typeof p.section_index === 'number' ? p.section_index : state.conclusionSections.length;
+      const section: ConclusionSection = {
+        index,
+        text: str(p.claim_text ?? p.text ?? p.claim),
+        evidenceIds: strArr(p.evidence_ids),
+        kind: str(p.section_kind ?? p.kind) || 'claim',
+        at: event.occurred_at,
+      };
+      if (!section.text) break;
+      const sections = [...state.conclusionSections];
+      const existing = sections.findIndex((s) => s.index === index);
+      if (existing >= 0) sections[existing] = section;
+      else {
+        sections.push(section);
+        sections.sort((a, b) => a.index - b.index);
+      }
+      next = {
+        ...next,
+        conclusionSections: sections,
+        latestSignal: { kind: 'conclusion', label: `正在生成结论 · 已产出 ${sections.length} 节`, atMs: Date.now() },
+      };
+      break;
+    }
+    case 'conclusion.emitted':
     case 'conclusion.created':
     case 'conclusion.ready':
     case 'run.conclusion': {
-      const text = str(p.conclusion ?? p.summary ?? p.text);
+      // 权威收尾：claims 分节覆盖增量 sections，整段与 delta 对齐。
+      const claimsRaw = Array.isArray(p.claims) ? (p.claims as Record<string, unknown>[]) : [];
+      const claimSections: ConclusionSection[] = claimsRaw.map((c, i) => ({
+        index: typeof c.section_index === 'number' ? c.section_index : i,
+        text: str(c.claim_text ?? c.text ?? c.claim),
+        evidenceIds: strArr(c.evidence_ids),
+        kind: str(c.section_kind ?? c.kind) || 'claim',
+        at: event.occurred_at,
+      })).filter((s) => s.text);
+      const text = str(p.conclusion ?? p.summary ?? p.text)
+        || claimSections.map((s) => s.text).join('\n\n');
       if (text) {
+        const evidenceIds = strArr(p.evidence_ids).length
+          ? strArr(p.evidence_ids)
+          : [...new Set(claimSections.flatMap((s) => s.evidenceIds))];
         next = {
           ...next,
           conclusion: {
             text,
-            evidenceIds: strArr(p.evidence_ids),
+            evidenceIds,
             confidence: str(p.confidence_label ?? p.confidence),
           },
+          conclusionSections: claimSections.length ? claimSections : state.conclusionSections,
+          latestSignal: { kind: 'conclusion', label: '结论已生成', atMs: Date.now() },
         };
       }
       const missing = missingTextOf(p.missing_items ?? p.missing);
@@ -1335,15 +1729,22 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       break;
     }
     case 'approval.decided':
-    case 'approval.expired': {
+    case 'approval.expired':
+    case 'approval.timeout': {
       const approvalId = str(p.approval_id);
       const decision = str(p.decision);
       next = {
         ...next,
         approvals: state.approvals.map((a) => (a.approval_id === approvalId
-          ? { ...a, status: event.type === 'approval.expired' ? 'expired' as const : decision === 'reject' ? 'rejected' as const : 'approved' as const }
+          ? { ...a, status: event.type === 'approval.decided' ? (decision === 'reject' ? 'rejected' as const : 'approved' as const) : 'expired' as const }
           : a)),
         blockingReason: null,
+        activityNotes: event.type === 'approval.timeout'
+          ? pushActivityNote(state, {
+            id: event.event_id || `approval-timeout-${event.seq}`, kind: 'approval-timeout',
+            label: '批准已超时，按超时策略继续', detail: '', at: event.occurred_at, seq: event.seq,
+          })
+          : state.activityNotes,
       };
       break;
     }
@@ -1473,6 +1874,12 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
         ? planned : state.routePlan;
       const routeId = str(p.route_id ?? p.to_route);
       const plannedHit = routePlan.find((r) => r.routeId === routeId);
+      // 路线组键：route.planned 开新组，后续 switched/attempted/exhausted 归入当前组；
+      // 无 planned 先行时按步骤归组。前端按组聚合为一张可展开卡。
+      const lastPlanned = [...state.routeSwitches].reverse().find((r) => r.eventType === 'route.planned');
+      const groupId = event.type === 'route.planned'
+        ? `rg-${event.seq || event.event_id}`
+        : (lastPlanned?.groupId || `rg-step-${event.step_id ?? 'main'}`);
       const entry: RouteSwitch = {
         switchId,
         eventType: event.type,
@@ -1496,6 +1903,7 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
         attemptsTotal: typeof p.attempts_total === 'number' ? p.attempts_total : 0,
         at: event.occurred_at,
         seq: event.seq,
+        groupId,
       };
       const list = [...state.routeSwitches];
       const idx = list.findIndex((r) => r.switchId === switchId);
@@ -1520,7 +1928,12 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       } else {
         list.push(entry);
       }
-      next = { ...next, routeSwitches: list, routePlan, modelWaitSince: Date.now() };
+      const routeLabel = entry.humanSummary || entry.title
+        || (event.type === 'route.planned' ? '已规划替代路线' : event.type === 'route.exhausted' ? '替代路线已用尽' : '正在切换路线继续');
+      next = {
+        ...next, routeSwitches: list, routePlan, modelWaitSince: Date.now(),
+        latestSignal: { kind: 'route', label: routeLabel, atMs: Date.now() },
+      };
       break;
     }
     default:
@@ -1552,6 +1965,9 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
   if (snap && event.type === 'approval.required') {
     next = { ...next, snapshot: { ...(next.snapshot ?? snap), run_status: 'waiting_approval', approval_status: 'pending' } };
   }
+  } catch {
+    return next;
+  }
   return next;
 }
 
@@ -1560,9 +1976,21 @@ export function runReducer(state: RunViewState, action: RunAction): RunViewState
     case 'reset':
       return initialRunState;
     case 'snapshot':
-      return applySnapshot(state, action.snapshot);
+      // 坏快照不中断整流：保留现有状态，事件流继续推进。
+      try { return applySnapshot(state, action.snapshot); } catch { return state; }
     case 'event':
       return applyEvent(state, action.event);
+    case 'events': {
+      let nextState = state;
+      for (const ev of action.events) nextState = applyEvent(nextState, ev);
+      return nextState;
+    }
+    case 'localCancel': {
+      // 乐观中断：立即呈现 cancelling；后端 run.cancelled/快照到达后对齐，
+      // 命令失败时调用方拉快照恢复真实状态。
+      if (!state.snapshot || ['completed', 'failed', 'cancelled', 'interrupted'].includes(state.snapshot.run_status)) return state;
+      return { ...state, snapshot: { ...state.snapshot, run_status: 'cancelling' } };
+    }
     case 'evidence': {
       const byId = new Map(state.evidence.map((e) => [e.evidence_id, e]));
       for (const item of action.items) byId.set(item.evidence_id, item);

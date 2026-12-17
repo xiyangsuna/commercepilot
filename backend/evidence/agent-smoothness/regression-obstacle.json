@@ -1,0 +1,275 @@
+{
+ "generated_at": "2026-12-17T13:03:44.414788+08:00",
+ "round": "agent-smoothness obstacle regression (pytest O layer CP_RESILIENCE_EVIDENCE=1 on real PG + live L layer harness.py on trial stack)",
+ "metrics": {
+  "total_tasks": 20,
+  "detour_completed": 8,
+  "bounded_close": 12,
+  "failed": 0,
+  "detour_success_rate": 0.4,
+  "task_completion_rate": 1.0,
+  "avg_routes_attempted": 5.0,
+  "avg_attempts_total": 4.95,
+  "user_touchpoints_total": 19,
+  "user_touchpoints_one_click": 15,
+  "route_switch_coverage": 0.8,
+  "stalls_total": 0,
+  "passed": 20
+ },
+ "baseline_metrics": {
+  "total_tasks": 20,
+  "detour_completed": 7,
+  "bounded_close": 13,
+  "failed": 0,
+  "detour_success_rate": 0.35,
+  "task_completion_rate": 1.0,
+  "avg_routes_attempted": 5.05,
+  "avg_attempts_total": 5.0,
+  "user_touchpoints_total": 19,
+  "user_touchpoints_one_click": 15,
+  "route_switch_coverage": 0.85,
+  "stalls_total": 0,
+  "passed": 20
+ },
+ "layer_breakdown": {
+  "pytest_O": {
+   "total_tasks": 14,
+   "detour_completed": 7,
+   "bounded_close": 7,
+   "failed": 0,
+   "detour_success_rate": 0.5,
+   "task_completion_rate": 1.0,
+   "avg_routes_attempted": 4.86,
+   "avg_attempts_total": 4.79,
+   "user_touchpoints_total": 12,
+   "user_touchpoints_one_click": 8,
+   "route_switch_coverage": 0.8571,
+   "stalls_total": 0,
+   "passed": 14
+  },
+  "live_L": {
+   "total_tasks": 6,
+   "detour_completed": 1,
+   "bounded_close": 5,
+   "failed": 0,
+   "detour_success_rate": 0.1667,
+   "task_completion_rate": 1.0,
+   "avg_routes_attempted": 5.33,
+   "avg_attempts_total": 5.33,
+   "user_touchpoints_total": 7,
+   "user_touchpoints_one_click": 7,
+   "route_switch_coverage": 0.6667,
+   "stalls_total": 0,
+   "passed": 6
+  }
+ },
+ "baseline_comparison": {
+  "baseline": "20/20 passed, detour 7, bounded 13, stalls 0, touchpoints 19 (one-click 15), route_switch_coverage 0.85",
+  "this_run": "20/20 passed, detour 8, bounded 12, stalls 0, touchpoints 19 (one-click 15), route_switch_coverage 0.8",
+  "no_regression": true,
+  "note": "绕路 7→8、有界 13→12：1 个任务由有界收尾转为绕路完成（改善方向），通过数 20/20、卡死 0、触点 19/15 与基线一致，无退化"
+ },
+ "verdict": "PASS",
+ "tasks": [
+  {
+   "id": "O1",
+   "name": "数据源不可用→有界收尾",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": null,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O2",
+   "name": "抽取失败→换源补到",
+   "outcome": "detour_completed",
+   "pass": true,
+   "final_status": "waiting_approval",
+   "stalls_over_60s": null,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O3",
+   "name": "工具硬故障→换工具补证有界收尾",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": null,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O4",
+   "name": "工具瞬时故障→重试恢复",
+   "outcome": "detour_completed",
+   "pass": true,
+   "final_status": "waiting_approval",
+   "stalls_over_60s": null,
+   "routes_attempted": 1,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O5",
+   "name": "查询太窄→扩词补到",
+   "outcome": "detour_completed",
+   "pass": true,
+   "final_status": "waiting_approval",
+   "stalls_over_60s": null,
+   "routes_attempted": 1,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O6",
+   "name": "查询真缺→穷尽有界收尾",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": null,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O7",
+   "name": "模型规划超时→看门狗重派发",
+   "outcome": "detour_completed",
+   "pass": true,
+   "final_status": "planning→redispatched",
+   "stalls_over_60s": null,
+   "routes_attempted": 0,
+   "touchpoints_required": 0
+  },
+  {
+   "id": "O8",
+   "name": "模型超时→规则路线回退完成",
+   "outcome": "detour_completed",
+   "pass": true,
+   "final_status": "waiting_approval",
+   "stalls_over_60s": null,
+   "routes_attempted": 0,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O9",
+   "name": "证据冲突→Critic 分级裁决",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "insufficient_evidence(high)/go(medium)",
+   "stalls_over_60s": null,
+   "routes_attempted": 1,
+   "touchpoints_required": 0
+  },
+  {
+   "id": "O10",
+   "name": "组合阻断：源未连接+成本缺失",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": null,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O11",
+   "name": "组合阻断：工具报错+查询太窄",
+   "outcome": "detour_completed",
+   "pass": true,
+   "final_status": "waiting_approval",
+   "stalls_over_60s": null,
+   "routes_attempted": 1,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O12",
+   "name": "缓存过期→刷新重试补到",
+   "outcome": "detour_completed",
+   "pass": true,
+   "final_status": "waiting_approval",
+   "stalls_over_60s": null,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O13",
+   "name": "路线预算有界（防无限绕路）",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": null,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "O14",
+   "name": "全阻断不编造证据（硬门）",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": null,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "L1",
+   "name": "源未连接真跑（未接入平台实时数据）",
+   "outcome": "detour_completed",
+   "pass": true,
+   "final_status": "waiting_approval",
+   "stalls_over_60s": 0,
+   "routes_attempted": 0,
+   "touchpoints_required": 2
+  },
+  {
+   "id": "L2",
+   "name": "生僻窄词选品（扩词路线）",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": 0,
+   "routes_attempted": 0,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "L3",
+   "name": "真缺品类（路线穷尽）",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": 0,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "L4",
+   "name": "成本缺失选品（记忆/默认填充路线）",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": 0,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "L5",
+   "name": "组合阻断真跑（窄词+成本缺失）",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": 0,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  },
+  {
+   "id": "L6",
+   "name": "证据冲突裁决真跑（两渠道价格说法不一）",
+   "outcome": "bounded_close",
+   "pass": true,
+   "final_status": "completed",
+   "stalls_over_60s": 0,
+   "routes_attempted": 8,
+   "touchpoints_required": 1
+  }
+ ]
+}

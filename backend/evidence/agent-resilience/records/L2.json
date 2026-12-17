@@ -6,92 +6,39 @@
  "expected": "扩词/换策略路线尝试后完成或有界收尾",
  "outcome": "bounded_close",
  "pass": true,
- "thread_id": "task_f29b46ce0cbe4b9a",
- "run_id": "run_084ce7aaae0c4ef5",
+ "thread_id": "task_b7496efb0cbd48bf",
+ "run_id": "run_a2e9987640bc4be3",
  "final_status": "completed",
- "duration_s": 99.8,
+ "duration_s": 47.1,
  "stalls_over_60s": 0,
- "max_event_gap_s": 13.2,
- "route_switch_visible": true,
+ "max_event_gap_s": 2.0,
+ "route_switch_visible": false,
  "layer": "live",
- "routes": [
-  {
-   "route_id": "source.market_domestic",
-   "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
-  {
-   "route_id": "source.market_cross_border",
-   "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
-  {
-   "route_id": "tool.sorftime",
-   "route_type": "tool_switch",
-   "outcome": "evidence_added",
-   "tool": "sorftime_call"
-  },
-  {
-   "route_id": "query.brand.3",
-   "route_type": "query_expand",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
-  {
-   "route_id": "query.brand.4",
-   "route_type": "query_expand",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
-  {
-   "route_id": "repair.cost_fill",
-   "route_type": "evidence_repair",
-   "outcome": "evidence_added",
-   "tool": ""
-  },
-  {
-   "route_id": "query.longtail.5",
-   "route_type": "query_expand",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
-  {
-   "route_id": "source.hotspots",
-   "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "search_hotspots"
-  }
- ],
- "routes_attempted": 8,
- "attempts_total": 8,
- "route_types": [
-  "evidence_repair",
-  "query_expand",
-  "source_switch",
-  "tool_switch"
- ],
- "route_switched": 8,
- "route_exhausted": true,
- "route_planned": 1,
+ "routes": [],
+ "routes_attempted": 0,
+ "attempts_total": 0,
+ "route_types": [],
+ "route_switched": 0,
+ "route_exhausted": false,
+ "route_planned": 0,
  "gap_kinds": [
-  "source_not_connected"
+  "cost_missing",
+  "query_too_narrow"
  ],
- "repaired": 9,
+ "repaired": 0,
  "action_required": 1,
  "conclusion_status": "blocked",
  "touchpoints_required": 1,
  "touchpoints_one_click": 1,
- "event_count": 140,
+ "event_count": 41,
  "event_types_tail": [
-  "critic.challenge",
-  "critic.revision",
-  "critic.completed",
-  "conclusion.emitted",
   "input.required",
   "input.auto_filled",
+  "evidence.gap_diagnosed",
+  "conclusion.delta",
+  "conclusion.emitted",
   "evidence.action_required",
+  "step.skipped",
   "step.skipped",
   "step.skipped",
   "step.skipped",

@@ -6,26 +6,20 @@
  "expected": "路线穷尽后有界结论+行动卡，0 中断",
  "outcome": "bounded_close",
  "pass": true,
- "thread_id": "task_b22ea464a71d4912",
- "run_id": "run_2fb45ce8c04c4a31",
+ "thread_id": "task_4d43885a82044705",
+ "run_id": "run_3969382e76f64b35",
  "final_status": "completed",
- "duration_s": 93.2,
+ "duration_s": 47.6,
  "stalls_over_60s": 0,
- "max_event_gap_s": 14.3,
+ "max_event_gap_s": 2.1,
  "route_switch_visible": true,
  "layer": "live",
  "routes": [
   {
-   "route_id": "source.market_domestic",
-   "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
-  },
-  {
-   "route_id": "source.market_cross_border",
-   "route_type": "source_switch",
-   "outcome": "evidence_added",
-   "tool": "selection.analyze"
+   "route_id": "repair.cost_fill",
+   "route_type": "evidence_repair",
+   "outcome": "not_found",
+   "tool": ""
   },
   {
    "route_id": "tool.sorftime",
@@ -34,9 +28,21 @@
    "tool": "sorftime_call"
   },
   {
-   "route_id": "repair.cost_fill",
-   "route_type": "evidence_repair",
+   "route_id": "source.market_cross_border",
+   "route_type": "source_switch",
    "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "source.precedent",
+   "route_type": "source_switch",
+   "outcome": "not_found",
    "tool": ""
   },
   {
@@ -56,12 +62,6 @@
    "route_type": "source_switch",
    "outcome": "evidence_added",
    "tool": "search_hotspots"
-  },
-  {
-   "route_id": "source.precedent",
-   "route_type": "source_switch",
-   "outcome": "not_found",
-   "tool": ""
   }
  ],
  "routes_attempted": 8,
@@ -78,15 +78,15 @@
  "gap_kinds": [
   "source_not_connected"
  ],
- "repaired": 7,
+ "repaired": 6,
  "action_required": 1,
  "conclusion_status": "blocked",
  "touchpoints_required": 1,
  "touchpoints_one_click": 1,
- "event_count": 129,
+ "event_count": 143,
  "event_types_tail": [
   "critic.revision",
-  "critic.revision",
+  "conclusion.delta",
   "critic.completed",
   "conclusion.emitted",
   "input.required",

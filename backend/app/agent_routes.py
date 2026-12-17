@@ -494,9 +494,14 @@ class RouteExecutor:
         self.fatal_exceptions = tuple(fatal_exceptions or ())
         self.legacy_repair_events = legacy_repair_events
 
-    # -- 内部：单次尝试
-    def _attempt_once(self, route: Route, attempt_no: int,
-                      ctx: RouteContext) -> dict:
+    # -- 内部：单次尝试（探针 + 提交两段式）
+    # 探针段只做只读取证（call_tool/precedent 读取），不落证据、
+    # 不调 on_tool_result/cost_lookup（调用方状态变更）；提交段在
+    # 主线程串行执行 on_tool_result/cost_lookup + 证据硬门 +
+    # add_evidence。并行路线据此安全并发探针、串行提交，首成
+    # 胜出后其余探针结果作废（outcome=cancelled_superseded）。
+    def _probe_once(self, route: Route, attempt_no: int,
+                    ctx: RouteContext):
         action = route.action or {}
         atype = action.get("type") or "tool"
         gap_kind = (route.trigger_gaps[0] if route.trigger_gaps
@@ -509,7 +514,8 @@ class RouteExecutor:
                    or action.get("keyword") or "",
                    "market": (action.get("args") or {}).get("market") or "",
                    "evidence_ids": []}
-        evidence_dicts: list = []
+        probe = {"tool_results": [], "evidence_dicts": [],
+                 "deferred": None}
         try:
             if atype == "tool":
                 _args = dict(action.get("args") or {})
@@ -524,41 +530,17 @@ class RouteExecutor:
                         attempt["outcome"] = "unavailable"
                         attempt["note"] = "工具诚实不可用（未配置），不冒充证据"
                     else:
-                        ev = None
-                        if self.on_tool_result is not None:
-                            ev = self.on_tool_result(route, res)
-                        if ev is None:
-                            ev = make_route_evidence(
-                                action["tool"], getattr(res, "value", None),
-                                domain=ctx.domain,
-                                resource_ref=f"route:{route.route_id}",
-                                quality_scope=f"替代路线：{route.title}")
-                        evidence_dicts = [ev] if isinstance(ev, dict) else list(ev or [])
+                        probe["tool_results"].append(
+                            (action["tool"], res,
+                             f"route:{route.route_id}"))
                 elif res is not None:
                     attempt["error"] = str(getattr(res, "error", "") or "")[:160]
             elif atype == "cost_fill":
-                found = self.cost_lookup(route) if self.cost_lookup else None
-                if found:
-                    attempt["cost_cny"] = found.get("cost_cny")
-                    attempt["cost_source"] = found.get("cost_source")
-                    attempt["pending_confirmation"] = bool(
-                        found.get("pending_confirmation"))
-                    pending = attempt["pending_confirmation"]
-                    evidence_dicts = [make_route_evidence(
-                        "merchant_default_cost" if pending
-                        else "merchant_cost_config", found,
-                        domain=ctx.domain,
-                        resource_ref=f"cost:{ctx.keyword}",
-                        summary=f"成本自动填充 ¥{found.get('cost_cny')}"
-                                f"（{'默认·待确认' if pending else '商家成本配置'}）",
-                        quality_scope="默认成本·待确认" if pending
-                        else "商家成本配置", is_demo=False)]
-                else:
-                    attempt["outcome"] = "not_found"
+                probe["deferred"] = "cost_fill"
             elif atype == "precedent":
                 evs = self.precedent_fn(route) if self.precedent_fn else []
-                evidence_dicts = list(evs or [])
-                if not evidence_dicts:
+                probe["evidence_dicts"] = list(evs or [])
+                if not probe["evidence_dicts"]:
                     attempt["outcome"] = "not_found"
             elif atype == "decompose":
                 for sub in (action.get("subterms") or [])[:3]:
@@ -570,24 +552,16 @@ class RouteExecutor:
                     if res is not None and getattr(res, "ok", False) \
                             and not _is_unavailable_value(
                                 getattr(res, "value", None)):
-                        ev = None
-                        if self.on_tool_result is not None:
-                            ev = self.on_tool_result(route, res)
-                        if ev is None:
-                            ev = make_route_evidence(
-                                "selection.analyze", res.value,
-                                domain=ctx.domain,
-                                resource_ref=f"selection:{sub}",
-                                quality_scope=f"替代路线：{route.title}")
-                        evidence_dicts.append(ev)
-                if not evidence_dicts:
+                        probe["tool_results"].append(
+                            ("selection.analyze", res, f"selection:{sub}"))
+                if not probe["tool_results"]:
                     attempt["outcome"] = "failed"
             elif atype == "replan":
                 ev = self.replan_fn(route) if self.replan_fn else None
                 if isinstance(ev, dict):
-                    evidence_dicts = [ev]
+                    probe["evidence_dicts"] = [ev]
                 elif ev:
-                    evidence_dicts = list(ev)
+                    probe["evidence_dicts"] = list(ev)
                 else:
                     attempt["outcome"] = "not_found"
             else:
@@ -597,8 +571,44 @@ class RouteExecutor:
         except Exception as e:  # 单路线异常不拖垮整轮绕行
             attempt["outcome"] = "failed"
             attempt["error"] = f"{type(e).__name__}: {str(e)[:160]}"
-            return attempt
+            return attempt, {"tool_results": [], "evidence_dicts": [],
+                             "deferred": None}
+        return attempt, probe
 
+    def _commit_attempt(self, route: Route, attempt: dict, probe: dict,
+                        ctx: RouteContext) -> dict:
+        """提交段（主线程串行）：状态变更回调 + 证据硬门 + 落账。"""
+        evidence_dicts = list(probe.get("evidence_dicts") or [])
+        if probe.get("deferred") == "cost_fill":
+            found = self.cost_lookup(route) if self.cost_lookup else None
+            if found:
+                attempt["cost_cny"] = found.get("cost_cny")
+                attempt["cost_source"] = found.get("cost_source")
+                attempt["pending_confirmation"] = bool(
+                    found.get("pending_confirmation"))
+                pending = attempt["pending_confirmation"]
+                evidence_dicts = [make_route_evidence(
+                    "merchant_default_cost" if pending
+                    else "merchant_cost_config", found,
+                    domain=ctx.domain,
+                    resource_ref=f"cost:{ctx.keyword}",
+                    summary=f"成本自动填充 ¥{found.get('cost_cny')}"
+                            f"（{'默认·待确认' if pending else '商家成本配置'}）",
+                    quality_scope="默认成本·待确认" if pending
+                    else "商家成本配置", is_demo=False)]
+            else:
+                attempt["outcome"] = "not_found"
+        for tool, res, ref in probe.get("tool_results") or []:
+            ev = None
+            if self.on_tool_result is not None:
+                ev = self.on_tool_result(route, res)
+            if ev is None:
+                ev = make_route_evidence(
+                    tool, getattr(res, "value", None),
+                    domain=ctx.domain, resource_ref=ref,
+                    quality_scope=f"替代路线：{route.title}")
+            evidence_dicts.extend(
+                [ev] if isinstance(ev, dict) else list(ev or []))
         for ev in evidence_dicts:
             ok, reason = validate_evidence_gate(ev)
             if not ok:
@@ -611,8 +621,35 @@ class RouteExecutor:
             attempt["outcome"] = "evidence_added"
         return attempt
 
+    def _attempt_once(self, route: Route, attempt_no: int,
+                      ctx: RouteContext) -> dict:
+        attempt, probe = self._probe_once(route, attempt_no, ctx)
+        return self._commit_attempt(route, attempt, probe, ctx)
+
+    def _parallel_eligible(self, route: Route) -> bool:
+        """只读路线可并行探针：tool 类须 side_effect=read（未知工具
+        不并行）；replan 等含决策状态变更的路线保持串行。"""
+        atype = (route.action or {}).get("type") or "tool"
+        if atype in ("precedent", "cost_fill", "decompose"):
+            return True
+        if atype == "tool":
+            tool = (route.action or {}).get("tool") or ""
+            try:
+                from .tools_robust import get_spec
+                return get_spec(tool).side_effect == "read"
+            except Exception:
+                return False
+        return False
+
     def run(self, routes: list, ctx: RouteContext) -> dict:
-        """执行路线队列：切换可见、预算有界、穷尽才停。"""
+        """执行路线队列：切换可见、预算有界、穷尽才停。
+
+        独立只读路线先并行探针（ThreadPoolExecutor，首成胜出：
+        先补齐证据者提交，其余探针结果作废记
+        outcome=cancelled_superseded）；非只读/未入批路线随后串行
+        尝试。路线预算（max_total_attempts/deadline）与证据硬门
+        不变：探针计数计入 total，提交段仍逐条过 validate_evidence_gate。
+        """
         started = time.monotonic()
         attempts: list = []
         routes_tried: list = []
@@ -628,17 +665,13 @@ class RouteExecutor:
             "failed_tools": list(ctx.failed_tools or [])})
         current_label = "primary"
         total = 0
-        for route in routes:
-            if sufficient:
-                break
-            if total >= self.max_total_attempts:
-                break
-            if time.monotonic() - started > self.deadline_s:
-                break
+        attempts_done: dict = {}
+
+        def _emit_switched(route, from_label):
             reason = (f"缺口 {','.join(sorted(ctx.gap_kinds)) or '证据不足'}"
                       f" 未补齐，切换到「{route.title}」")
             self.emit("route.switched", {
-                "from_route": current_label, "to_route": route.route_id,
+                "from_route": from_label, "to_route": route.route_id,
                 "route_kind": route.kind,
                 "kind_label": ROUTE_KIND_LABELS.get(route.kind, route.kind),
                 "reason": reason, "human_summary": route.human_summary
@@ -648,30 +681,135 @@ class RouteExecutor:
                 "cost": {"tool_calls": route.cost_tool_calls,
                          "credits": route.cost_credits},
                 "score": round(route.score, 4)})
+
+        def _emit_repair_attempted(route, total_no):
+            if not self.legacy_repair_events:
+                return
+            self.emit("evidence.repair_attempted", {
+                "gap_kind": (route.trigger_gaps[0]
+                             if route.trigger_gaps else "unknown"),
+                "action": route.repair_action, "attempt": total_no,
+                "max_attempts": self.max_total_attempts,
+                "tool": (route.action or {}).get("tool") or "",
+                "route_id": route.route_id,
+                "route_kind": route.kind,
+                "keyword": (route.action.get("args") or {}).get(
+                    "keyword") or "",
+                "market": (route.action.get("args") or {}).get(
+                    "market") or "",
+                "note": route.human_summary or route.title})
+
+        def _emit_attempt_events(route, attempt, sufficient_now):
+            self.emit("route.attempted", {
+                "route_id": route.route_id, "route_kind": route.kind,
+                "attempt": attempt["attempt"],
+                "outcome": attempt["outcome"],
+                "tool": attempt.get("tool") or "",
+                "evidence_ids": attempt.get("evidence_ids") or [],
+                "error": attempt.get("error") or "",
+                "human_summary": _attempt_summary(route, attempt,
+                                                  sufficient_now)})
+            if self.legacy_repair_events and attempt["outcome"] in (
+                    "repaired", "evidence_added"):
+                self.emit("evidence.repaired", {
+                    "gap_kind": attempt["gap_kind"],
+                    "action": route.repair_action,
+                    "attempt": attempt["attempt"],
+                    "tool": attempt.get("tool") or "",
+                    "route_id": route.route_id,
+                    "evidence_id": (attempt["evidence_ids"][0]
+                                    if attempt["evidence_ids"] else None),
+                    "cost_cny": attempt.get("cost_cny"),
+                    "cost_source": attempt.get("cost_source"),
+                    "pending_confirmation": attempt.get(
+                        "pending_confirmation"),
+                    "note": _attempt_summary(route, attempt, sufficient_now)})
+
+        # ---- 并行探针阶段：独立只读路线并发取证，首成胜出
+        eligible = ([r for r in routes if self._parallel_eligible(r)]
+                    if not sufficient else [])
+        if len(eligible) >= 2:
+            batch = []
+            for route in eligible:
+                if total >= self.max_total_attempts:
+                    break
+                if time.monotonic() - started > self.deadline_s:
+                    break
+                total += 1
+                attempts_done[route.route_id] = 1
+                batch.append((route, total))
+            if len(batch) >= 2:
+                for route, tno in batch:
+                    _emit_switched(route, current_label)
+                    current_label = route.route_id
+                    routes_tried.append(route.route_id)
+                    _emit_repair_attempted(route, tno)
+                from concurrent.futures import (
+                    ThreadPoolExecutor, as_completed)
+                fatal = None
+                with ThreadPoolExecutor(
+                        max_workers=min(4, len(batch))) as ex:
+                    futs = {ex.submit(self._probe_once, route, tno, ctx):
+                            (route, tno) for route, tno in batch}
+                    for fut in as_completed(futs):
+                        route, tno = futs[fut]
+                        try:
+                            attempt, probe = fut.result()
+                        except self.fatal_exceptions as e:
+                            fatal = e
+                            for f in futs:
+                                f.cancel()
+                            continue
+                        if fatal is not None or sufficient:
+                            # 首成胜出：其余探针结果作废（线程不可
+                            # 强杀，取消未启动者、丢弃已完成者证据）
+                            attempt["outcome"] = "cancelled_superseded"
+                            attempt["note"] = (
+                                "已有路线补齐证据或执行被中断，"
+                                "本路线探针结果作废")
+                            attempts.append(attempt)
+                            _emit_attempt_events(route, attempt, sufficient)
+                            continue
+                        attempt = self._commit_attempt(
+                            route, attempt, probe, ctx)
+                        evidence_ids.extend(
+                            attempt.get("evidence_ids") or [])
+                        sufficient, missing = self.check_sufficient()
+                        if sufficient and attempt["outcome"] in (
+                                "evidence_added", "failed"):
+                            attempt["outcome"] = "repaired"
+                        attempts.append(attempt)
+                        _emit_attempt_events(route, attempt, sufficient)
+                if fatal is not None:
+                    raise fatal
+
+        # ---- 串行阶段：非并行路线与并行未用满尝试的路线
+        for route in routes:
+            if sufficient:
+                break
+            if total >= self.max_total_attempts:
+                break
+            if time.monotonic() - started > self.deadline_s:
+                break
+            remaining_attempts = (max(route.max_attempts, 1)
+                                  - attempts_done.get(route.route_id, 0))
+            if remaining_attempts <= 0:
+                continue
+            if route.route_id not in routes_tried:
+                _emit_switched(route, current_label)
+                routes_tried.append(route.route_id)
             current_label = route.route_id
-            routes_tried.append(route.route_id)
             route_started = time.monotonic()
-            for _ in range(max(route.max_attempts, 1)):
+            for _ in range(remaining_attempts):
                 if total >= self.max_total_attempts:
                     break
                 if time.monotonic() - route_started > route.time_budget_s \
                         and total > 0:
                     break
                 total += 1
-                if self.legacy_repair_events:
-                    self.emit("evidence.repair_attempted", {
-                        "gap_kind": (route.trigger_gaps[0]
-                                     if route.trigger_gaps else "unknown"),
-                        "action": route.repair_action, "attempt": total,
-                        "max_attempts": self.max_total_attempts,
-                        "tool": (route.action or {}).get("tool") or "",
-                        "route_id": route.route_id,
-                        "route_kind": route.kind,
-                        "keyword": (route.action.get("args") or {}).get(
-                            "keyword") or "",
-                        "market": (route.action.get("args") or {}).get(
-                            "market") or "",
-                        "note": route.human_summary or route.title})
+                attempts_done[route.route_id] = (
+                    attempts_done.get(route.route_id, 0) + 1)
+                _emit_repair_attempted(route, total)
                 attempt = self._attempt_once(route, total, ctx)
                 evidence_ids.extend(attempt.get("evidence_ids") or [])
                 sufficient, missing = self.check_sufficient()
@@ -679,28 +817,7 @@ class RouteExecutor:
                         "evidence_added", "failed"):
                     attempt["outcome"] = "repaired"
                 attempts.append(attempt)
-                self.emit("route.attempted", {
-                    "route_id": route.route_id, "route_kind": route.kind,
-                    "attempt": total, "outcome": attempt["outcome"],
-                    "tool": attempt.get("tool") or "",
-                    "evidence_ids": attempt.get("evidence_ids") or [],
-                    "error": attempt.get("error") or "",
-                    "human_summary": _attempt_summary(route, attempt,
-                                                      sufficient)})
-                if self.legacy_repair_events and attempt["outcome"] in (
-                        "repaired", "evidence_added"):
-                    self.emit("evidence.repaired", {
-                        "gap_kind": attempt["gap_kind"],
-                        "action": route.repair_action, "attempt": total,
-                        "tool": attempt.get("tool") or "",
-                        "route_id": route.route_id,
-                        "evidence_id": (attempt["evidence_ids"][0]
-                                        if attempt["evidence_ids"] else None),
-                        "cost_cny": attempt.get("cost_cny"),
-                        "cost_source": attempt.get("cost_source"),
-                        "pending_confirmation": attempt.get(
-                            "pending_confirmation"),
-                        "note": _attempt_summary(route, attempt, sufficient)})
+                _emit_attempt_events(route, attempt, sufficient)
                 if sufficient:
                     break
         exhausted = not sufficient
@@ -711,6 +828,7 @@ class RouteExecutor:
                 "human_summary": (f"替代路线已穷尽（尝试 {total} 次、"
                                   f"{len(routes_tried)} 条路线），"
                                   "按现有证据有界收尾")})
+        attempts.sort(key=lambda a: a.get("attempt") or 0)
         return {"sufficient": sufficient, "exhausted": exhausted,
                 "attempts": attempts, "routes_tried": routes_tried,
                 "evidence_ids": evidence_ids,
@@ -721,6 +839,8 @@ class RouteExecutor:
 
 def _attempt_summary(route: Route, attempt: dict, sufficient: bool) -> str:
     outcome = attempt.get("outcome")
+    if outcome == "cancelled_superseded":
+        return f"路线「{route.title}」并行探针已被先补齐的路线取代，结果作废"
     if outcome == "repaired" or sufficient:
         return f"路线「{route.title}」已补齐证据，继续原任务"
     if outcome == "evidence_added":

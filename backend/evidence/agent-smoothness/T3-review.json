@@ -1,0 +1,4880 @@
+{
+ "task_id": "T3-review",
+ "label": "经营复盘类",
+ "instruction": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+ "thread_id": "task_bcd1c0e74e26432e",
+ "run_id": "run_3583f50244094650",
+ "submit_latency_s": 0.119,
+ "sse_connect_s": 0.156,
+ "sse_error": null,
+ "duration_s": 128.4,
+ "final_status": "completed",
+ "stop_reason": "terminal",
+ "run_snapshot_status": {
+  "result_quality": "partial",
+  "stop_reason": "budget_exceeded",
+  "last_event_seq": 180
+ },
+ "heartbeats": [],
+ "events": [
+  {
+   "arrival_s": 0.156,
+   "wall": "2026-12-17T04:14:46.752237+00:00",
+   "type": "run.queued",
+   "seq": 1,
+   "occurred_at": "2026-12-17T04:14:46.625617+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 497,
+   "summary": "keys=['instruction', 'task_id', 'thread_id', 'turn_index']",
+   "payload": {
+    "task_id": "task_bcd1c0e74e26432e",
+    "thread_id": "task_bcd1c0e74e26432e",
+    "turn_index": 1,
+    "instruction": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议"
+   }
+  },
+  {
+   "arrival_s": 0.189,
+   "wall": "2026-12-17T04:14:46.785218+00:00",
+   "type": "run.started",
+   "seq": 2,
+   "occurred_at": "2026-12-17T04:14:46.770916+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 354,
+   "summary": "keys=['from_status', 'to_status']",
+   "payload": {
+    "from_status": "queued",
+    "to_status": "planning"
+   }
+  },
+  {
+   "arrival_s": 0.232,
+   "wall": "2026-12-17T04:14:46.827537+00:00",
+   "type": "plan.phase",
+   "seq": 3,
+   "occurred_at": "2026-12-17T04:14:46.808188+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 548,
+   "summary": "phase=context_ready; elapsed_s=0.0",
+   "payload": {
+    "phase": "context_ready",
+    "label": "已理解目标，正在拆解计划",
+    "elapsed_s": 0.0,
+    "goal_summary": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 0.288,
+   "wall": "2026-12-17T04:14:46.884330+00:00",
+   "type": "plan.preview",
+   "seq": 4,
+   "occurred_at": "2026-12-17T04:14:46.867895+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 877,
+   "summary": "note=规划草稿，正式计划生成中",
+   "payload": {
+    "steps": [
+     {
+      "step_id": "scan_orders",
+      "title": "订单异常扫描",
+      "agent_role": "Orders"
+     },
+     {
+      "step_id": "scan_inventory",
+      "title": "库存缺口扫描",
+      "agent_role": "Inventory"
+     },
+     {
+      "step_id": "review",
+      "title": "风险与约束审查",
+      "agent_role": "Critic"
+     },
+     {
+      "step_id": "drafts",
+      "title": "处置草稿生成",
+      "agent_role": "Support"
+     },
+     {
+      "step_id": "commit_tickets",
+      "title": "异常转站内工单（审批后）",
+      "agent_role": "Support"
+     }
+    ],
+    "draft": true,
+    "note": "规划草稿，正式计划生成中",
+    "loop": "A",
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 0.306,
+   "wall": "2026-12-17T04:14:46.902470+00:00",
+   "type": "plan.phase",
+   "seq": 5,
+   "occurred_at": "2026-12-17T04:14:46.885990+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 424,
+   "summary": "phase=model_calling; elapsed_s=0.08",
+   "payload": {
+    "phase": "model_calling",
+    "label": "模型规划中",
+    "elapsed_s": 0.08,
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 0.365,
+   "wall": "2026-12-17T04:14:46.960691+00:00",
+   "type": "message.status",
+   "seq": 6,
+   "occurred_at": "2026-12-17T04:14:46.943024+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 472,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 4.407,
+   "wall": "2026-12-17T04:14:51.002754+00:00",
+   "type": "message.status",
+   "seq": 7,
+   "occurred_at": "2026-12-17T04:14:50.984909+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 448,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=4.1",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 4.1,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 8.463,
+   "wall": "2026-12-17T04:14:55.058762+00:00",
+   "type": "message.status",
+   "seq": 8,
+   "occurred_at": "2026-12-17T04:14:55.033162+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 448,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=8.1",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 8.1,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 12.508,
+   "wall": "2026-12-17T04:14:59.104186+00:00",
+   "type": "message.status",
+   "seq": 9,
+   "occurred_at": "2026-12-17T04:14:59.084605+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 449,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=12.2",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 12.2,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 16.555,
+   "wall": "2026-12-17T04:15:03.150939+00:00",
+   "type": "message.status",
+   "seq": 10,
+   "occurred_at": "2026-12-17T04:15:03.128459+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=16.2",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 16.2,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 20.599,
+   "wall": "2026-12-17T04:15:07.194877+00:00",
+   "type": "message.status",
+   "seq": 11,
+   "occurred_at": "2026-12-17T04:15:07.178381+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=20.2",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 20.2,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 24.644,
+   "wall": "2026-12-17T04:15:11.239954+00:00",
+   "type": "message.status",
+   "seq": 12,
+   "occurred_at": "2026-12-17T04:15:11.220887+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=24.3",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 24.3,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 28.664,
+   "wall": "2026-12-17T04:15:15.260151+00:00",
+   "type": "message.status",
+   "seq": 13,
+   "occurred_at": "2026-12-17T04:15:15.237921+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=28.3",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 28.3,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 32.683,
+   "wall": "2026-12-17T04:15:19.279087+00:00",
+   "type": "message.status",
+   "seq": 14,
+   "occurred_at": "2026-12-17T04:15:19.260520+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=32.4",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 32.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 36.701,
+   "wall": "2026-12-17T04:15:23.296940+00:00",
+   "type": "message.status",
+   "seq": 15,
+   "occurred_at": "2026-12-17T04:15:23.277736+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=36.4",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 36.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 40.72,
+   "wall": "2026-12-17T04:15:27.316288+00:00",
+   "type": "message.status",
+   "seq": 16,
+   "occurred_at": "2026-12-17T04:15:27.296851+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=40.4",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 40.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 44.738,
+   "wall": "2026-12-17T04:15:31.333832+00:00",
+   "type": "message.status",
+   "seq": 17,
+   "occurred_at": "2026-12-17T04:15:31.315634+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=44.4",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 44.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 48.761,
+   "wall": "2026-12-17T04:15:35.357018+00:00",
+   "type": "message.status",
+   "seq": 18,
+   "occurred_at": "2026-12-17T04:15:35.334519+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=48.4",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 48.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 52.782,
+   "wall": "2026-12-17T04:15:39.378438+00:00",
+   "type": "message.status",
+   "seq": 19,
+   "occurred_at": "2026-12-17T04:15:39.355956+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=52.5",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 52.5,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 56.801,
+   "wall": "2026-12-17T04:15:43.397463+00:00",
+   "type": "message.status",
+   "seq": 20,
+   "occurred_at": "2026-12-17T04:15:43.379166+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=56.5",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 56.5,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 60.82,
+   "wall": "2026-12-17T04:15:47.416045+00:00",
+   "type": "message.status",
+   "seq": 21,
+   "occurred_at": "2026-12-17T04:15:47.397369+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=60.5",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 60.5,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 62.296,
+   "wall": "2026-12-17T04:15:48.892239+00:00",
+   "type": "message.status",
+   "seq": 22,
+   "occurred_at": "2026-12-17T04:15:48.874577+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 433,
+   "summary": "status=completed; note=模型规划中; phase=planning; streaming=False",
+   "payload": {
+    "message_id": "msg_f2615edada60",
+    "status": "completed",
+    "streaming": false,
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "arrival_s": 62.337,
+   "wall": "2026-12-17T04:15:48.933294+00:00",
+   "type": "plan.phase",
+   "seq": 23,
+   "occurred_at": "2026-12-17T04:15:48.916250+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 436,
+   "summary": "phase=response_received; elapsed_s=62.08",
+   "payload": {
+    "phase": "response_received",
+    "label": "已收到模型响应",
+    "elapsed_s": 62.08,
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 62.361,
+   "wall": "2026-12-17T04:15:48.957310+00:00",
+   "type": "plan.phase",
+   "seq": 24,
+   "occurred_at": "2026-12-17T04:15:48.934476+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 423,
+   "summary": "phase=validating; elapsed_s=62.12",
+   "payload": {
+    "phase": "validating",
+    "label": "校验计划中",
+    "elapsed_s": 62.12,
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 62.417,
+   "wall": "2026-12-17T04:15:49.012737+00:00",
+   "type": "budget.updated",
+   "seq": 25,
+   "occurred_at": "2026-12-17T04:15:48.992705+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 589,
+   "summary": "keys=['action', 'credits_actual', 'usage', 'used']",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 2.195312,
+    "usage": {
+     "calls": 1,
+     "cost_cny": 0.0,
+     "provider": "qoder",
+     "model_role": "planner"
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 0,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 62.463,
+   "wall": "2026-12-17T04:15:49.059438+00:00",
+   "type": "plan.phase",
+   "seq": 26,
+   "occurred_at": "2026-12-17T04:15:49.038068+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 695,
+   "summary": "phase=repairing; elapsed_s=62.21",
+   "payload": {
+    "phase": "repairing",
+    "label": "修复计划中",
+    "elapsed_s": 62.21,
+    "validation_errors": [
+     "步骤 s2 工具 query_connector_status 不在授权交集内（角色 Analyst）",
+     "步骤 s3 工具 office_data_snapshot 不在授权交集内（角色 Orders）",
+     "步骤 s5 工具 office_data_snapshot 不在授权交集内（角色 Support）"
+    ],
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 62.509,
+   "wall": "2026-12-17T04:15:49.105255+00:00",
+   "type": "message.status",
+   "seq": 27,
+   "occurred_at": "2026-12-17T04:15:49.085019+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 474,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "phase": "repairing",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 66.554,
+   "wall": "2026-12-17T04:15:53.149612+00:00",
+   "type": "message.status",
+   "seq": 28,
+   "occurred_at": "2026-12-17T04:15:53.131100+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=4.0",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 4.0,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 70.601,
+   "wall": "2026-12-17T04:15:57.196760+00:00",
+   "type": "message.status",
+   "seq": 29,
+   "occurred_at": "2026-12-17T04:15:57.176931+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 450,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=8.1",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 8.1,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 74.651,
+   "wall": "2026-12-17T04:16:01.246669+00:00",
+   "type": "message.status",
+   "seq": 30,
+   "occurred_at": "2026-12-17T04:16:01.223291+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=12.1",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 12.1,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 78.668,
+   "wall": "2026-12-17T04:16:05.264434+00:00",
+   "type": "message.status",
+   "seq": 31,
+   "occurred_at": "2026-12-17T04:16:05.247372+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=16.2",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 16.2,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 82.709,
+   "wall": "2026-12-17T04:16:09.305384+00:00",
+   "type": "message.status",
+   "seq": 32,
+   "occurred_at": "2026-12-17T04:16:09.290381+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=20.2",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 20.2,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 86.796,
+   "wall": "2026-12-17T04:16:13.391939+00:00",
+   "type": "message.status",
+   "seq": 33,
+   "occurred_at": "2026-12-17T04:16:13.331062+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=24.2",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 24.2,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 90.812,
+   "wall": "2026-12-17T04:16:17.407524+00:00",
+   "type": "message.status",
+   "seq": 34,
+   "occurred_at": "2026-12-17T04:16:17.389966+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=28.3",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 28.3,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 94.831,
+   "wall": "2026-12-17T04:16:21.426565+00:00",
+   "type": "message.status",
+   "seq": 35,
+   "occurred_at": "2026-12-17T04:16:21.408611+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=32.3",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 32.3,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 98.851,
+   "wall": "2026-12-17T04:16:25.446681+00:00",
+   "type": "message.status",
+   "seq": 36,
+   "occurred_at": "2026-12-17T04:16:25.428188+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=36.4",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 36.4,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 102.897,
+   "wall": "2026-12-17T04:16:29.493324+00:00",
+   "type": "message.status",
+   "seq": 37,
+   "occurred_at": "2026-12-17T04:16:29.475403+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=40.4",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 40.4,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 106.916,
+   "wall": "2026-12-17T04:16:33.511807+00:00",
+   "type": "message.status",
+   "seq": 38,
+   "occurred_at": "2026-12-17T04:16:33.493487+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=44.4",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 44.4,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 110.967,
+   "wall": "2026-12-17T04:16:37.562606+00:00",
+   "type": "message.status",
+   "seq": 39,
+   "occurred_at": "2026-12-17T04:16:37.540389+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=48.5",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 48.5,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 111.996,
+   "wall": "2026-12-17T04:16:38.591701+00:00",
+   "type": "message.status",
+   "seq": 40,
+   "occurred_at": "2026-12-17T04:16:38.569880+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 434,
+   "summary": "status=completed; note=修复计划中; phase=repairing; streaming=False",
+   "payload": {
+    "message_id": "msg_c0786240e4d3",
+    "status": "completed",
+    "streaming": false,
+    "phase": "repairing",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "arrival_s": 112.039,
+   "wall": "2026-12-17T04:16:38.634809+00:00",
+   "type": "plan.phase",
+   "seq": 41,
+   "occurred_at": "2026-12-17T04:16:38.616171+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 437,
+   "summary": "phase=response_received; elapsed_s=111.78",
+   "payload": {
+    "phase": "response_received",
+    "label": "已收到模型响应",
+    "elapsed_s": 111.78,
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.067,
+   "wall": "2026-12-17T04:16:38.663393+00:00",
+   "type": "plan.phase",
+   "seq": 42,
+   "occurred_at": "2026-12-17T04:16:38.634921+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 424,
+   "summary": "phase=validating; elapsed_s=111.82",
+   "payload": {
+    "phase": "validating",
+    "label": "校验计划中",
+    "elapsed_s": 111.82,
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.117,
+   "wall": "2026-12-17T04:16:38.712989+00:00",
+   "type": "plan.phase",
+   "seq": 43,
+   "occurred_at": "2026-12-17T04:16:38.694226+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 466,
+   "summary": "phase=plan_ready; elapsed_s=111.86",
+   "payload": {
+    "phase": "plan_ready",
+    "label": "计划已就绪",
+    "elapsed_s": 111.86,
+    "step_count": 8,
+    "execution_mode": "llm",
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.217,
+   "wall": "2026-12-17T04:16:38.812823+00:00",
+   "type": "memory.recalled",
+   "seq": 44,
+   "occurred_at": "2026-12-17T04:16:38.795391+00:00",
+   "step_id": null,
+   "agent_role": "Memory",
+   "payload_bytes": 5843,
+   "summary": "note=已引用商家长期记忆（上下文，非证据）",
+   "payload": {
+    "memory_citations": [
+     {
+      "memory_id": "mmem_555f18e1beae4ef6",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清问题得到确认后，列出授权数据源，获取指定店铺及时间范围的订单快照，明确统计口径和数据覆盖范围；需要环比时同时获取上一等长周期数据。如缺少必要数据，标记阻塞项，不执行依赖该数据的步骤。；基于 s1 的订单快照汇总订单数量、成交金额、取消及履约情况，并扫描指定范围的订单异常；仅报告数据支持的指标，数据可比时提供环比变化。；获取已确认店铺的库存概况、低库存及缺货风险；明确库存快照时间，历史库存不可用时不推断历史变化。；获取并分析指定范围的退款数据，汇总退款数量、金额、主要原因及商品分布；仅在订单与退款口径匹配时计算退款率，说明分子、分母及数据缺口，数据可比时提供环比变化。；关联订单异常、库存风险",
+      "value": {},
+      "score": 1.0,
+      "source_run_id": "run_44df4e48baad4e52",
+      "source_thread_id": "task_eab8dddc24804bc7",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T03:11:47.753825+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_748f9ae26c7a4f5e",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "在必要澄清完成后，确认授权数据源、统计日期和比较期间，获取销售、订单及可用库存数据快照，列出数据缺口与指标口径。；最近7天逐日销售额、订单量、客单价及退款金额，与此前7天的绝对和百分比变化；在数据支持时定位商品或渠道贡献。历史库存数据充分时计算两期库存变化，供库存风险分析使用。比较基数为零时不计算增长百分比。；基于数据快照及异常扫描结果，汇总订单状态分布、取消和退款变化、待发货及超时异常；区分期间新增订单与当前积压订单，只输出异常清单，不创建工单。工具结果或快照不支持的指标明确标为数据缺口。；当前库存、快照时间和低库存商品清单；结合s2的历史库存分析及近期销量评估缺货风险，明确区分历史期间变化",
+      "value": {},
+      "score": 0.44,
+      "source_run_id": "run_383f3b8f69d74b14",
+      "source_thread_id": "task_a3e86a5a1d414982",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T09:10:26.332272+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_3f665d8916f44a97",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "用户补充信息后，确认复盘对象、时间范围、比较周期和可用数据源；列明数据缺口，未确认对象前不读取经营数据。；获取已确认范围内最近7天及前一个7天的数据，记录数据来源、更新时间、覆盖范围和缺失项。；汇总可计算指标及环比变化，按可用维度定位主要贡献项、异常和经营风险；注明指标口径与原因判断的证据强度。；不调用工具，仅基于数据快照和分析结果核验指标计算、比较口径及结论依据；排除无数据支持的归因，标注无法核验的事项，形成按影响和可执行性排序的建议。；不调用工具，基于分析结果与核验意见直接输出内部报告文本草稿，包含经营摘要、指标对比、关键问题、数据限制及下一周期行动建议；不外发、不采购、不上架、不执行经营",
+      "value": {},
+      "score": 0.28,
+      "source_run_id": "run_539991dcecb54a7e",
+      "source_thread_id": "task_04e8e413965f45d8",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T16:39:39.058820+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74252bd623df4470",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "依据上游分析及核验结果，在当前对话输出复盘摘要、核心指标对比、销售订单库存关联发现、风险清单和按优先级排序的行动建议",
+      "value": {},
+      "score": 0.21,
+      "source_run_id": "run_383f3b8f69d74b14",
+      "source_thread_id": "task_a3e86a5a1d414982",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T09:10:26.295171+00:00",
+      "basis": "规则提取（商家偏好）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_fb0eed1be46041e4",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "异常 8 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（8 条）已生成；已批准动作已执行并落回执",
+      "value": {},
+      "score": 0.16,
+      "source_run_id": "run_f030826151614b2a",
+      "source_thread_id": "task_587b9118dd1447f8",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T12:56:42.066042+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "recall_method": "keyword_bigram+core_boost+pgvector_indexed",
+    "note": "已引用商家长期记忆（上下文，非证据）"
+   }
+  },
+  {
+   "arrival_s": 112.233,
+   "wall": "2026-12-17T04:16:38.829047+00:00",
+   "type": "memory.conflict",
+   "seq": 45,
+   "occurred_at": "2026-12-17T04:16:38.812876+00:00",
+   "step_id": null,
+   "agent_role": "Memory",
+   "payload_bytes": 3297,
+   "summary": "keys=['conflicts', 'resolution']",
+   "payload": {
+    "conflicts": [
+     {
+      "memory_id": "mmem_3f665d8916f44a97",
+      "superseded_memory_id": "mmem_b8ebcb8faeca4445",
+      "old_content": "确认店铺、时间范围、统计口径和授权数据来源；未解决必要澄清前不读取业务数据。；基于用户确认且已授权的资源获取最近7天及前一个7天的数据快照，列明数据覆盖范围、更新时间和缺失项；资源未明确前不执行。；输出核心指标、周期变化及可用维度的贡献分析；明确计算口径，不虚构缺失指标或因果结论。；仅依据上游提供的分析结果及证据核验指标与结论，不调用工具；标注数据局限和待验证假设，给出按影响、成本与紧迫性排序的改进建议，无法核验的内容明确标为待验证。；仅依据上游分析和核验结果撰写包含经营摘要、指标对比、主要问题、证据、数据局限及下一周期行动清单的内部报告草稿，不调用工具，仅返回当前会话，不对外发送或执行建议。",
+      "old_created_at": "2026-12-16T09:34:00.523364+00:00",
+      "new_content": "用户补充信息后，确认复盘对象、时间范围、比较周期和可用数据源；列明数据缺口，未确认对象前不读取经营数据。；获取已确认范围内最近7天及前一个7天的数据，记录数据来源、更新时间、覆盖范围和缺失项。；汇总可计算指标及环比变化，按可用维度定位主要贡献项、异常和经营风险；注明指标口径与原因判断的证据强度。；不调用工具，仅基于数据快照和分析结果核验指标计算、比较口径及结论依据；排除无数据支持的归因，标注无法核验的事项，形成按影响和可执行性排序的建议。；不调用工具，基于分析结果与核验意见直接输出内部报告文本草稿，包含经营摘要、指标对比、关键问题、数据限制及下一周期行动建议；不外发、不采购、不上架、不执行经营",
+      "new_created_at": "2026-12-16T16:39:39.058820+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_fb0eed1be46041e4",
+      "superseded_memory_id": "mmem_a41f3861fec442c3",
+      "old_content": "异常 7 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（7 条）已生成；已批准动作已执行并落回执",
+      "old_created_at": "2026-12-16T08:55:29.837355+00:00",
+      "new_content": "异常 8 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（8 条）已生成；已批准动作已执行并落回执",
+      "new_created_at": "2026-12-16T12:56:42.066042+00:00",
+      "resolution": "冲突以最新记忆为准"
+     }
+    ],
+    "resolution": "冲突以最新记忆为准"
+   }
+  },
+  {
+   "arrival_s": 112.274,
+   "wall": "2026-12-17T04:16:38.869732+00:00",
+   "type": "plan.step_added",
+   "seq": 46,
+   "occurred_at": "2026-12-17T04:16:38.853247+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 482,
+   "summary": "keys=['index', 'item_id', 'step', 'total']",
+   "payload": {
+    "index": 1,
+    "total": 8,
+    "step": {
+     "step_id": "s1",
+     "title": "确认复盘范围和统计口径",
+     "agent_role": "Supervisor"
+    },
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.312,
+   "wall": "2026-12-17T04:16:38.907929+00:00",
+   "type": "plan.step_added",
+   "seq": 47,
+   "occurred_at": "2026-12-17T04:16:38.892094+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 467,
+   "summary": "keys=['index', 'item_id', 'step', 'total']",
+   "payload": {
+    "index": 2,
+    "total": 8,
+    "step": {
+     "step_id": "s2",
+     "title": "核查可用数据源",
+     "agent_role": "Analyst"
+    },
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.328,
+   "wall": "2026-12-17T04:16:38.924341+00:00",
+   "type": "plan.step_added",
+   "seq": 48,
+   "occurred_at": "2026-12-17T04:16:38.908788+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 478,
+   "summary": "keys=['index', 'item_id', 'step', 'total']",
+   "payload": {
+    "index": 3,
+    "total": 8,
+    "step": {
+     "step_id": "s3",
+     "title": "复盘订单异常与可用指标",
+     "agent_role": "Orders"
+    },
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.366,
+   "wall": "2026-12-17T04:16:38.962327+00:00",
+   "type": "plan.step_added",
+   "seq": 49,
+   "occurred_at": "2026-12-17T04:16:38.947211+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 466,
+   "summary": "keys=['index', 'item_id', 'step', 'total']",
+   "payload": {
+    "index": 4,
+    "total": 8,
+    "step": {
+     "step_id": "s4",
+     "title": "识别库存风险",
+     "agent_role": "Inventory"
+    },
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.384,
+   "wall": "2026-12-17T04:16:38.979694+00:00",
+   "type": "plan.step_added",
+   "seq": 50,
+   "occurred_at": "2026-12-17T04:16:38.963434+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 473,
+   "summary": "keys=['index', 'item_id', 'step', 'total']",
+   "payload": {
+    "index": 5,
+    "total": 8,
+    "step": {
+     "step_id": "s5",
+     "title": "分析退款规模与原因",
+     "agent_role": "Analyst"
+    },
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.427,
+   "wall": "2026-12-17T04:16:39.023139+00:00",
+   "type": "plan.step_added",
+   "seq": 51,
+   "occurred_at": "2026-12-17T04:16:39.001665+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 479,
+   "summary": "keys=['index', 'item_id', 'step', 'total']",
+   "payload": {
+    "index": 6,
+    "total": 8,
+    "step": {
+     "step_id": "s6",
+     "title": "关联分析并提出改进建议",
+     "agent_role": "Analyst"
+    },
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.468,
+   "wall": "2026-12-17T04:16:39.064097+00:00",
+   "type": "plan.step_added",
+   "seq": 52,
+   "occurred_at": "2026-12-17T04:16:39.047145+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 466,
+   "summary": "keys=['index', 'item_id', 'step', 'total']",
+   "payload": {
+    "index": 7,
+    "total": 8,
+    "step": {
+     "step_id": "s7",
+     "title": "审核结论和建议",
+     "agent_role": "Critic"
+    },
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.519,
+   "wall": "2026-12-17T04:16:39.114916+00:00",
+   "type": "plan.step_added",
+   "seq": 53,
+   "occurred_at": "2026-12-17T04:16:39.085291+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 480,
+   "summary": "keys=['index', 'item_id', 'step', 'total']",
+   "payload": {
+    "index": 8,
+    "total": 8,
+    "step": {
+     "step_id": "s8",
+     "title": "在当前对话交付经营复盘",
+     "agent_role": "Reporter"
+    },
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.543,
+   "wall": "2026-12-17T04:16:39.139186+00:00",
+   "type": "plan.created",
+   "seq": 54,
+   "occurred_at": "2026-12-17T04:16:39.117638+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 7391,
+   "summary": "keys=['added_steps', 'assumptions', 'budget_delta', 'execution_mode', 'execution_mode_reason', 'gated_to_planning', 'item_id', 'llm_fallback_reason']",
+   "payload": {
+    "steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6",
+     "s7",
+     "s8"
+    ],
+    "step_titles": [
+     "确认复盘范围和统计口径",
+     "核查可用数据源",
+     "复盘订单异常与可用指标",
+     "识别库存风险",
+     "分析退款规模与原因",
+     "关联分析并提出改进建议",
+     "审核结论和建议",
+     "在当前对话交付经营复盘"
+    ],
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "llm_fallback_reason": null,
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "success_criteria": [
+     "确认店铺、复盘时间范围及可用数据源。",
+     "汇总可验证的订单表现、异常订单、库存风险和退款情况，注明指标口径与数据缺口。",
+     "形成有数据依据的改进建议，明确优先级、建议责任角色和验证指标。",
+     "仅输出复盘与建议，不修改业务数据或发送外部消息。",
+     "子问题覆盖：帮我做经营复盘：看看最近订单",
+     "子问题覆盖：库存和退款情况，给改进建议"
+    ],
+    "memory_citations": [
+     {
+      "memory_id": "mmem_555f18e1beae4ef6",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清问题得到确认后，列出授权数据源，获取指定店铺及时间范围的订单快照，明确统计口径和数据覆盖范围；需要环比时同时获取上一等长周期数据。如缺少必要数据，标记阻塞项，不执行依赖该数据的步骤。；基于 s1 的订单快照汇总订单数量、成交金额、取消及履约情况，并扫描指定范围的订单异常；仅报告数据支持的指标，数据可比时提供环比变化。；获取已确认店铺的库存概况、低库存及缺货风险；明确库存快照时间，历史库存不可用时不推断历史变化。；获取并分析指定范围的退款数据，汇总退款数量、金额、主要原因及商品分布；仅在订单与退款口径匹配时计算退款率，说明分子、分母及数据缺口，数据可比时提供环比变化。；关联订单异常、库存风险",
+      "value": {},
+      "score": 1.0,
+      "source_run_id": "run_44df4e48baad4e52",
+      "source_thread_id": "task_eab8dddc24804bc7",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T03:11:47.753825+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_748f9ae26c7a4f5e",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "在必要澄清完成后，确认授权数据源、统计日期和比较期间，获取销售、订单及可用库存数据快照，列出数据缺口与指标口径。；最近7天逐日销售额、订单量、客单价及退款金额，与此前7天的绝对和百分比变化；在数据支持时定位商品或渠道贡献。历史库存数据充分时计算两期库存变化，供库存风险分析使用。比较基数为零时不计算增长百分比。；基于数据快照及异常扫描结果，汇总订单状态分布、取消和退款变化、待发货及超时异常；区分期间新增订单与当前积压订单，只输出异常清单，不创建工单。工具结果或快照不支持的指标明确标为数据缺口。；当前库存、快照时间和低库存商品清单；结合s2的历史库存分析及近期销量评估缺货风险，明确区分历史期间变化",
+      "value": {},
+      "score": 0.44,
+      "source_run_id": "run_383f3b8f69d74b14",
+      "source_thread_id": "task_a3e86a5a1d414982",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T09:10:26.332272+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_3f665d8916f44a97",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "用户补充信息后，确认复盘对象、时间范围、比较周期和可用数据源；列明数据缺口，未确认对象前不读取经营数据。；获取已确认范围内最近7天及前一个7天的数据，记录数据来源、更新时间、覆盖范围和缺失项。；汇总可计算指标及环比变化，按可用维度定位主要贡献项、异常和经营风险；注明指标口径与原因判断的证据强度。；不调用工具，仅基于数据快照和分析结果核验指标计算、比较口径及结论依据；排除无数据支持的归因，标注无法核验的事项，形成按影响和可执行性排序的建议。；不调用工具，基于分析结果与核验意见直接输出内部报告文本草稿，包含经营摘要、指标对比、关键问题、数据限制及下一周期行动建议；不外发、不采购、不上架、不执行经营",
+      "value": {},
+      "score": 0.28,
+      "source_run_id": "run_539991dcecb54a7e",
+      "source_thread_id": "task_04e8e413965f45d8",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T16:39:39.058820+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74252bd623df4470",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "依据上游分析及核验结果，在当前对话输出复盘摘要、核心指标对比、销售订单库存关联发现、风险清单和按优先级排序的行动建议",
+      "value": {},
+      "score": 0.21,
+      "source_run_id": "run_383f3b8f69d74b14",
+      "source_thread_id": "task_a3e86a5a1d414982",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T09:10:26.295171+00:00",
+      "basis": "规则提取（商家偏好）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_fb0eed1be46041e4",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "异常 8 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（8 条）已生成；已批准动作已执行并落回执",
+      "value": {},
+      "score": 0.16,
+      "source_run_id": "run_f030826151614b2a",
+      "source_thread_id": "task_587b9118dd1447f8",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T12:56:42.066042+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "thinking": {
+     "coverage_ratio": 1.0,
+     "granularity_fit": true,
+     "parallel_opportunities": [
+      [
+       "s3",
+       "s4",
+       "s5"
+      ]
+     ],
+     "improvement_actions": [],
+     "passed": true
+    },
+    "validation_errors": [],
+    "plan_version": 1,
+    "step_count": 8,
+    "added_steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6",
+     "s7",
+     "s8"
+    ],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 2.6,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.621,
+   "wall": "2026-12-17T04:16:39.216797+00:00",
+   "type": "input.required",
+   "seq": 55,
+   "occurred_at": "2026-12-17T04:16:39.191587+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 3659,
+   "summary": "question=要复盘哪个店铺？请提供 shop_id。",
+   "payload": {
+    "question": "要复盘哪个店铺？请提供 shop_id。",
+    "questions": [
+     {
+      "id": "q1",
+      "text": "要复盘哪个店铺？请提供 shop_id。",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     },
+     {
+      "id": "q2",
+      "text": "“最近”具体指哪个时间范围，例如最近7天或最近30天？",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     },
+     {
+      "id": "q3",
+      "text": "订单、库存和退款数据是否已接入？退款按申请时间还是退款完成时间统计？",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     },
+     {
+      "id": "q4",
+      "text": "若授权工具无法读取订单汇总或退款明细，能否提供对应时间范围的数据表？",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     }
+    ],
+    "options": [
+     {
+      "value": "全店",
+      "label": "按全店范围巡检",
+      "recommended": true,
+      "action": "reply"
+     },
+     {
+      "value": "shop_id",
+      "label": "指定店铺（补充 shop_id）",
+      "recommended": false,
+      "action": "reply"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "全店",
+    "auto_filled": true,
+    "auto_fill": {
+     "field": "shop_scope",
+     "value": "全店",
+     "reason": "未指定店铺范围，已按推荐以全店范围继续巡检，可事后改指定店铺"
+    },
+    "auto_action": "continue_with_assumption",
+    "clarifications": [
+     "要复盘哪个店铺？请提供 shop_id。",
+     "“最近”具体指哪个时间范围，例如最近7天或最近30天？",
+     "订单、库存和退款数据是否已接入？退款按申请时间还是退款完成时间统计？",
+     "若授权工具无法读取订单汇总或退款明细，能否提供对应时间范围的数据表？"
+    ],
+    "missing_items": [],
+    "context": {
+     "kind": "plan",
+     "goal": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+     "completed_steps": [],
+     "plan_version": 2
+    },
+    "default_assumption": "已按推荐以全店范围继续（assumed）",
+    "assumption": {
+     "shop_scope": "全店"
+    },
+    "timeout_action": "continue_with_assumption",
+    "timeout_s": 120.0,
+    "asked_at": "2026-12-17T04:16:39.156104+00:00",
+    "deadline_at": "2026-12-17T04:18:39.156104+00:00",
+    "assumed_on_timeout": true,
+    "execution_mode": "llm",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "问题卡可改（可选）"
+    }
+   }
+  },
+  {
+   "arrival_s": 112.643,
+   "wall": "2026-12-17T04:16:39.239174+00:00",
+   "type": "input.auto_filled",
+   "seq": 56,
+   "occurred_at": "2026-12-17T04:16:39.217020+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 670,
+   "summary": "keys=['assumed', 'auto_action', 'execution_mode', 'field', 'question_id', 'reason', 'touchpoint', 'value']",
+   "payload": {
+    "field": "shop_scope",
+    "value": "全店",
+    "reason": "未指定店铺范围，已按推荐以全店范围继续巡检，可事后改指定店铺",
+    "question_id": "q1",
+    "assumed": true,
+    "auto_action": "continue_with_assumption",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "已自动填充"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "arrival_s": 112.735,
+   "wall": "2026-12-17T04:16:39.331206+00:00",
+   "type": "plan.revised",
+   "seq": 57,
+   "occurred_at": "2026-12-17T04:16:39.314696+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 841,
+   "summary": "keys=['added_steps', 'assumed', 'budget_delta', 'diff', 'execution_mode', 'execution_mode_reason', 'gated_to_planning', 'item_id']",
+   "payload": {
+    "reason": "clarification_auto_filled",
+    "rationale": "澄清已按推荐值自动填充继续：已按推荐以全店范围继续（assumed）",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "assumed": true,
+    "diff": {
+     "added": [],
+     "skipped": [],
+     "rerun": []
+    },
+    "plan_version": 2,
+    "step_count": 8,
+    "added_steps": [],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 0.0,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.751,
+   "wall": "2026-12-17T04:16:39.347246+00:00",
+   "type": "plan.confirmed",
+   "seq": 58,
+   "occurred_at": "2026-12-17T04:16:39.331696+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 793,
+   "summary": "keys=['assumptions', 'auto', 'commit_steps', 'execution_mode', 'execution_mode_reason', 'item_id', 'plan_version', 'rationale']",
+   "payload": {
+    "plan_version": 2,
+    "auto": true,
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "commit_steps": [],
+    "item_id": "plan_run_3583f50244094650"
+   }
+  },
+  {
+   "arrival_s": 112.816,
+   "wall": "2026-12-17T04:16:39.411906+00:00",
+   "type": "run.started",
+   "seq": 59,
+   "occurred_at": "2026-12-17T04:16:39.385625+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 375,
+   "summary": "keys=['from_status', 'plan_version', 'to_status']",
+   "payload": {
+    "from_status": "planning",
+    "to_status": "running",
+    "plan_version": 2
+   }
+  },
+  {
+   "arrival_s": 112.863,
+   "wall": "2026-12-17T04:16:39.459385+00:00",
+   "type": "evidence.added",
+   "seq": 60,
+   "occurred_at": "2026-12-17T04:16:39.439999+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 584,
+   "summary": "keys=['domain', 'evidence_id', 'is_demo', 'quality_scope', 'source', 'summary']",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+    "domain": "case",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_4a41ced2848b4a01"
+   }
+  },
+  {
+   "arrival_s": 112.943,
+   "wall": "2026-12-17T04:16:39.538746+00:00",
+   "type": "evidence.added",
+   "seq": 61,
+   "occurred_at": "2026-12-17T04:16:39.523065+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 588,
+   "summary": "keys=['domain', 'evidence_id', 'is_demo', 'quality_scope', 'source', 'summary']",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我做一次最近7天的经营复盘，看看销售、订单和库存有什么变化",
+    "domain": "case",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_96dc9a6492e94507"
+   }
+  },
+  {
+   "arrival_s": 112.96,
+   "wall": "2026-12-17T04:16:39.555570+00:00",
+   "type": "evidence.added",
+   "seq": 62,
+   "occurred_at": "2026-12-17T04:16:39.540281+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 531,
+   "summary": "keys=['domain', 'evidence_id', 'is_demo', 'quality_scope', 'source', 'summary']",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我做最近7天经营复盘",
+    "domain": "case",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_8be67b7f08b94ccc"
+   }
+  },
+  {
+   "arrival_s": 113.018,
+   "wall": "2026-12-17T04:16:39.614113+00:00",
+   "type": "tool.budget_allocated",
+   "seq": 63,
+   "occurred_at": "2026-12-17T04:16:39.589797+00:00",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "payload_bytes": 2056,
+   "summary": "note=按必需证据与缺口价值动态分配，硬上限由预算预留把守",
+   "payload": {
+    "allocations": [
+     {
+      "step_id": "s1",
+      "tool_calls": 0,
+      "value_score": 0.0,
+      "tools": [],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 0 个"
+     },
+     {
+      "step_id": "s2",
+      "tool_calls": 7,
+      "value_score": 1.0,
+      "tools": [
+       "list_data_sources"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 1 个"
+     },
+     {
+      "step_id": "s3",
+      "tool_calls": 7,
+      "value_score": 1.0,
+      "tools": [
+       "orders.anomaly_scan"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 1 个"
+     },
+     {
+      "step_id": "s4",
+      "tool_calls": 12,
+      "value_score": 2.0,
+      "tools": [
+       "inventory.overview",
+       "inventory.low_stock"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 2 个"
+     },
+     {
+      "step_id": "s5",
+      "tool_calls": 7,
+      "value_score": 1.0,
+      "tools": [
+       "office_analyze_sheet"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 1 个"
+     },
+     {
+      "step_id": "s6",
+      "tool_calls": 7,
+      "value_score": 1.0,
+      "tools": [
+       "office_analyze_sheet"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 1 个"
+     },
+     {
+      "step_id": "s7",
+      "tool_calls": 0,
+      "value_score": 0.0,
+      "tools": [],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 0 个"
+     },
+     {
+      "step_id": "s8",
+      "tool_calls": 0,
+      "value_score": 0.0,
+      "tools": [],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 0 个"
+     }
+    ],
+    "total_tool_calls": 40,
+    "allocated": 40,
+    "method": "value_weighted:required_evidence×2+tools+gap×1.5+history_fail_bonus, floor=1",
+    "note": "按必需证据与缺口价值动态分配，硬上限由预算预留把守"
+   }
+  },
+  {
+   "arrival_s": 113.089,
+   "wall": "2026-12-17T04:16:39.685131+00:00",
+   "type": "budget.updated",
+   "seq": 64,
+   "occurred_at": "2026-12-17T04:16:39.668460+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 521,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 1,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 113.149,
+   "wall": "2026-12-17T04:16:39.745024+00:00",
+   "type": "budget.updated",
+   "seq": 65,
+   "occurred_at": "2026-12-17T04:16:39.725978+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 521,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 4,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 113.263,
+   "wall": "2026-12-17T04:16:39.859304+00:00",
+   "type": "agent.delegated",
+   "seq": 66,
+   "occurred_at": "2026-12-17T04:16:39.838230+00:00",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "payload_bytes": 711,
+   "summary": "keys=['allowed_tools', 'budget_slice', 'child_run_id', 'evidence_ids', 'resource_ids', 'role', 'step_id', 'sub_goal']",
+   "payload": {
+    "child_run_id": "run_9c0a6bb210d14c87",
+    "role": "Supervisor",
+    "step_id": "s1",
+    "sub_goal": "等待用户补充店铺、时间范围和退款口径；必要信息确认前不执行店铺数据查询。",
+    "allowed_tools": [],
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "arrival_s": 113.308,
+   "wall": "2026-12-17T04:16:39.904275+00:00",
+   "type": "agent.started",
+   "seq": 67,
+   "occurred_at": "2026-12-17T04:16:39.886281+00:00",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "payload_bytes": 394,
+   "summary": "keys=['child_run_id', 'role', 'step_id']",
+   "payload": {
+    "child_run_id": "run_9c0a6bb210d14c87",
+    "role": "Supervisor",
+    "step_id": "s1"
+   }
+  },
+  {
+   "arrival_s": 113.352,
+   "wall": "2026-12-17T04:16:39.947594+00:00",
+   "type": "tool.routed",
+   "seq": 68,
+   "occurred_at": "2026-12-17T04:16:39.928172+00:00",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "payload_bytes": 446,
+   "summary": "note=语义路由排序（历史成功率加权，冷启动先验已标注）",
+   "payload": {
+    "step_id": "s1",
+    "ranked": [],
+    "method": "none",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "arrival_s": 113.421,
+   "wall": "2026-12-17T04:16:40.016831+00:00",
+   "type": "evidence.added",
+   "seq": 69,
+   "occurred_at": "2026-12-17T04:16:39.996395+00:00",
+   "step_id": "s1",
+   "agent_role": null,
+   "payload_bytes": 531,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_10d14c87_ev_4a41ced2848b4a01",
+    "source": "child_run:run_9c0a6bb210d14c87",
+    "summary": "等待用户补充店铺、时间范围和退款口径；必要信息确认前不执行店铺数据查询。"
+   }
+  },
+  {
+   "arrival_s": 113.438,
+   "wall": "2026-12-17T04:16:40.033823+00:00",
+   "type": "evidence.added",
+   "seq": 70,
+   "occurred_at": "2026-12-17T04:16:40.016232+00:00",
+   "step_id": "s1",
+   "agent_role": null,
+   "payload_bytes": 531,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_10d14c87_ev_96dc9a6492e94507",
+    "source": "child_run:run_9c0a6bb210d14c87",
+    "summary": "等待用户补充店铺、时间范围和退款口径；必要信息确认前不执行店铺数据查询。"
+   }
+  },
+  {
+   "arrival_s": 113.482,
+   "wall": "2026-12-17T04:16:40.078316+00:00",
+   "type": "evidence.added",
+   "seq": 71,
+   "occurred_at": "2026-12-17T04:16:40.058416+00:00",
+   "step_id": "s1",
+   "agent_role": null,
+   "payload_bytes": 531,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_10d14c87_ev_8be67b7f08b94ccc",
+    "source": "child_run:run_9c0a6bb210d14c87",
+    "summary": "等待用户补充店铺、时间范围和退款口径；必要信息确认前不执行店铺数据查询。"
+   }
+  },
+  {
+   "arrival_s": 113.551,
+   "wall": "2026-12-17T04:16:40.147154+00:00",
+   "type": "budget.updated",
+   "seq": 72,
+   "occurred_at": "2026-12-17T04:16:40.130127+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 538,
+   "summary": "keys=['action', 'credits_actual', 'usage', 'used']",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 4,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 113.614,
+   "wall": "2026-12-17T04:16:40.210359+00:00",
+   "type": "agent.completed",
+   "seq": 73,
+   "occurred_at": "2026-12-17T04:16:40.191126+00:00",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "payload_bytes": 805,
+   "summary": "keys=['child_run_id', 'credits_used', 'evidence_ids', 'merged_evidence_ids', 'result_quality', 'role', 'step_id', 'summary']",
+   "payload": {
+    "child_run_id": "run_9c0a6bb210d14c87",
+    "role": "Supervisor",
+    "step_id": "s1",
+    "summary": "等待用户补充店铺、时间范围和退款口径；必要信息确认前不执行店铺数据查询。",
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_10d14c87_ev_4a41ced2848b4a01",
+     "ev_merge_10d14c87_ev_96dc9a6492e94507",
+     "ev_merge_10d14c87_ev_8be67b7f08b94ccc"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "arrival_s": 113.652,
+   "wall": "2026-12-17T04:16:40.248430+00:00",
+   "type": "reflection.round",
+   "seq": 74,
+   "occurred_at": "2026-12-17T04:16:40.232277+00:00",
+   "step_id": "s1",
+   "agent_role": null,
+   "payload_bytes": 990,
+   "summary": "note=步末证据 3 条，独立来源 0 个，置信度 0.25; phase=step_end; round=1; decision=gap_noted",
+   "payload": {
+    "round": 1,
+    "phase": "step_end",
+    "step_id": "s1",
+    "present_kinds": [
+     "case"
+    ],
+    "missing_kinds": [],
+    "sufficient": false,
+    "note": "步末证据 3 条，独立来源 0 个，置信度 0.25",
+    "decision": "gap_noted",
+    "thinking_decision": "requery",
+    "confidence": 0.25,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 0 个 +0.00",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 3 条 -0.30"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [],
+     "produces_evidence_ids": []
+    },
+    "independent_source_count": 0,
+    "independent_sources": [],
+    "evidence_count": 3,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "arrival_s": 113.708,
+   "wall": "2026-12-17T04:16:40.304426+00:00",
+   "type": "budget.updated",
+   "seq": 75,
+   "occurred_at": "2026-12-17T04:16:40.283597+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 521,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 2,
+     "steps_used": 1,
+     "tool_calls_reserved": 4,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 113.766,
+   "wall": "2026-12-17T04:16:40.361903+00:00",
+   "type": "budget.updated",
+   "seq": 76,
+   "occurred_at": "2026-12-17T04:16:40.342875+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 521,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 3,
+     "steps_used": 1,
+     "tool_calls_reserved": 8,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 113.865,
+   "wall": "2026-12-17T04:16:40.461057+00:00",
+   "type": "agent.delegated",
+   "seq": 77,
+   "occurred_at": "2026-12-17T04:16:40.445386+00:00",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "payload_bytes": 814,
+   "summary": "keys=['allowed_tools', 'budget_slice', 'child_run_id', 'evidence_ids', 'resource_ids', 'role', 'step_id', 'sub_goal']",
+   "payload": {
+    "child_run_id": "run_2a6b62db49904a5a",
+    "role": "Analyst",
+    "step_id": "s2",
+    "sub_goal": "列出订单、库存和退款相关数据源；仅根据返回信息记录可用性、更新时间和覆盖范围，未返回的信息标记为未知，不将数据源存在等同于连接正常。",
+    "allowed_tools": [
+     "list_data_sources"
+    ],
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "arrival_s": 113.909,
+   "wall": "2026-12-17T04:16:40.505069+00:00",
+   "type": "agent.started",
+   "seq": 78,
+   "occurred_at": "2026-12-17T04:16:40.482622+00:00",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "payload_bytes": 388,
+   "summary": "keys=['child_run_id', 'role', 'step_id']",
+   "payload": {
+    "child_run_id": "run_2a6b62db49904a5a",
+    "role": "Analyst",
+    "step_id": "s2"
+   }
+  },
+  {
+   "arrival_s": 116.996,
+   "wall": "2026-12-17T04:16:43.591644+00:00",
+   "type": "tool.routed",
+   "seq": 79,
+   "occurred_at": "2026-12-17T04:16:43.570222+00:00",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "payload_bytes": 770,
+   "summary": "note=语义路由排序（历史成功率加权，冷启动先验已标注）",
+   "payload": {
+    "step_id": "s2",
+    "ranked": [
+     {
+      "tool": "list_data_sources",
+      "score": 0.5056,
+      "semantic": 0.6172,
+      "lexical": 0.1875,
+      "history_rate": 0.9048,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "data_source"
+      ],
+      "cold_start": false,
+      "history_calls": 17,
+      "order": 0
+     }
+    ],
+    "method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "arrival_s": 117.085,
+   "wall": "2026-12-17T04:16:43.681444+00:00",
+   "type": "budget.updated",
+   "seq": 80,
+   "occurred_at": "2026-12-17T04:16:43.659034+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 521,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 3,
+     "steps_used": 1,
+     "tool_calls_reserved": 9,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 117.126,
+   "wall": "2026-12-17T04:16:43.721610+00:00",
+   "type": "tool.started",
+   "seq": 81,
+   "occurred_at": "2026-12-17T04:16:43.703560+00:00",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "payload_bytes": 568,
+   "summary": "tool=list_data_sources",
+   "payload": {
+    "tool": "list_data_sources",
+    "tool_call_id": "run_3583f50244094650:s2:list_data_sources:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s2:list_data_sources:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 117.229,
+   "wall": "2026-12-17T04:16:43.824939+00:00",
+   "type": "tool.result_compressed",
+   "seq": 82,
+   "occurred_at": "2026-12-17T04:16:43.807281+00:00",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "payload_bytes": 769,
+   "summary": "tool=list_data_sources; note=长结果已压缩进上下文，原文可回查",
+   "payload": {
+    "tool": "list_data_sources",
+    "tool_call_id": "run_3583f50244094650:s2:list_data_sources:44136fa355b3678a",
+    "blob_id": "blob:763d1d5b70e6e8add866cbdf",
+    "content_hash": "763d1d5b70e6e8add866cbdf17c955082ab7bb77d4e8236ccb56321b9f563f15",
+    "compression_ratio": 0.1566,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_3583f50244094650:s2:list_data_sources:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 117.276,
+   "wall": "2026-12-17T04:16:43.871570+00:00",
+   "type": "tool.completed",
+   "seq": 83,
+   "occurred_at": "2026-12-17T04:16:43.847295+00:00",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "payload_bytes": 1830,
+   "summary": "status=succeeded; tool=list_data_sources; human_summary=已完成 list_data_sources，获得 34 条结果; duration_ms=18",
+   "payload": {
+    "tool": "list_data_sources",
+    "tool_call_id": "run_3583f50244094650:s2:list_data_sources:44136fa355b3678a",
+    "status": "succeeded",
+    "human_summary": "已完成 list_data_sources，获得 34 条结果",
+    "detail": "items×34",
+    "summary": "items×34",
+    "context_summary": "{\"items\": [{\"id\": \"bilibili-popular\", \"name\": \"B站热门\", \"status\": \"failed\", \"platform\": \"bilibili\", \"tier\": \"A\", \"method\": \"公开 API 真请求\", \"last_checked\": \"2026-12-14T13:23:55.329733+00:00\", \"last_ok_at\": \"2026-12-13T10:05:39.978558+00:00\", \"data_time\": \"2026-12-13T10:05:39.978558+00:00\", \"last_count\": 10, \"last_latency_ms\": 583.3, \"last_error\": \"[SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1000)\", \"probe_checked_at\": \"2026-12-14T13:23:55.590165+00:00\", \"probe_ok\": false, \"ttl_seconds\": 600, \"detail\": \"[SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1000)\"}, {\"id\": \"hackernews…[截断,原文2930字]",
+    "compression": {
+     "blob_id": "blob:763d1d5b70e6e8add866cbdf",
+     "content_hash": "763d1d5b70e6e8add866cbdf17c955082ab7bb77d4e8236ccb56321b9f563f15",
+     "compression_ratio": 0.1566,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 34,
+     "items": [],
+     "sources": [
+      "list_data_sources"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 18,
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s2:list_data_sources:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 117.32,
+   "wall": "2026-12-17T04:16:43.915848+00:00",
+   "type": "evidence.added",
+   "seq": 84,
+   "occurred_at": "2026-12-17T04:16:43.897655+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 679,
+   "summary": "keys=['domain', 'evidence_id', 'is_demo', 'quality_scope', 'source', 'summary']",
+   "payload": {
+    "source": "list_data_sources",
+    "summary": "{'items': [{'id': 'bilibili-popular', 'name': 'B站热门', 'platform': 'bilibili', 'tier': 'A', 'method': '公开 API 真请求', 'status': 'failed', 'last_checked': '2026-12-14T13:23:55.329733+00:00', 'last_ok_at':",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_ad6a09feae0a456c"
+   }
+  },
+  {
+   "arrival_s": 117.448,
+   "wall": "2026-12-17T04:16:44.044251+00:00",
+   "type": "evidence.added",
+   "seq": 85,
+   "occurred_at": "2026-12-17T04:16:43.981176+00:00",
+   "step_id": "s2",
+   "agent_role": null,
+   "payload_bytes": 621,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_49904a5a_ev_4a41ced2848b4a01",
+    "source": "child_run:run_2a6b62db49904a5a",
+    "summary": "列出订单、库存和退款相关数据源；仅根据返回信息记录可用性、更新时间和覆盖范围，未返回的信息标记为未知，不将数据源存在等同于连接正常。"
+   }
+  },
+  {
+   "arrival_s": 117.492,
+   "wall": "2026-12-17T04:16:44.087497+00:00",
+   "type": "evidence.added",
+   "seq": 86,
+   "occurred_at": "2026-12-17T04:16:44.066612+00:00",
+   "step_id": "s2",
+   "agent_role": null,
+   "payload_bytes": 621,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_49904a5a_ev_96dc9a6492e94507",
+    "source": "child_run:run_2a6b62db49904a5a",
+    "summary": "列出订单、库存和退款相关数据源；仅根据返回信息记录可用性、更新时间和覆盖范围，未返回的信息标记为未知，不将数据源存在等同于连接正常。"
+   }
+  },
+  {
+   "arrival_s": 117.533,
+   "wall": "2026-12-17T04:16:44.128532+00:00",
+   "type": "evidence.added",
+   "seq": 87,
+   "occurred_at": "2026-12-17T04:16:44.112225+00:00",
+   "step_id": "s2",
+   "agent_role": null,
+   "payload_bytes": 621,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_49904a5a_ev_8be67b7f08b94ccc",
+    "source": "child_run:run_2a6b62db49904a5a",
+    "summary": "列出订单、库存和退款相关数据源；仅根据返回信息记录可用性、更新时间和覆盖范围，未返回的信息标记为未知，不将数据源存在等同于连接正常。"
+   }
+  },
+  {
+   "arrival_s": 117.551,
+   "wall": "2026-12-17T04:16:44.146548+00:00",
+   "type": "evidence.added",
+   "seq": 88,
+   "occurred_at": "2026-12-17T04:16:44.130558+00:00",
+   "step_id": "s2",
+   "agent_role": null,
+   "payload_bytes": 621,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_49904a5a_ev_ad6a09feae0a456c",
+    "source": "child_run:run_2a6b62db49904a5a",
+    "summary": "列出订单、库存和退款相关数据源；仅根据返回信息记录可用性、更新时间和覆盖范围，未返回的信息标记为未知，不将数据源存在等同于连接正常。"
+   }
+  },
+  {
+   "arrival_s": 117.622,
+   "wall": "2026-12-17T04:16:44.217801+00:00",
+   "type": "budget.updated",
+   "seq": 89,
+   "occurred_at": "2026-12-17T04:16:44.200190+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 538,
+   "summary": "keys=['action', 'credits_actual', 'usage', 'used']",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 2,
+     "steps_used": 2,
+     "tool_calls_reserved": 9,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 117.696,
+   "wall": "2026-12-17T04:16:44.292094+00:00",
+   "type": "agent.completed",
+   "seq": 90,
+   "occurred_at": "2026-12-17T04:16:44.275360+00:00",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "payload_bytes": 953,
+   "summary": "keys=['child_run_id', 'credits_used', 'evidence_ids', 'merged_evidence_ids', 'result_quality', 'role', 'step_id', 'summary']",
+   "payload": {
+    "child_run_id": "run_2a6b62db49904a5a",
+    "role": "Analyst",
+    "step_id": "s2",
+    "summary": "列出订单、库存和退款相关数据源；仅根据返回信息记录可用性、更新时间和覆盖范围，未返回的信息标记为未知，不将数据源存在等同于连接正常。",
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc",
+     "ev_ad6a09feae0a456c"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_49904a5a_ev_4a41ced2848b4a01",
+     "ev_merge_49904a5a_ev_96dc9a6492e94507",
+     "ev_merge_49904a5a_ev_8be67b7f08b94ccc",
+     "ev_merge_49904a5a_ev_ad6a09feae0a456c"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "arrival_s": 117.736,
+   "wall": "2026-12-17T04:16:44.332358+00:00",
+   "type": "reflection.round",
+   "seq": 91,
+   "occurred_at": "2026-12-17T04:16:44.315351+00:00",
+   "step_id": "s2",
+   "agent_role": null,
+   "payload_bytes": 1053,
+   "summary": "note=步末证据 4 条，独立来源 1 个，置信度 0.333; phase=step_end; round=2; decision=gap_noted",
+   "payload": {
+    "round": 2,
+    "phase": "step_end",
+    "step_id": "s2",
+    "present_kinds": [
+     "case",
+     "list_data_sources"
+    ],
+    "missing_kinds": [],
+    "sufficient": false,
+    "note": "步末证据 4 条，独立来源 1 个，置信度 0.333",
+    "decision": "gap_noted",
+    "thinking_decision": "requery",
+    "confidence": 0.333,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 1 个 +0.08",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 3 条 -0.30"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [],
+     "produces_evidence_ids": [
+      "ev_ad6a09feae0a456c"
+     ]
+    },
+    "independent_source_count": 1,
+    "independent_sources": [
+     "list_data_sources"
+    ],
+    "evidence_count": 4,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "arrival_s": 117.836,
+   "wall": "2026-12-17T04:16:44.432170+00:00",
+   "type": "budget.updated",
+   "seq": 92,
+   "occurred_at": "2026-12-17T04:16:44.415200+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 521,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 3,
+     "steps_used": 2,
+     "tool_calls_reserved": 9,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 117.897,
+   "wall": "2026-12-17T04:16:44.492693+00:00",
+   "type": "budget.updated",
+   "seq": 93,
+   "occurred_at": "2026-12-17T04:16:44.473345+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 522,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 4,
+     "steps_used": 2,
+     "tool_calls_reserved": 13,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 118.008,
+   "wall": "2026-12-17T04:16:44.603649+00:00",
+   "type": "agent.delegated",
+   "seq": 94,
+   "occurred_at": "2026-12-17T04:16:44.587250+00:00",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "payload_bytes": 861,
+   "summary": "keys=['allowed_tools', 'budget_slice', 'child_run_id', 'evidence_ids', 'resource_ids', 'role', 'step_id', 'sub_goal']",
+   "payload": {
+    "child_run_id": "run_3ac3b344362f4b8d",
+    "role": "Orders",
+    "step_id": "s3",
+    "sub_goal": "识别授权扫描结果中的订单异常；仅汇总结果实际提供的订单指标，不用异常样本推算全店订单量或金额。全量指标及同期比较缺少数据时明确标注，并请求补充数据。",
+    "allowed_tools": [
+     "orders.anomaly_scan"
+    ],
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc",
+     "ev_ad6a09feae0a456c"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "arrival_s": 118.046,
+   "wall": "2026-12-17T04:16:44.642021+00:00",
+   "type": "agent.started",
+   "seq": 95,
+   "occurred_at": "2026-12-17T04:16:44.625898+00:00",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "payload_bytes": 386,
+   "summary": "keys=['child_run_id', 'role', 'step_id']",
+   "payload": {
+    "child_run_id": "run_3ac3b344362f4b8d",
+    "role": "Orders",
+    "step_id": "s3"
+   }
+  },
+  {
+   "arrival_s": 118.106,
+   "wall": "2026-12-17T04:16:44.701567+00:00",
+   "type": "tool.routed",
+   "seq": 96,
+   "occurred_at": "2026-12-17T04:16:44.685292+00:00",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "payload_bytes": 766,
+   "summary": "note=语义路由排序（历史成功率加权，冷启动先验已标注）",
+   "payload": {
+    "step_id": "s3",
+    "ranked": [
+     {
+      "tool": "orders.anomaly_scan",
+      "score": 0.5521,
+      "semantic": 0.6836,
+      "lexical": 0.2169,
+      "history_rate": 0.9512,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "orders"
+      ],
+      "cold_start": false,
+      "history_calls": 37,
+      "order": 0
+     }
+    ],
+    "method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "arrival_s": 118.265,
+   "wall": "2026-12-17T04:16:44.861024+00:00",
+   "type": "budget.updated",
+   "seq": 97,
+   "occurred_at": "2026-12-17T04:16:44.844377+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 522,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 4,
+     "steps_used": 2,
+     "tool_calls_reserved": 14,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 118.304,
+   "wall": "2026-12-17T04:16:44.899953+00:00",
+   "type": "tool.started",
+   "seq": 98,
+   "occurred_at": "2026-12-17T04:16:44.883444+00:00",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "payload_bytes": 570,
+   "summary": "tool=orders.anomaly_scan",
+   "payload": {
+    "tool": "orders.anomaly_scan",
+    "tool_call_id": "run_3583f50244094650:s3:orders.anomaly_scan:9789fa868556a720",
+    "args_summary": "days=7",
+    "args_keys": [
+     "days"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s3:orders.anomaly_scan:9789fa868556a720"
+   }
+  },
+  {
+   "arrival_s": 118.477,
+   "wall": "2026-12-17T04:16:45.073105+00:00",
+   "type": "tool.result_compressed",
+   "seq": 99,
+   "occurred_at": "2026-12-17T04:16:45.055128+00:00",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "payload_bytes": 774,
+   "summary": "tool=orders.anomaly_scan; note=长结果已压缩进上下文，原文可回查",
+   "payload": {
+    "tool": "orders.anomaly_scan",
+    "tool_call_id": "run_3583f50244094650:s3:orders.anomaly_scan:9789fa868556a720",
+    "blob_id": "blob:9264d2243d48f54d30ba0431",
+    "content_hash": "9264d2243d48f54d30ba0431907b954ab5855c0e52e105f676074312e5d9ab80",
+    "compression_ratio": 0.6955,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_3583f50244094650:s3:orders.anomaly_scan:9789fa868556a720"
+   }
+  },
+  {
+   "arrival_s": 118.516,
+   "wall": "2026-12-17T04:16:45.112037+00:00",
+   "type": "tool.completed",
+   "seq": 100,
+   "occurred_at": "2026-12-17T04:16:45.094429+00:00",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "payload_bytes": 2386,
+   "summary": "status=succeeded; tool=orders.anomaly_scan; human_summary=已扫描 5 条订单，发现异常 8 条; duration_ms=62",
+   "payload": {
+    "tool": "orders.anomaly_scan",
+    "tool_call_id": "run_3583f50244094650:s3:orders.anomaly_scan:9789fa868556a720",
+    "status": "succeeded",
+    "human_summary": "已扫描 5 条订单，发现异常 8 条",
+    "detail": "anomalies×8，basis_note=规则巡检口径：超时未发货=待发货且下单超阈值；退款激增=近N，params{…}，scanned_at=2026-12-17T04:16:44.918322+00:，summary{…}，total_orders_scanned=5",
+    "summary": "anomalies×8，basis_note=规则巡检口径：超时未发货=待发货且下单超阈值；退款激增=近N，params{…}，scanned_at=2026-12-17T04:16:44.918322+00:，summary{…}，total_orders_scanned=5",
+    "context_summary": "{\"scanned_at\": \"2026-12-17T04:16:44.918322+00:00\", \"params\": {\"overdue_hours\": 48, \"refund_window_days\": 7, \"refund_spike_ratio\": 1.5}, \"basis_note\": \"规则巡检口径：超时未发货=待发货且下单超阈值；退款激增=近N天退款率较前周期突升；地址异常=省市缺失或含异常标记。\", \"total_orders_scanned\": 5, \"anomalies\": [{\"type\": \"overdue_ship\", \"type_label\": \"超时未发货\", \"severity\": \"high\", \"order_id\": 2, \"order_no\": \"BL-001\", \"platform\": \"taobao\", \"platform_label\": \"淘宝\", \"product_name\": \"宠物喂食器 Pro\", \"evidence\": {\"ordered_at\": \"2026-12-10T11:03:37.164409+00:00\", \"age_hours\": 161.2, \"threshold_hours\": 48}, \"basis\": \"待发货且下单距今 161.2 小时 > 阈值 48 小时\", \"suggestion\": \"优先安排发…[截断,原文2124字]",
+    "compression": {
+     "blob_id": "blob:9264d2243d48f54d30ba0431",
+     "content_hash": "9264d2243d48f54d30ba0431907b954ab5855c0e52e105f676074312e5d9ab80",
+     "compression_ratio": 0.6955,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 8,
+     "items": [],
+     "sources": [
+      "orders.anomaly_scan"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 62,
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s3:orders.anomaly_scan:9789fa868556a720"
+   }
+  },
+  {
+   "arrival_s": 118.562,
+   "wall": "2026-12-17T04:16:45.157967+00:00",
+   "type": "evidence.added",
+   "seq": 101,
+   "occurred_at": "2026-12-17T04:16:45.140827+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 756,
+   "summary": "keys=['domain', 'evidence_id', 'is_demo', 'quality_scope', 'source', 'summary']",
+   "payload": {
+    "source": "orders.anomaly_scan",
+    "summary": "{'scanned_at': '2026-12-17T04:16:44.918322+00:00', 'params': {'overdue_hours': 48, 'refund_window_days': 7, 'refund_spike_ratio': 1.5}, 'basis_note': '规则巡检口径：超时未发货=待发货且下单超阈值；退款激增=近N天退款率较前周期突升；地址异常=省市缺",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_f9e27eaf39f24aa0"
+   }
+  },
+  {
+   "arrival_s": 118.638,
+   "wall": "2026-12-17T04:16:45.233656+00:00",
+   "type": "evidence.added",
+   "seq": 102,
+   "occurred_at": "2026-12-17T04:16:45.216867+00:00",
+   "step_id": "s3",
+   "agent_role": null,
+   "payload_bytes": 646,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_362f4b8d_ev_4a41ced2848b4a01",
+    "source": "child_run:run_3ac3b344362f4b8d",
+    "summary": "识别授权扫描结果中的订单异常；仅汇总结果实际提供的订单指标，不用异常样本推算全店订单量或金额。全量指标及同期比较缺少数据时明确标注，并请求补充数据。"
+   }
+  },
+  {
+   "arrival_s": 118.677,
+   "wall": "2026-12-17T04:16:45.273266+00:00",
+   "type": "evidence.added",
+   "seq": 103,
+   "occurred_at": "2026-12-17T04:16:45.256217+00:00",
+   "step_id": "s3",
+   "agent_role": null,
+   "payload_bytes": 646,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_362f4b8d_ev_96dc9a6492e94507",
+    "source": "child_run:run_3ac3b344362f4b8d",
+    "summary": "识别授权扫描结果中的订单异常；仅汇总结果实际提供的订单指标，不用异常样本推算全店订单量或金额。全量指标及同期比较缺少数据时明确标注，并请求补充数据。"
+   }
+  },
+  {
+   "arrival_s": 118.697,
+   "wall": "2026-12-17T04:16:45.292767+00:00",
+   "type": "evidence.added",
+   "seq": 104,
+   "occurred_at": "2026-12-17T04:16:45.275334+00:00",
+   "step_id": "s3",
+   "agent_role": null,
+   "payload_bytes": 646,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_362f4b8d_ev_8be67b7f08b94ccc",
+    "source": "child_run:run_3ac3b344362f4b8d",
+    "summary": "识别授权扫描结果中的订单异常；仅汇总结果实际提供的订单指标，不用异常样本推算全店订单量或金额。全量指标及同期比较缺少数据时明确标注，并请求补充数据。"
+   }
+  },
+  {
+   "arrival_s": 118.74,
+   "wall": "2026-12-17T04:16:45.335674+00:00",
+   "type": "evidence.added",
+   "seq": 105,
+   "occurred_at": "2026-12-17T04:16:45.318420+00:00",
+   "step_id": "s3",
+   "agent_role": null,
+   "payload_bytes": 646,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_362f4b8d_ev_ad6a09feae0a456c",
+    "source": "child_run:run_3ac3b344362f4b8d",
+    "summary": "识别授权扫描结果中的订单异常；仅汇总结果实际提供的订单指标，不用异常样本推算全店订单量或金额。全量指标及同期比较缺少数据时明确标注，并请求补充数据。"
+   }
+  },
+  {
+   "arrival_s": 118.762,
+   "wall": "2026-12-17T04:16:45.358266+00:00",
+   "type": "evidence.added",
+   "seq": 106,
+   "occurred_at": "2026-12-17T04:16:45.338277+00:00",
+   "step_id": "s3",
+   "agent_role": null,
+   "payload_bytes": 646,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_362f4b8d_ev_f9e27eaf39f24aa0",
+    "source": "child_run:run_3ac3b344362f4b8d",
+    "summary": "识别授权扫描结果中的订单异常；仅汇总结果实际提供的订单指标，不用异常样本推算全店订单量或金额。全量指标及同期比较缺少数据时明确标注，并请求补充数据。"
+   }
+  },
+  {
+   "arrival_s": 118.87,
+   "wall": "2026-12-17T04:16:45.465840+00:00",
+   "type": "budget.updated",
+   "seq": 107,
+   "occurred_at": "2026-12-17T04:16:45.446728+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 540,
+   "summary": "keys=['action', 'credits_actual', 'usage', 'used']",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 3,
+     "steps_used": 3,
+     "tool_calls_reserved": 14,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 118.927,
+   "wall": "2026-12-17T04:16:45.523218+00:00",
+   "type": "agent.completed",
+   "seq": 108,
+   "occurred_at": "2026-12-17T04:16:45.506717+00:00",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "payload_bytes": 1040,
+   "summary": "keys=['child_run_id', 'credits_used', 'evidence_ids', 'merged_evidence_ids', 'result_quality', 'role', 'step_id', 'summary']",
+   "payload": {
+    "child_run_id": "run_3ac3b344362f4b8d",
+    "role": "Orders",
+    "step_id": "s3",
+    "summary": "识别授权扫描结果中的订单异常；仅汇总结果实际提供的订单指标，不用异常样本推算全店订单量或金额。全量指标及同期比较缺少数据时明确标注，并请求补充数据。",
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc",
+     "ev_ad6a09feae0a456c",
+     "ev_f9e27eaf39f24aa0"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_362f4b8d_ev_4a41ced2848b4a01",
+     "ev_merge_362f4b8d_ev_96dc9a6492e94507",
+     "ev_merge_362f4b8d_ev_8be67b7f08b94ccc",
+     "ev_merge_362f4b8d_ev_ad6a09feae0a456c",
+     "ev_merge_362f4b8d_ev_f9e27eaf39f24aa0"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "arrival_s": 118.967,
+   "wall": "2026-12-17T04:16:45.563222+00:00",
+   "type": "assumption.verified",
+   "seq": 109,
+   "occurred_at": "2026-12-17T04:16:45.546613+00:00",
+   "step_id": "s3",
+   "agent_role": null,
+   "payload_bytes": 640,
+   "summary": "keys=['affected_step_ids', 'assumed_value', 'assumption_id', 'corrected_value', 'evidence_id', 'execution_mode', 'from_status', 'label']",
+   "payload": {
+    "assumption_id": "assumption:time_range",
+    "label": "时间范围默认近 7 天",
+    "from_status": "pending",
+    "to_status": "verified",
+    "assumed_value": null,
+    "corrected_value": null,
+    "evidence_id": "ev_f9e27eaf39f24aa0",
+    "affected_step_ids": [
+     "scan_orders",
+     "scan_inventory"
+    ],
+    "requires_replan": false,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "arrival_s": 118.985,
+   "wall": "2026-12-17T04:16:45.581247+00:00",
+   "type": "assumption.verified",
+   "seq": 110,
+   "occurred_at": "2026-12-17T04:16:45.564674+00:00",
+   "step_id": "s3",
+   "agent_role": null,
+   "payload_bytes": 637,
+   "summary": "keys=['affected_step_ids', 'assumed_value', 'assumption_id', 'corrected_value', 'evidence_id', 'execution_mode', 'from_status', 'label']",
+   "payload": {
+    "assumption_id": "assumption:shop_scope",
+    "label": "shop_scope",
+    "from_status": "pending",
+    "to_status": "verified",
+    "assumed_value": "全店",
+    "corrected_value": null,
+    "evidence_id": "ev_f9e27eaf39f24aa0",
+    "affected_step_ids": [
+     "scan_orders",
+     "scan_inventory",
+     "review"
+    ],
+    "requires_replan": false,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "arrival_s": 119.012,
+   "wall": "2026-12-17T04:16:45.607653+00:00",
+   "type": "reflection.round",
+   "seq": 111,
+   "occurred_at": "2026-12-17T04:16:45.582384+00:00",
+   "step_id": "s3",
+   "agent_role": null,
+   "payload_bytes": 1721,
+   "summary": "note=步末证据 5 条，独立来源 2 个，置信度 0.617; phase=step_end; round=3; decision=continue",
+   "payload": {
+    "round": 3,
+    "phase": "step_end",
+    "step_id": "s3",
+    "present_kinds": [
+     "case",
+     "list_data_sources",
+     "orders.anomaly_scan"
+    ],
+    "missing_kinds": [],
+    "sufficient": true,
+    "note": "步末证据 5 条，独立来源 2 个，置信度 0.617",
+    "decision": "continue",
+    "thinking_decision": "continue",
+    "confidence": 0.617,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 2 个 +0.17",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 1 条 -0.10"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [
+     {
+      "assumption_id": "assumption:time_range",
+      "label": "时间范围默认近 7 天",
+      "from_status": "pending",
+      "to_status": "verified",
+      "assumed_value": null,
+      "corrected_value": null,
+      "evidence_id": "ev_f9e27eaf39f24aa0",
+      "affected_step_ids": [
+       "scan_orders",
+       "scan_inventory"
+      ],
+      "requires_replan": false
+     },
+     {
+      "assumption_id": "assumption:shop_scope",
+      "label": "shop_scope",
+      "from_status": "pending",
+      "to_status": "verified",
+      "assumed_value": "全店",
+      "corrected_value": null,
+      "evidence_id": "ev_f9e27eaf39f24aa0",
+      "affected_step_ids": [
+       "scan_orders",
+       "scan_inventory",
+       "review"
+      ],
+      "requires_replan": false
+     }
+    ],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [
+      "ev_ad6a09feae0a456c"
+     ],
+     "produces_evidence_ids": [
+      "ev_f9e27eaf39f24aa0"
+     ]
+    },
+    "independent_source_count": 2,
+    "independent_sources": [
+     "list_data_sources",
+     "orders.anomaly_scan"
+    ],
+    "evidence_count": 5,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "arrival_s": 119.133,
+   "wall": "2026-12-17T04:16:45.729165+00:00",
+   "type": "budget.updated",
+   "seq": 112,
+   "occurred_at": "2026-12-17T04:16:45.701883+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 523,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 4,
+     "steps_used": 3,
+     "tool_calls_reserved": 14,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 119.156,
+   "wall": "2026-12-17T04:16:45.751988+00:00",
+   "type": "budget.updated",
+   "seq": 113,
+   "occurred_at": "2026-12-17T04:16:45.733854+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 523,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 5,
+     "steps_used": 3,
+     "tool_calls_reserved": 18,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 119.302,
+   "wall": "2026-12-17T04:16:45.897580+00:00",
+   "type": "agent.delegated",
+   "seq": 114,
+   "occurred_at": "2026-12-17T04:16:45.877316+00:00",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "payload_bytes": 850,
+   "summary": "keys=['allowed_tools', 'budget_slice', 'child_run_id', 'evidence_ids', 'resource_ids', 'role', 'step_id', 'sub_goal']",
+   "payload": {
+    "child_run_id": "run_d45b72464dbd4866",
+    "role": "Inventory",
+    "step_id": "s4",
+    "sub_goal": "汇总库存现状、缺货和低库存风险；区分当前快照与历史数据，仅在有历史库存和销量支持时分析期间变化及积压风险。",
+    "allowed_tools": [
+     "inventory.overview",
+     "inventory.low_stock"
+    ],
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc",
+     "ev_ad6a09feae0a456c",
+     "ev_f9e27eaf39f24aa0"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "arrival_s": 119.345,
+   "wall": "2026-12-17T04:16:45.940482+00:00",
+   "type": "agent.started",
+   "seq": 115,
+   "occurred_at": "2026-12-17T04:16:45.919756+00:00",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "payload_bytes": 393,
+   "summary": "keys=['child_run_id', 'role', 'step_id']",
+   "payload": {
+    "child_run_id": "run_d45b72464dbd4866",
+    "role": "Inventory",
+    "step_id": "s4"
+   }
+  },
+  {
+   "arrival_s": 119.396,
+   "wall": "2026-12-17T04:16:45.992319+00:00",
+   "type": "tool.routed",
+   "seq": 116,
+   "occurred_at": "2026-12-17T04:16:45.969858+00:00",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "payload_bytes": 1023,
+   "summary": "note=语义路由排序（历史成功率加权，冷启动先验已标注）",
+   "payload": {
+    "step_id": "s4",
+    "ranked": [
+     {
+      "tool": "inventory.low_stock",
+      "score": 0.5323,
+      "semantic": 0.6383,
+      "lexical": 0.2202,
+      "history_rate": 0.95,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "inventory"
+      ],
+      "cold_start": false,
+      "history_calls": 36,
+      "order": 1
+     },
+     {
+      "tool": "inventory.overview",
+      "score": 0.5262,
+      "semantic": 0.6177,
+      "lexical": 0.233,
+      "history_rate": 0.95,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "inventory"
+      ],
+      "cold_start": false,
+      "history_calls": 36,
+      "order": 0
+     }
+    ],
+    "method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "arrival_s": 119.481,
+   "wall": "2026-12-17T04:16:46.077255+00:00",
+   "type": "decider.decision",
+   "seq": 117,
+   "occurred_at": "2026-12-17T04:16:46.056394+00:00",
+   "step_id": "s4",
+   "agent_role": "Decider",
+   "payload_bytes": 1084,
+   "summary": "note=decider_model_not_enabled",
+   "payload": {
+    "questions": [
+     {
+      "name": "tool_route",
+      "kind": "choice",
+      "options": [
+       "inventory.low_stock",
+       "inventory.overview"
+      ]
+     }
+    ],
+    "input_summary": "步骤：识别库存风险；期望产出：汇总库存现状、缺货和低库存风险；区分当前快照与历史数据，仅在有历史库存和销量支持时分析期间变化及积压风险。；必需证据：[]；已有证据数：5；候选工具：inventory.low_stock、inventory.overview",
+    "answers": [
+     {
+      "name": "tool_route",
+      "kind": "choice",
+      "backend": "heuristic",
+      "choice": "inventory.low_stock",
+      "probabilities": {
+       "inventory.low_stock": 0.6,
+       "inventory.overview": 0.4
+      }
+     }
+    ],
+    "backend": "heuristic",
+    "heuristic": true,
+    "malformed": false,
+    "latency_ms": 1,
+    "model_role": "decider",
+    "note": "decider_model_not_enabled"
+   }
+  },
+  {
+   "arrival_s": 119.523,
+   "wall": "2026-12-17T04:16:46.119147+00:00",
+   "type": "tool.parallel_started",
+   "seq": 118,
+   "occurred_at": "2026-12-17T04:16:46.097834+00:00",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "payload_bytes": 491,
+   "summary": "note=无依赖工具并发取证（单飞去重，写工具不入组）",
+   "payload": {
+    "step_id": "s4",
+    "tools": [
+     "inventory.low_stock",
+     "inventory.overview"
+    ],
+    "group_size": 2,
+    "note": "无依赖工具并发取证（单飞去重，写工具不入组）"
+   }
+  },
+  {
+   "arrival_s": 119.64,
+   "wall": "2026-12-17T04:16:46.235598+00:00",
+   "type": "budget.updated",
+   "seq": 119,
+   "occurred_at": "2026-12-17T04:16:46.207361+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 523,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 5,
+     "steps_used": 3,
+     "tool_calls_reserved": 19,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 119.651,
+   "wall": "2026-12-17T04:16:46.246625+00:00",
+   "type": "budget.updated",
+   "seq": 120,
+   "occurred_at": "2026-12-17T04:16:46.219078+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 523,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 5,
+     "steps_used": 3,
+     "tool_calls_reserved": 19,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 119.71,
+   "wall": "2026-12-17T04:16:46.305741+00:00",
+   "type": "tool.started",
+   "seq": 121,
+   "occurred_at": "2026-12-17T04:16:46.277338+00:00",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "payload_bytes": 574,
+   "summary": "tool=inventory.overview",
+   "payload": {
+    "tool": "inventory.overview",
+    "tool_call_id": "run_3583f50244094650:s4:inventory.overview:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s4:inventory.overview:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 119.722,
+   "wall": "2026-12-17T04:16:46.317579+00:00",
+   "type": "tool.started",
+   "seq": 122,
+   "occurred_at": "2026-12-17T04:16:46.289469+00:00",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "payload_bytes": 577,
+   "summary": "tool=inventory.low_stock",
+   "payload": {
+    "tool": "inventory.low_stock",
+    "tool_call_id": "run_3583f50244094650:s4:inventory.low_stock:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s4:inventory.low_stock:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 119.954,
+   "wall": "2026-12-17T04:16:46.550157+00:00",
+   "type": "tool.completed",
+   "seq": 123,
+   "occurred_at": "2026-12-17T04:16:46.525482+00:00",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "payload_bytes": 1359,
+   "summary": "status=succeeded; tool=inventory.overview; human_summary=库存总览：共 4 个 SKU，低库存 3 个; duration_ms=53",
+   "payload": {
+    "tool": "inventory.overview",
+    "tool_call_id": "run_3583f50244094650:s4:inventory.overview:44136fa355b3678a",
+    "status": "succeeded",
+    "human_summary": "库存总览：共 4 个 SKU，低库存 3 个",
+    "detail": "data_as_of=2026-12-17T04:16:46.356701+00:，low_stock_count=3，total_skus=4",
+    "summary": "data_as_of=2026-12-17T04:16:46.356701+00:，low_stock_count=3，total_skus=4",
+    "context_summary": "{\"total_skus\": 4, \"low_stock_count\": 3, \"data_as_of\": \"2026-12-17T04:16:46.356701+00:00\"}",
+    "compression": {
+     "blob_id": "blob:ecbfc76b2f630a6ac2fef9b9",
+     "content_hash": "ecbfc76b2f630a6ac2fef9b9366b0e5fabf8df315da59f8e2bbc1c3b23e6d25b",
+     "compression_ratio": 1.0,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 1,
+     "items": [],
+     "sources": [
+      "inventory.overview"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 53,
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s4:inventory.overview:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 119.967,
+   "wall": "2026-12-17T04:16:46.563344+00:00",
+   "type": "tool.completed",
+   "seq": 124,
+   "occurred_at": "2026-12-17T04:16:46.535664+00:00",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "payload_bytes": 2267,
+   "summary": "status=succeeded; tool=inventory.low_stock; human_summary=已检查库存：低库存 3 个 SKU; duration_ms=43",
+   "payload": {
+    "tool": "inventory.low_stock",
+    "tool_call_id": "run_3583f50244094650:s4:inventory.low_stock:44136fa355b3678a",
+    "status": "succeeded",
+    "human_summary": "已检查库存：低库存 3 个 SKU",
+    "detail": "channel_filter=，channels×0，data_as_of=2026-12-17T04:16:46.358637+00:，generated_at=2026-12-17T04:16:46.358644+00:，items×3，layer_basis=数量口径：在手=台账库存；已占用=待发货订单匹配数量（按 S",
+    "summary": "channel_filter=，channels×0，data_as_of=2026-12-17T04:16:46.358637+00:，generated_at=2026-12-17T04:16:46.358644+00:，items×3，layer_basis=数量口径：在手=台账库存；已占用=待发货订单匹配数量（按 S",
+    "context_summary": "{\"total\": 3, \"items\": [{\"source\": \"manual\", \"created_at\": \"2026-12-15T15:41:31.063314+00:00\", \"updated_at\": \"2026-12-15T15:41:31.063314+00:00\", \"id\": \"sku-770a05defa\", \"sku_code\": \"SKU-1\", \"product_name\": \"车载香氛\", \"spec\": \"\", \"quantity\": 2, \"alert_threshold\": 10, \"warehouse\": \"\", \"channel\": \"\", \"low_stock\": true, \"shortage_to_threshold\": 8, \"on_hand\": 2, \"committed\": 2, \"in_transit\": 0, \"available\": 0, \"sales_qty_30d\": 2.0, \"daily_avg_30d\": 0.067, \"sellable_days\": 29.9, \"sellable_note\": null}, {\"source\": \"manual\", \"created_at\": \"2026-12-15T15:41:31.534861+00:00\", \"updated_at\": \"2026-12-15T15:41…[截断,原文1864字]",
+    "compression": {
+     "blob_id": "blob:2b9266e0993b7108a77a3107",
+     "content_hash": "2b9266e0993b7108a77a3107eb98e0a6639a05ead87129ba7f03730006baba05",
+     "compression_ratio": 1.0,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 3,
+     "items": [],
+     "sources": [
+      "inventory.low_stock"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 43,
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s4:inventory.low_stock:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 120.012,
+   "wall": "2026-12-17T04:16:46.607846+00:00",
+   "type": "evidence.added",
+   "seq": 125,
+   "occurred_at": "2026-12-17T04:16:46.591012+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 674,
+   "summary": "keys=['domain', 'evidence_id', 'is_demo', 'quality_scope', 'source', 'summary']",
+   "payload": {
+    "source": "inventory.low_stock",
+    "summary": "{'items': [{'id': 'sku-770a05defa', 'sku_code': 'SKU-1', 'product_name': '车载香氛', 'spec': '', 'quantity': 2, 'alert_threshold': 10, 'warehouse': '', 'channel': '', 'source': 'manual', 'created_at': '20",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_60046748620b45ab"
+   }
+  },
+  {
+   "arrival_s": 120.053,
+   "wall": "2026-12-17T04:16:46.649223+00:00",
+   "type": "evidence.added",
+   "seq": 126,
+   "occurred_at": "2026-12-17T04:16:46.631751+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 554,
+   "summary": "keys=['domain', 'evidence_id', 'is_demo', 'quality_scope', 'source', 'summary']",
+   "payload": {
+    "source": "inventory.overview",
+    "summary": "{'total_skus': 4, 'low_stock_count': 3, 'data_as_of': '2026-12-17T04:16:46.356701+00:00'}",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_6e93da24e80a4a73"
+   }
+  },
+  {
+   "arrival_s": 120.125,
+   "wall": "2026-12-17T04:16:46.720895+00:00",
+   "type": "evidence.added",
+   "seq": 127,
+   "occurred_at": "2026-12-17T04:16:46.703199+00:00",
+   "step_id": "s4",
+   "agent_role": null,
+   "payload_bytes": 583,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_4dbd4866_ev_4a41ced2848b4a01",
+    "source": "child_run:run_d45b72464dbd4866",
+    "summary": "汇总库存现状、缺货和低库存风险；区分当前快照与历史数据，仅在有历史库存和销量支持时分析期间变化及积压风险。"
+   }
+  },
+  {
+   "arrival_s": 120.167,
+   "wall": "2026-12-17T04:16:46.763054+00:00",
+   "type": "evidence.added",
+   "seq": 128,
+   "occurred_at": "2026-12-17T04:16:46.746484+00:00",
+   "step_id": "s4",
+   "agent_role": null,
+   "payload_bytes": 583,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_4dbd4866_ev_96dc9a6492e94507",
+    "source": "child_run:run_d45b72464dbd4866",
+    "summary": "汇总库存现状、缺货和低库存风险；区分当前快照与历史数据，仅在有历史库存和销量支持时分析期间变化及积压风险。"
+   }
+  },
+  {
+   "arrival_s": 120.207,
+   "wall": "2026-12-17T04:16:46.803014+00:00",
+   "type": "evidence.added",
+   "seq": 129,
+   "occurred_at": "2026-12-17T04:16:46.785580+00:00",
+   "step_id": "s4",
+   "agent_role": null,
+   "payload_bytes": 583,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_4dbd4866_ev_8be67b7f08b94ccc",
+    "source": "child_run:run_d45b72464dbd4866",
+    "summary": "汇总库存现状、缺货和低库存风险；区分当前快照与历史数据，仅在有历史库存和销量支持时分析期间变化及积压风险。"
+   }
+  },
+  {
+   "arrival_s": 120.275,
+   "wall": "2026-12-17T04:16:46.870982+00:00",
+   "type": "evidence.added",
+   "seq": 130,
+   "occurred_at": "2026-12-17T04:16:46.840921+00:00",
+   "step_id": "s4",
+   "agent_role": null,
+   "payload_bytes": 583,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_4dbd4866_ev_ad6a09feae0a456c",
+    "source": "child_run:run_d45b72464dbd4866",
+    "summary": "汇总库存现状、缺货和低库存风险；区分当前快照与历史数据，仅在有历史库存和销量支持时分析期间变化及积压风险。"
+   }
+  },
+  {
+   "arrival_s": 120.329,
+   "wall": "2026-12-17T04:16:46.924836+00:00",
+   "type": "evidence.added",
+   "seq": 131,
+   "occurred_at": "2026-12-17T04:16:46.902593+00:00",
+   "step_id": "s4",
+   "agent_role": null,
+   "payload_bytes": 583,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_4dbd4866_ev_f9e27eaf39f24aa0",
+    "source": "child_run:run_d45b72464dbd4866",
+    "summary": "汇总库存现状、缺货和低库存风险；区分当前快照与历史数据，仅在有历史库存和销量支持时分析期间变化及积压风险。"
+   }
+  },
+  {
+   "arrival_s": 120.374,
+   "wall": "2026-12-17T04:16:46.970309+00:00",
+   "type": "evidence.added",
+   "seq": 132,
+   "occurred_at": "2026-12-17T04:16:46.952690+00:00",
+   "step_id": "s4",
+   "agent_role": null,
+   "payload_bytes": 583,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_4dbd4866_ev_60046748620b45ab",
+    "source": "child_run:run_d45b72464dbd4866",
+    "summary": "汇总库存现状、缺货和低库存风险；区分当前快照与历史数据，仅在有历史库存和销量支持时分析期间变化及积压风险。"
+   }
+  },
+  {
+   "arrival_s": 120.492,
+   "wall": "2026-12-17T04:16:47.088413+00:00",
+   "type": "evidence.added",
+   "seq": 133,
+   "occurred_at": "2026-12-17T04:16:47.060609+00:00",
+   "step_id": "s4",
+   "agent_role": null,
+   "payload_bytes": 583,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_4dbd4866_ev_6e93da24e80a4a73",
+    "source": "child_run:run_d45b72464dbd4866",
+    "summary": "汇总库存现状、缺货和低库存风险；区分当前快照与历史数据，仅在有历史库存和销量支持时分析期间变化及积压风险。"
+   }
+  },
+  {
+   "arrival_s": 120.62,
+   "wall": "2026-12-17T04:16:47.215777+00:00",
+   "type": "budget.updated",
+   "seq": 134,
+   "occurred_at": "2026-12-17T04:16:47.198788+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 540,
+   "summary": "keys=['action', 'credits_actual', 'usage', 'used']",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 4,
+     "steps_used": 4,
+     "tool_calls_reserved": 19,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 120.737,
+   "wall": "2026-12-17T04:16:47.333118+00:00",
+   "type": "agent.completed",
+   "seq": 135,
+   "occurred_at": "2026-12-17T04:16:47.312174+00:00",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "payload_bytes": 1111,
+   "summary": "keys=['child_run_id', 'credits_used', 'evidence_ids', 'merged_evidence_ids', 'result_quality', 'role', 'step_id', 'summary']",
+   "payload": {
+    "child_run_id": "run_d45b72464dbd4866",
+    "role": "Inventory",
+    "step_id": "s4",
+    "summary": "汇总库存现状、缺货和低库存风险；区分当前快照与历史数据，仅在有历史库存和销量支持时分析期间变化及积压风险。",
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc",
+     "ev_ad6a09feae0a456c",
+     "ev_f9e27eaf39f24aa0",
+     "ev_60046748620b45ab",
+     "ev_6e93da24e80a4a73"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_4dbd4866_ev_4a41ced2848b4a01",
+     "ev_merge_4dbd4866_ev_96dc9a6492e94507",
+     "ev_merge_4dbd4866_ev_8be67b7f08b94ccc",
+     "ev_merge_4dbd4866_ev_ad6a09feae0a456c",
+     "ev_merge_4dbd4866_ev_f9e27eaf39f24aa0",
+     "ev_merge_4dbd4866_ev_60046748620b45ab",
+     "ev_merge_4dbd4866_ev_6e93da24e80a4a73"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "arrival_s": 120.786,
+   "wall": "2026-12-17T04:16:47.382204+00:00",
+   "type": "reflection.round",
+   "seq": 136,
+   "occurred_at": "2026-12-17T04:16:47.360468+00:00",
+   "step_id": "s4",
+   "agent_role": null,
+   "payload_bytes": 1229,
+   "summary": "note=步末证据 7 条，独立来源 4 个，置信度 0.7; phase=step_end; round=4; decision=continue",
+   "payload": {
+    "round": 4,
+    "phase": "step_end",
+    "step_id": "s4",
+    "present_kinds": [
+     "case",
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "orders.anomaly_scan"
+    ],
+    "missing_kinds": [],
+    "sufficient": true,
+    "note": "步末证据 7 条，独立来源 4 个，置信度 0.7",
+    "decision": "continue",
+    "thinking_decision": "continue",
+    "confidence": 0.7,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 4 个 +0.25",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 1 条 -0.10"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [
+      "ev_ad6a09feae0a456c"
+     ],
+     "produces_evidence_ids": [
+      "ev_60046748620b45ab",
+      "ev_6e93da24e80a4a73"
+     ]
+    },
+    "independent_source_count": 4,
+    "independent_sources": [
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "orders.anomaly_scan"
+    ],
+    "evidence_count": 7,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "arrival_s": 120.888,
+   "wall": "2026-12-17T04:16:47.483814+00:00",
+   "type": "budget.updated",
+   "seq": 137,
+   "occurred_at": "2026-12-17T04:16:47.462489+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 523,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 5,
+     "steps_used": 4,
+     "tool_calls_reserved": 19,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 120.958,
+   "wall": "2026-12-17T04:16:47.553758+00:00",
+   "type": "budget.updated",
+   "seq": 138,
+   "occurred_at": "2026-12-17T04:16:47.531975+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 523,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 6,
+     "steps_used": 4,
+     "tool_calls_reserved": 23,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 121.152,
+   "wall": "2026-12-17T04:16:47.747936+00:00",
+   "type": "agent.delegated",
+   "seq": 139,
+   "occurred_at": "2026-12-17T04:16:47.728573+00:00",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "payload_bytes": 1000,
+   "summary": "keys=['allowed_tools', 'budget_slice', 'child_run_id', 'evidence_ids', 'resource_ids', 'role', 'step_id', 'sub_goal']",
+   "payload": {
+    "child_run_id": "run_efe015ab80bf440c",
+    "role": "Analyst",
+    "step_id": "s5",
+    "sub_goal": "仅对已确认可读取的数据表或用户提供的退款明细进行分析，汇总退款申请与完成数量、退款金额及原因分布；仅在分母和时间口径一致时计算退款率。没有可分析数据表时不调用工具、不生成指标，列明待补充数据。",
+    "allowed_tools": [
+     "office_analyze_sheet"
+    ],
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc",
+     "ev_ad6a09feae0a456c",
+     "ev_f9e27eaf39f24aa0",
+     "ev_60046748620b45ab",
+     "ev_6e93da24e80a4a73"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "arrival_s": 121.192,
+   "wall": "2026-12-17T04:16:47.788237+00:00",
+   "type": "agent.started",
+   "seq": 140,
+   "occurred_at": "2026-12-17T04:16:47.769537+00:00",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "payload_bytes": 389,
+   "summary": "keys=['child_run_id', 'role', 'step_id']",
+   "payload": {
+    "child_run_id": "run_efe015ab80bf440c",
+    "role": "Analyst",
+    "step_id": "s5"
+   }
+  },
+  {
+   "arrival_s": 121.372,
+   "wall": "2026-12-17T04:16:47.967842+00:00",
+   "type": "tool.routed",
+   "seq": 141,
+   "occurred_at": "2026-12-17T04:16:47.891866+00:00",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "payload_bytes": 767,
+   "summary": "note=语义路由排序（历史成功率加权，冷启动先验已标注）",
+   "payload": {
+    "step_id": "s5",
+    "ranked": [
+     {
+      "tool": "office_analyze_sheet",
+      "score": 0.4351,
+      "semantic": 0.5336,
+      "lexical": 0.1399,
+      "history_rate": 0.8,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:commit",
+       "orders"
+      ],
+      "cold_start": false,
+      "history_calls": 6,
+      "order": 0
+     }
+    ],
+    "method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "arrival_s": 121.451,
+   "wall": "2026-12-17T04:16:48.046962+00:00",
+   "type": "tool.args_repaired",
+   "seq": 142,
+   "occurred_at": "2026-12-17T04:16:48.027834+00:00",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "payload_bytes": 873,
+   "summary": "tool=office_analyze_sheet; note=记忆填参/参数修复在网关外完成，来源已明示",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_3583f50244094650:s5:office_analyze_sheet:44136fa355b3678a",
+    "first_try_ok": false,
+    "filled": [],
+    "repair_rounds": [
+     {
+      "round": 1,
+      "fixes": [],
+      "errors_after": [
+       "缺少必填参数 csv_text"
+      ],
+      "model_used": false
+     },
+     {
+      "round": 2,
+      "fixes": [],
+      "errors_after": [
+       "缺少必填参数 csv_text"
+      ],
+      "model_used": false
+     }
+    ],
+    "errors": [
+     "缺少必填参数 csv_text"
+    ],
+    "note": "记忆填参/参数修复在网关外完成，来源已明示",
+    "item_id": "run_3583f50244094650:s5:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 121.513,
+   "wall": "2026-12-17T04:16:48.108487+00:00",
+   "type": "budget.updated",
+   "seq": 143,
+   "occurred_at": "2026-12-17T04:16:48.091019+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 523,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 6,
+     "steps_used": 4,
+     "tool_calls_reserved": 24,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 121.559,
+   "wall": "2026-12-17T04:16:48.155035+00:00",
+   "type": "tool.started",
+   "seq": 144,
+   "occurred_at": "2026-12-17T04:16:48.137169+00:00",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "payload_bytes": 578,
+   "summary": "tool=office_analyze_sheet",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_3583f50244094650:s5:office_analyze_sheet:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s5:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 121.727,
+   "wall": "2026-12-17T04:16:48.322644+00:00",
+   "type": "tool.completed",
+   "seq": 145,
+   "occurred_at": "2026-12-17T04:16:48.304315+00:00",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "payload_bytes": 1551,
+   "summary": "status=succeeded; tool=office_analyze_sheet; human_summary=已完成 office_analyze_sheet; duration_ms=38",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_3583f50244094650:s5:office_analyze_sheet:44136fa355b3678a",
+    "status": "succeeded",
+    "human_summary": "已完成 office_analyze_sheet",
+    "detail": "missing×1，note=缺少 csv_text 输入：无可分析的表格文本，请提供 C，ok=False，status=insufficient_input",
+    "summary": "missing×1，note=缺少 csv_text 输入：无可分析的表格文本，请提供 C，ok=False，status=insufficient_input",
+    "context_summary": "{\"status\": \"insufficient_input\", \"ok\": false, \"note\": \"缺少 csv_text 输入：无可分析的表格文本，请提供 CSV 内容或改用站内数据快照工具\", \"missing\": [\"csv_text\"]}",
+    "compression": {
+     "blob_id": "blob:a9843380471f32e0c419d19a",
+     "content_hash": "a9843380471f32e0c419d19ad359902a66b3c38f2914ffeeb73871675cc16787",
+     "compression_ratio": 1.0,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": false,
+    "evidence_summary": {
+     "count": 1,
+     "items": [],
+     "sources": [
+      "office_analyze_sheet"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 38,
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s5:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 121.775,
+   "wall": "2026-12-17T04:16:48.370613+00:00",
+   "type": "evidence.added",
+   "seq": 146,
+   "occurred_at": "2026-12-17T04:16:48.354204+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 657,
+   "summary": "keys=['domain', 'evidence_id', 'is_demo', 'quality_scope', 'source', 'summary']",
+   "payload": {
+    "source": "office_analyze_sheet",
+    "summary": "{'ok': False, 'status': 'insufficient_input', 'note': '缺少 csv_text 输入：无可分析的表格文本，请提供 CSV 内容或改用站内数据快照工具', 'missing': ['csv_text']}",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_09c93f9526b24383"
+   }
+  },
+  {
+   "arrival_s": 121.835,
+   "wall": "2026-12-17T04:16:48.431140+00:00",
+   "type": "evidence.added",
+   "seq": 147,
+   "occurred_at": "2026-12-17T04:16:48.414546+00:00",
+   "step_id": "s5",
+   "agent_role": null,
+   "payload_bytes": 712,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_80bf440c_ev_4a41ced2848b4a01",
+    "source": "child_run:run_efe015ab80bf440c",
+    "summary": "仅对已确认可读取的数据表或用户提供的退款明细进行分析，汇总退款申请与完成数量、退款金额及原因分布；仅在分母和时间口径一致时计算退款率。没有可分析数据表时不调用工具、不生成指标，列明待补充数据。"
+   }
+  },
+  {
+   "arrival_s": 121.873,
+   "wall": "2026-12-17T04:16:48.469199+00:00",
+   "type": "evidence.added",
+   "seq": 148,
+   "occurred_at": "2026-12-17T04:16:48.454095+00:00",
+   "step_id": "s5",
+   "agent_role": null,
+   "payload_bytes": 712,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_80bf440c_ev_96dc9a6492e94507",
+    "source": "child_run:run_efe015ab80bf440c",
+    "summary": "仅对已确认可读取的数据表或用户提供的退款明细进行分析，汇总退款申请与完成数量、退款金额及原因分布；仅在分母和时间口径一致时计算退款率。没有可分析数据表时不调用工具、不生成指标，列明待补充数据。"
+   }
+  },
+  {
+   "arrival_s": 121.926,
+   "wall": "2026-12-17T04:16:48.521562+00:00",
+   "type": "evidence.added",
+   "seq": 149,
+   "occurred_at": "2026-12-17T04:16:48.498458+00:00",
+   "step_id": "s5",
+   "agent_role": null,
+   "payload_bytes": 712,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_80bf440c_ev_8be67b7f08b94ccc",
+    "source": "child_run:run_efe015ab80bf440c",
+    "summary": "仅对已确认可读取的数据表或用户提供的退款明细进行分析，汇总退款申请与完成数量、退款金额及原因分布；仅在分母和时间口径一致时计算退款率。没有可分析数据表时不调用工具、不生成指标，列明待补充数据。"
+   }
+  },
+  {
+   "arrival_s": 121.964,
+   "wall": "2026-12-17T04:16:48.560288+00:00",
+   "type": "evidence.added",
+   "seq": 150,
+   "occurred_at": "2026-12-17T04:16:48.545585+00:00",
+   "step_id": "s5",
+   "agent_role": null,
+   "payload_bytes": 712,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_80bf440c_ev_ad6a09feae0a456c",
+    "source": "child_run:run_efe015ab80bf440c",
+    "summary": "仅对已确认可读取的数据表或用户提供的退款明细进行分析，汇总退款申请与完成数量、退款金额及原因分布；仅在分母和时间口径一致时计算退款率。没有可分析数据表时不调用工具、不生成指标，列明待补充数据。"
+   }
+  },
+  {
+   "arrival_s": 122.004,
+   "wall": "2026-12-17T04:16:48.600177+00:00",
+   "type": "evidence.added",
+   "seq": 151,
+   "occurred_at": "2026-12-17T04:16:48.584472+00:00",
+   "step_id": "s5",
+   "agent_role": null,
+   "payload_bytes": 712,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_80bf440c_ev_f9e27eaf39f24aa0",
+    "source": "child_run:run_efe015ab80bf440c",
+    "summary": "仅对已确认可读取的数据表或用户提供的退款明细进行分析，汇总退款申请与完成数量、退款金额及原因分布；仅在分母和时间口径一致时计算退款率。没有可分析数据表时不调用工具、不生成指标，列明待补充数据。"
+   }
+  },
+  {
+   "arrival_s": 122.044,
+   "wall": "2026-12-17T04:16:48.639813+00:00",
+   "type": "evidence.added",
+   "seq": 152,
+   "occurred_at": "2026-12-17T04:16:48.624133+00:00",
+   "step_id": "s5",
+   "agent_role": null,
+   "payload_bytes": 712,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_80bf440c_ev_60046748620b45ab",
+    "source": "child_run:run_efe015ab80bf440c",
+    "summary": "仅对已确认可读取的数据表或用户提供的退款明细进行分析，汇总退款申请与完成数量、退款金额及原因分布；仅在分母和时间口径一致时计算退款率。没有可分析数据表时不调用工具、不生成指标，列明待补充数据。"
+   }
+  },
+  {
+   "arrival_s": 122.083,
+   "wall": "2026-12-17T04:16:48.678622+00:00",
+   "type": "evidence.added",
+   "seq": 153,
+   "occurred_at": "2026-12-17T04:16:48.663420+00:00",
+   "step_id": "s5",
+   "agent_role": null,
+   "payload_bytes": 712,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_80bf440c_ev_6e93da24e80a4a73",
+    "source": "child_run:run_efe015ab80bf440c",
+    "summary": "仅对已确认可读取的数据表或用户提供的退款明细进行分析，汇总退款申请与完成数量、退款金额及原因分布；仅在分母和时间口径一致时计算退款率。没有可分析数据表时不调用工具、不生成指标，列明待补充数据。"
+   }
+  },
+  {
+   "arrival_s": 122.122,
+   "wall": "2026-12-17T04:16:48.718351+00:00",
+   "type": "evidence.added",
+   "seq": 154,
+   "occurred_at": "2026-12-17T04:16:48.702562+00:00",
+   "step_id": "s5",
+   "agent_role": null,
+   "payload_bytes": 712,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_80bf440c_ev_09c93f9526b24383",
+    "source": "child_run:run_efe015ab80bf440c",
+    "summary": "仅对已确认可读取的数据表或用户提供的退款明细进行分析，汇总退款申请与完成数量、退款金额及原因分布；仅在分母和时间口径一致时计算退款率。没有可分析数据表时不调用工具、不生成指标，列明待补充数据。"
+   }
+  },
+  {
+   "arrival_s": 122.23,
+   "wall": "2026-12-17T04:16:48.826276+00:00",
+   "type": "budget.updated",
+   "seq": 155,
+   "occurred_at": "2026-12-17T04:16:48.810117+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 540,
+   "summary": "keys=['action', 'credits_actual', 'usage', 'used']",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 5,
+     "steps_used": 5,
+     "tool_calls_reserved": 24,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 122.325,
+   "wall": "2026-12-17T04:16:48.920892+00:00",
+   "type": "agent.completed",
+   "seq": 156,
+   "occurred_at": "2026-12-17T04:16:48.904848+00:00",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "payload_bytes": 1300,
+   "summary": "keys=['child_run_id', 'credits_used', 'evidence_ids', 'merged_evidence_ids', 'result_quality', 'role', 'step_id', 'summary']",
+   "payload": {
+    "child_run_id": "run_efe015ab80bf440c",
+    "role": "Analyst",
+    "step_id": "s5",
+    "summary": "仅对已确认可读取的数据表或用户提供的退款明细进行分析，汇总退款申请与完成数量、退款金额及原因分布；仅在分母和时间口径一致时计算退款率。没有可分析数据表时不调用工具、不生成指标，列明待补充数据。",
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc",
+     "ev_ad6a09feae0a456c",
+     "ev_f9e27eaf39f24aa0",
+     "ev_60046748620b45ab",
+     "ev_6e93da24e80a4a73",
+     "ev_09c93f9526b24383"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_80bf440c_ev_4a41ced2848b4a01",
+     "ev_merge_80bf440c_ev_96dc9a6492e94507",
+     "ev_merge_80bf440c_ev_8be67b7f08b94ccc",
+     "ev_merge_80bf440c_ev_ad6a09feae0a456c",
+     "ev_merge_80bf440c_ev_f9e27eaf39f24aa0",
+     "ev_merge_80bf440c_ev_60046748620b45ab",
+     "ev_merge_80bf440c_ev_6e93da24e80a4a73",
+     "ev_merge_80bf440c_ev_09c93f9526b24383"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "arrival_s": 122.366,
+   "wall": "2026-12-17T04:16:48.961621+00:00",
+   "type": "reflection.round",
+   "seq": 157,
+   "occurred_at": "2026-12-17T04:16:48.945473+00:00",
+   "step_id": "s5",
+   "agent_role": null,
+   "payload_bytes": 1254,
+   "summary": "note=步末证据 8 条，独立来源 5 个，置信度 0.7; phase=step_end; round=5; decision=continue",
+   "payload": {
+    "round": 5,
+    "phase": "step_end",
+    "step_id": "s5",
+    "present_kinds": [
+     "case",
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "office_analyze_sheet",
+     "orders.anomaly_scan"
+    ],
+    "missing_kinds": [],
+    "sufficient": true,
+    "note": "步末证据 8 条，独立来源 5 个，置信度 0.7",
+    "decision": "continue",
+    "thinking_decision": "continue",
+    "confidence": 0.7,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 5 个 +0.25",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 1 条 -0.10"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [
+      "ev_ad6a09feae0a456c"
+     ],
+     "produces_evidence_ids": [
+      "ev_09c93f9526b24383"
+     ]
+    },
+    "independent_source_count": 5,
+    "independent_sources": [
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "office_analyze_sheet",
+     "orders.anomaly_scan"
+    ],
+    "evidence_count": 8,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "arrival_s": 122.451,
+   "wall": "2026-12-17T04:16:49.047283+00:00",
+   "type": "budget.updated",
+   "seq": 158,
+   "occurred_at": "2026-12-17T04:16:49.030772+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 523,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 6,
+     "steps_used": 5,
+     "tool_calls_reserved": 24,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 122.505,
+   "wall": "2026-12-17T04:16:49.101024+00:00",
+   "type": "budget.updated",
+   "seq": 159,
+   "occurred_at": "2026-12-17T04:16:49.085393+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 523,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 7,
+     "steps_used": 5,
+     "tool_calls_reserved": 28,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 122.673,
+   "wall": "2026-12-17T04:16:49.268773+00:00",
+   "type": "agent.delegated",
+   "seq": 160,
+   "occurred_at": "2026-12-17T04:16:49.253036+00:00",
+   "step_id": "s6",
+   "agent_role": "Analyst",
+   "payload_bytes": 1035,
+   "summary": "keys=['allowed_tools', 'budget_slice', 'child_run_id', 'evidence_ids', 'resource_ids', 'role', 'step_id', 'sub_goal']",
+   "payload": {
+    "child_run_id": "run_f090d581cc644f97",
+    "role": "Analyst",
+    "step_id": "s6",
+    "sub_goal": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。",
+    "allowed_tools": [
+     "office_analyze_sheet"
+    ],
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc",
+     "ev_ad6a09feae0a456c",
+     "ev_f9e27eaf39f24aa0",
+     "ev_60046748620b45ab",
+     "ev_6e93da24e80a4a73",
+     "ev_09c93f9526b24383"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "arrival_s": 122.725,
+   "wall": "2026-12-17T04:16:49.321377+00:00",
+   "type": "agent.started",
+   "seq": 161,
+   "occurred_at": "2026-12-17T04:16:49.294657+00:00",
+   "step_id": "s6",
+   "agent_role": "Analyst",
+   "payload_bytes": 389,
+   "summary": "keys=['child_run_id', 'role', 'step_id']",
+   "payload": {
+    "child_run_id": "run_f090d581cc644f97",
+    "role": "Analyst",
+    "step_id": "s6"
+   }
+  },
+  {
+   "arrival_s": 122.792,
+   "wall": "2026-12-17T04:16:49.388310+00:00",
+   "type": "tool.routed",
+   "seq": 162,
+   "occurred_at": "2026-12-17T04:16:49.369089+00:00",
+   "step_id": "s6",
+   "agent_role": "Analyst",
+   "payload_bytes": 770,
+   "summary": "note=语义路由排序（历史成功率加权，冷启动先验已标注）",
+   "payload": {
+    "step_id": "s6",
+    "ranked": [
+     {
+      "tool": "office_analyze_sheet",
+      "score": 0.4634,
+      "semantic": 0.5307,
+      "lexical": 0.2437,
+      "history_rate": 0.8182,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:commit",
+       "orders"
+      ],
+      "cold_start": false,
+      "history_calls": 7,
+      "order": 0
+     }
+    ],
+    "method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "arrival_s": 122.917,
+   "wall": "2026-12-17T04:16:49.512845+00:00",
+   "type": "tool.args_repaired",
+   "seq": 163,
+   "occurred_at": "2026-12-17T04:16:49.496976+00:00",
+   "step_id": "s6",
+   "agent_role": "Analyst",
+   "payload_bytes": 873,
+   "summary": "tool=office_analyze_sheet; note=记忆填参/参数修复在网关外完成，来源已明示",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_3583f50244094650:s6:office_analyze_sheet:44136fa355b3678a",
+    "first_try_ok": false,
+    "filled": [],
+    "repair_rounds": [
+     {
+      "round": 1,
+      "fixes": [],
+      "errors_after": [
+       "缺少必填参数 csv_text"
+      ],
+      "model_used": false
+     },
+     {
+      "round": 2,
+      "fixes": [],
+      "errors_after": [
+       "缺少必填参数 csv_text"
+      ],
+      "model_used": false
+     }
+    ],
+    "errors": [
+     "缺少必填参数 csv_text"
+    ],
+    "note": "记忆填参/参数修复在网关外完成，来源已明示",
+    "item_id": "run_3583f50244094650:s6:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 122.97,
+   "wall": "2026-12-17T04:16:49.566141+00:00",
+   "type": "budget.updated",
+   "seq": 164,
+   "occurred_at": "2026-12-17T04:16:49.551528+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 523,
+   "summary": "keys=['action', 'credits', 'steps', 'tool_calls', 'used']",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 7,
+     "steps_used": 5,
+     "tool_calls_reserved": 29,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 123.009,
+   "wall": "2026-12-17T04:16:49.604873+00:00",
+   "type": "tool.started",
+   "seq": 165,
+   "occurred_at": "2026-12-17T04:16:49.588475+00:00",
+   "step_id": "s6",
+   "agent_role": "Analyst",
+   "payload_bytes": 578,
+   "summary": "tool=office_analyze_sheet",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_3583f50244094650:s6:office_analyze_sheet:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s6:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 123.135,
+   "wall": "2026-12-17T04:16:49.730567+00:00",
+   "type": "tool.completed",
+   "seq": 166,
+   "occurred_at": "2026-12-17T04:16:49.714407+00:00",
+   "step_id": "s6",
+   "agent_role": "Analyst",
+   "payload_bytes": 1551,
+   "summary": "status=succeeded; tool=office_analyze_sheet; human_summary=已完成 office_analyze_sheet; duration_ms=17",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_3583f50244094650:s6:office_analyze_sheet:44136fa355b3678a",
+    "status": "succeeded",
+    "human_summary": "已完成 office_analyze_sheet",
+    "detail": "missing×1，note=缺少 csv_text 输入：无可分析的表格文本，请提供 C，ok=False，status=insufficient_input",
+    "summary": "missing×1，note=缺少 csv_text 输入：无可分析的表格文本，请提供 C，ok=False，status=insufficient_input",
+    "context_summary": "{\"status\": \"insufficient_input\", \"ok\": false, \"note\": \"缺少 csv_text 输入：无可分析的表格文本，请提供 CSV 内容或改用站内数据快照工具\", \"missing\": [\"csv_text\"]}",
+    "compression": {
+     "blob_id": "blob:a9843380471f32e0c419d19a",
+     "content_hash": "a9843380471f32e0c419d19ad359902a66b3c38f2914ffeeb73871675cc16787",
+     "compression_ratio": 1.0,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": false,
+    "evidence_summary": {
+     "count": 1,
+     "items": [],
+     "sources": [
+      "office_analyze_sheet"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 17,
+    "execution_mode": "llm",
+    "item_id": "run_3583f50244094650:s6:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "arrival_s": 123.175,
+   "wall": "2026-12-17T04:16:49.771234+00:00",
+   "type": "evidence.added",
+   "seq": 167,
+   "occurred_at": "2026-12-17T04:16:49.755260+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 657,
+   "summary": "keys=['domain', 'evidence_id', 'is_demo', 'quality_scope', 'source', 'summary']",
+   "payload": {
+    "source": "office_analyze_sheet",
+    "summary": "{'ok': False, 'status': 'insufficient_input', 'note': '缺少 csv_text 输入：无可分析的表格文本，请提供 CSV 内容或改用站内数据快照工具', 'missing': ['csv_text']}",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_c6c80ff7e09644af"
+   }
+  },
+  {
+   "arrival_s": 123.238,
+   "wall": "2026-12-17T04:16:49.833844+00:00",
+   "type": "evidence.added",
+   "seq": 168,
+   "occurred_at": "2026-12-17T04:16:49.818580+00:00",
+   "step_id": "s6",
+   "agent_role": null,
+   "payload_bytes": 724,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_cc644f97_ev_4a41ced2848b4a01",
+    "source": "child_run:run_f090d581cc644f97",
+    "summary": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。"
+   }
+  },
+  {
+   "arrival_s": 123.327,
+   "wall": "2026-12-17T04:16:49.923360+00:00",
+   "type": "evidence.added",
+   "seq": 169,
+   "occurred_at": "2026-12-17T04:16:49.906854+00:00",
+   "step_id": "s6",
+   "agent_role": null,
+   "payload_bytes": 724,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_cc644f97_ev_96dc9a6492e94507",
+    "source": "child_run:run_f090d581cc644f97",
+    "summary": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。"
+   }
+  },
+  {
+   "arrival_s": 123.367,
+   "wall": "2026-12-17T04:16:49.963239+00:00",
+   "type": "evidence.added",
+   "seq": 170,
+   "occurred_at": "2026-12-17T04:16:49.947847+00:00",
+   "step_id": "s6",
+   "agent_role": null,
+   "payload_bytes": 724,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_cc644f97_ev_8be67b7f08b94ccc",
+    "source": "child_run:run_f090d581cc644f97",
+    "summary": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。"
+   }
+  },
+  {
+   "arrival_s": 123.406,
+   "wall": "2026-12-17T04:16:50.002410+00:00",
+   "type": "evidence.added",
+   "seq": 171,
+   "occurred_at": "2026-12-17T04:16:49.987317+00:00",
+   "step_id": "s6",
+   "agent_role": null,
+   "payload_bytes": 724,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_cc644f97_ev_ad6a09feae0a456c",
+    "source": "child_run:run_f090d581cc644f97",
+    "summary": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。"
+   }
+  },
+  {
+   "arrival_s": 123.446,
+   "wall": "2026-12-17T04:16:50.042094+00:00",
+   "type": "evidence.added",
+   "seq": 172,
+   "occurred_at": "2026-12-17T04:16:50.025881+00:00",
+   "step_id": "s6",
+   "agent_role": null,
+   "payload_bytes": 724,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_cc644f97_ev_f9e27eaf39f24aa0",
+    "source": "child_run:run_f090d581cc644f97",
+    "summary": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。"
+   }
+  },
+  {
+   "arrival_s": 123.486,
+   "wall": "2026-12-17T04:16:50.082127+00:00",
+   "type": "evidence.added",
+   "seq": 173,
+   "occurred_at": "2026-12-17T04:16:50.065070+00:00",
+   "step_id": "s6",
+   "agent_role": null,
+   "payload_bytes": 724,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_cc644f97_ev_60046748620b45ab",
+    "source": "child_run:run_f090d581cc644f97",
+    "summary": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。"
+   }
+  },
+  {
+   "arrival_s": 123.53,
+   "wall": "2026-12-17T04:16:50.125627+00:00",
+   "type": "evidence.added",
+   "seq": 174,
+   "occurred_at": "2026-12-17T04:16:50.108602+00:00",
+   "step_id": "s6",
+   "agent_role": null,
+   "payload_bytes": 724,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_cc644f97_ev_6e93da24e80a4a73",
+    "source": "child_run:run_f090d581cc644f97",
+    "summary": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。"
+   }
+  },
+  {
+   "arrival_s": 123.573,
+   "wall": "2026-12-17T04:16:50.169176+00:00",
+   "type": "evidence.added",
+   "seq": 175,
+   "occurred_at": "2026-12-17T04:16:50.153326+00:00",
+   "step_id": "s6",
+   "agent_role": null,
+   "payload_bytes": 724,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_cc644f97_ev_09c93f9526b24383",
+    "source": "child_run:run_f090d581cc644f97",
+    "summary": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。"
+   }
+  },
+  {
+   "arrival_s": 123.619,
+   "wall": "2026-12-17T04:16:50.215112+00:00",
+   "type": "evidence.added",
+   "seq": 176,
+   "occurred_at": "2026-12-17T04:16:50.192744+00:00",
+   "step_id": "s6",
+   "agent_role": null,
+   "payload_bytes": 724,
+   "summary": "keys=['evidence_id', 'source', 'summary']",
+   "payload": {
+    "evidence_id": "ev_merge_cc644f97_ev_c6c80ff7e09644af",
+    "source": "child_run:run_f090d581cc644f97",
+    "summary": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。"
+   }
+  },
+  {
+   "arrival_s": 123.735,
+   "wall": "2026-12-17T04:16:50.331346+00:00",
+   "type": "budget.updated",
+   "seq": 177,
+   "occurred_at": "2026-12-17T04:16:50.313547+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 540,
+   "summary": "keys=['action', 'credits_actual', 'usage', 'used']",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.195312,
+     "steps_reserved": 6,
+     "steps_used": 6,
+     "tool_calls_reserved": 29,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "arrival_s": 123.825,
+   "wall": "2026-12-17T04:16:50.420588+00:00",
+   "type": "agent.completed",
+   "seq": 178,
+   "occurred_at": "2026-12-17T04:16:50.404610+00:00",
+   "step_id": "s6",
+   "agent_role": "Analyst",
+   "payload_bytes": 1376,
+   "summary": "keys=['child_run_id', 'credits_used', 'evidence_ids', 'merged_evidence_ids', 'result_quality', 'role', 'step_id', 'summary']",
+   "payload": {
+    "child_run_id": "run_f090d581cc644f97",
+    "role": "Analyst",
+    "step_id": "s6",
+    "summary": "在已有可分析数据表且关联键和统计口径一致时分析缺货、履约异常与退款的关系；否则仅综合已验证结果并标注关联分析缺口。区分事实和待验证假设，给出按影响和成本排序的建议、建议责任角色及验证指标，不执行建议。",
+    "evidence_ids": [
+     "ev_4a41ced2848b4a01",
+     "ev_96dc9a6492e94507",
+     "ev_8be67b7f08b94ccc",
+     "ev_ad6a09feae0a456c",
+     "ev_f9e27eaf39f24aa0",
+     "ev_60046748620b45ab",
+     "ev_6e93da24e80a4a73",
+     "ev_09c93f9526b24383",
+     "ev_c6c80ff7e09644af"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_cc644f97_ev_4a41ced2848b4a01",
+     "ev_merge_cc644f97_ev_96dc9a6492e94507",
+     "ev_merge_cc644f97_ev_8be67b7f08b94ccc",
+     "ev_merge_cc644f97_ev_ad6a09feae0a456c",
+     "ev_merge_cc644f97_ev_f9e27eaf39f24aa0",
+     "ev_merge_cc644f97_ev_60046748620b45ab",
+     "ev_merge_cc644f97_ev_6e93da24e80a4a73",
+     "ev_merge_cc644f97_ev_09c93f9526b24383",
+     "ev_merge_cc644f97_ev_c6c80ff7e09644af"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "arrival_s": 123.863,
+   "wall": "2026-12-17T04:16:50.459476+00:00",
+   "type": "reflection.round",
+   "seq": 179,
+   "occurred_at": "2026-12-17T04:16:50.443647+00:00",
+   "step_id": "s6",
+   "agent_role": null,
+   "payload_bytes": 1323,
+   "summary": "note=步末证据 9 条，独立来源 5 个，置信度 0.7; phase=step_end; round=6; decision=continue",
+   "payload": {
+    "round": 6,
+    "phase": "step_end",
+    "step_id": "s6",
+    "present_kinds": [
+     "case",
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "office_analyze_sheet",
+     "orders.anomaly_scan"
+    ],
+    "missing_kinds": [],
+    "sufficient": true,
+    "note": "步末证据 9 条，独立来源 5 个，置信度 0.7",
+    "decision": "continue",
+    "thinking_decision": "continue",
+    "confidence": 0.7,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 5 个 +0.25",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 1 条 -0.10"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [
+      "ev_f9e27eaf39f24aa0",
+      "ev_60046748620b45ab",
+      "ev_6e93da24e80a4a73",
+      "ev_09c93f9526b24383"
+     ],
+     "produces_evidence_ids": [
+      "ev_c6c80ff7e09644af"
+     ]
+    },
+    "independent_source_count": 5,
+    "independent_sources": [
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "office_analyze_sheet",
+     "orders.anomaly_scan"
+    ],
+    "evidence_count": 9,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "arrival_s": 124.008,
+   "wall": "2026-12-17T04:16:50.604105+00:00",
+   "type": "run.completed",
+   "seq": 180,
+   "occurred_at": "2026-12-17T04:16:50.585365+00:00",
+   "step_id": null,
+   "agent_role": null,
+   "payload_bytes": 451,
+   "summary": "keys=['completed_steps', 'from_status', 'stop_reason', 'to_status']",
+   "payload": {
+    "from_status": "running",
+    "to_status": "completed",
+    "stop_reason": "budget_exceeded",
+    "completed_steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ]
+   }
+  }
+ ],
+ "metrics": {
+  "event_count": 180,
+  "heartbeat_count": 0,
+  "sse_connect_s": 0.156,
+  "submit_latency_s": 0.119,
+  "first_event_s": 0.156,
+  "first_content_s": 112.543,
+  "first_content_type": "plan.created",
+  "first_delta_s": null,
+  "first_plan_s": 112.543,
+  "first_tool_started_s": 117.126,
+  "first_tool_result_s": 117.276,
+  "first_conclusion_s": null,
+  "arrival_gap_p50_s": 0.06,
+  "arrival_gap_p95_s": 4.04,
+  "arrival_gap_max_s": 4.09,
+  "arrival_gap_mean_s": 0.69,
+  "max_silence_s": 4.09,
+  "top_silences": [
+   {
+    "from_s": 82.709,
+    "to_s": 86.796,
+    "dur_s": 4.09,
+    "after_type": "message.status",
+    "after_summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=20.2"
+   },
+   {
+    "from_s": 4.407,
+    "to_s": 8.463,
+    "dur_s": 4.06,
+    "after_type": "message.status",
+    "after_summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=4.1"
+   },
+   {
+    "from_s": 12.508,
+    "to_s": 16.555,
+    "dur_s": 4.05,
+    "after_type": "message.status",
+    "after_summary": "status=waiting; note=模型规划中; phase=planning; streaming=False; elapsed_s=12.2"
+   },
+   {
+    "from_s": 62.509,
+    "to_s": 66.554,
+    "dur_s": 4.05,
+    "after_type": "message.status",
+    "after_summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False"
+   },
+   {
+    "from_s": 66.554,
+    "to_s": 70.601,
+    "dur_s": 4.05,
+    "after_type": "message.status",
+    "after_summary": "status=waiting; note=修复计划中; phase=repairing; streaming=False; elapsed_s=4.0"
+   }
+  ],
+  "silence_over_10s": 0,
+  "silence_over_30s": 0,
+  "silence_over_60s": 0,
+  "burst_peak_1s": 23,
+  "same_occurred_second_peak": 19,
+  "transport_delay_p50_s": 0.02,
+  "transport_delay_p95_s": 0.03,
+  "transport_delay_max_s": 0.13,
+  "produce_gap_p50_s": 0.06,
+  "produce_gap_p95_s": 4.04,
+  "produce_gap_max_s": 4.06,
+  "tools": [
+   {
+    "tool": "list_data_sources",
+    "observed_s": 0.15,
+    "duration_ms": 18,
+    "progress_events": 0,
+    "result_payload_bytes": 1830,
+    "status": "tool.completed"
+   },
+   {
+    "tool": "orders.anomaly_scan",
+    "observed_s": 0.21,
+    "duration_ms": 62,
+    "progress_events": 0,
+    "result_payload_bytes": 2386,
+    "status": "tool.completed"
+   },
+   {
+    "tool": "inventory.overview",
+    "observed_s": 0.24,
+    "duration_ms": 53,
+    "progress_events": 0,
+    "result_payload_bytes": 1359,
+    "status": "tool.completed"
+   },
+   {
+    "tool": "inventory.low_stock",
+    "observed_s": 0.25,
+    "duration_ms": 43,
+    "progress_events": 0,
+    "result_payload_bytes": 2267,
+    "status": "tool.completed"
+   },
+   {
+    "tool": "office_analyze_sheet",
+    "observed_s": 0.17,
+    "duration_ms": 38,
+    "progress_events": 0,
+    "result_payload_bytes": 1551,
+    "status": "tool.completed"
+   },
+   {
+    "tool": "office_analyze_sheet",
+    "observed_s": 0.13,
+    "duration_ms": 17,
+    "progress_events": 0,
+    "result_payload_bytes": 1551,
+    "status": "tool.completed"
+   }
+  ],
+  "tool_count": 6,
+  "tool_observed_max_s": 0.25,
+  "tools_without_progress": 6,
+  "delta_count": 0,
+  "delta_chars": 0,
+  "message_status_count": 31,
+  "message_status_waiting": 29,
+  "first_token_latency_ms": [],
+  "input_required": 1,
+  "input_auto_filled": 1,
+  "clarification_timeout": 0,
+  "approval_required": 0,
+  "route_events": 0,
+  "evidence_repair_events": 45,
+  "watchdog_events": 0,
+  "retry_like_events": 0,
+  "max_payload_bytes": 7391,
+  "max_payload_type": "plan.created",
+  "total_payload_bytes": 138058,
+  "type_histogram": {
+   "evidence.added": 45,
+   "message.status": 31,
+   "budget.updated": 25,
+   "plan.phase": 8,
+   "plan.step_added": 8,
+   "agent.delegated": 6,
+   "agent.started": 6,
+   "tool.routed": 6,
+   "agent.completed": 6,
+   "reflection.round": 6,
+   "tool.started": 6,
+   "tool.completed": 6,
+   "run.started": 2,
+   "tool.result_compressed": 2,
+   "assumption.verified": 2,
+   "tool.args_repaired": 2,
+   "run.queued": 1,
+   "plan.preview": 1,
+   "memory.recalled": 1,
+   "memory.conflict": 1,
+   "plan.created": 1,
+   "input.required": 1,
+   "input.auto_filled": 1,
+   "plan.revised": 1,
+   "plan.confirmed": 1,
+   "tool.budget_allocated": 1,
+   "decider.decision": 1,
+   "tool.parallel_started": 1,
+   "run.completed": 1
+  },
+  "duration_s": 128.4,
+  "final_status": "completed",
+  "stop_reason": "terminal"
+ }
+}

@@ -1396,9 +1396,13 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
     def _emit(etype, payload, step_id=None):
         # 真实链路账本先行记录（脱敏同 agent_events 口径），统一运行时
         # 再同步落 agent_run_events；两条路径事件内容一致。
+        # item_id 关联键（丝滑度条目演进）账本与落库同口径补齐。
         try:
+            from ..agent_events import enrich_item_id as _enrich
             from ..agent_events import redact as _redact
-            clean = _redact(payload or {})
+            _rid = (hooks or {}).get("run_id") or "loop"
+            payload = _enrich(etype, payload or {}, _rid)
+            clean = _redact(payload)
         except Exception:
             clean = payload or {}
         elapsed = None
@@ -2010,6 +2014,23 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                    "execution_mode": state.mode})
     for _rev in _revisions:
         _emit("critic.revision", {**_rev, "execution_mode": state.mode})
+    # 结论分节增量（丝滑度 S6）：通过门禁逐 claim 发 delta；
+    # 未通过发 missing 节。delta 在 critic.completed/conclusion.emitted 之前。
+    if gate.get("passed"):
+        for _i, _c in enumerate(_cited_claims[:10], start=1):
+            _emit("conclusion.delta",
+                  {"section_index": _i,
+                   "claim_text": str(_c.get("text") or "")[:500],
+                   "evidence_ids": _c["evidence_ids"],
+                   "section_kind": "claim",
+                   "execution_mode": state.mode})
+    else:
+        _emit("conclusion.delta",
+              {"section_index": 1,
+               "claim_text": "证据不足，结论暂不能成立，缺失："
+                             + "；".join(_missing)[:500],
+               "evidence_ids": [], "section_kind": "missing",
+               "missing": _missing, "execution_mode": state.mode})
     _emit("critic.completed",
           {"passed": bool(gate.get("passed")),
            "reasons": gate.get("reasons") or [],

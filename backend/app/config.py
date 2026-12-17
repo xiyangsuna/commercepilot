@@ -742,6 +742,17 @@ def approval_timeout_s() -> float:
     except ValueError:
         return 1800.0
 
+
+def llm_call_timeout_s() -> float:
+    """单次 LLM 调用硬超时（秒，env CP_LLM_CALL_TIMEOUT_S，默认 180）。
+
+    非流式 provider 单次规划实测 22–55s；超时后规划重试一次，
+    再超时回退规则计划（超时事件可见），禁止模型挂死拖住整轮。"""
+    try:
+        return max(5.0, min(1800.0, float(os.environ.get("CP_LLM_CALL_TIMEOUT_S", "180"))))
+    except ValueError:
+        return 180.0
+
 def engine_mode() -> str:
     return "llm" if llm_config().enabled else "rules"
 
