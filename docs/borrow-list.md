@@ -206,3 +206,77 @@ vector(512)+HNSW 模式（embedding 模型可用时索引，无模型时确定�
 <!-- self-update:prop_e239323a3296 -->
 | 自我更新·工具与协议 | tkem/cachetools | MIT | 包依赖 cachetools 8.0.5 | 自我更新流水线提案 prop_e239323a3296，沙箱证据见管理端「自我更新」 |
 <!-- /self-update:prop_e239323a3296 -->
+
+## 替代路线引擎借用决策（2026-12-16，韧性轮线 1）
+
+目标：任务任一步失败/证据不足/工具不可用时自动生成并尝试替代
+路线（换数据源/换工具/换查询策略/换执行策略/换模型角色），
+路线切换发 route.switched/attempted/exhausted 事件，全部穷尽才
+有界收尾。落地：`backend/app/agent_routes.py`（路线规划+执行器），
+证据修复（agent_evidence_repair）整合为路线类型之一（旧
+evidence.repair_attempted/repaired 事件继续发出）。
+
+| 候选 | 许可证/活跃度 | 借/不借 | 本项目落地 |
+|---|---|---|---|
+| LangGraph（langchain-ai/langgraph）条件边 add_conditional_edges、重试环、recursion_limit 有界终止、RetryPolicy | MIT；活跃（1.x LTS，持续发布） | 借模式，不引入运行时 | 「状态（缺口/失败）→ 条件选路 → 尝试 → 回到充分性判定」的确定性环（RouteExecutor.run）+ 全局尝试预算 max_total_attempts 与 deadline（recursion_limit 映射）；本项目运行底座（run store/事件流/审批/预算）与 LangGraph 图运行时重复，引入第二套运行时会双写状态，故移植模式；项目其它图（agents/graph 等）已用 LangGraph 本体 |
+| Semantic Router（aurelio-labs/semantic-router）Route 打分 + score_threshold 选路、无路可走返回 None | MIT；活跃（1.x 校准置信度线持续提交） | 借模式，不引入运行时 | 确定性收益/成本打分 score_route（expected_gain × 触发匹配 ÷ 成本因子）+ MIN_ROUTE_SCORE 阈值过滤低收益路线；路线触发是结构化缺口分类（9 类 GAP）而非自由文本意图，embedding 路由只会引入模型依赖与不可解释打分，故不引入其运行时 |
+| tenacity（进程内重试） | Apache-2.0 | 不借（既有结论延续） | 单工具退避重试已由 tools_robust 承担；跨数据源/跨工具绕行是路线层问题，tenacity 覆盖不了选路与收益评估 |
+| Crawl4AI（既有集成） | Apache-2.0（既有） | 复用 | 换数据源路线「国内源（公开抽取链路）」经 selection.analyze 的 Crawl4AI 公开页抽取源取证，证据带 source+data_time+hash 硬门不变 |
+
+未复制上述项目源码；模式借鉴已在 agent_routes.py 头注释署名。
+自研部分（无成熟项目覆盖）：路线收益/成本口径与商家证据硬门
+绑定、路线事件契约（route.*）、与 evidence_repair 旧事件的
+兼容映射——成熟路由库均不提供证据门与审批语义，需薄自研。
+
+## 工具调用优化借用决策（2026-12-16，Agent 韧性轮·线3）
+
+| 层 | 采用 | 许可证/依据 | 集成方式 |
+|---|---|---|---|
+| 语义路由 | Semantic Router（aurelio-labs/semantic-router）模式 | MIT（GitHub 核查：活跃维护、3.9k+ stars、FastEmbed/HF/OpenAI 多编码器） | 借「Route=目标+示例话术、编码→余弦→阈值、混合稀疏+稠密」模式；**不引入其运行时**——本项目已有 fastembed+bge-small-zh-v1.5（512 维）与 pgvector 设施，重复引入编码栈即重复造轮子。薄适配于 `backend/app/agent_tool_routing.py`：工具描述+能力标签+参数名即 route 话术，编码复用 knowledge 的 fastembed 单例，不可用时确定性哈希 n-gram 兜底并诚实标注 method；叠加历史成功率贝叶斯加权（Beta(2,2) 先验，落库统计） |
+| 工具评测 | ToolBench/ToolLLM（OpenBMB/ToolBench）评测模式 | Apache-2.0（GitHub 核查：ICLR'24，工具检索+ToolEval） | 借评测模式：工具选择命中率/参数一次成功率/平均调用数，单工具与多工具场景分开测；未复制其代码与数据，任务集为 CommercePilot 真实工具面 10 条标注任务（`TASK_SET`），结果落 `backend/evidence/agent-resilience/tool-metrics.json` |
+| 并行/单飞 | asyncio + concurrent.futures（标准库） | PSF | 同一步无依赖 read/draft 并发、单飞去重、结果保序；commit 永不入并行组（审批门不变） |
+| 结果压缩 | 自研薄层 | 无成熟项目覆盖核查：通用摘要库（sumy 等）面向自然语言文本，不保结构化关键字段与证据溯源（来源/时间/哈希）硬门 → 自研结构感知压缩（关键字段+溯源字段强制保留+自检回填，原文 blob 落库可回查，压缩率/保留率可测） | `compress_result` |
+
+## 执行韧性轮借用汇总（2026-12-16，线5 汇总）
+
+本轮（单路阻断→替代路线引擎）各线借用决策汇总如下，细节见各线
+章节；线2（思考/推理优化）借用记录由其线补齐后协调者合并本表。
+
+| 线 | 借用要点 | 章节 |
+|---|---|---|
+| 线1 路线引擎 | LangGraph 条件边/重试环/recursion_limit 模式（不引入运行时）、Semantic Router 打分+阈值模式、Crawl4AI 复用；tenacity 不借 | 「替代路线引擎借用决策」 |
+| 线3 工具调用优化 | Semantic Router 模式（复用 fastembed+pgvector，不引入运行时）、ToolBench 评测模式、asyncio 并行/单飞、结果压缩自研薄层 | 「工具调用优化借用决策」 |
+| 线5 管理端与文档 | 无新增第三方依赖：管理端面板复用既有治理配置版本机制（GovConfigMeta+影响预检+审计）与共享组件（MetricCard/DataTable/SectionCard）；运营端路线条目复用已集成的 assistant-ui `makeAssistantDataUI` 命名渲染器与 `toolHuman` 人话层模式（与 v20 体验轮同一借用，不重复登记）；指标口径对齐线3 ToolBench 模式（命中率/参数一次成功率带分母） | 本节 |
+
+自研部分（无成熟项目覆盖）：路线收益/成本口径与证据硬门绑定、
+route.* 事件契约、绕路决策审计聚合与路线策略治理（管理端只治理
+不执行业务）——成熟路由/治理框架均不提供本项目证据门与审批语义，
+薄自研。未复制第三方源码。
+
+## 思考能力优化借用决策（2026-12-16，Agent 韧性轮·线2）
+
+研读对象：LangGraph reflection 模式（langchain-ai/langgraph 官方
+reflection 教程：generate→reflect→revise 循环）、Reflexion
+（Shinn et al. 2023, arXiv:2303.11366，语言化自我反思+反思
+记忆）、Plan-and-Execute/ReWOO（计划先行+计划自检形态）。
+许可证：LangGraph MIT；Reflexion 为论文方法（官方实现 MIT）。
+契合度：三者均为「模式/方法」而非可直接嵌入的运行时——本项目
+已有 Supervisor/LangGraph 骨架与证据/审批硬门，引入其运行时会
+与既有执行面重叠，故只借设计模式、确定性薄实现（离线可测，
+LLM 规划路径产出的计划同样过思考层自检），未复制第三方源码。
+
+| 模式 | 借/不借 | 本项目落地（backend/app/agent_thinking.py） |
+|---|---|---|
+| LangGraph reflection 循环（生成→反思→修订） | 借（形态） | 步末结构化反思 `reflect_step`：缺什么（具体证据种类）/哪条路线补（线1 `agent_routes.ROUTE_KINDS`）/置信度（0-1 带依据）→ 驱动补查/纠错/重规划，非一次性结论 |
+| Reflexion 反思记忆（语言化反思持久化、失败后修正策略） | 借（形态） | 断言登记表 `ClaimRegistry` + 假设登记表 `AssumptionRegistry`：前步结论可核查登记，新证据冲突触发 `reflection.correction` 并修订断言（旧值留 history）；假设推翻触发 `assumption.refuted` + 受影响步版本化重规划 |
+| Plan-and-Execute 计划自检 | 借（形态） | `evaluate_plan`/`improve_plan`：子问题覆盖自检（多域子问题全域覆盖）、依赖语义校验（结论依赖取证/commit 依赖审查/必需证据可生产）、粒度与复杂度匹配、拓扑分层并行机会标注、跨域组合补步 |
+| ReWOO 证据变量拼接（后步引用前步产出） | 借（形态） | 证据链：计划期 `plan_evidence_chain` 声明每步消费/产出证据种类，执行期 `consumed_evidence_ids` 以真实 evidence_id 拼接，草稿产物显式引用上游证据 |
+| Reflexion/LangGraph 运行时与模型自报置信度 | 不借 | 置信度为确定性加权（独立来源/覆盖/时效/假设/冲突，依据逐项明示），不采模型自报分数；不引入新运行时依赖 |
+
+自研部分（无成熟项目覆盖）：商家域子问题拆解与覆盖口径、证据
+种类词表与缺因→线1 路线映射、断言冲突判定（符号翻转/毛利门槛
+跨越/容差）、假设验证谓词与重规划边界（步边界信号+上限防
+循环）——成熟反思框架均不提供本项目证据硬门/审批语义与商家
+域口径，薄自研于既有 Supervisor。测量：10 任务集（跨域组合+
+模糊任务）基线 vs 优化开关对比落
+`backend/evidence/agent-resilience/thinking-metrics.json`。

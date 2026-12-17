@@ -1122,7 +1122,10 @@ def test_evidence_true_missing_bounded_conclusion_with_action_card(
     assert run.get("result_quality") == "insufficient_evidence"
     attempted = _events_for(store, "run-repair-t",
                             "evidence.repair_attempted")
-    assert attempted and len(attempted) <= 3
+    # 有界口径（韧性轮更新）：首轮修复 ≤3 + 替代路线绕行 ≤8，
+    # 路线穷尽发 route.exhausted 后才收尾，不无限重试。
+    assert attempted and len(attempted) <= 11
+    assert _events_for(store, "run-repair-t", "route.exhausted")
     assert any(e["payload"]["action"] == "expand_query" for e in attempted)
     cards = _events_for(store, "run-repair-t", "evidence.action_required")
     assert cards and cards[0]["payload"]["options"]

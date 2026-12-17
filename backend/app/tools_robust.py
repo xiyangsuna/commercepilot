@@ -53,6 +53,13 @@ class ToolSpec:
     idempotency_policy: str = ""       # atomic | legacy | none（空=推导）
     result_provenance: str = ""        # 结果来源口径（如 orders.anomaly_scan）
     input_schema: dict = None          # 可选 JSON-schema（required/type 轻校验）
+    # 替代路线路由元数据（agent_routes 消费）：能力分组/数据源类型/
+    # 同能力备选工具/预期证据增益。只加元数据，不改工具实现；
+    # 未显式声明时按 _ROUTE_METADATA 名称表推导，向后兼容既有注册。
+    capability: str = ""               # 能力分组（如 selection_price）
+    source_kind: str = ""              # alliance|public_extract|hotspot|precedent|cache|internal
+    fallback_tools: tuple = ()         # 同能力备选工具名（换工具路线）
+    evidence_gain: float = 0.0         # 预期证据增益 0..1（路线打分用）
 
     def __post_init__(self):
         if self.category not in CATEGORIES:
@@ -63,6 +70,100 @@ class ToolSpec:
             raise ValueError(f"side_effect 必须是 read/draft/commit，got {self.side_effect}")
         if not self.idempotency_policy:
             self.idempotency_policy = "atomic" if self.side_effect == "commit" else "none"
+        meta = _ROUTE_METADATA.get(self.name) or {}
+        if not self.capability:
+            self.capability = meta.get("capability", "")
+        if not self.source_kind:
+            self.source_kind = meta.get("source_kind", "")
+        if not self.fallback_tools:
+            self.fallback_tools = tuple(meta.get("fallback_tools") or ())
+        if not self.evidence_gain:
+            self.evidence_gain = float(meta.get("evidence_gain") or 0.0)
+
+
+# 工具路由元数据表（替代路线引擎的换工具/换数据源依据）：
+# capability 相同即同能力可互换；source_kind 区分数据源路线层级
+# （联盟→公开抽取→热点→先例→缓存）；evidence_gain 为路线打分的
+# 预期收益先验。注册表（agents/tools_registry）可显式覆盖。
+_ROUTE_METADATA = {
+    "selection.analyze": {"capability": "selection_price",
+                          "source_kind": "alliance",
+                          "fallback_tools": ("analyze_selection",
+                                             "search_hotspots"),
+                          "evidence_gain": 0.9},
+    "analyze_selection": {"capability": "selection_price",
+                          "source_kind": "alliance",
+                          "fallback_tools": ("selection.analyze",),
+                          "evidence_gain": 0.85},
+    "search_hotspots": {"capability": "demand_trend",
+                        "source_kind": "hotspot",
+                        "fallback_tools": ("list_data_sources",),
+                        "evidence_gain": 0.5},
+    "list_data_sources": {"capability": "source_inventory",
+                          "source_kind": "internal",
+                          "fallback_tools": ("search_hotspots",),
+                          "evidence_gain": 0.2},
+    "get_brand": {"capability": "brand_evidence",
+                  "source_kind": "internal",
+                  "fallback_tools": ("list_brands",),
+                  "evidence_gain": 0.4},
+    "list_brands": {"capability": "brand_evidence",
+                    "source_kind": "internal",
+                    "fallback_tools": ("get_brand",),
+                    "evidence_gain": 0.4},
+    "sorftime_call": {"capability": "cross_border_data",
+                      "source_kind": "alliance",
+                      "fallback_tools": ("selection.analyze",),
+                      "evidence_gain": 0.7},
+    "selection.calc_profit": {"capability": "profit_calc",
+                              "source_kind": "internal",
+                              "fallback_tools": ("calc_profit",),
+                              "evidence_gain": 0.3},
+    "calc_profit": {"capability": "profit_calc",
+                    "source_kind": "internal",
+                    "fallback_tools": ("selection.calc_profit",),
+                    "evidence_gain": 0.3},
+    "orders.anomaly_scan": {"capability": "orders_evidence",
+                            "source_kind": "internal",
+                            "fallback_tools": ("inventory.low_stock",),
+                            "evidence_gain": 0.8},
+    "inventory.low_stock": {"capability": "inventory_evidence",
+                            "source_kind": "internal",
+                            "fallback_tools": ("inventory.overview",),
+                            "evidence_gain": 0.8},
+    "inventory.overview": {"capability": "inventory_evidence",
+                           "source_kind": "internal",
+                           "fallback_tools": ("inventory.low_stock",),
+                           "evidence_gain": 0.7},
+}
+
+
+def route_metadata_of(name: str) -> dict:
+    """工具路由元数据（规格优先，名称表兜底）；路线引擎消费。"""
+    spec = ROBUST_TOOLS.get(name)
+    if spec is not None:
+        return {"capability": spec.capability,
+                "source_kind": spec.source_kind,
+                "fallback_tools": list(spec.fallback_tools),
+                "evidence_gain": spec.evidence_gain}
+    meta = _ROUTE_METADATA.get(name) or {}
+    return {"capability": meta.get("capability", ""),
+            "source_kind": meta.get("source_kind", ""),
+            "fallback_tools": list(meta.get("fallback_tools") or ()),
+            "evidence_gain": float(meta.get("evidence_gain") or 0.0)}
+
+
+def same_capability_tools(name: str) -> list:
+    """同能力备选工具（换工具路线候选）：fallback_tools 优先，
+    其次同 capability 的已注册工具。"""
+    meta = route_metadata_of(name)
+    out = [t for t in meta["fallback_tools"] if t != name]
+    cap = meta.get("capability")
+    if cap:
+        for other, spec in ROBUST_TOOLS.items():
+            if other != name and spec.capability == cap and other not in out:
+                out.append(other)
+    return out
 
 
 @dataclass
@@ -138,7 +239,10 @@ def list_specs() -> list:
              "side_effect": s.side_effect, "risk_level": s.risk_level,
              "approval_required": s.approval_required,
              "idempotency_policy": s.idempotency_policy,
-             "result_provenance": s.result_provenance}
+             "result_provenance": s.result_provenance,
+             "capability": s.capability, "source_kind": s.source_kind,
+             "fallback_tools": list(s.fallback_tools),
+             "evidence_gain": s.evidence_gain}
             for s in ROBUST_TOOLS.values()]
 
 

@@ -380,11 +380,12 @@ backend/evidence/。
 
 | 指标 | 实测结果 | 证据 |
 |---|---|---|
-| 后端测试 | 本地真实 PG 全量 1,617 passed / 17 skipped / 0 failed（Agent 体验重做轮，含取消收尾与 Freefall 隔离修复后复跑确认） | backend/evidence/agent-ux/logs/fulltest.log |
+| 后端测试 | 本地真实 PG 全量 1,690 passed / 17 skipped / 0 failed（任务执行韧性轮，四分片真实 PG 全量，含缓存刷新幂等与 pg_dump 路径修复后复跑确认） | backend/evidence/agent-ux/logs/fulltest.log |
 | 代码覆盖率 | 全仓 83.41%（10 核心模块全部 ≥70% 门禁） | [coverage-gate #18](https://github.com/xiyangsuna/commercepilot/actions/runs/49736332182) |
 | Agent 运行平台 | 任务受理 p95 0.50s、工具事件可见 p95 0.14s、未批准写动作执行 0、多专家协作 99/99（288 次委派=288 个真实子运行） | backend/evidence/agent-first/acceptance-metrics.json |
 | 真实回答链路 | 证据引用覆盖率 100%（23/23）、无证据结论拦截率 100%（4/4）、运行中 steer 实测 206ms 生效、首个工具事件中位 11.5ms、平均工具调用 3.08/任务 | backend/evidence/agent-first/codex-round-metrics-summary.json |
 | Agent 体验丝滑度（v20） | 10 个多样化问题真跑 10/10 完成、0 卡死、0 无声等待；全情况矩阵 21/21 通过（澄清/审批/证据修复五场景/steer/取消/看门狗/重连/记忆/并发/超长）；人工触点共 5 次且 100% 一键（除审批外零阻塞触点）；记忆召回评测 10/10 | backend/evidence/agent-ux/（ten-questions.json / scenario-matrix.json / burden-metrics.json / memory-eval.json） |
+| 执行韧性（v22） | 单路阻断自动绕路（数据源/工具/查询/策略/模型五维路线切换，切换全程留痕）；障碍任务集 20/20 通过（绕路完成 7 + 有界收尾 13，0 卡死、0 无声放弃），平均尝试路线 5.05 条，路线切换事件覆盖率 85%；工具选择命中率 0.30→1.00、参数一次成功率 0.70→1.00、平均调用数 2.0→1.0；规划成功率 0.20→1.00、反思纠错率 0→1.00 | [docs/agent-resilience.md](docs/agent-resilience.md)；[障碍矩阵](backend/evidence/agent-resilience/obstacle-matrix.json)；管理端「运行治理 → 执行韧性」 |
 | 两级模型与安全门 | Freefall 模式：规划模型+快速 Decider（路由/风险分级/审批分诊）；全部写动作 dry-run 预览，实测 0 次未批准写执行；浏览器工具带截图证据 | docs/codex-workbench-freefall.md |
 | 企业级数据面 | PostgreSQL 16+pgvector；试用数据迁移 122 表 / 3,219 行逐表全一致；核心读 P95 ≤78ms、选品首屏缓存 145ms | backend/evidence/enterprise-pg/acceptance-summary.md |
 | 黄金集 | 四类黄金集+对抗集 79/79 命中，Spearman 1.0、违规率 0、引用覆盖率 1.0 | [docs/eval/eval-report.md](docs/eval/eval-report.md) |
@@ -456,7 +457,7 @@ PostgreSQL 16+pgvector 为生产口径（试用数据迁移 122 表 / 3,219 行
 ## 测试
 
 ```bash
-python -m pytest backend/tests -q   # 本地真实 PG 全量 1,617 passed / 17 skipped / 0 failed
+python -m pytest backend/tests -q   # 本地真实 PG 全量 1,690 passed / 17 skipped / 0 failed
 cd frontend && npm run build        # 类型检查 + 双入口构建（dist 无 localhost:8000）
 ```
 
@@ -636,7 +637,7 @@ real deployment has no preset passwords. Full instructions:
 
 #### Measured evidence
 
-1,617 backend tests passed / 17 skipped / 0 failed on real PostgreSQL
+1,690 backend tests passed / 17 skipped / 0 failed on real PostgreSQL
 (CI #76, 7m3s); 83.37% line coverage (all 10 core modules above the
 70% gate, coverage-gate #16); agent run platform: task-acceptance
 p95 0.50s, tool-event visibility p95 0.14s, zero unapproved write

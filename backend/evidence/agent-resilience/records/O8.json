@@ -1,0 +1,27 @@
+{
+ "id": "O8",
+ "name": "模型超时→规则路线回退完成",
+ "blockage": "model_timeout",
+ "expected": "detour_completed",
+ "outcome": "detour_completed",
+ "pass": true,
+ "final_status": "waiting_approval",
+ "routes_attempted": 0,
+ "attempts_total": 0,
+ "route_types": [],
+ "routes": [],
+ "route_basis": "repair_events_legacy",
+ "route_switch_visible": false,
+ "route_exhausted": false,
+ "max_total_attempts": null,
+ "touchpoints_required": 1,
+ "touchpoints_one_click": 1,
+ "touchpoints_by_type": {
+  "approval": 1
+ },
+ "event_count": 35,
+ "duration_s": 5.09,
+ "layer": "pytest",
+ "route_basis_note": "llm→rule 执行策略回退",
+ "fallback_reason": "llm_unavailable: TimeoutError: model timeout after 30s"
+}

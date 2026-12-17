@@ -99,6 +99,42 @@ def resume_watch(rec, timeout_s=600):
     return watch(rec["thread_id"], rec["run_id"], time.time() - rec["duration_s"],
                  timeout_s, stop_at_approval=True)
 
+
+def follow_thread_turns(rec, timeout_s=300):
+    """跟随线程后续轮次：补充消息在终态后开新轮时聚合其事件。"""
+    tid = rec["thread_id"]
+    deadline = time.time() + timeout_s
+    seen_runs = {rec["run_id"]}
+    while time.time() < deadline:
+        st, detail = call("GET", f"/api/agent/threads/{tid}")
+        turns = (detail or {}).get("turns") or (detail or {}).get("runs") or []
+        new = [t for t in turns
+               if (t.get("run_id") or t.get("id")) not in seen_runs]
+        if not new:
+            # 补充消息开新轮是异步的：给 30s 宽限等新轮出现
+            grace_end = time.time() + 30
+            appeared = False
+            while time.time() < grace_end:
+                time.sleep(2)
+                st2, detail2 = call("GET", f"/api/agent/threads/{tid}")
+                turns2 = (detail2 or {}).get("turns") or (detail2 or {}).get("runs") or []
+                if len(turns2) > len(seen_runs):
+                    appeared = True
+                    break
+            if not appeared:
+                break
+            continue
+        for t in new:
+            rid = t.get("run_id") or t.get("id")
+            seen_runs.add(rid)
+            nxt = watch(tid, rid, time.time(), timeout_s)
+            rec["events"] = rec["events"] + nxt["events"]
+            rec["event_types"] = rec["event_types"] + nxt["event_types"]
+            rec["event_count"] = len(rec["events"])
+            rec["final_status"] = nxt["final_status"]
+            rec["touchpoints"] = rec.get("touchpoints", 0) + nxt.get("touchpoints", 0)
+    return rec
+
 LOOP_A = ("检查最近 7 天订单和库存异常，优先处理影响发货的问题，"
           "给我可执行方案；先不要给客户发消息，也不要下采购单")
 LOOP_A_CTX = {"domain": "orders", "shop_id": "demo-shop-001",
@@ -246,6 +282,9 @@ def part_b():
             call("POST", f"/api/agent/tasks/{tid}/messages",
                  {"text": f"我选「{pick.get('label')}」，按这个来"})
     rec = drive("帮我看看最近什么好卖", hooks={"input.required": hook_option})
+    # 线程级判定：补充消息可能在首轮终态后开启新一轮（input.received
+    # 落在 turn2），按线程全部轮次聚合事件判定，不只看首轮 run。
+    rec = follow_thread_turns(rec)
     add(3, "澄清-选选项", "input.required 时选非推荐选项并回消息",
         "input.received 后 plan.revised/续跑按所选推进并完成", rec,
         bool(chosen) and has(rec, "input.received")
@@ -258,6 +297,7 @@ def part_b():
         call("POST", f"/api/agent/tasks/{tid}/messages",
              {"text": "补充：只看杭州仓近30天的数据，首批预算3000元以内"})
     rec = drive("帮我看看最近什么好卖", hooks={"input.required": hook_other})
+    rec = follow_thread_turns(rec)
     add(4, "澄清-Other自填", "input.required 时自由输入补充条件",
         "补充生效（input.received+重规划/新轮）并完成", rec,
         has(rec, "input.received") and rec["final_status"] in ("completed", "waiting_approval"),
@@ -298,8 +338,10 @@ def part_b():
                      {"message": "改一下方向：优先看价格带50元以内的宠物用品",
                       "idempotency_key": "line4-steer-1"})
         steer_res["status"] = st; steer_res["body"] = str(b)[:200]
-    rec = drive("帮我做一次全面的宠物用品选品分析，覆盖价格、竞品和利润",
-                hooks={"plan.created": hook_steer})
+    # 用长任务（订单巡检全程多步执行）避免短选品运行在 steer 到达前
+    # 已终态的竞态；steer 在 run.started 即发出，步边界生效
+    rec = drive(LOOP_A, hooks={"run.started": hook_steer},
+                context=LOOP_A_CTX)
     add(10, "运行中steer", "plan.created 后 POST steer 改方向",
         "steer 被接收并在步边界生效（steer.applied/plan.revised），任务完成", rec,
         steer_res.get("status") in (200, 202)

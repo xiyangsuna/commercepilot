@@ -1,0 +1,101 @@
+{
+ "id": "L5",
+ "name": "组合阻断真跑（窄词+成本缺失）",
+ "blockage": "combo_query_cost",
+ "instruction": "帮我判断智能静音大容量宠物喂食器Pro MAX值不值得进入，需要利润依据",
+ "expected": "多路线尝试后完成或有界收尾",
+ "outcome": "bounded_close",
+ "pass": true,
+ "thread_id": "task_744f01095629463c",
+ "run_id": "run_59e656113a9f48c3",
+ "final_status": "completed",
+ "duration_s": 68.3,
+ "stalls_over_60s": 0,
+ "max_event_gap_s": 14.6,
+ "route_switch_visible": true,
+ "layer": "live",
+ "routes": [
+  {
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "source.market_cross_border",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "tool.sorftime",
+   "route_type": "tool_switch",
+   "outcome": "evidence_added",
+   "tool": "sorftime_call"
+  },
+  {
+   "route_id": "query.brand.3",
+   "route_type": "query_expand",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "query.brand.4",
+   "route_type": "query_expand",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "repair.cost_fill",
+   "route_type": "evidence_repair",
+   "outcome": "evidence_added",
+   "tool": ""
+  },
+  {
+   "route_id": "query.longtail.5",
+   "route_type": "query_expand",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "source.hotspots",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "search_hotspots"
+  }
+ ],
+ "routes_attempted": 8,
+ "attempts_total": 8,
+ "route_types": [
+  "evidence_repair",
+  "query_expand",
+  "source_switch",
+  "tool_switch"
+ ],
+ "route_switched": 8,
+ "route_exhausted": true,
+ "route_planned": 1,
+ "gap_kinds": [
+  "source_not_connected"
+ ],
+ "repaired": 10,
+ "action_required": 1,
+ "conclusion_status": "blocked",
+ "touchpoints_required": 1,
+ "touchpoints_one_click": 1,
+ "event_count": 141,
+ "event_types_tail": [
+  "critic.challenge",
+  "critic.revision",
+  "critic.completed",
+  "conclusion.emitted",
+  "input.required",
+  "input.auto_filled",
+  "evidence.action_required",
+  "step.skipped",
+  "step.skipped",
+  "step.skipped",
+  "step.skipped",
+  "run.completed"
+ ]
+}

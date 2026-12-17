@@ -677,6 +677,7 @@ ADMIN_ONLY = [
     ("GET", re.compile(r"^/api/audit/")),
     ("GET", re.compile(r"^/api/admin/")),
     ("POST", re.compile(r"^/api/admin/")),
+    ("PUT", re.compile(r"^/api/admin/")),
     # 客服政策库（deep-support）：政策增删改查仅 admin
     ("GET", re.compile(r"^/api/support/policies")),
     ("POST", re.compile(r"^/api/support/policies")),

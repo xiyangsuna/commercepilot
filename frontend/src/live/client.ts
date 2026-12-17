@@ -191,6 +191,8 @@ const RUN_EVENT_TYPES = [
   'message.delta', 'message.completed', 'message.final',
   'steer.received', 'steer.applied', 'steer.rejected',
   'session_grant.created', 'session_grant.revoked', 'session_grant.used',
+  // 执行韧性路线引擎事件（v22）：SSE 命名事件必须在此登记才会被接收。
+  'route.planned', 'route.switched', 'route.attempted', 'route.exhausted',
 ];
 
 const runChannels = new Map<string, RunChannel>();

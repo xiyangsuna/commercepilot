@@ -1,0 +1,101 @@
+{
+ "id": "L6",
+ "name": "证据冲突裁决真跑（两渠道价格说法不一）",
+ "blockage": "evidence_conflict",
+ "instruction": "宠物喂食器在两个渠道的价格说法差很多，一个说均价100元一个说均价220元，帮我核对到底以哪个为准，并判断这个品类值不值得进入",
+ "expected": "冲突被明示裁决（质疑/有界结论），不无声取一",
+ "outcome": "bounded_close",
+ "pass": true,
+ "thread_id": "task_ba8b171750a741e5",
+ "run_id": "run_94a8f316b5114517",
+ "final_status": "completed",
+ "duration_s": 67.9,
+ "stalls_over_60s": 0,
+ "max_event_gap_s": 12.9,
+ "route_switch_visible": true,
+ "layer": "live",
+ "routes": [
+  {
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "source.market_cross_border",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "tool.sorftime",
+   "route_type": "tool_switch",
+   "outcome": "evidence_added",
+   "tool": "sorftime_call"
+  },
+  {
+   "route_id": "query.brand.3",
+   "route_type": "query_expand",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "repair.cost_fill",
+   "route_type": "evidence_repair",
+   "outcome": "evidence_added",
+   "tool": ""
+  },
+  {
+   "route_id": "query.longtail.4",
+   "route_type": "query_expand",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "query.longtail.5",
+   "route_type": "query_expand",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "source.hotspots",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "search_hotspots"
+  }
+ ],
+ "routes_attempted": 8,
+ "attempts_total": 8,
+ "route_types": [
+  "evidence_repair",
+  "query_expand",
+  "source_switch",
+  "tool_switch"
+ ],
+ "route_switched": 8,
+ "route_exhausted": true,
+ "route_planned": 1,
+ "gap_kinds": [
+  "source_not_connected"
+ ],
+ "repaired": 9,
+ "action_required": 1,
+ "conclusion_status": "blocked",
+ "touchpoints_required": 1,
+ "touchpoints_one_click": 1,
+ "event_count": 140,
+ "event_types_tail": [
+  "critic.challenge",
+  "critic.revision",
+  "critic.completed",
+  "conclusion.emitted",
+  "input.required",
+  "input.auto_filled",
+  "evidence.action_required",
+  "step.skipped",
+  "step.skipped",
+  "step.skipped",
+  "step.skipped",
+  "run.completed"
+ ]
+}

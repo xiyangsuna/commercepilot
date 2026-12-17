@@ -1727,7 +1727,7 @@ export function AgentPlatform() {
   // 深链：admin.html?ptab=governance&gov=threads#platform（截图/书签直达）
   const params = new URLSearchParams(window.location.search);
   const govParam = params.get('gov');
-  const govTabs: GovernanceTab[] = ['threads', 'grants', 'two-tier', 'crawl4ai', 'browser', 'freefall', 'mcp'];
+  const govTabs: GovernanceTab[] = ['threads', 'grants', 'two-tier', 'crawl4ai', 'browser', 'freefall', 'mcp', 'resilience'];
   const initialGov: GovernanceTab = govTabs.includes(govParam as GovernanceTab)
     ? (govParam as GovernanceTab) : 'threads';
   const [tab, setTab] = useState(params.get('ptab') ?? (govParam ? 'governance' : 'mcp'));

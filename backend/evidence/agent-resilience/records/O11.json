@@ -1,0 +1,36 @@
+{
+ "id": "O11",
+ "name": "组合阻断：工具报错+查询太窄",
+ "blockage": "combo_tool_query",
+ "expected": "detour_completed",
+ "outcome": "detour_completed",
+ "pass": true,
+ "final_status": "waiting_approval",
+ "routes_attempted": 1,
+ "attempts_total": 1,
+ "route_types": [
+  "query_expand"
+ ],
+ "routes": [
+  {
+   "event": "evidence.repair_attempted",
+   "route_id": "",
+   "route_type": "query_expand",
+   "action": "expand_query",
+   "outcome": "",
+   "reason": "query_too_narrow"
+  }
+ ],
+ "route_basis": "repair_events_legacy",
+ "route_switch_visible": true,
+ "route_exhausted": false,
+ "max_total_attempts": null,
+ "touchpoints_required": 1,
+ "touchpoints_one_click": 1,
+ "touchpoints_by_type": {
+  "approval": 1
+ },
+ "event_count": 41,
+ "duration_s": 4.9,
+ "layer": "pytest"
+}

@@ -82,6 +82,38 @@ LOCAL_TOOLS = {
 # 工具计数口径见 docs/tool-design-spec.md §4 与 tool_counts()。
 STATIC_LOCAL_TOOL_NAMES = tuple(LOCAL_TOOLS.keys())
 
+# 替代路线路由元数据（只加元数据，不改工具实现）：capability 相同
+# 即同能力可互换（换工具路线），source_kind 区分数据源层级
+# （联盟→公开抽取→热点→先例→缓存），evidence_gain 为路线打分先验。
+# 经 build_robust_specs 写入 ToolSpec，agent_routes 消费。
+ROUTING_METADATA = {
+    "search_hotspots": {"capability": "demand_trend", "source_kind": "hotspot",
+                        "fallback_tools": ("list_data_sources",),
+                        "evidence_gain": 0.5},
+    "get_brand": {"capability": "brand_evidence", "source_kind": "internal",
+                  "fallback_tools": ("list_brands",), "evidence_gain": 0.4},
+    "calc_profit": {"capability": "profit_calc", "source_kind": "internal",
+                    "fallback_tools": ("selection.calc_profit",),
+                    "evidence_gain": 0.3},
+    "analyze_selection": {"capability": "selection_price",
+                          "source_kind": "alliance",
+                          "fallback_tools": ("selection.analyze",),
+                          "evidence_gain": 0.85},
+    "list_data_sources": {"capability": "source_inventory",
+                          "source_kind": "internal",
+                          "fallback_tools": ("search_hotspots",),
+                          "evidence_gain": 0.2},
+    "list_brands": {"capability": "brand_evidence", "source_kind": "internal",
+                    "fallback_tools": ("get_brand",), "evidence_gain": 0.4},
+    "sorftime_call": {"capability": "cross_border_data",
+                      "source_kind": "alliance",
+                      "fallback_tools": ("selection.analyze",),
+                      "evidence_gain": 0.7},
+    "triage_ticket": {"capability": "support_triage",
+                      "source_kind": "internal",
+                      "fallback_tools": (), "evidence_gain": 0.3},
+}
+
 # OpenAI function-calling 参数 schema（与 LOCAL_TOOLS 一一对应，LLMExecutor 消费）
 TOOL_PARAM_SCHEMAS = {
     "search_hotspots": {"type": "object", "properties": {
@@ -264,7 +296,11 @@ def build_robust_specs():
                      timeout_s=spec["timeout_s"], max_retries=spec["max_retries"],
                      idempotent=spec["idempotent"],
                      permission_scope=tuple(spec["permission_scope"]),
-                     category=spec["category"])
+                     category=spec["category"],
+                     capability=(ROUTING_METADATA.get(name) or {}).get("capability", ""),
+                     source_kind=(ROUTING_METADATA.get(name) or {}).get("source_kind", ""),
+                     fallback_tools=tuple((ROUTING_METADATA.get(name) or {}).get("fallback_tools") or ()),
+                     evidence_gain=float((ROUTING_METADATA.get(name) or {}).get("evidence_gain") or 0.0))
             for name, spec in LOCAL_TOOLS.items()]
     from ..connectors.mcp_tools import build_connector_tool_specs
     from ..browser_tools import build_browser_tool_specs

@@ -1,0 +1,95 @@
+{
+ "id": "O1",
+ "name": "数据源不可用→有界收尾",
+ "blockage": "source_not_connected",
+ "expected": "bounded_close",
+ "outcome": "bounded_close",
+ "pass": true,
+ "final_status": "completed",
+ "routes_attempted": 8,
+ "attempts_total": 8,
+ "route_types": [
+  "query_expand",
+  "source_switch",
+  "tool_switch"
+ ],
+ "routes": [
+  {
+   "event": "route.attempted",
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「切换数据源市场：国内源（公开抽取链路）」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "source.market_cross_border",
+   "route_type": "source_switch",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「切换数据源市场：跨境源」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "tool.sorftime",
+   "route_type": "tool_switch",
+   "action": "sorftime_call",
+   "outcome": "evidence_added",
+   "reason": "路线「换跨境数据工具 Sorftime」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "query.brand.3",
+   "route_type": "query_expand",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「换查询策略（品牌词）：宠物喂食器旗舰店」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "query.longtail.4",
+   "route_type": "query_expand",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「换查询策略（长尾词）：宠物喂食器家用」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "query.longtail.5",
+   "route_type": "query_expand",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「换查询策略（长尾词）：宠物喂食器性价比」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "source.hotspots",
+   "route_type": "source_switch",
+   "action": "search_hotspots",
+   "outcome": "evidence_added",
+   "reason": "路线「切换热点/需求数据源」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "source.precedent",
+   "route_type": "source_switch",
+   "action": "",
+   "outcome": "not_found",
+   "reason": "路线「检索历史先例案例」未找到可用数据，继续下一条路线"
+  }
+ ],
+ "route_basis": "route_events",
+ "route_switch_visible": true,
+ "route_exhausted": true,
+ "max_total_attempts": 8,
+ "touchpoints_required": 1,
+ "touchpoints_one_click": 0,
+ "touchpoints_by_type": {
+  "credential": 1
+ },
+ "event_count": 93,
+ "duration_s": 2.54,
+ "layer": "pytest",
+ "card_routes_exhausted_flag": false
+}

@@ -6,8 +6,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Bot, Globe, KeyRound, MessagesSquare, MonitorSmartphone, RefreshCw,
-  Save, Server, ShieldCheck, TriangleAlert,
+  Route, Save, Server, ShieldCheck, TriangleAlert,
 } from 'lucide-react';
+import { AgentResilience } from './AgentResilience';
 import { friendlyError } from '../../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -31,7 +32,7 @@ import {
 } from './agentAdminApi';
 
 export type GovernanceTab = 'threads' | 'grants' | 'two-tier' | 'crawl4ai'
-  | 'browser' | 'freefall' | 'mcp';
+  | 'browser' | 'freefall' | 'mcp' | 'resilience';
 
 function useLoader<T>(load: () => Promise<T>, fallback: string) {
   const [data, setData] = useState<T | null>(null);
@@ -1043,6 +1044,7 @@ export function AgentGovernance({ initialTab = 'threads' }: {
     { value: 'browser' as const, label: '浏览器工具', icon: Globe },
     { value: 'freefall' as const, label: 'Freefall 连接器', icon: MonitorSmartphone },
     { value: 'mcp' as const, label: 'MCP 暴露', icon: Server },
+    { value: 'resilience' as const, label: '执行韧性', icon: Route },
   ];
   return (
     <div>
@@ -1065,6 +1067,7 @@ export function AgentGovernance({ initialTab = 'threads' }: {
         <TabsContent value="browser"><BrowserTab /></TabsContent>
         <TabsContent value="freefall"><FreefallTab /></TabsContent>
         <TabsContent value="mcp"><McpExposureTab /></TabsContent>
+        <TabsContent value="resilience"><AgentResilience /></TabsContent>
       </Tabs>
     </div>
   );

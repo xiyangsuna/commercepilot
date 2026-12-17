@@ -255,6 +255,24 @@ export const agentAdminApi = {
   govMcpExposurePut: (value: { enabled: boolean; exposed_tools: string[]; acknowledge_approval_gate?: boolean }) =>
     call<GovSaveResp>('/api/admin/agent-governance/mcp-exposure', {
       method: 'PUT', body: JSON.stringify(value) }),
+  // ---- v22 执行韧性（路线引擎治理；接口由协调者集成后定版）----
+  resilienceMetrics: () => call<ResilienceMetrics>(
+    '/api/admin/agent-resilience/metrics'),
+  resiliencePolicy: () => call<ResiliencePolicyResp>(
+    '/api/admin/agent-resilience/route-policy'),
+  resiliencePolicyPut: (value: RoutePolicyValue) => call<GovSaveResp>(
+    '/api/admin/agent-resilience/route-policy', {
+      method: 'PUT', body: JSON.stringify(value) }),
+  resilienceSwitches: (params: { page?: number; pageSize?: number; runId?: string; q?: string } = {}) => {
+    const qs = new URLSearchParams();
+    qs.set('page', String(params.page ?? 1));
+    qs.set('page_size', String(params.pageSize ?? 20));
+    if (params.runId) qs.set('run_id', params.runId);
+    if (params.q) qs.set('q', params.q);
+    return call<RouteSwitchListResp>(`/api/admin/agent-resilience/route-switches?${qs.toString()}`);
+  },
+  resilienceSwitchDetail: (switchId: string) => call<RouteSwitchDetailResp>(
+    `/api/admin/agent-resilience/route-switches/${encodeURIComponent(switchId)}`),
 };
 
 // ---- v19 运行治理类型 ----
@@ -413,6 +431,144 @@ export interface ChainMetrics {
     source: string | null }[];
   basis: string; generated_at: string;
 }
+
+// ---- v22 执行韧性类型（契约预留：协调者集成线1-3 后定版）----
+// 口径见 docs/agent-resilience.md：所有比率必须带分母计数，样本不足时
+// 后端返回 null，前端诚实显示「暂无样本」，不编造百分比。
+export interface ResilienceMetrics {
+  available: boolean;
+  generated_at: string;
+  /** 绕路成功率 = 绕路后达成目标的次数 / 绕路尝试次数。 */
+  detour_success_rate: number | null;
+  detour_attempts: number;
+  detour_succeeded: number;
+  detour_failed: number;
+  runs_with_detour: number;
+  /** 工具命中率 = 首选工具即产出可用结果的调用数 / 工具调用总数。 */
+  tool_hit_rate: number | null;
+  tool_calls: number;
+  tool_first_hit: number;
+  /** 参数一次成功率 = 参数首次即通过校验并执行的调用数 / 工具调用总数。 */
+  param_first_try_rate: number | null;
+  param_first_try_ok: number;
+  /** 平均路线数 = 每运行实际走过的路线条数均值（首选路线计 1）。 */
+  avg_routes_per_run: number | null;
+  runs_measured: number;
+  total_routes: number;
+  route_switches: number;
+  /** 障碍任务集（单路阻断）验收结果，后端未跑时为 null。 */
+  obstacle: {
+    available: boolean; total: number; passed: number;
+    pass_rate: number | null; note: string;
+  } | null;
+  /** 绕路缺口分布（gap_kind → 次数，9 类缺口见 agent_evidence_repair）。 */
+  gap_distribution: Record<string, number>;
+  /** 路线类型分布（route_kind → 次数）。 */
+  kind_distribution: Record<string, number>;
+  basis: string;
+  note: string;
+}
+
+export interface RoutePolicyValue {
+  enabled: boolean;
+  /** 路线总尝试预算（RouteExecutor.max_total_attempts，契约默认 8）。 */
+  max_total_attempts: number;
+  /** 路线引擎总时限（秒，deadline_s，契约默认 180）。 */
+  deadline_s: number;
+  /** 单路线默认时间预算（秒，契约默认 30）。 */
+  default_route_time_budget_s: number;
+  /** 路线最低分阈值（MIN_ROUTE_SCORE，低于此分的路线不进入尝试队列）。 */
+  min_route_score: number;
+  /** 规划候选路线上限（plan_routes max_routes，契约默认 14）。 */
+  max_planned_routes: number;
+  /** 数据源优先级（靠前优先），数据源 id 列表。 */
+  source_priority: string[];
+  /** 工具路由权重：工具名/类别前缀 → 权重（越大越优先，0=停用该路线）。 */
+  tool_weights: Record<string, number>;
+  /** 路线耗尽时策略：conclude_insufficient 按证据不足收尾 / ask_user 请求用户。 */
+  exhausted_policy: 'conclude_insufficient' | 'ask_user';
+}
+
+export interface ResiliencePolicyResp {
+  config: GovConfigMeta<RoutePolicyValue>;
+  effective: RoutePolicyValue & { source: string; note: string };
+  source_catalog: { id: string; name: string; status: string }[];
+  tool_catalog: { name: string; category: string }[];
+  applies_to: string;
+  note: string;
+  generated_at: string;
+}
+
+export interface RouteSwitchItem {
+  switch_id: string;
+  run_id: string;
+  step_id: string | null;
+  at: string | null;
+  route_id: string;
+  /** 路线类型（后端 ROUTE_KINDS）：source_switch/tool_switch/query_expand/strategy_switch/model_role_retry/evidence_repair。 */
+  route_kind: string;
+  kind_label: string;
+  route_title: string;
+  from_route: string;
+  to_route: string;
+  reason: string;
+  gap_kinds: string[];
+  human_summary: string;
+  expected_gain: number | null;
+  gain_label: string;
+  score: number | null;
+  /** route.attempted outcome：repaired/evidence_added/unavailable/not_found/evidence_rejected/failed；未尝试完为 pending。 */
+  outcome: string;
+  attempts: number;
+  candidates: { route_id: string; title: string; kind_label: string; score: number | null; gain_label: string }[];
+  evidence_ids: string[];
+  cost_tool_calls: number | null;
+  cost_credits: number | null;
+}
+
+export interface RouteSwitchListResp {
+  available: boolean;
+  items: RouteSwitchItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  note: string;
+  generated_at: string;
+}
+
+export interface RouteSwitchDetailResp {
+  item: RouteSwitchItem;
+  run: RunRef | null;
+  note: string;
+  generated_at: string;
+}
+
+/** 路线类型中文标签（与后端 ROUTE_KIND_LABELS 对齐）。 */
+export const ROUTE_KIND_LABELS: Record<string, string> = {
+  source_switch: '换数据源', tool_switch: '换工具',
+  query_expand: '换查询策略', strategy_switch: '换执行策略',
+  model_role_retry: '换模型角色重试', evidence_repair: '证据修复',
+};
+
+/** 缺口类型中文标签（与后端 9 类 GAP 对齐，agent_evidence_repair）。 */
+export const ROUTE_GAP_LABELS: Record<string, string> = {
+  source_not_connected: '数据源未连接/未配置',
+  query_too_narrow: '查询词太窄',
+  extraction_failed: '抽取失败/被限流',
+  cache_stale: '缓存过期',
+  candidate_no_data: '候选本身无数据',
+  cost_missing: '成本参数未填',
+  tool_failure: '工具调用失败',
+  model_failure: '模型调用失败',
+  unknown: '未分类缺口',
+};
+
+export const ROUTE_OUTCOME_LABELS: Record<string, string> = {
+  repaired: '已补齐证据', evidence_added: '已补到证据',
+  unavailable: '工具未配置', not_found: '未找到数据',
+  evidence_rejected: '证据未过硬门', unsupported_action: '动作不受支持',
+  failed: '未补到证据', exhausted: '路线耗尽', pending: '绕路中',
+};
 
 /**
  * 配置变更保存前影响预检：调用 impact 端点，弹窗明示「只影响新运行」。

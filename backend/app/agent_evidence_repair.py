@@ -208,30 +208,90 @@ _NARROW_MODIFIERS = ("智能", "自动", "大容量", "小容量", "迷你", "�
 
 _SYNONYMS = {"喂食器": "宠物喂食器", "猫砂": "猫砂盆", "饮水机": "宠物饮水机"}
 
+# 类目树（子品类 → 上层类目）：查询扩查的类目策略与先粗后细共用。
+CATEGORY_TREE = {
+    "喂食器": "宠物用品", "喂食机": "宠物用品", "饮水机": "宠物用品",
+    "猫砂盆": "宠物清洁", "猫砂": "宠物清洁", "猫爬架": "宠物用品",
+    "狗粮": "宠物食品", "猫粮": "宠物食品", "空气炸锅": "厨房小电",
+    "扫地机": "清洁电器", "加湿器": "生活电器", "筋膜枪": "个护电器",
+    "电动牙刷": "个护电器", "剃须刀": "个护电器", "保温杯": "水杯水壶",
+}
 
-def expansion_variants(keyword: str, limit: int = 3) -> list:
-    """查询扩查变体：去窄修饰词 → 同义词/类目词 → 分段核心词。"""
+# 品牌词/长尾词扩展的通用后缀（搜索策略词，非品牌事实断言）
+_BRAND_SUFFIXES = ("品牌", "旗舰店")
+_LONGTAIL_SUFFIXES = ("家用", "性价比", "小型")
+
+
+def query_expansion_plan(keyword: str, limit: int = 8) -> list:
+    """类型化查询扩查计划：每条 {variant, strategy, strategy_label,
+    expected_gain, gain_label}，供替代路线引擎逐条成路。
+
+    策略顺序：去窄修饰核心词 → 同义词 → 类目树上溯 → 品牌词 →
+    长尾词 → 分段核心词。确定性生成，不编造品牌/价格事实。
+    """
     kw = (keyword or "").strip()
     if not kw:
         return []
-    variants = []
+    plan = []
 
-    def _add(v):
-        v = (v or "").strip()
-        if v and v != kw and v not in variants:
-            variants.append(v)
+    def _add(variant, strategy, label, gain, gain_label):
+        v = (variant or "").strip()
+        if v and v != kw and all(p["variant"] != v for p in plan):
+            plan.append({"variant": v, "strategy": strategy,
+                         "strategy_label": label, "expected_gain": gain,
+                         "gain_label": gain_label})
 
     core = kw
     for mod in _NARROW_MODIFIERS:
         core = core.replace(mod, "")
-    _add(core)
+    _add(core, "core", "去窄修饰核心词", 0.75, "核心词更易命中带价样本")
     for key, syn in _SYNONYMS.items():
         if key in kw:
-            _add(syn)
-    segments = [s for s in re.split(r"[\s，,、/·\-—]+", kw) if s]
-    for seg in segments:
-        _add(seg)
-    return variants[:limit]
+            _add(syn, "synonym", "同义词", 0.7, "同义词口径可能有样本")
+    for key, parent in CATEGORY_TREE.items():
+        if key in kw:
+            _add(parent, "category", "类目树上溯", 0.55,
+                 "上层类目样本更充足，可再细化")
+            _add(f"{parent}{key}", "category", "类目词组合", 0.6,
+                 "类目+子品类组合更易命中")
+            break
+    base = core or kw
+    for suf in _BRAND_SUFFIXES:
+        _add(f"{base}{suf}", "brand", "品牌词", 0.5,
+             "品牌渠道页常有带价样本")
+    for suf in _LONGTAIL_SUFFIXES:
+        _add(f"{base}{suf}", "longtail", "长尾词", 0.45,
+             "长尾场景词可能命中细分样本")
+    for seg in re.split(r"[\s，,、/·\-—]+", kw):
+        _add(seg, "segment", "分段核心词", 0.5, "分段词更易命中")
+    return plan[:limit]
+
+
+def expansion_variants(keyword: str, limit: int = 3) -> list:
+    """查询扩查变体（兼容旧调用）：类型化计划的 variant 列表。"""
+    return [p["variant"] for p in query_expansion_plan(keyword, limit=limit)]
+
+
+# ---------------------------------------------------------------- 路线整合
+# 证据修复已整合进替代路线引擎（agent_routes）：修复动作是路线
+# 类型之一，旧事件 evidence.repair_attempted/repaired 由路线
+# 执行器按 repair_action 继续发出（向后兼容）。
+
+def repair_route_plan(gaps: list, *, keyword: str = "", market: str = "both",
+                      failed_tools: list = None,
+                      attempted_signatures: set = None,
+                      user_cost=None, user_price=None,
+                      has_candidates: bool = False, **kw) -> list:
+    """按缺口诊断规划替代路线（委托 agent_routes.plan_routes）。"""
+    from .agent_routes import RouteContext, plan_routes
+    ctx = RouteContext(domain=kw.get("domain", "selection"),
+                       loop_kind=kw.get("loop_kind", "B"),
+                       keyword=keyword, market=market, gaps=gaps or [],
+                       failed_tools=list(failed_tools or []),
+                       attempted_signatures=set(attempted_signatures or set()),
+                       user_cost=user_cost, user_price=user_price,
+                       has_candidates=has_candidates)
+    return plan_routes(ctx)
 
 
 def lookup_cost(keyword: str, candidate_name: str = "",
@@ -284,11 +344,13 @@ def lookup_cost(keyword: str, candidate_name: str = "",
 
 
 def build_action_required(gaps: list, repair_attempts: list,
-                          missing_items: list) -> dict:
-    """行动卡：自动修复全试过仍不足时引导用户（而非直接拒绝）。
+                          missing_items: list,
+                          route_attempts: list = None) -> dict:
+    """行动卡：自动修复/替代路线全试过仍不足时引导用户（而非直接拒绝）。
 
     带缺什么/为什么/去哪配（一键入口）/快捷填写字段/有界结论选项；
     touchpoint 标注供人工触点统计。推荐选项置顶（负担原则）。
+    route_attempts 给定时并入已尝试清单（路线穷尽口径）。
     """
     primary = (gaps or [{}])[0]
     entry = dict(_ENTRY_BY_GAP.get(primary.get("kind"), _DEFAULT_ENTRY))
@@ -311,7 +373,10 @@ def build_action_required(gaps: list, repair_attempts: list,
         "why": primary.get("why") or _GAP_WHY[GAP_UNKNOWN],
         "gap_kind": primary.get("kind") or GAP_UNKNOWN,
         "gaps": gaps or [],
-        "repair_attempts": repair_attempts or [],
+        "repair_attempts": (list(repair_attempts or [])
+                            + list(route_attempts or [])),
+        "route_attempts": route_attempts or [],
+        "routes_exhausted": bool(route_attempts),
         "entry_app": entry["entry_app"],
         "entry_route": entry["entry_route"],
         "entry_path": entry["entry_path"],

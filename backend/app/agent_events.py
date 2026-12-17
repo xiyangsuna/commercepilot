@@ -86,6 +86,19 @@ WAITING_EVENT_CONTRACT = {
     "step.skipped": ["step_id", "reason"],
     "watchdog.triggered": ["diagnosis", "action", "stall_s"],
     "watchdog.recovered": ["diagnosis", "action"],
+    # 替代路线引擎：失败/证据不足时自动绕行，切换全程可见；
+    # 全部路线穷尽才 route.exhausted + evidence.action_required 收尾。
+    "route.planned": ["routes", "route_count", "human_summary"],
+    "route.switched": ["from_route", "to_route", "reason", "human_summary"],
+    "route.attempted": ["route_id", "route_kind", "attempt", "outcome",
+                        "human_summary"],
+    "route.exhausted": ["attempts_total", "routes_tried", "human_summary"],
+}
+
+# 替代路线事件类型（前端按此渲染路线切换行；payload 含 from/to/
+# reason/human_summary，route.attempted 带 outcome 与证据引用）
+ROUTE_EVENT_TYPES = {
+    "route.planned", "route.switched", "route.attempted", "route.exhausted",
 }
 
 EVENT_CONTRACT_ALL = {**EVENT_CONTRACT, **WAITING_EVENT_CONTRACT}

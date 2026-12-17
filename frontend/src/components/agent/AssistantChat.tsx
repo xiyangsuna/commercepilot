@@ -19,7 +19,7 @@ import {
 } from '@assistant-ui/react';
 import {
   AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, ChevronDown, ChevronRight,
-  CircleHelp, Database, FileText, Loader2, Mic, MicOff, RefreshCcw, RotateCcw, Search, Send,
+  CircleHelp, Database, FileText, Loader2, Mic, MicOff, RefreshCcw, RotateCcw, Route, Search, Send,
   ShieldAlert, Sparkles, Square, Wrench, XCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -38,9 +38,9 @@ import { EvidenceGapCard } from './EvidenceGapCard';
 import RunStatusLine from './RunStatusLine';
 import RunTimeline from './RunTimeline';
 import SafeMarkdown from './SafeMarkdown';
-import { questionIdOfEvent, stepProgress, touchpointCount, type AssumedNotice, type EvidenceGap, type RunViewState, type ToolCallState } from './runReducer';
+import { questionIdOfEvent, routeSwitchIdOfEvent, stepProgress, touchpointCount, type AssumedNotice, type EvidenceGap, type RunViewState, type ToolCallState } from './runReducer';
 import { stopReasonLabel } from './statusMeta';
-import { humanToolGroupLabel, humanToolResultLine, humanToolTitle, TOOL_HUMAN_TITLES } from './toolHuman';
+import { humanRouteSwitchText, humanToolGroupLabel, humanToolResultLine, humanToolTitle, TOOL_HUMAN_TITLES } from './toolHuman';
 import type { ComposerOptions } from './Composer';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
@@ -624,6 +624,39 @@ function ReflectionDataUI({ data }: { data: { round: number } }) {
   );
 }
 
+/** 路线切换人话条目（v22 路线引擎）：单路阻断时明示换了什么、为什么、走通没有；任务继续而非中断。 */
+function RouteSwitchDataUI({ data }: { data: { switchId: string } }) {
+  const ctx = useChatCtx();
+  const sw = ctx.state.routeSwitches.find((r) => r.switchId === data.switchId);
+  if (!sw) return null;
+  const { title, line } = humanRouteSwitchText({
+    eventType: sw.eventType, kind: sw.kind, kindLabel: sw.kindLabel,
+    title: sw.title, fromRoute: sw.fromRoute, toRoute: sw.toRoute,
+    reason: sw.reason, humanSummary: sw.humanSummary, gainLabel: sw.gainLabel,
+    outcome: sw.outcome, evidenceCount: sw.evidenceCount,
+    routeCount: sw.routeCount, routesTried: sw.routesTried,
+    attemptsTotal: sw.attemptsTotal,
+  });
+  const exhausted = sw.outcome === 'exhausted';
+  return (
+    <div
+      className={cn('rounded-lg border px-3 py-2 text-sm', exhausted ? 'border-amber-300 bg-amber-50/70' : 'border-sky-200 bg-sky-50/60')}
+      role="status"
+      aria-label={`路线切换：${title}`}
+    >
+      <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+        <Route className={cn('h-3.5 w-3.5', exhausted ? 'text-amber-600' : 'text-sky-600')} aria-hidden />
+        {title}
+        {sw.outcome === 'repaired' && <Badge variant="success" className="text-[11px]">已走通</Badge>}
+        {sw.outcome === 'pending' && <Badge variant="info" className="text-[11px]">绕路中</Badge>}
+        {sw.outcome === 'evidence_added' && <Badge variant="info" className="text-[11px]">已补证据</Badge>}
+        {exhausted && <Badge variant="warning" className="text-[11px]">路线耗尽</Badge>}
+      </p>
+      {line && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{line}</p>}
+    </div>
+  );
+}
+
 function CriticDataUI({ data }: { data: { challengeId: string } }) {
   const ctx = useChatCtx();
   const c = ctx.state.criticChallenges.find((x) => x.challengeId === data.challengeId);
@@ -939,6 +972,7 @@ const RegisteredDataUIs = [
   makeAssistantDataUI({ name: 'question', render: QuestionDataUI }),
   makeAssistantDataUI({ name: 'evidence', render: EvidenceDataUI }),
   makeAssistantDataUI({ name: 'reflection', render: ReflectionDataUI }),
+  makeAssistantDataUI({ name: 'route-switch', render: RouteSwitchDataUI }),
   makeAssistantDataUI({ name: 'critic', render: CriticDataUI }),
   makeAssistantDataUI({ name: 'conclusion', render: ConclusionDataUI }),
   makeAssistantDataUI({ name: 'agent-note', render: AgentNoteDataUI }),
@@ -981,6 +1015,7 @@ function AssistantMessageUI() {
           const p = part as { type: string; name?: string };
           if (p.type === 'reasoning') return ['group-thought', 'group-reasoning'];
           if (p.type === 'tool-call') return ['group-thought', 'group-tool'];
+          // route-switch 不进思考组：路线切换须在执行流中直接可见（用户指令「切换可见」），不随思考组折叠隐藏。
           if (p.type === 'data' && (p.name === 'reflection' || p.name === 'critic' || p.name === 'evidence')) return ['group-thought'];
           return null;
         }}
@@ -1045,6 +1080,7 @@ function buildMessages(args: {
   const renderedApprovals = new Set<string>();
   const renderedArtifacts = new Set<string>();
   const renderedReflections = new Set<number>();
+  const renderedRouteSwitches = new Set<string>();
   const renderedCritics = new Set<string>();
   const renderedQuestions = new Set<string>();
   let planPushed = false;
@@ -1129,6 +1165,17 @@ function buildMessages(args: {
         if (!renderedReflections.has(roundNum)) {
           renderedReflections.add(roundNum);
           parts.push({ type: 'data', name: 'reflection', data: { round: roundNum } });
+        }
+        break;
+      }
+      case 'route.planned':
+      case 'route.switched':
+      case 'route.attempted':
+      case 'route.exhausted': {
+        const switchId = routeSwitchIdOfEvent(event);
+        if (!renderedRouteSwitches.has(switchId)) {
+          renderedRouteSwitches.add(switchId);
+          parts.push({ type: 'data', name: 'route-switch', data: { switchId } });
         }
         break;
       }
@@ -1245,6 +1292,9 @@ function buildMessages(args: {
   }
   for (const r of state.reflections) {
     if (!renderedReflections.has(r.round)) parts.push({ type: 'data', name: 'reflection', data: { round: r.round } });
+  }
+  for (const sw of state.routeSwitches) {
+    if (!renderedRouteSwitches.has(sw.switchId)) parts.push({ type: 'data', name: 'route-switch', data: { switchId: sw.switchId } });
   }
   for (const c of state.criticChallenges) {
     if (!renderedCritics.has(c.challengeId)) parts.push({ type: 'data', name: 'critic', data: { challengeId: c.challengeId } });

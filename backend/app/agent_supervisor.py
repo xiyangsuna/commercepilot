@@ -12,6 +12,11 @@ from __future__ import annotations
 import json
 import re
 
+def _resilience_executor_kwargs() -> dict:
+    from . import agent_resilience_admin
+    return agent_resilience_admin.executor_kwargs()
+
+
 from .agent_dto import (Plan, PlanStep, ResultQuality, RunStatus, SideEffect,
                         BudgetSpec, can_transition, content_hash_of)
 
@@ -44,6 +49,19 @@ class _CancelRequested(Exception):
 
 class _BudgetExceeded(Exception):
     pass
+
+
+class _ReplanRequested(Exception):
+    """思考层重规划信号：假设被新证据推翻，受影响步须版本化重规划。
+
+    在步边界（begin_step）抛出，_execute_run_impl 捕获后经 replan()
+    重规划受影响步骤并重入执行；每运行至多 2 次（防循环）。
+    """
+
+    def __init__(self, affected_step_ids, reason="assumption_refuted"):
+        super().__init__(reason)
+        self.affected_step_ids = list(affected_step_ids or [])
+        self.reason = reason
 
 
 # ---------------------------------------------------------------- run 读取
@@ -1489,6 +1507,42 @@ def _finalize_llm_plan(plan: Plan, run: dict) -> Plan:
     return plan
 
 
+def _apply_thinking(plan: Plan, run: dict) -> Plan:
+    """思考层规划自检与改进（agent_thinking.improve_plan）。
+
+    改进后复过授权校验：通过则采用改进计划（补覆盖步/修依赖/
+    跨域组合/并行与证据链标注，scope.thinking 留自检报告）；
+    未通过则保留原计划、仅附自检报告与拒绝原因——思考层永不
+    绕过授权硬门。CP_THINKING=0 关闭（基线对比开关）。
+    """
+    import os
+    if os.environ.get("CP_THINKING", "1") == "0":
+        return plan
+    try:
+        from . import agent_thinking as th
+        improved = th.improve_plan(plan, _instruction(run), _context(run),
+                                   authorized_tools=_user_task_tools(run))
+        improved = _cap_allocations(improved, run)
+        errors = validate_plan(improved, run, _user_task_tools(run),
+                               _authorized_resources(run))
+        if errors:
+            rep = th.evaluate_plan(plan, _instruction(run), _context(run))
+            scope = dict(plan.scope or {})
+            scope["thinking"] = {
+                "complexity": rep["complexity"],
+                "coverage_ratio": rep["coverage_ratio"],
+                "granularity_fit": rep["granularity_fit"],
+                "parallel_groups": rep["parallel_groups"],
+                "parallel_opportunities": rep["parallel_opportunities"],
+                "issues": rep["issues"], "passed": rep["passed"],
+                "improvement_rejected": errors[:3]}
+            plan.scope = scope
+            return plan
+        return improved
+    except Exception:
+        return plan
+
+
 def build_plan(run: dict) -> Plan:
     """构建计划：LLM 优先，失败/无 LLM 时确定性规则计划。
 
@@ -1527,7 +1581,8 @@ def build_plan(run: dict) -> Plan:
             "步末反思与 Critic 门禁后才出结论",
             reason=f"LLM 规划成功（provider={provider or 'llm'}"
                    f"，model={model or 'default'}）")
-        return _inject_thread_history(_merge_supplemented(plan, run), run)
+        return _apply_thinking(
+            _inject_thread_history(_merge_supplemented(plan, run), run), run)
     except _CancelRequested:
         raise
     except Exception as e:
@@ -1550,8 +1605,8 @@ def build_plan(run: dict) -> Plan:
             plan, "rule",
             _RULE_RATIONALE.get((plan.scope or {}).get("loop"), _RULE_RATIONALE["generic"]),
             reason=reason)
-        return _inject_thread_history(
-            _merge_supplemented(plan, run), run)
+        return _apply_thinking(_inject_thread_history(
+            _merge_supplemented(plan, run), run), run)
 
 
 def _authorized_resources(run: dict) -> set:
@@ -1676,6 +1731,52 @@ class _Ctx:
         self._interrupt_browser = _interrupt_browser
         self.cancel_token.on_cancel(_interrupt_browser)
         self.steer_notes = list(checkpoint.get("steer_notes") or [])
+        # 思考层状态：断言登记表/假设登记表/修正记录/证据链（多跳）。
+        # checkpoint 持久化优先（重规划/恢复后延续），缺失时按计划
+        # scope 假设重建登记表。假设被推翻后的修正值回写 plan.scope，
+        # 使重跑步骤以证据修正值取证而非重复旧假设。
+        self.thinking_claims = None
+        self.thinking_assumptions = None
+        self.thinking_corrections = []
+        self.thinking_replans = 0
+        self.pending_replan_steps = []
+        self.step_evidence = {}
+        try:
+            from . import agent_thinking as _th
+            _tstate = checkpoint.get("thinking") or {}
+            self.thinking_claims = _th.ClaimRegistry.from_list(
+                _tstate.get("claims"))
+            self.thinking_assumptions = _th.AssumptionRegistry.from_list(
+                _tstate.get("assumptions"))
+            if not self.thinking_assumptions.entries:
+                self.thinking_assumptions = _th.build_assumption_registry(
+                    plan)
+            self.thinking_corrections = list(
+                _tstate.get("corrections") or [])
+            self.thinking_replans = int(_tstate.get("replans") or 0)
+            for _sid, _cache in (self.step_cache or {}).items():
+                _evs = (_cache or {}).get("evidence") or []
+                if _evs:
+                    self.step_evidence[_sid] = list(_evs)
+            _scope = dict(plan.scope or {})
+            _sel = dict(_scope.get("selection") or {})
+            _changed = False
+            for _e in self.thinking_assumptions.entries:
+                if _e.get("status") != "refuted":
+                    continue
+                _corr = next((h.get("corrected_value")
+                              for h in reversed(_e.get("history") or [])
+                              if h.get("corrected_value") is not None), None)
+                if _corr is not None and _e.get("key") in (
+                        "cost_cny", "price_cny"):
+                    _sel[_e["key"]] = _corr
+                    _sel[f"{_e['key']}_source"] = "evidence_corrected"
+                    _changed = True
+            if _changed:
+                _scope["selection"] = _sel
+                plan.scope = _scope
+        except Exception:
+            pass
 
     def emit_event(self, etype, payload=None, step_id=None,
                    agent_role=None):
@@ -1688,7 +1789,16 @@ class _Ctx:
         payload = {
             "completed_steps": self.completed_steps,
             "step_cache": self.step_cache,
-            "plan_version": self.plan.plan_version}
+            "plan_version": self.plan.plan_version,
+            # 思考层状态随 checkpoint 持久化：重规划/恢复后断言与
+            # 假设登记延续，已推翻假设不复活（防重规划循环）
+            "thinking": {
+                "claims": (self.thinking_claims.to_list()
+                           if self.thinking_claims else []),
+                "assumptions": (self.thinking_assumptions.to_list()
+                                if self.thinking_assumptions else []),
+                "corrections": list(self.thinking_corrections or []),
+                "replans": int(self.thinking_replans or 0)}}
         # 问题卡是可改入口：后续检查点不得覆盖丢失 pending_question
         try:
             existing = self.store.load_checkpoint(self.run_id, "step_done")
@@ -1738,6 +1848,12 @@ class _Ctx:
                 pass
         if self._skipping:
             return
+        # 思考层重规划边界：上一步反思判定假设推翻且受影响步含
+        # 未执行步 → 在步边界抛信号，由执行入口版本化重规划后重入
+        if self.pending_replan_steps and self.thinking_replans < 2:
+            _affected = list(self.pending_replan_steps)
+            self.pending_replan_steps = []
+            raise _ReplanRequested(_affected)
         self._check_control()
         self._step_token = self.cancel_token.child(f"step:{step_id}")
         self._apply_steers_at_boundary(step_id)
@@ -1839,41 +1955,125 @@ class _Ctx:
         if not _done:
             _emit(self.run_id, "agent.completed", {"summary": summary},
                   step_id=step_id)
-        # 真实链路：步末反思——以当前证据账本裁决本步缺口与下一步
-        # （确定性计算，执行摘要而非伪造思维链）。
+        # 真实链路：步末结构化反思（agent_thinking.reflect_step）——
+        # 缺什么（具体证据种类）/哪条路线补（线1路线名）/置信度
+        # （0-1 带依据）/断言冲突纠错/假设验证；旧字段口径保留
+        # （sufficient=必需证据齐∧独立来源≥2，硬门不变）。
         step = next((s for s in self.plan.steps
                      if s.step_id == step_id), None)
         present = sorted({str(e.get("domain") or e.get("source"))
                           for e in self.evidence_local if e.get("source")})
-        ev_sources = {str(e.get("source")) for e in self.evidence_local}
-        missing_req = [t for t in ((step.required_evidence if step else [])
-                                   or []) if t not in ev_sources]
         sources = _independent_sources(self, self.plan)
-        _emit(self.run_id, "reflection.round",
-              {"round": len(self.completed_steps), "phase": "step_end",
-               "step_id": step_id, "present_kinds": present,
-               "missing_kinds": missing_req,
-               "sufficient": not missing_req and len(sources) >= 2,
-               "note": (f"步末证据 {len(self.evidence_local)} 条，独立来源 "
-                        f"{len(sources)} 个"
-                        + (f"，本步必需证据未齐：{'、'.join(missing_req)}"
-                           if missing_req else "")),
-               "decision": "gap_noted" if missing_req else "continue",
-               "independent_source_count": len(sources),
-               "independent_sources": sources,
-               "evidence_count": len(self.evidence_local),
-               "execution_mode": (self.plan.scope or {}).get(
-                   "execution_mode", "rule")},
+        _mode = (self.plan.scope or {}).get("execution_mode", "rule")
+        _consumes = []
+        for _dep in (step.depends_on if step else []):
+            _consumes += list(self.step_evidence.get(_dep) or [])
+        _refl_payload = None
+        try:
+            from . import agent_thinking as _th
+            _refl = _th.reflect_step(
+                step, self.evidence_local,
+                claims=(self.thinking_claims.to_list()
+                        if self.thinking_claims else []),
+                assumptions=self.thinking_assumptions,
+                independent_sources=sources, plan=self.plan,
+                completed_steps=self.completed_steps)
+            if self.thinking_claims is not None:
+                _th.apply_corrections(self.thinking_claims,
+                                      _refl["corrections"])
+            for _corr in _refl["corrections"]:
+                self.thinking_corrections.append(_corr)
+                _emit(self.run_id, "reflection.correction",
+                      {**_corr, "execution_mode": _mode},
+                      step_id=step_id, agent_role="Critic")
+            for _tr in _refl["assumption_transitions"]:
+                _emit(self.run_id, f"assumption.{_tr['to_status']}",
+                      {**_tr, "execution_mode": _mode}, step_id=step_id)
+                if _tr["to_status"] == "refuted" and \
+                        _tr.get("corrected_value") is not None and \
+                        _tr.get("key") in ("cost_cny", "price_cny"):
+                    _scope = dict(self.plan.scope or {})
+                    _sel = dict(_scope.get("selection") or {})
+                    _sel[_tr["key"]] = _tr["corrected_value"]
+                    _sel[f"{_tr['key']}_source"] = "evidence_corrected"
+                    _scope["selection"] = _sel
+                    self.plan.scope = _scope
+            if _refl["replan_steps"]:
+                self.pending_replan_steps = list(_refl["replan_steps"])
+            _decision = _refl["decision"]
+            _legacy_decision = "gap_noted" if _decision == "requery" \
+                else _decision
+            _missing_txt = "、".join(
+                m["label"] for m in _refl["missing_detail"])
+            _refl_payload = {
+                "round": len(self.completed_steps), "phase": "step_end",
+                "step_id": step_id, "present_kinds": present,
+                "missing_kinds": _refl["missing_kinds"],
+                "sufficient": _refl["sufficient"],
+                "note": (f"步末证据 {len(self.evidence_local)} 条，独立来源 "
+                         f"{len(sources)} 个，置信度 {_refl['confidence']}"
+                         + (f"，缺{_missing_txt}，建议走"
+                            f"{'、'.join(_refl['routes'])}路线补查"
+                            if _missing_txt else "")
+                         + (f"；修正断言冲突 {len(_refl['corrections'])} 条"
+                            if _refl["corrections"] else "")),
+                "decision": _legacy_decision,
+                "thinking_decision": _decision,
+                "confidence": _refl["confidence"],
+                "confidence_basis": _refl["confidence_basis"],
+                "missing_detail": _refl["missing_detail"],
+                "routes": _refl["routes"],
+                "corrections": _refl["corrections"],
+                "assumption_transitions":
+                    _refl["assumption_transitions"],
+                "replan_steps": _refl["replan_steps"],
+                "evidence_chain": {
+                    "consumes_evidence_ids": _consumes,
+                    "produces_evidence_ids": list(
+                        self.step_evidence.get(step_id) or [])},
+                "independent_source_count": len(sources),
+                "independent_sources": sources,
+                "evidence_count": len(self.evidence_local),
+                "execution_mode": _mode}
+        except Exception:
+            _refl_payload = None
+        if _refl_payload is None:
+            ev_sources = {str(e.get("source"))
+                          for e in self.evidence_local}
+            missing_req = [t for t in ((step.required_evidence if step
+                                        else []) or [])
+                           if t not in ev_sources]
+            _refl_payload = {
+                "round": len(self.completed_steps), "phase": "step_end",
+                "step_id": step_id, "present_kinds": present,
+                "missing_kinds": missing_req,
+                "sufficient": not missing_req and len(sources) >= 2,
+                "note": (f"步末证据 {len(self.evidence_local)} 条，独立来源 "
+                         f"{len(sources)} 个"
+                         + (f"，本步必需证据未齐：{'、'.join(missing_req)}"
+                            if missing_req else "")),
+                "decision": "gap_noted" if missing_req else "continue",
+                "independent_source_count": len(sources),
+                "independent_sources": sources,
+                "evidence_count": len(self.evidence_local),
+                "execution_mode": _mode}
+        _emit(self.run_id, "reflection.round", _refl_payload,
               step_id=step_id)
+        self._save_checkpoint()
         self._check_control()
 
     # -- 工具网关 --
     def call_tool(self, step_id, tool, args, agent="Supervisor", approved=None):
         from .agent_loops import idem_key as _idem
         from .tools_robust import execute_tool
-        args = args or {}
+        args = dict(args or {})
+        _route_attempt = str(args.pop("_route_attempt", "") or "")
         key = _idem(self.run_id, step_id, tool, args)
+        if _route_attempt:
+            key = f"{key}:route:{_route_attempt}"
         cache_key = f"{tool}:{content_hash_of(args)[:12]}"
+        if _route_attempt:
+            cache_key = f"{cache_key}:route:{_route_attempt}"
         if self._skipping:
             cached = (self.step_cache.get(step_id, {}).get("tools") or {}).get(cache_key)
             from .tools_robust import ToolResult
@@ -1911,6 +2111,39 @@ class _Ctx:
         if tool.startswith("browser."):
             args.setdefault("dry_run", self.dry_run)
             self.browser_sessions.add(str(args.get("session_id") or "default"))
+        # 工具调用优化（线3）：参数前置校验+记忆填参+失败修复回路在
+        # 网关外完成（修复不计工具调用）；写工具审批门不变（仍由网关
+        # 与本方法既有 dry-run/approved 路径把守）。修复失败不阻断：
+        # 原参数照常进网关，网关 schema 校验给出最终裁决。
+        _prep = None
+        _orig_cache_key = cache_key
+        try:
+            from . import agent_tool_routing as _routing
+            _step_obj = next((s for s in self.plan.steps
+                              if s.step_id == step_id), None)
+            _query = (f"{getattr(_step_obj, 'expected_output', '')} "
+                      f"{_instruction(self.run)}").strip()
+            _prep = _routing.prepare_args(tool, args, run_id=self.run_id,
+                                          query=_query)
+            if _prep["args"] != args:
+                args = _prep["args"]
+                key = _idem(self.run_id, step_id, tool, args)
+                if _route_attempt:
+                    key = f"{key}:route:{_route_attempt}"
+                cache_key = f"{tool}:{content_hash_of(args)[:12]}"
+                if _route_attempt:
+                    cache_key = f"{cache_key}:route:{_route_attempt}"
+            if _prep["filled"] or _prep["repair_rounds"]:
+                _emit(self.run_id, "tool.args_repaired",
+                      {"tool": tool, "tool_call_id": key,
+                       "first_try_ok": _prep["first_try_ok"],
+                       "filled": _prep["filled"],
+                       "repair_rounds": _prep["repair_rounds"],
+                       "errors": _prep["errors"],
+                       "note": "记忆填参/参数修复在网关外完成，来源已明示"},
+                      step_id=step_id, agent_role=agent)
+        except Exception:
+            _prep = None
         self._check_control()
         self._reserve(tool_calls=1)
         from .agent_events import summarize_args
@@ -1951,6 +2184,31 @@ class _Ctx:
                        "phase": "frames_captured", "frames": _frames,
                        "frame_count": len(_frames)},
                       step_id=step_id, agent_role=agent)
+        # 工具调用优化（线3）：历史落库（成功率加权真源）+ 结果压缩
+        # （摘要进上下文，原文经证据/blob 可回查；溯源字段硬保留）。
+        _compression = None
+        try:
+            from . import agent_tool_routing as _routing
+            _routing.record_tool_outcome(
+                self.run_id, step_id, tool, bool(res.ok),
+                schema_ok=bool(_prep["first_try_ok"]) if _prep else True,
+                args=args, duration_ms=res.duration_ms,
+                degraded=bool(getattr(res, "degraded", False)))
+            if res.ok and res.value is not None:
+                _compression = _routing.compress_result(
+                    tool, res.value, run_id=self.run_id)
+                if _compression["raw_chars"] > 2000:
+                    _emit(self.run_id, "tool.result_compressed",
+                          {"tool": tool, "tool_call_id": key,
+                           "blob_id": _compression["blob_id"],
+                           "content_hash": _compression["content_hash"],
+                           "compression_ratio": _compression["compression_ratio"],
+                           "key_retention": _compression["key_retention"],
+                           "provenance_retained": _compression["provenance_retained"],
+                           "note": "长结果已压缩进上下文，原文可回查"},
+                          step_id=step_id, agent_role=agent)
+        except Exception:
+            _compression = None
         etype = ("tool.completed" if res.ok else
                  "tool.outcome_unknown" if res.status == "unknown" else "tool.failed")
         from .agent_events import human_tool_summary
@@ -1964,6 +2222,12 @@ class _Ctx:
                    None if res.ok else res.error),
                "detail": _detail,
                "summary": _detail,
+               "context_summary": (_compression or {}).get("summary", ""),
+               "compression": ({k: _compression[k] for k in (
+                   "blob_id", "content_hash", "compression_ratio",
+                   "key_retention", "provenance_retained")}
+                   if _compression else None),
+               "param_first_try_ok": (_prep or {}).get("first_try_ok"),
                "evidence_summary": _tool_evidence_summary(tool, res),
                "frames": _frames,
                "deduped": res.deduped, "duration_ms": res.duration_ms,
@@ -1974,11 +2238,73 @@ class _Ctx:
                                                      "artifacts": []})
         if res.ok:
             try:
-                cache["tools"][cache_key] = json.loads(
+                _cached_value = json.loads(
                     json.dumps(res.value, ensure_ascii=False, default=str))
             except Exception:
-                cache["tools"][cache_key] = str(res.value)
+                _cached_value = str(res.value)
+            cache["tools"][cache_key] = _cached_value
+            # 参数修复改过 args 时双键落缓存：恢复路径以原始 args 查
+            # 缓存（_skipping 分支在修复前），双键保证恢复命中不重跑。
+            if _orig_cache_key != cache_key:
+                cache["tools"][_orig_cache_key] = _cached_value
         return res
+
+    def call_tools_parallel(self, step_id, calls, agent="Supervisor"):
+        """同一步内无依赖工具并发执行（线3）：单飞去重、事件保序。
+
+        calls: [{tool, args}]。并行组划分经 agent_tool_routing（commit
+        永不入并行组）；每调用仍走 call_tool 全链（预算预留/事件/审批
+        门不变）。事件顺序：tool.started 按原序先行发出由 call_tool
+        内部顺序决定并发交错，但 seq 由事件库串行分配、终态事件在
+        结果收集后按原序补齐证据落点——证据与结果列表严格保序。
+        返回与 calls 同序的 ToolResult 列表；单调用异常以失败
+        ToolResult 占位（不拖垮整组），控制类异常（暂停/取消/预算）
+        向上抛出。
+        """
+        from . import agent_tool_routing as _routing
+        from .tools_robust import ToolResult as _TR
+        calls = list(calls or [])
+        if not calls:
+            return []
+        results: list = [None] * len(calls)
+        index_of = {id(c): i for i, c in enumerate(calls)}
+        for group in _routing.parallel_groups(calls):
+            def _run(call):
+                return self.call_tool(step_id, call["tool"],
+                                      dict(call.get("args") or {}),
+                                      agent=agent,
+                                      approved=call.get("approved"))
+            if len(group) == 1:
+                call = group[0]
+                results[index_of[id(call)]] = _run(call)
+                continue
+            _emit(self.run_id, "tool.parallel_started",
+                  {"step_id": step_id,
+                   "tools": [c["tool"] for c in group],
+                   "group_size": len(group),
+                   "note": "无依赖工具并发取证（单飞去重，写工具不入组）"},
+                  step_id=step_id, agent_role=agent)
+            _control_errors: list = []
+
+            def _run_guarded(call):
+                try:
+                    return _run(call)
+                except (_PauseRequested, _CancelRequested,
+                        _BudgetExceeded) as e:
+                    _control_errors.append(e)
+                    return _TR(ok=False, tool=call["tool"], agent=agent,
+                               error="control_interrupted", status="failed")
+
+            group_results = _routing.execute_parallel(group, _run_guarded)
+            if _control_errors:
+                raise _control_errors[0]
+            for call, res in zip(group, group_results):
+                if isinstance(res, dict) and not hasattr(res, "ok"):
+                    res = _TR(ok=False, tool=call["tool"], agent=agent,
+                              error=str(res.get("error") or "parallel_failed"),
+                              status="failed")
+                results[index_of[id(call)]] = res
+        return results
 
     def _execute_tool_cancellable(self, step_id, tool, key, agent, approved,
                                   args):
@@ -2088,7 +2414,18 @@ class _Ctx:
                                                      "artifacts": []})
         cache["evidence"].append(ev_id)
         self.evidence_local.append({"id": ev_id, **ev})
+        # 证据链（多跳）：记录本步产出，后步经 depends_on 显式消费
+        self.step_evidence.setdefault(step_id, []).append(ev_id)
         return ev_id
+
+    def consumed_evidence_ids(self, step_id) -> list:
+        """本步经证据链消费的上游证据 id（直接依赖步的产出）。"""
+        step = next((s for s in self.plan.steps
+                     if s.step_id == step_id), None)
+        out = []
+        for dep in (step.depends_on if step else []):
+            out += list(self.step_evidence.get(dep) or [])
+        return out
 
     def create_artifact(self, step_id, kind, content, evidence_ids,
                         business_ref=None) -> dict:
@@ -2153,6 +2490,7 @@ def _generic_tool_args(tool, plan, run) -> dict:
 
 def _execute_generic(run, plan, ctx) -> dict:
     evidence_ids = []
+    draft_artifacts = []
     pending = None
     attempted_tools, all_failed_tools = set(), []
     # 规划时先例检索：命中案例入证据（source=case_precedent）
@@ -2169,6 +2507,30 @@ def _execute_generic(run, plan, ctx) -> dict:
                 "summary": pev["title"], "payload": pev}))
     except Exception:
         pass
+    # 工具调用优化（线3）：按步骤价值动态分配工具预算（证据缺口加权），
+    # 分配结果以事件可见；总量取运行预算 max_tool_calls，硬上限仍由
+    # _reserve 在每次调用时把守（分配只决定先后与取舍，不放宽硬门）。
+    _budget_alloc = {}
+    try:
+        from . import agent_tool_routing as _routing
+        _steps_payload = [{"step_id": s.step_id,
+                           "allowed_tools": list(s.allowed_tools),
+                           "required_evidence": list(s.required_evidence)}
+                          for s in _topo_steps(plan)
+                          if s.side_effect != SideEffect.commit]
+        _alloc = _routing.allocate_budget(
+            _steps_payload,
+            total_tool_calls=int(_budget(run).max_tool_calls))
+        _budget_alloc = {a["step_id"]: a for a in _alloc["allocations"]}
+        _emit(ctx.run_id, "tool.budget_allocated",
+              {"allocations": _alloc["allocations"],
+               "total_tool_calls": _alloc["total_tool_calls"],
+               "allocated": _alloc["allocated"],
+               "method": _alloc["method"],
+               "note": "按必需证据与缺口价值动态分配，硬上限由预算预留把守"},
+              agent_role="Supervisor")
+    except Exception:
+        _budget_alloc = {}
     for step in _topo_steps(plan):
         if step.side_effect == SideEffect.commit:
             pending = {"step_id": step.step_id, "artifact_id": None,
@@ -2183,44 +2545,68 @@ def _execute_generic(run, plan, ctx) -> dict:
                   step_id=step.step_id, agent_role=step.agent_role)
             continue
         ctx.begin_step(step.step_id)
-        remaining = list(step.allowed_tools)
+        # 工具调用优化（线3）：语义路由排序（描述 embedding+能力标签
+        # +历史成功率）决定执行先后，decider 小步仍作首选裁决；无依赖
+        # 只读工具并发取证，结果与证据落点保序；本步预算配额不足时
+        # 低分工具延后并明示（硬上限仍由 _reserve 把守）。
         _failed_tools = []
-        while remaining:
-            # decider 小步：选下一个工具（未配置 decider 时确定性顺序）
-            tool = _decider_pick(run, step, remaining, ctx)
-            remaining.remove(tool)
-            if _failed_tools:
-                # 真实链路：前一工具失败/无证据 → 本次调用为补查，
-                # 关联原缺口（失败工具）明示。
-                _emit(ctx.run_id, "requery.started",
-                      {"tool": tool, "step_id": step.step_id,
-                       "gap": {"failed_tools": list(_failed_tools),
-                               "evidence_count": len(ctx.evidence_local)},
-                       "origin": {"step_id": step.step_id,
-                                  "note": f"工具 {'、'.join(_failed_tools)} "
-                                          "未产出证据，改用本工具补查"},
-                       "reason": "前序工具失败后补查取证",
-                       "execution_mode": (plan.scope or {}).get(
-                           "execution_mode", "rule")},
+        _ordered_tools = list(step.allowed_tools)
+        try:
+            from . import agent_tool_routing as _routing
+            _ranked = _routing.rank_tools(
+                f"{step.title} {step.expected_output} "
+                f"{' '.join(step.required_evidence)}",
+                _ordered_tools,
+                required_evidence=list(step.required_evidence))
+            _routed = [r["tool"] for r in _ranked["ranked"]]
+            if _routed:
+                _ordered_tools = _routed
+            _emit(ctx.run_id, "tool.routed",
+                  {"step_id": step.step_id, "ranked": _ranked["ranked"],
+                   "method": _ranked["method"],
+                   "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"},
+                  step_id=step.step_id, agent_role=step.agent_role)
+        except Exception:
+            pass
+        if len(_ordered_tools) > 1:
+            _head = _decider_pick(run, step, list(_ordered_tools), ctx)
+            if _head in _ordered_tools:
+                _ordered_tools.remove(_head)
+                _ordered_tools.insert(0, _head)
+        _step_budget = (_budget_alloc.get(step.step_id) or {}).get("tool_calls")
+        if _step_budget is not None and 0 <= _step_budget < len(_ordered_tools):
+            _deferred = _ordered_tools[_step_budget:]
+            _ordered_tools = _ordered_tools[:_step_budget]
+            if _deferred:
+                _emit(ctx.run_id, "tool.budget_deferred",
+                      {"step_id": step.step_id, "deferred_tools": _deferred,
+                       "step_budget": _step_budget,
+                       "note": "本步预算配额不足，低分工具延后（证据修复轮可补查）"},
                       step_id=step.step_id, agent_role=step.agent_role)
-            attempted_tools.add(tool)
+        _calls = [{"tool": t, "args": _generic_tool_args(t, plan, run)}
+                  for t in _ordered_tools]
+        for t in _ordered_tools:
+            attempted_tools.add(t)
+        _results = []
+        if _calls:
             try:
-                res = ctx.call_tool(step.step_id, tool,
-                                    _generic_tool_args(tool, plan, run),
-                                    agent=step.agent_role)
+                _results = ctx.call_tools_parallel(
+                    step.step_id, _calls, agent=step.agent_role)
             except (_PauseRequested, _CancelRequested, _BudgetExceeded):
                 raise
-            except Exception as e:
-                # 单工具异常不拖垮整轮：记失败后继续其余工具与结论收尾，
-                # 原始异常只进 detail 诊断串，不抛到用户文案。
+            except Exception:
+                _results = []
+        for _call, res in zip(_calls, _results):
+            tool = _call["tool"]
+            if res is None or isinstance(res, dict):
                 _failed_tools.append(tool)
                 all_failed_tools.append(tool)
                 _emit(ctx.run_id, "tool.failed",
                       {"tool": tool, "tool_call_id": f"{ctx.run_id}:{step.step_id}:{tool}",
                        "status": "failed", "duration_ms": 0,
                        "human_summary": f"{tool} 未能完成，已跳过并继续取证",
-                       "detail": f"{type(e).__name__}: {str(e)[:160]}",
-                       "summary": f"{type(e).__name__}: {str(e)[:160]}",
+                       "detail": str((res or {}).get("error") or "parallel_failed")[:160],
+                       "summary": str((res or {}).get("error") or "parallel_failed")[:160],
                        "evidence_summary": {"count": 0, "items": [],
                                             "sources": []}},
                       step_id=step.step_id, agent_role=step.agent_role)
@@ -2239,85 +2625,140 @@ def _execute_generic(run, plan, ctx) -> dict:
                     "quality_scope": "只读研究证据",
                     "summary": str(res.value)[:200],
                     "payload": res.value if isinstance(res.value, (dict, list)) else {"value": res.value}}))
+        if _failed_tools and len(_ordered_tools) > 1:
+            # 真实链路：本步有工具失败/无证据 → 补查关联原缺口明示
+            # （证据修复轮随后按缺口补查，见下方 repair 段）。
+            _emit(ctx.run_id, "requery.started",
+                  {"tool": _failed_tools[0], "step_id": step.step_id,
+                   "gap": {"failed_tools": list(_failed_tools),
+                           "evidence_count": len(ctx.evidence_local)},
+                   "origin": {"step_id": step.step_id,
+                              "note": f"工具 {'、'.join(_failed_tools)} "
+                                      "未产出证据，后续补查取证"},
+                   "reason": "本步工具失败后补查取证",
+                   "execution_mode": (plan.scope or {}).get(
+                       "execution_mode", "rule")},
+                  step_id=step.step_id, agent_role=step.agent_role)
+        # 多跳证据链：无工具草稿步（客服话术/上架物料等）以证据链
+        # 消费的上游证据 id 为引用产出草稿产物，后步显式引用前步证据
+        if not step.allowed_tools and \
+                step.side_effect == SideEffect.draft:
+            _consumed = ctx.consumed_evidence_ids(step.step_id)
+            draft_artifacts.append(ctx.create_artifact(
+                step.step_id, step.step_id,
+                {"title": step.title,
+                 "expected_output": step.expected_output,
+                 "based_on_evidence_ids": _consumed,
+                 "note": "草稿基于上游步骤证据生成，未对外发送/未上架"},
+                _consumed))
         ctx.end_step(step.step_id, step.expected_output)
 
-    # 证据不足处置：独立来源 <2 时先诊断缺因并自动补查（最多 3 轮：
-    # 换未试过的只读数据源重试），补齐才出结论；补不齐带行动卡收尾。
+    # 证据不足处置（替代路线引擎）：独立来源 <2 时先诊断缺因，再按
+    # 收益排序尝试替代路线（换数据源/换工具/换查询/换策略/换模型
+    # 角色），路线切换发 route.* 事件；全部穷尽才带行动卡收尾。
+    # 旧 evidence.repair_attempted/repaired 事件由执行器继续发出。
     from .agent_evidence_repair import (
         MAX_REPAIR_ROUNDS, build_action_required, classify_generic_gaps,
         touchpoint as _touchpoint)
+    from .agent_routes import (RouteContext, RouteExecutor,
+                               build_exhausted_action_required,
+                               make_route_evidence, plan_routes)
     gaps, repair_attempts, action_required = [], [], None
+    route_outcome = None
     sources = _independent_sources(ctx, plan)
     if len(sources) < 2:
         provisional = [{"item": "真实证据",
                         "hint": "独立证据来源不足 2 个"}]
         gaps = classify_generic_gaps(provisional, all_failed_tools,
                                      sources)
+        route_ctx = RouteContext(
+            domain=(plan.scope or {}).get("domain", "general"),
+            loop_kind="generic",
+            keyword=(plan.scope or {}).get("keyword") or "",
+            market=(plan.scope or {}).get("market") or "both",
+            gaps=gaps, missing_items=provisional,
+            failed_tools=list(dict.fromkeys(all_failed_tools)),
+            attempted_tools=set(attempted_tools), sources=list(sources),
+            evidence_count=len(evidence_ids), step_id="repair")
+        routes = plan_routes(route_ctx)
         _emit(ctx.run_id, "evidence.gap_diagnosed", {
             "gaps": gaps, "missing_items": provisional,
             "failed_tools": list(dict.fromkeys(all_failed_tools)),
             "independent_sources": sources,
             "repair_plan": [a for g in gaps for a in g["repair_actions"]],
+            "route_plan": [r.to_dict() for r in routes],
             "max_repair_rounds": MAX_REPAIR_ROUNDS,
             "touchpoint": _touchpoint("none", False, True, "自动排查")},
             agent_role="Supervisor")
-        candidates = ["search_hotspots", "list_data_sources"]
-        if (plan.scope or {}).get("keyword"):
-            candidates.append("selection.analyze")
-        gap_kind = gaps[0]["kind"] if gaps else "candidate_no_data"
-        for round_no in range(1, MAX_REPAIR_ROUNDS + 1):
-            if len(sources) >= 2:
-                break
-            tool = next((t for t in candidates
-                         if t not in attempted_tools), None)
-            if tool is None:
-                break
+
+        def _route_emit(etype, payload):
+            _emit(ctx.run_id, etype, payload, step_id="repair",
+                  agent_role="Supervisor")
+
+        def _route_call_tool(step_id, tool, args, agent):
             attempted_tools.add(tool)
-            _emit(ctx.run_id, "evidence.repair_attempted", {
-                "gap_kind": gap_kind, "action": "switch_source_retry",
-                "attempt": round_no, "max_attempts": MAX_REPAIR_ROUNDS,
-                "tool": tool, "note": "切换未试过的只读数据源补查"},
-                step_id="repair", agent_role="Supervisor")
-            attempt = {"gap_kind": gap_kind,
-                       "action": "switch_source_retry",
-                       "attempt": round_no, "tool": tool,
-                       "outcome": "failed"}
-            try:
-                res = ctx.call_tool("repair", tool,
-                                    _generic_tool_args(tool, plan, run),
-                                    agent="Supervisor")
-            except (_PauseRequested, _CancelRequested, _BudgetExceeded):
-                raise
-            except Exception:
-                res = None
+            return ctx.call_tool(step_id, tool,
+                                 args or _generic_tool_args(tool, plan, run),
+                                 agent=agent)
+
+        def _route_on_result(route, res):
+            return make_route_evidence(
+                route.action.get("tool") or "", res.value,
+                domain=(plan.scope or {}).get("domain", ""),
+                resource_ref=f"route:{route.route_id}",
+                quality_scope=f"替代路线补查：{route.title}")
+
+        def _route_sufficient():
+            srcs = _independent_sources(ctx, plan)
+            return len(srcs) >= 2, provisional
+
+        def _route_replan(route):
+            # 换模型角色重规划：decider 在未试工具中选下一个补查
+            remaining = [t for t in ("search_hotspots", "list_data_sources",
+                                     "selection.analyze", "list_brands")
+                         if t not in attempted_tools]
+            if (plan.scope or {}).get("keyword"):
+                pass
+            else:
+                remaining = [t for t in remaining
+                             if t != "selection.analyze"]
+            if not remaining:
+                return None
+            fake_step = type("S", (), {
+                "step_id": "repair", "title": "替代路线补查",
+                "expected_output": "独立证据来源",
+                "required_evidence": []})()
+            tool = _decider_pick(run, fake_step, remaining, ctx)
+            res = _route_call_tool("repair", tool,
+                                   _generic_tool_args(tool, plan, run),
+                                   "Supervisor")
             if res is not None and res.ok:
-                ev = ctx.add_evidence("repair", {
-                    "source": tool,
-                    "domain": (plan.scope or {}).get("domain", ""),
-                    "resource_ref": "repair",
-                    "fetched_at": None,
-                    "content_hash": content_hash_of(res.value),
-                    "is_demo": bool(isinstance(res.value, dict)
-                                    and res.value.get("is_demo")),
-                    "quality_scope": "证据修复补查",
-                    "summary": str(res.value)[:200],
-                    "payload": res.value
-                    if isinstance(res.value, (dict, list))
-                    else {"value": res.value}})
-                evidence_ids.append(ev)
-                attempt["outcome"] = "evidence_added"
-                sources = _independent_sources(ctx, plan)
-                if len(sources) >= 2:
-                    attempt["outcome"] = "repaired"
-                    _emit(ctx.run_id, "evidence.repaired", {
-                        "gap_kind": gap_kind,
-                        "action": "switch_source_retry",
-                        "attempt": round_no, "tool": tool,
-                        "evidence_id": ev,
-                        "independent_sources": sources,
-                        "note": "补查后独立来源已达硬门，继续结论"},
-                        step_id="repair", agent_role="Supervisor")
-            repair_attempts.append(attempt)
+                return make_route_evidence(
+                    tool, res.value,
+                    domain=(plan.scope or {}).get("domain", ""),
+                    resource_ref=f"route:{route.route_id}",
+                    quality_scope=f"替代路线补查：{route.title}")
+            return None
+
+        from . import agent_resilience_admin as _res_admin
+        executor = RouteExecutor(
+            emit=_route_emit, call_tool=_route_call_tool,
+            add_evidence=lambda step_id, ev: ctx.add_evidence(step_id, ev),
+            check_sufficient=_route_sufficient,
+            on_tool_result=_route_on_result, replan_fn=_route_replan,
+            step_id="repair", agent_role="Supervisor",
+            **_res_admin.executor_kwargs(),
+            fatal_exceptions=(_PauseRequested, _CancelRequested,
+                              _BudgetExceeded))
+        route_outcome = executor.run(routes, route_ctx)
+        evidence_ids.extend(route_outcome["evidence_ids"])
+        sources = _independent_sources(ctx, plan)
+        repair_attempts = [{
+            "gap_kind": a.get("gap_kind"), "action": a.get("action"),
+            "attempt": a.get("attempt"), "tool": a.get("tool"),
+            "route_id": a.get("route_id"), "route_kind": a.get("route_kind"),
+            "outcome": a.get("outcome")}
+            for a in route_outcome["attempts"]]
     art = ctx.create_artifact("conclude", "research_report",
                               {"goal": plan.goal,
                                "evidence_count": len(evidence_ids)},
@@ -2338,19 +2779,95 @@ def _execute_generic(run, plan, ctx) -> dict:
             "hint": "只读工具未返回可用证据；已自动诊断并补查，"
                     "请按行动卡检查数据源连接状态后重试"}]
     if missing_items:
-        action_required = build_action_required(gaps, repair_attempts,
-                                                missing_items)
+        if route_outcome is not None:
+            action_required = build_exhausted_action_required(
+                gaps, route_outcome, missing_items)
+        else:
+            action_required = build_action_required(gaps, repair_attempts,
+                                                    missing_items)
     return {"result_quality": ("verified" if not missing_items
                                else "insufficient_evidence"),
             "missing_items": missing_items,
             "needs_input": ([m["item"] + "：" + m["hint"]
                              for m in missing_items]
                             if missing_items else None),
-            "pending_approval": pending, "artifacts": [art],
+            "pending_approval": pending,
+            "artifacts": [art] + draft_artifacts,
             "gap_diagnosis": gaps, "repair_attempts": repair_attempts,
+            "route_outcome": route_outcome,
             "action_required": action_required,
             "stop_reason": None if not missing_items
             else "insufficient_evidence"}
+
+
+def _execute_extra_steps(run, plan, ctx, extra_step_ids) -> dict:
+    """跨域组合补执行：闭环 A/B 之外的计划步骤通用执行。
+
+    思考层跨域组合（如选品+客服话术）会在闭环模板外补步；闭环
+    执行器只跑规范步，额外步在此按拓扑补执行：只读步取证入账，
+    草稿步以证据链消费的上游 evidence_id 为引用产出产物（多跳
+    拼接），commit 步转待审批（审批门不变）。
+    """
+    wanted = set(extra_step_ids or [])
+    artifacts, pending, executed = [], None, []
+    for step in _topo_steps(plan):
+        if step.step_id not in wanted:
+            continue
+        if step.step_id in ctx.completed_steps:
+            continue
+        if step.side_effect == SideEffect.commit:
+            pending = {"step_id": step.step_id, "artifact_id": None,
+                       "action": "generic_commit", "risk_level": "medium",
+                       "resource_ref": ",".join(step.resource_ids),
+                       "resource_version":
+                           content_hash_of(step.step_id)[:16],
+                       "targets": [{"tool": t}
+                                   for t in step.allowed_tools]}
+            _emit(ctx.run_id, "step.blocked",
+                  {"step_id": step.step_id,
+                   "reason": "写动作等待人工审批，批准后执行",
+                   "blocked_by": "approval"},
+                  step_id=step.step_id, agent_role=step.agent_role)
+            continue
+        ctx.begin_step(step.step_id)
+        for tool in step.allowed_tools:
+            try:
+                res = ctx.call_tool(step.step_id, tool,
+                                    _generic_tool_args(tool, plan, run),
+                                    agent=step.agent_role)
+            except (_PauseRequested, _CancelRequested, _BudgetExceeded,
+                    _ReplanRequested):
+                raise
+            except Exception:
+                continue
+            if res is not None and res.ok:
+                ctx.add_evidence(step.step_id, {
+                    "source": tool,
+                    "domain": (plan.scope or {}).get("domain", ""),
+                    "resource_ref": ",".join(step.resource_ids),
+                    "fetched_at": None,
+                    "content_hash": content_hash_of(res.value),
+                    "is_demo": bool(isinstance(res.value, dict)
+                                    and res.value.get("is_demo")),
+                    "quality_scope": "跨域组合补执行取证",
+                    "summary": str(res.value)[:200],
+                    "payload": res.value if isinstance(res.value,
+                                                       (dict, list))
+                    else {"value": res.value}})
+        if not step.allowed_tools and \
+                step.side_effect == SideEffect.draft:
+            consumed = ctx.consumed_evidence_ids(step.step_id)
+            artifacts.append(ctx.create_artifact(
+                step.step_id, step.step_id,
+                {"title": step.title,
+                 "expected_output": step.expected_output,
+                 "based_on_evidence_ids": consumed,
+                 "note": "草稿基于上游步骤证据生成，未对外发送/未上架"},
+                consumed))
+        ctx.end_step(step.step_id, step.expected_output)
+        executed.append(step.step_id)
+    return {"artifacts": artifacts, "pending_approval": pending,
+            "executed": executed}
 
 
 def _execute_generic_commit(run, plan, ctx, action) -> dict:
@@ -2435,7 +2952,27 @@ def _run_critic(run, plan, ctx, result) -> dict:
             "target_claim": "整体结论",
             "suggested_evidence": "按行动卡补齐缺失项后重跑，或接受有界结论",
             "resolvable_by_refetch": True})
+    # 思考层把关：假设推翻后受影响步未能重规划（达上限）→ 结论
+    # 依据可能过期，拦截；已修正的断言冲突明示修正记录（不放宽
+    # 证据硬门，结论以修正后断言与新证据为准）。
+    _pending_replan = getattr(ctx, "pending_replan_steps", None) or []
+    if _pending_replan:
+        challenges.append({
+            "issue_type": "evidence_conflict", "severity": "high",
+            "detail": f"假设已被新证据推翻，受影响步骤 "
+                      f"{'、'.join(_pending_replan)} 未能重规划"
+                      "（已达重规划上限），结论依据可能过期",
+            "target_claim": "整体结论",
+            "suggested_evidence": "按修正后参数重跑受影响步骤后复评",
+            "resolvable_by_refetch": True})
     revisions = []
+    _corrections = getattr(ctx, "thinking_corrections", None) or []
+    if _corrections:
+        revisions.append({
+            "action": "claim_corrected",
+            "detail": f"{len(_corrections)} 条前步断言经新证据冲突修正，"
+                      "结论以修正后断言为准（旧值保留修正记录）",
+            "corrections": _corrections[:5]})
     if uncited:
         revisions.append({
             "action": "strip_uncited_claims",
@@ -2472,6 +3009,8 @@ def _run_critic(run, plan, ctx, result) -> dict:
            "citation_coverage_assertive": 1.0 if claims else 0.0,
            "challenge_count": len(challenges),
            "revision_count": len(revisions),
+           "correction_count": len(_corrections),
+           "corrections": _corrections[:5],
            "challenges": [c["detail"] for c in challenges],
            "independent_source_count": len(sources),
            "independent_sources": sources,
@@ -3238,6 +3777,229 @@ def _execute_pending_commit(run, plan, ctx, pending_action) -> dict:
     return out
 
 
+# ---------------------------------------------------------------- 选品路线绕行
+
+def _selection_route_detour(run, plan, ctx, result) -> dict:
+    """选品首轮修复仍不足时的替代路线绕行（路线调度段）。
+
+    run_selection_research 内部已做 3 轮证据修复；本段在其结论
+    「证据不足」后接力：按收益排序尝试未试过的替代路线（换工具
+    analyze_selection/品牌/跨境、换查询类目/品牌/长尾、子任务
+    分解、先粗后细、换角色跨市场、成本填充）。补齐则在本段续跑
+    利润测算→go/no-go→物料草稿（与闭环 B 同口径）；穷尽则把
+    路线尝试并入 repair_attempts 并重建行动卡后原样收尾。
+    写动作审批不变：续跑只产草稿与待批交付，不自动上架。
+    """
+    from .agent_evidence_repair import (build_action_required, lookup_cost,
+                                        touchpoint as _tp)
+    from .agent_loops import _selection_sufficiency
+    from .agent_routes import (RouteContext, RouteExecutor,
+                               make_route_evidence, plan_routes)
+    scope = plan.scope or {}
+    keyword = scope.get("keyword") or ""
+    if not keyword:
+        return result
+    sel_ctx = dict(scope.get("selection") or {})
+    state = {"result": {}, "candidates": [],
+             "user_cost": sel_ctx.get("cost_cny"),
+             "user_price": sel_ctx.get("price_cny"),
+             "cost_source": None, "cost_pending": False}
+    prior_attempts = list(result.get("repair_attempts") or [])
+    attempted_signatures = set()
+    for a in prior_attempts:
+        tool = a.get("tool") or "selection.analyze"
+        kw_a = a.get("keyword") or keyword
+        mkt_a = a.get("market") or scope.get("market") or "both"
+        attempted_signatures.add(
+            f"tool:{tool}:keyword={kw_a},market={mkt_a}")
+        attempted_signatures.add(f"tool:{tool}:market=all,limit=5")
+    gaps = result.get("gap_diagnosis") or []
+    route_ctx = RouteContext(
+        domain="selection", loop_kind="B", keyword=keyword,
+        market=scope.get("market") or "both", gaps=gaps,
+        missing_items=result.get("missing_items") or [],
+        failed_tools=[], attempted_signatures=attempted_signatures,
+        user_cost=state["user_cost"], user_price=state["user_price"],
+        has_candidates=True, selection_ctx=sel_ctx, step_id="research")
+    routes = plan_routes(route_ctx)
+    if not routes:
+        return result
+    detour_evidence_ids: list = []
+
+    def _priced(cands):
+        n = 0
+        for c in cands or []:
+            prov = c.get("provenance") or {}
+            if prov.get("priced_samples") or prov.get("priced_count") \
+                    or c.get("price_cny"):
+                n += 1
+        return n
+
+    def _on_result(route, res):
+        tool = route.action.get("tool") or ""
+        value = res.value if isinstance(res.value, dict) else {}
+        if tool in ("selection.analyze", "analyze_selection"):
+            cands = value.get("candidates") or []
+            if cands and (_priced(cands) > _priced(state["candidates"])
+                          or not state["candidates"]):
+                state["result"] = value
+                state["candidates"] = cands
+            call_kw = (route.action.get("args") or {}).get("keyword") \
+                or keyword
+            return make_route_evidence(
+                tool, value, domain="selection",
+                resource_ref=f"selection:{call_kw}",
+                quality_scope=f"data_status={value.get('data_status')}",
+                summary=(f"替代路线补查候选 {len(cands)} 个"
+                         f"（{route.title}）"),
+                payload={"data_status": value.get("data_status"),
+                         "candidate_count": len(cands),
+                         "route_id": route.route_id,
+                         "repair_of": keyword})
+        return make_route_evidence(
+            tool, res.value, domain="selection",
+            resource_ref=f"route:{route.route_id}",
+            quality_scope=f"替代路线补查：{route.title}")
+
+    def _sufficient():
+        return _selection_sufficiency(state["result"], state["user_cost"],
+                                      state["user_price"])
+
+    def _cost_lookup(route):
+        top = state["candidates"][0] if state["candidates"] else {}
+        found = lookup_cost(keyword, top.get("name") or "",
+                            top.get("platforms") or [], sel_ctx)
+        if found:
+            state["user_cost"] = found["cost_cny"]
+            state["cost_source"] = found["cost_source"]
+            state["cost_pending"] = bool(found["pending_confirmation"])
+        return found
+
+    def _precedent(route):
+        from .cases import precedent_evidence
+        evs = []
+        for pev in precedent_evidence(keyword, keyword, limit=3,
+                                      exclude_run_id=ctx.run_id):
+            evs.append(make_route_evidence(
+                "case_precedent", pev, domain="selection",
+                resource_ref=f"case:{pev.get('case_id')}",
+                quality_scope="历史案例先例（须交叉验证）",
+                summary=pev.get("title") or "先例案例", is_demo=False))
+        return evs
+
+    executor = RouteExecutor(
+        emit=lambda et, p: _emit(ctx.run_id, et, p, step_id="research",
+                                 agent_role="Supervisor"),
+        call_tool=lambda step_id, tool, args, agent: ctx.call_tool(
+            step_id, tool, args, agent=agent),
+        add_evidence=lambda step_id, ev: ctx.add_evidence(step_id, ev),
+        check_sufficient=_sufficient, on_tool_result=_on_result,
+        cost_lookup=_cost_lookup, precedent_fn=_precedent,
+        step_id="research", agent_role="Supervisor",
+        **_resilience_executor_kwargs(),
+        fatal_exceptions=(_PauseRequested, _CancelRequested,
+                          _BudgetExceeded))
+    outcome = executor.run(routes, route_ctx)
+    detour_evidence_ids = outcome["evidence_ids"]
+    merged_attempts = prior_attempts + [{
+        "gap_kind": a.get("gap_kind"), "action": a.get("action"),
+        "attempt": len(prior_attempts) + (a.get("attempt") or 0),
+        "tool": a.get("tool"), "keyword": a.get("keyword"),
+        "market": a.get("market"), "route_id": a.get("route_id"),
+        "route_kind": a.get("route_kind"), "outcome": a.get("outcome")}
+        for a in outcome["attempts"]]
+    if not outcome["sufficient"]:
+        result = dict(result)
+        result["repair_attempts"] = merged_attempts
+        result["route_outcome"] = outcome
+        result["action_required"] = build_action_required(
+            gaps, merged_attempts, result.get("missing_items") or [])
+        return result
+
+    # 绕行补齐：续跑利润测算 → go/no-go → 物料草稿（闭环 B 同口径）
+    from .context import sanitize_payload
+    clean_candidates, _ = sanitize_payload(state["candidates"])
+    top = clean_candidates[0] if clean_candidates else {}
+    prov = top.get("provenance") or {}
+    price = state["user_price"] or prov.get("price_median") \
+        or top.get("price_cny")
+    cost = state["user_cost"] or prov.get("cost_cny")
+    evidence_ids = list(detour_evidence_ids)
+    profit = None
+    ctx.begin_step("profit")
+    if price and cost:
+        pres = ctx.call_tool("profit", "selection.calc_profit",
+                             {"price_cny": float(price),
+                              "cost_cny": float(cost)}, agent="Selector")
+        profit = pres.value if pres.ok else None
+        evidence_ids.append(ctx.add_evidence("profit", {
+            "source": "selection.calc_profit", "domain": "selection",
+            "resource_ref": f"profit:{keyword}",
+            "fetched_at": _now_iso(), "data_time": _now_iso(),
+            "content_hash": content_hash_of(profit or {}),
+            "is_demo": False,
+            "quality_scope": "替代路线补齐后利润测算",
+            "summary": f"单件利润 {profit.get('unit_profit') if profit else '—'}",
+            "payload": profit or {}}))
+    ctx.end_step("profit", "利润测算完成" if profit else "价/成本不足，跳过测算")
+    ctx.begin_step("decision")
+    go = bool(profit and profit.get("unit_profit", 0) > 0
+              and profit.get("margin_rate", 0) >= 0.15)
+    decision = {"keyword": keyword, "go": go,
+                "verdict": "go" if go else "no_go",
+                "basis": {"profit": profit, "threshold_margin_rate": 0.15,
+                          "candidate_verdict": top.get("verdict"),
+                          "cost_source": state["cost_source"],
+                          "cost_pending_confirmation": state["cost_pending"],
+                          "via_route_detour": True,
+                          "routes_tried": outcome["routes_tried"]},
+                "verified_part": {
+                    "keyword": keyword,
+                    "data_status": state["result"].get("data_status"),
+                    "candidates": [{"name": c.get("name"),
+                                    "verdict": c.get("verdict"),
+                                    "score": c.get("score"),
+                                    "provenance": c.get("provenance")}
+                                   for c in clean_candidates[:10]],
+                    "gap_diagnosis": gaps,
+                    "repair_attempts": merged_attempts}}
+    dec_art = ctx.create_artifact("decision", "selection_decision",
+                                  decision, evidence_ids)
+    ctx.end_step("decision", "go" if go else "no-go")
+    artifacts = [dec_art]
+    pending = None
+    if go:
+        ctx.begin_step("listing_draft")
+        listing = {"keyword": keyword, "status": "draft_not_listed",
+                   "title_suggestion": f"{top.get('name') or keyword}",
+                   "price_cny": price, "cost_cny": cost,
+                   "selling_points": ["基于真实价格带与利润测算生成，规格参数待商家确认"],
+                   "note": "上架物料草稿：未自动上架，商家确认规格/图片后手动上架"}
+        list_art = ctx.create_artifact("listing_draft", "listing_draft",
+                                       listing, evidence_ids)
+        artifacts.append(list_art)
+        ctx.end_step("listing_draft", "物料草稿已生成（未上架）")
+        pending = {"step_id": "deliver",
+                   "artifact_id": list_art.get("id")
+                   or list_art.get("artifact_id"),
+                   "action": "deliver_listing_draft", "risk_level": "low",
+                   "resource_ref": f"selection:{keyword}",
+                   "resource_version": content_hash_of(listing)[:16],
+                   "targets": []}
+    quality = "verified" if profit else "partial"
+    if profit and state["user_cost"] and state["user_price"]:
+        quality = "partial"
+    if state["cost_pending"]:
+        quality = "partial"
+    return {"result_quality": quality, "missing_items": [],
+            "needs_input": None, "pending_approval": pending,
+            "artifacts": artifacts, "gap_diagnosis": gaps,
+            "repair_attempts": merged_attempts, "route_outcome": outcome,
+            "skipped_steps": [] if go else ["listing_draft", "deliver"],
+            "skip_reason": "go/no-go 结论为 no-go，未生成上架物料",
+            "stop_reason": None}
+
+
 def execute_run(run_id: str) -> None:
     """协调器入口：规划→执行→Critic→审批/完成（可重入恢复）。
 
@@ -3385,6 +4147,14 @@ def _execute_run_impl(run_id: str) -> None:
                            "success_criteria": list(plan.success_criteria or []),
                            "memory_citations": (plan.scope or {}).get(
                                "memory_citations") or [],
+                           "thinking": {
+                               k: ((plan.scope or {}).get("thinking")
+                                   or {}).get(k)
+                               for k in ("coverage_ratio",
+                                         "granularity_fit",
+                                         "parallel_opportunities",
+                                         "improvement_actions",
+                                         "passed")},
                            "validation_errors": errors})
         _sync_model_snapshot_mode(run_id, plan)
         if errors and not plan.clarifications:
@@ -3494,6 +4264,25 @@ def _execute_run_impl(run_id: str) -> None:
             result = run_selection_research(run, plan, ctx)
         else:
             result = _execute_generic(run, plan, ctx)
+    except _ReplanRequested as _rp:
+        # 思考层重规划：假设被新证据推翻 → 版本化重规划受影响步后
+        # 重入执行（已完成未受影响步保留）；重规划失败则以修正后
+        # 断言/假设继续原计划（事件明示，不静默）。上限 2 次防循环。
+        ctx.thinking_replans = int(ctx.thinking_replans or 0) + 1
+        ctx._save_checkpoint()
+        try:
+            replan(run_id, _rp.reason,
+                   affected_step_ids=_rp.affected_step_ids)
+        except Exception as _re:
+            _emit(run_id, "critic.revision",
+                  {"action": "thinking_replan_failed",
+                   "detail": f"假设推翻后重规划未成功（{type(_re).__name__}），"
+                             "以修正后断言与证据修正值继续原计划",
+                   "affected_step_ids": _rp.affected_step_ids},
+                  agent_role="Critic")
+            ctx.thinking_replans = 2
+            ctx._save_checkpoint()
+        return _execute_run_impl(run_id)
     except _PauseRequested:
         _transition(run_id, RunStatus.paused,
                     event_payload={"completed_steps": ctx.completed_steps})
@@ -3518,6 +4307,68 @@ def _execute_run_impl(run_id: str) -> None:
                         "error": f"{type(e).__name__}: {str(e)[:200]}",
                         "completed_steps": ctx.completed_steps})
         return
+
+    # 替代路线绕行：选品闭环首轮修复仍证据不足时，接力尝试未试
+    # 路线（换工具/换查询/换策略/换角色）；补齐则续跑结论，穷尽
+    # 则并入路线尝试后按原证据不足路径收尾。暂停/取消/预算异常
+    # 与主执行同口径处理。
+    if loop_kind == "B" and result.get("needs_input"):
+        try:
+            result = _selection_route_detour(run, plan, ctx, result)
+        except _PauseRequested:
+            _transition(run_id, RunStatus.paused,
+                        event_payload={"completed_steps": ctx.completed_steps})
+            return
+        except _CancelRequested:
+            _transition(run_id, RunStatus.cancelled,
+                        event_payload={"completed_steps": ctx.completed_steps,
+                                       "note": "迟到结果仅记录，不再调度新动作"})
+            return
+        except _BudgetExceeded:
+            _complete(run_id, ResultQuality.partial.value,
+                      stop_reason="budget_exceeded",
+                      extra={"completed_steps": ctx.completed_steps})
+            return
+
+    # 跨域组合补执行：闭环外额外步（思考层补步）在证据齐备后执行，
+    # 草稿产物引用上游证据（证据链）；证据不足时不产草稿（不编造）。
+    _extra_ids = (plan.scope or {}).get("extra_steps") or []
+    if _extra_ids and loop_kind in ("A", "B") and \
+            not result.get("needs_input"):
+        try:
+            _extra = _execute_extra_steps(run, plan, ctx, _extra_ids)
+            result["artifacts"] = (result.get("artifacts") or []) + \
+                _extra["artifacts"]
+            if _extra.get("pending_approval") and \
+                    not result.get("pending_approval"):
+                result["pending_approval"] = _extra["pending_approval"]
+            result["thinking_extra_steps"] = _extra["executed"]
+        except _ReplanRequested as _rp:
+            ctx.thinking_replans = int(ctx.thinking_replans or 0) + 1
+            ctx._save_checkpoint()
+            try:
+                replan(run_id, _rp.reason,
+                       affected_step_ids=_rp.affected_step_ids)
+            except Exception:
+                ctx.thinking_replans = 2
+                ctx._save_checkpoint()
+            return _execute_run_impl(run_id)
+        except _PauseRequested:
+            _transition(run_id, RunStatus.paused,
+                        event_payload={"completed_steps":
+                                       ctx.completed_steps})
+            return
+        except _CancelRequested:
+            _transition(run_id, RunStatus.cancelled,
+                        event_payload={"completed_steps":
+                                       ctx.completed_steps,
+                                       "note": "迟到结果仅记录，不再调度新动作"})
+            return
+        except _BudgetExceeded:
+            _complete(run_id, ResultQuality.partial.value,
+                      stop_reason="budget_exceeded",
+                      extra={"completed_steps": ctx.completed_steps})
+            return
 
     critic = _run_critic(run, plan, ctx, result)
     quality = critic["quality"]
@@ -3802,7 +4653,10 @@ def replan(run_id: str, reason: str, affected_step_ids=None) -> Plan:
         "completed_steps": new_completed,
         "step_cache": _cache,
         "pending_action": None,
-        "pending_question": None})
+        "pending_question": None,
+        # 思考层状态跨重规划延续（断言/假设登记与重规划计数），
+        # 已推翻假设不复活、修正值在新 ctx 中回写计划口径
+        "thinking": checkpoint.get("thinking") or {}})
     if new_plan.clarifications:
         out = _raise_clarification(
             run_id, new_plan.clarifications,

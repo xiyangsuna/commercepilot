@@ -201,6 +201,35 @@ LOOP_TOOL_NAMES = {"orders.anomaly_scan", "inventory.low_stock",
 
 # ---------------------------------------------------------------- 闭环 A
 
+def _thinking_register_claim(ctx, step_id, metric, value,
+                             evidence_ids=None):
+    """思考层断言登记（守卫式：ctx 无思考层时静默跳过）。
+
+    前步结论（价格中位/利润/异常数）登记为可核查断言；后续新
+    证据与之冲突时，步末结构化反思触发修正事件（agent_thinking）。
+    """
+    reg = getattr(ctx, "thinking_claims", None)
+    if reg is None or value is None:
+        return
+    try:
+        reg.register(step_id, metric, value,
+                     evidence_ids=list(evidence_ids or []))
+    except Exception:
+        pass
+
+
+def _thinking_register_assumption(ctx, key, label, value,
+                                  source="memory_fill"):
+    """思考层假设登记：自动填充值入登记表，后续证据可验证/推翻。"""
+    reg = getattr(ctx, "thinking_assumptions", None)
+    if reg is None:
+        return
+    try:
+        reg.register(key, label, value=value, source=source)
+    except Exception:
+        pass
+
+
 def _days_of(plan) -> int:
     tr = (plan.scope or {}).get("time_range") or {}
     try:
@@ -237,9 +266,12 @@ def run_anomaly_inspection(run: dict, plan, ctx) -> dict:
         "summary": (f"扫描订单 {total_scanned} 条，异常 {len(anomalies)} 条"
                     f"（{scan_val.get('summary', {})}）"),
         "payload": {"total_orders_scanned": total_scanned,
+                    "anomaly_count": len(anomalies),
                     "summary": scan_val.get("summary") or {},
                     "params": scan_val.get("params") or {}}})
     evidence_ids.append(ev_id)
+    _thinking_register_claim(ctx, "scan_orders", "anomaly_count",
+                             len(anomalies), [ev_id])
     ctx.end_step("scan_orders", f"异常 {len(anomalies)} 条 / 扫描 {total_scanned} 条")
 
     # 步骤2：库存缺口扫描
@@ -259,8 +291,11 @@ def run_anomaly_inspection(run: dict, plan, ctx) -> dict:
         "content_hash": content_hash_of(low_items),
         "is_demo": False, "quality_scope": "低库存 SKU 清单",
         "summary": f"SKU 总数 {total_skus}，低库存 {len(low_items)} 个",
-        "payload": {"total_skus": total_skus, "low_stock": len(low_items)}})
+        "payload": {"total_skus": total_skus, "low_stock": len(low_items),
+                    "in_stock": len(low_items) == 0}})
     evidence_ids.append(ev_id)
+    _thinking_register_claim(ctx, "scan_inventory", "low_stock",
+                             len(low_items), [ev_id])
     ctx.end_step("scan_inventory", f"低库存 {len(low_items)} 个 SKU")
 
     # 数据为空 → 诚实 insufficient_evidence（不造假）
@@ -470,8 +505,21 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
         "summary": (f"候选 {len(candidates)} 个，data_status={result.get('data_status')}，"
                     f"selection_status={result.get('selection_status')}"),
         "payload": {"data_status": result.get("data_status"),
-                    "candidate_count": len(candidates)}})
+                    "candidate_count": len(candidates),
+                    # 思考层冲突核查指标：补查轮新证据与首轮断言比对
+                    "price_median": ((clean_candidates[0].get("provenance")
+                                      or {}).get("price_median")
+                                     if clean_candidates else None),
+                    "top_verdict": (clean_candidates[0].get("verdict")
+                                    if clean_candidates else None)}})
     evidence_ids.append(ev_id)
+    if clean_candidates:
+        _top_prov = clean_candidates[0].get("provenance") or {}
+        _thinking_register_claim(ctx, "research", "price_median",
+                                 _top_prov.get("price_median"), [ev_id])
+        _thinking_register_claim(ctx, "research", "top_verdict",
+                                 clean_candidates[0].get("verdict"),
+                                 [ev_id])
 
     sufficient, missing = _selection_sufficiency(result, user_cost, user_price)
 
@@ -550,6 +598,14 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
                                     f"（{'默认·待确认' if cost_pending else '商家成本配置'}）"),
                         "payload": found})
                     evidence_ids.append(ev)
+                    # 思考层：自动填充成本登记为待验证假设，后续真实
+                    # 成本证据可验证/推翻（推翻触发重规划受影响步）
+                    _thinking_register_assumption(
+                        ctx, "cost_cny",
+                        "默认成本·待确认" if cost_pending else "商家成本配置",
+                        user_cost,
+                        source="memory_fill" if cost_pending
+                        else "merchant_config")
                     attempt["outcome"] = "repaired"
                     attempt["cost_cny"] = user_cost
                     attempt["cost_source"] = cost_source
@@ -658,6 +714,11 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
                                 f"（{action}：{call_kw}）"),
                     "payload": {"data_status": new_result.get("data_status"),
                                 "candidate_count": len(new_candidates),
+                                "price_median": ((new_clean[0].get(
+                                    "provenance") or {}).get("price_median")
+                                    if new_clean else None),
+                                "top_verdict": (new_clean[0].get("verdict")
+                                                if new_clean else None),
                                 "repair_of": keyword, "action": action}})
                 evidence_ids.append(ev)
                 if new_candidates and (_priced_count(new_candidates)
@@ -723,8 +784,15 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
             "content_hash": content_hash_of(profit or {}), "is_demo": False,
             "quality_scope": ("user_provided 价/成本" if user_cost else "候选口径"),
             "summary": f"单件利润 {profit.get('unit_profit') if profit else '—'}",
-            "payload": profit or {}})
+            # 价/成本入 payload：成本假设验证与利润断言冲突核查的依据
+            "payload": {**(profit or {}), "cost_cny": float(cost),
+                        "price_cny": float(price)}})
         evidence_ids.append(ev_id)
+        if profit:
+            _thinking_register_claim(ctx, "profit", "unit_profit",
+                                     profit.get("unit_profit"), [ev_id])
+            _thinking_register_claim(ctx, "profit", "margin_rate",
+                                     profit.get("margin_rate"), [ev_id])
     ctx.end_step("profit", "利润测算完成" if profit else "价/成本不足，跳过测算")
 
     # go/no-go 结论（确定性门槛：毛利率 ≥15% 且单件利润 >0）

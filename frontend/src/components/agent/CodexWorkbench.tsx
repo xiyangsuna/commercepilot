@@ -391,9 +391,13 @@ export default function CodexWorkbench({
   }, [initialRunId]);
 
   const runTerminal = snapshot ? TERMINAL.includes(snapshot.run_status) : false;
-  // 全程可见：从 seq 0 订阅回放完整链路（计划/工具/反思/Critic/结论），
+  // 全程可见：从 seq 0 订阅回放完整链路（计划/工具/反思/Critic/结论/路线切换），
   // 已结束运行回放追平快照游标后自动退订，避免无谓重连。
-  const replayCaughtUp = runTerminal && snapshot != null && state.lastSeq >= snapshot.last_event_seq && state.events.length > 0;
+  // 注意：state.lastSeq 会被快照游标直接抬到 last_event_seq，不能用它判回放完成
+  // （否则首个事件到达即误判追平并退订，历史事件只剩前几条）；改用实际收到的
+  // 最大事件 seq（events 按 seq 排序，末条即最大）。
+  const replayedSeq = state.events.length ? state.events[state.events.length - 1].seq : 0;
+  const replayCaughtUp = runTerminal && snapshot != null && replayedSeq >= snapshot.last_event_seq;
   const connectionState = useRunSubscription(activeRunId && !replayCaughtUp ? activeRunId : null, {
     afterSeq: 0,
     onEvent: (event) => {

@@ -1,0 +1,101 @@
+{
+ "id": "L3",
+ "name": "真缺品类（路线穷尽）",
+ "blockage": "candidate_no_data",
+ "instruction": "帮我判断月球土壤样本纪念摆件这个品类值不值得进入，给我结论",
+ "expected": "路线穷尽后有界结论+行动卡，0 中断",
+ "outcome": "bounded_close",
+ "pass": true,
+ "thread_id": "task_b22ea464a71d4912",
+ "run_id": "run_2fb45ce8c04c4a31",
+ "final_status": "completed",
+ "duration_s": 93.2,
+ "stalls_over_60s": 0,
+ "max_event_gap_s": 14.3,
+ "route_switch_visible": true,
+ "layer": "live",
+ "routes": [
+  {
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "source.market_cross_border",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "tool.sorftime",
+   "route_type": "tool_switch",
+   "outcome": "evidence_added",
+   "tool": "sorftime_call"
+  },
+  {
+   "route_id": "repair.cost_fill",
+   "route_type": "evidence_repair",
+   "outcome": "evidence_added",
+   "tool": ""
+  },
+  {
+   "route_id": "query.longtail.3",
+   "route_type": "query_expand",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "query.longtail.4",
+   "route_type": "query_expand",
+   "outcome": "evidence_added",
+   "tool": "selection.analyze"
+  },
+  {
+   "route_id": "source.hotspots",
+   "route_type": "source_switch",
+   "outcome": "evidence_added",
+   "tool": "search_hotspots"
+  },
+  {
+   "route_id": "source.precedent",
+   "route_type": "source_switch",
+   "outcome": "not_found",
+   "tool": ""
+  }
+ ],
+ "routes_attempted": 8,
+ "attempts_total": 8,
+ "route_types": [
+  "evidence_repair",
+  "query_expand",
+  "source_switch",
+  "tool_switch"
+ ],
+ "route_switched": 8,
+ "route_exhausted": true,
+ "route_planned": 1,
+ "gap_kinds": [
+  "source_not_connected"
+ ],
+ "repaired": 7,
+ "action_required": 1,
+ "conclusion_status": "blocked",
+ "touchpoints_required": 1,
+ "touchpoints_one_click": 1,
+ "event_count": 129,
+ "event_types_tail": [
+  "critic.revision",
+  "critic.revision",
+  "critic.completed",
+  "conclusion.emitted",
+  "input.required",
+  "input.auto_filled",
+  "evidence.action_required",
+  "step.skipped",
+  "step.skipped",
+  "step.skipped",
+  "step.skipped",
+  "run.completed"
+ ]
+}

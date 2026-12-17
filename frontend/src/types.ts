@@ -902,6 +902,8 @@ export const RUN_EVENT_LABELS: Record<string, string> = {
   'approval.required': '需要批准', 'approval.decided': '批准已处理', 'approval.expired': '批准已过期',
   'artifact.created': '成果已生成', 'artifact.revised': '成果已修订',
   'action.receipt': '业务回执', 'budget.updated': '预算更新',
+  'route.planned': '已规划替代路线', 'route.switched': '已切换路线继续',
+  'route.attempted': '替代路线尝试结果', 'route.exhausted': '替代路线已用尽',
 };
 
 export interface BusinessRef {

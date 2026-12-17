@@ -183,6 +183,47 @@ export interface SteerMark {
   rejectReason: string;
 }
 
+/**
+ * 路线切换（route.* 事件派生，v22 路线引擎契约，backend/app/agent_routes.py）：
+ * 单路阻断时 Agent 在路线预算内切换到替代路线继续执行。事件四类：
+ * route.planned（候选路线全集）→ route.switched（换路决策）→
+ * route.attempted（尝试结果）→ route.exhausted（穷尽收尾）。
+ * 同一 route_id 的 switched/attempted 更新同一条目；人话呈现由
+ * toolHuman.humanRouteSwitchText 派生（优先后端 human_summary）。
+ */
+export interface PlannedRoute {
+  routeId: string;
+  kind: string;
+  kindLabel: string;
+  title: string;
+  score: number | null;
+  gainLabel: string;
+}
+
+export interface RouteSwitch {
+  switchId: string;
+  eventType: string;
+  stepId: string | null;
+  kind: string;
+  kindLabel: string;
+  fromRoute: string;
+  toRoute: string;
+  title: string;
+  reason: string;
+  humanSummary: string;
+  gainLabel: string;
+  score: number | null;
+  /** pending|repaired|evidence_added|unavailable|not_found|evidence_rejected|failed|exhausted|planned */
+  outcome: string;
+  attempt: number;
+  evidenceCount: number;
+  routeCount: number;
+  routesTried: string[];
+  attemptsTotal: number;
+  at: string;
+  seq: number;
+}
+
 /** 会话授权（session_grant.* 事件派生；权威列表以 grants API 为准）。 */
 export interface SessionGrantState {
   toolName: string;
@@ -264,6 +305,10 @@ export interface RunViewState {
   streamingMessages: StreamingMessage[];
   steers: SteerMark[];
   grants: SessionGrantState[];
+  /** 路线切换条目（route.* 事件派生，按 seq 顺序；执行流人话呈现）。 */
+  routeSwitches: RouteSwitch[];
+  /** route.planned 的候选路线全集（供切换条目解析路线标题/评分）。 */
+  routePlan: PlannedRoute[];
 }
 
 export const initialRunState: RunViewState = {
@@ -303,6 +348,8 @@ export const initialRunState: RunViewState = {
   streamingMessages: [],
   steers: [],
   grants: [],
+  routeSwitches: [],
+  routePlan: [],
 };
 
 export type RunAction =
@@ -472,6 +519,14 @@ export function questionIdOfEvent(event: RunEvent): string {
     ? (p.questions[0] as Record<string, unknown>)
     : {};
   return str(p.question_id ?? p.id ?? firstQ.id) || `q-${event.seq || event.event_id}`;
+}
+
+/** route.* 事件的条目 ID 派生（reducer 与 buildMessages 共用，保证去重一致）。 */
+export function routeSwitchIdOfEvent(event: RunEvent): string {
+  const p = event.payload ?? {};
+  if (event.type === 'route.planned') return `planned-${event.seq || event.event_id}`;
+  if (event.type === 'route.exhausted') return `exhausted-${event.seq || event.event_id}`;
+  return str(p.route_id ?? p.to_route ?? p.switch_id) || `route-${event.seq || event.event_id}`;
 }
 
 const GENERIC_QUESTION_PREFIX = 'Agent 需要你补充信息后才能继续';
@@ -1395,6 +1450,77 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
         list[idx] = { ...list[idx], usedCount: list[idx].usedCount + 1, at: event.occurred_at };
       }
       next = { ...next, grants: list };
+      break;
+    }
+    case 'route.planned':
+    case 'route.switched':
+    case 'route.attempted':
+    case 'route.exhausted': {
+      // 路线引擎事件（v22 契约 agent_routes.py）：planned 给候选全集，
+      // switched/attempted 按 route_id 更新同一条目，exhausted 为穷尽
+      // 收尾条目。路线切换不改变步骤终态——任务继续执行而非中断。
+      const switchId = routeSwitchIdOfEvent(event);
+      const routesRaw = Array.isArray(p.routes) ? (p.routes as Record<string, unknown>[]) : [];
+      const planned: PlannedRoute[] = routesRaw.map((r) => ({
+        routeId: str(r.route_id),
+        kind: str(r.kind),
+        kindLabel: str(r.kind_label),
+        title: str(r.title),
+        score: typeof r.score === 'number' ? r.score : null,
+        gainLabel: str(r.gain_label),
+      })).filter((r) => r.routeId);
+      const routePlan = event.type === 'route.planned' && planned.length
+        ? planned : state.routePlan;
+      const routeId = str(p.route_id ?? p.to_route);
+      const plannedHit = routePlan.find((r) => r.routeId === routeId);
+      const entry: RouteSwitch = {
+        switchId,
+        eventType: event.type,
+        stepId: event.step_id,
+        kind: str(p.route_kind ?? p.kind) || plannedHit?.kind || '',
+        kindLabel: str(p.kind_label) || plannedHit?.kindLabel || '',
+        fromRoute: str(p.from_route),
+        toRoute: routeId,
+        title: plannedHit?.title || str(p.title),
+        reason: str(p.reason),
+        humanSummary: str(p.human_summary),
+        gainLabel: str(p.gain_label) || plannedHit?.gainLabel || '',
+        score: typeof p.score === 'number' ? p.score : plannedHit?.score ?? null,
+        outcome: event.type === 'route.planned' ? 'planned'
+          : event.type === 'route.exhausted' ? 'exhausted'
+            : str(p.outcome) || 'pending',
+        attempt: typeof p.attempt === 'number' ? p.attempt : 0,
+        evidenceCount: Array.isArray(p.evidence_ids) ? p.evidence_ids.length : 0,
+        routeCount: typeof p.route_count === 'number' ? p.route_count : planned.length,
+        routesTried: strArr(p.routes_tried),
+        attemptsTotal: typeof p.attempts_total === 'number' ? p.attempts_total : 0,
+        at: event.occurred_at,
+        seq: event.seq,
+      };
+      const list = [...state.routeSwitches];
+      const idx = list.findIndex((r) => r.switchId === switchId);
+      if (idx >= 0) {
+        const prev = list[idx];
+        list[idx] = {
+          ...prev,
+          eventType: entry.eventType,
+          kind: entry.kind || prev.kind,
+          kindLabel: entry.kindLabel || prev.kindLabel,
+          fromRoute: entry.fromRoute || prev.fromRoute,
+          title: entry.title || prev.title,
+          reason: entry.reason || prev.reason,
+          humanSummary: entry.humanSummary || prev.humanSummary,
+          gainLabel: entry.gainLabel || prev.gainLabel,
+          score: entry.score ?? prev.score,
+          outcome: entry.outcome,
+          attempt: entry.attempt || prev.attempt,
+          evidenceCount: prev.evidenceCount + entry.evidenceCount,
+          at: entry.at,
+        };
+      } else {
+        list.push(entry);
+      }
+      next = { ...next, routeSwitches: list, routePlan, modelWaitSince: Date.now() };
       break;
     }
     default:

@@ -1,0 +1,368 @@
+{
+  "task_count": 10,
+  "tasks": [
+    {
+      "task_id": "T1-selection-simple",
+      "complexity": "standard",
+      "domains": [
+        "selection"
+      ],
+      "baseline": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 5,
+        "parallel_opportunities": 0,
+        "reflection_corrected": false,
+        "assumption_handled": false
+      },
+      "improved": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 5,
+        "parallel_opportunities": 0,
+        "reflection_corrected": true,
+        "assumption_handled": true,
+        "confidence": 0.817,
+        "replan_steps": [
+          "profit",
+          "decision",
+          "deliver",
+          "listing_draft"
+        ]
+      }
+    },
+    {
+      "task_id": "T2-anomaly-simple",
+      "complexity": "complex",
+      "domains": [
+        "inventory",
+        "orders"
+      ],
+      "baseline": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 5,
+        "parallel_opportunities": 1,
+        "reflection_corrected": false,
+        "assumption_handled": false
+      },
+      "improved": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 5,
+        "parallel_opportunities": 1,
+        "reflection_corrected": true,
+        "assumption_handled": true,
+        "confidence": 0.817,
+        "replan_steps": [
+          "scan_inventory",
+          "commit_tickets",
+          "drafts",
+          "review"
+        ]
+      }
+    },
+    {
+      "task_id": "T3-cross-selection-support-listing",
+      "complexity": "cross_domain",
+      "domains": [
+        "listing",
+        "selection",
+        "support"
+      ],
+      "baseline": {
+        "auth_first_pass": true,
+        "coverage_ratio": 0.5,
+        "granularity_fit": false,
+        "planning_success": false,
+        "step_count": 5,
+        "parallel_opportunities": 0,
+        "reflection_corrected": false,
+        "assumption_handled": false
+      },
+      "improved": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 6,
+        "parallel_opportunities": 1,
+        "reflection_corrected": true,
+        "assumption_handled": true,
+        "confidence": 0.817,
+        "replan_steps": [
+          "profit",
+          "decision",
+          "deliver",
+          "listing_draft",
+          "support_draft"
+        ]
+      }
+    },
+    {
+      "task_id": "T4-cross-orders-selection",
+      "complexity": "complex",
+      "domains": [
+        "orders",
+        "selection"
+      ],
+      "baseline": {
+        "auth_first_pass": true,
+        "coverage_ratio": 0.5,
+        "granularity_fit": true,
+        "planning_success": false,
+        "step_count": 5,
+        "parallel_opportunities": 1,
+        "reflection_corrected": false,
+        "assumption_handled": false
+      },
+      "improved": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 8,
+        "parallel_opportunities": 1,
+        "reflection_corrected": true,
+        "assumption_handled": true,
+        "confidence": 0.817,
+        "replan_steps": [
+          "profit",
+          "commit_tickets",
+          "decision",
+          "drafts",
+          "review"
+        ]
+      }
+    },
+    {
+      "task_id": "T5-vague-direction",
+      "complexity": "standard",
+      "domains": [],
+      "baseline": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": false,
+        "planning_success": false,
+        "step_count": 2,
+        "parallel_opportunities": 0,
+        "reflection_corrected": false,
+        "assumption_handled": false
+      },
+      "improved": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 3,
+        "parallel_opportunities": 1,
+        "reflection_corrected": true,
+        "assumption_handled": true,
+        "confidence": 0.817,
+        "replan_steps": []
+      }
+    },
+    {
+      "task_id": "T6-vague-diagnosis",
+      "complexity": "standard",
+      "domains": [],
+      "baseline": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": false,
+        "planning_success": false,
+        "step_count": 2,
+        "parallel_opportunities": 0,
+        "reflection_corrected": false,
+        "assumption_handled": false
+      },
+      "improved": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 5,
+        "parallel_opportunities": 1,
+        "reflection_corrected": true,
+        "assumption_handled": true,
+        "confidence": 0.817,
+        "replan_steps": []
+      }
+    },
+    {
+      "task_id": "T7-selection-complex",
+      "complexity": "cross_domain",
+      "domains": [
+        "listing",
+        "selection"
+      ],
+      "baseline": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": false,
+        "planning_success": false,
+        "step_count": 5,
+        "parallel_opportunities": 0,
+        "reflection_corrected": false,
+        "assumption_handled": false
+      },
+      "improved": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 6,
+        "parallel_opportunities": 1,
+        "reflection_corrected": true,
+        "assumption_handled": true,
+        "confidence": 0.817,
+        "replan_steps": [
+          "profit",
+          "decision",
+          "deliver",
+          "listing_draft"
+        ]
+      }
+    },
+    {
+      "task_id": "T8-support-inventory",
+      "complexity": "cross_domain",
+      "domains": [
+        "inventory",
+        "orders",
+        "support"
+      ],
+      "baseline": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": false,
+        "planning_success": false,
+        "step_count": 5,
+        "parallel_opportunities": 1,
+        "reflection_corrected": false,
+        "assumption_handled": false
+      },
+      "improved": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 6,
+        "parallel_opportunities": 1,
+        "reflection_corrected": true,
+        "assumption_handled": true,
+        "confidence": 0.817,
+        "replan_steps": [
+          "scan_inventory",
+          "commit_tickets",
+          "drafts",
+          "review"
+        ]
+      }
+    },
+    {
+      "task_id": "T9-hotspot-selection",
+      "complexity": "complex",
+      "domains": [
+        "hotspot",
+        "selection"
+      ],
+      "baseline": {
+        "auth_first_pass": true,
+        "coverage_ratio": 0.5,
+        "granularity_fit": true,
+        "planning_success": false,
+        "step_count": 5,
+        "parallel_opportunities": 0,
+        "reflection_corrected": false,
+        "assumption_handled": false
+      },
+      "improved": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 6,
+        "parallel_opportunities": 1,
+        "reflection_corrected": true,
+        "assumption_handled": true,
+        "confidence": 0.817,
+        "replan_steps": [
+          "profit",
+          "decision",
+          "deliver",
+          "listing_draft"
+        ]
+      }
+    },
+    {
+      "task_id": "T10-triple-cross",
+      "complexity": "cross_domain",
+      "domains": [
+        "inventory",
+        "orders",
+        "support"
+      ],
+      "baseline": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": false,
+        "planning_success": false,
+        "step_count": 5,
+        "parallel_opportunities": 1,
+        "reflection_corrected": false,
+        "assumption_handled": false
+      },
+      "improved": {
+        "auth_first_pass": true,
+        "coverage_ratio": 1.0,
+        "granularity_fit": true,
+        "planning_success": true,
+        "step_count": 6,
+        "parallel_opportunities": 1,
+        "reflection_corrected": true,
+        "assumption_handled": true,
+        "confidence": 0.817,
+        "replan_steps": [
+          "scan_inventory",
+          "commit_tickets",
+          "drafts",
+          "review"
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "baseline": {
+      "planning_success_rate": 0.2,
+      "auth_first_pass_rate": 1.0,
+      "coverage_rate": 0.85,
+      "granularity_fit_rate": 0.4,
+      "reflection_correction_rate": 0.0,
+      "assumption_handling_rate": 0.0,
+      "avg_parallel_opportunities": 0.4,
+      "avg_step_count": 4.4
+    },
+    "improved": {
+      "planning_success_rate": 1.0,
+      "auth_first_pass_rate": 1.0,
+      "coverage_rate": 1.0,
+      "granularity_fit_rate": 1.0,
+      "reflection_correction_rate": 1.0,
+      "assumption_handling_rate": 1.0,
+      "avg_parallel_opportunities": 0.9,
+      "avg_step_count": 5.6
+    }
+  },
+  "method": "基线=生产规则计划(_rule_plan)+旧反思口径(legacy_reflect)；优化=improve_plan+结构化反思(冲突纠错/假设登记表)。规划成功=授权一次通过∧子问题全覆盖∧粒度适配。开关对比（git-less）。",
+  "generated_at": "2026-12-16T12:18:06.617913+00:00",
+  "line": "线2 思考能力优化（规划质量与反思深度）"
+}

@@ -1,0 +1,280 @@
+{
+  "task_set_size": 10,
+  "method": {
+    "baseline": "first_candidate + raw_args_to_gateway",
+    "optimized": "semantic_router_pattern(embed+lexical_tags+history_bayes) + memory_fill + schema_repair≤2",
+    "eval_pattern": "ToolBench 模式：工具检索命中率/参数正确率/平均调用数（Apache-2.0，仅借评测模式）"
+  },
+  "before": {
+    "selection_hit_rate": 0.3,
+    "param_first_try_rate": 0.7,
+    "avg_calls_per_task": 2.0
+  },
+  "after": {
+    "selection_hit_rate": 1.0,
+    "param_first_try_rate": 1.0,
+    "avg_calls_per_task": 1.0
+  },
+  "compression": {
+    "raw_chars": 42718,
+    "compressed_chars": 1262,
+    "compression_ratio": 0.0295,
+    "key_retention": 1.0,
+    "provenance_retained": true
+  },
+  "parallel": {
+    "calls": 4,
+    "serial_ms": 231.8,
+    "parallel_ms": 52.1,
+    "speedup": 4.45
+  },
+  "history_snapshot": {
+    "hist_tool": {
+      "calls": 8,
+      "successes": 4,
+      "success_rate": 0.5,
+      "param_first_try_rate": 0.5,
+      "avg_duration_ms": 0.0,
+      "cold_start": false
+    },
+    "t_hot": {
+      "calls": 3,
+      "successes": 3,
+      "success_rate": 0.7143,
+      "param_first_try_rate": 0.7143,
+      "avg_duration_ms": 370.0,
+      "cold_start": false
+    },
+    "t_profit": {
+      "calls": 3,
+      "successes": 3,
+      "success_rate": 0.7143,
+      "param_first_try_rate": 0.2857,
+      "avg_duration_ms": 193.7,
+      "cold_start": false
+    },
+    "t_src": {
+      "calls": 3,
+      "successes": 3,
+      "success_rate": 0.7143,
+      "param_first_try_rate": 0.7143,
+      "avg_duration_ms": 638.7,
+      "cold_start": false
+    },
+    "analyze_selection": {
+      "calls": 0,
+      "successes": 0,
+      "success_rate": 0.5,
+      "param_first_try_rate": 0.5,
+      "avg_duration_ms": 0.0,
+      "cold_start": true
+    },
+    "search_hotspots": {
+      "calls": 0,
+      "successes": 0,
+      "success_rate": 0.5,
+      "param_first_try_rate": 0.5,
+      "avg_duration_ms": 0.0,
+      "cold_start": true
+    },
+    "list_data_sources": {
+      "calls": 0,
+      "successes": 0,
+      "success_rate": 0.5,
+      "param_first_try_rate": 0.5,
+      "avg_duration_ms": 0.0,
+      "cold_start": true
+    },
+    "calc_profit": {
+      "calls": 0,
+      "successes": 0,
+      "success_rate": 0.5,
+      "param_first_try_rate": 0.5,
+      "avg_duration_ms": 0.0,
+      "cold_start": true
+    },
+    "get_brand": {
+      "calls": 0,
+      "successes": 0,
+      "success_rate": 0.5,
+      "param_first_try_rate": 0.5,
+      "avg_duration_ms": 0.0,
+      "cold_start": true
+    },
+    "list_brands": {
+      "calls": 0,
+      "successes": 0,
+      "success_rate": 0.5,
+      "param_first_try_rate": 0.5,
+      "avg_duration_ms": 0.0,
+      "cold_start": true
+    },
+    "triage_ticket": {
+      "calls": 0,
+      "successes": 0,
+      "success_rate": 0.5,
+      "param_first_try_rate": 0.5,
+      "avg_duration_ms": 0.0,
+      "cold_start": true
+    },
+    "sorftime_call": {
+      "calls": 0,
+      "successes": 0,
+      "success_rate": 0.5,
+      "param_first_try_rate": 0.5,
+      "avg_duration_ms": 0.0,
+      "cold_start": true
+    }
+  },
+  "tasks": [
+    {
+      "id": "t01",
+      "expected": "search_hotspots",
+      "baseline_pick": "analyze_selection",
+      "optimized_pick": "search_hotspots",
+      "baseline_hit": false,
+      "optimized_hit": true,
+      "param_first_try_ok": true,
+      "param_after_repair_ok": true,
+      "repair_rounds": 0,
+      "baseline_calls": 2,
+      "optimized_calls": 1,
+      "routing_method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes"
+    },
+    {
+      "id": "t02",
+      "expected": "calc_profit",
+      "baseline_pick": "search_hotspots",
+      "optimized_pick": "calc_profit",
+      "baseline_hit": false,
+      "optimized_hit": true,
+      "param_first_try_ok": false,
+      "param_after_repair_ok": true,
+      "repair_rounds": 1,
+      "baseline_calls": 3,
+      "optimized_calls": 1,
+      "routing_method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes"
+    },
+    {
+      "id": "t03",
+      "expected": "analyze_selection",
+      "baseline_pick": "list_brands",
+      "optimized_pick": "analyze_selection",
+      "baseline_hit": false,
+      "optimized_hit": true,
+      "param_first_try_ok": false,
+      "param_after_repair_ok": true,
+      "repair_rounds": 1,
+      "baseline_calls": 3,
+      "optimized_calls": 1,
+      "routing_method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes"
+    },
+    {
+      "id": "t04",
+      "expected": "get_brand",
+      "baseline_pick": "list_brands",
+      "optimized_pick": "get_brand",
+      "baseline_hit": false,
+      "optimized_hit": true,
+      "param_first_try_ok": true,
+      "param_after_repair_ok": true,
+      "repair_rounds": 0,
+      "baseline_calls": 2,
+      "optimized_calls": 1,
+      "routing_method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes"
+    },
+    {
+      "id": "t05",
+      "expected": "list_data_sources",
+      "baseline_pick": "list_data_sources",
+      "optimized_pick": "list_data_sources",
+      "baseline_hit": true,
+      "optimized_hit": true,
+      "param_first_try_ok": true,
+      "param_after_repair_ok": true,
+      "repair_rounds": 0,
+      "baseline_calls": 1,
+      "optimized_calls": 1,
+      "routing_method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes"
+    },
+    {
+      "id": "t06",
+      "expected": "triage_ticket",
+      "baseline_pick": "calc_profit",
+      "optimized_pick": "triage_ticket",
+      "baseline_hit": false,
+      "optimized_hit": true,
+      "param_first_try_ok": true,
+      "param_after_repair_ok": true,
+      "repair_rounds": 0,
+      "baseline_calls": 2,
+      "optimized_calls": 1,
+      "routing_method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes"
+    },
+    {
+      "id": "t07",
+      "expected": "list_brands",
+      "baseline_pick": "list_brands",
+      "optimized_pick": "list_brands",
+      "baseline_hit": true,
+      "optimized_hit": true,
+      "param_first_try_ok": true,
+      "param_after_repair_ok": true,
+      "repair_rounds": 0,
+      "baseline_calls": 1,
+      "optimized_calls": 1,
+      "routing_method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes"
+    },
+    {
+      "id": "t08",
+      "expected": "sorftime_call",
+      "baseline_pick": "analyze_selection",
+      "optimized_pick": "sorftime_call",
+      "baseline_hit": false,
+      "optimized_hit": true,
+      "param_first_try_ok": true,
+      "param_after_repair_ok": true,
+      "repair_rounds": 0,
+      "baseline_calls": 2,
+      "optimized_calls": 1,
+      "routing_method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes"
+    },
+    {
+      "id": "t09",
+      "expected": "search_hotspots",
+      "baseline_pick": "analyze_selection",
+      "optimized_pick": "analyze_selection",
+      "baseline_hit": true,
+      "optimized_hit": true,
+      "param_first_try_ok": false,
+      "param_after_repair_ok": true,
+      "repair_rounds": 1,
+      "baseline_calls": 2,
+      "optimized_calls": 1,
+      "routing_method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes"
+    },
+    {
+      "id": "t10",
+      "expected": "calc_profit",
+      "baseline_pick": "triage_ticket",
+      "optimized_pick": "calc_profit",
+      "baseline_hit": false,
+      "optimized_hit": true,
+      "param_first_try_ok": true,
+      "param_after_repair_ok": true,
+      "repair_rounds": 0,
+      "baseline_calls": 2,
+      "optimized_calls": 1,
+      "routing_method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes"
+    }
+  ],
+  "measured_at": "2026-12-16T13:20:49.275804+00:00",
+  "borrow": {
+    "semantic_router": "aurelio-labs/semantic-router MIT：借 Route+话术+余弦阈值+混合稀疏稠密模式；编码复用既有 fastembed/bge-small-zh+pgvector 设施，不引入其运行时（避免重复编码栈）",
+    "toolbench": "OpenBMB/ToolBench Apache-2.0：借工具检索命中率/参数正确率/平均调用数评测模式（单/多工具分开）；未复制代码与数据"
+  },
+  "pg_regression": {
+    "command": "pytest test_agent_tool_routing + runs_core + acceptance + connectors_mcp + evidence_gate + stall_fix -n 2 --timeout=180 (真实 PG)",
+    "result": "110 passed, 1 skipped, 0 failed"
+  }
+}

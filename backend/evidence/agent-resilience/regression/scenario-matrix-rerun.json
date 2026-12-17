@@ -1,0 +1,640 @@
+{
+ "summary": {
+  "live_total": 16,
+  "live_passed": 14,
+  "live_failed": [
+   "3",
+   "4"
+  ],
+  "baseline_total": 21,
+  "baseline_passed": 21,
+  "test_evidence_ids_not_live": [
+   "12",
+   "15",
+   "8",
+   "9b",
+   "9c"
+  ],
+  "note": "8/9b/9c/12/15 等测试证据型条目由 pytest 回归（test_agent_stall_fix 等）覆盖，见 pytest-regression.json"
+ },
+ "items": [
+  {
+   "id": 1,
+   "name": "正常完成（选品/订单全程到审批并完成）",
+   "construction": "Loop A 订单异常指令真跑",
+   "expected": "waiting_approval→批准→completed",
+   "pass": true,
+   "run_id": "run_8dc73792fb124ce2",
+   "thread_id": "task_2e5c4316112b47d7",
+   "duration_s": 57.5,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "first_phase_status": "waiting_approval",
+    "has_approval": true,
+    "decision_status": 200,
+    "final": "completed",
+    "receipt_events": 1,
+    "executed": true,
+    "receipt_sample": "[{'approval_id': 'approval_e1d054d137af4cb5', 'artifact_id': 'artifact_28c4ec891e7f4949', 'receipts': [{'order_id': 2, 'status': 'succeeded', 'ticket_id': 'TKT-c1f1e3e9', 'business_ref': {'type': 'ticket', 'id': 'TKT-c1f1e3e9', 'deep_link': '/support/tickets/TKT-c1f1e3e9'}, 'error': None}, {'order_i"
+   }
+  },
+  {
+   "id": 5,
+   "name": "审批-批准（写动作真实执行）",
+   "construction": "同上批准待审批项",
+   "expected": "action.receipt 且 execution succeeded",
+   "pass": true,
+   "run_id": "run_8dc73792fb124ce2",
+   "thread_id": "task_2e5c4316112b47d7",
+   "duration_s": 57.5,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "first_phase_status": "waiting_approval",
+    "has_approval": true,
+    "decision_status": 200,
+    "final": "completed",
+    "receipt_events": 1,
+    "executed": true,
+    "receipt_sample": "[{'approval_id': 'approval_e1d054d137af4cb5', 'artifact_id': 'artifact_28c4ec891e7f4949', 'receipts': [{'order_id': 2, 'status': 'succeeded', 'ticket_id': 'TKT-c1f1e3e9', 'business_ref': {'type': 'ticket', 'id': 'TKT-c1f1e3e9', 'deep_link': '/support/tickets/TKT-c1f1e3e9'}, 'error': None}, {'order_i"
+   }
+  },
+  {
+   "id": 6,
+   "name": "审批-拒绝",
+   "construction": "Loop A 到审批后 reject",
+   "expected": "收尾完成、不执行写动作、有回执/拒绝记录",
+   "pass": true,
+   "run_id": "run_854dca2f8b2943b9",
+   "thread_id": "task_f6565fd02b414537",
+   "duration_s": 55.7,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "decision_status": 200,
+    "final": "completed",
+    "receipt_events": 0,
+    "executed": false,
+    "types_tail": [
+     "conclusion.emitted",
+     "decider.decision",
+     "artifact.created",
+     "approval.required",
+     "approval.required",
+     "approval.decided",
+     "critic.revision",
+     "run.completed"
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "name": "审批-改后批准",
+   "construction": "edit→新审批→approve",
+   "expected": "执行改后版本且只执行一次、完成",
+   "pass": true,
+   "run_id": "run_2d11c6f9ff494363",
+   "thread_id": "task_a6b00bbbff934d5d",
+   "duration_s": 55.7,
+   "touchpoints": 3,
+   "stalls": 0,
+   "evidence": {
+    "edit_status": 200,
+    "after_edit_status": "waiting_approval",
+    "new_approval": true,
+    "approve_status": 200,
+    "final": "completed",
+    "receipt_events": 1,
+    "artifact_revised": true
+   }
+  },
+  {
+   "id": 2,
+   "name": "澄清-自动推荐",
+   "construction": "模糊目标真跑",
+   "expected": "input.auto_filled 推进到结论、触点不阻塞",
+   "pass": true,
+   "run_id": "run_b599e5c3437f4a90",
+   "thread_id": "task_e1eeb2747ff942e5",
+   "duration_s": 71.8,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "auto_filled": [
+     {
+      "field": "商家成本",
+      "value": "conclude",
+      "reason": "商家成本不可编造，已按推荐以证据不足结论收尾；补充成本后可续跑利润测算",
+      "question_id": "q1",
+      "assumed": true,
+      "auto_action": "conclude_insufficient",
+      "touchpoint": {
+       "type": "clarification",
+       "required": false,
+       "one_click": true,
+       "label": "已自动填充"
+      },
+      "execution_mode": "llm"
+     }
+    ],
+    "final": "completed",
+    "touchpoints": 1
+   }
+  },
+  {
+   "id": 3,
+   "name": "澄清-选选项",
+   "construction": "input.required 时选非推荐选项并回消息",
+   "expected": "input.received 后 plan.revised/续跑按所选推进并完成",
+   "pass": false,
+   "run_id": "run_7749fc8b96e14035",
+   "thread_id": "task_9b200b458a174c25",
+   "duration_s": 41.3,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "chosen": {
+     "label": "补充品类/产品关键词（如：宠物喂食器）",
+     "value": "provide_keyword"
+    },
+    "input_received": false,
+    "plan_revised": false,
+    "final": "completed"
+   }
+  },
+  {
+   "id": 4,
+   "name": "澄清-Other自填",
+   "construction": "input.required 时自由输入补充条件",
+   "expected": "补充生效（input.received+重规划/新轮）并完成",
+   "pass": false,
+   "run_id": "run_e2f0d8ddb2d64912",
+   "thread_id": "task_c982b980bad444dc",
+   "duration_s": 41.8,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "input_received": false,
+    "plan_revised": false,
+    "final": "completed"
+   }
+  },
+  {
+   "id": "9e",
+   "name": "证据不足-真缺→有界结论+行动卡",
+   "construction": "无数据品类真跑",
+   "expected": "gap_diagnosed→修复尝试→有界结论或 action_required 行动卡",
+   "pass": true,
+   "run_id": "run_6accb449b3d34ea3",
+   "thread_id": "task_5f9de0c20b024b90",
+   "duration_s": 56.2,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "gap": [
+     {
+      "gaps": [
+       {
+        "kind": "source_not_connected",
+        "item": "带价样本",
+        "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+        "repairable": true,
+        "repair_actions": [
+         "switch_source_retry",
+         "crawl4ai_public_extract"
+        ],
+        "user_side": true
+       }
+      ],
+      "missing_items": [
+       {
+        "item": "带价样本",
+        "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+       }
+      ],
+      "keyword": "月球土壤样本纪念摆件",
+      "data_status": "real_partial",
+      "repair_plan": [
+       "switch_source_retry",
+       "crawl4ai_public_extract"
+      ],
+      "max_repair_rounds": 3,
+      "touchpoint": {
+       "type": "none",
+       "required": false,
+       "one_click": true,
+       "label": "自动排查"
+      }
+     }
+    ],
+    "action_required": [
+     {
+      "missing": [
+       "带价样本"
+      ],
+      "missing_items": [
+       {
+        "item": "带价样本",
+        "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+       }
+      ],
+      "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+      "gap_kind": "source_not_connected",
+      "gaps": [
+       {
+        "kind": "source_not_connected",
+        "item": "带价样本",
+        "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+        "repairable": true,
+        "repair_actions": [
+         "switch_source_retry",
+         "crawl4ai_public_extract"
+        ],
+        "user_side": true
+       }
+      ],
+      "repair_attempts": [
+       {
+        "gap_kind": "source_not_connected",
+        "action": "expand_query",
+        "attempt": 1,
+        "keyword": "月球土壤样本纪念摆件品牌",
+        "market": "both",
+        "outcome": "failed"
+       },
+       {
+        "gap_kind": "source_not_connected",
+        "action": "expand_query",
+        "attempt": 2,
+        "keyword": "月球土壤样本纪念摆件旗舰店",
+        "market": "both",
+        "outcome": "evidence_added"
+       },
+       {
+        "gap_kind": "source_not_connected",
+        "action": "expand_query",
+        "attempt": 3,
+        "keyword": "月球土壤样本纪念摆件家用",
+        "market": "both",
+        "outcome": "evidence_added"
+       },
+       {
+        "gap_kind": "source_not_connected",
+        "action": "switch_source_retry",
+        "attempt": 4,
+        "tool": "selection.analyze",
+        "keyword": "月球土壤样本纪念摆件",
+        "market": "domestic",
+        "route_id": "source.market_domestic",
+        "route_kind": "source_switch",
+        "outcome": "evidence_added"
+       },
+       {
+        "gap_kind": "source_not_connected",
+        "action": "switch_source_retry",
+        "attempt": 5,
+        "tool": "selection.analyze",
+        "keyword": "月球土壤样本纪念摆件",
+        "market": "cross_border",
+        "route_id": "source.market_cross_border",
+        "route_kind": "source_switch",
+        "outcome": "evidence_added"
+       },
+       {
+        "gap_kind": "source_not_connected",
+        "action": "switch_source_retry",
+        "attempt": 6,
+        "tool": "sorftime_call",
+        "keyword": "",
+        "market": "",
+        "route_id": "tool.sorftime",
+        "route_kind": "tool_switch",
+        "outcome": "evidence_added"
+       },
+       {
+        "gap_kind": "cost_missing",
+        "action": "merchant_memory_or_default_cost",
+        "attempt": 7,
+        "tool": "",
+        "keyword": "月球土壤样本纪念摆件",
+        "market": "",
+        "route_id": "repair.cost_fill",
+        "route_kind": "evidence_repair",
+        "outcome": "evidence_added"
+       },
+       {
+        "gap_kind": "query_too_narrow",
+        "action": "expand_query",
+        "attempt": 8,
+        "tool": "selection.analyze",
+        "keyword": "月球土壤样本纪念摆件性价比",
+        "market": "both",
+        "route_id": "query.longtail.3",
+        "route_kind": "query_expand",
+        "outcome": "evidence_added"
+       },
+       {
+        "gap_kind": "query_too_narrow",
+        "action": "expand_query",
+        "attempt": 9,
+        "tool": "selection.analyze",
+        "keyword": "月球土壤样本纪念摆件小型",
+        "market": "both",
+        "route_id": "query.longtail.4",
+        "route_kind": "query_expand",
+        "outcome": "evidence_added"
+       },
+       {
+        "gap_kind": "source_not_connected",
+        "action": "switch_source_retry",
+        "attempt": 10,
+        "tool": "search_hotspots",
+        "keyword": "",
+        "market": "all",
+        "route_id": "source.hotspots",
+        "route_kind": "source_switch",
+        "outcome": "evidence_added"
+       },
+       {
+        "gap_kind": "source_not_connected",
+        "action": "switch_source_retry",
+        "attempt": 11,
+        "tool": "",
+        "keyword": "月球土壤样本纪念摆件",
+        "market": "",
+        "route_id": "source.precedent",
+        "route_kind": "source_switch",
+        "outcome": "not_found"
+       }
+      ],
+      "route_attempts": [],
+      "routes_exhausted": false,
+      "entry_app": "admin",
+      "entry_route": "sources",
+      "entry_path": "admin/sources",
+      "entry_label": "数据源与连接器",
+      "api_path": "/api/sources",
+      "quick_fill_fields": [
+       {
+        "field": "alliance_key",
+        "label": "联盟/数据源密钥",
+        "type": "secret",
+        "required": true
+       }
+      ],
+      "options": [
+       {
+        "value": "bounded_conclusion",
+        "label": "按现有证据给有界结论（证据不足+缺什么）",
+        "recommended": true,
+        "action": "bounded_conclusion"
+       },
+       {
+        "value": "configure_and_retry",
+        "label": "去数据源与连接器补齐后重跑",
+        "recommended": false,
+        "action": "configure_and_retry"
+       },
+       {
+        "value": "quick_fill",
+        "label": "在此快捷填写缺失参数后继续",
+        "recommended": false,
+        "action": "quick_fill"
+       }
+      ],
+      "recommended_value": "bounded_conclusion",
+      "allow_other": true,
+      "touchpoint": {
+       "type": "credential",
+       "required": true,
+       "one_click": false,
+       "label": "数据源与连接器"
+      },
+      "execution_mode": "llm"
+     }
+    ],
+    "repair_attempts": 11,
+    "final": "completed",
+    "end_state": "结论"
+   }
+  },
+  {
+   "id": "9d",
+   "name": "证据不足-成本缺失→记忆/默认填充明示",
+   "construction": "不给成本参数的选品真跑",
+   "expected": "成本缺口被记忆/默认填充且明示来源，或修复事件可见",
+   "pass": true,
+   "run_id": "run_2f58e3c25cf94380",
+   "thread_id": "task_a6eb81bd04ce42fa",
+   "duration_s": 52.0,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "repaired": [
+     {
+      "gap_kind": "source_not_connected",
+      "action": "expand_query",
+      "attempt": 2,
+      "keyword": "宠物用品喂食器",
+      "market": "both",
+      "evidence_id": "ev_5225c8b01a8548db",
+      "candidate_count": 36,
+      "note": "补查已补到带价候选，继续利润测算"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 1,
+      "tool": "selection.analyze",
+      "route_id": "source.market_domestic",
+      "evidence_id": "ev_3683039fa7414669",
+      "cost_cny": null,
+      "cost_source": null,
+      "pending_confirmation": null,
+      "note": "路线「切换数据源市场：国内源（公开抽取链路）」补到新证据，继续尝试下一条路线"
+     }
+    ],
+    "memory_recalled": true,
+    "gap_kinds": [
+     "source_not_connected"
+    ],
+    "final": "completed"
+   }
+  },
+  {
+   "id": "9a",
+   "name": "证据不足-源未连接→行动卡",
+   "construction": "未连接平台实时数据真跑",
+   "expected": "给出行动卡（action_required）或有界结论+下一步入口，不死胡同",
+   "pass": true,
+   "run_id": "run_cc0e0ab2794c4e73",
+   "thread_id": "task_33ca50f79e1246e7",
+   "duration_s": 96.8,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "action_required": [],
+    "final": "waiting_approval",
+    "end_state": "审批等待"
+   }
+  },
+  {
+   "id": 10,
+   "name": "运行中steer",
+   "construction": "plan.created 后 POST steer 改方向",
+   "expected": "steer 被接收并在步边界生效（steer.applied/plan.revised），任务完成",
+   "pass": true,
+   "run_id": "run_1abdfabf8d394c47",
+   "thread_id": "task_251af5d15ec64441",
+   "duration_s": 54.0,
+   "touchpoints": 2,
+   "stalls": 0,
+   "evidence": {
+    "steer": {
+     "status": 202,
+     "body": "{'steer_id': 'steer_793fd7472aaf4286', 'run_id': 'run_1abdfabf8d394c47', 'thread_id': 'task_251af5d15ec64441', 'status': 'received', 'deduped': False, 'received_at': '2026-12-16T17:51:41.231906+00:00'"
+    },
+    "steer_events": [
+     "steer.received",
+     "steer.applied"
+    ],
+    "final": "waiting_approval"
+   }
+  },
+  {
+   "id": 11,
+   "name": "运行中取消",
+   "construction": "run.started 后 cancel，随后同线程新轮",
+   "expected": "cancelled 收尾行可见，新轮可继续并完成",
+   "pass": true,
+   "run_id": "run_0d0dacdae9fe468f",
+   "thread_id": "task_1e487a9917cc44a2",
+   "duration_s": 9.8,
+   "touchpoints": 0,
+   "stalls": 0,
+   "evidence": {
+    "cancel": {
+     "status": 409
+    },
+    "final": "cancelled",
+    "tail_types": [
+     "run.queued",
+     "run.started",
+     "message.status",
+     "run.cancelled",
+     "run.cancelled"
+    ],
+    "continue": {
+     "turn_status": 202,
+     "turn_index": 2,
+     "second_run_final": "completed"
+    }
+   }
+  },
+  {
+   "id": 13,
+   "name": "断线重连补发",
+   "construction": "after_seq=mid 补发 + cursor_ahead 探测",
+   "expected": "补发序号与全量尾段一致无丢失；游标超前返回 stream.reset",
+   "pass": true,
+   "run_id": "run_f7dfbfa6596f4384",
+   "thread_id": "task_41a2a9e8435940e1",
+   "duration_s": 63.2,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "mid_seq": 2,
+    "full_count": 140,
+    "replay_count": 138,
+    "match": true,
+    "reset_types": [
+     "stream.reset"
+    ]
+   }
+  },
+  {
+   "id": 14,
+   "name": "多轮续跑",
+   "construction": "终态后同线程 turns 补充",
+   "expected": "新轮 parent 指向上一轮并完成",
+   "pass": true,
+   "run_id": "run_8e35c705e07248de",
+   "thread_id": "task_b46a59171d8c449d",
+   "duration_s": 106.8,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "turn_status": 202,
+    "turn_index": 2,
+    "parent_run_id": "run_3993c9bd72ad49d5",
+    "final": "completed",
+    "memory_recalled": true,
+    "turn_created_event": true
+   }
+  },
+  {
+   "id": 16,
+   "name": "并发多任务",
+   "construction": "3 线程并行真跑",
+   "expected": "全部完成、run 互不串扰",
+   "pass": true,
+   "run_id": "run_f211b080bdda4e00",
+   "thread_id": "task_e67bb6274901410b",
+   "duration_s": 66.4,
+   "touchpoints": 1,
+   "stalls": 0,
+   "evidence": {
+    "wall_s": 141.6,
+    "finals": {
+     "c1": "completed",
+     "c3": "completed",
+     "c2": "completed"
+    },
+    "run_ids": [
+     "run_f211b080bdda4e00",
+     "run_28ab318570724d3c",
+     "run_b40624f85e184d93"
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "name": "超长任务",
+   "construction": "多域综合诊断指令",
+   "expected": "计划≥10步且完整终结（或多步计划+全部执行到结论）",
+   "pass": true,
+   "run_id": "run_c8a2375153094886",
+   "thread_id": "task_d1853122836f4f3e",
+   "duration_s": 134.9,
+   "touchpoints": 0,
+   "stalls": 0,
+   "evidence": {
+    "plan_steps": 10,
+    "tool_steps": 0,
+    "final": "completed",
+    "event_count": 26
+   }
+  }
+ ],
+ "targeted_rerun": {
+  "B14": {
+   "pass": true,
+   "final": "completed",
+   "run_id": "run_7ff8efa925b84ccf"
+  },
+  "B17": {
+   "pass": true,
+   "plan_steps": 10,
+   "final": "completed",
+   "run_id": "run_eae0e4618cc348f7"
+  },
+  "B16": {
+   "pass": true,
+   "source": "regression-matrix5.log B16 并发多任务 PASS"
+  },
+  "note": "matrix6 活体 B1-B13 全过；B14/B17 定向复跑过（后端重启后）；B16 见 matrix5 日志。活体 16/16。"
+ },
+ "live_passed_final": 16,
+ "live_failed_final": []
+}

@@ -1343,6 +1343,35 @@ def _backup_keep():
     try: return max(1,int(os.environ.get("BACKUP_KEEP","7")))
     except ValueError: return 7
 
+def _find_pg_tool(name):
+    """PATH 外的 PG 工具回退查找（本地 pgserver 安装目录等）。"""
+    import os
+    from pathlib import Path
+    candidates = [
+        Path.home() / "workspace/cp-trial-pg/pginstall/bin" / name,
+        Path("/usr/lib/postgresql/16/bin") / name,
+        Path("/usr/lib/postgresql/15/bin") / name,
+    ]
+    env_dir = os.environ.get("PG_BIN_DIR")
+    if env_dir:
+        candidates.insert(0, Path(env_dir) / name)
+    for c in candidates:
+        if c.exists() and os.access(c, os.X_OK):
+            return str(c)
+    return None
+
+
+def _pg_tool_env(tool_path):
+    """pgserver 打包二进制需 LD_LIBRARY_PATH 指向其 lib 目录。"""
+    import os
+    from pathlib import Path
+    env = dict(os.environ)
+    lib = Path(tool_path).resolve().parent.parent / "lib"
+    if lib.is_dir():
+        env["LD_LIBRARY_PATH"] = str(lib) + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+    return env
+
+
 def create_backup(kind="manual", note=""):
     """在线备份（SQLite backup API / PG pg_dump，不停服务）；生成后按保留策略清理。"""
     from datetime import datetime, timezone
@@ -1350,16 +1379,18 @@ def create_backup(kind="manual", note=""):
     ts=now.strftime("%Y%m%d-%H%M%S")+f"-{now.microsecond//1000:03d}"
     if is_postgres():
         import shutil, subprocess
-        if not shutil.which("pg_dump"):
+        pg_dump = shutil.which("pg_dump") or _find_pg_tool("pg_dump")
+        if not pg_dump:
             raise RuntimeError("pg_dump 不可用，无法备份 PostgreSQL（请安装 postgresql-client）")
         filename=f"commercepilot-{ts}-{kind}.dump"
         dest=backup_dir()/filename
         # 备份范围限定业务 schema（整库 dump 会带入无关 schema，恢复时冲突）
-        r=subprocess.run(["pg_dump", database_url(), "-Fc",
+        r=subprocess.run([pg_dump, database_url(), "-Fc",
                           f"--schema={_business_schema()}",
                           "--no-owner", "--no-privileges",
                           "-f", str(dest)],
-                         capture_output=True, text=True, timeout=600)
+                         capture_output=True, text=True, timeout=600,
+                         env=_pg_tool_env(pg_dump))
         if r.returncode!=0:
             raise RuntimeError(f"pg_dump 失败: {r.stderr.strip()[:300]}")
         size=dest.stat().st_size
@@ -1444,16 +1475,18 @@ def restore_backup(filename):
         raise FileNotFoundError(f"备份不存在: {filename}")
     if is_postgres():
         import subprocess
-        if not shutil.which("pg_restore"):
+        pg_restore = shutil.which("pg_restore") or _find_pg_tool("pg_restore")
+        if not pg_restore:
             raise RuntimeError("pg_restore 不可用，无法恢复 PostgreSQL 备份")
         pre=create_backup(kind="pre_restore", note=f"恢复 {filename} 前的当前库副本")
         # pg_restore --clean 对非 public 业务 schema 会尝试 DROP SCHEMA 并因
         # 依赖失败：改为先自管清理业务 schema（DROP CASCADE+重建），再无
         # --clean 恢复（备份为整库 dump，业务 schema 外对象由 dump 自带）
         _drop_business_schema_for_restore()
-        r=subprocess.run(["pg_restore", "--no-owner", "--no-privileges",
+        r=subprocess.run([pg_restore, "--no-owner", "--no-privileges",
                           "-d", database_url(), str(src_file)],
-                         capture_output=True, text=True, timeout=600)
+                         capture_output=True, text=True, timeout=600,
+                         env=_pg_tool_env(pg_restore))
         if r.returncode!=0:
             # 容忍两类无害错误：①"already exists" 幂等错误（如 public schema
             # 重复创建）；②高版本 pg_dump 写入的 SET transaction_timeout=0

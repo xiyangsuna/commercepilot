@@ -1360,7 +1360,7 @@ import re as _re
 from pathlib import Path as _Path
 
 GOV_CONFIG_KEYS = ("two_tier_model", "crawl4ai_source", "browser_tools",
-                   "mcp_exposure", "freefall_connector")
+                   "mcp_exposure", "freefall_connector", "route_policy")
 _DOMAIN_RE = _re.compile(
     r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
 SNAPSHOT_FIXED_NOTE = ("配置变更只影响新运行（或显式重规划）：在途运行固定其"

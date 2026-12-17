@@ -2325,6 +2325,61 @@ def agent_config_impact(payload: dict, request: Request):
     return result
 
 
+@router.get("/api/admin/agent-resilience/metrics")
+def agent_resilience_metrics(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_resilience_admin
+    return agent_resilience_admin.metrics()
+
+
+@router.get("/api/admin/agent-resilience/route-policy")
+def agent_resilience_policy(request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_resilience_admin
+    return agent_resilience_admin.policy_response()
+
+
+@router.put("/api/admin/agent-resilience/route-policy")
+def agent_resilience_policy_save(payload: dict, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_resilience_admin
+    from .agent_admin import GovernanceValidationError
+    actor = _actor(request).get("username") or "admin"
+    try:
+        result = agent_resilience_admin.save_policy(payload or {}, actor)
+    except GovernanceValidationError as exc:
+        return _err("validation", str(exc), 422)
+    _audit(request, "agent_resilience.route_policy_save", "route_policy",
+           {"version": result.get("saved", {}).get("version")})
+    return result
+
+
+@router.get("/api/admin/agent-resilience/route-switches")
+def agent_resilience_switches(request: Request, page: int = 1,
+                              page_size: int = 20, run_id: str = "",
+                              q: str = ""):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_resilience_admin
+    return agent_resilience_admin.route_switches(
+        page=max(1, page), page_size=max(1, min(100, page_size)),
+        run_id=run_id, q=q)
+
+
+@router.get("/api/admin/agent-resilience/route-switches/{switch_id}")
+def agent_resilience_switch_detail(switch_id: str, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import agent_resilience_admin
+    result = agent_resilience_admin.route_switch_detail(switch_id)
+    if result is None:
+        return _err("not_found", f"绕路记录不存在：{switch_id}", 404)
+    return result
+
+
 @router.get("/api/admin/tools/governance")
 def admin_tools_governance(request: Request):
     if (deny := _require_admin(request)):

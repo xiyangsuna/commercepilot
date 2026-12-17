@@ -126,6 +126,112 @@ export function humanToolResultLine(call: ToolCallState | undefined): string {
   return '';
 }
 
+/** 路线类型 → 人话（与后端 ROUTE_KIND_LABELS 对齐，agent_routes.py）。 */
+export const ROUTE_KIND_HUMAN: Record<string, string> = {
+  source_switch: '换数据源', tool_switch: '换工具',
+  query_expand: '换查询策略', strategy_switch: '换执行策略',
+  model_role_retry: '换模型角色重试', evidence_repair: '证据修复',
+};
+
+/** route.attempted outcome → 人话结果。 */
+export const ROUTE_OUTCOME_HUMAN: Record<string, string> = {
+  repaired: '已补齐证据，继续原任务',
+  evidence_added: '已补到新证据，继续尝试下一条路线',
+  unavailable: '该路线工具未配置不可用，继续下一条路线',
+  not_found: '未找到可用数据，继续下一条路线',
+  evidence_rejected: '证据未过硬门已拒绝，继续下一条路线',
+  unsupported_action: '该路线动作不受支持，继续下一条路线',
+  failed: '未补到证据，继续下一条路线',
+};
+
+export interface RouteSwitchHumanInput {
+  eventType: string;
+  kind: string;
+  kindLabel: string;
+  title: string;
+  fromRoute: string;
+  toRoute: string;
+  reason: string;
+  humanSummary: string;
+  gainLabel: string;
+  outcome: string;
+  evidenceCount: number;
+  routeCount: number;
+  routesTried: string[];
+  attemptsTotal: number;
+}
+
+/** 数据源路线 id → 人话（与后端 sources 注册表对齐）。 */
+const SOURCE_ROUTE_HUMAN: Record<string, string> = {
+  api_direct: 'API 直连', 'api-direct': 'API 直连',
+  web_extracted: '公开网页抽取', 'web-extract': '公开网页抽取', crawl4ai: '公开网页抽取',
+  merchant_config: '商家配置', 'merchant-config': '商家配置',
+  manual_import: '手工导入', 'manual-import': '手工导入',
+  cache: '本地缓存', demo: '演示数据', sorftime: 'Sorftime 接口',
+  domestic_price: '国内价格查询', knowledge: '知识库检索',
+  memory: '商家记忆', browser: '浏览器取证',
+};
+
+/** 路线名的人话化：数据源/工具 id 优先映射工具人话名，未知 id 不直出机器串。 */
+export function humanRouteName(route: string): string {
+  const name = (route ?? '').trim();
+  if (!name) return '原路线';
+  if (SOURCE_ROUTE_HUMAN[name]) return SOURCE_ROUTE_HUMAN[name];
+  if (TOOL_HUMAN_TITLES[name]) return TOOL_HUMAN_TITLES[name];
+  if (/[一-鿿]/.test(name)) return name.length > 30 ? `${name.slice(0, 30)}…` : name;
+  for (const [prefix, label] of PREFIX_TITLES) {
+    if (name.startsWith(prefix)) return label;
+  }
+  // 机器 id（如 sorftime-mcp / api_direct）转可读短语：下划线/连字符转空格仍是机器串，
+  // 执行流只呈现「替代路线」语义，原始 id 在管理端绕路审计与执行详情可见。
+  return '替代路线';
+}
+
+/**
+ * 路线切换人话条目（标题 + 一行说明）：优先后端 human_summary（中文
+ * 实测文案），缺失时按事件字段派生；不编造收益，机器 id 不直出。
+ */
+export function humanRouteSwitchText(input: RouteSwitchHumanInput): { title: string; line: string } {
+  const kindLabel = input.kindLabel || ROUTE_KIND_HUMAN[input.kind] || '';
+  const routeTitle = input.title && /[一-鿿]/.test(input.title) ? input.title : '';
+  const summary = /[一-鿿]/.test(input.humanSummary) ? input.humanSummary : '';
+  if (input.eventType === 'route.planned' || input.outcome === 'planned') {
+    return {
+      title: '已规划替代路线',
+      line: summary || (input.routeCount > 0
+        ? `已规划 ${input.routeCount} 条替代路线，按预期收益排序逐条尝试`
+        : '正在按预期收益排序替代路线'),
+    };
+  }
+  if (input.eventType === 'route.exhausted' || input.outcome === 'exhausted') {
+    return {
+      title: '替代路线已用尽',
+      line: summary || `已尝试 ${input.attemptsTotal} 次、${input.routesTried.length} 条路线，按现有证据有界收尾并明示缺失`,
+    };
+  }
+  if (input.eventType === 'route.attempted') {
+    const outcomeText = ROUTE_OUTCOME_HUMAN[input.outcome] ?? '';
+    const bits: string[] = [];
+    if (kindLabel) bits.push(kindLabel);
+    if (routeTitle) bits.push(`路线「${routeTitle}」`);
+    if (input.evidenceCount > 0) bits.push(`补到 ${input.evidenceCount} 条证据`);
+    return {
+      title: input.outcome === 'repaired' ? '替代路线已走通' : '替代路线尝试结果',
+      line: summary || [bits.join(' · '), outcomeText].filter(Boolean).join('：'),
+    };
+  }
+  // route.switched（默认）：换路决策条目。
+  const bits: string[] = [];
+  if (kindLabel) bits.push(kindLabel);
+  if (routeTitle) bits.push(`切换到「${routeTitle}」`);
+  else if (input.toRoute) bits.push(`切换到${humanRouteName(input.toRoute)}`);
+  if (input.gainLabel && /[一-鿿]/.test(input.gainLabel)) bits.push(`预期收益：${input.gainLabel}`);
+  return {
+    title: '已切换路线继续',
+    line: summary || bits.join(' · ') || (/[一-鿿]/.test(input.reason) ? input.reason : '原路线未补齐，切换到替代路线继续执行'),
+  };
+}
+
 /** 工具组一句话 label（assistant-ui ToolGroup 语义：人话概括 + 计数）。 */
 export function humanToolGroupLabel(calls: ToolCallState[]): string {
   if (!calls.length) return '';

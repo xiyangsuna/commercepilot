@@ -1,0 +1,36 @@
+{
+ "id": "O2",
+ "name": "抽取失败→换源补到",
+ "blockage": "extraction_failed",
+ "expected": "detour_completed",
+ "outcome": "detour_completed",
+ "pass": true,
+ "final_status": "waiting_approval",
+ "routes_attempted": 1,
+ "attempts_total": 1,
+ "route_types": [
+  "source_switch"
+ ],
+ "routes": [
+  {
+   "event": "route.attempted",
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "action": "selection.analyze",
+   "outcome": "repaired",
+   "reason": "路线「切换数据源市场：国内源（公开抽取链路）」已补齐证据，继续原任务"
+  }
+ ],
+ "route_basis": "route_events",
+ "route_switch_visible": true,
+ "route_exhausted": false,
+ "max_total_attempts": 8,
+ "touchpoints_required": 1,
+ "touchpoints_one_click": 1,
+ "touchpoints_by_type": {
+  "approval": 1
+ },
+ "event_count": 57,
+ "duration_s": 6.84,
+ "layer": "pytest"
+}

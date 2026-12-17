@@ -1,0 +1,96 @@
+{
+ "id": "O12",
+ "name": "缓存过期→刷新重试补到",
+ "blockage": "cache_stale",
+ "expected": "detour_completed",
+ "outcome": "bounded_close",
+ "pass": true,
+ "final_status": "completed",
+ "routes_attempted": 8,
+ "attempts_total": 8,
+ "route_types": [
+  "model_role_retry",
+  "query_expand",
+  "source_switch",
+  "strategy_switch",
+  "tool_switch"
+ ],
+ "routes": [
+  {
+   "event": "route.attempted",
+   "route_id": "source.market_domestic",
+   "route_type": "source_switch",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「切换数据源市场：国内源（公开抽取链路）」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "source.cache_refresh",
+   "route_type": "source_switch",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「刷新缓存重试」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "source.market_cross_border",
+   "route_type": "source_switch",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「切换数据源市场：跨境源」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "tool.analyze_selection",
+   "route_type": "tool_switch",
+   "action": "analyze_selection",
+   "outcome": "evidence_added",
+   "reason": "路线「换同能力选品工具 analyze_selection」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "strategy.decompose",
+   "route_type": "strategy_switch",
+   "action": "",
+   "outcome": "evidence_rejected",
+   "reason": "路线「子任务分解探路（子品类词逐个探查）」证据未过硬门已拒绝，继续下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "tool.sorftime",
+   "route_type": "tool_switch",
+   "action": "sorftime_call",
+   "outcome": "evidence_added",
+   "reason": "路线「换跨境数据工具 Sorftime」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "model_role.scout_retry",
+   "route_type": "model_role_retry",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「换模型角色重试（Scout 角色跨市场重跑）」补到新证据，继续尝试下一条路线"
+  },
+  {
+   "event": "route.attempted",
+   "route_id": "query.brand.3",
+   "route_type": "query_expand",
+   "action": "selection.analyze",
+   "outcome": "evidence_added",
+   "reason": "路线「换查询策略（品牌词）：宠物喂食器旗舰店」补到新证据，继续尝试下一条路线"
+  }
+ ],
+ "route_basis": "route_events",
+ "route_switch_visible": true,
+ "route_exhausted": true,
+ "max_total_attempts": 8,
+ "touchpoints_required": 1,
+ "touchpoints_one_click": 1,
+ "touchpoints_by_type": {
+  "user_input": 1
+ },
+ "event_count": 95,
+ "duration_s": 1.96,
+ "layer": "pytest"
+}

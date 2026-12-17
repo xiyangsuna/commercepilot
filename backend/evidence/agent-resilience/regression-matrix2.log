@@ -1,0 +1,35 @@
+[saved] B-1
+B1 正常完成（选品/订单全程到审批并完成）: PASS
+[saved] B-5
+B5 审批-批准（写动作真实执行）: PASS
+[saved] B-6
+B6 审批-拒绝: PASS
+[saved] B-7
+B7 审批-改后批准: PASS
+[saved] B-2
+B2 澄清-自动推荐: PASS
+[saved] B-3
+B3 澄清-选选项: PASS
+[saved] B-4
+B4 澄清-Other自填: PASS
+[saved] B-9e
+B9e 证据不足-真缺→有界结论+行动卡: PASS
+[saved] B-9d
+B9d 证据不足-成本缺失→记忆/默认填充明示: PASS
+[saved] B-9a
+B9a 证据不足-源未连接→行动卡: PASS
+[saved] B-10
+B10 运行中steer: FAIL
+[saved] B-11
+B11 运行中取消: PASS
+[saved] B-13
+B13 断线重连补发: PASS
+[saved] B-14
+B14 多轮续跑: PASS
+[saved] B-16
+B16 并发多任务: PASS
+[saved] B-17
+B17 超长任务: FAIL
+[saved] B-matrix-live
+matrix rerun: {'live_total': 16, 'live_passed': 14, 'live_failed': ['10', '17'], 'baseline_total': 21, 'baseline_passed': 21, 'test_evidence_ids_not_live': ['12', '15', '8', '9b', '9c'], 'note': '8/9b/9c/12/15 等测试证据型条目由 pytest 回归（test_agent_stall_fix 等）覆盖，见 pytest-regression.json'}
+REGRESSION DONE
