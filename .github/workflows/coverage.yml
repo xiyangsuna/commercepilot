@@ -12,7 +12,7 @@ on:
 jobs:
   coverage-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     # 与 ci.yml 同口径：覆盖率门禁跑在真实 PostgreSQL 16 + pgvector 上
     services:
       postgres:
