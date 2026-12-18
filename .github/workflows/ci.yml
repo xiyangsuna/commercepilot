@@ -89,6 +89,13 @@ jobs:
               c.execute("ALTER DATABASE commercepilot_test SET synchronous_commit=off")
           print("synchronous_commit=off for test db")
           PY
+      - name: Tool live smoke (health contract)
+        # 工具健康契约：每注册工具活体冒烟一次（结构断言/needs_config
+        # 诚实状态/审批门），有 fail（坏工具）即红；结果落库供健康面板
+        # 口径验证。契约细节见 docs/tool-health-plan.md。
+        # 不带 --allow-writes：写工具走审批门验证，避免污染后续测试库；
+        # 写工具真实执行由 tests/test_tool_smoke.py 在隔离库覆盖。
+        run: python backend/scripts/tool_smoke.py --ci
       - name: Run backend tests (PostgreSQL)
         # xdist 按文件并行（conftest 按 worker 隔离 PG schema）；
         # --timeout 单测上限 180s，卡死快速失败并定位用例；
