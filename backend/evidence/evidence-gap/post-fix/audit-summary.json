@@ -1,0 +1,2103 @@
+{
+ "dist": {
+  "完整结论": 14,
+  "部分结论+行动卡": 9,
+  "降级结论": 1
+ },
+ "first_median": 0.21,
+ "silence_median": 4.15,
+ "rows": [
+  {
+   "id": "S1",
+   "cat": "选品决策",
+   "instruction": "帮我看看宠物喂食器值不值得做，给选品建议和利润测算，成本大概45元",
+   "run_id": "run_0fb44b6790ef4346",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 71.9,
+   "first_content_s": 0.44,
+   "max_silence_s": 4.4,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 27,
+   "evidence_sources": {
+    "case_precedent": 6,
+    "selection.analyze": 1,
+    "child_run:run_247691afe6f04111": 4,
+    "selection.calc_profit": 1,
+    "child_run:run_b0b3de8451fe4e98": 5,
+    "child_run:run_9637109ca5bb4fc8": 5,
+    "child_run:run_d39adb695e45486f": 5
+   },
+   "event_count": 137,
+   "tool_events": 4,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 3,
+   "approved_by_audit": [
+    "approval_cf343ddda0454c98"
+   ],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 7,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "证据充分：步末证据 4 条，独立来源 3 个，置信度 0.7，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 5 个，置信度 0.7，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 6 个，置信度 0.7，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "awaiting_approval",
+   "claims_count": 2,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "selection_decision",
+     "title": null
+    },
+    {
+     "kind": "listing_draft",
+     "title": null
+    },
+    {
+     "kind": "dry_run_preview",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "S2",
+   "cat": "选品决策",
+   "instruction": "帮我分析冷门品类：宠物殡葬纪念品值不值得做",
+   "run_id": "run_023e79c2d71942a4",
+   "status": "completed",
+   "terminal": "部分结论+行动卡",
+   "quality": "partial",
+   "stop_reason": "budget_exceeded",
+   "duration_s": 62.0,
+   "first_content_s": 0.34,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 38,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "selection.analyze": 2,
+    "child_run:run_5d0f99a4701745ac": 4,
+    "selection.profit_interval": 1,
+    "child_run:run_255c2aa69fc74c9b": 5,
+    "child_run:run_869dcf8a957e4c34": 5,
+    "child_run:run_f7cc6eca6eb94ab3": 6,
+    "child_run:run_4cf20aa8e6a64f71": 6,
+    "child_run:run_2b6658f6c858490c": 6
+   },
+   "event_count": 157,
+   "tool_events": 6,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [
+    "预算耗尽，未执行步骤的结论缺失"
+   ],
+   "critic_passed": null,
+   "independent_sources": null,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "证据充分：步末证据 4 条，独立来源 2 个，置信度 0.617，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 4 个，置信度 0.7，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 5 个，置信度 0.7，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 0.0,
+   "next_actions": null,
+   "artifacts": [
+    {
+     "kind": "profit_interval",
+     "title": null
+    },
+    {
+     "kind": "selection_decision",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "profit",
+     "reason": "证据缺项（），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    },
+    {
+     "step": "s4",
+     "reason": "预算耗尽，降级收尾"
+    },
+    {
+     "step": "s5",
+     "reason": "预算耗尽，降级收尾"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "S3",
+   "cat": "选品决策",
+   "instruction": "对比一下宠物喂食器和宠物饮水机哪个更值得做，给结论",
+   "run_id": "run_772cdebfcf314fda",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 67.5,
+   "first_content_s": 0.67,
+   "max_silence_s": 4.9,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 19,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "selection.analyze": 1,
+    "child_run:run_bf315278d9bb4b7d": 4,
+    "selection.profit_interval": 1,
+    "child_run:run_5f89e12fd7714630": 5,
+    "child_run:run_e25285aa21044a6c": 5
+   },
+   "event_count": 106,
+   "tool_events": 2,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 5,
+   "gap_kinds": [],
+   "thinking_breaks": [
+    "计划步骤被跳过×2（go/no-go 结论为 no-go，未生成上架物料）"
+   ],
+   "reflection_texts": [
+    "证据充分：步末证据 4 条，独立来源 2 个，置信度 0.617，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 4 个，置信度 0.7，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 5 个，置信度 0.7，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [
+    {
+     "step": "listing_draft",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    },
+    {
+     "step": "deliver",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    }
+   ],
+   "conclusion_status": "concluded",
+   "claims_count": 2,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "profit_interval",
+     "title": null
+    },
+    {
+     "kind": "selection_decision",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "profit",
+     "reason": "证据缺项（），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    }
+   ],
+   "skipped_constraint": [
+    {
+     "step": "listing_draft",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    },
+    {
+     "step": "deliver",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    }
+   ],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "S4",
+   "cat": "选品决策",
+   "instruction": "帮我看看车载香薰值不值得做，我还没确定成本",
+   "run_id": "run_898484c90b2d42d7",
+   "status": "completed",
+   "terminal": "部分结论+行动卡",
+   "quality": "partial",
+   "stop_reason": "budget_exceeded",
+   "duration_s": 67.1,
+   "first_content_s": 0.25,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 38,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "selection.analyze": 2,
+    "child_run:run_2e7047fbaeb94937": 4,
+    "selection.profit_interval": 1,
+    "child_run:run_63623ebfb5e44614": 5,
+    "child_run:run_e42d756f57db410d": 5,
+    "child_run:run_c782efe527364946": 6,
+    "child_run:run_deaf003e8f384c39": 6,
+    "child_run:run_ed1b1ef1c9e241ef": 6
+   },
+   "event_count": 159,
+   "tool_events": 6,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [
+    "预算耗尽，未执行步骤的结论缺失"
+   ],
+   "critic_passed": null,
+   "independent_sources": null,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "缺商家成本口径，因为商家成本未填写且无可复用成本口径，所以查证据修复路线补查（步末证据 4 条，独立来源 2 个，置信度 0.567）",
+    "缺商家成本口径，因为商家成本未填写且无可复用成本口径，所以查证据修复路线补查（步末证据 5 条，独立来源 4 个，置信度 0.658）",
+    "缺商家成本口径，因为商家成本未填写且无可复用成本口径，所以查证据修复路线补查（步末证据 5 条，独立来源 5 个，置信度 0.658）"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 0.0,
+   "next_actions": null,
+   "artifacts": [
+    {
+     "kind": "profit_interval",
+     "title": null
+    },
+    {
+     "kind": "selection_decision",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "profit",
+     "reason": "证据缺项（），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    },
+    {
+     "step": "s4",
+     "reason": "预算耗尽，降级收尾"
+    },
+    {
+     "step": "s5",
+     "reason": "预算耗尽，降级收尾"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "S5",
+   "cat": "选品决策",
+   "instruction": "帮我分析数据稀疏的品类：左撇子专用鼠标垫的市场机会",
+   "run_id": "run_aa5c334166454afe",
+   "status": "completed",
+   "terminal": "部分结论+行动卡",
+   "quality": "partial",
+   "stop_reason": "budget_exceeded",
+   "duration_s": 116.5,
+   "first_content_s": 0.17,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 17,
+   "evidence_sources": {
+    "selection.analyze": 2,
+    "child_run:run_8ee318eefba64675": 1,
+    "selection.profit_interval": 1,
+    "child_run:run_dbb1a118a1ec4e6a": 2,
+    "child_run:run_81338b25fa1c43c4": 2,
+    "child_run:run_458b36f10c794a7c": 3,
+    "child_run:run_da28a67cc3dd4c8b": 3,
+    "child_run:run_5901086813214f90": 3
+   },
+   "event_count": 155,
+   "tool_events": 6,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [
+    "预算耗尽，未执行步骤的结论缺失"
+   ],
+   "critic_passed": null,
+   "independent_sources": null,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "缺商家成本口径，因为商家成本未填写且无可复用成本口径，所以查证据修复路线补查（步末证据 1 条，独立来源 2 个，置信度 0.492）",
+    "缺商家成本口径，因为商家成本未填写且无可复用成本口径，所以查证据修复路线补查（步末证据 2 条，独立来源 4 个，置信度 0.617）",
+    "缺商家成本口径，因为商家成本未填写且无可复用成本口径，所以查证据修复路线补查（步末证据 2 条，独立来源 5 个，置信度 0.617）"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 0.0,
+   "next_actions": null,
+   "artifacts": [
+    {
+     "kind": "profit_interval",
+     "title": null
+    },
+    {
+     "kind": "selection_decision",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "profit",
+     "reason": "证据缺项（），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    },
+    {
+     "step": "s4",
+     "reason": "预算耗尽，降级收尾"
+    },
+    {
+     "step": "s5",
+     "reason": "预算耗尽，降级收尾"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "L1",
+   "cat": "上架物料",
+   "instruction": "帮我给宠物喂食器写上架物料：标题、卖点、详情页文案草稿",
+   "run_id": "run_8344775d7af64baa",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 55.1,
+   "first_content_s": 0.16,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 18,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "child_run:run_ac071df73c1a4b91": 3,
+    "child_run:run_67e404b2f71544ad": 3,
+    "child_run:run_d3530ff88d7f4362": 3,
+    "child_run:run_b95c4d1b089b474e": 3,
+    "child_run:run_6aba958c1e6f413e": 3
+   },
+   "event_count": 119,
+   "tool_events": 0,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 5,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "缺独立证据来源，因为独立来源仅 1 个，低于硬门槛 2 个，所以查换数据源路线补查（步末证据 3 条，独立来源 1 个，置信度 0.271）",
+    "证据充分：步末证据 3 条，独立来源 2 个，置信度 0.417，可进入下一步",
+    "证据充分：步末证据 3 条，独立来源 3 个，置信度 0.5，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 4,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "s2",
+     "title": null
+    },
+    {
+     "kind": "s4",
+     "title": null
+    },
+    {
+     "kind": "listing_draft",
+     "title": null
+    },
+    {
+     "kind": "research_report",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "L2",
+   "cat": "上架物料",
+   "instruction": "帮我给一款新的宠物饮水机写上架文案，我还没定价",
+   "run_id": "run_94e09697f488491e",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 80.0,
+   "first_content_s": 0.2,
+   "max_silence_s": 4.3,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 27,
+   "evidence_sources": {
+    "case_precedent": 6,
+    "selection.analyze": 1,
+    "child_run:run_938eaf05893a46ba": 4,
+    "selection.profit_interval": 1,
+    "child_run:run_501f7de624144aec": 5,
+    "child_run:run_85ac89ff5cc142ba": 5,
+    "child_run:run_69c58b566d5c4f4b": 5
+   },
+   "event_count": 148,
+   "tool_events": 2,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 3,
+   "approved_by_audit": [
+    "approval_3d0bab4093ca4a2b"
+   ],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 6,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "证据充分：步末证据 4 条，独立来源 2 个，置信度 0.617，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 4 个，置信度 0.7，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 5 个，置信度 0.7，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "awaiting_approval",
+   "claims_count": 3,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "profit_interval",
+     "title": null
+    },
+    {
+     "kind": "selection_decision",
+     "title": null
+    },
+    {
+     "kind": "listing_draft",
+     "title": null
+    },
+    {
+     "kind": "dry_run_preview",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "profit",
+     "reason": "证据缺项（），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    },
+    {
+     "step": "listing_draft",
+     "reason": "基于降级结论生成草稿"
+    },
+    {
+     "step": "profit",
+     "reason": "证据缺项（），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    },
+    {
+     "step": "listing_draft",
+     "reason": "基于降级结论生成草稿"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "L3",
+   "cat": "上架物料",
+   "instruction": "帮我优化车载香薰的商品标题和主图卖点文案",
+   "run_id": "run_319aa3d52f0142e3",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 45.7,
+   "first_content_s": 0.21,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 18,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "child_run:run_45a263b4e3c34542": 3,
+    "child_run:run_373fcd76ef2b4272": 3,
+    "child_run:run_ec754669b23e45f8": 3,
+    "child_run:run_89fa6420625a4884": 3,
+    "child_run:run_31619aa3ed824ab8": 3
+   },
+   "event_count": 111,
+   "tool_events": 0,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 5,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "缺独立证据来源，因为独立来源仅 1 个，低于硬门槛 2 个，所以查换数据源路线补查（步末证据 3 条，独立来源 1 个，置信度 0.271）",
+    "证据充分：步末证据 3 条，独立来源 2 个，置信度 0.417，可进入下一步",
+    "证据充分：步末证据 3 条，独立来源 3 个，置信度 0.5，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "research_report",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "L4",
+   "cat": "上架物料",
+   "instruction": "帮我给冷门产品宠物殡葬骨灰盒写上架物料草稿",
+   "run_id": "run_ddd0d1fbe97a4d9e",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 61.4,
+   "first_content_s": 0.24,
+   "max_silence_s": 4.5,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 27,
+   "evidence_sources": {
+    "case_precedent": 6,
+    "selection.analyze": 1,
+    "child_run:run_8abde8e5a4ac48c7": 4,
+    "selection.profit_interval": 1,
+    "child_run:run_6419473c739547da": 5,
+    "child_run:run_e7bdbd3c1baa4dab": 5,
+    "child_run:run_fda86560d92546c3": 5
+   },
+   "event_count": 143,
+   "tool_events": 2,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 3,
+   "approved_by_audit": [
+    "approval_1e1c8b727ba84a36"
+   ],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 6,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "证据充分：步末证据 4 条，独立来源 2 个，置信度 0.617，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 4 个，置信度 0.7，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 5 个，置信度 0.7，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "awaiting_approval",
+   "claims_count": 3,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "profit_interval",
+     "title": null
+    },
+    {
+     "kind": "selection_decision",
+     "title": null
+    },
+    {
+     "kind": "listing_draft",
+     "title": null
+    },
+    {
+     "kind": "dry_run_preview",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "profit",
+     "reason": "证据缺项（），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    },
+    {
+     "step": "listing_draft",
+     "reason": "基于降级结论生成草稿"
+    },
+    {
+     "step": "profit",
+     "reason": "证据缺项（），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    },
+    {
+     "step": "listing_draft",
+     "reason": "基于降级结论生成草稿"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "L5",
+   "cat": "上架物料",
+   "instruction": "帮我生成宠物喂食器的上架物料并给出定价建议，成本45元",
+   "run_id": "run_e51bf68880bb46f9",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 55.5,
+   "first_content_s": 0.2,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 27,
+   "evidence_sources": {
+    "case_precedent": 6,
+    "selection.analyze": 1,
+    "child_run:run_73060452bfe9415c": 4,
+    "selection.calc_profit": 1,
+    "child_run:run_61fc2fafd8344900": 5,
+    "child_run:run_64f05aff0ceb43d5": 5,
+    "child_run:run_5612be00dac740c3": 5
+   },
+   "event_count": 132,
+   "tool_events": 4,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 3,
+   "approved_by_audit": [
+    "approval_64a2df879c864098"
+   ],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 7,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "证据充分：步末证据 4 条，独立来源 3 个，置信度 0.7，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 5 个，置信度 0.7，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 6 个，置信度 0.7，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "awaiting_approval",
+   "claims_count": 2,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "selection_decision",
+     "title": null
+    },
+    {
+     "kind": "listing_draft",
+     "title": null
+    },
+    {
+     "kind": "dry_run_preview",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "C1",
+   "cat": "客服处理",
+   "instruction": "帮我生成客服回复草稿：顾客问宠物喂食器保修多久、能不能退换货",
+   "run_id": "run_5d1a1afcd25d4a49",
+   "status": "completed",
+   "terminal": "降级结论",
+   "quality": "partial",
+   "stop_reason": "",
+   "duration_s": 45.9,
+   "first_content_s": 0.22,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 12,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "child_run:run_c1f939d950b64617": 3,
+    "child_run:run_a6b5a695353543c9": 3,
+    "child_run:run_0c8e2a2e9103470d": 3
+   },
+   "event_count": 87,
+   "tool_events": 2,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 3,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "缺独立证据来源，因为独立来源仅 1 个，低于硬门槛 2 个，所以查换数据源路线补查（步末证据 3 条，独立来源 1 个，置信度 0.271）",
+    "证据充分：步末证据 3 条，独立来源 2 个，置信度 0.417，可进入下一步",
+    "证据充分：步末证据 3 条，独立来源 3 个，置信度 0.5，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "research_report",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "s1",
+     "reason": "本步工具未产出证据，降级继续"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "C2",
+   "cat": "客服处理",
+   "instruction": "顾客投诉宠物饮水机漏水要求退款，帮我拟客服处理话术和工单建议",
+   "run_id": "run_5b8e4614aa0d4ab4",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 51.9,
+   "first_content_s": 0.22,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 22,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "child_run:run_01403776f368475f": 3,
+    "child_run:run_bcfde031dfa24635": 3,
+    "orders.anomaly_scan": 1,
+    "child_run:run_a1c85c130076486e": 4,
+    "child_run:run_ae1fa01184d846e8": 4,
+    "child_run:run_35f7649987444bb4": 4
+   },
+   "event_count": 124,
+   "tool_events": 2,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 6,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "缺独立证据来源，因为独立来源仅 1 个，低于硬门槛 2 个，所以查换数据源路线补查（步末证据 3 条，独立来源 1 个，置信度 0.271）",
+    "证据充分：步末证据 3 条，独立来源 2 个，置信度 0.417，可进入下一步",
+    "证据充分：步末证据 4 条，独立来源 4 个，置信度 0.7，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 2,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "support_draft",
+     "title": null
+    },
+    {
+     "kind": "research_report",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "C3",
+   "cat": "客服处理",
+   "instruction": "顾客问车载香薰味道太浓怎么办，帮我写客服回复",
+   "run_id": "run_1a78f61579a14b21",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 33.9,
+   "first_content_s": 0.21,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 15,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "child_run:run_c873bbc9b3fa4876": 3,
+    "search_hotspots": 1,
+    "child_run:run_6f967f27a2a04749": 4,
+    "child_run:run_defe29ade889418e": 4
+   },
+   "event_count": 89,
+   "tool_events": 2,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 4,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "缺独立证据来源，因为独立来源仅 1 个，低于硬门槛 2 个，所以查换数据源路线补查（步末证据 3 条，独立来源 1 个，置信度 0.271）",
+    "证据充分：步末证据 4 条，独立来源 3 个，置信度 0.5，可进入下一步",
+    "证据充分：步末证据 4 条，独立来源 4 个，置信度 0.5，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 2,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "support_draft",
+     "title": null
+    },
+    {
+     "kind": "research_report",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "C4",
+   "cat": "客服处理",
+   "instruction": "帮我处理一条差评：顾客说宠物喂食器卡粮，写安抚回复草稿",
+   "run_id": "run_395515d3486f447d",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 40.0,
+   "first_content_s": 0.2,
+   "max_silence_s": 4.2,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 15,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "child_run:run_846d93510dc24728": 3,
+    "search_hotspots": 1,
+    "child_run:run_ce6bcb9e9cca4feb": 4,
+    "child_run:run_7955a8af15b1472e": 4
+   },
+   "event_count": 89,
+   "tool_events": 2,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 4,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "缺独立证据来源，因为独立来源仅 1 个，低于硬门槛 2 个，所以查换数据源路线补查（步末证据 3 条，独立来源 1 个，置信度 0.271）",
+    "证据充分：步末证据 4 条，独立来源 3 个，置信度 0.5，可进入下一步",
+    "证据充分：步末证据 4 条，独立来源 4 个，置信度 0.5，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "research_report",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "C5",
+   "cat": "客服处理",
+   "instruction": "顾客咨询宠物殡葬服务流程和价格，帮我拟客服回复草稿",
+   "run_id": "run_f7ff5473e905425d",
+   "status": "completed",
+   "terminal": "部分结论+行动卡",
+   "quality": "partial",
+   "stop_reason": "evidence_gap_downgraded",
+   "duration_s": 33.6,
+   "first_content_s": 0.21,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 0,
+   "evidence_sources": {},
+   "event_count": 38,
+   "tool_events": 0,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [
+    "门店所在城市及服务范围是什么？",
+    "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+    "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？"
+   ],
+   "critic_passed": null,
+   "independent_sources": null,
+   "gap_kinds": [
+    "query_too_narrow"
+   ],
+   "thinking_breaks": [],
+   "reflection_texts": [],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 0.0,
+   "next_actions": [
+    "去Agent 工作台（agent-workbench）补齐后重跑",
+    "或按现有证据接受降级结论（缺口与置信度见回执）"
+   ],
+   "artifacts": [],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "s1",
+     "reason": "证据缺项降级收尾，未全量执行"
+    },
+    {
+     "step": "s2",
+     "reason": "证据缺项降级收尾，未全量执行"
+    },
+    {
+     "step": "hotspot_scan",
+     "reason": "证据缺项降级收尾，未全量执行"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "H1",
+   "cat": "热点日报",
+   "instruction": "帮我做今天的热点日报：宠物用品相关热点和选品机会",
+   "run_id": "run_7151431f4d0f42f7",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 95.4,
+   "first_content_s": 0.22,
+   "max_silence_s": 4.2,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 26,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "selection.analyze": 1,
+    "child_run:run_f57752ffdf7f44d6": 4,
+    "selection.profit_interval": 1,
+    "child_run:run_e104cac62a0e469f": 5,
+    "child_run:run_8ba866fbd74446d9": 5,
+    "search_hotspots": 1,
+    "child_run:run_04013c27c12b41e7": 6
+   },
+   "event_count": 137,
+   "tool_events": 4,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 7,
+   "gap_kinds": [],
+   "thinking_breaks": [
+    "计划步骤被跳过×2（go/no-go 结论为 no-go，未生成上架物料）"
+   ],
+   "reflection_texts": [
+    "证据充分：步末证据 4 条，独立来源 2 个，置信度 0.617，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 4 个，置信度 0.7，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 5 个，置信度 0.7，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [
+    {
+     "step": "listing_draft",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    },
+    {
+     "step": "deliver",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    }
+   ],
+   "conclusion_status": "concluded",
+   "claims_count": 2,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "profit_interval",
+     "title": null
+    },
+    {
+     "kind": "selection_decision",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "profit",
+     "reason": "证据缺项（），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    }
+   ],
+   "skipped_constraint": [
+    {
+     "step": "listing_draft",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    },
+    {
+     "step": "deliver",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    }
+   ],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "H2",
+   "cat": "热点日报",
+   "instruction": "帮我看看最近汽车用品有什么热点趋势",
+   "run_id": "run_cec1fdcca3c349c6",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 45.7,
+   "first_content_s": 0.2,
+   "max_silence_s": 4.2,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 27,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "child_run:run_0dbff2d066cf4fa9": 3,
+    "search_hotspots": 2,
+    "child_run:run_c9601759df9d4ab1": 4,
+    "child_run:run_79512324a965454f": 5,
+    "child_run:run_899bad81e6514464": 5,
+    "child_run:run_c13b5b6044e340c1": 5
+   },
+   "event_count": 127,
+   "tool_events": 4,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 6,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "缺独立证据来源，因为独立来源仅 1 个，低于硬门槛 2 个，所以查换数据源路线补查（步末证据 3 条，独立来源 1 个，置信度 0.271）",
+    "证据充分：步末证据 4 条，独立来源 3 个，置信度 0.5，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 4 个，置信度 0.5，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "research_report",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "H3",
+   "cat": "热点日报",
+   "instruction": "帮我做热点日报并挑出值得跟进的品类机会",
+   "run_id": "run_1000724a484c4d77",
+   "status": "completed",
+   "terminal": "部分结论+行动卡",
+   "quality": "partial",
+   "stop_reason": "budget_exceeded",
+   "duration_s": 109.8,
+   "first_content_s": 0.21,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 31,
+   "evidence_sources": {
+    "case_precedent": 2,
+    "selection.analyze": 2,
+    "child_run:run_9cf0db392d2a48a0": 3,
+    "selection.profit_interval": 1,
+    "child_run:run_77262c9255e146b2": 4,
+    "child_run:run_e7f08cd5e0ab410c": 4,
+    "child_run:run_b69b773817c84843": 5,
+    "child_run:run_c6fdbdbf8ae84aae": 5,
+    "child_run:run_317735a0e0b14b8d": 5
+   },
+   "event_count": 167,
+   "tool_events": 6,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [
+    "预算耗尽，未执行步骤的结论缺失"
+   ],
+   "critic_passed": null,
+   "independent_sources": null,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "缺商家成本口径，因为商家成本未填写且无可复用成本口径，所以查证据修复路线补查（步末证据 3 条，独立来源 2 个，置信度 0.554）",
+    "缺商家成本口径，因为商家成本未填写且无可复用成本口径，所以查证据修复路线补查（步末证据 4 条，独立来源 4 个，置信度 0.65）",
+    "缺商家成本口径，因为商家成本未填写且无可复用成本口径，所以查证据修复路线补查（步末证据 4 条，独立来源 5 个，置信度 0.65）"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 0.0,
+   "next_actions": null,
+   "artifacts": [
+    {
+     "kind": "profit_interval",
+     "title": null
+    },
+    {
+     "kind": "selection_decision",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "profit",
+     "reason": "证据缺项（），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    },
+    {
+     "step": "s4",
+     "reason": "预算耗尽，降级收尾"
+    },
+    {
+     "step": "s5",
+     "reason": "预算耗尽，降级收尾"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "H4",
+   "cat": "热点日报",
+   "instruction": "帮我分析最近冷门品类左撇子用品有没有热点机会",
+   "run_id": "run_1cb0aa140b1246a6",
+   "status": "completed",
+   "terminal": "部分结论+行动卡",
+   "quality": "partial",
+   "stop_reason": "evidence_gap_downgraded",
+   "duration_s": 115.8,
+   "first_content_s": 0.27,
+   "max_silence_s": 4.3,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 35,
+   "evidence_sources": {
+    "case_precedent": 6,
+    "selection.analyze": 4,
+    "child_run:run_39fae3f8bfc74abc": 7,
+    "selection.profit_interval": 1,
+    "child_run:run_3dbcea333c254b6a": 8,
+    "child_run:run_f132bea6d7d8488d": 8,
+    "search_hotspots": 1
+   },
+   "event_count": 227,
+   "tool_events": 20,
+   "route_events": 18,
+   "route_outcomes": {
+    "not_found": 5,
+    "unavailable": 1,
+    "evidence_added": 2
+   },
+   "route_kinds": [
+    "evidence_repair",
+    "query_expand",
+    "source_switch",
+    "tool_switch"
+   ],
+   "touchpoints_input": 2,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 2,
+   "missing": [
+    "执行线证据门禁未通过：缺失 真实价格样本",
+    "真实价格样本：连接真实数据源（配置联盟/数据 Key）、上传价格样本文件，或补充售价+成本后继续",
+    "缺商家成本口径（商家成本未填写且无可复用成本口径），建议走证据修复路线补查"
+   ],
+   "critic_passed": true,
+   "independent_sources": 6,
+   "gap_kinds": [
+    "source_not_connected"
+   ],
+   "thinking_breaks": [
+    "计划步骤被跳过×2（go/no-go 结论为 no-go，未生成上架物料）"
+   ],
+   "reflection_texts": [
+    "缺真实价格样本、商家成本口径，因为数据源未返回真实带价样本；商家成本未填写且无可复用成本口径，所以查换查询策略、证据修复路线补查（步末证据 7 条，独立来源 2 个，置信度 0.561）",
+    "缺真实价格样本、商家成本口径，因为数据源未返回真实带价样本；商家成本未填写且无可复用成本口径，所以查换查询策略、证据修复路线补查（步末证据 8 条，独立来源 4 个，置信度 0.65）",
+    "缺真实价格样本、商家成本口径，因为数据源未返回真实带价样本；商家成本未填写且无可复用成本口径，所以查换查询策略、证据修复路线补查（步末证据 8 条，独立来源 5 个，置信度 0.65）"
+   ],
+   "route_reasons": [
+    "原数据源未补到带价样本，切换到国内源（公开抽取链路）重试",
+    "原数据源未补到带价样本，切换到跨境源重试",
+    "尝试跨境数据工具补同类价格证据",
+    "成本缺失，先查商家记忆与成本配置自动填充"
+   ],
+   "skipped_steps": [
+    {
+     "step": "listing_draft",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    },
+    {
+     "step": "deliver",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    }
+   ],
+   "conclusion_status": "concluded",
+   "claims_count": 3,
+   "citation_coverage": 1.0,
+   "next_actions": [
+    "去数据源与连接器（admin/sources）补齐后重跑",
+    "或按现有证据接受降级结论（缺口与置信度见回执）"
+   ],
+   "artifacts": [
+    {
+     "kind": "selection_research_partial",
+     "title": null
+    },
+    {
+     "kind": "profit_interval",
+     "title": null
+    },
+    {
+     "kind": "selection_decision",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "profit",
+     "reason": "证据缺项（真实价格样本），以假设区间测算降级执行"
+    },
+    {
+     "step": "decision",
+     "reason": "基于利润区间降级判定"
+    },
+    {
+     "step": "s1",
+     "reason": "降级结论收尾，未全量执行"
+    },
+    {
+     "step": "s2",
+     "reason": "降级结论收尾，未全量执行"
+    },
+    {
+     "step": "s3",
+     "reason": "降级结论收尾，未全量执行"
+    },
+    {
+     "step": "s4",
+     "reason": "降级结论收尾，未全量执行"
+    },
+    {
+     "step": "s5",
+     "reason": "降级结论收尾，未全量执行"
+    }
+   ],
+   "skipped_constraint": [
+    {
+     "step": "listing_draft",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    },
+    {
+     "step": "deliver",
+     "reason": "go/no-go 结论为 no-go，未生成上架物料"
+    }
+   ],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "R1",
+   "cat": "经营复盘",
+   "instruction": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+   "run_id": "run_7b441903cfcf4996",
+   "status": "completed",
+   "terminal": "部分结论+行动卡",
+   "quality": "partial",
+   "stop_reason": "budget_exceeded",
+   "duration_s": 97.5,
+   "first_content_s": 0.21,
+   "max_silence_s": 4.4,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 3,
+   "evidence_sources": {
+    "case_precedent": 3
+   },
+   "event_count": 71,
+   "tool_events": 0,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [
+    "预算耗尽，未执行步骤的结论缺失"
+   ],
+   "critic_passed": null,
+   "independent_sources": null,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 0.0,
+   "next_actions": null,
+   "artifacts": [],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "s1",
+     "reason": "预算耗尽，降级收尾"
+    },
+    {
+     "step": "s2",
+     "reason": "预算耗尽，降级收尾"
+    },
+    {
+     "step": "s3",
+     "reason": "预算耗尽，降级收尾"
+    },
+    {
+     "step": "s4",
+     "reason": "预算耗尽，降级收尾"
+    },
+    {
+     "step": "s5",
+     "reason": "预算耗尽，降级收尾"
+    },
+    {
+     "step": "s6",
+     "reason": "预算耗尽，降级收尾"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "R2",
+   "cat": "经营复盘",
+   "instruction": "帮我复盘最近的退款和售后情况，找出主要问题",
+   "run_id": "run_52785111b5a34364",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 92.3,
+   "first_content_s": 0.22,
+   "max_silence_s": 4.5,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 9,
+   "evidence_sources": {
+    "orders.anomaly_scan": 1,
+    "child_run:run_b637361704c9490e": 1,
+    "inventory.low_stock": 1,
+    "child_run:run_8eda358113f64d30": 2,
+    "child_run:run_785c460bc1d94001": 2,
+    "child_run:run_71412a6117174299": 2
+   },
+   "event_count": 131,
+   "tool_events": 6,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 3,
+   "approved_by_audit": [
+    "approval_091776ae419c470b"
+   ],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 6,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "证据充分：步末证据 1 条，独立来源 2 个，置信度 0.717，可进入下一步",
+    "证据充分：步末证据 2 条，独立来源 4 个，置信度 0.8，可进入下一步",
+    "证据充分：步末证据 2 条，独立来源 5 个，置信度 0.8，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": null,
+   "next_actions": null,
+   "artifacts": [
+    {
+     "kind": "anomaly_report",
+     "title": null
+    },
+    {
+     "kind": "replenishment_suggestion",
+     "title": null
+    },
+    {
+     "kind": "support_draft",
+     "title": null
+    },
+    {
+     "kind": "dry_run_preview",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "R3",
+   "cat": "经营复盘",
+   "instruction": "帮我看看库存情况，哪些 SKU 快缺货了，给补货建议",
+   "run_id": "run_2f2c17de85064c95",
+   "status": "completed",
+   "terminal": "完整结论",
+   "quality": "verified",
+   "stop_reason": "",
+   "duration_s": 42.8,
+   "first_content_s": 0.24,
+   "max_silence_s": 4.1,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 35,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "inventory.overview": 2,
+    "child_run:run_361b7d3ec47f42d2": 4,
+    "inventory.low_stock": 2,
+    "child_run:run_c694618407f043ce": 5,
+    "child_run:run_6a099aba84fe4b32": 5,
+    "child_run:run_648a2a534e974b35": 7,
+    "child_run:run_f644e6c498564a13": 7
+   },
+   "event_count": 143,
+   "tool_events": 8,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [],
+   "critic_passed": true,
+   "independent_sources": 7,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "证据充分：步末证据 4 条，独立来源 2 个，置信度 0.617，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 4 个，置信度 0.7，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 5 个，置信度 0.7，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 1.0,
+   "next_actions": [],
+   "artifacts": [
+    {
+     "kind": "research_report",
+     "title": null
+    }
+   ],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "R4",
+   "cat": "经营复盘",
+   "instruction": "帮我做一次综合经营复盘：销售、库存、客服问题一起分析",
+   "run_id": "run_5a08cb9d5995468d",
+   "status": "completed",
+   "terminal": "部分结论+行动卡",
+   "quality": "partial",
+   "stop_reason": "budget_exceeded",
+   "duration_s": 97.7,
+   "first_content_s": 0.21,
+   "max_silence_s": 4.2,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 50,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "list_data_sources": 1,
+    "query_connector_status": 1,
+    "child_run:run_c3fa226952974a51": 5,
+    "office_data_snapshot": 2,
+    "child_run:run_b9d59bc5e75041e1": 6,
+    "inventory.low_stock": 1,
+    "inventory.overview": 1,
+    "child_run:run_00f1afa3f37d435d": 8,
+    "child_run:run_8302f326302b4d2d": 9,
+    "child_run:run_201e7c2511134379": 9,
+    "child_run:run_d1af8d48a8bb41db": 9
+   },
+   "event_count": 232,
+   "tool_events": 20,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [
+    "预算耗尽，未执行步骤的结论缺失"
+   ],
+   "critic_passed": null,
+   "independent_sources": null,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "证据充分：步末证据 5 条，独立来源 3 个，置信度 0.5，可进入下一步",
+    "工具 office_analyze_sheet 未产出证据，发起补查取证以补齐缺口",
+    "证据充分：步末证据 6 条，独立来源 5 个，置信度 0.5，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 0.0,
+   "next_actions": null,
+   "artifacts": [],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "s5",
+     "reason": "本步工具未产出证据，降级继续"
+    },
+    {
+     "step": "s7",
+     "reason": "预算耗尽，降级收尾"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  },
+  {
+   "id": "R5",
+   "cat": "经营复盘",
+   "instruction": "帮我复盘宠物用品类目的经营情况并给下一步动作",
+   "run_id": "run_eaed7d62b7ef4425",
+   "status": "completed",
+   "terminal": "部分结论+行动卡",
+   "quality": "partial",
+   "stop_reason": "budget_exceeded",
+   "duration_s": 100.6,
+   "first_content_s": 0.21,
+   "max_silence_s": 4.2,
+   "silence_over_10s": 0,
+   "reached_terminal": true,
+   "evidence_count": 45,
+   "evidence_sources": {
+    "case_precedent": 3,
+    "list_data_sources": 1,
+    "child_run:run_70f3aab5689048dc": 4,
+    "office_data_snapshot": 1,
+    "child_run:run_c32f76aa478749bd": 5,
+    "child_run:run_b5c6319f812c4c9b": 5,
+    "inventory.low_stock": 1,
+    "inventory.overview": 1,
+    "child_run:run_11ac8fc3770f490b": 7,
+    "orders.anomaly_scan": 1,
+    "child_run:run_8c8e00aa9bb24500": 8,
+    "child_run:run_c5474b8db8b74748": 8
+   },
+   "event_count": 195,
+   "tool_events": 12,
+   "route_events": 0,
+   "route_outcomes": {},
+   "route_kinds": [],
+   "touchpoints_input": 1,
+   "touchpoints_approval": 0,
+   "approved_by_audit": [],
+   "auto_filled": 1,
+   "missing": [
+    "预算耗尽，未执行步骤的结论缺失"
+   ],
+   "critic_passed": null,
+   "independent_sources": null,
+   "gap_kinds": [],
+   "thinking_breaks": [],
+   "reflection_texts": [
+    "证据充分：步末证据 4 条，独立来源 2 个，置信度 0.417，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 4 个，置信度 0.5，可进入下一步",
+    "证据充分：步末证据 5 条，独立来源 5 个，置信度 0.5，可进入下一步"
+   ],
+   "route_reasons": [],
+   "skipped_steps": [],
+   "conclusion_status": "concluded",
+   "claims_count": 1,
+   "citation_coverage": 0.0,
+   "next_actions": null,
+   "artifacts": [],
+   "watchdog_events": 0,
+   "receipt_ok": true,
+   "receipt_sections": [
+    "conclusion",
+    "confidence",
+    "gaps",
+    "touchpoints"
+   ],
+   "degraded_steps": [
+    {
+     "step": "s3",
+     "reason": "本步工具未产出证据，降级继续"
+    },
+    {
+     "step": "s7",
+     "reason": "预算耗尽，降级收尾"
+    }
+   ],
+   "skipped_constraint": [],
+   "skipped_other": [],
+   "thinking_breaks_postfix": [],
+   "snapshot_receipt_ok": true,
+   "snapshot_conclusion": true
+  }
+ ]
+}
