@@ -1,0 +1,5581 @@
+{
+ "rec": {
+  "id": "R5",
+  "cat": "经营复盘",
+  "instruction": "帮我复盘宠物用品类目的经营情况并给下一步动作",
+  "run_id": "run_a5801249cc234f5e",
+  "status": "completed",
+  "terminal": "部分结论+行动卡",
+  "quality": "partial",
+  "stop_reason": "budget_exceeded",
+  "duration_s": 103.8,
+  "first_content_s": 0.24,
+  "max_silence_s": 4.1,
+  "silence_over_10s": 0,
+  "reached_terminal": true,
+  "evidence_count": 50,
+  "evidence_sources": {
+   "case_precedent": 3,
+   "list_data_sources": 1,
+   "query_connector_status": 1,
+   "child_run:run_8a08462d31624615": 5,
+   "office_data_snapshot": 1,
+   "child_run:run_8ca2f5256dfc4506": 6,
+   "orders.anomaly_scan": 1,
+   "child_run:run_91e1d74956da45e9": 7,
+   "inventory.low_stock": 1,
+   "inventory.overview": 1,
+   "child_run:run_5e5a2471fa224924": 9,
+   "child_run:run_070cf145ca6d4b6a": 9,
+   "child_run:run_0ecb592d44844785": 9
+  },
+  "event_count": 199,
+  "tool_events": 16,
+  "route_events": 0,
+  "route_outcomes": {},
+  "route_kinds": [],
+  "touchpoints_input": 1,
+  "touchpoints_approval": 0,
+  "approved_by_audit": [],
+  "auto_filled": 1,
+  "missing": [
+   "预算耗尽，未执行步骤的结论缺失"
+  ],
+  "critic_passed": null,
+  "independent_sources": null,
+  "gap_kinds": [],
+  "thinking_breaks": [
+   "反思/补查未说清为什么"
+  ],
+  "reflection_texts": [
+   "步末证据 5 条，独立来源 3 个，置信度 0.5",
+   "",
+   "步末证据 6 条，独立来源 5 个，置信度 0.5"
+  ],
+  "route_reasons": [],
+  "skipped_steps": [],
+  "conclusion_status": "concluded",
+  "claims_count": 0,
+  "citation_coverage": 0.0,
+  "next_actions": null,
+  "artifacts": [],
+  "watchdog_events": 0
+ },
+ "events": [
+  {
+   "schema_version": 1,
+   "event_id": "evt_3dd4d1bfa49e49bf934089a7a146859c",
+   "seq": 1,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.queued",
+   "occurred_at": "2026-12-17T12:00:58.188418+00:00",
+   "payload": {
+    "task_id": "task_ef60665674a24b31",
+    "thread_id": "task_ef60665674a24b31",
+    "turn_index": 1,
+    "instruction": "帮我复盘宠物用品类目的经营情况并给下一步动作"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a7c08454d5f34fea820e2a450b20711f",
+   "seq": 2,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.started",
+   "occurred_at": "2026-12-17T12:00:58.360905+00:00",
+   "payload": {
+    "from_status": "queued",
+    "to_status": "planning"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_38088432f1cb4741a5b4437a20c77213",
+   "seq": 3,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T12:00:58.427221+00:00",
+   "payload": {
+    "phase": "context_ready",
+    "label": "已理解目标，正在拆解计划",
+    "elapsed_s": 0.0,
+    "goal_summary": "帮我复盘宠物用品类目的经营情况并给下一步动作",
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d209806b11014b16abc3523628833a63",
+   "seq": 4,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.preview",
+   "occurred_at": "2026-12-17T12:00:58.467220+00:00",
+   "payload": {
+    "steps": [
+     {
+      "step_id": "gather",
+      "title": "只读证据收集",
+      "agent_role": "Analyst"
+     },
+     {
+      "step_id": "conclude",
+      "title": "结论汇总",
+      "agent_role": "Critic"
+     }
+    ],
+    "draft": true,
+    "note": "规划草稿，正式计划生成中",
+    "loop": "generic",
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2dc291334a4a4f6aa3aabb8c77c8b6fa",
+   "seq": 5,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T12:00:58.507296+00:00",
+   "payload": {
+    "phase": "model_calling",
+    "label": "模型规划中",
+    "elapsed_s": 0.08,
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c4076a8c56ac4f7685c5a8741973c5cc",
+   "seq": 6,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:00:58.555205+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1fab9f8b683b416482b264e6c3e5287a",
+   "seq": 7,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:02.602598+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 4.0,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f8685d0beec649239e30b995e593128e",
+   "seq": 8,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:06.665284+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 8.1,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1900e40c0c844934904f2ddcc0f781ec",
+   "seq": 9,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:10.721630+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 12.2,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f7bb3feb473f44edbf1c24a6012d4414",
+   "seq": 10,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:14.808493+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 16.2,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c1c18cf94ea24d32809c375cbfe28b0d",
+   "seq": 11,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:18.864593+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 20.3,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b36ada87f4a74922a7fbc93c43eb261b",
+   "seq": 12,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:22.916342+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 24.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3ecad6a2e4394fce93942a32eb99f54a",
+   "seq": 13,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:26.962952+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 28.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1caa193d97124a3b9f4a2d6321bf27bb",
+   "seq": 14,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:31.007619+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 32.5,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cf5c4290f41849d5ba44456f41a5a3bc",
+   "seq": 15,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:35.057942+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 36.5,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_12d69f1d70fe492ab857a52b639d12f3",
+   "seq": 16,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:39.103035+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 40.6,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_787d90d8bcd149bfb546444db125347c",
+   "seq": 17,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:43.147053+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 44.6,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b363b6bd0ee24975822fa7ee08e25146",
+   "seq": 18,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:44.929126+00:00",
+   "payload": {
+    "message_id": "msg_80361a9a55db",
+    "status": "completed",
+    "streaming": false,
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_07f2b4d2bf3045d886ad7b30393a9495",
+   "seq": 19,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T12:01:44.969838+00:00",
+   "payload": {
+    "phase": "response_received",
+    "label": "已收到模型响应",
+    "elapsed_s": 46.54,
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_25e4fa5c27094190a08e089e0468f148",
+   "seq": 20,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T12:01:45.009399+00:00",
+   "payload": {
+    "phase": "validating",
+    "label": "校验计划中",
+    "elapsed_s": 46.58,
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9206087ae9794628b85d6a02634b167f",
+   "seq": 21,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:01:45.060233+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 1.829718,
+    "usage": {
+     "calls": 1,
+     "cost_cny": 0.0,
+     "provider": "qoder",
+     "model_role": "planner"
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 0,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_24d2c114bc8d4fca9ab7ae3c9b64d523",
+   "seq": 22,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T12:01:45.128076+00:00",
+   "payload": {
+    "phase": "repairing",
+    "label": "修复计划中",
+    "elapsed_s": 46.7,
+    "validation_errors": [
+     "步骤 s3 工具 office_analyze_sheet 不在授权交集内（角色 Orders）",
+     "步骤 s4 工具 office_analyze_sheet 不在授权交集内（角色 Inventory）",
+     "步骤 s5 工具 calc_profit 不在授权交集内（角色 Analyst）"
+    ],
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_152d07a6104d4d489c6a0c6578d26094",
+   "seq": 23,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:45.174487+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "phase": "repairing",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3a5a2536a234471ca7128e6928a20d39",
+   "seq": 24,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:49.222993+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 4.1,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_71126eae8fb241588ef95d89a0e052ea",
+   "seq": 25,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:53.358025+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 8.1,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e5473624bbf24c0caaffbbec04fc6098",
+   "seq": 26,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:01:57.402825+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 12.2,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_28745853d00149ec92996d99e69662de",
+   "seq": 27,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:02:01.444286+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 16.3,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4ec79b53e60547589782d03a4afeab5e",
+   "seq": 28,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:02:05.487076+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 20.3,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_31242fd25c7d46aeb84cf0df664fa436",
+   "seq": 29,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:02:09.530848+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 24.4,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_85483b18123b445099bde480054587b0",
+   "seq": 30,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:02:13.575034+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 28.4,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3301a902c8c849ec95cebd197f79ad69",
+   "seq": 31,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:02:17.622758+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 32.4,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_152585ea0653460d98f7e1a851f8f9cf",
+   "seq": 32,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:02:21.665514+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 36.5,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_05036cca14b248d7a417eba97e527893",
+   "seq": 33,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:02:25.712015+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 40.5,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9f618d298bfe47cc8779cd870ee41bc1",
+   "seq": 34,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:02:29.753920+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 44.6,
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8c9aaf29e9e24453a4b813ecbbe6e0b4",
+   "seq": 35,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T12:02:30.633546+00:00",
+   "payload": {
+    "message_id": "msg_6aa9f690112a",
+    "status": "completed",
+    "streaming": false,
+    "phase": "repairing",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e9f76b025b1f4f94b8fe30b8d440bd3f",
+   "seq": 36,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T12:02:30.675364+00:00",
+   "payload": {
+    "phase": "response_received",
+    "label": "已收到模型响应",
+    "elapsed_s": 92.25,
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_574e52d899a840c2ac082cc684859c02",
+   "seq": 37,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T12:02:30.714871+00:00",
+   "payload": {
+    "phase": "validating",
+    "label": "校验计划中",
+    "elapsed_s": 92.29,
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_dbef73ba61fc496d8a4dd6e20e479ddf",
+   "seq": 38,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T12:02:30.761379+00:00",
+   "payload": {
+    "phase": "plan_ready",
+    "label": "计划已就绪",
+    "elapsed_s": 92.34,
+    "step_count": 7,
+    "execution_mode": "llm",
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_336449b4504a412d92087b052fc8d1ad",
+   "seq": 39,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.recalled",
+   "occurred_at": "2026-12-17T12:02:30.850473+00:00",
+   "payload": {
+    "memory_citations": [
+     {
+      "memory_id": "mmem_f55f1a27e17b4517",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "异常 8 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（8 条）已生成；已批准动作已执行并落回执",
+      "value": {},
+      "score": 0.2273,
+      "source_run_id": "run_fd6f8cb763594d7c",
+      "source_thread_id": "task_da5d17ec14ad49de",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T11:58:15.159359+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_f6a6b1ddabac4bea",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "待澄清信息补齐后，列出可用数据来源，确认指定店铺、两个比较周期及所需数据范围；数据覆盖情况由后续快照核验，不声称已检查连接状态。信息未补齐时暂停后续执行。；获取销售、订单及库存数据快照，包含比较周期、商品维度、退款取消记录和可用库存历史；记录来源、更新时间、字段口径及缺失情况。仅使用已确认的店铺和数据资源。；计算销售额、净销售额、订单量、客单价和退款金额的周期变化，识别主要增长与下滑商品；汇总订单状态及履约变化，并在历史数据充分时计算库存期初期末和入出库变化。注明统计口径、来源及缺失数据，比较基数为零时不输出误导性百分比。；基于已生成的订单对比结果，结合指定店铺的订单异常扫描，说明订单状态、取",
+      "value": {},
+      "score": 0.2273,
+      "source_run_id": "run_d8c690ff21a249d6",
+      "source_thread_id": "task_9814c74a70144b71",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:28:18.620530+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4d6ebc1648484c2d",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "改一下方向：优先看价格带50元以内的宠物用品",
+      "value": {},
+      "score": 0.1864,
+      "source_run_id": "run_965a93b15b4544d3",
+      "source_thread_id": "task_6dff557a2d4a46ee",
+      "source_kind": "correction",
+      "created_at": "2026-12-16T09:28:25.348392+00:00",
+      "basis": "用户纠正（steer）提取",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_555f18e1beae4ef6",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清问题得到确认后，列出授权数据源，获取指定店铺及时间范围的订单快照，明确统计口径和数据覆盖范围；需要环比时同时获取上一等长周期数据。如缺少必要数据，标记阻塞项，不执行依赖该数据的步骤。；基于 s1 的订单快照汇总订单数量、成交金额、取消及履约情况，并扫描指定范围的订单异常；仅报告数据支持的指标，数据可比时提供环比变化。；获取已确认店铺的库存概况、低库存及缺货风险；明确库存快照时间，历史库存不可用时不推断历史变化。；获取并分析指定范围的退款数据，汇总退款数量、金额、主要原因及商品分布；仅在订单与退款口径匹配时计算退款率，说明分子、分母及数据缺口，数据可比时提供环比变化。；关联订单异常、库存风险",
+      "value": {},
+      "score": 0.1818,
+      "source_run_id": "run_44df4e48baad4e52",
+      "source_thread_id": "task_eab8dddc24804bc7",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T03:11:47.753825+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_3f665d8916f44a97",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "用户补充信息后，确认复盘对象、时间范围、比较周期和可用数据源；列明数据缺口，未确认对象前不读取经营数据。；获取已确认范围内最近7天及前一个7天的数据，记录数据来源、更新时间、覆盖范围和缺失项。；汇总可计算指标及环比变化，按可用维度定位主要贡献项、异常和经营风险；注明指标口径与原因判断的证据强度。；不调用工具，仅基于数据快照和分析结果核验指标计算、比较口径及结论依据；排除无数据支持的归因，标注无法核验的事项，形成按影响和可执行性排序的建议。；不调用工具，基于分析结果与核验意见直接输出内部报告文本草稿，包含经营摘要、指标对比、关键问题、数据限制及下一周期行动建议；不外发、不采购、不上架、不执行经营",
+      "value": {},
+      "score": 0.1818,
+      "source_run_id": "run_539991dcecb54a7e",
+      "source_thread_id": "task_04e8e413965f45d8",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T16:39:39.058820+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "recall_method": "keyword_bigram+core_boost+pgvector_indexed",
+    "note": "已引用商家长期记忆（上下文，非证据）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_49a1c5cfd1f84c5f9e2d4fc976a28188",
+   "seq": 40,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.conflict",
+   "occurred_at": "2026-12-17T12:02:30.889376+00:00",
+   "payload": {
+    "conflicts": [
+     {
+      "memory_id": "mmem_f6a6b1ddabac4bea",
+      "superseded_memory_id": "mmem_748f9ae26c7a4f5e",
+      "old_content": "在必要澄清完成后，确认授权数据源、统计日期和比较期间，获取销售、订单及可用库存数据快照，列出数据缺口与指标口径。；最近7天逐日销售额、订单量、客单价及退款金额，与此前7天的绝对和百分比变化；在数据支持时定位商品或渠道贡献。历史库存数据充分时计算两期库存变化，供库存风险分析使用。比较基数为零时不计算增长百分比。；基于数据快照及异常扫描结果，汇总订单状态分布、取消和退款变化、待发货及超时异常；区分期间新增订单与当前积压订单，只输出异常清单，不创建工单。工具结果或快照不支持的指标明确标为数据缺口。；当前库存、快照时间和低库存商品清单；结合s2的历史库存分析及近期销量评估缺货风险，明确区分历史期间变化",
+      "old_created_at": "2026-12-16T09:10:26.332272+00:00",
+      "new_content": "待澄清信息补齐后，列出可用数据来源，确认指定店铺、两个比较周期及所需数据范围；数据覆盖情况由后续快照核验，不声称已检查连接状态。信息未补齐时暂停后续执行。；获取销售、订单及库存数据快照，包含比较周期、商品维度、退款取消记录和可用库存历史；记录来源、更新时间、字段口径及缺失情况。仅使用已确认的店铺和数据资源。；计算销售额、净销售额、订单量、客单价和退款金额的周期变化，识别主要增长与下滑商品；汇总订单状态及履约变化，并在历史数据充分时计算库存期初期末和入出库变化。注明统计口径、来源及缺失数据，比较基数为零时不输出误导性百分比。；基于已生成的订单对比结果，结合指定店铺的订单异常扫描，说明订单状态、取",
+      "new_created_at": "2026-12-17T04:28:18.620530+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_3f665d8916f44a97",
+      "superseded_memory_id": "mmem_b8ebcb8faeca4445",
+      "old_content": "确认店铺、时间范围、统计口径和授权数据来源；未解决必要澄清前不读取业务数据。；基于用户确认且已授权的资源获取最近7天及前一个7天的数据快照，列明数据覆盖范围、更新时间和缺失项；资源未明确前不执行。；输出核心指标、周期变化及可用维度的贡献分析；明确计算口径，不虚构缺失指标或因果结论。；仅依据上游提供的分析结果及证据核验指标与结论，不调用工具；标注数据局限和待验证假设，给出按影响、成本与紧迫性排序的改进建议，无法核验的内容明确标为待验证。；仅依据上游分析和核验结果撰写包含经营摘要、指标对比、主要问题、证据、数据局限及下一周期行动清单的内部报告草稿，不调用工具，仅返回当前会话，不对外发送或执行建议。",
+      "old_created_at": "2026-12-16T09:34:00.523364+00:00",
+      "new_content": "用户补充信息后，确认复盘对象、时间范围、比较周期和可用数据源；列明数据缺口，未确认对象前不读取经营数据。；获取已确认范围内最近7天及前一个7天的数据，记录数据来源、更新时间、覆盖范围和缺失项。；汇总可计算指标及环比变化，按可用维度定位主要贡献项、异常和经营风险；注明指标口径与原因判断的证据强度。；不调用工具，仅基于数据快照和分析结果核验指标计算、比较口径及结论依据；排除无数据支持的归因，标注无法核验的事项，形成按影响和可执行性排序的建议。；不调用工具，基于分析结果与核验意见直接输出内部报告文本草稿，包含经营摘要、指标对比、关键问题、数据限制及下一周期行动建议；不外发、不采购、不上架、不执行经营",
+      "new_created_at": "2026-12-16T16:39:39.058820+00:00",
+      "resolution": "冲突以最新记忆为准"
+     }
+    ],
+    "resolution": "冲突以最新记忆为准"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_52d53e1eea6d458a82c2e0255d65c47e",
+   "seq": 41,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T12:02:30.927979+00:00",
+   "payload": {
+    "index": 1,
+    "total": 7,
+    "step": {
+     "step_id": "s1",
+     "title": "确认复盘口径与可用数据源",
+     "agent_role": "Supervisor"
+    },
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0e852a8cb6a149a2b68f2ff33991cfd7",
+   "seq": 42,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T12:02:30.965932+00:00",
+   "payload": {
+    "index": 2,
+    "total": 7,
+    "step": {
+     "step_id": "s2",
+     "title": "建立经营数据基线",
+     "agent_role": "Analyst"
+    },
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fc6bdb44d94a4d49bd6adaea4609ab3e",
+   "seq": 43,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T12:02:31.006351+00:00",
+   "payload": {
+    "index": 3,
+    "total": 7,
+    "step": {
+     "step_id": "s3",
+     "title": "复盘订单异常与履约表现",
+     "agent_role": "Orders"
+    },
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_09732332402542d8ab094f26efe1060f",
+   "seq": 44,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T12:02:31.045295+00:00",
+   "payload": {
+    "index": 4,
+    "total": 7,
+    "step": {
+     "step_id": "s4",
+     "title": "复盘库存结构与缺货风险",
+     "agent_role": "Inventory"
+    },
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a5a4321eb29942d191a3c83c1946ece7",
+   "seq": 45,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T12:02:31.082506+00:00",
+   "payload": {
+    "index": 5,
+    "total": 7,
+    "step": {
+     "step_id": "s5",
+     "title": "分析利润与经营问题贡献",
+     "agent_role": "Analyst"
+    },
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2609a43c445846939c740665b59872cd",
+   "seq": 46,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T12:02:31.121880+00:00",
+   "payload": {
+    "index": 6,
+    "total": 7,
+    "step": {
+     "step_id": "s6",
+     "title": "审查结论并排序下一步动作",
+     "agent_role": "Critic"
+    },
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_94ac78e819f34a2eade1ab5399a24800",
+   "seq": 47,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T12:02:31.162045+00:00",
+   "payload": {
+    "index": 7,
+    "total": 7,
+    "step": {
+     "step_id": "s7",
+     "title": "生成复盘报告与行动清单草稿",
+     "agent_role": "Reporter"
+    },
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_74fbfd57b70a445fa9fc6d3faf2689df",
+   "seq": 48,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.created",
+   "occurred_at": "2026-12-17T12:02:31.215689+00:00",
+   "payload": {
+    "steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6",
+     "s7"
+    ],
+    "step_titles": [
+     "确认复盘口径与可用数据源",
+     "建立经营数据基线",
+     "复盘订单异常与履约表现",
+     "复盘库存结构与缺货风险",
+     "分析利润与经营问题贡献",
+     "审查结论并排序下一步动作",
+     "生成复盘报告与行动清单草稿"
+    ],
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "llm_fallback_reason": null,
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "success_criteria": [
+     "确认店铺、复盘时间范围、对比周期及可用数据源后再开展分析。",
+     "覆盖销售额、订单量、客单价、利润、退款售后及库存表现；缺失指标明确标注，不编造数据。",
+     "识别关键增长来源和经营问题，区分数据事实、推测原因及待验证事项。",
+     "形成包含优先级、建议负责人、执行条件和验收指标的行动清单，仅交付建议与报告草稿。",
+     "子问题覆盖：帮我复盘宠物用品类目的经营情况，给下一步动作"
+    ],
+    "memory_citations": [
+     {
+      "memory_id": "mmem_f55f1a27e17b4517",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "异常 8 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（8 条）已生成；已批准动作已执行并落回执",
+      "value": {},
+      "score": 0.2273,
+      "source_run_id": "run_fd6f8cb763594d7c",
+      "source_thread_id": "task_da5d17ec14ad49de",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T11:58:15.159359+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_f6a6b1ddabac4bea",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "待澄清信息补齐后，列出可用数据来源，确认指定店铺、两个比较周期及所需数据范围；数据覆盖情况由后续快照核验，不声称已检查连接状态。信息未补齐时暂停后续执行。；获取销售、订单及库存数据快照，包含比较周期、商品维度、退款取消记录和可用库存历史；记录来源、更新时间、字段口径及缺失情况。仅使用已确认的店铺和数据资源。；计算销售额、净销售额、订单量、客单价和退款金额的周期变化，识别主要增长与下滑商品；汇总订单状态及履约变化，并在历史数据充分时计算库存期初期末和入出库变化。注明统计口径、来源及缺失数据，比较基数为零时不输出误导性百分比。；基于已生成的订单对比结果，结合指定店铺的订单异常扫描，说明订单状态、取",
+      "value": {},
+      "score": 0.2273,
+      "source_run_id": "run_d8c690ff21a249d6",
+      "source_thread_id": "task_9814c74a70144b71",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:28:18.620530+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4d6ebc1648484c2d",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "改一下方向：优先看价格带50元以内的宠物用品",
+      "value": {},
+      "score": 0.1864,
+      "source_run_id": "run_965a93b15b4544d3",
+      "source_thread_id": "task_6dff557a2d4a46ee",
+      "source_kind": "correction",
+      "created_at": "2026-12-16T09:28:25.348392+00:00",
+      "basis": "用户纠正（steer）提取",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_555f18e1beae4ef6",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清问题得到确认后，列出授权数据源，获取指定店铺及时间范围的订单快照，明确统计口径和数据覆盖范围；需要环比时同时获取上一等长周期数据。如缺少必要数据，标记阻塞项，不执行依赖该数据的步骤。；基于 s1 的订单快照汇总订单数量、成交金额、取消及履约情况，并扫描指定范围的订单异常；仅报告数据支持的指标，数据可比时提供环比变化。；获取已确认店铺的库存概况、低库存及缺货风险；明确库存快照时间，历史库存不可用时不推断历史变化。；获取并分析指定范围的退款数据，汇总退款数量、金额、主要原因及商品分布；仅在订单与退款口径匹配时计算退款率，说明分子、分母及数据缺口，数据可比时提供环比变化。；关联订单异常、库存风险",
+      "value": {},
+      "score": 0.1818,
+      "source_run_id": "run_44df4e48baad4e52",
+      "source_thread_id": "task_eab8dddc24804bc7",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T03:11:47.753825+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_3f665d8916f44a97",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "用户补充信息后，确认复盘对象、时间范围、比较周期和可用数据源；列明数据缺口，未确认对象前不读取经营数据。；获取已确认范围内最近7天及前一个7天的数据，记录数据来源、更新时间、覆盖范围和缺失项。；汇总可计算指标及环比变化，按可用维度定位主要贡献项、异常和经营风险；注明指标口径与原因判断的证据强度。；不调用工具，仅基于数据快照和分析结果核验指标计算、比较口径及结论依据；排除无数据支持的归因，标注无法核验的事项，形成按影响和可执行性排序的建议。；不调用工具，基于分析结果与核验意见直接输出内部报告文本草稿，包含经营摘要、指标对比、关键问题、数据限制及下一周期行动建议；不外发、不采购、不上架、不执行经营",
+      "value": {},
+      "score": 0.1818,
+      "source_run_id": "run_539991dcecb54a7e",
+      "source_thread_id": "task_04e8e413965f45d8",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T16:39:39.058820+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "thinking": {
+     "coverage_ratio": 1.0,
+     "granularity_fit": true,
+     "parallel_opportunities": [
+      [
+       "s3",
+       "s4"
+      ]
+     ],
+     "improvement_actions": [],
+     "passed": true
+    },
+    "validation_errors": [],
+    "plan_version": 1,
+    "step_count": 7,
+    "added_steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6",
+     "s7"
+    ],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 2.6,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_96224c1a6c5345f48620b94ab90da65e",
+   "seq": 49,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.required",
+   "occurred_at": "2026-12-17T12:02:31.273201+00:00",
+   "payload": {
+    "question": "请提供需要复盘的店铺 ID 或已授权的数据资源 ID。",
+    "questions": [
+     {
+      "id": "q1",
+      "text": "请提供需要复盘的店铺 ID 或已授权的数据资源 ID。",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     },
+     {
+      "id": "q2",
+      "text": "希望复盘哪个时间范围，与上一周期还是去年同期对比？",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     },
+     {
+      "id": "q3",
+      "text": "可提供哪些销售、成本、订单、售后及库存数据，或授权使用哪个数据源？",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     },
+     {
+      "id": "q4",
+      "text": "当前最关注增长、利润、库存周转还是售后改善？是否已有目标值？",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     }
+    ],
+    "options": [
+     {
+      "value": "全店",
+      "label": "按全店范围巡检",
+      "recommended": true,
+      "action": "reply"
+     },
+     {
+      "value": "shop_id",
+      "label": "指定店铺（补充 shop_id）",
+      "recommended": false,
+      "action": "reply"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "全店",
+    "auto_filled": true,
+    "auto_fill": {
+     "field": "shop_scope",
+     "value": "全店",
+     "reason": "未指定店铺范围，已按推荐以全店范围继续巡检，可事后改指定店铺"
+    },
+    "auto_action": "continue_with_assumption",
+    "clarifications": [
+     "请提供需要复盘的店铺 ID 或已授权的数据资源 ID。",
+     "希望复盘哪个时间范围，与上一周期还是去年同期对比？",
+     "可提供哪些销售、成本、订单、售后及库存数据，或授权使用哪个数据源？",
+     "当前最关注增长、利润、库存周转还是售后改善？是否已有目标值？"
+    ],
+    "missing_items": [],
+    "context": {
+     "kind": "plan",
+     "goal": "帮我复盘宠物用品类目的经营情况并给下一步动作",
+     "completed_steps": [],
+     "plan_version": 2
+    },
+    "default_assumption": "已按推荐以全店范围继续（assumed）",
+    "assumption": {
+     "shop_scope": "全店"
+    },
+    "timeout_action": "continue_with_assumption",
+    "timeout_s": 120.0,
+    "asked_at": "2026-12-17T12:02:31.247871+00:00",
+    "deadline_at": "2026-12-17T12:04:31.247871+00:00",
+    "assumed_on_timeout": true,
+    "execution_mode": "llm",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "问题卡可改（可选）"
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5f9140abd6f7479ba66cda97fff6d203",
+   "seq": 50,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.auto_filled",
+   "occurred_at": "2026-12-17T12:02:31.312681+00:00",
+   "payload": {
+    "field": "shop_scope",
+    "value": "全店",
+    "reason": "未指定店铺范围，已按推荐以全店范围继续巡检，可事后改指定店铺",
+    "question_id": "q1",
+    "assumed": true,
+    "auto_action": "continue_with_assumption",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "已自动填充"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c523e40008aa4648ac9c4a9a2ade3e0f",
+   "seq": 51,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.revised",
+   "occurred_at": "2026-12-17T12:02:31.387156+00:00",
+   "payload": {
+    "reason": "clarification_auto_filled",
+    "rationale": "澄清已按推荐值自动填充继续：已按推荐以全店范围继续（assumed）",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "assumed": true,
+    "diff": {
+     "added": [],
+     "skipped": [],
+     "rerun": []
+    },
+    "plan_version": 2,
+    "step_count": 7,
+    "added_steps": [],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 0.0,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5dea8e3fc9eb4b02909208fb594cc35d",
+   "seq": 52,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.confirmed",
+   "occurred_at": "2026-12-17T12:02:31.435195+00:00",
+   "payload": {
+    "plan_version": 2,
+    "auto": true,
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "commit_steps": [],
+    "item_id": "plan_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e829c8e2cc29495da50fd63f2945aede",
+   "seq": 53,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.started",
+   "occurred_at": "2026-12-17T12:02:31.490557+00:00",
+   "payload": {
+    "from_status": "planning",
+    "to_status": "running",
+    "plan_version": 2
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d0e0cc9eb12a4d01ac7774462b67b495",
+   "seq": 54,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:31.540093+00:00",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我做最近7天经营复盘",
+    "domain": "case",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_e3653eb11c76440c"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f1433e25769d4057a82f1381a2fd6a9a",
+   "seq": 55,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:31.580101+00:00",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我做最近7天经营复盘",
+    "domain": "case",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_72bf094748084bdf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8644c1f139dd420dae626dbd9dc622ad",
+   "seq": 56,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:31.620652+00:00",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+    "domain": "case",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_4bdb056a7b454fd3"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_57a441cd6fab49a288b449151219eba6",
+   "seq": 57,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "tool.budget_allocated",
+   "occurred_at": "2026-12-17T12:02:31.674121+00:00",
+   "payload": {
+    "allocations": [
+     {
+      "step_id": "s1",
+      "tool_calls": 10,
+      "value_score": 2.0,
+      "tools": [
+       "list_data_sources",
+       "query_connector_status"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 2 个"
+     },
+     {
+      "step_id": "s2",
+      "tool_calls": 10,
+      "value_score": 2.016,
+      "tools": [
+       "office_data_snapshot",
+       "office_analyze_sheet"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 2 个"
+     },
+     {
+      "step_id": "s3",
+      "tool_calls": 5,
+      "value_score": 1.0,
+      "tools": [
+       "orders.anomaly_scan"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 1 个"
+     },
+     {
+      "step_id": "s4",
+      "tool_calls": 10,
+      "value_score": 2.0,
+      "tools": [
+       "inventory.overview",
+       "inventory.low_stock"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 2 个"
+     },
+     {
+      "step_id": "s5",
+      "tool_calls": 5,
+      "value_score": 1.016,
+      "tools": [
+       "office_analyze_sheet"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 1 个"
+     },
+     {
+      "step_id": "s6",
+      "tool_calls": 0,
+      "value_score": 0.0,
+      "tools": [],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 0 个"
+     },
+     {
+      "step_id": "s7",
+      "tool_calls": 0,
+      "value_score": 0.0,
+      "tools": [],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 0 个"
+     }
+    ],
+    "total_tool_calls": 40,
+    "allocated": 40,
+    "method": "value_weighted:required_evidence×2+tools+gap×1.5+history_fail_bonus, floor=1",
+    "note": "按必需证据与缺口价值动态分配，硬上限由预算预留把守"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7edf42cd0d8a4945a70f0445b50e674b",
+   "seq": 58,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:31.771828+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 1,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_34e2256a81cb42bf81a6ba6cc282c712",
+   "seq": 59,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:31.826633+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 4,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_826fb495d0a546cc82e86d4dbc5ec9f8",
+   "seq": 60,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T12:02:32.007737+00:00",
+   "payload": {
+    "child_run_id": "run_8a08462d31624615",
+    "role": "Supervisor",
+    "step_id": "s1",
+    "sub_goal": "取得澄清答案，确认已授权的店铺、数据资源、时间范围和指标口径；未确认前不读取具体经营数据，不猜测资源 ID，后续步骤仅使用已确认的授权资源。",
+    "allowed_tools": [
+     "list_data_sources",
+     "query_connector_status"
+    ],
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_85f21f5430344e74a92bdbd78ce16aea",
+   "seq": 61,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T12:02:32.051968+00:00",
+   "payload": {
+    "child_run_id": "run_8a08462d31624615",
+    "role": "Supervisor",
+    "step_id": "s1"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_828a576484ca447da4c22296f3533da8",
+   "seq": 62,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "tool.routed",
+   "occurred_at": "2026-12-17T12:02:32.369861+00:00",
+   "payload": {
+    "step_id": "s1",
+    "ranked": [
+     {
+      "tool": "list_data_sources",
+      "score": 0.4933,
+      "semantic": 0.5968,
+      "lexical": 0.1364,
+      "history_rate": 0.9535,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "data_source"
+      ],
+      "cold_start": false,
+      "history_calls": 39,
+      "order": 0
+     },
+     {
+      "tool": "query_connector_status",
+      "score": 0.3719,
+      "semantic": 0.4814,
+      "lexical": 0.021,
+      "history_rate": 0.75,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read"
+      ],
+      "cold_start": false,
+      "history_calls": 4,
+      "order": 1
+     }
+    ],
+    "method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6f63c3b6971649e5a5e038c5395b8dbb",
+   "seq": 63,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Decider",
+   "type": "decider.decision",
+   "occurred_at": "2026-12-17T12:02:32.457673+00:00",
+   "payload": {
+    "questions": [
+     {
+      "name": "tool_route",
+      "kind": "choice",
+      "options": [
+       "list_data_sources",
+       "query_connector_status"
+      ]
+     }
+    ],
+    "input_summary": "步骤：确认复盘口径与可用数据源；期望产出：取得澄清答案，确认已授权的店铺、数据资源、时间范围和指标口径；未确认前不读取具体经营数据，不猜测资源 ID，后续步骤仅使用已确认的授权资源。；必需证据：[]；已有证据数：3；候选工具：list_data_sources、query_connector_status",
+    "answers": [
+     {
+      "name": "tool_route",
+      "kind": "choice",
+      "backend": "heuristic",
+      "choice": "list_data_sources",
+      "probabilities": {
+       "list_data_sources": 0.625,
+       "query_connector_status": 0.375
+      }
+     }
+    ],
+    "backend": "heuristic",
+    "heuristic": true,
+    "malformed": false,
+    "latency_ms": 0,
+    "model_role": "decider",
+    "note": "decider_model_not_enabled"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a9802b3aaeb7419da064884800412bff",
+   "seq": 64,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "tool.parallel_started",
+   "occurred_at": "2026-12-17T12:02:32.558179+00:00",
+   "payload": {
+    "step_id": "s1",
+    "tools": [
+     "list_data_sources",
+     "query_connector_status"
+    ],
+    "group_size": 2,
+    "note": "无依赖工具并发取证（单飞去重，写工具不入组）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_af91102222e7414b9f0b719d67a39ec1",
+   "seq": 65,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:32.641301+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 5,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_656aef692c4c479db22bf0424fce25ce",
+   "seq": 66,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:32.653558+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 5,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_99c9c837e4104992914a6c156a329a67",
+   "seq": 67,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T12:02:32.711131+00:00",
+   "payload": {
+    "tool": "list_data_sources",
+    "tool_call_id": "run_a5801249cc234f5e:s1:list_data_sources:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s1:list_data_sources:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c8ef85be0d8d4cdebe71800e178d0ac3",
+   "seq": 68,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T12:02:32.722980+00:00",
+   "payload": {
+    "tool": "query_connector_status",
+    "tool_call_id": "run_a5801249cc234f5e:s1:query_connector_status:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s1:query_connector_status:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_28e151225fe64aa7a87218e327eaa7b2",
+   "seq": 69,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T12:02:32.891415+00:00",
+   "payload": {
+    "tool": "list_data_sources",
+    "tool_call_id": "run_a5801249cc234f5e:s1:list_data_sources:44136fa355b3678a",
+    "blob_id": "blob:cc7596639e0647f5651fce15",
+    "content_hash": "cc7596639e0647f5651fce159336c6920af4456f97e5fd3e3b717658ea64a9aa",
+    "compression_ratio": 0.136,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_a5801249cc234f5e:s1:list_data_sources:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_400528fe3aca4a44a87450822e7f0518",
+   "seq": 70,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T12:02:32.903485+00:00",
+   "payload": {
+    "tool": "query_connector_status",
+    "tool_call_id": "run_a5801249cc234f5e:s1:query_connector_status:44136fa355b3678a",
+    "blob_id": "blob:a573aa8d82020c5b536ffb9a",
+    "content_hash": "a573aa8d82020c5b536ffb9a56047141b3249092317a019b9becae6146c757dc",
+    "compression_ratio": 0.9121,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_a5801249cc234f5e:s1:query_connector_status:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d6634494187f4fecb74b21d5c14a1f92",
+   "seq": 71,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T12:02:32.964437+00:00",
+   "payload": {
+    "tool": "list_data_sources",
+    "tool_call_id": "run_a5801249cc234f5e:s1:list_data_sources:44136fa355b3678a",
+    "status": "succeeded",
+    "human_summary": "已完成 list_data_sources，获得 36 条结果",
+    "detail": "items×36",
+    "summary": "items×36",
+    "context_summary": "{\"items\": [{\"id\": \"bilibili-popular\", \"name\": \"B站热门\", \"status\": \"connected\", \"platform\": \"bilibili\", \"tier\": \"A\", \"method\": \"公开 API 真请求\", \"last_checked\": \"2026-12-17T11:09:30.409800+00:00\", \"last_ok_at\": \"2026-12-17T11:09:30.312516+00:00\", \"data_time\": \"2026-12-17T11:09:30.312516+00:00\", \"last_count\": 10, \"last_latency_ms\": 3478.5, \"last_error\": null, \"probe_checked_at\": \"2026-12-17T11:09:30.409800+00:00\", \"probe_ok\": true, \"ttl_seconds\": 600, \"detail\": \"真请求成功，入库 10 条，延迟 3478.5ms\"}, {\"id\": \"hackernews-algolia\", \"name\": \"Hacker News\", \"status\": \"connected\", \"platform\": \"hackernews\", \"tier\": \"A\"…[截断,原文2460字]",
+    "compression": {
+     "blob_id": "blob:cc7596639e0647f5651fce15",
+     "content_hash": "cc7596639e0647f5651fce159336c6920af4456f97e5fd3e3b717658ea64a9aa",
+     "compression_ratio": 0.136,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 36,
+     "items": [],
+     "sources": [
+      "list_data_sources"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 6,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s1:list_data_sources:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_25cd3f2a08624f0d921839bc3a072b27",
+   "seq": 72,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T12:02:32.976520+00:00",
+   "payload": {
+    "tool": "query_connector_status",
+    "tool_call_id": "run_a5801249cc234f5e:s1:query_connector_status:44136fa355b3678a",
+    "status": "succeeded",
+    "human_summary": "已完成 query_connector_status",
+    "detail": "configured_count=0，connectors×4，domestic_mcp×4，freefall{…}，total=4",
+    "summary": "configured_count=0，connectors×4，domestic_mcp×4，freefall{…}，total=4",
+    "context_summary": "{\"total\": 4, \"connectors\": [{\"id\": \"dingtalk\", \"status\": \"needs_config\", \"platform\": \"钉钉\", \"configured\": false, \"missing_env\": [\"\\\"DINGTALK_WEBHOOK_URL\\\"\"], \"optional_env_set\": {\"DINGTALK_SECRET\": false, \"DINGTALK_OUTGOING_TOKEN\": false}, \"supports_approval_card\": true, \"supports_callback\": true, \"last_result\": null}, {\"id\": \"feishu\", \"status\": \"needs_config\", \"platform\": \"飞书\", \"configured\": false, \"missing_env\": [\"\\\"FEISHU_WEBHOOK_URL\\\"\"], \"optional_env_set\": {\"FEISHU_SECRET\": false, \"FEISHU_VERIFICATION_TOKEN\": false, \"FEISHU_ENCRYPT_KEY\": false}, \"supports_approval_card\": true, \"supports_ca…[截断,原文3798字]",
+    "compression": {
+     "blob_id": "blob:a573aa8d82020c5b536ffb9a",
+     "content_hash": "a573aa8d82020c5b536ffb9a56047141b3249092317a019b9becae6146c757dc",
+     "compression_ratio": 0.9121,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 1,
+     "items": [],
+     "sources": [
+      "query_connector_status"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 9,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s1:query_connector_status:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_68bf52b4ccc54734b9a7a44f09bb76eb",
+   "seq": 73,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:33.036001+00:00",
+   "payload": {
+    "source": "list_data_sources",
+    "summary": "{'items': [{'id': 'bilibili-popular', 'name': 'B站热门', 'platform': 'bilibili', 'tier': 'A', 'method': '公开 API 真请求', 'status': 'connected', 'last_checked': '2026-12-17T11:09:30.409800+00:00', 'last_ok_a",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_3fd874f535494c8f"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f3b84fd9e59548768bbc654d5f9345f1",
+   "seq": 74,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:33.120441+00:00",
+   "payload": {
+    "source": "query_connector_status",
+    "summary": "{'connectors': [{'id': 'dingtalk', 'platform': '钉钉', 'status': 'needs_config', 'configured': False, 'missing_env': ['DINGTALK_WEBHOOK_URL'], 'optional_env_set': {'DINGTALK_SECRET': False, 'DINGTALK_OU",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_fcd3f3a1050d4e75"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_665e99b8799245b6a071eb6fa06e61d1",
+   "seq": 75,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:33.180315+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_31624615_ev_e3653eb11c76440c",
+    "source": "child_run:run_8a08462d31624615",
+    "summary": "取得澄清答案，确认已授权的店铺、数据资源、时间范围和指标口径；未确认前不读取具体经营数据，不猜测资源 ID，后续步骤仅使用已确认的授权资源。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d8f437e1c86f404fb3520525e1fb2d07",
+   "seq": 76,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:33.217816+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_31624615_ev_72bf094748084bdf",
+    "source": "child_run:run_8a08462d31624615",
+    "summary": "取得澄清答案，确认已授权的店铺、数据资源、时间范围和指标口径；未确认前不读取具体经营数据，不猜测资源 ID，后续步骤仅使用已确认的授权资源。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_88fa74642deb4c0788ab903612982e30",
+   "seq": 77,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:33.255546+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_31624615_ev_4bdb056a7b454fd3",
+    "source": "child_run:run_8a08462d31624615",
+    "summary": "取得澄清答案，确认已授权的店铺、数据资源、时间范围和指标口径；未确认前不读取具体经营数据，不猜测资源 ID，后续步骤仅使用已确认的授权资源。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_27a1fda1c1e64ecc910b3d9fce5e3b25",
+   "seq": 78,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:33.296139+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_31624615_ev_3fd874f535494c8f",
+    "source": "child_run:run_8a08462d31624615",
+    "summary": "取得澄清答案，确认已授权的店铺、数据资源、时间范围和指标口径；未确认前不读取具体经营数据，不猜测资源 ID，后续步骤仅使用已确认的授权资源。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_49ce881e58374e979821f996bf448b89",
+   "seq": 79,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:33.334964+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_31624615_ev_fcd3f3a1050d4e75",
+    "source": "child_run:run_8a08462d31624615",
+    "summary": "取得澄清答案，确认已授权的店铺、数据资源、时间范围和指标口径；未确认前不读取具体经营数据，不猜测资源 ID，后续步骤仅使用已确认的授权资源。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_752db2213072405b89cd73e970327675",
+   "seq": 80,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:33.440110+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 5,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3f842a072c8346ceac95e32a5445426f",
+   "seq": 81,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Supervisor",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T12:02:33.532758+00:00",
+   "payload": {
+    "child_run_id": "run_8a08462d31624615",
+    "role": "Supervisor",
+    "step_id": "s1",
+    "summary": "取得澄清答案，确认已授权的店铺、数据资源、时间范围和指标口径；未确认前不读取具体经营数据，不猜测资源 ID，后续步骤仅使用已确认的授权资源。",
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_31624615_ev_e3653eb11c76440c",
+     "ev_merge_31624615_ev_72bf094748084bdf",
+     "ev_merge_31624615_ev_4bdb056a7b454fd3",
+     "ev_merge_31624615_ev_3fd874f535494c8f",
+     "ev_merge_31624615_ev_fcd3f3a1050d4e75"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2139c1e59a644bac9b617da5a92bf9c4",
+   "seq": 82,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T12:02:33.575230+00:00",
+   "payload": {
+    "round": 1,
+    "phase": "step_end",
+    "step_id": "s1",
+    "present_kinds": [
+     "case",
+     "list_data_sources",
+     "query_connector_status"
+    ],
+    "missing_kinds": [],
+    "sufficient": true,
+    "note": "步末证据 5 条，独立来源 3 个，置信度 0.5",
+    "decision": "continue",
+    "thinking_decision": "continue",
+    "confidence": 0.5,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 3 个 +0.25",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 3 条 -0.30"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [],
+     "produces_evidence_ids": [
+      "ev_3fd874f535494c8f",
+      "ev_fcd3f3a1050d4e75"
+     ]
+    },
+    "independent_source_count": 3,
+    "independent_sources": [
+     "child_run:run_8a08462d31624615",
+     "list_data_sources",
+     "query_connector_status"
+    ],
+    "evidence_count": 5,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_412043afd98f48518731bcee20e40069",
+   "seq": 83,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:33.669068+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 2,
+     "steps_used": 1,
+     "tool_calls_reserved": 5,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f9373d3be2ef41eebf845bf587df14e2",
+   "seq": 84,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:33.729686+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 3,
+     "steps_used": 1,
+     "tool_calls_reserved": 9,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_101dc8dbd8de44fbb2f546088fdd7028",
+   "seq": 85,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T12:02:33.882135+00:00",
+   "payload": {
+    "child_run_id": "run_8ca2f5256dfc4506",
+    "role": "Analyst",
+    "step_id": "s2",
+    "sub_goal": "获取授权范围内的数据，检查完整性与口径，形成宠物用品类目销售、订单、客单价及周期对比基线；记录数据来源、统计范围和缺失指标。",
+    "allowed_tools": [
+     "office_data_snapshot",
+     "office_analyze_sheet"
+    ],
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_95df691f5fee427dbdb6c97ae85864d1",
+   "seq": 86,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T12:02:33.919994+00:00",
+   "payload": {
+    "child_run_id": "run_8ca2f5256dfc4506",
+    "role": "Analyst",
+    "step_id": "s2"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_98e4bfb5ae484a2b97598f4af58cf4a3",
+   "seq": 87,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "tool.routed",
+   "occurred_at": "2026-12-17T12:02:33.980577+00:00",
+   "payload": {
+    "step_id": "s2",
+    "ranked": [
+     {
+      "tool": "office_data_snapshot",
+      "score": 0.4475,
+      "semantic": 0.4678,
+      "lexical": 0.2625,
+      "history_rate": 0.8571,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "orders",
+       "inventory",
+       "customer"
+      ],
+      "cold_start": false,
+      "history_calls": 10,
+      "order": 0
+     },
+     {
+      "tool": "office_analyze_sheet",
+      "score": 0.3348,
+      "semantic": 0.3869,
+      "lexical": 0.0955,
+      "history_rate": 0.6842,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "orders"
+      ],
+      "cold_start": false,
+      "history_calls": 15,
+      "order": 1
+     }
+    ],
+    "method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_eba5ab3c7cfc4836a96cb14883c55200",
+   "seq": 88,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Decider",
+   "type": "decider.decision",
+   "occurred_at": "2026-12-17T12:02:34.074123+00:00",
+   "payload": {
+    "questions": [
+     {
+      "name": "tool_route",
+      "kind": "choice",
+      "options": [
+       "office_data_snapshot",
+       "office_analyze_sheet"
+      ]
+     }
+    ],
+    "input_summary": "步骤：建立经营数据基线；期望产出：获取授权范围内的数据，检查完整性与口径，形成宠物用品类目销售、订单、客单价及周期对比基线；记录数据来源、统计范围和缺失指标。；必需证据：[]；已有证据数：5；候选工具：office_data_snapshot、office_analyze_sheet",
+    "answers": [
+     {
+      "name": "tool_route",
+      "kind": "choice",
+      "backend": "heuristic",
+      "choice": "office_data_snapshot",
+      "probabilities": {
+       "office_data_snapshot": 0.6,
+       "office_analyze_sheet": 0.4
+      }
+     }
+    ],
+    "backend": "heuristic",
+    "heuristic": true,
+    "malformed": false,
+    "latency_ms": 0,
+    "model_role": "decider",
+    "note": "decider_model_not_enabled"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4f1a132a01ad421d969dc19c5ddb04f5",
+   "seq": 89,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "tool.parallel_started",
+   "occurred_at": "2026-12-17T12:02:34.112433+00:00",
+   "payload": {
+    "step_id": "s2",
+    "tools": [
+     "office_data_snapshot",
+     "office_analyze_sheet"
+    ],
+    "group_size": 2,
+    "note": "无依赖工具并发取证（单飞去重，写工具不入组）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_096f6f417c9b4f208269ecc67e288ec9",
+   "seq": 90,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "tool.args_repaired",
+   "occurred_at": "2026-12-17T12:02:34.212994+00:00",
+   "payload": {
+    "tool": "office_data_snapshot",
+    "tool_call_id": "run_a5801249cc234f5e:s2:office_data_snapshot:c18f043eee400573",
+    "first_try_ok": true,
+    "filled": [
+     {
+      "param": "days",
+      "value": 18,
+      "source": "merchant_memory",
+      "memory_id": "mmem_f72ddeb8b5364a51",
+      "note": "商家记忆填参（上下文引用，非业务证据）"
+     }
+    ],
+    "repair_rounds": [],
+    "errors": [],
+    "note": "记忆填参/参数修复在网关外完成，来源已明示",
+    "item_id": "run_a5801249cc234f5e:s2:office_data_snapshot:c18f043eee400573"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a54188cf2a564bcfbb5f99b8e293c0fe",
+   "seq": 91,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "tool.args_repaired",
+   "occurred_at": "2026-12-17T12:02:34.225000+00:00",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_a5801249cc234f5e:s2:office_analyze_sheet:44136fa355b3678a",
+    "first_try_ok": false,
+    "filled": [],
+    "repair_rounds": [
+     {
+      "round": 1,
+      "fixes": [],
+      "errors_after": [
+       "缺少必填参数 csv_text"
+      ],
+      "model_used": false
+     },
+     {
+      "round": 2,
+      "fixes": [],
+      "errors_after": [
+       "缺少必填参数 csv_text"
+      ],
+      "model_used": false
+     }
+    ],
+    "errors": [
+     "缺少必填参数 csv_text"
+    ],
+    "note": "记忆填参/参数修复在网关外完成，来源已明示",
+    "item_id": "run_a5801249cc234f5e:s2:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9bc6cc907564446d961e64c3f2cc16b9",
+   "seq": 92,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:34.306071+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 3,
+     "steps_used": 1,
+     "tool_calls_reserved": 10,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e3087a5642be47238834671ded20e547",
+   "seq": 93,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:34.317931+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 3,
+     "steps_used": 1,
+     "tool_calls_reserved": 10,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5ae3ce12410f4db59f4cd906ff1c5f2d",
+   "seq": 94,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T12:02:34.380131+00:00",
+   "payload": {
+    "tool": "office_data_snapshot",
+    "tool_call_id": "run_a5801249cc234f5e:s2:office_data_snapshot:c18f043eee400573",
+    "args_summary": "days=18",
+    "args_keys": [
+     "days"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s2:office_data_snapshot:c18f043eee400573"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_baa1def6877146c48ca1b439ee56e5db",
+   "seq": 95,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T12:02:34.392237+00:00",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_a5801249cc234f5e:s2:office_analyze_sheet:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s2:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_54a52f4035434856abcc7daad0eda453",
+   "seq": 96,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "tool.failed",
+   "occurred_at": "2026-12-17T12:02:34.506360+00:00",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_a5801249cc234f5e:s2:office_analyze_sheet:44136fa355b3678a",
+    "status": "failed",
+    "human_summary": "office_analyze_sheet 未能完成：schema_invalid: 缺少必填参数 csv_text",
+    "detail": "schema_invalid: 缺少必填参数 csv_text",
+    "summary": "schema_invalid: 缺少必填参数 csv_text",
+    "context_summary": "",
+    "compression": null,
+    "param_first_try_ok": false,
+    "evidence_summary": {
+     "count": 0,
+     "items": [],
+     "sources": [],
+     "note": "工具失败，无证据产出"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 15,
+    "error": "schema_invalid: 缺少必填参数 csv_text",
+    "error_kind": "schema_invalid",
+    "retryable": true,
+    "suggested_action": "修正参数后重试（按工具参数 schema 补齐必填项/改类型）",
+    "fallback_tools": [
+     "office_data_snapshot"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s2:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_bb4f77de8f6343a4a10d4c7b428b5007",
+   "seq": 97,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T12:02:34.574463+00:00",
+   "payload": {
+    "tool": "office_data_snapshot",
+    "tool_call_id": "run_a5801249cc234f5e:s2:office_data_snapshot:c18f043eee400573",
+    "blob_id": "blob:1329b8d81a0cb9c69580588a",
+    "content_hash": "1329b8d81a0cb9c69580588aec7630566c92de9fff011381f84cd0fe2f97503e",
+    "compression_ratio": 0.8105,
+    "key_retention": 0.6667,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_a5801249cc234f5e:s2:office_data_snapshot:c18f043eee400573"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_104c4b35a35841f98af144891268ec20",
+   "seq": 98,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T12:02:34.616234+00:00",
+   "payload": {
+    "tool": "office_data_snapshot",
+    "tool_call_id": "run_a5801249cc234f5e:s2:office_data_snapshot:c18f043eee400573",
+    "status": "succeeded",
+    "human_summary": "已完成 office_data_snapshot",
+    "detail": "date_from=2026-11-29，date_to=2026-12-17，domains{…}，generated_at=2026-12-17T12:02:34.406389+00:，window_days=18",
+    "summary": "date_from=2026-11-29，date_to=2026-12-17，domains{…}，generated_at=2026-12-17T12:02:34.406389+00:，window_days=18",
+    "context_summary": "{\"generated_at\": \"2026-12-17T12:02:34.406389+00:00\", \"window_days\": 18, \"date_from\": \"2026-11-29\", \"date_to\": \"2026-12-17\", \"domains\": {\"sales\": {\"source\": \"销售记录（sales_records）\", \"ok\": true, \"data\": {\"date_from\": \"2026-11-29\", \"date_to\": \"2026-12-17\", \"record_count\": 5, \"total_quantity\": 6.0, \"total_amount\": 605.8, \"total_refund\": 0, \"refund_rate\": 0.0, \"top_products\": \"[{\\\"product\\\": \\\"宠物喂食器 Pro\\\", \\\"quantity\\\": 2.0, \\\"amount\\\": 398.0, \\\"refund_amount\\\": 0.0, \\\"refund_rate\\\": 0.0}, {\\\"product\\\": \\\"车载收纳…[截断,原文390字]\", \"by_category\": \"[{\\\"category\\\": \\\"未分类\\\", \\\"quantity\\\": 6.0, \\\"amount\\\": 605.8…[截断,原文2279字]",
+    "compression": {
+     "blob_id": "blob:1329b8d81a0cb9c69580588a",
+     "content_hash": "1329b8d81a0cb9c69580588aec7630566c92de9fff011381f84cd0fe2f97503e",
+     "compression_ratio": 0.8105,
+     "key_retention": 0.6667,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 1,
+     "items": [],
+     "sources": [
+      "office_data_snapshot"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 29,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s2:office_data_snapshot:c18f043eee400573"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_14332e7418874fd789bce3992d76f0e1",
+   "seq": 99,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:34.658607+00:00",
+   "payload": {
+    "source": "office_data_snapshot",
+    "summary": "{'generated_at': '2026-12-17T12:02:34.406389+00:00', 'window_days': 18, 'date_from': '2026-11-29', 'date_to': '2026-12-17', 'domains': {'sales': {'ok': True, 'source': '销售记录（sales_records）', 'data': {",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_1901f50455c44cc9"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2be7e5788a644be59f3418312a95e6a6",
+   "seq": 100,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "requery.started",
+   "occurred_at": "2026-12-17T12:02:34.696777+00:00",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "step_id": "s2",
+    "gap": {
+     "failed_tools": [
+      "office_analyze_sheet"
+     ],
+     "evidence_count": 6
+    },
+    "origin": {
+     "step_id": "s2",
+     "note": "工具 office_analyze_sheet 未产出证据，后续补查取证"
+    },
+    "reason": "本步工具失败后补查取证",
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c6746fbcbe2841a79e55de805a4634fb",
+   "seq": 101,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:34.756455+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_6dfc4506_ev_e3653eb11c76440c",
+    "source": "child_run:run_8ca2f5256dfc4506",
+    "summary": "获取授权范围内的数据，检查完整性与口径，形成宠物用品类目销售、订单、客单价及周期对比基线；记录数据来源、统计范围和缺失指标。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ee86b602ca5d4b8fb84ac2a1d653e2bd",
+   "seq": 102,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:34.795897+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_6dfc4506_ev_72bf094748084bdf",
+    "source": "child_run:run_8ca2f5256dfc4506",
+    "summary": "获取授权范围内的数据，检查完整性与口径，形成宠物用品类目销售、订单、客单价及周期对比基线；记录数据来源、统计范围和缺失指标。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d5633f62dd874fe7a17d712977989e6a",
+   "seq": 103,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:34.834141+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_6dfc4506_ev_4bdb056a7b454fd3",
+    "source": "child_run:run_8ca2f5256dfc4506",
+    "summary": "获取授权范围内的数据，检查完整性与口径，形成宠物用品类目销售、订单、客单价及周期对比基线；记录数据来源、统计范围和缺失指标。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_bde3b4cad4b34f68bbaf39bc2e23c4e4",
+   "seq": 104,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:34.875663+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_6dfc4506_ev_3fd874f535494c8f",
+    "source": "child_run:run_8ca2f5256dfc4506",
+    "summary": "获取授权范围内的数据，检查完整性与口径，形成宠物用品类目销售、订单、客单价及周期对比基线；记录数据来源、统计范围和缺失指标。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cd21788672a548b4b7efb60bc2446d3b",
+   "seq": 105,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:34.915900+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_6dfc4506_ev_fcd3f3a1050d4e75",
+    "source": "child_run:run_8ca2f5256dfc4506",
+    "summary": "获取授权范围内的数据，检查完整性与口径，形成宠物用品类目销售、订单、客单价及周期对比基线；记录数据来源、统计范围和缺失指标。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0219a3a124544bd181bb7d255260a715",
+   "seq": 106,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:34.955042+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_6dfc4506_ev_1901f50455c44cc9",
+    "source": "child_run:run_8ca2f5256dfc4506",
+    "summary": "获取授权范围内的数据，检查完整性与口径，形成宠物用品类目销售、订单、客单价及周期对比基线；记录数据来源、统计范围和缺失指标。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8c5c42e6d49e4961933d581ebdb1c036",
+   "seq": 107,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:35.055714+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 2,
+     "steps_used": 2,
+     "tool_calls_reserved": 10,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d9ba0cc2cbc34df1b984668455271d71",
+   "seq": 108,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T12:02:35.150236+00:00",
+   "payload": {
+    "child_run_id": "run_8ca2f5256dfc4506",
+    "role": "Analyst",
+    "step_id": "s2",
+    "summary": "获取授权范围内的数据，检查完整性与口径，形成宠物用品类目销售、订单、客单价及周期对比基线；记录数据来源、统计范围和缺失指标。",
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_6dfc4506_ev_e3653eb11c76440c",
+     "ev_merge_6dfc4506_ev_72bf094748084bdf",
+     "ev_merge_6dfc4506_ev_4bdb056a7b454fd3",
+     "ev_merge_6dfc4506_ev_3fd874f535494c8f",
+     "ev_merge_6dfc4506_ev_fcd3f3a1050d4e75",
+     "ev_merge_6dfc4506_ev_1901f50455c44cc9"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_05066248171b405fb404c4690bb1e8f5",
+   "seq": 109,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T12:02:35.193425+00:00",
+   "payload": {
+    "round": 2,
+    "phase": "step_end",
+    "step_id": "s2",
+    "present_kinds": [
+     "case",
+     "list_data_sources",
+     "office_data_snapshot",
+     "query_connector_status"
+    ],
+    "missing_kinds": [],
+    "sufficient": true,
+    "note": "步末证据 6 条，独立来源 5 个，置信度 0.5",
+    "decision": "continue",
+    "thinking_decision": "continue",
+    "confidence": 0.5,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 5 个 +0.25",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 3 条 -0.30"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [
+      "ev_3fd874f535494c8f",
+      "ev_fcd3f3a1050d4e75"
+     ],
+     "produces_evidence_ids": [
+      "ev_1901f50455c44cc9"
+     ]
+    },
+    "independent_source_count": 5,
+    "independent_sources": [
+     "child_run:run_8a08462d31624615",
+     "child_run:run_8ca2f5256dfc4506",
+     "list_data_sources",
+     "office_data_snapshot",
+     "query_connector_status"
+    ],
+    "evidence_count": 6,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_230b73eec06348faaa1fd81b04a2c48e",
+   "seq": 110,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:35.289215+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 3,
+     "steps_used": 2,
+     "tool_calls_reserved": 10,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e178240bed3e45548b4849e0317174ee",
+   "seq": 111,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:35.344061+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 4,
+     "steps_used": 2,
+     "tool_calls_reserved": 14,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cdddff62713541d7aa523b13d40fbedf",
+   "seq": 112,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T12:02:35.502232+00:00",
+   "payload": {
+    "child_run_id": "run_91e1d74956da45e9",
+    "role": "Orders",
+    "step_id": "s3",
+    "sub_goal": "依据授权工具实际返回的结果识别取消、退款、延迟履约等异常，保留可核验的订单与金额证据；工具未覆盖的指标交由后续分析步骤处理或标记缺失，不创建工单。",
+    "allowed_tools": [
+     "orders.anomaly_scan"
+    ],
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a990b3719ab54ffb8ce506629a14ccc5",
+   "seq": 113,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T12:02:35.540126+00:00",
+   "payload": {
+    "child_run_id": "run_91e1d74956da45e9",
+    "role": "Orders",
+    "step_id": "s3"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_15cd3d207c124dfb9d29e3df33b47504",
+   "seq": 114,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "type": "tool.routed",
+   "occurred_at": "2026-12-17T12:02:35.657683+00:00",
+   "payload": {
+    "step_id": "s3",
+    "ranked": [
+     {
+      "tool": "orders.anomaly_scan",
+      "score": 0.5282,
+      "semantic": 0.6424,
+      "lexical": 0.1854,
+      "history_rate": 0.9636,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "orders"
+      ],
+      "cold_start": false,
+      "history_calls": 51,
+      "order": 0
+     }
+    ],
+    "method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d099230ec4094b9389d528f7479bceed",
+   "seq": 115,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:35.873227+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 4,
+     "steps_used": 2,
+     "tool_calls_reserved": 15,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4e62ca41df274710aa9dd5d3bf47d7d4",
+   "seq": 116,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T12:02:35.913237+00:00",
+   "payload": {
+    "tool": "orders.anomaly_scan",
+    "tool_call_id": "run_a5801249cc234f5e:s3:orders.anomaly_scan:9789fa868556a720",
+    "args_summary": "days=7",
+    "args_keys": [
+     "days"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s3:orders.anomaly_scan:9789fa868556a720"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3d0f40e3008a41f29e370aa13b1ee1a4",
+   "seq": 117,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T12:02:36.037184+00:00",
+   "payload": {
+    "tool": "orders.anomaly_scan",
+    "tool_call_id": "run_a5801249cc234f5e:s3:orders.anomaly_scan:9789fa868556a720",
+    "blob_id": "blob:a73b188d5688d3ee9ef829c7",
+    "content_hash": "a73b188d5688d3ee9ef829c790434a3e14b9676498ae5cf5449c37ade865e6a6",
+    "compression_ratio": 0.6955,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_a5801249cc234f5e:s3:orders.anomaly_scan:9789fa868556a720"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6d48d87b448e41a0b03a3161aed72f36",
+   "seq": 118,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T12:02:36.076864+00:00",
+   "payload": {
+    "tool": "orders.anomaly_scan",
+    "tool_call_id": "run_a5801249cc234f5e:s3:orders.anomaly_scan:9789fa868556a720",
+    "status": "succeeded",
+    "human_summary": "已扫描 5 条订单，发现异常 8 条",
+    "detail": "anomalies×8，basis_note=规则巡检口径：超时未发货=待发货且下单超阈值；退款激增=近N，params{…}，scanned_at=2026-12-17T12:02:35.928394+00:，summary{…}，total_orders_scanned=5",
+    "summary": "anomalies×8，basis_note=规则巡检口径：超时未发货=待发货且下单超阈值；退款激增=近N，params{…}，scanned_at=2026-12-17T12:02:35.928394+00:，summary{…}，total_orders_scanned=5",
+    "context_summary": "{\"scanned_at\": \"2026-12-17T12:02:35.928394+00:00\", \"params\": {\"overdue_hours\": 48, \"refund_window_days\": 7, \"refund_spike_ratio\": 1.5}, \"basis_note\": \"规则巡检口径：超时未发货=待发货且下单超阈值；退款激增=近N天退款率较前周期突升；地址异常=省市缺失或含异常标记。\", \"total_orders_scanned\": 5, \"anomalies\": [{\"type\": \"overdue_ship\", \"type_label\": \"超时未发货\", \"severity\": \"high\", \"order_id\": 2, \"order_no\": \"BL-001\", \"platform\": \"taobao\", \"platform_label\": \"淘宝\", \"product_name\": \"宠物喂食器 Pro\", \"evidence\": {\"ordered_at\": \"2026-12-10T11:03:37.164409+00:00\", \"age_hours\": 169.0, \"threshold_hours\": 48}, \"basis\": \"待发货且下单距今 169.0 小时 > 阈值 48 小时\", \"suggestion\": \"优先安排发…[截断,原文2124字]",
+    "compression": {
+     "blob_id": "blob:a73b188d5688d3ee9ef829c7",
+     "content_hash": "a73b188d5688d3ee9ef829c790434a3e14b9676498ae5cf5449c37ade865e6a6",
+     "compression_ratio": 0.6955,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 8,
+     "items": [],
+     "sources": [
+      "orders.anomaly_scan"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 4,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s3:orders.anomaly_scan:9789fa868556a720"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_79551cd76c22410784e76bf1007ec707",
+   "seq": 119,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:36.119910+00:00",
+   "payload": {
+    "source": "orders.anomaly_scan",
+    "summary": "{'scanned_at': '2026-12-17T12:02:35.928394+00:00', 'params': {'overdue_hours': 48, 'refund_window_days': 7, 'refund_spike_ratio': 1.5}, 'basis_note': '规则巡检口径：超时未发货=待发货且下单超阈值；退款激增=近N天退款率较前周期突升；地址异常=省市缺",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_9b33d22dacaf43bf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0a4540cd8787468da8773fe2b01e59ca",
+   "seq": 120,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:36.182815+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_56da45e9_ev_e3653eb11c76440c",
+    "source": "child_run:run_91e1d74956da45e9",
+    "summary": "依据授权工具实际返回的结果识别取消、退款、延迟履约等异常，保留可核验的订单与金额证据；工具未覆盖的指标交由后续分析步骤处理或标记缺失，不创建工单。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7ec27532228f4dd482d33b47a397eccb",
+   "seq": 121,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:36.224388+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_56da45e9_ev_72bf094748084bdf",
+    "source": "child_run:run_91e1d74956da45e9",
+    "summary": "依据授权工具实际返回的结果识别取消、退款、延迟履约等异常，保留可核验的订单与金额证据；工具未覆盖的指标交由后续分析步骤处理或标记缺失，不创建工单。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cc1160ee7417484c92aadf1311e10eac",
+   "seq": 122,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:36.263860+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_56da45e9_ev_4bdb056a7b454fd3",
+    "source": "child_run:run_91e1d74956da45e9",
+    "summary": "依据授权工具实际返回的结果识别取消、退款、延迟履约等异常，保留可核验的订单与金额证据；工具未覆盖的指标交由后续分析步骤处理或标记缺失，不创建工单。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7be221ad733d43609ab71fbb02dbe0bc",
+   "seq": 123,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:36.306231+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_56da45e9_ev_3fd874f535494c8f",
+    "source": "child_run:run_91e1d74956da45e9",
+    "summary": "依据授权工具实际返回的结果识别取消、退款、延迟履约等异常，保留可核验的订单与金额证据；工具未覆盖的指标交由后续分析步骤处理或标记缺失，不创建工单。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cb26c30372ec43608f706d19c7f6df7e",
+   "seq": 124,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:36.347401+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_56da45e9_ev_fcd3f3a1050d4e75",
+    "source": "child_run:run_91e1d74956da45e9",
+    "summary": "依据授权工具实际返回的结果识别取消、退款、延迟履约等异常，保留可核验的订单与金额证据；工具未覆盖的指标交由后续分析步骤处理或标记缺失，不创建工单。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_337e15a177424287820f407dc5ebc003",
+   "seq": 125,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:36.389605+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_56da45e9_ev_1901f50455c44cc9",
+    "source": "child_run:run_91e1d74956da45e9",
+    "summary": "依据授权工具实际返回的结果识别取消、退款、延迟履约等异常，保留可核验的订单与金额证据；工具未覆盖的指标交由后续分析步骤处理或标记缺失，不创建工单。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f413ff2bd41f421da15f8be1af64b301",
+   "seq": 126,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:36.431190+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_56da45e9_ev_9b33d22dacaf43bf",
+    "source": "child_run:run_91e1d74956da45e9",
+    "summary": "依据授权工具实际返回的结果识别取消、退款、延迟履约等异常，保留可核验的订单与金额证据；工具未覆盖的指标交由后续分析步骤处理或标记缺失，不创建工单。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_78f52fbd219e451a8ac955d62c679532",
+   "seq": 127,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:36.542769+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 3,
+     "steps_used": 3,
+     "tool_calls_reserved": 15,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_78adb1ac9ba1403c9490f62c84468c08",
+   "seq": 128,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Orders",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T12:02:36.641777+00:00",
+   "payload": {
+    "child_run_id": "run_91e1d74956da45e9",
+    "role": "Orders",
+    "step_id": "s3",
+    "summary": "依据授权工具实际返回的结果识别取消、退款、延迟履约等异常，保留可核验的订单与金额证据；工具未覆盖的指标交由后续分析步骤处理或标记缺失，不创建工单。",
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9",
+     "ev_9b33d22dacaf43bf"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_56da45e9_ev_e3653eb11c76440c",
+     "ev_merge_56da45e9_ev_72bf094748084bdf",
+     "ev_merge_56da45e9_ev_4bdb056a7b454fd3",
+     "ev_merge_56da45e9_ev_3fd874f535494c8f",
+     "ev_merge_56da45e9_ev_fcd3f3a1050d4e75",
+     "ev_merge_56da45e9_ev_1901f50455c44cc9",
+     "ev_merge_56da45e9_ev_9b33d22dacaf43bf"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ba7f21890f0c4731816bec5ee3089c12",
+   "seq": 129,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "assumption.verified",
+   "occurred_at": "2026-12-17T12:02:36.687384+00:00",
+   "payload": {
+    "assumption_id": "assumption:time_range",
+    "label": "时间范围默认近 7 天",
+    "from_status": "pending",
+    "to_status": "verified",
+    "assumed_value": null,
+    "corrected_value": null,
+    "evidence_id": "ev_9b33d22dacaf43bf",
+    "affected_step_ids": [
+     "scan_orders",
+     "scan_inventory"
+    ],
+    "requires_replan": false,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6beedbe27cfc4d529bdd14b120f91671",
+   "seq": 130,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "assumption.verified",
+   "occurred_at": "2026-12-17T12:02:36.726385+00:00",
+   "payload": {
+    "assumption_id": "assumption:shop_scope",
+    "label": "shop_scope",
+    "from_status": "pending",
+    "to_status": "verified",
+    "assumed_value": "全店",
+    "corrected_value": null,
+    "evidence_id": "ev_9b33d22dacaf43bf",
+    "affected_step_ids": [
+     "scan_orders",
+     "scan_inventory",
+     "review"
+    ],
+    "requires_replan": false,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ef2890019d5c420b884c1a239cba4a18",
+   "seq": 131,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T12:02:36.768091+00:00",
+   "payload": {
+    "round": 3,
+    "phase": "step_end",
+    "step_id": "s3",
+    "present_kinds": [
+     "case",
+     "list_data_sources",
+     "office_data_snapshot",
+     "orders.anomaly_scan",
+     "query_connector_status"
+    ],
+    "missing_kinds": [],
+    "sufficient": true,
+    "note": "步末证据 7 条，独立来源 7 个，置信度 0.7",
+    "decision": "continue",
+    "thinking_decision": "continue",
+    "confidence": 0.7,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 7 个 +0.25",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 1 条 -0.10"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [
+     {
+      "assumption_id": "assumption:time_range",
+      "label": "时间范围默认近 7 天",
+      "from_status": "pending",
+      "to_status": "verified",
+      "assumed_value": null,
+      "corrected_value": null,
+      "evidence_id": "ev_9b33d22dacaf43bf",
+      "affected_step_ids": [
+       "scan_orders",
+       "scan_inventory"
+      ],
+      "requires_replan": false
+     },
+     {
+      "assumption_id": "assumption:shop_scope",
+      "label": "shop_scope",
+      "from_status": "pending",
+      "to_status": "verified",
+      "assumed_value": "全店",
+      "corrected_value": null,
+      "evidence_id": "ev_9b33d22dacaf43bf",
+      "affected_step_ids": [
+       "scan_orders",
+       "scan_inventory",
+       "review"
+      ],
+      "requires_replan": false
+     }
+    ],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [
+      "ev_1901f50455c44cc9"
+     ],
+     "produces_evidence_ids": [
+      "ev_9b33d22dacaf43bf"
+     ]
+    },
+    "independent_source_count": 7,
+    "independent_sources": [
+     "child_run:run_8a08462d31624615",
+     "child_run:run_8ca2f5256dfc4506",
+     "child_run:run_91e1d74956da45e9",
+     "list_data_sources",
+     "office_data_snapshot",
+     "orders.anomaly_scan",
+     "query_connector_status"
+    ],
+    "evidence_count": 7,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a82b3716588342918e565daed74f9255",
+   "seq": 132,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:36.859097+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 4,
+     "steps_used": 3,
+     "tool_calls_reserved": 15,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_02703ffb9ac24d4b9e4c5c881f495dd3",
+   "seq": 133,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:36.914473+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 5,
+     "steps_used": 3,
+     "tool_calls_reserved": 19,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1af0bdc5cb014d0f858926d8be354d2a",
+   "seq": 134,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T12:02:37.092238+00:00",
+   "payload": {
+    "child_run_id": "run_5e5a2471fa224924",
+    "role": "Inventory",
+    "step_id": "s4",
+    "sub_goal": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。",
+    "allowed_tools": [
+     "inventory.overview",
+     "inventory.low_stock"
+    ],
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9",
+     "ev_9b33d22dacaf43bf"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ed1e42d724d94adb8c2b3b4817db5602",
+   "seq": 135,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T12:02:37.134086+00:00",
+   "payload": {
+    "child_run_id": "run_5e5a2471fa224924",
+    "role": "Inventory",
+    "step_id": "s4"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fa62b855162b40059819e57b3b302983",
+   "seq": 136,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "type": "tool.routed",
+   "occurred_at": "2026-12-17T12:02:37.208956+00:00",
+   "payload": {
+    "step_id": "s4",
+    "ranked": [
+     {
+      "tool": "inventory.low_stock",
+      "score": 0.5248,
+      "semantic": 0.642,
+      "lexical": 0.1739,
+      "history_rate": 0.9623,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "inventory"
+      ],
+      "cold_start": false,
+      "history_calls": 49,
+      "order": 1
+     },
+     {
+      "tool": "inventory.overview",
+      "score": 0.5026,
+      "semantic": 0.5882,
+      "lexical": 0.1818,
+      "history_rate": 0.9623,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "inventory"
+      ],
+      "cold_start": false,
+      "history_calls": 49,
+      "order": 0
+     }
+    ],
+    "method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d92ae41c89d64c889f02c1004cad968b",
+   "seq": 137,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Decider",
+   "type": "decider.decision",
+   "occurred_at": "2026-12-17T12:02:37.294993+00:00",
+   "payload": {
+    "questions": [
+     {
+      "name": "tool_route",
+      "kind": "choice",
+      "options": [
+       "inventory.low_stock",
+       "inventory.overview"
+      ]
+     }
+    ],
+    "input_summary": "步骤：复盘库存结构与缺货风险；期望产出：获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。；必需证据：[]；已有证据数：7；候选工具：inventory.low_stock、inventory.overview",
+    "answers": [
+     {
+      "name": "tool_route",
+      "kind": "choice",
+      "backend": "heuristic",
+      "choice": "inventory.low_stock",
+      "probabilities": {
+       "inventory.low_stock": 0.5455,
+       "inventory.overview": 0.4545
+      }
+     }
+    ],
+    "backend": "heuristic",
+    "heuristic": true,
+    "malformed": false,
+    "latency_ms": 0,
+    "model_role": "decider",
+    "note": "decider_model_not_enabled"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_419010d662504364927337758a157034",
+   "seq": 138,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "type": "tool.parallel_started",
+   "occurred_at": "2026-12-17T12:02:37.335182+00:00",
+   "payload": {
+    "step_id": "s4",
+    "tools": [
+     "inventory.low_stock",
+     "inventory.overview"
+    ],
+    "group_size": 2,
+    "note": "无依赖工具并发取证（单飞去重，写工具不入组）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_dbd46e8de790440c985ffe71f5def963",
+   "seq": 139,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:37.460314+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 5,
+     "steps_used": 3,
+     "tool_calls_reserved": 20,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c6078c13c97941878e7ab4ebbef27f75",
+   "seq": 140,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:37.472857+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 5,
+     "steps_used": 3,
+     "tool_calls_reserved": 20,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5fd13429d79d423e9378dbbf68749651",
+   "seq": 141,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T12:02:37.534032+00:00",
+   "payload": {
+    "tool": "inventory.low_stock",
+    "tool_call_id": "run_a5801249cc234f5e:s4:inventory.low_stock:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s4:inventory.low_stock:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0e67d6c505d9493abf82c24a91a9f9ac",
+   "seq": 142,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T12:02:37.546626+00:00",
+   "payload": {
+    "tool": "inventory.overview",
+    "tool_call_id": "run_a5801249cc234f5e:s4:inventory.overview:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s4:inventory.overview:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e081f418034c4aeba98cbd9e740ff27e",
+   "seq": 143,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T12:02:37.736676+00:00",
+   "payload": {
+    "tool": "inventory.low_stock",
+    "tool_call_id": "run_a5801249cc234f5e:s4:inventory.low_stock:44136fa355b3678a",
+    "status": "succeeded",
+    "human_summary": "已检查库存：低库存 3 个 SKU",
+    "detail": "channel_filter=，channels×0，data_as_of=2026-12-17T12:02:37.567117+00:，generated_at=2026-12-17T12:02:37.567128+00:，items×3，layer_basis=数量口径：在手=台账库存；已占用=待发货订单匹配数量（按 S",
+    "summary": "channel_filter=，channels×0，data_as_of=2026-12-17T12:02:37.567117+00:，generated_at=2026-12-17T12:02:37.567128+00:，items×3，layer_basis=数量口径：在手=台账库存；已占用=待发货订单匹配数量（按 S",
+    "context_summary": "{\"total\": 3, \"items\": [{\"source\": \"manual\", \"created_at\": \"2026-12-15T15:41:31.063314+00:00\", \"updated_at\": \"2026-12-15T15:41:31.063314+00:00\", \"id\": \"sku-770a05defa\", \"sku_code\": \"SKU-1\", \"product_name\": \"车载香氛\", \"spec\": \"\", \"quantity\": 2, \"alert_threshold\": 10, \"warehouse\": \"\", \"channel\": \"\", \"low_stock\": true, \"shortage_to_threshold\": 8, \"on_hand\": 2, \"committed\": 2, \"in_transit\": 0, \"available\": 0, \"sales_qty_30d\": 2.0, \"daily_avg_30d\": 0.067, \"sellable_days\": 29.9, \"sellable_note\": null}, {\"source\": \"manual\", \"created_at\": \"2026-12-15T15:41:31.534861+00:00\", \"updated_at\": \"2026-12-15T15:41…[截断,原文1864字]",
+    "compression": {
+     "blob_id": "blob:32c108341b55b891faddf55e",
+     "content_hash": "32c108341b55b891faddf55ee565c2d91158862c9ac309f0c7c9747300c96400",
+     "compression_ratio": 1.0,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 3,
+     "items": [],
+     "sources": [
+      "inventory.low_stock"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 7,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s4:inventory.low_stock:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c5130f51f1d24b9ea12b95ac54aedb92",
+   "seq": 144,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T12:02:37.748618+00:00",
+   "payload": {
+    "tool": "inventory.overview",
+    "tool_call_id": "run_a5801249cc234f5e:s4:inventory.overview:44136fa355b3678a",
+    "status": "succeeded",
+    "human_summary": "库存总览：共 4 个 SKU，低库存 3 个",
+    "detail": "data_as_of=2026-12-17T12:02:37.579291+00:，low_stock_count=3，total_skus=4",
+    "summary": "data_as_of=2026-12-17T12:02:37.579291+00:，low_stock_count=3，total_skus=4",
+    "context_summary": "{\"total_skus\": 4, \"low_stock_count\": 3, \"data_as_of\": \"2026-12-17T12:02:37.579291+00:00\"}",
+    "compression": {
+     "blob_id": "blob:1086b0b40d092dd6169ca8a5",
+     "content_hash": "1086b0b40d092dd6169ca8a512cf8f59dfbfa2e804ca97e1a33672577ad78e0a",
+     "compression_ratio": 1.0,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 1,
+     "items": [],
+     "sources": [
+      "inventory.overview"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 6,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s4:inventory.overview:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3d3086ea09c2462eb4d026b4f01f9cb8",
+   "seq": 145,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:37.803032+00:00",
+   "payload": {
+    "source": "inventory.low_stock",
+    "summary": "{'items': [{'id': 'sku-770a05defa', 'sku_code': 'SKU-1', 'product_name': '车载香氛', 'spec': '', 'quantity': 2, 'alert_threshold': 10, 'warehouse': '', 'channel': '', 'source': 'manual', 'created_at': '20",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_f1f97c6caee5416d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_222d0e67d29a489e87b452095390f60b",
+   "seq": 146,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:37.842419+00:00",
+   "payload": {
+    "source": "inventory.overview",
+    "summary": "{'total_skus': 4, 'low_stock_count': 3, 'data_as_of': '2026-12-17T12:02:37.579291+00:00'}",
+    "domain": "",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "evidence_id": "ev_c89dff47d0814a34"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_529b49c89c764cb188f7735c1214531f",
+   "seq": 147,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:37.905381+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_fa224924_ev_e3653eb11c76440c",
+    "source": "child_run:run_5e5a2471fa224924",
+    "summary": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_558615b6c9e24c6288b4ea26c8ae5966",
+   "seq": 148,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:37.948868+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_fa224924_ev_72bf094748084bdf",
+    "source": "child_run:run_5e5a2471fa224924",
+    "summary": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_93a293c309dd47b08c47f0a3ff8d1771",
+   "seq": 149,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:37.990148+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_fa224924_ev_4bdb056a7b454fd3",
+    "source": "child_run:run_5e5a2471fa224924",
+    "summary": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2a605d9a1ab94da2a9ea1147143c2f29",
+   "seq": 150,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:38.034946+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_fa224924_ev_3fd874f535494c8f",
+    "source": "child_run:run_5e5a2471fa224924",
+    "summary": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5c9105ba1f4d4c5793e21064f946e7c6",
+   "seq": 151,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:38.083628+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_fa224924_ev_fcd3f3a1050d4e75",
+    "source": "child_run:run_5e5a2471fa224924",
+    "summary": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_848dcd8140044becb876faca274f8f4c",
+   "seq": 152,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:38.130065+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_fa224924_ev_1901f50455c44cc9",
+    "source": "child_run:run_5e5a2471fa224924",
+    "summary": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_09de4a4af4064ef2bb05a57d5de2e462",
+   "seq": 153,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:38.172181+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_fa224924_ev_9b33d22dacaf43bf",
+    "source": "child_run:run_5e5a2471fa224924",
+    "summary": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_762cd792bcfd442896ce9bd0975fa150",
+   "seq": 154,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:38.214263+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_fa224924_ev_f1f97c6caee5416d",
+    "source": "child_run:run_5e5a2471fa224924",
+    "summary": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_387da39dbbd647cdb89555d5bf815401",
+   "seq": 155,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:38.256767+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_fa224924_ev_c89dff47d0814a34",
+    "source": "child_run:run_5e5a2471fa224924",
+    "summary": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7dda215e8e354b8088dbcbc7ea0cc11d",
+   "seq": 156,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:38.366880+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 4,
+     "steps_used": 4,
+     "tool_calls_reserved": 20,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_14290081bff1450db3ac166285cab72c",
+   "seq": 157,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Inventory",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T12:02:38.469661+00:00",
+   "payload": {
+    "child_run_id": "run_5e5a2471fa224924",
+    "role": "Inventory",
+    "step_id": "s4",
+    "summary": "获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。",
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9",
+     "ev_9b33d22dacaf43bf",
+     "ev_f1f97c6caee5416d",
+     "ev_c89dff47d0814a34"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_fa224924_ev_e3653eb11c76440c",
+     "ev_merge_fa224924_ev_72bf094748084bdf",
+     "ev_merge_fa224924_ev_4bdb056a7b454fd3",
+     "ev_merge_fa224924_ev_3fd874f535494c8f",
+     "ev_merge_fa224924_ev_fcd3f3a1050d4e75",
+     "ev_merge_fa224924_ev_1901f50455c44cc9",
+     "ev_merge_fa224924_ev_9b33d22dacaf43bf",
+     "ev_merge_fa224924_ev_f1f97c6caee5416d",
+     "ev_merge_fa224924_ev_c89dff47d0814a34"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_66e6be5f617949d7b6b18608c2d36b4f",
+   "seq": 158,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T12:02:38.511533+00:00",
+   "payload": {
+    "round": 4,
+    "phase": "step_end",
+    "step_id": "s4",
+    "present_kinds": [
+     "case",
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "office_data_snapshot",
+     "orders.anomaly_scan",
+     "query_connector_status"
+    ],
+    "missing_kinds": [],
+    "sufficient": true,
+    "note": "步末证据 9 条，独立来源 10 个，置信度 0.7",
+    "decision": "continue",
+    "thinking_decision": "continue",
+    "confidence": 0.7,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 10 个 +0.25",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 1 条 -0.10"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [
+      "ev_1901f50455c44cc9"
+     ],
+     "produces_evidence_ids": [
+      "ev_f1f97c6caee5416d",
+      "ev_c89dff47d0814a34"
+     ]
+    },
+    "independent_source_count": 10,
+    "independent_sources": [
+     "child_run:run_5e5a2471fa224924",
+     "child_run:run_8a08462d31624615",
+     "child_run:run_8ca2f5256dfc4506",
+     "child_run:run_91e1d74956da45e9",
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "office_data_snapshot",
+     "orders.anomaly_scan",
+     "query_connector_status"
+    ],
+    "evidence_count": 9,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ecdab230aab7452aa1d766308e3fe63c",
+   "seq": 159,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:38.618451+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 5,
+     "steps_used": 4,
+     "tool_calls_reserved": 20,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a48b7d93471847e9a60ecdf80616c054",
+   "seq": 160,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:38.675163+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 6,
+     "steps_used": 4,
+     "tool_calls_reserved": 24,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c51ccc9910324c84b9c84b61a5bdecb4",
+   "seq": 161,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T12:02:38.856492+00:00",
+   "payload": {
+    "child_run_id": "run_070cf145ca6d4b6a",
+    "role": "Analyst",
+    "step_id": "s5",
+    "sub_goal": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。",
+    "allowed_tools": [
+     "office_analyze_sheet"
+    ],
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9",
+     "ev_9b33d22dacaf43bf",
+     "ev_f1f97c6caee5416d",
+     "ev_c89dff47d0814a34"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_54c1b821d7904e96bf87f8f42b81c690",
+   "seq": 162,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T12:02:38.939817+00:00",
+   "payload": {
+    "child_run_id": "run_070cf145ca6d4b6a",
+    "role": "Analyst",
+    "step_id": "s5"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c25422585d984608a083b4bcc1deaf65",
+   "seq": 163,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "type": "tool.routed",
+   "occurred_at": "2026-12-17T12:02:39.057582+00:00",
+   "payload": {
+    "step_id": "s5",
+    "ranked": [
+     {
+      "tool": "office_analyze_sheet",
+      "score": 0.4152,
+      "semantic": 0.5295,
+      "lexical": 0.1875,
+      "history_rate": 0.65,
+      "required_hit": false,
+      "tags": [
+       "category:perception",
+       "side_effect:read",
+       "orders"
+      ],
+      "cold_start": false,
+      "history_calls": 16,
+      "order": 0
+     }
+    ],
+    "method": "semantic_router_pattern:fastembed_bge_small_zh_512+lexical_tags+history_bayes",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9d0e89141980437ca6a68602486ee9f2",
+   "seq": 164,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "type": "tool.args_repaired",
+   "occurred_at": "2026-12-17T12:02:39.137686+00:00",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_a5801249cc234f5e:s5:office_analyze_sheet:44136fa355b3678a",
+    "first_try_ok": false,
+    "filled": [],
+    "repair_rounds": [
+     {
+      "round": 1,
+      "fixes": [],
+      "errors_after": [
+       "缺少必填参数 csv_text"
+      ],
+      "model_used": false
+     },
+     {
+      "round": 2,
+      "fixes": [],
+      "errors_after": [
+       "缺少必填参数 csv_text"
+      ],
+      "model_used": false
+     }
+    ],
+    "errors": [
+     "缺少必填参数 csv_text"
+    ],
+    "note": "记忆填参/参数修复在网关外完成，来源已明示",
+    "item_id": "run_a5801249cc234f5e:s5:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2d4d2d8f356a4d7dbba1e42f37f81265",
+   "seq": 165,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:39.197241+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 6,
+     "steps_used": 4,
+     "tool_calls_reserved": 25,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b5cc565d723f42a9a32b34e26960ba33",
+   "seq": 166,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T12:02:39.236008+00:00",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_a5801249cc234f5e:s5:office_analyze_sheet:44136fa355b3678a",
+    "args_summary": "（无参数）",
+    "args_keys": [],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s5:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d7a6530f31874642ac0d8addbfefdb14",
+   "seq": 167,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "type": "tool.failed",
+   "occurred_at": "2026-12-17T12:02:39.321334+00:00",
+   "payload": {
+    "tool": "office_analyze_sheet",
+    "tool_call_id": "run_a5801249cc234f5e:s5:office_analyze_sheet:44136fa355b3678a",
+    "status": "failed",
+    "human_summary": "office_analyze_sheet 未能完成：schema_invalid: 缺少必填参数 csv_text",
+    "detail": "schema_invalid: 缺少必填参数 csv_text",
+    "summary": "schema_invalid: 缺少必填参数 csv_text",
+    "context_summary": "",
+    "compression": null,
+    "param_first_try_ok": false,
+    "evidence_summary": {
+     "count": 0,
+     "items": [],
+     "sources": [],
+     "note": "工具失败，无证据产出"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 19,
+    "error": "schema_invalid: 缺少必填参数 csv_text",
+    "error_kind": "schema_invalid",
+    "retryable": true,
+    "suggested_action": "修正参数后重试（按工具参数 schema 补齐必填项/改类型）",
+    "fallback_tools": [
+     "office_data_snapshot"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_a5801249cc234f5e:s5:office_analyze_sheet:44136fa355b3678a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_aa52e558636647c19d6baad96d3e0f48",
+   "seq": 168,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:39.386585+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_ca6d4b6a_ev_e3653eb11c76440c",
+    "source": "child_run:run_070cf145ca6d4b6a",
+    "summary": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_adc0e4d97aba4c93b73d01923e147ea6",
+   "seq": 169,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:39.429443+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_ca6d4b6a_ev_72bf094748084bdf",
+    "source": "child_run:run_070cf145ca6d4b6a",
+    "summary": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3bf6407bbf1b4fd29502e522c4a4c916",
+   "seq": 170,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:39.476801+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_ca6d4b6a_ev_4bdb056a7b454fd3",
+    "source": "child_run:run_070cf145ca6d4b6a",
+    "summary": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_43f9c4bee47d41eba0bed2fab56f4e56",
+   "seq": 171,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:39.524476+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_ca6d4b6a_ev_3fd874f535494c8f",
+    "source": "child_run:run_070cf145ca6d4b6a",
+    "summary": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_bfbedc747182468cb7bfa0fddc2e2649",
+   "seq": 172,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:39.576963+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_ca6d4b6a_ev_fcd3f3a1050d4e75",
+    "source": "child_run:run_070cf145ca6d4b6a",
+    "summary": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ee2e12cecc724a35986d88503d80def4",
+   "seq": 173,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:39.629692+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_ca6d4b6a_ev_1901f50455c44cc9",
+    "source": "child_run:run_070cf145ca6d4b6a",
+    "summary": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9aa9500610aa4218a95f24a30eac9642",
+   "seq": 174,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:39.678420+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_ca6d4b6a_ev_9b33d22dacaf43bf",
+    "source": "child_run:run_070cf145ca6d4b6a",
+    "summary": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_845838ae5549424fa43fc90a1937867a",
+   "seq": 175,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:39.756154+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_ca6d4b6a_ev_f1f97c6caee5416d",
+    "source": "child_run:run_070cf145ca6d4b6a",
+    "summary": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9ec60fa0314242aabbee7bc1ac941993",
+   "seq": 176,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:39.804797+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_ca6d4b6a_ev_c89dff47d0814a34",
+    "source": "child_run:run_070cf145ca6d4b6a",
+    "summary": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2c863d1d0bb946898bd8929d6f171f37",
+   "seq": 177,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:39.922218+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 5,
+     "steps_used": 5,
+     "tool_calls_reserved": 25,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_71fc11deba8b4438ade6da2921be5dfc",
+   "seq": 178,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T12:02:40.021673+00:00",
+   "payload": {
+    "child_run_id": "run_070cf145ca6d4b6a",
+    "role": "Analyst",
+    "step_id": "s5",
+    "summary": "整合经营基线、订单异常和库存结果；在成本与费用数据充分时通过表格分析计算利润贡献并说明口径，结合销量分析库存周转和积压，量化主要问题影响；数据不足时仅报告可验证指标并列出待补数据。",
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9",
+     "ev_9b33d22dacaf43bf",
+     "ev_f1f97c6caee5416d",
+     "ev_c89dff47d0814a34"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_ca6d4b6a_ev_e3653eb11c76440c",
+     "ev_merge_ca6d4b6a_ev_72bf094748084bdf",
+     "ev_merge_ca6d4b6a_ev_4bdb056a7b454fd3",
+     "ev_merge_ca6d4b6a_ev_3fd874f535494c8f",
+     "ev_merge_ca6d4b6a_ev_fcd3f3a1050d4e75",
+     "ev_merge_ca6d4b6a_ev_1901f50455c44cc9",
+     "ev_merge_ca6d4b6a_ev_9b33d22dacaf43bf",
+     "ev_merge_ca6d4b6a_ev_f1f97c6caee5416d",
+     "ev_merge_ca6d4b6a_ev_c89dff47d0814a34"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5820efd255a844cabaffec0b36c6eea6",
+   "seq": 179,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T12:02:40.065116+00:00",
+   "payload": {
+    "round": 5,
+    "phase": "step_end",
+    "step_id": "s5",
+    "present_kinds": [
+     "case",
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "office_data_snapshot",
+     "orders.anomaly_scan",
+     "query_connector_status"
+    ],
+    "missing_kinds": [],
+    "sufficient": true,
+    "note": "步末证据 9 条，独立来源 11 个，置信度 0.7",
+    "decision": "continue",
+    "thinking_decision": "continue",
+    "confidence": 0.7,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 11 个 +0.25",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 1 条 -0.10"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [
+      "ev_1901f50455c44cc9",
+      "ev_9b33d22dacaf43bf",
+      "ev_f1f97c6caee5416d",
+      "ev_c89dff47d0814a34"
+     ],
+     "produces_evidence_ids": []
+    },
+    "independent_source_count": 11,
+    "independent_sources": [
+     "child_run:run_070cf145ca6d4b6a",
+     "child_run:run_5e5a2471fa224924",
+     "child_run:run_8a08462d31624615",
+     "child_run:run_8ca2f5256dfc4506",
+     "child_run:run_91e1d74956da45e9",
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "office_data_snapshot",
+     "orders.anomaly_scan",
+     "query_connector_status"
+    ],
+    "evidence_count": 9,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6e389623721e4a6ba527d55d2ae485ce",
+   "seq": 180,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:40.173383+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 6,
+     "steps_used": 5,
+     "tool_calls_reserved": 25,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e95e3617201b42a18cecbcb3fda45fa2",
+   "seq": 181,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:40.237419+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 7,
+     "steps_used": 5,
+     "tool_calls_reserved": 29,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e9cb2ec2862a4dee88d9d5a91a6849c6",
+   "seq": 182,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": "Critic",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T12:02:40.407474+00:00",
+   "payload": {
+    "child_run_id": "run_0ecb592d44844785",
+    "role": "Critic",
+    "step_id": "s6",
+    "sub_goal": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。",
+    "allowed_tools": [],
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9",
+     "ev_9b33d22dacaf43bf",
+     "ev_f1f97c6caee5416d",
+     "ev_c89dff47d0814a34"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_df639027b5894332b6c641b1ebb833cd",
+   "seq": 183,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": "Critic",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T12:02:40.448671+00:00",
+   "payload": {
+    "child_run_id": "run_0ecb592d44844785",
+    "role": "Critic",
+    "step_id": "s6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5c53951b32fc4fd2aa61096eecb32ac1",
+   "seq": 184,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": "Critic",
+   "type": "tool.routed",
+   "occurred_at": "2026-12-17T12:02:40.489660+00:00",
+   "payload": {
+    "step_id": "s6",
+    "ranked": [],
+    "method": "none",
+    "note": "语义路由排序（历史成功率加权，冷启动先验已标注）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5b5964f49f334a3dae84302dd495f133",
+   "seq": 185,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:40.553441+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_44844785_ev_e3653eb11c76440c",
+    "source": "child_run:run_0ecb592d44844785",
+    "summary": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e2fde42ed879438e8befa7c8a31b4061",
+   "seq": 186,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:40.639592+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_44844785_ev_72bf094748084bdf",
+    "source": "child_run:run_0ecb592d44844785",
+    "summary": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a2efa0d8ef8a48af860c4da8d4d12414",
+   "seq": 187,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:40.683018+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_44844785_ev_4bdb056a7b454fd3",
+    "source": "child_run:run_0ecb592d44844785",
+    "summary": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c0c55acdb3824ccfbe152815a4b42fb7",
+   "seq": 188,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:40.725757+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_44844785_ev_3fd874f535494c8f",
+    "source": "child_run:run_0ecb592d44844785",
+    "summary": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e587e9c2a5154957857640a548f1acd8",
+   "seq": 189,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:40.766011+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_44844785_ev_fcd3f3a1050d4e75",
+    "source": "child_run:run_0ecb592d44844785",
+    "summary": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a275cbd9fad34ff29cfaf6e790824f43",
+   "seq": 190,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:40.805923+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_44844785_ev_1901f50455c44cc9",
+    "source": "child_run:run_0ecb592d44844785",
+    "summary": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5dec186ef7894eda8bec04f8888cd778",
+   "seq": 191,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:40.846367+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_44844785_ev_9b33d22dacaf43bf",
+    "source": "child_run:run_0ecb592d44844785",
+    "summary": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b91c8fb092b14bb4831e9e771ae3032e",
+   "seq": 192,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:40.885687+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_44844785_ev_f1f97c6caee5416d",
+    "source": "child_run:run_0ecb592d44844785",
+    "summary": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8842acdadaac459383fb80e8c52f4881",
+   "seq": 193,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T12:02:40.926900+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_44844785_ev_c89dff47d0814a34",
+    "source": "child_run:run_0ecb592d44844785",
+    "summary": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_659676c475c44e2ab84503ee8450b81c",
+   "seq": 194,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T12:02:41.033239+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.829718,
+     "steps_reserved": 6,
+     "steps_used": 6,
+     "tool_calls_reserved": 29,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_61cd9cdfb8a2461c9cbe5484283cd5a4",
+   "seq": 195,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": "Critic",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T12:02:41.140436+00:00",
+   "payload": {
+    "child_run_id": "run_0ecb592d44844785",
+    "role": "Critic",
+    "step_id": "s6",
+    "summary": "仅依据前序步骤提供的数据证据与分析结果审查结论，不调用工具、不读取新资源；按预期收益、紧迫性、执行成本和可信度排序行动建议，每项列出建议负责人、前置条件和验收指标，将缺乏证据的判断标记为待验证，采购或上架仅作为待授权建议。",
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9",
+     "ev_9b33d22dacaf43bf",
+     "ev_f1f97c6caee5416d",
+     "ev_c89dff47d0814a34"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_44844785_ev_e3653eb11c76440c",
+     "ev_merge_44844785_ev_72bf094748084bdf",
+     "ev_merge_44844785_ev_4bdb056a7b454fd3",
+     "ev_merge_44844785_ev_3fd874f535494c8f",
+     "ev_merge_44844785_ev_fcd3f3a1050d4e75",
+     "ev_merge_44844785_ev_1901f50455c44cc9",
+     "ev_merge_44844785_ev_9b33d22dacaf43bf",
+     "ev_merge_44844785_ev_f1f97c6caee5416d",
+     "ev_merge_44844785_ev_c89dff47d0814a34"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1f8a57bc647e4adea8cf35fd8457b1a6",
+   "seq": 196,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T12:02:41.185562+00:00",
+   "payload": {
+    "round": 6,
+    "phase": "step_end",
+    "step_id": "s6",
+    "present_kinds": [
+     "case",
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "office_data_snapshot",
+     "orders.anomaly_scan",
+     "query_connector_status"
+    ],
+    "missing_kinds": [],
+    "sufficient": true,
+    "note": "步末证据 9 条，独立来源 12 个，置信度 0.7",
+    "decision": "continue",
+    "thinking_decision": "continue",
+    "confidence": 0.7,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 12 个 +0.25",
+     "必需证据覆盖 100% +0.25",
+     "待验证假设 1 条 -0.10"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [],
+     "produces_evidence_ids": []
+    },
+    "independent_source_count": 12,
+    "independent_sources": [
+     "child_run:run_070cf145ca6d4b6a",
+     "child_run:run_0ecb592d44844785",
+     "child_run:run_5e5a2471fa224924",
+     "child_run:run_8a08462d31624615",
+     "child_run:run_8ca2f5256dfc4506",
+     "child_run:run_91e1d74956da45e9",
+     "inventory.low_stock",
+     "inventory.overview",
+     "list_data_sources",
+     "office_data_snapshot",
+     "orders.anomaly_scan",
+     "query_connector_status"
+    ],
+    "evidence_count": 9,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5e06340893e046cc8d3957346364696c",
+   "seq": 197,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.delta",
+   "occurred_at": "2026-12-17T12:02:41.301757+00:00",
+   "payload": {
+    "section_index": 1,
+    "claim_text": "任务预算已耗尽，按已完成步骤（s1、s2、s3、s4、s5、s6）与已收集证据（54 条）给出部分结论；未执行部分未下结论，可提高预算后重跑续完。",
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_merge_31624615_ev_e3653eb11c76440c",
+     "ev_merge_31624615_ev_72bf094748084bdf",
+     "ev_merge_31624615_ev_4bdb056a7b454fd3",
+     "ev_merge_31624615_ev_3fd874f535494c8f",
+     "ev_merge_31624615_ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9",
+     "ev_merge_6dfc4506_ev_e3653eb11c76440c",
+     "ev_merge_6dfc4506_ev_72bf094748084bdf",
+     "ev_merge_6dfc4506_ev_4bdb056a7b454fd3",
+     "ev_merge_6dfc4506_ev_3fd874f535494c8f",
+     "ev_merge_6dfc4506_ev_fcd3f3a1050d4e75",
+     "ev_merge_6dfc4506_ev_1901f50455c44cc9",
+     "ev_9b33d22dacaf43bf",
+     "ev_merge_56da45e9_ev_e3653eb11c76440c",
+     "ev_merge_56da45e9_ev_72bf094748084bdf"
+    ],
+    "section_kind": "budget",
+    "missing": [
+     "预算耗尽，未执行步骤的结论缺失"
+    ],
+    "execution_mode": "rule",
+    "item_id": "conclusion_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e3543f2e0ec04eb9acf4ea58aa1112fa",
+   "seq": 198,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.emitted",
+   "occurred_at": "2026-12-17T12:02:41.343005+00:00",
+   "payload": {
+    "status": "concluded",
+    "verdict": "partial",
+    "execution_mode": "rule",
+    "evidence_ids": [
+     "ev_e3653eb11c76440c",
+     "ev_72bf094748084bdf",
+     "ev_4bdb056a7b454fd3",
+     "ev_3fd874f535494c8f",
+     "ev_fcd3f3a1050d4e75",
+     "ev_merge_31624615_ev_e3653eb11c76440c",
+     "ev_merge_31624615_ev_72bf094748084bdf",
+     "ev_merge_31624615_ev_4bdb056a7b454fd3",
+     "ev_merge_31624615_ev_3fd874f535494c8f",
+     "ev_merge_31624615_ev_fcd3f3a1050d4e75",
+     "ev_1901f50455c44cc9",
+     "ev_merge_6dfc4506_ev_e3653eb11c76440c",
+     "ev_merge_6dfc4506_ev_72bf094748084bdf",
+     "ev_merge_6dfc4506_ev_4bdb056a7b454fd3",
+     "ev_merge_6dfc4506_ev_3fd874f535494c8f",
+     "ev_merge_6dfc4506_ev_fcd3f3a1050d4e75",
+     "ev_merge_6dfc4506_ev_1901f50455c44cc9",
+     "ev_9b33d22dacaf43bf",
+     "ev_merge_56da45e9_ev_e3653eb11c76440c",
+     "ev_merge_56da45e9_ev_72bf094748084bdf"
+    ],
+    "claims": [],
+    "citation_coverage_assertive": 0.0,
+    "independent_source_count": 0,
+    "missing": [
+     "预算耗尽，未执行步骤的结论缺失"
+    ],
+    "result_quality": "partial",
+    "stop_reason": "budget_exceeded",
+    "completed_steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ],
+    "item_id": "conclusion_run_a5801249cc234f5e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2feabc0186534f978ab126139be1ad3b",
+   "seq": 199,
+   "task_id": "task_ef60665674a24b31",
+   "run_id": "run_a5801249cc234f5e",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.completed",
+   "occurred_at": "2026-12-17T12:02:41.399275+00:00",
+   "payload": {
+    "from_status": "running",
+    "to_status": "completed",
+    "stop_reason": "budget_exceeded",
+    "completed_steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ]
+   }
+  }
+ ]
+}
