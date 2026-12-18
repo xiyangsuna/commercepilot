@@ -1,0 +1,1578 @@
+{
+ "rec": {
+  "id": "S3",
+  "cat": "选品决策",
+  "instruction": "对比一下宠物喂食器和宠物饮水机哪个更值得做，给结论",
+  "run_id": "run_42e75085577d4faf",
+  "status": "completed",
+  "terminal": "证据不足拒绝",
+  "quality": "insufficient_evidence",
+  "stop_reason": "insufficient_evidence",
+  "duration_s": 42.9,
+  "first_content_s": 0.16,
+  "max_silence_s": 4.1,
+  "silence_over_10s": 0,
+  "reached_terminal": true,
+  "evidence_count": 0,
+  "evidence_sources": {},
+  "event_count": 40,
+  "tool_events": 0,
+  "route_events": 0,
+  "route_outcomes": {},
+  "route_kinds": [],
+  "touchpoints_input": 1,
+  "touchpoints_approval": 0,
+  "approved_by_audit": [],
+  "auto_filled": 1,
+  "missing": [
+   "目标销售平台和国家或地区是什么？",
+   "计划售价、采购成本及物流费用是否已有数据？",
+   "可投入资金是多少，是否已有供应链或品类经验？"
+  ],
+  "critic_passed": null,
+  "independent_sources": null,
+  "gap_kinds": [
+   "query_too_narrow",
+   "cost_missing"
+  ],
+  "thinking_breaks": [
+   "证据不足但无路线尝试记录",
+   "计划步骤被跳过×5（证据不足按推荐结论收尾，未执行）",
+   "结论分节只有缺口节、无结论节"
+  ],
+  "reflection_texts": [],
+  "route_reasons": [],
+  "skipped_steps": [
+   {
+    "step": "research",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   },
+   {
+    "step": "profit",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   },
+   {
+    "step": "decision",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   },
+   {
+    "step": "listing_draft",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   },
+   {
+    "step": "deliver",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  ],
+  "conclusion_status": "blocked",
+  "claims_count": 0,
+  "citation_coverage": 0.0,
+  "next_actions": [
+   "去Agent 工作台（agent-workbench）补齐后重跑",
+   "或按现有证据接受有界结论（证据不足+缺什么）"
+  ],
+  "artifacts": [],
+  "watchdog_events": 0
+ },
+ "events": [
+  {
+   "schema_version": 1,
+   "event_id": "evt_278208761c7d4d2f9b75a6c8701c0563",
+   "seq": 1,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.queued",
+   "occurred_at": "2026-12-17T11:20:04.410742+00:00",
+   "payload": {
+    "task_id": "task_7700e40e06d14542",
+    "thread_id": "task_7700e40e06d14542",
+    "turn_index": 1,
+    "instruction": "对比一下宠物喂食器和宠物饮水机哪个更值得做，给结论"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5cc8e7b7e16c4101b86de1883bf9b38a",
+   "seq": 2,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.started",
+   "occurred_at": "2026-12-17T11:20:04.513597+00:00",
+   "payload": {
+    "from_status": "queued",
+    "to_status": "planning"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_affdea0f17bf4e64b017e02ca018bc78",
+   "seq": 3,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:20:04.565771+00:00",
+   "payload": {
+    "phase": "context_ready",
+    "label": "已理解目标，正在拆解计划",
+    "elapsed_s": 0.0,
+    "goal_summary": "对比一下宠物喂食器和宠物饮水机哪个更值得做，给结论",
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fbd5bcff0c014b6ea643e692675b14d9",
+   "seq": 4,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.preview",
+   "occurred_at": "2026-12-17T11:20:04.646447+00:00",
+   "payload": {
+    "steps": [
+     {
+      "step_id": "research",
+      "title": "选品证据研究",
+      "agent_role": "Selector"
+     },
+     {
+      "step_id": "profit",
+      "title": "利润测算",
+      "agent_role": "Selector"
+     },
+     {
+      "step_id": "decision",
+      "title": "go/no-go 结论",
+      "agent_role": "Critic"
+     },
+     {
+      "step_id": "listing_draft",
+      "title": "上架物料草稿",
+      "agent_role": "Selector"
+     },
+     {
+      "step_id": "deliver",
+      "title": "审批交付",
+      "agent_role": "Supervisor"
+     }
+    ],
+    "draft": true,
+    "note": "规划草稿，正式计划生成中",
+    "loop": "B",
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cbf64c6e1a1a4dc1b2452ec96fe2ceb7",
+   "seq": 5,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:20:04.668675+00:00",
+   "payload": {
+    "phase": "model_calling",
+    "label": "模型规划中",
+    "elapsed_s": 0.1,
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7bf92b897bf9473d9f7595805f284754",
+   "seq": 6,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:04.754727+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "waiting",
+    "streaming": false,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c82e7cf75a524013933cf674bfa9de3c",
+   "seq": 7,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:08.795922+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 4.1,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c15ee88570584f299835380f5f8bb2e8",
+   "seq": 8,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:12.846033+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 8.1,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_70afc3091e0f4ae9b6549d434e080130",
+   "seq": 9,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:16.920115+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 12.2,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_436f3daf1f0a422fbf6ae6dfd24b211a",
+   "seq": 10,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:20.965339+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 16.3,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c4d7ef14f0614c8794a01daa6653bd3a",
+   "seq": 11,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:25.009651+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 20.3,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_137362d264834bd492b660c004b9cf63",
+   "seq": 12,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:29.065010+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 24.3,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_03736f901f964fac9b467c5f80cadda4",
+   "seq": 13,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:33.085977+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 28.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b22837319a4f4e019916e3d913bd1a4a",
+   "seq": 14,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:37.135765+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 32.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c26d46603ece4abea515ecca51207c5a",
+   "seq": 15,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:41.162664+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 36.5,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f48a020fae554c22b3c742324011e0dc",
+   "seq": 16,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:20:43.762769+00:00",
+   "payload": {
+    "message_id": "msg_13ed013b883a",
+    "status": "completed",
+    "streaming": false,
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_43b54416c3fe421a9e18166095efe120",
+   "seq": 17,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:20:43.804723+00:00",
+   "payload": {
+    "phase": "response_received",
+    "label": "已收到模型响应",
+    "elapsed_s": 39.22,
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d1f0b217b63b4abf939bd51aa9708b15",
+   "seq": 18,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:20:43.845148+00:00",
+   "payload": {
+    "phase": "validating",
+    "label": "校验计划中",
+    "elapsed_s": 39.26,
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ee6aa4b0c8b7481eb5df4958cd5c4cbe",
+   "seq": 19,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:20:43.886023+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 2.099871,
+    "usage": {
+     "calls": 1,
+     "cost_cny": 0.0,
+     "provider": "qoder",
+     "model_role": "planner"
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.099871,
+     "steps_reserved": 0,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_67a1e54568b84764aeefe3a0650bb040",
+   "seq": 20,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:20:43.933239+00:00",
+   "payload": {
+    "phase": "plan_ready",
+    "label": "计划已就绪",
+    "elapsed_s": 39.37,
+    "step_count": 5,
+    "execution_mode": "llm",
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3dcfb46db683489792439d8644ea595c",
+   "seq": 21,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.recalled",
+   "occurred_at": "2026-12-17T11:20:44.024675+00:00",
+   "payload": {
+    "memory_citations": [
+     {
+      "memory_id": "mmem_2fa47728e323426a",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清市场、平台和产品范围后，读取可用数据源，输出价格样本、币种、规格、优惠信息、来源和采集时间；无法获取实时数据时明确说明；剔除配件、重复样本及不可比商品，按产品类型统计样本量、价格范围、四分位数、中位数和主要价格带，注明标价或成交价口径；在当前对话返回简明价格带表格、各档典型配置、数据时间与来源及局限；不生成刊登内容，不外发；产物 research_report",
+      "value": {},
+      "score": 0.2917,
+      "source_run_id": "run_f0d4c267dba347e5",
+      "source_thread_id": "task_4dc559982e194c1f",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:46:45.380365+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74b1a78cc2e74514",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "根据补充的政策拟写一条客服回复；政策尚未补充时，输出带明确待确认标记的内部草稿，不承诺具体期限或退换货资格。；核查草稿是否覆盖两个问题、符合已确认政策且无虚构承诺，返回审核后的草稿及仍待确认的信息，仅在当前对话展示。；产物 research_report",
+      "value": {},
+      "score": 0.2083,
+      "source_run_id": "run_5132f710a8024c9e",
+      "source_thread_id": "task_3223b85d1e624678",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:14:42.126034+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_6ada51e47aaf4118",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "依据用户补充信息整理商品事实、目标客群、平台要求和可用卖点；未确认内容标为待补充。；生成3个标题候选、5条核心卖点和包含产品介绍、功能优势、使用场景、清洁维护及规格信息的详情页文案草稿；缺失事实使用占位符。；核对事实依据、平台要求与表述一致性，修正夸大或无依据的描述，在当前对话交付审核后的完整草稿及待补充信息清单。；产物 research_report",
+      "value": {},
+      "score": 0.2083,
+      "source_run_id": "run_eb31e932783d454f",
+      "source_thread_id": "task_bcdbb1aa60314515",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T12:50:10.808653+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4d6ebc1648484c2d",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "改一下方向：优先看价格带50元以内的宠物用品",
+      "value": {},
+      "score": 0.175,
+      "source_run_id": "run_965a93b15b4544d3",
+      "source_thread_id": "task_6dff557a2d4a46ee",
+      "source_kind": "correction",
+      "created_at": "2026-12-16T09:28:25.348392+00:00",
+      "basis": "用户纠正（steer）提取",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74252bd623df4470",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "依据上游分析及核验结果，在当前对话输出复盘摘要、核心指标对比、销售订单库存关联发现、风险清单和按优先级排序的行动建议",
+      "value": {},
+      "score": 0.0917,
+      "source_run_id": "run_383f3b8f69d74b14",
+      "source_thread_id": "task_a3e86a5a1d414982",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T09:10:26.295171+00:00",
+      "basis": "规则提取（商家偏好）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "recall_method": "keyword_bigram+core_boost+pgvector_indexed",
+    "note": "已引用商家长期记忆（上下文，非证据）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cf0b9265f4364f79b8be6ed1a8dd153e",
+   "seq": 22,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.conflict",
+   "occurred_at": "2026-12-17T11:20:44.044313+00:00",
+   "payload": {
+    "conflicts": [
+     {
+      "memory_id": "mmem_2fa47728e323426a",
+      "superseded_memory_id": "mmem_28b8a8210169464f",
+      "old_content": "目标市场中宠物喂食器的价格样本，包含产品类型、标价、可确认的促销价、币种、来源和采集时间；数据不可用时报告缺口。；按产品类型列出入门、主流和高端价格区间、样本量及典型价格，说明价格口径、主要价差因素和数据局限，不延伸到选品或上架。；产物 research_report",
+      "old_created_at": "2026-12-16T16:59:13.536027+00:00",
+      "new_content": "澄清市场、平台和产品范围后，读取可用数据源，输出价格样本、币种、规格、优惠信息、来源和采集时间；无法获取实时数据时明确说明；剔除配件、重复样本及不可比商品，按产品类型统计样本量、价格范围、四分位数、中位数和主要价格带，注明标价或成交价口径；在当前对话返回简明价格带表格、各档典型配置、数据时间与来源及局限；不生成刊登内容，不外发；产物 research_report",
+      "new_created_at": "2026-12-17T04:46:45.380365+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_6ada51e47aaf4118",
+      "superseded_memory_id": "mmem_5692cd623e494f32",
+      "old_content": "一套中文上架物料初稿；如未收到补充信息，仅使用已知商品品类，具体规格和功能用占位符标注。；审校意见，指出无依据的宣称、前后不一致的表述和待确认字段；仅依据已知的平台规则审查。；按标题、核心卖点、详情页文案整理的可复制草稿，附发布前待确认清单。；产物 research_report",
+      "old_created_at": "2026-12-16T09:10:59.808333+00:00",
+      "new_content": "依据用户补充信息整理商品事实、目标客群、平台要求和可用卖点；未确认内容标为待补充。；生成3个标题候选、5条核心卖点和包含产品介绍、功能优势、使用场景、清洁维护及规格信息的详情页文案草稿；缺失事实使用占位符。；核对事实依据、平台要求与表述一致性，修正夸大或无依据的描述，在当前对话交付审核后的完整草稿及待补充信息清单。；产物 research_report",
+      "new_created_at": "2026-12-16T12:50:10.808653+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_6ada51e47aaf4118",
+      "superseded_memory_id": "mmem_d04dbbf8ca624979",
+      "old_content": "根据用户补充信息整理产品事实、目标受众、平台要求和待确认项；缺失参数保留占位符，不自行编造。；生成3个标题备选、5条卖点和结构化详情页文案；区分已确认事实与待确认内容。；检查虚构参数、未经证实的健康功效、绝对化承诺及平台文案限制，输出具体修改意见。；在当前对话输出修订后的标题、卖点和详情页文案草稿，并列明待确认项；不执行上架或外部发送。；产物 research_report",
+      "old_created_at": "2026-12-16T08:48:58.830082+00:00",
+      "new_content": "依据用户补充信息整理商品事实、目标客群、平台要求和可用卖点；未确认内容标为待补充。；生成3个标题候选、5条核心卖点和包含产品介绍、功能优势、使用场景、清洁维护及规格信息的详情页文案草稿；缺失事实使用占位符。；核对事实依据、平台要求与表述一致性，修正夸大或无依据的描述，在当前对话交付审核后的完整草稿及待补充信息清单。；产物 research_report",
+      "new_created_at": "2026-12-16T12:50:10.808653+00:00",
+      "resolution": "冲突以最新记忆为准"
+     }
+    ],
+    "resolution": "冲突以最新记忆为准"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e7f0d27e56d24c6998e5c80fff5655f8",
+   "seq": 23,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:20:44.069204+00:00",
+   "payload": {
+    "index": 1,
+    "total": 5,
+    "step": {
+     "step_id": "research",
+     "title": "选品证据研究",
+     "agent_role": "Selector"
+    },
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_714042af47ca45a38aa9f6f5e2702524",
+   "seq": 24,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:20:44.090732+00:00",
+   "payload": {
+    "index": 2,
+    "total": 5,
+    "step": {
+     "step_id": "profit",
+     "title": "利润测算",
+     "agent_role": "Selector"
+    },
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c1b916da0f4f4f50acd287c1b1228b97",
+   "seq": 25,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:20:44.131152+00:00",
+   "payload": {
+    "index": 3,
+    "total": 5,
+    "step": {
+     "step_id": "decision",
+     "title": "go/no-go 结论",
+     "agent_role": "Critic"
+    },
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8839c5826b8a475ebf51ad869446e822",
+   "seq": 26,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:20:44.171766+00:00",
+   "payload": {
+    "index": 4,
+    "total": 5,
+    "step": {
+     "step_id": "listing_draft",
+     "title": "上架物料草稿",
+     "agent_role": "Selector"
+    },
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c9e08ea3bd28436289377ce1d829dcf5",
+   "seq": 27,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:20:44.212460+00:00",
+   "payload": {
+    "index": 5,
+    "total": 5,
+    "step": {
+     "step_id": "deliver",
+     "title": "审批交付",
+     "agent_role": "Supervisor"
+    },
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6c0ea44d0ed14a1eb014b8593fa5cf0e",
+   "seq": 28,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.created",
+   "occurred_at": "2026-12-17T11:20:44.236433+00:00",
+   "payload": {
+    "steps": [
+     "research",
+     "profit",
+     "decision",
+     "listing_draft",
+     "deliver"
+    ],
+    "step_titles": [
+     "选品证据研究",
+     "利润测算",
+     "go/no-go 结论",
+     "上架物料草稿",
+     "审批交付"
+    ],
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "llm_fallback_reason": null,
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "success_criteria": [
+     "在相同市场、平台和价格口径下比较需求、竞争、利润、售后及合规风险",
+     "给出优先品类、适用条件和主要风险；数据不足时明确结论的条件性",
+     "不采购、不创建或发布商品、不对外发送信息",
+     "子问题覆盖：对比一下宠物喂食器和宠物饮水机哪个更值得做，给结论"
+    ],
+    "memory_citations": [
+     {
+      "memory_id": "mmem_2fa47728e323426a",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清市场、平台和产品范围后，读取可用数据源，输出价格样本、币种、规格、优惠信息、来源和采集时间；无法获取实时数据时明确说明；剔除配件、重复样本及不可比商品，按产品类型统计样本量、价格范围、四分位数、中位数和主要价格带，注明标价或成交价口径；在当前对话返回简明价格带表格、各档典型配置、数据时间与来源及局限；不生成刊登内容，不外发；产物 research_report",
+      "value": {},
+      "score": 0.2917,
+      "source_run_id": "run_f0d4c267dba347e5",
+      "source_thread_id": "task_4dc559982e194c1f",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:46:45.380365+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74b1a78cc2e74514",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "根据补充的政策拟写一条客服回复；政策尚未补充时，输出带明确待确认标记的内部草稿，不承诺具体期限或退换货资格。；核查草稿是否覆盖两个问题、符合已确认政策且无虚构承诺，返回审核后的草稿及仍待确认的信息，仅在当前对话展示。；产物 research_report",
+      "value": {},
+      "score": 0.2083,
+      "source_run_id": "run_5132f710a8024c9e",
+      "source_thread_id": "task_3223b85d1e624678",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:14:42.126034+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_6ada51e47aaf4118",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "依据用户补充信息整理商品事实、目标客群、平台要求和可用卖点；未确认内容标为待补充。；生成3个标题候选、5条核心卖点和包含产品介绍、功能优势、使用场景、清洁维护及规格信息的详情页文案草稿；缺失事实使用占位符。；核对事实依据、平台要求与表述一致性，修正夸大或无依据的描述，在当前对话交付审核后的完整草稿及待补充信息清单。；产物 research_report",
+      "value": {},
+      "score": 0.2083,
+      "source_run_id": "run_eb31e932783d454f",
+      "source_thread_id": "task_bcdbb1aa60314515",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T12:50:10.808653+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4d6ebc1648484c2d",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "改一下方向：优先看价格带50元以内的宠物用品",
+      "value": {},
+      "score": 0.175,
+      "source_run_id": "run_965a93b15b4544d3",
+      "source_thread_id": "task_6dff557a2d4a46ee",
+      "source_kind": "correction",
+      "created_at": "2026-12-16T09:28:25.348392+00:00",
+      "basis": "用户纠正（steer）提取",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74252bd623df4470",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "依据上游分析及核验结果，在当前对话输出复盘摘要、核心指标对比、销售订单库存关联发现、风险清单和按优先级排序的行动建议",
+      "value": {},
+      "score": 0.0917,
+      "source_run_id": "run_383f3b8f69d74b14",
+      "source_thread_id": "task_a3e86a5a1d414982",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T09:10:26.295171+00:00",
+      "basis": "规则提取（商家偏好）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "thinking": {
+     "coverage_ratio": 1.0,
+     "granularity_fit": true,
+     "parallel_opportunities": [],
+     "improvement_actions": [
+      "dep:listing_draft->profit"
+     ],
+     "passed": true
+    },
+    "validation_errors": [],
+    "plan_version": 1,
+    "step_count": 5,
+    "added_steps": [
+     "research",
+     "profit",
+     "decision",
+     "listing_draft",
+     "deliver"
+    ],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 1.3,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_13e086ed4de04bbebbdda54b75f975d3",
+   "seq": 29,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.required",
+   "occurred_at": "2026-12-17T11:20:44.311025+00:00",
+   "payload": {
+    "question": "目标销售平台和国家或地区是什么？",
+    "questions": [
+     {
+      "id": "q1",
+      "text": "目标销售平台和国家或地区是什么？",
+      "options": [
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": true,
+        "action": "conclude"
+       },
+       {
+        "value": "provide_keyword",
+        "label": "补充品类/产品关键词（如：宠物喂食器）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "conclude",
+      "default_assumption": "已按证据不足出结论，缺失项：品类/产品关键词（assumed）"
+     },
+     {
+      "id": "q2",
+      "text": "计划售价、采购成本及物流费用是否已有数据？",
+      "options": [
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": true,
+        "action": "conclude"
+       },
+       {
+        "value": "provide_keyword",
+        "label": "补充品类/产品关键词（如：宠物喂食器）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "conclude",
+      "default_assumption": "已按证据不足出结论，缺失项：品类/产品关键词（assumed）"
+     },
+     {
+      "id": "q3",
+      "text": "可投入资金是多少，是否已有供应链或品类经验？",
+      "options": [
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": true,
+        "action": "conclude"
+       },
+       {
+        "value": "provide_keyword",
+        "label": "补充品类/产品关键词（如：宠物喂食器）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "conclude",
+      "default_assumption": "已按证据不足出结论，缺失项：品类/产品关键词（assumed）"
+     }
+    ],
+    "options": [
+     {
+      "value": "conclude",
+      "label": "按证据不足出结论",
+      "recommended": true,
+      "action": "conclude"
+     },
+     {
+      "value": "provide_keyword",
+      "label": "补充品类/产品关键词（如：宠物喂食器）",
+      "recommended": false,
+      "action": "reply"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "conclude",
+    "auto_filled": true,
+    "auto_fill": {
+     "field": "品类/产品关键词",
+     "value": "conclude",
+     "reason": "品类不可臆测，已按推荐以证据不足结论收尾；补充品类后可续跑选品研究"
+    },
+    "auto_action": "conclude_insufficient",
+    "clarifications": [
+     "目标销售平台和国家或地区是什么？",
+     "计划售价、采购成本及物流费用是否已有数据？",
+     "可投入资金是多少，是否已有供应链或品类经验？"
+    ],
+    "missing_items": [],
+    "context": {
+     "kind": "plan",
+     "goal": "对比一下宠物喂食器和宠物饮水机哪个更值得做，给结论",
+     "completed_steps": [],
+     "plan_version": 1
+    },
+    "default_assumption": "已按证据不足出结论，缺失项：品类/产品关键词（assumed）",
+    "assumption": {
+     "missing": [
+      "品类/产品关键词"
+     ]
+    },
+    "timeout_action": "conclude_insufficient",
+    "timeout_s": 120.0,
+    "asked_at": "2026-12-17T11:20:44.282300+00:00",
+    "deadline_at": "2026-12-17T11:22:44.282300+00:00",
+    "assumed_on_timeout": true,
+    "execution_mode": "llm",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "问题卡可改（可选）"
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0b4b094ea93f4670bca575795fe68e4d",
+   "seq": 30,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.auto_filled",
+   "occurred_at": "2026-12-17T11:20:44.354979+00:00",
+   "payload": {
+    "field": "品类/产品关键词",
+    "value": "conclude",
+    "reason": "品类不可臆测，已按推荐以证据不足结论收尾；补充品类后可续跑选品研究",
+    "question_id": "q1",
+    "assumed": true,
+    "auto_action": "conclude_insufficient",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "已自动填充"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_de0abe8fe8424e35ad660d0fd4b6a436",
+   "seq": 31,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.gap_diagnosed",
+   "occurred_at": "2026-12-17T11:20:44.420547+00:00",
+   "payload": {
+    "gaps": [
+     {
+      "kind": "query_too_narrow",
+      "item": "目标销售平台和国家或地区是什么？",
+      "why": "查询词过窄，数据源未返回带价样本",
+      "repairable": true,
+      "repair_actions": [
+       "expand_query",
+       "switch_source_retry"
+      ],
+      "user_side": true
+     },
+     {
+      "kind": "cost_missing",
+      "item": "计划售价、采购成本及物流费用是否已有数据？",
+      "why": "商家成本未填写且无可复用成本口径，利润测算无依据",
+      "repairable": true,
+      "repair_actions": [
+       "merchant_memory_or_default_cost"
+      ],
+      "user_side": true
+     }
+    ],
+    "missing_items": [],
+    "repair_plan": [
+     "expand_query",
+     "switch_source_retry",
+     "merchant_memory_or_default_cost"
+    ],
+    "max_repair_rounds": 3,
+    "touchpoint": {
+     "type": "none",
+     "required": false,
+     "one_click": true,
+     "label": "自动排查"
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7bc81faae6ca4fcb941c1841c198ee63",
+   "seq": 32,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.delta",
+   "occurred_at": "2026-12-17T11:20:44.470435+00:00",
+   "payload": {
+    "section_index": 1,
+    "claim_text": "证据不足，结论暂不能成立，缺失：目标销售平台和国家或地区是什么？；计划售价、采购成本及物流费用是否已有数据？；可投入资金是多少，是否已有供应链或品类经验？",
+    "evidence_ids": [],
+    "section_kind": "missing",
+    "missing": [
+     "目标销售平台和国家或地区是什么？",
+     "计划售价、采购成本及物流费用是否已有数据？",
+     "可投入资金是多少，是否已有供应链或品类经验？"
+    ],
+    "execution_mode": "llm",
+    "item_id": "conclusion_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_13ce5187157c4b3cb5fcfa4a1996b465",
+   "seq": 33,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.emitted",
+   "occurred_at": "2026-12-17T11:20:44.492003+00:00",
+   "payload": {
+    "status": "blocked",
+    "verdict": "insufficient_evidence",
+    "execution_mode": "llm",
+    "evidence_ids": [],
+    "claims": [],
+    "citation_coverage_assertive": 0.0,
+    "independent_source_count": 0,
+    "missing": [
+     "目标销售平台和国家或地区是什么？",
+     "计划售价、采购成本及物流费用是否已有数据？",
+     "可投入资金是多少，是否已有供应链或品类经验？"
+    ],
+    "result_quality": "insufficient_evidence",
+    "gap_diagnosis": [
+     {
+      "kind": "query_too_narrow",
+      "item": "目标销售平台和国家或地区是什么？",
+      "why": "查询词过窄，数据源未返回带价样本",
+      "repairable": true,
+      "repair_actions": [
+       "expand_query",
+       "switch_source_retry"
+      ],
+      "user_side": true
+     },
+     {
+      "kind": "cost_missing",
+      "item": "计划售价、采购成本及物流费用是否已有数据？",
+      "why": "商家成本未填写且无可复用成本口径，利润测算无依据",
+      "repairable": true,
+      "repair_actions": [
+       "merchant_memory_or_default_cost"
+      ],
+      "user_side": true
+     }
+    ],
+    "repair_attempts": [],
+    "action_required": {
+     "missing": [],
+     "missing_items": [],
+     "why": "查询词过窄，数据源未返回带价样本",
+     "gap_kind": "query_too_narrow",
+     "gaps": [
+      {
+       "kind": "query_too_narrow",
+       "item": "目标销售平台和国家或地区是什么？",
+       "why": "查询词过窄，数据源未返回带价样本",
+       "repairable": true,
+       "repair_actions": [
+        "expand_query",
+        "switch_source_retry"
+       ],
+       "user_side": true
+      },
+      {
+       "kind": "cost_missing",
+       "item": "计划售价、采购成本及物流费用是否已有数据？",
+       "why": "商家成本未填写且无可复用成本口径，利润测算无依据",
+       "repairable": true,
+       "repair_actions": [
+        "merchant_memory_or_default_cost"
+       ],
+       "user_side": true
+      }
+     ],
+     "repair_attempts": [],
+     "route_attempts": [],
+     "routes_exhausted": false,
+     "entry_app": "ops",
+     "entry_route": "agent-workbench",
+     "entry_path": "agent-workbench",
+     "entry_label": "Agent 工作台",
+     "api_path": "",
+     "quick_fill_fields": [
+      {
+       "field": "keyword",
+       "label": "品类/产品关键词",
+       "type": "text",
+       "required": false
+      },
+      {
+       "field": "cost_cny",
+       "label": "单件成本（元）",
+       "type": "number",
+       "required": false
+      },
+      {
+       "field": "price_cny",
+       "label": "目标售价（元）",
+       "type": "number",
+       "required": false
+      }
+     ],
+     "options": [
+      {
+       "value": "bounded_conclusion",
+       "label": "按现有证据给有界结论（证据不足+缺什么）",
+       "recommended": true,
+       "action": "bounded_conclusion"
+      },
+      {
+       "value": "configure_and_retry",
+       "label": "去Agent 工作台补齐后重跑",
+       "recommended": false,
+       "action": "configure_and_retry"
+      },
+      {
+       "value": "quick_fill",
+       "label": "在此快捷填写缺失参数后继续",
+       "recommended": false,
+       "action": "quick_fill"
+      }
+     ],
+     "recommended_value": "bounded_conclusion",
+     "allow_other": true,
+     "touchpoint": {
+      "type": "user_input",
+      "required": true,
+      "one_click": true,
+      "label": "Agent 工作台"
+     }
+    },
+    "next_actions": [
+     "去Agent 工作台（agent-workbench）补齐后重跑",
+     "或按现有证据接受有界结论（证据不足+缺什么）"
+    ],
+    "stop_reason": "insufficient_evidence",
+    "auto_filled": true,
+    "item_id": "conclusion_run_42e75085577d4faf"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_bee7178874954cdd8e7ac2579c28c290",
+   "seq": 34,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.action_required",
+   "occurred_at": "2026-12-17T11:20:44.514124+00:00",
+   "payload": {
+    "missing": [],
+    "missing_items": [],
+    "why": "查询词过窄，数据源未返回带价样本",
+    "gap_kind": "query_too_narrow",
+    "gaps": [
+     {
+      "kind": "query_too_narrow",
+      "item": "目标销售平台和国家或地区是什么？",
+      "why": "查询词过窄，数据源未返回带价样本",
+      "repairable": true,
+      "repair_actions": [
+       "expand_query",
+       "switch_source_retry"
+      ],
+      "user_side": true
+     },
+     {
+      "kind": "cost_missing",
+      "item": "计划售价、采购成本及物流费用是否已有数据？",
+      "why": "商家成本未填写且无可复用成本口径，利润测算无依据",
+      "repairable": true,
+      "repair_actions": [
+       "merchant_memory_or_default_cost"
+      ],
+      "user_side": true
+     }
+    ],
+    "repair_attempts": [],
+    "route_attempts": [],
+    "routes_exhausted": false,
+    "entry_app": "ops",
+    "entry_route": "agent-workbench",
+    "entry_path": "agent-workbench",
+    "entry_label": "Agent 工作台",
+    "api_path": "",
+    "quick_fill_fields": [
+     {
+      "field": "keyword",
+      "label": "品类/产品关键词",
+      "type": "text",
+      "required": false
+     },
+     {
+      "field": "cost_cny",
+      "label": "单件成本（元）",
+      "type": "number",
+      "required": false
+     },
+     {
+      "field": "price_cny",
+      "label": "目标售价（元）",
+      "type": "number",
+      "required": false
+     }
+    ],
+    "options": [
+     {
+      "value": "bounded_conclusion",
+      "label": "按现有证据给有界结论（证据不足+缺什么）",
+      "recommended": true,
+      "action": "bounded_conclusion"
+     },
+     {
+      "value": "configure_and_retry",
+      "label": "去Agent 工作台补齐后重跑",
+      "recommended": false,
+      "action": "configure_and_retry"
+     },
+     {
+      "value": "quick_fill",
+      "label": "在此快捷填写缺失参数后继续",
+      "recommended": false,
+      "action": "quick_fill"
+     }
+    ],
+    "recommended_value": "bounded_conclusion",
+    "allow_other": true,
+    "touchpoint": {
+     "type": "user_input",
+     "required": true,
+     "one_click": true,
+     "label": "Agent 工作台"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_332c893639964b4e95f1bd1c6d02dc78",
+   "seq": 35,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "step.skipped",
+   "occurred_at": "2026-12-17T11:20:44.534043+00:00",
+   "payload": {
+    "step_id": "research",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e8c2073a5bbe4ddbb44fc31263c04ff2",
+   "seq": 36,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": "profit",
+   "agent_role": "Selector",
+   "type": "step.skipped",
+   "occurred_at": "2026-12-17T11:20:44.576907+00:00",
+   "payload": {
+    "step_id": "profit",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_14fb0347126846b185dc205d8d686319",
+   "seq": 37,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": "decision",
+   "agent_role": "Critic",
+   "type": "step.skipped",
+   "occurred_at": "2026-12-17T11:20:44.596015+00:00",
+   "payload": {
+    "step_id": "decision",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cfc1b0306251440691969400cbb45565",
+   "seq": 38,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": "listing_draft",
+   "agent_role": "Selector",
+   "type": "step.skipped",
+   "occurred_at": "2026-12-17T11:20:44.640418+00:00",
+   "payload": {
+    "step_id": "listing_draft",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_bb391d5039db4493874e5cec22105ce2",
+   "seq": 39,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": "deliver",
+   "agent_role": "Supervisor",
+   "type": "step.skipped",
+   "occurred_at": "2026-12-17T11:20:44.684622+00:00",
+   "payload": {
+    "step_id": "deliver",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9cc0e67c74ce4647af26f377a2dfb41f",
+   "seq": 40,
+   "task_id": "task_7700e40e06d14542",
+   "run_id": "run_42e75085577d4faf",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.completed",
+   "occurred_at": "2026-12-17T11:20:44.753957+00:00",
+   "payload": {
+    "from_status": "planning",
+    "to_status": "completed",
+    "stop_reason": "insufficient_evidence",
+    "missing_items": [],
+    "missing": [
+     "目标销售平台和国家或地区是什么？",
+     "计划售价、采购成本及物流费用是否已有数据？",
+     "可投入资金是多少，是否已有供应链或品类经验？"
+    ],
+    "auto_filled": true,
+    "gap_diagnosis": [
+     {
+      "kind": "query_too_narrow",
+      "item": "目标销售平台和国家或地区是什么？",
+      "why": "查询词过窄，数据源未返回带价样本",
+      "repairable": true,
+      "repair_actions": [
+       "expand_query",
+       "switch_source_retry"
+      ],
+      "user_side": true
+     },
+     {
+      "kind": "cost_missing",
+      "item": "计划售价、采购成本及物流费用是否已有数据？",
+      "why": "商家成本未填写且无可复用成本口径，利润测算无依据",
+      "repairable": true,
+      "repair_actions": [
+       "merchant_memory_or_default_cost"
+      ],
+      "user_side": true
+     }
+    ],
+    "repair_attempts": [],
+    "action_required": {
+     "missing": [],
+     "missing_items": [],
+     "why": "查询词过窄，数据源未返回带价样本",
+     "gap_kind": "query_too_narrow",
+     "gaps": [
+      {
+       "kind": "query_too_narrow",
+       "item": "目标销售平台和国家或地区是什么？",
+       "why": "查询词过窄，数据源未返回带价样本",
+       "repairable": true,
+       "repair_actions": [
+        "expand_query",
+        "switch_source_retry"
+       ],
+       "user_side": true
+      },
+      {
+       "kind": "cost_missing",
+       "item": "计划售价、采购成本及物流费用是否已有数据？",
+       "why": "商家成本未填写且无可复用成本口径，利润测算无依据",
+       "repairable": true,
+       "repair_actions": [
+        "merchant_memory_or_default_cost"
+       ],
+       "user_side": true
+      }
+     ],
+     "repair_attempts": [],
+     "route_attempts": [],
+     "routes_exhausted": false,
+     "entry_app": "ops",
+     "entry_route": "agent-workbench",
+     "entry_path": "agent-workbench",
+     "entry_label": "Agent 工作台",
+     "api_path": "",
+     "quick_fill_fields": [
+      {
+       "field": "keyword",
+       "label": "品类/产品关键词",
+       "type": "text",
+       "required": false
+      },
+      {
+       "field": "cost_cny",
+       "label": "单件成本（元）",
+       "type": "number",
+       "required": false
+      },
+      {
+       "field": "price_cny",
+       "label": "目标售价（元）",
+       "type": "number",
+       "required": false
+      }
+     ],
+     "options": [
+      {
+       "value": "bounded_conclusion",
+       "label": "按现有证据给有界结论（证据不足+缺什么）",
+       "recommended": true,
+       "action": "bounded_conclusion"
+      },
+      {
+       "value": "configure_and_retry",
+       "label": "去Agent 工作台补齐后重跑",
+       "recommended": false,
+       "action": "configure_and_retry"
+      },
+      {
+       "value": "quick_fill",
+       "label": "在此快捷填写缺失参数后继续",
+       "recommended": false,
+       "action": "quick_fill"
+      }
+     ],
+     "recommended_value": "bounded_conclusion",
+     "allow_other": true,
+     "touchpoint": {
+      "type": "user_input",
+      "required": true,
+      "one_click": true,
+      "label": "Agent 工作台"
+     }
+    },
+    "completed_steps": []
+   }
+  }
+ ]
+}

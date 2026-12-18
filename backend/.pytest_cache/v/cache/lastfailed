@@ -1,1 +1,12 @@
-{}
+{
+  "tests/test_notify_dispatch.py::test_config_encrypted_and_masked": true,
+  "tests/test_context.py": true,
+  "tests/test_dbg_pipe.py::test_dbg": true,
+  "tests/test_agent_stall_fix.py::test_clarification_event_structured_and_single": true,
+  "tests/test_refactor_rd.py": true,
+  "tests/test_agent_platform.py": true,
+  "tests/test_agent_resilience.py::test_o14_detour_never_fabricates_evidence": true,
+  "tests/test_agent_full_flow_integrity.py::test_budget_exceeded_still_emits_conclusion": true,
+  "tests/test_agent_stall_fix.py::test_real_store_snapshot_pending_question_and_watchdog": true,
+  "tests/test_debug_repair_tmp.py::test_debug": true
+}

@@ -1,0 +1,5849 @@
+{
+ "rec": {
+  "id": "L2",
+  "cat": "上架物料",
+  "instruction": "帮我给一款新的宠物饮水机写上架文案，我还没定价",
+  "run_id": "run_50f36639e00c45f6",
+  "status": "completed",
+  "terminal": "证据不足拒绝",
+  "quality": "insufficient_evidence",
+  "stop_reason": "insufficient_evidence",
+  "duration_s": 58.1,
+  "first_content_s": 0.2,
+  "max_silence_s": 4.1,
+  "silence_over_10s": 0,
+  "reached_terminal": true,
+  "evidence_count": 22,
+  "evidence_sources": {
+   "case_precedent": 3,
+   "selection.analyze": 9,
+   "child_run:run_ef5305cd897944f9": 7,
+   "sorftime_call": 1,
+   "merchant_default_cost": 1,
+   "search_hotspots": 1
+  },
+  "event_count": 160,
+  "tool_events": 22,
+  "route_events": 18,
+  "route_outcomes": {
+   "evidence_added": 8
+  },
+  "route_kinds": [
+   "evidence_repair",
+   "query_expand",
+   "source_switch",
+   "tool_switch"
+  ],
+  "touchpoints_input": 2,
+  "touchpoints_approval": 0,
+  "approved_by_audit": [],
+  "auto_filled": 2,
+  "missing": [
+   "执行线证据门禁未通过：缺失 带价样本",
+   "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+  ],
+  "critic_passed": false,
+  "independent_sources": 4,
+  "gap_kinds": [
+   "source_not_connected"
+  ],
+  "thinking_breaks": [
+   "反思判定证据不足但未指明缺什么",
+   "计划步骤被跳过×4（证据不足按推荐结论收尾，未执行）",
+   "结论分节只有缺口节、无结论节",
+   "已有结论主张/产物却以拒绝呈现"
+  ],
+  "reflection_texts": [
+   "步末证据 7 条，独立来源 1 个，置信度 0.533"
+  ],
+  "route_reasons": [
+   "原数据源未补到带价样本，切换到国内源（公开抽取链路）重试",
+   "原数据源未补到带价样本，切换到跨境源重试",
+   "尝试跨境数据工具补同类价格证据",
+   "原查询词未命中样本，改用品牌词「宠物饮水机旗舰店」补查"
+  ],
+  "skipped_steps": [
+   {
+    "step": "profit",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   },
+   {
+    "step": "decision",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   },
+   {
+    "step": "listing_draft",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   },
+   {
+    "step": "deliver",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  ],
+  "conclusion_status": "blocked",
+  "claims_count": 1,
+  "citation_coverage": 1.0,
+  "next_actions": [
+   "去数据源与连接器（admin/sources）补齐后重跑",
+   "或按现有证据接受有界结论（证据不足+缺什么）"
+  ],
+  "artifacts": [
+   {
+    "kind": "selection_research_partial",
+    "title": null
+   }
+  ],
+  "watchdog_events": 0
+ },
+ "events": [
+  {
+   "schema_version": 1,
+   "event_id": "evt_76f71556dc04480ba73fac7f477a369d",
+   "seq": 1,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.queued",
+   "occurred_at": "2026-12-17T11:06:19.066282+00:00",
+   "payload": {
+    "task_id": "task_3a697f910a584e37",
+    "thread_id": "task_3a697f910a584e37",
+    "turn_index": 1,
+    "instruction": "帮我给一款新的宠物饮水机写上架文案，我还没定价"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d470c181f40d4e139cb941e0afff82b3",
+   "seq": 2,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.started",
+   "occurred_at": "2026-12-17T11:06:19.184509+00:00",
+   "payload": {
+    "from_status": "queued",
+    "to_status": "planning"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e4a0415872f847abb8b3f923d15aa713",
+   "seq": 3,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:06:19.263745+00:00",
+   "payload": {
+    "phase": "context_ready",
+    "label": "已理解目标，正在拆解计划",
+    "elapsed_s": 0.0,
+    "goal_summary": "帮我给一款新的宠物饮水机写上架文案，我还没定价",
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_bd442f656da847faa16f3328ed63522d",
+   "seq": 4,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.preview",
+   "occurred_at": "2026-12-17T11:06:19.308411+00:00",
+   "payload": {
+    "steps": [
+     {
+      "step_id": "research",
+      "title": "选品证据研究",
+      "agent_role": "Selector"
+     },
+     {
+      "step_id": "profit",
+      "title": "利润测算",
+      "agent_role": "Selector"
+     },
+     {
+      "step_id": "decision",
+      "title": "go/no-go 结论",
+      "agent_role": "Critic"
+     },
+     {
+      "step_id": "listing_draft",
+      "title": "上架物料草稿",
+      "agent_role": "Selector"
+     },
+     {
+      "step_id": "deliver",
+      "title": "审批交付",
+      "agent_role": "Supervisor"
+     }
+    ],
+    "draft": true,
+    "note": "规划草稿，正式计划生成中",
+    "loop": "B",
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_009b4d24ab154644b9677a0705d9deb6",
+   "seq": 5,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:06:19.328689+00:00",
+   "payload": {
+    "phase": "model_calling",
+    "label": "模型规划中",
+    "elapsed_s": 0.09,
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_bc720e45742c419386ec243d1f659229",
+   "seq": 6,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:19.348868+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_17dbdabdfa9e4df38d4275de8fbe0769",
+   "seq": 7,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:23.391219+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 4.0,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ac37ff09f7b94ee9b9b11954ab261e5d",
+   "seq": 8,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:27.437059+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 8.1,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e48c7f083e3843e2a7f9e9b2dba0237a",
+   "seq": 9,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:31.544802+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 12.2,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_52ffe77ff5a94daa8cc099ecd8317630",
+   "seq": 10,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:35.589673+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 16.2,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d4d1d9d394054a6db428d7f8995faf7f",
+   "seq": 11,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:39.631553+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 20.3,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0dd9cbddba5842bdb136dc0056a8de87",
+   "seq": 12,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:43.681479+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 24.3,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b1a2cb8647a34c79913b95aee8bbe022",
+   "seq": 13,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:47.729372+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 28.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_14628d122b6b4ac38d45785763e70b00",
+   "seq": 14,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:51.792674+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 32.4,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3bfb3f4ac59549ebb49ba8f50ca5870c",
+   "seq": 15,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:55.909962+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 36.5,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f21c81c51cb2403998435c0f496903fc",
+   "seq": 16,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:06:59.929869+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 40.6,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ef0159359bd04568b6d33406104138d9",
+   "seq": 17,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:07:03.977753+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 44.6,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_755eaafce6ec466fb4fdb556acc2baa1",
+   "seq": 18,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:07:06.460414+00:00",
+   "payload": {
+    "message_id": "msg_2c6174a88da1",
+    "status": "completed",
+    "streaming": false,
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2eddf0331df74474b098966e4e4660eb",
+   "seq": 19,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:07:06.499285+00:00",
+   "payload": {
+    "phase": "response_received",
+    "label": "已收到模型响应",
+    "elapsed_s": 47.24,
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_13679e6a961f43159c59438497a25278",
+   "seq": 20,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:07:06.561572+00:00",
+   "payload": {
+    "phase": "validating",
+    "label": "校验计划中",
+    "elapsed_s": 47.28,
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9787fcd80f6147c49c61a52e2223b336",
+   "seq": 21,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:06.580397+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 1.740967,
+    "usage": {
+     "calls": 1,
+     "cost_cny": 0.0,
+     "provider": "qoder",
+     "model_role": "planner"
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 0,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_11c582468d8843b6a17868047683e455",
+   "seq": 22,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:07:06.638462+00:00",
+   "payload": {
+    "phase": "plan_ready",
+    "label": "计划已就绪",
+    "elapsed_s": 47.37,
+    "step_count": 5,
+    "execution_mode": "llm",
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6744239e1b004f0e81e1603a7ed942c3",
+   "seq": 23,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.recalled",
+   "occurred_at": "2026-12-17T11:07:06.720581+00:00",
+   "payload": {
+    "memory_citations": [
+     {
+      "memory_id": "mmem_6ada51e47aaf4118",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "依据用户补充信息整理商品事实、目标客群、平台要求和可用卖点；未确认内容标为待补充。；生成3个标题候选、5条核心卖点和包含产品介绍、功能优势、使用场景、清洁维护及规格信息的详情页文案草稿；缺失事实使用占位符。；核对事实依据、平台要求与表述一致性，修正夸大或无依据的描述，在当前对话交付审核后的完整草稿及待补充信息清单。；产物 research_report",
+      "value": {},
+      "score": 0.5455,
+      "source_run_id": "run_eb31e932783d454f",
+      "source_thread_id": "task_bcdbb1aa60314515",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T12:50:10.808653+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4d6ebc1648484c2d",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "改一下方向：优先看价格带50元以内的宠物用品",
+      "value": {},
+      "score": 0.1409,
+      "source_run_id": "run_965a93b15b4544d3",
+      "source_thread_id": "task_6dff557a2d4a46ee",
+      "source_kind": "correction",
+      "created_at": "2026-12-16T09:28:25.348392+00:00",
+      "basis": "用户纠正（steer）提取",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_f2adccddab29413b",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "基于用户补充资料整理商品事实、可用卖点、平台限制和待确认信息；资料不足时不进入最终定稿。；生成3版标题，分别侧重搜索匹配、核心差异和使用场景，并说明关键词安排及字数。；生成2套主图文案，每套包含1条主卖点、最多3条辅助卖点及视觉层级建议，避免与标题机械重复。；检查事实依据、夸大宣传、关键词堆砌及标题与主图的一致性，给出修订后的推荐组合。；交付标题备选、主图文案及推荐理由；明确待确认项，不执行上架、采购、文件写入或外部发送。；产物 research_report",
+      "value": {},
+      "score": 0.1364,
+      "source_run_id": "run_2e14c028a2684910",
+      "source_thread_id": "task_bdb958fd272541da",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T11:00:36.191565+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4b59c7cb838a48dc",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "生成2套主图文案，每套包含1条主卖点、最多3条辅助卖点及视觉层级建议，避免与标题机械重复",
+      "value": {},
+      "score": 0.0955,
+      "source_run_id": "run_2e14c028a2684910",
+      "source_thread_id": "task_bdb958fd272541da",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T11:00:36.119266+00:00",
+      "basis": "规则提取（商家偏好）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74b1a78cc2e74514",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "根据补充的政策拟写一条客服回复；政策尚未补充时，输出带明确待确认标记的内部草稿，不承诺具体期限或退换货资格。；核查草稿是否覆盖两个问题、符合已确认政策且无虚构承诺，返回审核后的草稿及仍待确认的信息，仅在当前对话展示。；产物 research_report",
+      "value": {},
+      "score": 0.0909,
+      "source_run_id": "run_5132f710a8024c9e",
+      "source_thread_id": "task_3223b85d1e624678",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:14:42.126034+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "recall_method": "keyword_bigram+core_boost+pgvector_indexed",
+    "note": "已引用商家长期记忆（上下文，非证据）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6ee6af7eddab4a6e954bba77e69e6d58",
+   "seq": 24,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.conflict",
+   "occurred_at": "2026-12-17T11:07:06.766700+00:00",
+   "payload": {
+    "conflicts": [
+     {
+      "memory_id": "mmem_6ada51e47aaf4118",
+      "superseded_memory_id": "mmem_5692cd623e494f32",
+      "old_content": "一套中文上架物料初稿；如未收到补充信息，仅使用已知商品品类，具体规格和功能用占位符标注。；审校意见，指出无依据的宣称、前后不一致的表述和待确认字段；仅依据已知的平台规则审查。；按标题、核心卖点、详情页文案整理的可复制草稿，附发布前待确认清单。；产物 research_report",
+      "old_created_at": "2026-12-16T09:10:59.808333+00:00",
+      "new_content": "依据用户补充信息整理商品事实、目标客群、平台要求和可用卖点；未确认内容标为待补充。；生成3个标题候选、5条核心卖点和包含产品介绍、功能优势、使用场景、清洁维护及规格信息的详情页文案草稿；缺失事实使用占位符。；核对事实依据、平台要求与表述一致性，修正夸大或无依据的描述，在当前对话交付审核后的完整草稿及待补充信息清单。；产物 research_report",
+      "new_created_at": "2026-12-16T12:50:10.808653+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_6ada51e47aaf4118",
+      "superseded_memory_id": "mmem_d04dbbf8ca624979",
+      "old_content": "根据用户补充信息整理产品事实、目标受众、平台要求和待确认项；缺失参数保留占位符，不自行编造。；生成3个标题备选、5条卖点和结构化详情页文案；区分已确认事实与待确认内容。；检查虚构参数、未经证实的健康功效、绝对化承诺及平台文案限制，输出具体修改意见。；在当前对话输出修订后的标题、卖点和详情页文案草稿，并列明待确认项；不执行上架或外部发送。；产物 research_report",
+      "old_created_at": "2026-12-16T08:48:58.830082+00:00",
+      "new_content": "依据用户补充信息整理商品事实、目标客群、平台要求和可用卖点；未确认内容标为待补充。；生成3个标题候选、5条核心卖点和包含产品介绍、功能优势、使用场景、清洁维护及规格信息的详情页文案草稿；缺失事实使用占位符。；核对事实依据、平台要求与表述一致性，修正夸大或无依据的描述，在当前对话交付审核后的完整草稿及待补充信息清单。；产物 research_report",
+      "new_created_at": "2026-12-16T12:50:10.808653+00:00",
+      "resolution": "冲突以最新记忆为准"
+     }
+    ],
+    "resolution": "冲突以最新记忆为准"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e0ca88fe50d742e7bb5c95fa08b46580",
+   "seq": 25,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:07:06.824048+00:00",
+   "payload": {
+    "index": 1,
+    "total": 5,
+    "step": {
+     "step_id": "research",
+     "title": "选品证据研究",
+     "agent_role": "Selector"
+    },
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_82d3f777feb74ea6a815dc83bd18be32",
+   "seq": 26,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:07:06.864867+00:00",
+   "payload": {
+    "index": 2,
+    "total": 5,
+    "step": {
+     "step_id": "profit",
+     "title": "利润测算",
+     "agent_role": "Selector"
+    },
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_27aab6c8fd544765be0812b933f17d0b",
+   "seq": 27,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:07:06.903000+00:00",
+   "payload": {
+    "index": 3,
+    "total": 5,
+    "step": {
+     "step_id": "decision",
+     "title": "go/no-go 结论",
+     "agent_role": "Critic"
+    },
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3c013ac9e7bf49d6a8005ad8a0aa415b",
+   "seq": 28,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:07:06.943105+00:00",
+   "payload": {
+    "index": 4,
+    "total": 5,
+    "step": {
+     "step_id": "listing_draft",
+     "title": "上架物料草稿",
+     "agent_role": "Selector"
+    },
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_dad58ad547f34cd2a27cbc8470c93618",
+   "seq": 29,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:07:06.986202+00:00",
+   "payload": {
+    "index": 5,
+    "total": 5,
+    "step": {
+     "step_id": "deliver",
+     "title": "审批交付",
+     "agent_role": "Supervisor"
+    },
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_85a2f1306c754971aef6469bcdf88b8a",
+   "seq": 30,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.created",
+   "occurred_at": "2026-12-17T11:07:07.011437+00:00",
+   "payload": {
+    "steps": [
+     "research",
+     "profit",
+     "decision",
+     "listing_draft",
+     "deliver"
+    ],
+    "step_titles": [
+     "选品证据研究",
+     "利润测算",
+     "go/no-go 结论",
+     "上架物料草稿",
+     "审批交付"
+    ],
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "llm_fallback_reason": null,
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "success_criteria": [
+     "产出标题、核心卖点、详情描述和规格信息草稿。",
+     "文案仅采用已确认的产品事实，不虚构功效、认证或参数。",
+     "售价保留为待定，不编造价格、成本或利润。",
+     "缺失信息明确标注待补充，最终草稿仅在当前会话交付。",
+     "子问题覆盖：帮我给一款新的宠物饮水机写上架文案",
+     "子问题覆盖：我还没定价"
+    ],
+    "memory_citations": [
+     {
+      "memory_id": "mmem_6ada51e47aaf4118",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "依据用户补充信息整理商品事实、目标客群、平台要求和可用卖点；未确认内容标为待补充。；生成3个标题候选、5条核心卖点和包含产品介绍、功能优势、使用场景、清洁维护及规格信息的详情页文案草稿；缺失事实使用占位符。；核对事实依据、平台要求与表述一致性，修正夸大或无依据的描述，在当前对话交付审核后的完整草稿及待补充信息清单。；产物 research_report",
+      "value": {},
+      "score": 0.5455,
+      "source_run_id": "run_eb31e932783d454f",
+      "source_thread_id": "task_bcdbb1aa60314515",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T12:50:10.808653+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4d6ebc1648484c2d",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "改一下方向：优先看价格带50元以内的宠物用品",
+      "value": {},
+      "score": 0.1409,
+      "source_run_id": "run_965a93b15b4544d3",
+      "source_thread_id": "task_6dff557a2d4a46ee",
+      "source_kind": "correction",
+      "created_at": "2026-12-16T09:28:25.348392+00:00",
+      "basis": "用户纠正（steer）提取",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_f2adccddab29413b",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "基于用户补充资料整理商品事实、可用卖点、平台限制和待确认信息；资料不足时不进入最终定稿。；生成3版标题，分别侧重搜索匹配、核心差异和使用场景，并说明关键词安排及字数。；生成2套主图文案，每套包含1条主卖点、最多3条辅助卖点及视觉层级建议，避免与标题机械重复。；检查事实依据、夸大宣传、关键词堆砌及标题与主图的一致性，给出修订后的推荐组合。；交付标题备选、主图文案及推荐理由；明确待确认项，不执行上架、采购、文件写入或外部发送。；产物 research_report",
+      "value": {},
+      "score": 0.1364,
+      "source_run_id": "run_2e14c028a2684910",
+      "source_thread_id": "task_bdb958fd272541da",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T11:00:36.191565+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4b59c7cb838a48dc",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "生成2套主图文案，每套包含1条主卖点、最多3条辅助卖点及视觉层级建议，避免与标题机械重复",
+      "value": {},
+      "score": 0.0955,
+      "source_run_id": "run_2e14c028a2684910",
+      "source_thread_id": "task_bdb958fd272541da",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T11:00:36.119266+00:00",
+      "basis": "规则提取（商家偏好）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74b1a78cc2e74514",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "根据补充的政策拟写一条客服回复；政策尚未补充时，输出带明确待确认标记的内部草稿，不承诺具体期限或退换货资格。；核查草稿是否覆盖两个问题、符合已确认政策且无虚构承诺，返回审核后的草稿及仍待确认的信息，仅在当前对话展示。；产物 research_report",
+      "value": {},
+      "score": 0.0909,
+      "source_run_id": "run_5132f710a8024c9e",
+      "source_thread_id": "task_3223b85d1e624678",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:14:42.126034+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "thinking": {
+     "coverage_ratio": 1.0,
+     "granularity_fit": true,
+     "parallel_opportunities": [],
+     "improvement_actions": [
+      "dep:listing_draft->profit"
+     ],
+     "passed": true
+    },
+    "validation_errors": [],
+    "plan_version": 1,
+    "step_count": 5,
+    "added_steps": [
+     "research",
+     "profit",
+     "decision",
+     "listing_draft",
+     "deliver"
+    ],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 1.3,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b1aa2edd0b194ebabb7207d3a81d4087",
+   "seq": 31,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.required",
+   "occurred_at": "2026-12-17T11:07:07.080624+00:00",
+   "payload": {
+    "question": "准备在哪个电商平台上架，面向哪些宠物和消费者？",
+    "questions": [
+     {
+      "id": "q1",
+      "text": "准备在哪个电商平台上架，面向哪些宠物和消费者？",
+      "options": [
+       {
+        "value": "continue",
+        "label": "按现有信息继续，缺口在结论中明示",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "provide_info",
+        "label": "补充上述信息后继续",
+        "recommended": false,
+        "action": "reply"
+       },
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": false,
+        "action": "conclude"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "continue",
+      "default_assumption": "已按现有信息继续，缺口结论明示（assumed）"
+     },
+     {
+      "id": "q2",
+      "text": "产品的品牌、容量、材质、供电方式、过滤配置及已确认的差异化卖点是什么？",
+      "options": [
+       {
+        "value": "continue",
+        "label": "按现有信息继续，缺口在结论中明示",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "provide_info",
+        "label": "补充上述信息后继续",
+        "recommended": false,
+        "action": "reply"
+       },
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": false,
+        "action": "conclude"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "continue",
+      "default_assumption": "已按现有信息继续，缺口结论明示（assumed）"
+     },
+     {
+      "id": "q3",
+      "text": "是否有采购成本、包装物流成本和平台费率，可用于评估定价？没有这些数据也可以先写不含售价的草稿。",
+      "options": [
+       {
+        "value": "continue",
+        "label": "按现有信息继续，缺口在结论中明示",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "provide_info",
+        "label": "补充上述信息后继续",
+        "recommended": false,
+        "action": "reply"
+       },
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": false,
+        "action": "conclude"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "continue",
+      "default_assumption": "已按现有信息继续，缺口结论明示（assumed）"
+     }
+    ],
+    "options": [
+     {
+      "value": "continue",
+      "label": "按现有信息继续，缺口在结论中明示",
+      "recommended": true,
+      "action": "reply"
+     },
+     {
+      "value": "provide_info",
+      "label": "补充上述信息后继续",
+      "recommended": false,
+      "action": "reply"
+     },
+     {
+      "value": "conclude",
+      "label": "按证据不足出结论",
+      "recommended": false,
+      "action": "conclude"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "continue",
+    "auto_filled": true,
+    "auto_fill": {
+     "field": "补充信息",
+     "value": "continue",
+     "reason": "已按推荐以现有信息继续推进，证据缺口将在结论中明示；可事后补充修改"
+    },
+    "auto_action": "continue_with_assumption",
+    "clarifications": [
+     "准备在哪个电商平台上架，面向哪些宠物和消费者？",
+     "产品的品牌、容量、材质、供电方式、过滤配置及已确认的差异化卖点是什么？",
+     "是否有采购成本、包装物流成本和平台费率，可用于评估定价？没有这些数据也可以先写不含售价的草稿。"
+    ],
+    "missing_items": [],
+    "context": {
+     "kind": "plan",
+     "goal": "帮我给一款新的宠物饮水机写上架文案，我还没定价",
+     "completed_steps": [],
+     "plan_version": 1
+    },
+    "default_assumption": "已按现有信息继续，缺口结论明示（assumed）",
+    "assumption": {
+     "missing": [
+      "准备在哪个电商平台上架，面向哪些宠物和消费者？",
+      "产品的品牌、容量、材质、供电方式、过滤配置及已确认的差异化卖点是什么？",
+      "是否有采购成本、包装物流成本和平台费率，可用于评估定价？没有这些数据也可以先写不含售价的草稿。"
+     ]
+    },
+    "timeout_action": "continue_with_assumption",
+    "timeout_s": 120.0,
+    "asked_at": "2026-12-17T11:07:07.049420+00:00",
+    "deadline_at": "2026-12-17T11:09:07.049420+00:00",
+    "assumed_on_timeout": true,
+    "execution_mode": "llm",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "问题卡可改（可选）"
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_daefdff73b97461b8708b27da05f1174",
+   "seq": 32,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.auto_filled",
+   "occurred_at": "2026-12-17T11:07:07.120449+00:00",
+   "payload": {
+    "field": "补充信息",
+    "value": "continue",
+    "reason": "已按推荐以现有信息继续推进，证据缺口将在结论中明示；可事后补充修改",
+    "question_id": "q1",
+    "assumed": true,
+    "auto_action": "continue_with_assumption",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "已自动填充"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f9e597f6f3d24b0398a548af405eb141",
+   "seq": 33,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.revised",
+   "occurred_at": "2026-12-17T11:07:07.195231+00:00",
+   "payload": {
+    "reason": "clarification_auto_filled",
+    "rationale": "澄清已按推荐值自动填充继续：已按现有信息继续，缺口结论明示（assumed）",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "assumed": true,
+    "diff": {
+     "added": [],
+     "skipped": [],
+     "rerun": []
+    },
+    "plan_version": 2,
+    "step_count": 5,
+    "added_steps": [],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 0.0,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_67dee6e8f3b246149b8b55fdf1dc5987",
+   "seq": 34,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.confirmed",
+   "occurred_at": "2026-12-17T11:07:07.216641+00:00",
+   "payload": {
+    "plan_version": 1,
+    "auto": true,
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "commit_steps": [],
+    "item_id": "plan_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_465ea6cafaea4cee800e79710ad5d3d6",
+   "seq": 35,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.started",
+   "occurred_at": "2026-12-17T11:07:07.281304+00:00",
+   "payload": {
+    "from_status": "planning",
+    "to_status": "running",
+    "plan_version": 1
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_687464f935a543db81ca901da3f66c53",
+   "seq": 36,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:07.335037+00:00",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我给一款新上架的宠物饮水机生成上架物料：标题、卖点和详情页文案草稿",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_66f16489247e4335"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_08e00e378c10470f875033f71b25ed37",
+   "seq": 37,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:07.380952+00:00",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我给一款新上架的宠物饮水机生成上架物料：标题、卖点和详情页文案草稿",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_2049d9113a254b61"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_983c98ad4384439387c836058fd10a52",
+   "seq": 38,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:07.422600+00:00",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我给一款新上架的宠物饮水机生成上架物料：标题、卖点和详情页文案草稿",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_24d9ca3c8627472a"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_87dfdfd6d923440aa9c07673bca1737d",
+   "seq": 39,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:07.515856+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 1,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8fd92555763c4628814e93f64da80963",
+   "seq": 40,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:07.583410+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 4,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_27a606df6d054cdcbbac5a404c66f62c",
+   "seq": 41,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T11:07:07.855259+00:00",
+   "payload": {
+    "child_run_id": "run_ef5305cd897944f9",
+    "role": "Selector",
+    "step_id": "research",
+    "sub_goal": "真实价格/候选证据与充分性判定",
+    "allowed_tools": [
+     "selection.analyze"
+    ],
+    "evidence_ids": [
+     "ev_66f16489247e4335",
+     "ev_2049d9113a254b61",
+     "ev_24d9ca3c8627472a"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4e43587dc8e64133829ba07ee42e966d",
+   "seq": 42,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T11:07:07.875133+00:00",
+   "payload": {
+    "child_run_id": "run_ef5305cd897944f9",
+    "role": "Selector",
+    "step_id": "research"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6f405c3c31cf4cb2802791918fef454c",
+   "seq": 43,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:07.988318+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 5,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fc1ed20ed64f443cab7a13490c5d9980",
+   "seq": 44,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:08.028560+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:2050999f1ea17559",
+    "args_summary": "keyword=宠物饮水机，market=both",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:2050999f1ea17559"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_adea2aafacae4839bca93e849e823c48",
+   "seq": 45,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:07:08.237913+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:2050999f1ea17559",
+    "blob_id": "blob:9cd1e46741c37b457fb3b98e",
+    "content_hash": "9cd1e46741c37b457fb3b98e9601a2c9e2a399c0d3ed615a4f724bccbb5b3618",
+    "compression_ratio": 0.2729,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:2050999f1ea17559"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9d5dfe2e4c144a8e95081ac8a4c7567c",
+   "seq": 46,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:08.285745+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:2050999f1ea17559",
+    "status": "succeeded",
+    "human_summary": "已获取 21 个候选的真实价格数据，数据时间 2026-12-17",
+    "detail": "cache{…}，candidates×21，data_notes×7，data_status=real_partial，data_time=2026-12-17T10:52:27.512868+00:，demand_evidence{…}",
+    "summary": "cache{…}，candidates×21，data_notes×7，data_status=real_partial，data_time=2026-12-17T10:52:27.512868+00:，demand_evidence{…}",
+    "context_summary": "{\"keyword\": \"宠物饮水机\", \"market\": \"both\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [{\"is_demo\": false, \"id\": \"cand-6b437f89\", \"name\": \"松下宠物饮水机猫咪循环过滤喂水器不锈钢高低饮水台\", \"price_cny\": null, \"cost_cny\": 45.0, \"verdict\": \"insufficient_data\", \"profit\": {\"unit_profit\": null, \"margin_rate\": null, \"breakeven_units\": null, \"assumptions\": \"{}\", \"assumptions_missing\": \"[]\"}, \"category\": \"宠物饮水机\", \"market\": \"domestic\", \"platforms\": [\"\\\"suning\\\"\"], \"scores\": {\"margin\": \"null\", \"demand\": 39.09, \"competition\": null, \"trend\": 92.37, \"risk\": 35.0}, \"…[截断,原文13335字]",
+    "compression": {
+     "blob_id": "blob:9cd1e46741c37b457fb3b98e",
+     "content_hash": "9cd1e46741c37b457fb3b98e9601a2c9e2a399c0d3ed615a4f724bccbb5b3618",
+     "compression_ratio": 0.2729,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 21,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 12,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:2050999f1ea17559"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8e7da46aa47a4c9aac5a7fa14cb68ee9",
+   "seq": 47,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:08.341447+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "候选 21 个，data_status=real_partial，selection_status=insufficient_data",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "data_status=real_partial",
+    "evidence_id": "ev_5040132ff84f49b0"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4897c31bd22d496f9498434835b438a1",
+   "seq": 48,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "evidence.gap_diagnosed",
+   "occurred_at": "2026-12-17T11:07:08.383438+00:00",
+   "payload": {
+    "gaps": [
+     {
+      "kind": "source_not_connected",
+      "item": "带价样本",
+      "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+      "repairable": true,
+      "repair_actions": [
+       "switch_source_retry",
+       "crawl4ai_public_extract"
+      ],
+      "user_side": true
+     }
+    ],
+    "missing_items": [
+     {
+      "item": "带价样本",
+      "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+     }
+    ],
+    "keyword": "宠物饮水机",
+    "data_status": "real_partial",
+    "repair_plan": [
+     "switch_source_retry",
+     "crawl4ai_public_extract"
+    ],
+    "max_repair_rounds": 3,
+    "touchpoint": {
+     "type": "none",
+     "required": false,
+     "one_click": true,
+     "label": "自动排查"
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c49f6f6aab47472f984c551477147528",
+   "seq": 49,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:08.426982+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "expand_query",
+    "attempt": 1,
+    "max_attempts": 3,
+    "tool": "selection.analyze",
+    "keyword": "宠物用品",
+    "market": "both",
+    "note": "自动扩大查询词补查"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_082d93ccbf614e44b715f17913cd03be",
+   "seq": 50,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:08.539581+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 6,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_974261a3e330497f9ceed082b2ccfb2f",
+   "seq": 51,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:08.600958+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:fc9b4b710a7f21cc",
+    "args_summary": "keyword=宠物用品，market=both",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:fc9b4b710a7f21cc"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5b7a4f9602ff4a82990a6a997c6b88c0",
+   "seq": 52,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:07:08.814621+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:fc9b4b710a7f21cc",
+    "blob_id": "blob:22924fb3f63839d94a79c321",
+    "content_hash": "22924fb3f63839d94a79c321178d23001334a80f983b4bc3d06797f46e9a779e",
+    "compression_ratio": 0.2676,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:fc9b4b710a7f21cc"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c300f17322584a01a28a7cb6759e581d",
+   "seq": 53,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:08.834709+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:fc9b4b710a7f21cc",
+    "status": "succeeded",
+    "human_summary": "已获取 22 个候选的真实价格数据，数据时间 2026-12-17",
+    "detail": "cache{…}，candidates×22，data_notes×7，data_status=real_partial，data_time=2026-12-17T09:54:35.621937+00:，demand_evidence{…}",
+    "summary": "cache{…}，candidates×22，data_notes×7，data_status=real_partial，data_time=2026-12-17T09:54:35.621937+00:，demand_evidence{…}",
+    "context_summary": "{\"keyword\": \"宠物用品\", \"market\": \"both\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [{\"is_demo\": false, \"id\": \"cand-f29cb0b3\", \"name\": \"猫笼子别墅大号方管猫咪笼子大型猫屋猫舍猫房猫窝繁\", \"price_cny\": 197.5, \"cost_cny\": 45.0, \"verdict\": \"insufficient_data\", \"profit\": {\"unit_profit\": 108.95, \"margin_rate\": 0.5516, \"breakeven_units\": 92, \"assumptions\": \"{\\\"shipping_cny\\\": 8.0, \\\"platform_fee_rate\\\": 0.05, \\\"ad_rate\\\": 0.1, \\\"return_rate\\\": 0.06, \\\"return_loss_rate\\\": 0.5, \\\"fixed_co…[截断,原文135字]\", \"assumptions_missing\": \"[]\"}, \"category\": \"宠物用品\", \"market\"…[截断,原文14998字]",
+    "compression": {
+     "blob_id": "blob:22924fb3f63839d94a79c321",
+     "content_hash": "22924fb3f63839d94a79c321178d23001334a80f983b4bc3d06797f46e9a779e",
+     "compression_ratio": 0.2676,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 22,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 8,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:fc9b4b710a7f21cc"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d45ac3e26b3e4ccc87e5bc4c590db834",
+   "seq": 54,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:08.886854+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "补查候选 22 个（expand_query：宠物用品）",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "data_status=real_partial",
+    "evidence_id": "ev_0d3cbf25f3d249b6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_73144cbdbba74089bb7b8e2668f6a658",
+   "seq": 55,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "evidence.repaired",
+   "occurred_at": "2026-12-17T11:07:08.931632+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "expand_query",
+    "attempt": 1,
+    "keyword": "宠物用品",
+    "market": "both",
+    "evidence_id": "ev_0d3cbf25f3d249b6",
+    "candidate_count": 22,
+    "note": "补查已补到带价候选，继续利润测算"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0b97cb19b6384de0a4ccb2b9df42356a",
+   "seq": 56,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:08.976811+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "expand_query",
+    "attempt": 2,
+    "max_attempts": 3,
+    "tool": "selection.analyze",
+    "keyword": "宠物用品饮水机",
+    "market": "both",
+    "note": "自动扩大查询词补查"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_569b176366dc47dfb63d2c46c0470bd3",
+   "seq": 57,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:09.095902+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 7,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e1a7ddcc97564bbb8524c11159e62c79",
+   "seq": 58,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:09.147252+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:c0b7c6f4dda73036",
+    "args_summary": "keyword=宠物用品饮水机，market=both",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:c0b7c6f4dda73036"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5efbac498bab4290bd6ca9ce4646c7a1",
+   "seq": 59,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:07:09.359131+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:c0b7c6f4dda73036",
+    "blob_id": "blob:ee6e9094fe0a38ac0c2d89ab",
+    "content_hash": "ee6e9094fe0a38ac0c2d89abf73480421b7ac4b882424259bf76dda2297925f0",
+    "compression_ratio": 0.2626,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:c0b7c6f4dda73036"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_55c0dec2ea33486da4926ebc8eb1b760",
+   "seq": 60,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:09.405536+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:c0b7c6f4dda73036",
+    "status": "succeeded",
+    "human_summary": "已获取 22 个候选的真实价格数据，数据时间 2026-12-17",
+    "detail": "cache{…}，candidates×22，data_notes×7，data_status=real_partial，data_time=2026-12-17T11:00:09.753398+00:，demand_evidence{…}",
+    "summary": "cache{…}，candidates×22，data_notes×7，data_status=real_partial，data_time=2026-12-17T11:00:09.753398+00:，demand_evidence{…}",
+    "context_summary": "{\"keyword\": \"宠物用品饮水机\", \"market\": \"both\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [{\"is_demo\": false, \"id\": \"cand-803c6b8e\", \"name\": \"猫咪饮水机流动宠物用品水盆猫用狗狗喝水喂水器自动\", \"price_cny\": null, \"cost_cny\": 45.0, \"verdict\": \"insufficient_data\", \"profit\": {\"unit_profit\": null, \"margin_rate\": null, \"breakeven_units\": null, \"assumptions\": \"{}\", \"assumptions_missing\": \"[]\"}, \"category\": \"宠物用品饮水机\", \"market\": \"domestic\", \"platforms\": [\"\\\"suning\\\"\"], \"scores\": {\"margin\": \"null\", \"demand\": 39.11, \"competition\": null, \"trend\": 92.43, \"risk\": 35.0…[截断,原文13124字]",
+    "compression": {
+     "blob_id": "blob:ee6e9094fe0a38ac0c2d89ab",
+     "content_hash": "ee6e9094fe0a38ac0c2d89abf73480421b7ac4b882424259bf76dda2297925f0",
+     "compression_ratio": 0.2626,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 22,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 14,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:c0b7c6f4dda73036"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_441e4ff13d5941c0b5eef265d7aa36ad",
+   "seq": 61,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:09.434267+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "补查候选 22 个（expand_query：宠物用品饮水机）",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "data_status=real_partial",
+    "evidence_id": "ev_321f73e0f048428c"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_aee4282ccf2d405a9ef55b43bf2ac6b1",
+   "seq": 62,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:09.510530+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "expand_query",
+    "attempt": 3,
+    "max_attempts": 3,
+    "tool": "selection.analyze",
+    "keyword": "宠物饮水机品牌",
+    "market": "both",
+    "note": "自动扩大查询词补查"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_eecb60f292f041dea583e2c82eec8bcb",
+   "seq": 63,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:09.649762+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 8,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_626def01d8f440368dc435a1ecfc5a55",
+   "seq": 64,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:09.672404+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:9487ca81c8fbf482",
+    "args_summary": "keyword=宠物饮水机品牌，market=both",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:9487ca81c8fbf482"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9021db5e21b74c098790c50ad5391e7b",
+   "seq": 65,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:07:09.897485+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:9487ca81c8fbf482",
+    "blob_id": "blob:7eba01a0ac6da421d6b52e82",
+    "content_hash": "7eba01a0ac6da421d6b52e82f91238eef4c044cf7b43c19f5611accd640252c9",
+    "compression_ratio": 0.245,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:9487ca81c8fbf482"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_90d52f4ff6fe493ca9a4c26d6fd8673c",
+   "seq": 66,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:10.261461+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:9487ca81c8fbf482",
+    "status": "succeeded",
+    "human_summary": "已获取 25 个候选的真实价格数据，数据时间 2026-12-17",
+    "detail": "cache{…}，candidates×25，data_notes×7，data_status=real_partial，data_time=2026-12-17T11:00:17.301113+00:，demand_evidence{…}",
+    "summary": "cache{…}，candidates×25，data_notes×7，data_status=real_partial，data_time=2026-12-17T11:00:17.301113+00:，demand_evidence{…}",
+    "context_summary": "{\"keyword\": \"宠物饮水机品牌\", \"market\": \"both\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [{\"is_demo\": false, \"id\": \"cand-afb2b05d\", \"name\": \"美的茶吧机饮水机家用2026年星河系列制热型26\", \"price_cny\": null, \"cost_cny\": 45.0, \"verdict\": \"insufficient_data\", \"profit\": {\"unit_profit\": null, \"margin_rate\": null, \"breakeven_units\": null, \"assumptions\": \"{}\", \"assumptions_missing\": \"[]\"}, \"category\": \"宠物饮水机品牌\", \"market\": \"domestic\", \"platforms\": [\"\\\"suning\\\"\"], \"scores\": {\"margin\": \"null\", \"demand\": 39.57, \"competition\": null, \"trend\": 93.86, \"risk\": 35.0…[截断,原文13340字]",
+    "compression": {
+     "blob_id": "blob:7eba01a0ac6da421d6b52e82",
+     "content_hash": "7eba01a0ac6da421d6b52e82f91238eef4c044cf7b43c19f5611accd640252c9",
+     "compression_ratio": 0.245,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 25,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 6,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:9487ca81c8fbf482"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0305953f59f8476db3b853d0ebca39c9",
+   "seq": 67,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:10.341279+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "补查候选 25 个（expand_query：宠物饮水机品牌）",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "data_status=real_partial",
+    "evidence_id": "ev_db6c932a78b041ce"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_388d0d2e1c7b45d29b0b52797b16fa4d",
+   "seq": 68,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:10.422867+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_897944f9_ev_66f16489247e4335",
+    "source": "child_run:run_ef5305cd897944f9",
+    "summary": "候选 22 个"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a8d4cde3abef40b487d9f385ec052625",
+   "seq": 69,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:10.444229+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_897944f9_ev_2049d9113a254b61",
+    "source": "child_run:run_ef5305cd897944f9",
+    "summary": "候选 22 个"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_caa33be6a9fd448c9454947cfc8572fb",
+   "seq": 70,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:10.488840+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_897944f9_ev_24d9ca3c8627472a",
+    "source": "child_run:run_ef5305cd897944f9",
+    "summary": "候选 22 个"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8ce66f81294c4a82a21273ff8c05c7f3",
+   "seq": 71,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:10.535826+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_897944f9_ev_5040132ff84f49b0",
+    "source": "child_run:run_ef5305cd897944f9",
+    "summary": "候选 22 个"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_94313e6c9a4c40c79d31c88321ec3bba",
+   "seq": 72,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:10.560509+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_897944f9_ev_0d3cbf25f3d249b6",
+    "source": "child_run:run_ef5305cd897944f9",
+    "summary": "候选 22 个"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_43d8d375a3564641b58914fd4c803014",
+   "seq": 73,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:10.607802+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_897944f9_ev_321f73e0f048428c",
+    "source": "child_run:run_ef5305cd897944f9",
+    "summary": "候选 22 个"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_710b7d1155db41acb840d37e54f00641",
+   "seq": 74,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:10.657764+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_897944f9_ev_db6c932a78b041ce",
+    "source": "child_run:run_ef5305cd897944f9",
+    "summary": "候选 22 个"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ad5ae7d402f3420797f8332afd16c7bc",
+   "seq": 75,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:10.758659+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 8,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_883134e9ac7b4ca991b9d87e61fcb889",
+   "seq": 76,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T11:07:10.933519+00:00",
+   "payload": {
+    "child_run_id": "run_ef5305cd897944f9",
+    "role": "Selector",
+    "step_id": "research",
+    "summary": "候选 22 个",
+    "evidence_ids": [
+     "ev_66f16489247e4335",
+     "ev_2049d9113a254b61",
+     "ev_24d9ca3c8627472a",
+     "ev_5040132ff84f49b0",
+     "ev_0d3cbf25f3d249b6",
+     "ev_321f73e0f048428c",
+     "ev_db6c932a78b041ce"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_897944f9_ev_66f16489247e4335",
+     "ev_merge_897944f9_ev_2049d9113a254b61",
+     "ev_merge_897944f9_ev_24d9ca3c8627472a",
+     "ev_merge_897944f9_ev_5040132ff84f49b0",
+     "ev_merge_897944f9_ev_0d3cbf25f3d249b6",
+     "ev_merge_897944f9_ev_321f73e0f048428c",
+     "ev_merge_897944f9_ev_db6c932a78b041ce"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b0c658261c494438a3cba96e59a8aac5",
+   "seq": 77,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "assumption.verified",
+   "occurred_at": "2026-12-17T11:07:10.954918+00:00",
+   "payload": {
+    "assumption_id": "assumption:market",
+    "label": "市场默认国内外双源（both）",
+    "from_status": "pending",
+    "to_status": "verified",
+    "assumed_value": null,
+    "corrected_value": null,
+    "evidence_id": "ev_5040132ff84f49b0",
+    "affected_step_ids": [
+     "research",
+     "profit",
+     "decision",
+     "deliver",
+     "listing_draft"
+    ],
+    "requires_replan": false,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_76efa02e26854e15bf4cc5864d486a0a",
+   "seq": 78,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T11:07:11.003431+00:00",
+   "payload": {
+    "round": 1,
+    "phase": "step_end",
+    "step_id": "research",
+    "present_kinds": [
+     "selection"
+    ],
+    "missing_kinds": [],
+    "sufficient": false,
+    "note": "步末证据 7 条，独立来源 1 个，置信度 0.533",
+    "decision": "gap_noted",
+    "thinking_decision": "requery",
+    "confidence": 0.533,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 1 个 +0.08",
+     "必需证据覆盖 100% +0.25",
+     "证据带数据时间 +0.10",
+     "待验证假设 2 条 -0.20"
+    ],
+    "missing_detail": [],
+    "routes": [],
+    "corrections": [],
+    "assumption_transitions": [
+     {
+      "assumption_id": "assumption:market",
+      "label": "市场默认国内外双源（both）",
+      "from_status": "pending",
+      "to_status": "verified",
+      "assumed_value": null,
+      "corrected_value": null,
+      "evidence_id": "ev_5040132ff84f49b0",
+      "affected_step_ids": [
+       "research",
+       "profit",
+       "decision",
+       "deliver",
+       "listing_draft"
+      ],
+      "requires_replan": false
+     }
+    ],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [],
+     "produces_evidence_ids": [
+      "ev_66f16489247e4335",
+      "ev_2049d9113a254b61",
+      "ev_24d9ca3c8627472a",
+      "ev_5040132ff84f49b0",
+      "ev_0d3cbf25f3d249b6",
+      "ev_321f73e0f048428c",
+      "ev_db6c932a78b041ce"
+     ]
+    },
+    "independent_source_count": 1,
+    "independent_sources": [
+     "selection.analyze"
+    ],
+    "evidence_count": 7,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_64ba2cf9d1744bd4b9e12e2cc62daed5",
+   "seq": 79,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "artifact.created",
+   "occurred_at": "2026-12-17T11:07:11.077237+00:00",
+   "payload": {
+    "kind": "selection_research_partial",
+    "evidence_ids": [
+     "ev_66f16489247e4335",
+     "ev_2049d9113a254b61",
+     "ev_24d9ca3c8627472a",
+     "ev_5040132ff84f49b0",
+     "ev_0d3cbf25f3d249b6",
+     "ev_321f73e0f048428c",
+     "ev_db6c932a78b041ce"
+    ],
+    "artifact_id": "artifact_9e58e81712704e4d",
+    "version": 1,
+    "content_hash": "dea87913a4cfd2e2643d6acfc0b6d4bceb91e4b2a6b6e562e422554230e51571"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_487af8aeaea74882944a8ab102428472",
+   "seq": 80,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.planned",
+   "occurred_at": "2026-12-17T11:07:11.138387+00:00",
+   "payload": {
+    "routes": [
+     {
+      "route_id": "source.market_domestic",
+      "kind": "source_switch",
+      "kind_label": "换数据源",
+      "title": "切换数据源市场：国内源（公开抽取链路）",
+      "action": {
+       "type": "tool",
+       "tool": "selection.analyze",
+       "args": {
+        "keyword": "宠物饮水机",
+        "market": "domestic"
+       },
+       "agent": "Selector"
+      },
+      "trigger_gaps": [
+       "source_not_connected",
+       "extraction_failed",
+       "cache_stale",
+       "tool_failure",
+       "query_too_narrow",
+       "candidate_no_data"
+      ],
+      "trigger_failures": [
+       "selection.analyze"
+      ],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.8,
+      "gain_label": "国内源（公开抽取链路）可能有带价样本",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "switch_source_retry",
+      "human_summary": "原数据源未补到带价样本，切换到国内源（公开抽取链路）重试",
+      "score": 0.8
+     },
+     {
+      "route_id": "source.market_cross_border",
+      "kind": "source_switch",
+      "kind_label": "换数据源",
+      "title": "切换数据源市场：跨境源",
+      "action": {
+       "type": "tool",
+       "tool": "selection.analyze",
+       "args": {
+        "keyword": "宠物饮水机",
+        "market": "cross_border"
+       },
+       "agent": "Selector"
+      },
+      "trigger_gaps": [
+       "source_not_connected",
+       "extraction_failed",
+       "cache_stale",
+       "tool_failure",
+       "query_too_narrow",
+       "candidate_no_data"
+      ],
+      "trigger_failures": [
+       "selection.analyze"
+      ],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.65,
+      "gain_label": "跨境源可能有带价样本",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "switch_source_retry",
+      "human_summary": "原数据源未补到带价样本，切换到跨境源重试",
+      "score": 0.65
+     },
+     {
+      "route_id": "tool.sorftime",
+      "kind": "tool_switch",
+      "kind_label": "换工具",
+      "title": "换跨境数据工具 Sorftime",
+      "action": {
+       "type": "tool",
+       "tool": "sorftime_call",
+       "args": {
+        "tool_name": "product_search",
+        "arguments": "宠物饮水机"
+       },
+       "agent": "Scout"
+      },
+      "trigger_gaps": [
+       "source_not_connected"
+      ],
+      "trigger_failures": [],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.55,
+      "gain_label": "跨境源可能有同类带价数据",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "switch_source_retry",
+      "human_summary": "尝试跨境数据工具补同类价格证据",
+      "score": 0.55
+     },
+     {
+      "route_id": "query.brand.3",
+      "kind": "query_expand",
+      "kind_label": "换查询策略",
+      "title": "换查询策略（品牌词）：宠物饮水机旗舰店",
+      "action": {
+       "type": "tool",
+       "tool": "selection.analyze",
+       "args": {
+        "keyword": "宠物饮水机旗舰店",
+        "market": "both"
+       },
+       "agent": "Selector"
+      },
+      "trigger_gaps": [
+       "query_too_narrow",
+       "extraction_failed",
+       "source_not_connected"
+      ],
+      "trigger_failures": [],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.5,
+      "gain_label": "品牌渠道页常有带价样本",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "expand_query",
+      "human_summary": "原查询词未命中样本，改用品牌词「宠物饮水机旗舰店」补查",
+      "score": 0.5
+     },
+     {
+      "route_id": "repair.cost_fill",
+      "kind": "evidence_repair",
+      "kind_label": "证据修复",
+      "title": "成本自动填充（商家记忆/成本配置）",
+      "action": {
+       "type": "cost_fill",
+       "keyword": "宠物饮水机"
+      },
+      "trigger_gaps": [
+       "cost_missing"
+      ],
+      "trigger_failures": [],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.85,
+      "gain_label": "补齐成本后利润测算可继续",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "merchant_memory_or_default_cost",
+      "human_summary": "成本缺失，先查商家记忆与成本配置自动填充",
+      "score": 0.4675
+     },
+     {
+      "route_id": "query.longtail.4",
+      "kind": "query_expand",
+      "kind_label": "换查询策略",
+      "title": "换查询策略（长尾词）：宠物饮水机家用",
+      "action": {
+       "type": "tool",
+       "tool": "selection.analyze",
+       "args": {
+        "keyword": "宠物饮水机家用",
+        "market": "both"
+       },
+       "agent": "Selector"
+      },
+      "trigger_gaps": [
+       "query_too_narrow",
+       "extraction_failed",
+       "source_not_connected"
+      ],
+      "trigger_failures": [],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.45,
+      "gain_label": "长尾场景词可能命中细分样本",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "expand_query",
+      "human_summary": "原查询词未命中样本，改用长尾词「宠物饮水机家用」补查",
+      "score": 0.45
+     },
+     {
+      "route_id": "query.longtail.5",
+      "kind": "query_expand",
+      "kind_label": "换查询策略",
+      "title": "换查询策略（长尾词）：宠物饮水机性价比",
+      "action": {
+       "type": "tool",
+       "tool": "selection.analyze",
+       "args": {
+        "keyword": "宠物饮水机性价比",
+        "market": "both"
+       },
+       "agent": "Selector"
+      },
+      "trigger_gaps": [
+       "query_too_narrow",
+       "extraction_failed",
+       "source_not_connected"
+      ],
+      "trigger_failures": [],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.45,
+      "gain_label": "长尾场景词可能命中细分样本",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "expand_query",
+      "human_summary": "原查询词未命中样本，改用长尾词「宠物饮水机性价比」补查",
+      "score": 0.45
+     },
+     {
+      "route_id": "source.hotspots",
+      "kind": "source_switch",
+      "kind_label": "换数据源",
+      "title": "切换热点/需求数据源",
+      "action": {
+       "type": "tool",
+       "tool": "search_hotspots",
+       "args": {
+        "market": "all",
+        "limit": 5
+       },
+       "agent": "Scout"
+      },
+      "trigger_gaps": [
+       "source_not_connected",
+       "query_too_narrow",
+       "tool_failure"
+      ],
+      "trigger_failures": [
+       "selection.analyze"
+      ],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.45,
+      "gain_label": "补需求侧独立证据",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "switch_source_retry",
+      "human_summary": "价格源未补齐，切换热点源补需求证据",
+      "score": 0.45
+     },
+     {
+      "route_id": "source.precedent",
+      "kind": "source_switch",
+      "kind_label": "换数据源",
+      "title": "检索历史先例案例",
+      "action": {
+       "type": "precedent",
+       "keyword": "宠物饮水机"
+      },
+      "trigger_gaps": [
+       "source_not_connected",
+       "query_too_narrow"
+      ],
+      "trigger_failures": [],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.4,
+      "gain_label": "历史案例可交叉验证方向",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "switch_source_retry",
+      "human_summary": "外部源不足，检索历史先例案例交叉验证",
+      "score": 0.4
+     },
+     {
+      "route_id": "tool.analyze_selection",
+      "kind": "tool_switch",
+      "kind_label": "换工具",
+      "title": "换同能力选品工具 analyze_selection",
+      "action": {
+       "type": "tool",
+       "tool": "analyze_selection",
+       "args": {
+        "keyword": "宠物饮水机",
+        "market": "both"
+       },
+       "agent": "Selector"
+      },
+      "trigger_gaps": [
+       "tool_failure",
+       "extraction_failed"
+      ],
+      "trigger_failures": [
+       "selection.analyze"
+      ],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.7,
+      "gain_label": "同能力另一工具实现可能成功",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "switch_source_retry",
+      "human_summary": "选品工具未产出证据，换同能力的另一工具重试",
+      "score": 0.385
+     },
+     {
+      "route_id": "strategy.decompose",
+      "kind": "strategy_switch",
+      "kind_label": "换执行策略",
+      "title": "子任务分解探路（子品类词逐个探查）",
+      "action": {
+       "type": "decompose",
+       "subterms": [
+        "饮水机"
+       ],
+       "market": "both",
+       "agent": "Selector"
+      },
+      "trigger_gaps": [
+       "query_too_narrow"
+      ],
+      "trigger_failures": [],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.6,
+      "gain_label": "子词更易命中带价样本",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "expand_query",
+      "human_summary": "整词未命中，分解为子品类词逐个探路",
+      "score": 0.33
+     },
+     {
+      "route_id": "model_role.scout_retry",
+      "kind": "model_role_retry",
+      "kind_label": "换模型角色重试",
+      "title": "换模型角色重试（Scout 角色跨市场重跑）",
+      "action": {
+       "type": "tool",
+       "tool": "selection.analyze",
+       "args": {
+        "keyword": "宠物饮水机",
+        "market": "cross_border"
+       },
+       "agent": "Scout"
+      },
+      "trigger_gaps": [
+       "model_failure",
+       "tool_failure"
+      ],
+      "trigger_failures": [
+       "selection.analyze"
+      ],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.5,
+      "gain_label": "换角色与市场重跑可能绕过原失败",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "switch_source_retry",
+      "human_summary": "原角色执行未产出，换 Scout 角色跨市场重跑",
+      "score": 0.275
+     },
+     {
+      "route_id": "tool.brands",
+      "kind": "tool_switch",
+      "kind_label": "换工具",
+      "title": "换品牌证据工具",
+      "action": {
+       "type": "tool",
+       "tool": "list_brands",
+       "args": {
+        "market": "all"
+       },
+       "agent": "Brand"
+      },
+      "trigger_gaps": [
+       "query_too_narrow"
+      ],
+      "trigger_failures": [],
+      "max_attempts": 1,
+      "time_budget_s": 30.0,
+      "expected_gain": 0.35,
+      "gain_label": "品牌格局可佐证品类需求",
+      "cost": {
+       "tool_calls": 1,
+       "credits": 0.0
+      },
+      "repair_action": "switch_source_retry",
+      "human_summary": "补品牌格局证据佐证品类判断",
+      "score": 0.1925
+     }
+    ],
+    "route_count": 13,
+    "max_total_attempts": 8,
+    "human_summary": "已规划 13 条替代路线，按预期收益排序逐条尝试",
+    "gap_kinds": [
+     "source_not_connected"
+    ],
+    "failed_tools": []
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e409666098d34babbb647a6651518d4b",
+   "seq": 81,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.switched",
+   "occurred_at": "2026-12-17T11:07:11.181732+00:00",
+   "payload": {
+    "from_route": "primary",
+    "to_route": "source.market_domestic",
+    "route_kind": "source_switch",
+    "kind_label": "换数据源",
+    "reason": "缺口 source_not_connected 未补齐，切换到「切换数据源市场：国内源（公开抽取链路）」",
+    "human_summary": "原数据源未补到带价样本，切换到国内源（公开抽取链路）重试",
+    "expected_gain": 0.8,
+    "gain_label": "国内源（公开抽取链路）可能有带价样本",
+    "cost": {
+     "tool_calls": 1,
+     "credits": 0.0
+    },
+    "score": 0.8
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_347300259c89478fb91d38ea4aa28f47",
+   "seq": 82,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:11.228919+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "switch_source_retry",
+    "attempt": 1,
+    "max_attempts": 8,
+    "tool": "selection.analyze",
+    "route_id": "source.market_domestic",
+    "route_kind": "source_switch",
+    "keyword": "宠物饮水机",
+    "market": "domestic",
+    "note": "原数据源未补到带价样本，切换到国内源（公开抽取链路）重试"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9cf52e5417bc42e39f4c2dcdc2d07924",
+   "seq": 83,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.switched",
+   "occurred_at": "2026-12-17T11:07:11.278121+00:00",
+   "payload": {
+    "from_route": "source.market_domestic",
+    "to_route": "source.market_cross_border",
+    "route_kind": "source_switch",
+    "kind_label": "换数据源",
+    "reason": "缺口 source_not_connected 未补齐，切换到「切换数据源市场：跨境源」",
+    "human_summary": "原数据源未补到带价样本，切换到跨境源重试",
+    "expected_gain": 0.65,
+    "gain_label": "跨境源可能有带价样本",
+    "cost": {
+     "tool_calls": 1,
+     "credits": 0.0
+    },
+    "score": 0.65
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e95fdeea240044a0ab5e882047f864d6",
+   "seq": 84,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:11.345519+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "switch_source_retry",
+    "attempt": 2,
+    "max_attempts": 8,
+    "tool": "selection.analyze",
+    "route_id": "source.market_cross_border",
+    "route_kind": "source_switch",
+    "keyword": "宠物饮水机",
+    "market": "cross_border",
+    "note": "原数据源未补到带价样本，切换到跨境源重试"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e1a9602245884faa9721ae6769e090c4",
+   "seq": 85,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.switched",
+   "occurred_at": "2026-12-17T11:07:11.403687+00:00",
+   "payload": {
+    "from_route": "source.market_cross_border",
+    "to_route": "tool.sorftime",
+    "route_kind": "tool_switch",
+    "kind_label": "换工具",
+    "reason": "缺口 source_not_connected 未补齐，切换到「换跨境数据工具 Sorftime」",
+    "human_summary": "尝试跨境数据工具补同类价格证据",
+    "expected_gain": 0.55,
+    "gain_label": "跨境源可能有同类带价数据",
+    "cost": {
+     "tool_calls": 1,
+     "credits": 0.0
+    },
+    "score": 0.55
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c3591f81e28b4cf7a8d701238f6a8b88",
+   "seq": 86,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:11.432765+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "switch_source_retry",
+    "attempt": 3,
+    "max_attempts": 8,
+    "tool": "sorftime_call",
+    "route_id": "tool.sorftime",
+    "route_kind": "tool_switch",
+    "keyword": "",
+    "market": "",
+    "note": "尝试跨境数据工具补同类价格证据"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_106545ecc2af434c8fb58be57a563127",
+   "seq": 87,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.switched",
+   "occurred_at": "2026-12-17T11:07:11.461119+00:00",
+   "payload": {
+    "from_route": "tool.sorftime",
+    "to_route": "query.brand.3",
+    "route_kind": "query_expand",
+    "kind_label": "换查询策略",
+    "reason": "缺口 source_not_connected 未补齐，切换到「换查询策略（品牌词）：宠物饮水机旗舰店」",
+    "human_summary": "原查询词未命中样本，改用品牌词「宠物饮水机旗舰店」补查",
+    "expected_gain": 0.5,
+    "gain_label": "品牌渠道页常有带价样本",
+    "cost": {
+     "tool_calls": 1,
+     "credits": 0.0
+    },
+    "score": 0.5
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6b5b997227544db18d6aebd560c9c6d4",
+   "seq": 88,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:11.506946+00:00",
+   "payload": {
+    "gap_kind": "query_too_narrow",
+    "action": "expand_query",
+    "attempt": 4,
+    "max_attempts": 8,
+    "tool": "selection.analyze",
+    "route_id": "query.brand.3",
+    "route_kind": "query_expand",
+    "keyword": "宠物饮水机旗舰店",
+    "market": "both",
+    "note": "原查询词未命中样本，改用品牌词「宠物饮水机旗舰店」补查"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f42efbf3700b4385b21e2725de80a214",
+   "seq": 89,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.switched",
+   "occurred_at": "2026-12-17T11:07:11.566463+00:00",
+   "payload": {
+    "from_route": "query.brand.3",
+    "to_route": "repair.cost_fill",
+    "route_kind": "evidence_repair",
+    "kind_label": "证据修复",
+    "reason": "缺口 source_not_connected 未补齐，切换到「成本自动填充（商家记忆/成本配置）」",
+    "human_summary": "成本缺失，先查商家记忆与成本配置自动填充",
+    "expected_gain": 0.85,
+    "gain_label": "补齐成本后利润测算可继续",
+    "cost": {
+     "tool_calls": 1,
+     "credits": 0.0
+    },
+    "score": 0.4675
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b9de4c18e4874fd386d6aef76a757865",
+   "seq": 90,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:11.612849+00:00",
+   "payload": {
+    "gap_kind": "cost_missing",
+    "action": "merchant_memory_or_default_cost",
+    "attempt": 5,
+    "max_attempts": 8,
+    "tool": "",
+    "route_id": "repair.cost_fill",
+    "route_kind": "evidence_repair",
+    "keyword": "",
+    "market": "",
+    "note": "成本缺失，先查商家记忆与成本配置自动填充"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4061603809114e39896353ee3a4f5683",
+   "seq": 91,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.switched",
+   "occurred_at": "2026-12-17T11:07:11.682349+00:00",
+   "payload": {
+    "from_route": "repair.cost_fill",
+    "to_route": "query.longtail.4",
+    "route_kind": "query_expand",
+    "kind_label": "换查询策略",
+    "reason": "缺口 source_not_connected 未补齐，切换到「换查询策略（长尾词）：宠物饮水机家用」",
+    "human_summary": "原查询词未命中样本，改用长尾词「宠物饮水机家用」补查",
+    "expected_gain": 0.45,
+    "gain_label": "长尾场景词可能命中细分样本",
+    "cost": {
+     "tool_calls": 1,
+     "credits": 0.0
+    },
+    "score": 0.45
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_de51932137094f7495e108eb85480bb4",
+   "seq": 92,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:11.727394+00:00",
+   "payload": {
+    "gap_kind": "query_too_narrow",
+    "action": "expand_query",
+    "attempt": 6,
+    "max_attempts": 8,
+    "tool": "selection.analyze",
+    "route_id": "query.longtail.4",
+    "route_kind": "query_expand",
+    "keyword": "宠物饮水机家用",
+    "market": "both",
+    "note": "原查询词未命中样本，改用长尾词「宠物饮水机家用」补查"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_66f86c73c3964df8ab310c3f9cd06820",
+   "seq": 93,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.switched",
+   "occurred_at": "2026-12-17T11:07:11.777530+00:00",
+   "payload": {
+    "from_route": "query.longtail.4",
+    "to_route": "query.longtail.5",
+    "route_kind": "query_expand",
+    "kind_label": "换查询策略",
+    "reason": "缺口 source_not_connected 未补齐，切换到「换查询策略（长尾词）：宠物饮水机性价比」",
+    "human_summary": "原查询词未命中样本，改用长尾词「宠物饮水机性价比」补查",
+    "expected_gain": 0.45,
+    "gain_label": "长尾场景词可能命中细分样本",
+    "cost": {
+     "tool_calls": 1,
+     "credits": 0.0
+    },
+    "score": 0.45
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_29bd524683f84c75bce3fbed316a22f9",
+   "seq": 94,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:11.833064+00:00",
+   "payload": {
+    "gap_kind": "query_too_narrow",
+    "action": "expand_query",
+    "attempt": 7,
+    "max_attempts": 8,
+    "tool": "selection.analyze",
+    "route_id": "query.longtail.5",
+    "route_kind": "query_expand",
+    "keyword": "宠物饮水机性价比",
+    "market": "both",
+    "note": "原查询词未命中样本，改用长尾词「宠物饮水机性价比」补查"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a5807624bd7a4c3b8c08eac2eaf80573",
+   "seq": 95,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.switched",
+   "occurred_at": "2026-12-17T11:07:11.890804+00:00",
+   "payload": {
+    "from_route": "query.longtail.5",
+    "to_route": "source.hotspots",
+    "route_kind": "source_switch",
+    "kind_label": "换数据源",
+    "reason": "缺口 source_not_connected 未补齐，切换到「切换热点/需求数据源」",
+    "human_summary": "价格源未补齐，切换热点源补需求证据",
+    "expected_gain": 0.45,
+    "gain_label": "补需求侧独立证据",
+    "cost": {
+     "tool_calls": 1,
+     "credits": 0.0
+    },
+    "score": 0.45
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_bf60e72c5cc44bd49803f9ad845a768b",
+   "seq": 96,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repair_attempted",
+   "occurred_at": "2026-12-17T11:07:11.914823+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "switch_source_retry",
+    "attempt": 8,
+    "max_attempts": 8,
+    "tool": "search_hotspots",
+    "route_id": "source.hotspots",
+    "route_kind": "source_switch",
+    "keyword": "",
+    "market": "all",
+    "note": "价格源未补齐，切换热点源补需求证据"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8fc9a91529c54b63bb4144f182ea4ac6",
+   "seq": 97,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:12.104043+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 9,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c4cc072ed57e42ecaa1e935470dc8c5c",
+   "seq": 98,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:12.107953+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 10,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0154945e126c443da5987bb6b86b57a6",
+   "seq": 99,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:12.195067+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 10,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c0a909d31f5141a08052ae2f63402f86",
+   "seq": 100,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Scout",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:12.208402+00:00",
+   "payload": {
+    "tool": "sorftime_call",
+    "tool_call_id": "run_50f36639e00c45f6:research:sorftime_call:eeedc5eca8831d2e:route:tool.sorftime:3",
+    "args_summary": "arguments=宠物饮水机，tool_name=product_search",
+    "args_keys": [
+     "arguments",
+     "tool_name"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:sorftime_call:eeedc5eca8831d2e:route:tool.sorftime:3"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8faa1fb1b51f414c8c189021b188e0de",
+   "seq": 101,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:12.251622+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:878aa65787bad36d:route:source.market_cross_border:2",
+    "args_summary": "keyword=宠物饮水机，market=cross_border",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:878aa65787bad36d:route:source.market_cross_border:2"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fde3e1e8c408437d9c04beeb0b448db7",
+   "seq": 102,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:12.282666+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 11,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_75280294c2e441e3a9af801ca836d99c",
+   "seq": 103,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:12.285244+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:395255754db97102:route:query.brand.3:4",
+    "args_summary": "keyword=宠物饮水机旗舰店，market=both",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:395255754db97102:route:query.brand.3:4"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6d0c4a92329e49deb8c43d6e0d307893",
+   "seq": 104,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:12.321230+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:e6ef43200963be5a:route:source.market_domestic:1",
+    "args_summary": "keyword=宠物饮水机，market=domestic",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:e6ef43200963be5a:route:source.market_domestic:1"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4dae784e51eb44a19f1f2792df853319",
+   "seq": 105,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Scout",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:12.491236+00:00",
+   "payload": {
+    "tool": "sorftime_call",
+    "tool_call_id": "run_50f36639e00c45f6:research:sorftime_call:eeedc5eca8831d2e:route:tool.sorftime:3",
+    "status": "succeeded",
+    "human_summary": "已完成 sorftime_call",
+    "detail": "message=arguments 不是合法 JSON 对象字符串，status=invalid_arguments",
+    "summary": "message=arguments 不是合法 JSON 对象字符串，status=invalid_arguments",
+    "context_summary": "{\"status\": \"invalid_arguments\", \"message\": \"arguments 不是合法 JSON 对象字符串\"}",
+    "compression": {
+     "blob_id": "blob:26cf823812eb7c2437087cbc",
+     "content_hash": "26cf823812eb7c2437087cbce1bab73dd0c977fc0cd82aa95fab4fe54c8c8708",
+     "compression_ratio": 1.0,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 1,
+     "items": [],
+     "sources": [
+      "sorftime_call"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 3,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:sorftime_call:eeedc5eca8831d2e:route:tool.sorftime:3"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8694c0fc928a4edeb40c7cc9260495e4",
+   "seq": 106,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:12.575793+00:00",
+   "payload": {
+    "source": "sorftime_call",
+    "summary": "{'status': 'invalid_arguments', 'message': 'arguments 不是合法 JSON 对象字符串'}",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "替代路线补查：换跨境数据工具 Sorftime",
+    "evidence_id": "ev_89037a44eb2f4f62"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4f3486881b6a4730985511fb97b4bc21",
+   "seq": 107,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:12.602141+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:878aa65787bad36d:route:source.market_cross_border:2",
+    "status": "succeeded",
+    "human_summary": "选品研究完成：候选 0 个，数据状态 unreachable_fallback（未取得真实价格样本时结论会明示缺口）",
+    "detail": "cache{…}，candidates×0，data_notes×1，data_status=unreachable_fallback，data_time=None，demand_evidence=None",
+    "summary": "cache{…}，candidates×0，data_notes×1，data_status=unreachable_fallback，data_time=None，demand_evidence=None",
+    "context_summary": "{\"keyword\": \"宠物饮水机\", \"market\": \"cross_border\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [], \"use_real\": true, \"data_status\": \"unreachable_fallback\", \"fallback_demo\": false, \"selection_status\": \"insufficient_data\", \"missing_items\": [\"真实商品样本\", \"真实源状态：跨境真实商品源未接入（Sorftime needs_key），覆盖有限\"], \"real_products\": [], \"price_band\": null, \"factory_price\": {\"count\": 0, \"available\": false, \"median_price_cny\": null, \"price_note\": \"1688 工厂价不可得（官方 API 需企业认证，needs_license；批发价走商家成本配置）\"}, \"data_notes\": [\"跨境真实商品源未接入\"], \"source_status\": [], \"de…[截断,原文980字]",
+    "compression": {
+     "blob_id": "blob:d27920bd8cbc34aff870359b",
+     "content_hash": "d27920bd8cbc34aff870359b6183d43ab5885b0c6cd4ee601eb0f8cd857eff93",
+     "compression_ratio": 1.0,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 0,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 6,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:878aa65787bad36d:route:source.market_cross_border:2"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3fa32f381fbb4e28a382655780ef84af",
+   "seq": 108,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:07:12.670329+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:e6ef43200963be5a:route:source.market_domestic:1",
+    "blob_id": "blob:ec785a2f247fa19147e8799f",
+    "content_hash": "ec785a2f247fa19147e8799f6f9d771314e67148bb3cb93180fc19613d124a9d",
+    "compression_ratio": 0.2729,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:e6ef43200963be5a:route:source.market_domestic:1"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_be58fc656b39451685dab42775fd54dd",
+   "seq": 109,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.attempted",
+   "occurred_at": "2026-12-17T11:07:12.751504+00:00",
+   "payload": {
+    "route_id": "tool.sorftime",
+    "route_kind": "tool_switch",
+    "attempt": 3,
+    "outcome": "evidence_added",
+    "tool": "sorftime_call",
+    "evidence_ids": [
+     "ev_89037a44eb2f4f62"
+    ],
+    "error": "",
+    "human_summary": "路线「换跨境数据工具 Sorftime」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_dd73ee297448455c9a51eea27495f836",
+   "seq": 110,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:07:12.795062+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:395255754db97102:route:query.brand.3:4",
+    "blob_id": "blob:bf0617be734225775c43539b",
+    "content_hash": "bf0617be734225775c43539bdce9e3a16302fcd21a6f046ce9a0188d675ca876",
+    "compression_ratio": 0.2457,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:395255754db97102:route:query.brand.3:4"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_aaf4643bb30240e6a01c0b4f2f96057f",
+   "seq": 111,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:12.831661+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 12,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3be6bc34c82148e8b51ff0c2992ba94c",
+   "seq": 112,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:12.891710+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:e6ef43200963be5a:route:source.market_domestic:1",
+    "status": "succeeded",
+    "human_summary": "已获取 21 个候选的真实价格数据，数据时间 2026-12-17",
+    "detail": "cache{…}，candidates×21，data_notes×7，data_status=real_partial，data_time=2026-12-17T10:52:27.512868+00:，demand_evidence{…}",
+    "summary": "cache{…}，candidates×21，data_notes×7，data_status=real_partial，data_time=2026-12-17T10:52:27.512868+00:，demand_evidence{…}",
+    "context_summary": "{\"keyword\": \"宠物饮水机\", \"market\": \"domestic\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [{\"is_demo\": false, \"id\": \"cand-6b437f89\", \"name\": \"松下宠物饮水机猫咪循环过滤喂水器不锈钢高低饮水台\", \"price_cny\": null, \"cost_cny\": 45.0, \"verdict\": \"insufficient_data\", \"profit\": {\"unit_profit\": null, \"margin_rate\": null, \"breakeven_units\": null, \"assumptions\": \"{}\", \"assumptions_missing\": \"[]\"}, \"category\": \"宠物饮水机\", \"market\": \"domestic\", \"platforms\": [\"\\\"suning\\\"\"], \"scores\": {\"margin\": \"null\", \"demand\": 39.09, \"competition\": null, \"trend\": 92.37, \"risk\": 35.0…[截断,原文13339字]",
+    "compression": {
+     "blob_id": "blob:ec785a2f247fa19147e8799f",
+     "content_hash": "ec785a2f247fa19147e8799f6f9d771314e67148bb3cb93180fc19613d124a9d",
+     "compression_ratio": 0.2729,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 21,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 8,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:e6ef43200963be5a:route:source.market_domestic:1"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1f71a6973d6544f5bac88d03b3ce75a9",
+   "seq": 113,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repaired",
+   "occurred_at": "2026-12-17T11:07:12.930305+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "switch_source_retry",
+    "attempt": 3,
+    "tool": "sorftime_call",
+    "route_id": "tool.sorftime",
+    "evidence_id": "ev_89037a44eb2f4f62",
+    "cost_cny": null,
+    "cost_source": null,
+    "pending_confirmation": null,
+    "note": "路线「换跨境数据工具 Sorftime」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_427f6eb3f5e649e7b210b7913ba8ba0a",
+   "seq": 114,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:13.026409+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 13,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d67689d3498b4ba0b0dcdb57e351c797",
+   "seq": 115,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:13.089649+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:395255754db97102:route:query.brand.3:4",
+    "status": "succeeded",
+    "human_summary": "已获取 25 个候选的真实价格数据，数据时间 2026-12-17",
+    "detail": "cache{…}，candidates×25，data_notes×7，data_status=real_partial，data_time=2026-12-17T11:00:26.999266+00:，demand_evidence{…}",
+    "summary": "cache{…}，candidates×25，data_notes×7，data_status=real_partial，data_time=2026-12-17T11:00:26.999266+00:，demand_evidence{…}",
+    "context_summary": "{\"keyword\": \"宠物饮水机旗舰店\", \"market\": \"both\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [{\"is_demo\": false, \"id\": \"cand-afb2b05d\", \"name\": \"美的茶吧机饮水机家用2026年星河系列制热型26\", \"price_cny\": null, \"cost_cny\": 45.0, \"verdict\": \"insufficient_data\", \"profit\": {\"unit_profit\": null, \"margin_rate\": null, \"breakeven_units\": null, \"assumptions\": \"{}\", \"assumptions_missing\": \"[]\"}, \"category\": \"宠物饮水机旗舰店\", \"market\": \"domestic\", \"platforms\": [\"\\\"suning\\\"\"], \"scores\": {\"margin\": \"null\", \"demand\": 35.18, \"competition\": null, \"trend\": 80.16, \"risk\": 35…[截断,原文13384字]",
+    "compression": {
+     "blob_id": "blob:bf0617be734225775c43539b",
+     "content_hash": "bf0617be734225775c43539bdce9e3a16302fcd21a6f046ce9a0188d675ca876",
+     "compression_ratio": 0.2457,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 25,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 8,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:395255754db97102:route:query.brand.3:4"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cae3d8a6db7a44e7a38e238a41b56c2e",
+   "seq": 116,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:07:13.095043+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.740967,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 14,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_580806b33ab14530bc1d736a2ecf8a91",
+   "seq": 117,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:13.222422+00:00",
+   "payload": {
+    "source": "merchant_default_cost",
+    "summary": "成本自动填充 ¥45.0（默认·待确认）",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "默认成本·待确认",
+    "evidence_id": "ev_1ce79a667a96478f"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a7f7974119a7403da00fbcce52442ba9",
+   "seq": 118,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:13.234851+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:96a1b10d7a9bb31f:route:query.longtail.5:7",
+    "args_summary": "keyword=宠物饮水机性价比，market=both",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:96a1b10d7a9bb31f:route:query.longtail.5:7"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a26f554f87a040c799677f0d97c82555",
+   "seq": 119,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:13.283808+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:79e9d7c346a8013e:route:query.longtail.4:6",
+    "args_summary": "keyword=宠物饮水机家用，market=both",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:79e9d7c346a8013e:route:query.longtail.4:6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_91e70643a06d48a78b76dd7b657fbb1d",
+   "seq": 120,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Scout",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:07:13.312797+00:00",
+   "payload": {
+    "tool": "search_hotspots",
+    "tool_call_id": "run_50f36639e00c45f6:research:search_hotspots:de6c096a0974528e:route:source.hotspots:8",
+    "args_summary": "limit=5，market=all",
+    "args_keys": [
+     "limit",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:search_hotspots:de6c096a0974528e:route:source.hotspots:8"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8e18a4c5927149e7a5788efd9236d183",
+   "seq": 121,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.attempted",
+   "occurred_at": "2026-12-17T11:07:13.328656+00:00",
+   "payload": {
+    "route_id": "repair.cost_fill",
+    "route_kind": "evidence_repair",
+    "attempt": 5,
+    "outcome": "evidence_added",
+    "tool": "",
+    "evidence_ids": [
+     "ev_1ce79a667a96478f"
+    ],
+    "error": "",
+    "human_summary": "路线「成本自动填充（商家记忆/成本配置）」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_26c41af2890f483ca78afd4ced234470",
+   "seq": 122,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repaired",
+   "occurred_at": "2026-12-17T11:07:13.515758+00:00",
+   "payload": {
+    "gap_kind": "cost_missing",
+    "action": "merchant_memory_or_default_cost",
+    "attempt": 5,
+    "tool": "",
+    "route_id": "repair.cost_fill",
+    "evidence_id": "ev_1ce79a667a96478f",
+    "cost_cny": 45.0,
+    "cost_source": "default_pending_confirmation",
+    "pending_confirmation": true,
+    "note": "路线「成本自动填充（商家记忆/成本配置）」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ab61640bfcdd48819320e96add1a2c46",
+   "seq": 123,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:13.603086+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "替代路线补查候选 0 个（切换数据源市场：跨境源）",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "data_status=unreachable_fallback",
+    "evidence_id": "ev_bba50056b4cb4ba5"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a1f5f504e7a246e981553f5d871959fe",
+   "seq": 124,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Scout",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:07:13.674841+00:00",
+   "payload": {
+    "tool": "search_hotspots",
+    "tool_call_id": "run_50f36639e00c45f6:research:search_hotspots:de6c096a0974528e:route:source.hotspots:8",
+    "blob_id": "blob:48a669555883ac490189904b",
+    "content_hash": "48a669555883ac490189904b47167f26c290ade13cf2a4cd4134507bfbc64b19",
+    "compression_ratio": 1.0304,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_50f36639e00c45f6:research:search_hotspots:de6c096a0974528e:route:source.hotspots:8"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_495f0a6ff4194c71af0829c325dba6b7",
+   "seq": 125,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.attempted",
+   "occurred_at": "2026-12-17T11:07:13.677023+00:00",
+   "payload": {
+    "route_id": "source.market_cross_border",
+    "route_kind": "source_switch",
+    "attempt": 2,
+    "outcome": "evidence_added",
+    "tool": "selection.analyze",
+    "evidence_ids": [
+     "ev_bba50056b4cb4ba5"
+    ],
+    "error": "",
+    "human_summary": "路线「切换数据源市场：跨境源」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1adfd3cd72294bb99d23c7c9bb3421e5",
+   "seq": 126,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:07:13.729879+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:79e9d7c346a8013e:route:query.longtail.4:6",
+    "blob_id": "blob:c989313e72150a20fcb1d82d",
+    "content_hash": "c989313e72150a20fcb1d82da5c491f37ba7694d63115995f4bf34479178307f",
+    "compression_ratio": 0.6254,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:79e9d7c346a8013e:route:query.longtail.4:6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_626687e8028e4de281c482d651384126",
+   "seq": 127,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:07:13.745553+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:96a1b10d7a9bb31f:route:query.longtail.5:7",
+    "blob_id": "blob:0f775e83b6530d01aba0ee5b",
+    "content_hash": "0f775e83b6530d01aba0ee5bf470888c8b903a9cb0e7826b79c228f63820c313",
+    "compression_ratio": 0.5555,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:96a1b10d7a9bb31f:route:query.longtail.5:7"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5ef676f921324f79912a1b9fbd96308c",
+   "seq": 128,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Scout",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:13.774579+00:00",
+   "payload": {
+    "tool": "search_hotspots",
+    "tool_call_id": "run_50f36639e00c45f6:research:search_hotspots:de6c096a0974528e:route:source.hotspots:8",
+    "status": "succeeded",
+    "human_summary": "已完成 search_hotspots，获得 5 条结果",
+    "detail": "列表×5",
+    "summary": "列表×5",
+    "context_summary": "[{\"is_demo\": false, \"id\": \"imp-356\", \"category\": \"公开源\", \"market\": \"domestic\", \"topic\": \"羊年春晚官宣\", \"heat\": 127.5, \"velocity\": 127.5, \"baseline_missing\": true, \"corroboration_score\": 0.33, \"source_count\": 1, \"brands\": [], \"evidence\": [{\"source\": \"\\\"weibo\\\"\", \"is_demo\": \"false\", \"url\": \"\\\"https://s.weibo.com/weibo?q=%23%E7%BE%8A%E5%B9%B4%E6%98%A5%E6%99%9A%E5%AE%98%E5%AE%A3%23\\\"\", \"title\": \"\\\"羊年春晚官宣\\\"\", \"excerpt\": \"微博热搜第 1 名\", \"ts\": \"2026-12-17T05:21:54.269299+00:00\"}]}, {\"is_demo\": false, \"id\": \"imp-418\", \"category\": \"公开源\", \"market\": \"domestic\", \"topic\": \"羊年春晚官宣\", \"heat\": 126.7, \"velocity\": 126.7,…[截断,原文2375字]",
+    "compression": {
+     "blob_id": "blob:48a669555883ac490189904b",
+     "content_hash": "48a669555883ac490189904b47167f26c290ade13cf2a4cd4134507bfbc64b19",
+     "compression_ratio": 1.0304,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 5,
+     "items": [],
+     "sources": [
+      "search_hotspots"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 6,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:search_hotspots:de6c096a0974528e:route:source.hotspots:8"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_966ee6e6d0904c20928def61b3db844a",
+   "seq": 129,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repaired",
+   "occurred_at": "2026-12-17T11:07:13.805104+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "switch_source_retry",
+    "attempt": 2,
+    "tool": "selection.analyze",
+    "route_id": "source.market_cross_border",
+    "evidence_id": "ev_bba50056b4cb4ba5",
+    "cost_cny": null,
+    "cost_source": null,
+    "pending_confirmation": null,
+    "note": "路线「切换数据源市场：跨境源」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_47a82a4954dc415594f255a2dac94dd4",
+   "seq": 130,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:13.871845+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:79e9d7c346a8013e:route:query.longtail.4:6",
+    "status": "succeeded",
+    "human_summary": "选品研究完成：候选 0 个，数据状态 needs_key_fallback（未取得真实价格样本时结论会明示缺口）",
+    "detail": "cache{…}，candidates×0，data_notes×6，data_status=needs_key_fallback，data_time=None，demand_evidence{…}",
+    "summary": "cache{…}，candidates×0，data_notes×6，data_status=needs_key_fallback，data_time=None，demand_evidence{…}",
+    "context_summary": "{\"keyword\": \"宠物饮水机家用\", \"market\": \"both\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [], \"use_real\": true, \"data_status\": \"needs_key_fallback\", \"fallback_demo\": false, \"selection_status\": \"insufficient_data\", \"missing_items\": [\"真实商品样本\", \"真实源状态：taobao-affiliate: 淘宝联盟未配置 TAOBAO_APP_KEY/TAOBAO_APP_SECRET/TAOBAO_ADZONE_ID（淘宝联盟后台 pub.alimama.com 注册应用与推广位后填入）; jd-union: 京东联盟未配置 JD_APP_KEY/JD_APP_SECRET（京东联盟 union.jd.com 注册应用后填入）; pdd-ddk: 多多进宝未配置 PDD_CLIENT_ID/PDD_CLIENT_SECRET（多…[截断,原文626字]\"], \"real_products\": [], \"price_band\": nu…[截断,原文3477字]",
+    "compression": {
+     "blob_id": "blob:c989313e72150a20fcb1d82d",
+     "content_hash": "c989313e72150a20fcb1d82da5c491f37ba7694d63115995f4bf34479178307f",
+     "compression_ratio": 0.6254,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 0,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 20,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:79e9d7c346a8013e:route:query.longtail.4:6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_55c993917aca49ba993cf4e98bb478f8",
+   "seq": 131,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:07:13.884936+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_50f36639e00c45f6:research:selection.analyze:96a1b10d7a9bb31f:route:query.longtail.5:7",
+    "status": "succeeded",
+    "human_summary": "选品研究完成：候选 0 个，数据状态 needs_key_fallback（未取得真实价格样本时结论会明示缺口）",
+    "detail": "cache{…}，candidates×0，data_notes×6，data_status=needs_key_fallback，data_time=None，demand_evidence=None",
+    "summary": "cache{…}，candidates×0，data_notes×6，data_status=needs_key_fallback，data_time=None，demand_evidence=None",
+    "context_summary": "{\"keyword\": \"宠物饮水机性价比\", \"market\": \"both\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [], \"use_real\": true, \"data_status\": \"needs_key_fallback\", \"fallback_demo\": false, \"selection_status\": \"insufficient_data\", \"missing_items\": [\"真实商品样本\", \"真实源状态：taobao-affiliate: 淘宝联盟未配置 TAOBAO_APP_KEY/TAOBAO_APP_SECRET/TAOBAO_ADZONE_ID（淘宝联盟后台 pub.alimama.com 注册应用与推广位后填入）; jd-union: 京东联盟未配置 JD_APP_KEY/JD_APP_SECRET（京东联盟 union.jd.com 注册应用后填入）; pdd-ddk: 多多进宝未配置 PDD_CLIENT_ID/PDD_CLIENT_SECRET（多…[截断,原文626字]\"], \"real_products\": [], \"price_band\": n…[截断,原文2633字]",
+    "compression": {
+     "blob_id": "blob:0f775e83b6530d01aba0ee5b",
+     "content_hash": "0f775e83b6530d01aba0ee5bf470888c8b903a9cb0e7826b79c228f63820c313",
+     "compression_ratio": 0.5555,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 0,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 7,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_50f36639e00c45f6:research:selection.analyze:96a1b10d7a9bb31f:route:query.longtail.5:7"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_02a8c3ade6cf4bb39fcdcc5870fabecd",
+   "seq": 132,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:13.910598+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "替代路线补查候选 21 个（切换数据源市场：国内源（公开抽取链路））",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "data_status=real_partial",
+    "evidence_id": "ev_1b5354fd3ba7406e"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c7e4dfdb5ad04bc7828f0d63f45a31b5",
+   "seq": 133,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.attempted",
+   "occurred_at": "2026-12-17T11:07:13.955530+00:00",
+   "payload": {
+    "route_id": "source.market_domestic",
+    "route_kind": "source_switch",
+    "attempt": 1,
+    "outcome": "evidence_added",
+    "tool": "selection.analyze",
+    "evidence_ids": [
+     "ev_1b5354fd3ba7406e"
+    ],
+    "error": "",
+    "human_summary": "路线「切换数据源市场：国内源（公开抽取链路）」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f2a4b4d9be2a4565a79da720581d6008",
+   "seq": 134,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repaired",
+   "occurred_at": "2026-12-17T11:07:14.002093+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "switch_source_retry",
+    "attempt": 1,
+    "tool": "selection.analyze",
+    "route_id": "source.market_domestic",
+    "evidence_id": "ev_1b5354fd3ba7406e",
+    "cost_cny": null,
+    "cost_source": null,
+    "pending_confirmation": null,
+    "note": "路线「切换数据源市场：国内源（公开抽取链路）」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d7b5656563a84bdcbc9cb9ebee4912f0",
+   "seq": 135,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:14.053470+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "替代路线补查候选 25 个（换查询策略（品牌词）：宠物饮水机旗舰店）",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "data_status=real_partial",
+    "evidence_id": "ev_ea537b3e46cc4971"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b8540f3a311b47b59eef4031b8e51ed4",
+   "seq": 136,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.attempted",
+   "occurred_at": "2026-12-17T11:07:14.075947+00:00",
+   "payload": {
+    "route_id": "query.brand.3",
+    "route_kind": "query_expand",
+    "attempt": 4,
+    "outcome": "evidence_added",
+    "tool": "selection.analyze",
+    "evidence_ids": [
+     "ev_ea537b3e46cc4971"
+    ],
+    "error": "",
+    "human_summary": "路线「换查询策略（品牌词）：宠物饮水机旗舰店」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2d6002bc166e4441b6ff2181d4354d55",
+   "seq": 137,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repaired",
+   "occurred_at": "2026-12-17T11:07:14.138749+00:00",
+   "payload": {
+    "gap_kind": "query_too_narrow",
+    "action": "expand_query",
+    "attempt": 4,
+    "tool": "selection.analyze",
+    "route_id": "query.brand.3",
+    "evidence_id": "ev_ea537b3e46cc4971",
+    "cost_cny": null,
+    "cost_source": null,
+    "pending_confirmation": null,
+    "note": "路线「换查询策略（品牌词）：宠物饮水机旗舰店」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_757a42c294c7460982cc5613f5a21e83",
+   "seq": 138,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:14.186308+00:00",
+   "payload": {
+    "source": "search_hotspots",
+    "summary": "[{'id': 'imp-356', 'topic': '羊年春晚官宣', 'market': 'domestic', 'category': '公开源', 'heat': 127.5, 'velocity': 127.5, 'baseline_missing': True, 'corroboration_score': 0.33, 'source_count': 1, 'brands': [],",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "替代路线补查：切换热点/需求数据源",
+    "evidence_id": "ev_b065f1c6ac8d45c3"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5b4cbf35fa724118a85f1ad1dce6f6a3",
+   "seq": 139,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.attempted",
+   "occurred_at": "2026-12-17T11:07:14.230145+00:00",
+   "payload": {
+    "route_id": "source.hotspots",
+    "route_kind": "source_switch",
+    "attempt": 8,
+    "outcome": "evidence_added",
+    "tool": "search_hotspots",
+    "evidence_ids": [
+     "ev_b065f1c6ac8d45c3"
+    ],
+    "error": "",
+    "human_summary": "路线「切换热点/需求数据源」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_94d1a2dd64bd4a14b11ae509327e1fba",
+   "seq": 140,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repaired",
+   "occurred_at": "2026-12-17T11:07:14.273229+00:00",
+   "payload": {
+    "gap_kind": "source_not_connected",
+    "action": "switch_source_retry",
+    "attempt": 8,
+    "tool": "search_hotspots",
+    "route_id": "source.hotspots",
+    "evidence_id": "ev_b065f1c6ac8d45c3",
+    "cost_cny": null,
+    "cost_source": null,
+    "pending_confirmation": null,
+    "note": "路线「切换热点/需求数据源」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8c7b4ff88d66401aa25cc3807ea98153",
+   "seq": 141,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:14.292356+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "替代路线补查候选 0 个（换查询策略（长尾词）：宠物饮水机家用）",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "data_status=needs_key_fallback",
+    "evidence_id": "ev_4abebf32b4fe4685"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_74d7dd72bb3244639115c9ad2a06701c",
+   "seq": 142,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.attempted",
+   "occurred_at": "2026-12-17T11:07:14.341273+00:00",
+   "payload": {
+    "route_id": "query.longtail.4",
+    "route_kind": "query_expand",
+    "attempt": 6,
+    "outcome": "evidence_added",
+    "tool": "selection.analyze",
+    "evidence_ids": [
+     "ev_4abebf32b4fe4685"
+    ],
+    "error": "",
+    "human_summary": "路线「换查询策略（长尾词）：宠物饮水机家用」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1ed64b71f5cf47bcbde404ce01e3edcf",
+   "seq": 143,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repaired",
+   "occurred_at": "2026-12-17T11:07:14.386333+00:00",
+   "payload": {
+    "gap_kind": "query_too_narrow",
+    "action": "expand_query",
+    "attempt": 6,
+    "tool": "selection.analyze",
+    "route_id": "query.longtail.4",
+    "evidence_id": "ev_4abebf32b4fe4685",
+    "cost_cny": null,
+    "cost_source": null,
+    "pending_confirmation": null,
+    "note": "路线「换查询策略（长尾词）：宠物饮水机家用」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6c47bd4a2d3e4291afcff37e87db143b",
+   "seq": 144,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:07:14.431289+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "替代路线补查候选 0 个（换查询策略（长尾词）：宠物饮水机性价比）",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "data_status=needs_key_fallback",
+    "evidence_id": "ev_bbdb2f0de8db4a06"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f9e4341cd495460289d8f6ca4b06c632",
+   "seq": 145,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.attempted",
+   "occurred_at": "2026-12-17T11:07:14.468273+00:00",
+   "payload": {
+    "route_id": "query.longtail.5",
+    "route_kind": "query_expand",
+    "attempt": 7,
+    "outcome": "evidence_added",
+    "tool": "selection.analyze",
+    "evidence_ids": [
+     "ev_bbdb2f0de8db4a06"
+    ],
+    "error": "",
+    "human_summary": "路线「换查询策略（长尾词）：宠物饮水机性价比」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a4c2255e7571497e99216468c46a9b32",
+   "seq": 146,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "evidence.repaired",
+   "occurred_at": "2026-12-17T11:07:14.521883+00:00",
+   "payload": {
+    "gap_kind": "query_too_narrow",
+    "action": "expand_query",
+    "attempt": 7,
+    "tool": "selection.analyze",
+    "route_id": "query.longtail.5",
+    "evidence_id": "ev_bbdb2f0de8db4a06",
+    "cost_cny": null,
+    "cost_source": null,
+    "pending_confirmation": null,
+    "note": "路线「换查询策略（长尾词）：宠物饮水机性价比」补到新证据，继续尝试下一条路线"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1600640271ca4620a76150ef12966e06",
+   "seq": 147,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "route.exhausted",
+   "occurred_at": "2026-12-17T11:07:14.565504+00:00",
+   "payload": {
+    "attempts_total": 8,
+    "routes_tried": [
+     "source.market_domestic",
+     "source.market_cross_border",
+     "tool.sorftime",
+     "query.brand.3",
+     "repair.cost_fill",
+     "query.longtail.4",
+     "query.longtail.5",
+     "source.hotspots"
+    ],
+    "missing_items": [
+     {
+      "item": "带价样本",
+      "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+     }
+    ],
+    "human_summary": "替代路线已穷尽（尝试 8 次、8 条路线），按现有证据有界收尾"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cdae60ea9190463fad89ba7ce2a974e7",
+   "seq": 148,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "critic.challenge",
+   "occurred_at": "2026-12-17T11:07:14.609818+00:00",
+   "payload": {
+    "issue_type": "evidence_insufficient",
+    "severity": "high",
+    "detail": "执行线证据门禁未通过：缺失 带价样本",
+    "target_claim": "整体结论",
+    "suggested_evidence": "按行动卡补齐缺失项后重跑，或接受有界结论",
+    "resolvable_by_refetch": true,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7bfbef8ed23c43f78f1fb2a7bd0d97b0",
+   "seq": 149,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "critic.revision",
+   "occurred_at": "2026-12-17T11:07:14.631228+00:00",
+   "payload": {
+    "action": "block_conclusion",
+    "detail": "Critic 门禁未通过，结论停在证据不足：执行线证据门禁未通过：缺失 带价样本；带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续",
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_47f97371086c4cf29333a89f0a2ecaaf",
+   "seq": 150,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.delta",
+   "occurred_at": "2026-12-17T11:07:14.691615+00:00",
+   "payload": {
+    "section_index": 1,
+    "claim_text": "证据不足，结论暂不能成立，缺失：执行线证据门禁未通过：缺失 带价样本；带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续",
+    "evidence_ids": [],
+    "section_kind": "missing",
+    "missing": [
+     "执行线证据门禁未通过：缺失 带价样本",
+     "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+    ],
+    "execution_mode": "llm",
+    "item_id": "conclusion_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fbd186085fe2463d843a398879fce8c2",
+   "seq": 151,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "critic.completed",
+   "occurred_at": "2026-12-17T11:07:14.729071+00:00",
+   "payload": {
+    "passed": false,
+    "reasons": [
+     "执行线证据门禁未通过：缺失 带价样本",
+     "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+    ],
+    "citation_coverage": 1.0,
+    "citation_coverage_assertive": 1.0,
+    "challenge_count": 1,
+    "revision_count": 1,
+    "correction_count": 0,
+    "corrections": [],
+    "challenges": [
+     "执行线证据门禁未通过：缺失 带价样本"
+    ],
+    "independent_source_count": 4,
+    "independent_sources": [
+     "merchant_default_cost",
+     "search_hotspots",
+     "selection.analyze",
+     "sorftime_call"
+    ],
+    "evidence_ids": [
+     "ev_0d3cbf25f3d249b6",
+     "ev_2049d9113a254b61",
+     "ev_24d9ca3c8627472a",
+     "ev_321f73e0f048428c",
+     "ev_5040132ff84f49b0",
+     "ev_66f16489247e4335",
+     "ev_db6c932a78b041ce"
+    ],
+    "missing": [
+     "执行线证据门禁未通过：缺失 带价样本",
+     "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+    ],
+    "result_quality": "insufficient_evidence",
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3d9dc5f8ba8844f1aaaf032f3b5ae9ba",
+   "seq": 152,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.emitted",
+   "occurred_at": "2026-12-17T11:07:14.795449+00:00",
+   "payload": {
+    "status": "blocked",
+    "verdict": "insufficient_evidence",
+    "execution_mode": "llm",
+    "evidence_ids": [
+     "ev_0d3cbf25f3d249b6",
+     "ev_2049d9113a254b61",
+     "ev_24d9ca3c8627472a",
+     "ev_321f73e0f048428c",
+     "ev_5040132ff84f49b0",
+     "ev_66f16489247e4335",
+     "ev_db6c932a78b041ce"
+    ],
+    "claims": [
+     {
+      "text": "产物 selection_research_partial",
+      "evidence_ids": [
+       "ev_66f16489247e4335",
+       "ev_2049d9113a254b61",
+       "ev_24d9ca3c8627472a",
+       "ev_5040132ff84f49b0",
+       "ev_0d3cbf25f3d249b6",
+       "ev_321f73e0f048428c",
+       "ev_db6c932a78b041ce"
+      ]
+     }
+    ],
+    "citation_coverage_assertive": 1.0,
+    "independent_source_count": 4,
+    "memory_citations": [
+     {
+      "memory_id": "mmem_6ada51e47aaf4118",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "依据用户补充信息整理商品事实、目标客群、平台要求和可用卖点；未确认内容标为待补充。；生成3个标题候选、5条核心卖点和包含产品介绍、功能优势、使用场景、清洁维护及规格信息的详情页文案草稿；缺失事实使用占位符。；核对事实依据、平台要求与表述一致性，修正夸大或无依据的描述，在当前对话交付审核后的完整草稿及待补充信息清单。；产物 research_report",
+      "value": {},
+      "score": 0.5455,
+      "source_run_id": "run_eb31e932783d454f",
+      "source_thread_id": "task_bcdbb1aa60314515",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T12:50:10.808653+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4d6ebc1648484c2d",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "改一下方向：优先看价格带50元以内的宠物用品",
+      "value": {},
+      "score": 0.1409,
+      "source_run_id": "run_965a93b15b4544d3",
+      "source_thread_id": "task_6dff557a2d4a46ee",
+      "source_kind": "correction",
+      "created_at": "2026-12-16T09:28:25.348392+00:00",
+      "basis": "用户纠正（steer）提取",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_f2adccddab29413b",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "基于用户补充资料整理商品事实、可用卖点、平台限制和待确认信息；资料不足时不进入最终定稿。；生成3版标题，分别侧重搜索匹配、核心差异和使用场景，并说明关键词安排及字数。；生成2套主图文案，每套包含1条主卖点、最多3条辅助卖点及视觉层级建议，避免与标题机械重复。；检查事实依据、夸大宣传、关键词堆砌及标题与主图的一致性，给出修订后的推荐组合。；交付标题备选、主图文案及推荐理由；明确待确认项，不执行上架、采购、文件写入或外部发送。；产物 research_report",
+      "value": {},
+      "score": 0.1364,
+      "source_run_id": "run_2e14c028a2684910",
+      "source_thread_id": "task_bdb958fd272541da",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T11:00:36.191565+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4b59c7cb838a48dc",
+      "category": "preference",
+      "category_label": "偏好",
+      "content": "生成2套主图文案，每套包含1条主卖点、最多3条辅助卖点及视觉层级建议，避免与标题机械重复",
+      "value": {},
+      "score": 0.0955,
+      "source_run_id": "run_2e14c028a2684910",
+      "source_thread_id": "task_bdb958fd272541da",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T11:00:36.119266+00:00",
+      "basis": "规则提取（商家偏好）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74b1a78cc2e74514",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "根据补充的政策拟写一条客服回复；政策尚未补充时，输出带明确待确认标记的内部草稿，不承诺具体期限或退换货资格。；核查草稿是否覆盖两个问题、符合已确认政策且无虚构承诺，返回审核后的草稿及仍待确认的信息，仅在当前对话展示。；产物 research_report",
+      "value": {},
+      "score": 0.0909,
+      "source_run_id": "run_5132f710a8024c9e",
+      "source_thread_id": "task_3223b85d1e624678",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:14:42.126034+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "missing": [
+     "执行线证据门禁未通过：缺失 带价样本",
+     "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+    ],
+    "result_quality": "insufficient_evidence",
+    "gap_diagnosis": [
+     {
+      "kind": "source_not_connected",
+      "item": "带价样本",
+      "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+      "repairable": true,
+      "repair_actions": [
+       "switch_source_retry",
+       "crawl4ai_public_extract"
+      ],
+      "user_side": true
+     }
+    ],
+    "repair_attempts": [
+     {
+      "gap_kind": "source_not_connected",
+      "action": "expand_query",
+      "attempt": 1,
+      "keyword": "宠物用品",
+      "market": "both",
+      "outcome": "repaired"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "expand_query",
+      "attempt": 2,
+      "keyword": "宠物用品饮水机",
+      "market": "both",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "expand_query",
+      "attempt": 3,
+      "keyword": "宠物饮水机品牌",
+      "market": "both",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 4,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机",
+      "market": "domestic",
+      "route_id": "source.market_domestic",
+      "route_kind": "source_switch",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 5,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机",
+      "market": "cross_border",
+      "route_id": "source.market_cross_border",
+      "route_kind": "source_switch",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 6,
+      "tool": "sorftime_call",
+      "keyword": "",
+      "market": "",
+      "route_id": "tool.sorftime",
+      "route_kind": "tool_switch",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "query_too_narrow",
+      "action": "expand_query",
+      "attempt": 7,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机旗舰店",
+      "market": "both",
+      "route_id": "query.brand.3",
+      "route_kind": "query_expand",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "cost_missing",
+      "action": "merchant_memory_or_default_cost",
+      "attempt": 8,
+      "tool": "",
+      "keyword": "宠物饮水机",
+      "market": "",
+      "route_id": "repair.cost_fill",
+      "route_kind": "evidence_repair",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "query_too_narrow",
+      "action": "expand_query",
+      "attempt": 9,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机家用",
+      "market": "both",
+      "route_id": "query.longtail.4",
+      "route_kind": "query_expand",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "query_too_narrow",
+      "action": "expand_query",
+      "attempt": 10,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机性价比",
+      "market": "both",
+      "route_id": "query.longtail.5",
+      "route_kind": "query_expand",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 11,
+      "tool": "search_hotspots",
+      "keyword": "",
+      "market": "all",
+      "route_id": "source.hotspots",
+      "route_kind": "source_switch",
+      "outcome": "evidence_added"
+     }
+    ],
+    "action_required": {
+     "missing": [
+      "带价样本"
+     ],
+     "missing_items": [
+      {
+       "item": "带价样本",
+       "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+      }
+     ],
+     "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+     "gap_kind": "source_not_connected",
+     "gaps": [
+      {
+       "kind": "source_not_connected",
+       "item": "带价样本",
+       "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+       "repairable": true,
+       "repair_actions": [
+        "switch_source_retry",
+        "crawl4ai_public_extract"
+       ],
+       "user_side": true
+      }
+     ],
+     "repair_attempts": [
+      {
+       "gap_kind": "source_not_connected",
+       "action": "expand_query",
+       "attempt": 1,
+       "keyword": "宠物用品",
+       "market": "both",
+       "outcome": "repaired"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "expand_query",
+       "attempt": 2,
+       "keyword": "宠物用品饮水机",
+       "market": "both",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "expand_query",
+       "attempt": 3,
+       "keyword": "宠物饮水机品牌",
+       "market": "both",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "switch_source_retry",
+       "attempt": 4,
+       "tool": "selection.analyze",
+       "keyword": "宠物饮水机",
+       "market": "domestic",
+       "route_id": "source.market_domestic",
+       "route_kind": "source_switch",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "switch_source_retry",
+       "attempt": 5,
+       "tool": "selection.analyze",
+       "keyword": "宠物饮水机",
+       "market": "cross_border",
+       "route_id": "source.market_cross_border",
+       "route_kind": "source_switch",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "switch_source_retry",
+       "attempt": 6,
+       "tool": "sorftime_call",
+       "keyword": "",
+       "market": "",
+       "route_id": "tool.sorftime",
+       "route_kind": "tool_switch",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "query_too_narrow",
+       "action": "expand_query",
+       "attempt": 7,
+       "tool": "selection.analyze",
+       "keyword": "宠物饮水机旗舰店",
+       "market": "both",
+       "route_id": "query.brand.3",
+       "route_kind": "query_expand",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "cost_missing",
+       "action": "merchant_memory_or_default_cost",
+       "attempt": 8,
+       "tool": "",
+       "keyword": "宠物饮水机",
+       "market": "",
+       "route_id": "repair.cost_fill",
+       "route_kind": "evidence_repair",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "query_too_narrow",
+       "action": "expand_query",
+       "attempt": 9,
+       "tool": "selection.analyze",
+       "keyword": "宠物饮水机家用",
+       "market": "both",
+       "route_id": "query.longtail.4",
+       "route_kind": "query_expand",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "query_too_narrow",
+       "action": "expand_query",
+       "attempt": 10,
+       "tool": "selection.analyze",
+       "keyword": "宠物饮水机性价比",
+       "market": "both",
+       "route_id": "query.longtail.5",
+       "route_kind": "query_expand",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "switch_source_retry",
+       "attempt": 11,
+       "tool": "search_hotspots",
+       "keyword": "",
+       "market": "all",
+       "route_id": "source.hotspots",
+       "route_kind": "source_switch",
+       "outcome": "evidence_added"
+      }
+     ],
+     "route_attempts": [],
+     "routes_exhausted": false,
+     "entry_app": "admin",
+     "entry_route": "sources",
+     "entry_path": "admin/sources",
+     "entry_label": "数据源与连接器",
+     "api_path": "/api/sources",
+     "quick_fill_fields": [
+      {
+       "field": "alliance_key",
+       "label": "联盟/数据源密钥",
+       "type": "secret",
+       "required": true
+      }
+     ],
+     "options": [
+      {
+       "value": "bounded_conclusion",
+       "label": "按现有证据给有界结论（证据不足+缺什么）",
+       "recommended": true,
+       "action": "bounded_conclusion"
+      },
+      {
+       "value": "configure_and_retry",
+       "label": "去数据源与连接器补齐后重跑",
+       "recommended": false,
+       "action": "configure_and_retry"
+      },
+      {
+       "value": "quick_fill",
+       "label": "在此快捷填写缺失参数后继续",
+       "recommended": false,
+       "action": "quick_fill"
+      }
+     ],
+     "recommended_value": "bounded_conclusion",
+     "allow_other": true,
+     "touchpoint": {
+      "type": "credential",
+      "required": true,
+      "one_click": false,
+      "label": "数据源与连接器"
+     }
+    },
+    "next_actions": [
+     "去数据源与连接器（admin/sources）补齐后重跑",
+     "或按现有证据接受有界结论（证据不足+缺什么）"
+    ],
+    "stop_reason": "insufficient_evidence",
+    "item_id": "conclusion_run_50f36639e00c45f6"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6e872d88a1de4fb6bcfd216a2bee7e8d",
+   "seq": 153,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.required",
+   "occurred_at": "2026-12-17T11:07:14.853458+00:00",
+   "payload": {
+    "question": "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续",
+    "questions": [
+     {
+      "id": "q1",
+      "text": "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续",
+      "options": [
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": true,
+        "action": "conclude"
+       },
+       {
+        "value": "provide_price_cost",
+        "label": "补充售价+成本后继续（如：售价 129 元，成本 60 元）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "conclude",
+      "default_assumption": "已按证据不足出结论，缺失项：真实价格样本（assumed）"
+     }
+    ],
+    "options": [
+     {
+      "value": "conclude",
+      "label": "按证据不足出结论",
+      "recommended": true,
+      "action": "conclude"
+     },
+     {
+      "value": "provide_price_cost",
+      "label": "补充售价+成本后继续（如：售价 129 元，成本 60 元）",
+      "recommended": false,
+      "action": "reply"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "conclude",
+    "auto_filled": true,
+    "auto_fill": {
+     "field": "真实价格样本",
+     "value": "conclude",
+     "reason": "真实价格不可用模拟数据补齐，已按推荐以证据不足结论收尾；补充售价+成本后可续跑"
+    },
+    "auto_action": "conclude_insufficient",
+    "clarifications": [
+     "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+    ],
+    "missing_items": [
+     {
+      "item": "带价样本",
+      "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+     }
+    ],
+    "context": {
+     "kind": "evidence_gap",
+     "goal": "帮我给一款新的宠物饮水机写上架文案，我还没定价",
+     "completed_steps": [
+      "research"
+     ],
+     "plan_version": 1
+    },
+    "default_assumption": "已按证据不足出结论，缺失项：真实价格样本（assumed）",
+    "assumption": {
+     "missing": [
+      "真实价格样本"
+     ]
+    },
+    "timeout_action": "conclude_insufficient",
+    "timeout_s": 120.0,
+    "asked_at": "2026-12-17T11:07:14.824256+00:00",
+    "deadline_at": "2026-12-17T11:09:14.824256+00:00",
+    "assumed_on_timeout": true,
+    "execution_mode": "llm",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "问题卡可改（可选）"
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_dd6bd1105f794219a9de97d484c05204",
+   "seq": 154,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.auto_filled",
+   "occurred_at": "2026-12-17T11:07:14.906644+00:00",
+   "payload": {
+    "field": "真实价格样本",
+    "value": "conclude",
+    "reason": "真实价格不可用模拟数据补齐，已按推荐以证据不足结论收尾；补充售价+成本后可续跑",
+    "question_id": "q1",
+    "assumed": true,
+    "auto_action": "conclude_insufficient",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "已自动填充"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6597a3c08ebe487a8c0b598a9f652c60",
+   "seq": 155,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.action_required",
+   "occurred_at": "2026-12-17T11:07:15.039828+00:00",
+   "payload": {
+    "missing": [
+     "带价样本"
+    ],
+    "missing_items": [
+     {
+      "item": "带价样本",
+      "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+     }
+    ],
+    "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+    "gap_kind": "source_not_connected",
+    "gaps": [
+     {
+      "kind": "source_not_connected",
+      "item": "带价样本",
+      "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+      "repairable": true,
+      "repair_actions": [
+       "switch_source_retry",
+       "crawl4ai_public_extract"
+      ],
+      "user_side": true
+     }
+    ],
+    "repair_attempts": [
+     {
+      "gap_kind": "source_not_connected",
+      "action": "expand_query",
+      "attempt": 1,
+      "keyword": "宠物用品",
+      "market": "both",
+      "outcome": "repaired"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "expand_query",
+      "attempt": 2,
+      "keyword": "宠物用品饮水机",
+      "market": "both",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "expand_query",
+      "attempt": 3,
+      "keyword": "宠物饮水机品牌",
+      "market": "both",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 4,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机",
+      "market": "domestic",
+      "route_id": "source.market_domestic",
+      "route_kind": "source_switch",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 5,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机",
+      "market": "cross_border",
+      "route_id": "source.market_cross_border",
+      "route_kind": "source_switch",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 6,
+      "tool": "sorftime_call",
+      "keyword": "",
+      "market": "",
+      "route_id": "tool.sorftime",
+      "route_kind": "tool_switch",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "query_too_narrow",
+      "action": "expand_query",
+      "attempt": 7,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机旗舰店",
+      "market": "both",
+      "route_id": "query.brand.3",
+      "route_kind": "query_expand",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "cost_missing",
+      "action": "merchant_memory_or_default_cost",
+      "attempt": 8,
+      "tool": "",
+      "keyword": "宠物饮水机",
+      "market": "",
+      "route_id": "repair.cost_fill",
+      "route_kind": "evidence_repair",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "query_too_narrow",
+      "action": "expand_query",
+      "attempt": 9,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机家用",
+      "market": "both",
+      "route_id": "query.longtail.4",
+      "route_kind": "query_expand",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "query_too_narrow",
+      "action": "expand_query",
+      "attempt": 10,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机性价比",
+      "market": "both",
+      "route_id": "query.longtail.5",
+      "route_kind": "query_expand",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 11,
+      "tool": "search_hotspots",
+      "keyword": "",
+      "market": "all",
+      "route_id": "source.hotspots",
+      "route_kind": "source_switch",
+      "outcome": "evidence_added"
+     }
+    ],
+    "route_attempts": [],
+    "routes_exhausted": false,
+    "entry_app": "admin",
+    "entry_route": "sources",
+    "entry_path": "admin/sources",
+    "entry_label": "数据源与连接器",
+    "api_path": "/api/sources",
+    "quick_fill_fields": [
+     {
+      "field": "alliance_key",
+      "label": "联盟/数据源密钥",
+      "type": "secret",
+      "required": true
+     }
+    ],
+    "options": [
+     {
+      "value": "bounded_conclusion",
+      "label": "按现有证据给有界结论（证据不足+缺什么）",
+      "recommended": true,
+      "action": "bounded_conclusion"
+     },
+     {
+      "value": "configure_and_retry",
+      "label": "去数据源与连接器补齐后重跑",
+      "recommended": false,
+      "action": "configure_and_retry"
+     },
+     {
+      "value": "quick_fill",
+      "label": "在此快捷填写缺失参数后继续",
+      "recommended": false,
+      "action": "quick_fill"
+     }
+    ],
+    "recommended_value": "bounded_conclusion",
+    "allow_other": true,
+    "touchpoint": {
+     "type": "credential",
+     "required": true,
+     "one_click": false,
+     "label": "数据源与连接器"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4ee1dd236484449d81b7c2a2f1b1164f",
+   "seq": 156,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "profit",
+   "agent_role": "Selector",
+   "type": "step.skipped",
+   "occurred_at": "2026-12-17T11:07:15.084821+00:00",
+   "payload": {
+    "step_id": "profit",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8d883128f3d6428a8da1e60789542130",
+   "seq": 157,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "decision",
+   "agent_role": "Critic",
+   "type": "step.skipped",
+   "occurred_at": "2026-12-17T11:07:15.108583+00:00",
+   "payload": {
+    "step_id": "decision",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8e69c7174ba543cabd1c7ff24505ef05",
+   "seq": 158,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "listing_draft",
+   "agent_role": "Selector",
+   "type": "step.skipped",
+   "occurred_at": "2026-12-17T11:07:15.161142+00:00",
+   "payload": {
+    "step_id": "listing_draft",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c5aa90e77dba4b5bb34e7828f31e532e",
+   "seq": 159,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": "deliver",
+   "agent_role": "Supervisor",
+   "type": "step.skipped",
+   "occurred_at": "2026-12-17T11:07:15.208929+00:00",
+   "payload": {
+    "step_id": "deliver",
+    "reason": "证据不足按推荐结论收尾，未执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_37a23483ab1644b0abfb5fabdf427ea3",
+   "seq": 160,
+   "task_id": "task_3a697f910a584e37",
+   "run_id": "run_50f36639e00c45f6",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.completed",
+   "occurred_at": "2026-12-17T11:07:15.323052+00:00",
+   "payload": {
+    "from_status": "running",
+    "to_status": "completed",
+    "stop_reason": "insufficient_evidence",
+    "missing_items": [
+     {
+      "item": "带价样本",
+      "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+     }
+    ],
+    "missing": [
+     "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+    ],
+    "auto_filled": true,
+    "gap_diagnosis": [
+     {
+      "kind": "source_not_connected",
+      "item": "带价样本",
+      "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+      "repairable": true,
+      "repair_actions": [
+       "switch_source_retry",
+       "crawl4ai_public_extract"
+      ],
+      "user_side": true
+     }
+    ],
+    "repair_attempts": [
+     {
+      "gap_kind": "source_not_connected",
+      "action": "expand_query",
+      "attempt": 1,
+      "keyword": "宠物用品",
+      "market": "both",
+      "outcome": "repaired"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "expand_query",
+      "attempt": 2,
+      "keyword": "宠物用品饮水机",
+      "market": "both",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "expand_query",
+      "attempt": 3,
+      "keyword": "宠物饮水机品牌",
+      "market": "both",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 4,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机",
+      "market": "domestic",
+      "route_id": "source.market_domestic",
+      "route_kind": "source_switch",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 5,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机",
+      "market": "cross_border",
+      "route_id": "source.market_cross_border",
+      "route_kind": "source_switch",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 6,
+      "tool": "sorftime_call",
+      "keyword": "",
+      "market": "",
+      "route_id": "tool.sorftime",
+      "route_kind": "tool_switch",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "query_too_narrow",
+      "action": "expand_query",
+      "attempt": 7,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机旗舰店",
+      "market": "both",
+      "route_id": "query.brand.3",
+      "route_kind": "query_expand",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "cost_missing",
+      "action": "merchant_memory_or_default_cost",
+      "attempt": 8,
+      "tool": "",
+      "keyword": "宠物饮水机",
+      "market": "",
+      "route_id": "repair.cost_fill",
+      "route_kind": "evidence_repair",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "query_too_narrow",
+      "action": "expand_query",
+      "attempt": 9,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机家用",
+      "market": "both",
+      "route_id": "query.longtail.4",
+      "route_kind": "query_expand",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "query_too_narrow",
+      "action": "expand_query",
+      "attempt": 10,
+      "tool": "selection.analyze",
+      "keyword": "宠物饮水机性价比",
+      "market": "both",
+      "route_id": "query.longtail.5",
+      "route_kind": "query_expand",
+      "outcome": "evidence_added"
+     },
+     {
+      "gap_kind": "source_not_connected",
+      "action": "switch_source_retry",
+      "attempt": 11,
+      "tool": "search_hotspots",
+      "keyword": "",
+      "market": "all",
+      "route_id": "source.hotspots",
+      "route_kind": "source_switch",
+      "outcome": "evidence_added"
+     }
+    ],
+    "action_required": {
+     "missing": [
+      "带价样本"
+     ],
+     "missing_items": [
+      {
+       "item": "带价样本",
+       "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+      }
+     ],
+     "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+     "gap_kind": "source_not_connected",
+     "gaps": [
+      {
+       "kind": "source_not_connected",
+       "item": "带价样本",
+       "why": "真实数据源未连接或密钥/执照未配置，取不到真实样本",
+       "repairable": true,
+       "repair_actions": [
+        "switch_source_retry",
+        "crawl4ai_public_extract"
+       ],
+       "user_side": true
+      }
+     ],
+     "repair_attempts": [
+      {
+       "gap_kind": "source_not_connected",
+       "action": "expand_query",
+       "attempt": 1,
+       "keyword": "宠物用品",
+       "market": "both",
+       "outcome": "repaired"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "expand_query",
+       "attempt": 2,
+       "keyword": "宠物用品饮水机",
+       "market": "both",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "expand_query",
+       "attempt": 3,
+       "keyword": "宠物饮水机品牌",
+       "market": "both",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "switch_source_retry",
+       "attempt": 4,
+       "tool": "selection.analyze",
+       "keyword": "宠物饮水机",
+       "market": "domestic",
+       "route_id": "source.market_domestic",
+       "route_kind": "source_switch",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "switch_source_retry",
+       "attempt": 5,
+       "tool": "selection.analyze",
+       "keyword": "宠物饮水机",
+       "market": "cross_border",
+       "route_id": "source.market_cross_border",
+       "route_kind": "source_switch",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "switch_source_retry",
+       "attempt": 6,
+       "tool": "sorftime_call",
+       "keyword": "",
+       "market": "",
+       "route_id": "tool.sorftime",
+       "route_kind": "tool_switch",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "query_too_narrow",
+       "action": "expand_query",
+       "attempt": 7,
+       "tool": "selection.analyze",
+       "keyword": "宠物饮水机旗舰店",
+       "market": "both",
+       "route_id": "query.brand.3",
+       "route_kind": "query_expand",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "cost_missing",
+       "action": "merchant_memory_or_default_cost",
+       "attempt": 8,
+       "tool": "",
+       "keyword": "宠物饮水机",
+       "market": "",
+       "route_id": "repair.cost_fill",
+       "route_kind": "evidence_repair",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "query_too_narrow",
+       "action": "expand_query",
+       "attempt": 9,
+       "tool": "selection.analyze",
+       "keyword": "宠物饮水机家用",
+       "market": "both",
+       "route_id": "query.longtail.4",
+       "route_kind": "query_expand",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "query_too_narrow",
+       "action": "expand_query",
+       "attempt": 10,
+       "tool": "selection.analyze",
+       "keyword": "宠物饮水机性价比",
+       "market": "both",
+       "route_id": "query.longtail.5",
+       "route_kind": "query_expand",
+       "outcome": "evidence_added"
+      },
+      {
+       "gap_kind": "source_not_connected",
+       "action": "switch_source_retry",
+       "attempt": 11,
+       "tool": "search_hotspots",
+       "keyword": "",
+       "market": "all",
+       "route_id": "source.hotspots",
+       "route_kind": "source_switch",
+       "outcome": "evidence_added"
+      }
+     ],
+     "route_attempts": [],
+     "routes_exhausted": false,
+     "entry_app": "admin",
+     "entry_route": "sources",
+     "entry_path": "admin/sources",
+     "entry_label": "数据源与连接器",
+     "api_path": "/api/sources",
+     "quick_fill_fields": [
+      {
+       "field": "alliance_key",
+       "label": "联盟/数据源密钥",
+       "type": "secret",
+       "required": true
+      }
+     ],
+     "options": [
+      {
+       "value": "bounded_conclusion",
+       "label": "按现有证据给有界结论（证据不足+缺什么）",
+       "recommended": true,
+       "action": "bounded_conclusion"
+      },
+      {
+       "value": "configure_and_retry",
+       "label": "去数据源与连接器补齐后重跑",
+       "recommended": false,
+       "action": "configure_and_retry"
+      },
+      {
+       "value": "quick_fill",
+       "label": "在此快捷填写缺失参数后继续",
+       "recommended": false,
+       "action": "quick_fill"
+      }
+     ],
+     "recommended_value": "bounded_conclusion",
+     "allow_other": true,
+     "touchpoint": {
+      "type": "credential",
+      "required": true,
+      "one_click": false,
+      "label": "数据源与连接器"
+     }
+    },
+    "completed_steps": [
+     "research"
+    ]
+   }
+  }
+ ]
+}

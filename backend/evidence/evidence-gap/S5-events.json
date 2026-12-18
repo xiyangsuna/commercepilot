@@ -1,0 +1,3181 @@
+{
+ "rec": {
+  "id": "S5",
+  "cat": "选品决策",
+  "instruction": "帮我分析数据稀疏的品类：左撇子专用鼠标垫的市场机会",
+  "run_id": "run_f6862a9a4c424f44",
+  "status": "completed",
+  "terminal": "部分结论+行动卡",
+  "quality": "partial",
+  "stop_reason": "budget_exceeded",
+  "duration_s": 39.9,
+  "first_content_s": 0.22,
+  "max_silence_s": 4.1,
+  "silence_over_10s": 0,
+  "reached_terminal": true,
+  "evidence_count": 11,
+  "evidence_sources": {
+   "selection.analyze": 2,
+   "child_run:run_5d5afa4d4e744063": 1,
+   "child_run:run_2e0ae40420894e9b": 1,
+   "child_run:run_bbde16c95b79489b": 1,
+   "child_run:run_0f09514672674846": 2,
+   "child_run:run_6bcedf21401c40a3": 2,
+   "child_run:run_5985aeef602b427a": 2
+  },
+  "event_count": 103,
+  "tool_events": 6,
+  "route_events": 0,
+  "route_outcomes": {},
+  "route_kinds": [],
+  "touchpoints_input": 1,
+  "touchpoints_approval": 0,
+  "approved_by_audit": [],
+  "auto_filled": 1,
+  "missing": [
+   "预算耗尽，未执行步骤的结论缺失"
+  ],
+  "critic_passed": null,
+  "independent_sources": null,
+  "gap_kinds": [],
+  "thinking_breaks": [],
+  "reflection_texts": [
+   "步末证据 1 条，独立来源 1 个，置信度 0.408，缺独立证据来源，建议走source_switch路线补查",
+   "步末证据 1 条，独立来源 1 个，置信度 0.408，缺独立证据来源，建议走source_switch路线补查",
+   "步末证据 1 条，独立来源 1 个，置信度 0.408，缺独立证据来源，建议走source_switch路线补查"
+  ],
+  "route_reasons": [],
+  "skipped_steps": [],
+  "conclusion_status": "concluded",
+  "claims_count": 0,
+  "citation_coverage": 0.0,
+  "next_actions": null,
+  "artifacts": [
+   {
+    "kind": "selection_decision",
+    "title": null
+   }
+  ],
+  "watchdog_events": 0
+ },
+ "events": [
+  {
+   "schema_version": 1,
+   "event_id": "evt_78d9c93b43ad43499743581b30532d0a",
+   "seq": 1,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.queued",
+   "occurred_at": "2026-12-17T11:21:44.075300+00:00",
+   "payload": {
+    "task_id": "task_d8493bdb5609422d",
+    "thread_id": "task_d8493bdb5609422d",
+    "turn_index": 1,
+    "instruction": "帮我分析数据稀疏的品类：左撇子专用鼠标垫的市场机会"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f51b596bca1d44edbb975e90be60e5a2",
+   "seq": 2,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.started",
+   "occurred_at": "2026-12-17T11:21:44.228947+00:00",
+   "payload": {
+    "from_status": "queued",
+    "to_status": "planning"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7fb3178246124f88af96267ed0c29c88",
+   "seq": 3,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:21:44.296588+00:00",
+   "payload": {
+    "phase": "context_ready",
+    "label": "已理解目标，正在拆解计划",
+    "elapsed_s": 0.0,
+    "goal_summary": "帮我分析数据稀疏的品类：左撇子专用鼠标垫的市场机会",
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5eefb67187684065bf04543b8cc28090",
+   "seq": 4,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.preview",
+   "occurred_at": "2026-12-17T11:21:44.340897+00:00",
+   "payload": {
+    "steps": [
+     {
+      "step_id": "gather",
+      "title": "只读证据收集",
+      "agent_role": "Analyst"
+     },
+     {
+      "step_id": "conclude",
+      "title": "结论汇总",
+      "agent_role": "Critic"
+     }
+    ],
+    "draft": true,
+    "note": "规划草稿，正式计划生成中",
+    "loop": "generic",
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0691abc76aed4a978d17f53fd178dc2c",
+   "seq": 5,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:21:44.382285+00:00",
+   "payload": {
+    "phase": "model_calling",
+    "label": "模型规划中",
+    "elapsed_s": 0.09,
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0a0bfd442a0946d399fe8c7c8e31ca4a",
+   "seq": 6,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:21:44.401973+00:00",
+   "payload": {
+    "message_id": "msg_8dc80a2f0ec9",
+    "status": "waiting",
+    "streaming": false,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_93635356bf93473fab8bff22cfd0269f",
+   "seq": 7,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:21:48.448487+00:00",
+   "payload": {
+    "message_id": "msg_8dc80a2f0ec9",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 4.0,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6bb35b3018254ac995d835588d65b97b",
+   "seq": 8,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:21:52.493370+00:00",
+   "payload": {
+    "message_id": "msg_8dc80a2f0ec9",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 8.1,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_86d0e2cc7b3842d89a4232ee93aa69c9",
+   "seq": 9,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:21:56.542609+00:00",
+   "payload": {
+    "message_id": "msg_8dc80a2f0ec9",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 12.1,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1a41ba268755404cabc4bbaa3a5aeed2",
+   "seq": 10,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:22:00.591171+00:00",
+   "payload": {
+    "message_id": "msg_8dc80a2f0ec9",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 16.2,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_935d66b3c7e742b290f975a21e8154b7",
+   "seq": 11,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:22:04.641992+00:00",
+   "payload": {
+    "message_id": "msg_8dc80a2f0ec9",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 20.2,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b07e57a64f9440e59c2e6277164f5230",
+   "seq": 12,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:22:08.686686+00:00",
+   "payload": {
+    "message_id": "msg_8dc80a2f0ec9",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 24.3,
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e952455c418741faa3c478b238e9e87e",
+   "seq": 13,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T11:22:10.768010+00:00",
+   "payload": {
+    "message_id": "msg_8dc80a2f0ec9",
+    "status": "completed",
+    "streaming": false,
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_baac0fffa0c1473986f5a041be04bd95",
+   "seq": 14,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:22:10.786332+00:00",
+   "payload": {
+    "phase": "response_received",
+    "label": "已收到模型响应",
+    "elapsed_s": 26.51,
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8121c55ce7e94b33acdaf6d28bbd829d",
+   "seq": 15,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:22:10.830526+00:00",
+   "payload": {
+    "phase": "validating",
+    "label": "校验计划中",
+    "elapsed_s": 26.53,
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2b60b216503b4b30b8cd0a7f7d4416da",
+   "seq": 16,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:10.884634+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 2.399124,
+    "usage": {
+     "calls": 1,
+     "cost_cny": 0.0,
+     "provider": "qoder",
+     "model_role": "planner"
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 0,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_75524f4d803f48ccbdf87076af928541",
+   "seq": 17,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T11:22:10.983948+00:00",
+   "payload": {
+    "phase": "plan_ready",
+    "label": "计划已就绪",
+    "elapsed_s": 26.69,
+    "step_count": 5,
+    "execution_mode": "llm",
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2001aa56fb7f41d6aa13d2329f720257",
+   "seq": 18,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.recalled",
+   "occurred_at": "2026-12-17T11:22:11.073982+00:00",
+   "payload": {
+    "memory_citations": [
+     {
+      "memory_id": "mmem_536aa8837122405c",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "候选 27 个；价/成本不足，跳过测算；no-go；确认目标市场后研究需求、竞争、价格带、差异化与合规风险；无法获取的数据明确标为未知。；获得报价或确认假设区间后，测算低、中、高成本情景的单位利润、利润率、盈亏平衡售价与可承受采购成本；缺失关键输入时列出缺口，不输出确定利润。；审查市场证据、成本假设和风险，给出条件式经营建议；成本未确认时不得认定项目盈利，并列出推进前必须验证的条件。",
+      "value": {},
+      "score": 0.125,
+      "source_run_id": "run_80e0e9fdd9154352",
+      "source_thread_id": "task_69bc36179c58479d",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T11:21:43.005974+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_2fa47728e323426a",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清市场、平台和产品范围后，读取可用数据源，输出价格样本、币种、规格、优惠信息、来源和采集时间；无法获取实时数据时明确说明；剔除配件、重复样本及不可比商品，按产品类型统计样本量、价格范围、四分位数、中位数和主要价格带，注明标价或成交价口径；在当前对话返回简明价格带表格、各档典型配置、数据时间与来源及局限；不生成刊登内容，不外发；产物 research_report",
+      "value": {},
+      "score": 0.125,
+      "source_run_id": "run_f0d4c267dba347e5",
+      "source_thread_id": "task_4dc559982e194c1f",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:46:45.380365+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4c79a8d69d0f4f48",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "依据确认的地区、平台和时区，整理今日热点及其来源、发布时间、热度依据；标记无法核实的信息。；获得店铺品类澄清后，基于热点材料输出相关性排序、匹配理由、内容或营销建议及风险；区分直接相关、间接相关和不相关。；直接依据前序步骤的热点证据和相关性分析，在回复中生成包含日期、热点概览、品类相关热点、建议、风险提示和来源的中文日报草稿；不调用工具、不外发，不补造未经核实的信息。；产物 research_report；产物 s3",
+      "value": {},
+      "score": 0.125,
+      "source_run_id": "run_3e1b14d86243490f",
+      "source_thread_id": "task_b6fb24e957644c62",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:26:29.440748+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_555f18e1beae4ef6",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清问题得到确认后，列出授权数据源，获取指定店铺及时间范围的订单快照，明确统计口径和数据覆盖范围；需要环比时同时获取上一等长周期数据。如缺少必要数据，标记阻塞项，不执行依赖该数据的步骤。；基于 s1 的订单快照汇总订单数量、成交金额、取消及履约情况，并扫描指定范围的订单异常；仅报告数据支持的指标，数据可比时提供环比变化。；获取已确认店铺的库存概况、低库存及缺货风险；明确库存快照时间，历史库存不可用时不推断历史变化。；获取并分析指定范围的退款数据，汇总退款数量、金额、主要原因及商品分布；仅在订单与退款口径匹配时计算退款率，说明分子、分母及数据缺口，数据可比时提供环比变化。；关联订单异常、库存风险",
+      "value": {},
+      "score": 0.125,
+      "source_run_id": "run_44df4e48baad4e52",
+      "source_thread_id": "task_eab8dddc24804bc7",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T03:11:47.753825+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_3f665d8916f44a97",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "用户补充信息后，确认复盘对象、时间范围、比较周期和可用数据源；列明数据缺口，未确认对象前不读取经营数据。；获取已确认范围内最近7天及前一个7天的数据，记录数据来源、更新时间、覆盖范围和缺失项。；汇总可计算指标及环比变化，按可用维度定位主要贡献项、异常和经营风险；注明指标口径与原因判断的证据强度。；不调用工具，仅基于数据快照和分析结果核验指标计算、比较口径及结论依据；排除无数据支持的归因，标注无法核验的事项，形成按影响和可执行性排序的建议。；不调用工具，基于分析结果与核验意见直接输出内部报告文本草稿，包含经营摘要、指标对比、关键问题、数据限制及下一周期行动建议；不外发、不采购、不上架、不执行经营",
+      "value": {},
+      "score": 0.125,
+      "source_run_id": "run_539991dcecb54a7e",
+      "source_thread_id": "task_04e8e413965f45d8",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T16:39:39.058820+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "recall_method": "keyword_bigram+core_boost+pgvector_indexed",
+    "note": "已引用商家长期记忆（上下文，非证据）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6fb486897678446ca61ddac90f8d045f",
+   "seq": 19,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.conflict",
+   "occurred_at": "2026-12-17T11:22:11.114125+00:00",
+   "payload": {
+    "conflicts": [
+     {
+      "memory_id": "mmem_2fa47728e323426a",
+      "superseded_memory_id": "mmem_28b8a8210169464f",
+      "old_content": "目标市场中宠物喂食器的价格样本，包含产品类型、标价、可确认的促销价、币种、来源和采集时间；数据不可用时报告缺口。；按产品类型列出入门、主流和高端价格区间、样本量及典型价格，说明价格口径、主要价差因素和数据局限，不延伸到选品或上架。；产物 research_report",
+      "old_created_at": "2026-12-16T16:59:13.536027+00:00",
+      "new_content": "澄清市场、平台和产品范围后，读取可用数据源，输出价格样本、币种、规格、优惠信息、来源和采集时间；无法获取实时数据时明确说明；剔除配件、重复样本及不可比商品，按产品类型统计样本量、价格范围、四分位数、中位数和主要价格带，注明标价或成交价口径；在当前对话返回简明价格带表格、各档典型配置、数据时间与来源及局限；不生成刊登内容，不外发；产物 research_report",
+      "new_created_at": "2026-12-17T04:46:45.380365+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_4c79a8d69d0f4f48",
+      "superseded_memory_id": "mmem_2804a720806f4f0c",
+      "old_content": "按确认的地区、平台和时区整理今日热点候选，记录来源、发布时间、热度依据及检索截止时间。；基于用户补充的品类信息，输出相关热点排序、关联理由、适用商品及内容建议；单独标注弱关联或信息不足的热点。；检查时效、来源可信度和品类关联证据，剔除重复及牵强关联，标记未经证实的信息和营销风险。；输出含今日热点概览、品类相关热点、关联理由、建议方向、来源及数据局限的日报；若没有明显相关热点，明确说明。；产物 research_report",
+      "old_created_at": "2026-12-16T09:08:43.213834+00:00",
+      "new_content": "依据确认的地区、平台和时区，整理今日热点及其来源、发布时间、热度依据；标记无法核实的信息。；获得店铺品类澄清后，基于热点材料输出相关性排序、匹配理由、内容或营销建议及风险；区分直接相关、间接相关和不相关。；直接依据前序步骤的热点证据和相关性分析，在回复中生成包含日期、热点概览、品类相关热点、建议、风险提示和来源的中文日报草稿；不调用工具、不外发，不补造未经核实的信息。；产物 research_report；产物 s3",
+      "new_created_at": "2026-12-17T04:26:29.440748+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_4c79a8d69d0f4f48",
+      "superseded_memory_id": "mmem_4330ff3114814b26",
+      "old_content": "用户确认的主营品类、目标市场、热点平台和今日时间范围；确认前不执行后续步骤。；带来源、发布时间及热度信息的今日热点候选清单；标注数据覆盖不足和无法核实的信息。；按强相关、弱相关、无关分类并排序，给出品类关联理由、内容运营建议及敏感事件风险提示。；核对已收集的来源与时间信息，剔除重复、过期或关联牵强的热点，标记证据不足的结论。；直接在当前会话编写并返回日报草稿，包含日期与时区、热点摘要、品类相关热点排序、运营建议、来源和数据局限；不发送到外部渠道。；产物 research_report",
+      "old_created_at": "2026-12-16T08:46:20.260785+00:00",
+      "new_content": "依据确认的地区、平台和时区，整理今日热点及其来源、发布时间、热度依据；标记无法核实的信息。；获得店铺品类澄清后，基于热点材料输出相关性排序、匹配理由、内容或营销建议及风险；区分直接相关、间接相关和不相关。；直接依据前序步骤的热点证据和相关性分析，在回复中生成包含日期、热点概览、品类相关热点、建议、风险提示和来源的中文日报草稿；不调用工具、不外发，不补造未经核实的信息。；产物 research_report；产物 s3",
+      "new_created_at": "2026-12-17T04:26:29.440748+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_3f665d8916f44a97",
+      "superseded_memory_id": "mmem_b8ebcb8faeca4445",
+      "old_content": "确认店铺、时间范围、统计口径和授权数据来源；未解决必要澄清前不读取业务数据。；基于用户确认且已授权的资源获取最近7天及前一个7天的数据快照，列明数据覆盖范围、更新时间和缺失项；资源未明确前不执行。；输出核心指标、周期变化及可用维度的贡献分析；明确计算口径，不虚构缺失指标或因果结论。；仅依据上游提供的分析结果及证据核验指标与结论，不调用工具；标注数据局限和待验证假设，给出按影响、成本与紧迫性排序的改进建议，无法核验的内容明确标为待验证。；仅依据上游分析和核验结果撰写包含经营摘要、指标对比、主要问题、证据、数据局限及下一周期行动清单的内部报告草稿，不调用工具，仅返回当前会话，不对外发送或执行建议。",
+      "old_created_at": "2026-12-16T09:34:00.523364+00:00",
+      "new_content": "用户补充信息后，确认复盘对象、时间范围、比较周期和可用数据源；列明数据缺口，未确认对象前不读取经营数据。；获取已确认范围内最近7天及前一个7天的数据，记录数据来源、更新时间、覆盖范围和缺失项。；汇总可计算指标及环比变化，按可用维度定位主要贡献项、异常和经营风险；注明指标口径与原因判断的证据强度。；不调用工具，仅基于数据快照和分析结果核验指标计算、比较口径及结论依据；排除无数据支持的归因，标注无法核验的事项，形成按影响和可执行性排序的建议。；不调用工具，基于分析结果与核验意见直接输出内部报告文本草稿，包含经营摘要、指标对比、关键问题、数据限制及下一周期行动建议；不外发、不采购、不上架、不执行经营",
+      "new_created_at": "2026-12-16T16:39:39.058820+00:00",
+      "resolution": "冲突以最新记忆为准"
+     }
+    ],
+    "resolution": "冲突以最新记忆为准"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9f5f16b451414bb29eda3df089213386",
+   "seq": 20,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:22:11.137496+00:00",
+   "payload": {
+    "index": 1,
+    "total": 5,
+    "step": {
+     "step_id": "s1",
+     "title": "research",
+     "agent_role": "Selector"
+    },
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fe275fcdda584ec586a1eac791b00429",
+   "seq": 21,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:22:11.176315+00:00",
+   "payload": {
+    "index": 2,
+    "total": 5,
+    "step": {
+     "step_id": "s2",
+     "title": "profit",
+     "agent_role": "Selector"
+    },
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9d786eca19c24be4995e11b85a83120c",
+   "seq": 22,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:22:11.219091+00:00",
+   "payload": {
+    "index": 3,
+    "total": 5,
+    "step": {
+     "step_id": "s3",
+     "title": "decision",
+     "agent_role": "Critic"
+    },
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_805bc6820fe34ad7b6011c412ed99b9e",
+   "seq": 23,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:22:11.263507+00:00",
+   "payload": {
+    "index": 4,
+    "total": 5,
+    "step": {
+     "step_id": "s4",
+     "title": "listing_draft",
+     "agent_role": "Selector"
+    },
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_def86d705c8f4d9f8ed26a042caddbe4",
+   "seq": 24,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T11:22:11.306806+00:00",
+   "payload": {
+    "index": 5,
+    "total": 5,
+    "step": {
+     "step_id": "s5",
+     "title": "deliver",
+     "agent_role": "Supervisor"
+    },
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fb3b451ada67460f8266f984a9605311",
+   "seq": 25,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.created",
+   "occurred_at": "2026-12-17T11:22:11.364007+00:00",
+   "payload": {
+    "steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5"
+    ],
+    "step_titles": [
+     "research",
+     "profit",
+     "decision",
+     "listing_draft",
+     "deliver"
+    ],
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "llm_fallback_reason": null,
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "success_criteria": [
+     "区分左手专用腕托垫、通用对称鼠标垫和左手鼠标，避免把相邻品类的需求误计为目标品类需求。",
+     "对比目标产品与替代品的价格、卖点和用户痛点，标注证据来源、样本量和数据缺口，区分未观测到数据与实际零需求。",
+     "按保守、基准和乐观情景测算单件贡献利润及盈亏平衡售价，明确哪些输入是假设，哪些成本变化会推翻结论。",
+     "给出优先验证、继续观察或暂不进入的建议，说明判断依据以及最值得补充的证据；不采购、不上架、不外发。",
+     "子问题覆盖：帮我分析数据稀疏的品类：左撇子专用鼠标垫的市场机会"
+    ],
+    "memory_citations": [
+     {
+      "memory_id": "mmem_536aa8837122405c",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "候选 27 个；价/成本不足，跳过测算；no-go；确认目标市场后研究需求、竞争、价格带、差异化与合规风险；无法获取的数据明确标为未知。；获得报价或确认假设区间后，测算低、中、高成本情景的单位利润、利润率、盈亏平衡售价与可承受采购成本；缺失关键输入时列出缺口，不输出确定利润。；审查市场证据、成本假设和风险，给出条件式经营建议；成本未确认时不得认定项目盈利，并列出推进前必须验证的条件。",
+      "value": {},
+      "score": 0.125,
+      "source_run_id": "run_80e0e9fdd9154352",
+      "source_thread_id": "task_69bc36179c58479d",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T11:21:43.005974+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_2fa47728e323426a",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清市场、平台和产品范围后，读取可用数据源，输出价格样本、币种、规格、优惠信息、来源和采集时间；无法获取实时数据时明确说明；剔除配件、重复样本及不可比商品，按产品类型统计样本量、价格范围、四分位数、中位数和主要价格带，注明标价或成交价口径；在当前对话返回简明价格带表格、各档典型配置、数据时间与来源及局限；不生成刊登内容，不外发；产物 research_report",
+      "value": {},
+      "score": 0.125,
+      "source_run_id": "run_f0d4c267dba347e5",
+      "source_thread_id": "task_4dc559982e194c1f",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:46:45.380365+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_4c79a8d69d0f4f48",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "依据确认的地区、平台和时区，整理今日热点及其来源、发布时间、热度依据；标记无法核实的信息。；获得店铺品类澄清后，基于热点材料输出相关性排序、匹配理由、内容或营销建议及风险；区分直接相关、间接相关和不相关。；直接依据前序步骤的热点证据和相关性分析，在回复中生成包含日期、热点概览、品类相关热点、建议、风险提示和来源的中文日报草稿；不调用工具、不外发，不补造未经核实的信息。；产物 research_report；产物 s3",
+      "value": {},
+      "score": 0.125,
+      "source_run_id": "run_3e1b14d86243490f",
+      "source_thread_id": "task_b6fb24e957644c62",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:26:29.440748+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_555f18e1beae4ef6",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清问题得到确认后，列出授权数据源，获取指定店铺及时间范围的订单快照，明确统计口径和数据覆盖范围；需要环比时同时获取上一等长周期数据。如缺少必要数据，标记阻塞项，不执行依赖该数据的步骤。；基于 s1 的订单快照汇总订单数量、成交金额、取消及履约情况，并扫描指定范围的订单异常；仅报告数据支持的指标，数据可比时提供环比变化。；获取已确认店铺的库存概况、低库存及缺货风险；明确库存快照时间，历史库存不可用时不推断历史变化。；获取并分析指定范围的退款数据，汇总退款数量、金额、主要原因及商品分布；仅在订单与退款口径匹配时计算退款率，说明分子、分母及数据缺口，数据可比时提供环比变化。；关联订单异常、库存风险",
+      "value": {},
+      "score": 0.125,
+      "source_run_id": "run_44df4e48baad4e52",
+      "source_thread_id": "task_eab8dddc24804bc7",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T03:11:47.753825+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_3f665d8916f44a97",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "用户补充信息后，确认复盘对象、时间范围、比较周期和可用数据源；列明数据缺口，未确认对象前不读取经营数据。；获取已确认范围内最近7天及前一个7天的数据，记录数据来源、更新时间、覆盖范围和缺失项。；汇总可计算指标及环比变化，按可用维度定位主要贡献项、异常和经营风险；注明指标口径与原因判断的证据强度。；不调用工具，仅基于数据快照和分析结果核验指标计算、比较口径及结论依据；排除无数据支持的归因，标注无法核验的事项，形成按影响和可执行性排序的建议。；不调用工具，基于分析结果与核验意见直接输出内部报告文本草稿，包含经营摘要、指标对比、关键问题、数据限制及下一周期行动建议；不外发、不采购、不上架、不执行经营",
+      "value": {},
+      "score": 0.125,
+      "source_run_id": "run_539991dcecb54a7e",
+      "source_thread_id": "task_04e8e413965f45d8",
+      "source_kind": "verified",
+      "created_at": "2026-12-16T16:39:39.058820+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "thinking": {
+     "coverage_ratio": 1.0,
+     "granularity_fit": true,
+     "parallel_opportunities": [],
+     "improvement_actions": [],
+     "passed": true
+    },
+    "validation_errors": [],
+    "plan_version": 1,
+    "step_count": 5,
+    "added_steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5"
+    ],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 2.8,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_55a2df53fadc4e6ca8b932b360a7c81d",
+   "seq": 26,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.required",
+   "occurred_at": "2026-12-17T11:22:11.436659+00:00",
+   "payload": {
+    "question": "优先评估哪个国家或地区、哪个电商平台？是否有指定的观察周期？",
+    "questions": [
+     {
+      "id": "q1",
+      "text": "优先评估哪个国家或地区、哪个电商平台？是否有指定的观察周期？",
+      "options": [
+       {
+        "value": "continue",
+        "label": "按现有信息继续，缺口在结论中明示",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "provide_info",
+        "label": "补充上述信息后继续",
+        "recommended": false,
+        "action": "reply"
+       },
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": false,
+        "action": "conclude"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "continue",
+      "default_assumption": "已按现有信息继续，缺口结论明示（assumed）"
+     },
+     {
+      "id": "q2",
+      "text": "你更想验证左手专用腕托垫，还是也纳入其他为左手操作设计的非对称鼠标垫？",
+      "options": [
+       {
+        "value": "continue",
+        "label": "按现有信息继续，缺口在结论中明示",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "provide_info",
+        "label": "补充上述信息后继续",
+        "recommended": false,
+        "action": "reply"
+       },
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": false,
+        "action": "conclude"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "continue",
+      "default_assumption": "已按现有信息继续，缺口结论明示（assumed）"
+     },
+     {
+      "id": "q3",
+      "text": "是否已有目标售价、供货成本、履约成本或最低利润要求？如未提供，仅做条件测算，不将假设视为实测数据。",
+      "options": [
+       {
+        "value": "continue",
+        "label": "按现有信息继续，缺口在结论中明示",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "provide_info",
+        "label": "补充上述信息后继续",
+        "recommended": false,
+        "action": "reply"
+       },
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": false,
+        "action": "conclude"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "continue",
+      "default_assumption": "已按现有信息继续，缺口结论明示（assumed）"
+     }
+    ],
+    "options": [
+     {
+      "value": "continue",
+      "label": "按现有信息继续，缺口在结论中明示",
+      "recommended": true,
+      "action": "reply"
+     },
+     {
+      "value": "provide_info",
+      "label": "补充上述信息后继续",
+      "recommended": false,
+      "action": "reply"
+     },
+     {
+      "value": "conclude",
+      "label": "按证据不足出结论",
+      "recommended": false,
+      "action": "conclude"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "continue",
+    "auto_filled": true,
+    "auto_fill": {
+     "field": "补充信息",
+     "value": "continue",
+     "reason": "已按推荐以现有信息继续推进，证据缺口将在结论中明示；可事后补充修改"
+    },
+    "auto_action": "continue_with_assumption",
+    "clarifications": [
+     "优先评估哪个国家或地区、哪个电商平台？是否有指定的观察周期？",
+     "你更想验证左手专用腕托垫，还是也纳入其他为左手操作设计的非对称鼠标垫？",
+     "是否已有目标售价、供货成本、履约成本或最低利润要求？如未提供，仅做条件测算，不将假设视为实测数据。"
+    ],
+    "missing_items": [],
+    "context": {
+     "kind": "plan",
+     "goal": "帮我分析数据稀疏的品类：左撇子专用鼠标垫的市场机会",
+     "completed_steps": [],
+     "plan_version": 1
+    },
+    "default_assumption": "已按现有信息继续，缺口结论明示（assumed）",
+    "assumption": {
+     "missing": [
+      "优先评估哪个国家或地区、哪个电商平台？是否有指定的观察周期？",
+      "你更想验证左手专用腕托垫，还是也纳入其他为左手操作设计的非对称鼠标垫？",
+      "是否已有目标售价、供货成本、履约成本或最低利润要求？如未提供，仅做条件测算，不将假设视为实测数据。"
+     ]
+    },
+    "timeout_action": "continue_with_assumption",
+    "timeout_s": 120.0,
+    "asked_at": "2026-12-17T11:22:11.406787+00:00",
+    "deadline_at": "2026-12-17T11:24:11.406787+00:00",
+    "assumed_on_timeout": true,
+    "execution_mode": "llm",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "问题卡可改（可选）"
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9fbb58695cfb404c921928373430a889",
+   "seq": 27,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.auto_filled",
+   "occurred_at": "2026-12-17T11:22:11.476998+00:00",
+   "payload": {
+    "field": "补充信息",
+    "value": "continue",
+    "reason": "已按推荐以现有信息继续推进，证据缺口将在结论中明示；可事后补充修改",
+    "question_id": "q1",
+    "assumed": true,
+    "auto_action": "continue_with_assumption",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "已自动填充"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c6fbf1da13c2465cbc1e03c5837a08ee",
+   "seq": 28,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.revised",
+   "occurred_at": "2026-12-17T11:22:11.521906+00:00",
+   "payload": {
+    "reason": "clarification_auto_filled",
+    "rationale": "澄清已按推荐值自动填充继续：已按现有信息继续，缺口结论明示（assumed）",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "assumed": true,
+    "diff": {
+     "added": [],
+     "skipped": [],
+     "rerun": []
+    },
+    "plan_version": 2,
+    "step_count": 5,
+    "added_steps": [],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 0.0,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2a1aae6fdc5f446db529afcb34ed4dd3",
+   "seq": 29,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.confirmed",
+   "occurred_at": "2026-12-17T11:22:11.567680+00:00",
+   "payload": {
+    "plan_version": 1,
+    "auto": true,
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "commit_steps": [],
+    "item_id": "plan_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5b0c4d75c0bc41119ae4ae50196f5078",
+   "seq": 30,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.started",
+   "occurred_at": "2026-12-17T11:22:11.621371+00:00",
+   "payload": {
+    "from_status": "planning",
+    "to_status": "running",
+    "plan_version": 1
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_54eb4e13f3f94131a8fd1061d341210d",
+   "seq": 31,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:11.695348+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 1,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e84f4a516be74deaaea05e05508fad08",
+   "seq": 32,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:11.750009+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 4,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_261dc4f4ba754fed8e099985292bb653",
+   "seq": 33,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T11:22:11.924035+00:00",
+   "payload": {
+    "child_run_id": "run_5d5afa4d4e744063",
+    "role": "Supervisor",
+    "step_id": "research",
+    "sub_goal": "research",
+    "allowed_tools": [],
+    "evidence_ids": [],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8d5fe9e817024da7a64d7082986eb545",
+   "seq": 34,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T11:22:11.966372+00:00",
+   "payload": {
+    "child_run_id": "run_5d5afa4d4e744063",
+    "role": "Supervisor",
+    "step_id": "research"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c937da5594bc4a12ab3081255484024b",
+   "seq": 35,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:12.025053+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 2,
+     "steps_used": 0,
+     "tool_calls_reserved": 5,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b699775ba6754ff7b53fc690fba10c71",
+   "seq": 36,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:22:12.069669+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823",
+    "args_summary": "keyword=左撇子专用鼠标垫，market=both",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9ffb919fbb9343a6b105a5a18c42b1f2",
+   "seq": 37,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.progress",
+   "occurred_at": "2026-12-17T11:22:14.089866+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823",
+    "phase": "running",
+    "elapsed_s": 2.0,
+    "progress_label": "执行中 · 已用 2s",
+    "item_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7741fb3f742142d69fe2fd2b59cf2eca",
+   "seq": 38,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.progress",
+   "occurred_at": "2026-12-17T11:22:16.137866+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823",
+    "phase": "running",
+    "elapsed_s": 4.0,
+    "progress_label": "执行中 · 已用 4s",
+    "item_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3568bf31c40d42b18eb6929ade1ec651",
+   "seq": 39,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.progress",
+   "occurred_at": "2026-12-17T11:22:18.200310+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823",
+    "phase": "running",
+    "elapsed_s": 6.1,
+    "progress_label": "执行中 · 已用 6s",
+    "item_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5619f98b1569426bab32911c6ce3a214",
+   "seq": 40,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:22:18.304693+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823",
+    "blob_id": "blob:a2421209d78f8d9fe03ebd52",
+    "content_hash": "a2421209d78f8d9fe03ebd52ea3869542bda664701c2524a56b628f023ec57a4",
+    "compression_ratio": 0.2377,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fb27b6ba19c0401b9b771ece49161b57",
+   "seq": 41,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:22:18.356524+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823",
+    "status": "succeeded",
+    "human_summary": "已获取 25 个候选的真实价格数据，数据时间 2026-12-17",
+    "detail": "cache{…}，candidates×25，data_notes×6，data_status=real_partial，data_time=2026-12-17T10:53:43.352528+00:，demand_evidence{…}",
+    "summary": "cache{…}，candidates×25，data_notes×6，data_status=real_partial，data_time=2026-12-17T10:53:43.352528+00:，demand_evidence{…}",
+    "context_summary": "{\"keyword\": \"左撇子专用鼠标垫\", \"market\": \"both\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [{\"is_demo\": false, \"id\": \"cand-9e75ab71\", \"name\": \"超大锁边鼠标垫女风电竞游戏桌垫学生写字桌面电脑键\", \"price_cny\": 11.9, \"cost_cny\": null, \"verdict\": \"insufficient_data\", \"profit\": {\"unit_profit\": null, \"margin_rate\": null, \"breakeven_units\": null, \"assumptions\": \"{}\", \"assumptions_missing\": \"[]\"}, \"category\": \"左撇子专用鼠标垫\", \"market\": \"domestic\", \"platforms\": [\"\\\"suning\\\"\"], \"scores\": {\"margin\": \"null\", \"demand\": 37.06, \"competition\": null, \"trend\": 86.04, \"risk\": 70…[截断,原文13909字]",
+    "compression": {
+     "blob_id": "blob:a2421209d78f8d9fe03ebd52",
+     "content_hash": "a2421209d78f8d9fe03ebd52ea3869542bda664701c2524a56b628f023ec57a4",
+     "compression_ratio": 0.2377,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 25,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 6073,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_f6862a9a4c424f44:research:selection.analyze:f7a6fc6777845823"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9d238ab14ce349748944599e49bd7502",
+   "seq": 42,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:18.412872+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "候选 25 个，data_status=real_partial，selection_status=insufficient_data",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "data_status=real_partial",
+    "evidence_id": "ev_88c3318503b940a0"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e3a6f561c6184cc7b4f6bd68ad2f798b",
+   "seq": 43,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:18.495125+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_4e744063_ev_88c3318503b940a0",
+    "source": "child_run:run_5d5afa4d4e744063",
+    "summary": "候选 25 个"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_396c5fd9c0c34502a32dca43128ec501",
+   "seq": 44,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:18.585058+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 5,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9cefc005cfcf4aa4b1a76bda0870a668",
+   "seq": 45,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": "Supervisor",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T11:22:18.704451+00:00",
+   "payload": {
+    "child_run_id": "run_5d5afa4d4e744063",
+    "role": "Supervisor",
+    "step_id": "research",
+    "summary": "候选 25 个",
+    "evidence_ids": [
+     "ev_88c3318503b940a0"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_4e744063_ev_88c3318503b940a0"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5b247be64a6d4050aacf7e7952674381",
+   "seq": 46,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "assumption.verified",
+   "occurred_at": "2026-12-17T11:22:18.774857+00:00",
+   "payload": {
+    "assumption_id": "assumption:market",
+    "label": "市场默认国内外双源（both）",
+    "from_status": "pending",
+    "to_status": "verified",
+    "assumed_value": null,
+    "corrected_value": null,
+    "evidence_id": "ev_88c3318503b940a0",
+    "affected_step_ids": [
+     "research",
+     "profit",
+     "decision"
+    ],
+    "requires_replan": false,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_30d08210af034c48913bad637089b74f",
+   "seq": 47,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "research",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T11:22:18.827393+00:00",
+   "payload": {
+    "round": 1,
+    "phase": "step_end",
+    "step_id": "research",
+    "present_kinds": [
+     "selection"
+    ],
+    "missing_kinds": [
+     "independent_sources"
+    ],
+    "sufficient": false,
+    "note": "步末证据 1 条，独立来源 1 个，置信度 0.408，缺独立证据来源，建议走source_switch路线补查",
+    "decision": "gap_noted",
+    "thinking_decision": "requery",
+    "confidence": 0.408,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 1 个 +0.08",
+     "必需证据覆盖 50% +0.12",
+     "证据带数据时间 +0.10",
+     "待验证假设 2 条 -0.20"
+    ],
+    "missing_detail": [
+     {
+      "kind": "independent_sources",
+      "label": "独立证据来源",
+      "required_by": "evidence_gate",
+      "gap_kind": "source_not_connected",
+      "route_type": "source_switch",
+      "route_label": "换数据源",
+      "repair_action": "switch_source_retry",
+      "suggested_tools": [],
+      "detail": "缺独立证据来源（当前 1 个，硬门槛 2 个），建议走换数据源路线补查"
+     }
+    ],
+    "routes": [
+     "source_switch"
+    ],
+    "corrections": [],
+    "assumption_transitions": [
+     {
+      "assumption_id": "assumption:market",
+      "label": "市场默认国内外双源（both）",
+      "from_status": "pending",
+      "to_status": "verified",
+      "assumed_value": null,
+      "corrected_value": null,
+      "evidence_id": "ev_88c3318503b940a0",
+      "affected_step_ids": [
+       "research",
+       "profit",
+       "decision"
+      ],
+      "requires_replan": false
+     }
+    ],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [],
+     "produces_evidence_ids": [
+      "ev_88c3318503b940a0"
+     ]
+    },
+    "independent_source_count": 1,
+    "independent_sources": [
+     "selection.analyze"
+    ],
+    "evidence_count": 1,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6a440594936c45d2ab4e6e254abb4c1e",
+   "seq": 48,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:18.953133+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 2,
+     "steps_used": 1,
+     "tool_calls_reserved": 5,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5dff6c55e1fb45dd8fcba09b609a1656",
+   "seq": 49,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:19.023850+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 3,
+     "steps_used": 1,
+     "tool_calls_reserved": 9,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4b6f9541231f4bceab569df914043782",
+   "seq": 50,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "profit",
+   "agent_role": "Supervisor",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T11:22:19.311898+00:00",
+   "payload": {
+    "child_run_id": "run_2e0ae40420894e9b",
+    "role": "Supervisor",
+    "step_id": "profit",
+    "sub_goal": "profit",
+    "allowed_tools": [],
+    "evidence_ids": [
+     "ev_88c3318503b940a0"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_32a827f842e446e0a8967207ffc1d5bc",
+   "seq": 51,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "profit",
+   "agent_role": "Supervisor",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T11:22:19.350506+00:00",
+   "payload": {
+    "child_run_id": "run_2e0ae40420894e9b",
+    "role": "Supervisor",
+    "step_id": "profit"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f173978a75aa491b912ff4cbec802165",
+   "seq": 52,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "profit",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:19.416978+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_20894e9b_ev_88c3318503b940a0",
+    "source": "child_run:run_2e0ae40420894e9b",
+    "summary": "价/成本不足，跳过测算"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_79c03d0d80ff4cee98e006650dcc72b7",
+   "seq": 53,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:19.528218+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 2,
+     "steps_used": 2,
+     "tool_calls_reserved": 9,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8df6e8cb15584c3da4ef73ec8f4ae55c",
+   "seq": 54,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "profit",
+   "agent_role": "Supervisor",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T11:22:19.680066+00:00",
+   "payload": {
+    "child_run_id": "run_2e0ae40420894e9b",
+    "role": "Supervisor",
+    "step_id": "profit",
+    "summary": "价/成本不足，跳过测算",
+    "evidence_ids": [
+     "ev_88c3318503b940a0"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_20894e9b_ev_88c3318503b940a0"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8c64472d803948629cf87488404447e4",
+   "seq": 55,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "profit",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T11:22:19.724378+00:00",
+   "payload": {
+    "round": 2,
+    "phase": "step_end",
+    "step_id": "profit",
+    "present_kinds": [
+     "selection"
+    ],
+    "missing_kinds": [
+     "independent_sources"
+    ],
+    "sufficient": false,
+    "note": "步末证据 1 条，独立来源 1 个，置信度 0.408，缺独立证据来源，建议走source_switch路线补查",
+    "decision": "gap_noted",
+    "thinking_decision": "requery",
+    "confidence": 0.408,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 1 个 +0.08",
+     "必需证据覆盖 50% +0.12",
+     "证据带数据时间 +0.10",
+     "待验证假设 2 条 -0.20"
+    ],
+    "missing_detail": [
+     {
+      "kind": "independent_sources",
+      "label": "独立证据来源",
+      "required_by": "evidence_gate",
+      "gap_kind": "source_not_connected",
+      "route_type": "source_switch",
+      "route_label": "换数据源",
+      "repair_action": "switch_source_retry",
+      "suggested_tools": [],
+      "detail": "缺独立证据来源（当前 1 个，硬门槛 2 个），建议走换数据源路线补查"
+     }
+    ],
+    "routes": [
+     "source_switch"
+    ],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [],
+     "produces_evidence_ids": []
+    },
+    "independent_source_count": 1,
+    "independent_sources": [
+     "selection.analyze"
+    ],
+    "evidence_count": 1,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_899846c704034917a1af965a6ef06f31",
+   "seq": 56,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:19.817784+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 3,
+     "steps_used": 2,
+     "tool_calls_reserved": 9,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d568c42fa3c341b0bafd10cf67c3a06e",
+   "seq": 57,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:19.872129+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 4,
+     "steps_used": 2,
+     "tool_calls_reserved": 13,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cf8c4b7b05e747dd99c786f9b4acc820",
+   "seq": 58,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "decision",
+   "agent_role": "Supervisor",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T11:22:20.000832+00:00",
+   "payload": {
+    "child_run_id": "run_bbde16c95b79489b",
+    "role": "Supervisor",
+    "step_id": "decision",
+    "sub_goal": "decision",
+    "allowed_tools": [],
+    "evidence_ids": [
+     "ev_88c3318503b940a0"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0ea6f9d16f10446c972536251043a770",
+   "seq": 59,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "decision",
+   "agent_role": "Supervisor",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T11:22:20.039372+00:00",
+   "payload": {
+    "child_run_id": "run_bbde16c95b79489b",
+    "role": "Supervisor",
+    "step_id": "decision"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e76a2859e0bf4309935a3cf4ebe407b3",
+   "seq": 60,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "artifact.created",
+   "occurred_at": "2026-12-17T11:22:20.080464+00:00",
+   "payload": {
+    "kind": "selection_decision",
+    "evidence_ids": [
+     "ev_88c3318503b940a0"
+    ],
+    "artifact_id": "artifact_73d35975fc92403f",
+    "version": 1,
+    "content_hash": "cdc9d0a525e676c1d830fb229fca9ae96a23683de3e72e17c683353776e6d87c"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b5eef63e9310486e8e21035da1263a57",
+   "seq": 61,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "decision",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:20.152389+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_5b79489b_ev_88c3318503b940a0",
+    "source": "child_run:run_bbde16c95b79489b",
+    "summary": "no-go"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c869536281484c648edfabe93fa1d2ef",
+   "seq": 62,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:20.259388+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 3,
+     "steps_used": 3,
+     "tool_calls_reserved": 13,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e08f2bc938164c229e05d5ec96620622",
+   "seq": 63,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "decision",
+   "agent_role": "Supervisor",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T11:22:20.328404+00:00",
+   "payload": {
+    "child_run_id": "run_bbde16c95b79489b",
+    "role": "Supervisor",
+    "step_id": "decision",
+    "summary": "no-go",
+    "evidence_ids": [
+     "ev_88c3318503b940a0"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_5b79489b_ev_88c3318503b940a0"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9224eb0710a048eda7725e69d0cb3660",
+   "seq": 64,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "decision",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T11:22:20.367957+00:00",
+   "payload": {
+    "round": 3,
+    "phase": "step_end",
+    "step_id": "decision",
+    "present_kinds": [
+     "selection"
+    ],
+    "missing_kinds": [
+     "independent_sources"
+    ],
+    "sufficient": false,
+    "note": "步末证据 1 条，独立来源 1 个，置信度 0.408，缺独立证据来源，建议走source_switch路线补查",
+    "decision": "gap_noted",
+    "thinking_decision": "requery",
+    "confidence": 0.408,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 1 个 +0.08",
+     "必需证据覆盖 50% +0.12",
+     "证据带数据时间 +0.10",
+     "待验证假设 2 条 -0.20"
+    ],
+    "missing_detail": [
+     {
+      "kind": "independent_sources",
+      "label": "独立证据来源",
+      "required_by": "evidence_gate",
+      "gap_kind": "source_not_connected",
+      "route_type": "source_switch",
+      "route_label": "换数据源",
+      "repair_action": "switch_source_retry",
+      "suggested_tools": [],
+      "detail": "缺独立证据来源（当前 1 个，硬门槛 2 个），建议走换数据源路线补查"
+     }
+    ],
+    "routes": [
+     "source_switch"
+    ],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [],
+     "produces_evidence_ids": []
+    },
+    "independent_source_count": 1,
+    "independent_sources": [
+     "selection.analyze"
+    ],
+    "evidence_count": 1,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5fdd8ad259fc4183b4f34633538ef70f",
+   "seq": 65,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:20.498223+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 4,
+     "steps_used": 3,
+     "tool_calls_reserved": 13,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6e46faff39104895bbd3ac62809629a0",
+   "seq": 66,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:20.553028+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 5,
+     "steps_used": 3,
+     "tool_calls_reserved": 17,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_762af0cd84104126aaba28c40a785e06",
+   "seq": 67,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Selector",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T11:22:20.771285+00:00",
+   "payload": {
+    "child_run_id": "run_0f09514672674846",
+    "role": "Selector",
+    "step_id": "s1",
+    "sub_goal": "形成带来源、时间范围和样本量的证据表。区分左手专用垫、通用对称垫和左手鼠标，用可获得的搜索、竞品和评论信号检验是否存在未满足的需求。未明确市场时，仅将可识别市场作为示例，不跨市场合并数据，不把评论数或搜索热度当作销量。",
+    "allowed_tools": [
+     "selection.analyze"
+    ],
+    "evidence_ids": [
+     "ev_88c3318503b940a0"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2f7e4245534c4a5a94ce1d4f2386e10c",
+   "seq": 68,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Selector",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T11:22:20.818436+00:00",
+   "payload": {
+    "child_run_id": "run_0f09514672674846",
+    "role": "Selector",
+    "step_id": "s1"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_526dca4311a041feb4f03bbc782ffd82",
+   "seq": 69,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:20.918268+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 5,
+     "steps_used": 3,
+     "tool_calls_reserved": 18,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3d1b57f0d5c741bdb08b02a1de814dac",
+   "seq": 70,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:22:20.957468+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_f6862a9a4c424f44:s1:selection.analyze:f7a6fc6777845823",
+    "args_summary": "keyword=左撇子专用鼠标垫，market=both",
+    "args_keys": [
+     "keyword",
+     "market"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_f6862a9a4c424f44:s1:selection.analyze:f7a6fc6777845823"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6ed39e4a21d840fcb640bb8d1c728ab8",
+   "seq": 71,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Selector",
+   "type": "tool.result_compressed",
+   "occurred_at": "2026-12-17T11:22:21.076026+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_f6862a9a4c424f44:s1:selection.analyze:f7a6fc6777845823",
+    "blob_id": "blob:cb0a0f042c1240df1f8f4b24",
+    "content_hash": "cb0a0f042c1240df1f8f4b245bab7cf3cb84157c623267cfaf88522be64b5cf3",
+    "compression_ratio": 0.2377,
+    "key_retention": 1.0,
+    "provenance_retained": true,
+    "note": "长结果已压缩进上下文，原文可回查",
+    "item_id": "run_f6862a9a4c424f44:s1:selection.analyze:f7a6fc6777845823"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b24427c90caf41f7a954edc09fcfe228",
+   "seq": 72,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Selector",
+   "type": "tool.completed",
+   "occurred_at": "2026-12-17T11:22:21.116279+00:00",
+   "payload": {
+    "tool": "selection.analyze",
+    "tool_call_id": "run_f6862a9a4c424f44:s1:selection.analyze:f7a6fc6777845823",
+    "status": "succeeded",
+    "human_summary": "已获取 25 个候选的真实价格数据，数据时间 2026-12-17",
+    "detail": "cache{…}，candidates×25，data_notes×6，data_status=real_partial，data_time=2026-12-17T10:53:43.352528+00:，demand_evidence{…}",
+    "summary": "cache{…}，candidates×25，data_notes×6，data_status=real_partial，data_time=2026-12-17T10:53:43.352528+00:，demand_evidence{…}",
+    "context_summary": "{\"keyword\": \"左撇子专用鼠标垫\", \"market\": \"both\", \"weights_used\": {\"margin\": 0.25, \"demand\": 0.25, \"competition\": 0.2, \"trend\": 0.15, \"risk\": 0.15}, \"candidates\": [{\"is_demo\": false, \"id\": \"cand-9e75ab71\", \"name\": \"超大锁边鼠标垫女风电竞游戏桌垫学生写字桌面电脑键\", \"price_cny\": 11.9, \"cost_cny\": null, \"verdict\": \"insufficient_data\", \"profit\": {\"unit_profit\": null, \"margin_rate\": null, \"breakeven_units\": null, \"assumptions\": \"{}\", \"assumptions_missing\": \"[]\"}, \"category\": \"左撇子专用鼠标垫\", \"market\": \"domestic\", \"platforms\": [\"\\\"suning\\\"\"], \"scores\": {\"margin\": \"null\", \"demand\": 37.06, \"competition\": null, \"trend\": 86.04, \"risk\": 70…[截断,原文13908字]",
+    "compression": {
+     "blob_id": "blob:cb0a0f042c1240df1f8f4b24",
+     "content_hash": "cb0a0f042c1240df1f8f4b245bab7cf3cb84157c623267cfaf88522be64b5cf3",
+     "compression_ratio": 0.2377,
+     "key_retention": 1.0,
+     "provenance_retained": true
+    },
+    "param_first_try_ok": true,
+    "evidence_summary": {
+     "count": 25,
+     "items": [],
+     "sources": [
+      "selection.analyze"
+     ],
+     "note": "证据条目经 evidence.added 事件逐条落点"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 5,
+    "error": null,
+    "error_kind": null,
+    "retryable": false,
+    "suggested_action": null,
+    "fallback_tools": [],
+    "execution_mode": "llm",
+    "item_id": "run_f6862a9a4c424f44:s1:selection.analyze:f7a6fc6777845823"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7d8ece35b5384f4a97e7e046727f4b8f",
+   "seq": 73,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:21.173790+00:00",
+   "payload": {
+    "source": "selection.analyze",
+    "summary": "{'keyword': '左撇子专用鼠标垫', 'market': 'both', 'weights_used': {'demand': 0.25, 'competition': 0.2, 'margin': 0.25, 'trend': 0.15, 'risk': 0.15}, 'candidates': [{'id': 'cand-9e75ab71', 'name': '超大锁边鼠标垫女风电竞",
+    "domain": "selection",
+    "is_demo": false,
+    "quality_scope": "跨域组合补执行取证",
+    "evidence_id": "ev_1ac2d3cd397f4cff"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_eddf486106fa41de932dde84f76731ca",
+   "seq": 74,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:21.222588+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_72674846_ev_88c3318503b940a0",
+    "source": "child_run:run_0f09514672674846",
+    "summary": "形成带来源、时间范围和样本量的证据表。区分左手专用垫、通用对称垫和左手鼠标，用可获得的搜索、竞品和评论信号检验是否存在未满足的需求。未明确市场时，仅将可识别市场作为示例，不跨市场合并数据，不把评论数或搜索热度当作销量。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0a7f5babc2bd41478c0fa2a64ffb53eb",
+   "seq": 75,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:21.263531+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_72674846_ev_1ac2d3cd397f4cff",
+    "source": "child_run:run_0f09514672674846",
+    "summary": "形成带来源、时间范围和样本量的证据表。区分左手专用垫、通用对称垫和左手鼠标，用可获得的搜索、竞品和评论信号检验是否存在未满足的需求。未明确市场时，仅将可识别市场作为示例，不跨市场合并数据，不把评论数或搜索热度当作销量。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2190657738cc43ffabecb35a1c0eb540",
+   "seq": 76,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:21.372717+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 4,
+     "steps_used": 4,
+     "tool_calls_reserved": 18,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fd2b300e592d4f51955476c26e232a23",
+   "seq": 77,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Selector",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T11:22:21.474433+00:00",
+   "payload": {
+    "child_run_id": "run_0f09514672674846",
+    "role": "Selector",
+    "step_id": "s1",
+    "summary": "形成带来源、时间范围和样本量的证据表。区分左手专用垫、通用对称垫和左手鼠标，用可获得的搜索、竞品和评论信号检验是否存在未满足的需求。未明确市场时，仅将可识别市场作为示例，不跨市场合并数据，不把评论数或搜索热度当作销量。",
+    "evidence_ids": [
+     "ev_88c3318503b940a0",
+     "ev_1ac2d3cd397f4cff"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_72674846_ev_88c3318503b940a0",
+     "ev_merge_72674846_ev_1ac2d3cd397f4cff"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_af763d17f6c940b3823d7188e05a0006",
+   "seq": 78,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T11:22:21.517130+00:00",
+   "payload": {
+    "round": 4,
+    "phase": "step_end",
+    "step_id": "s1",
+    "present_kinds": [
+     "selection"
+    ],
+    "missing_kinds": [
+     "independent_sources"
+    ],
+    "sufficient": false,
+    "note": "步末证据 2 条，独立来源 1 个，置信度 0.45，缺独立证据来源，建议走source_switch路线补查",
+    "decision": "gap_noted",
+    "thinking_decision": "requery",
+    "confidence": 0.45,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 1 个 +0.08",
+     "必需证据覆盖 67% +0.17",
+     "证据带数据时间 +0.10",
+     "待验证假设 2 条 -0.20"
+    ],
+    "missing_detail": [
+     {
+      "kind": "independent_sources",
+      "label": "独立证据来源",
+      "required_by": "evidence_gate",
+      "gap_kind": "source_not_connected",
+      "route_type": "source_switch",
+      "route_label": "换数据源",
+      "repair_action": "switch_source_retry",
+      "suggested_tools": [],
+      "detail": "缺独立证据来源（当前 1 个，硬门槛 2 个），建议走换数据源路线补查"
+     }
+    ],
+    "routes": [
+     "source_switch"
+    ],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [],
+     "produces_evidence_ids": [
+      "ev_1ac2d3cd397f4cff"
+     ]
+    },
+    "independent_source_count": 1,
+    "independent_sources": [
+     "selection.analyze"
+    ],
+    "evidence_count": 2,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8122e36fa4a84a0a9b2f198aebf7c719",
+   "seq": 79,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:21.646362+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 5,
+     "steps_used": 4,
+     "tool_calls_reserved": 18,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_398d2f2a702e4d4c9aa0e758c67ac2c9",
+   "seq": 80,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:21.703423+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 6,
+     "steps_used": 4,
+     "tool_calls_reserved": 22,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a7973948cf10444988c77a9e97b382fe",
+   "seq": 81,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Selector",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T11:22:21.871362+00:00",
+   "payload": {
+    "child_run_id": "run_6bcedf21401c40a3",
+    "role": "Selector",
+    "step_id": "s2",
+    "sub_goal": "以可核实的竞品价格及用户提供的成本为输入，纳入供货、平台费用、履约和退货成本，输出三种情景下的单件贡献利润及盈亏平衡售价。缺少可靠成本时，明确列出假设，优先反推可接受的最高供货成本。",
+    "allowed_tools": [
+     "selection.calc_profit"
+    ],
+    "evidence_ids": [
+     "ev_88c3318503b940a0",
+     "ev_1ac2d3cd397f4cff"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c1d0767e85824cb4898ffcd0f8c4d14d",
+   "seq": 82,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Selector",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T11:22:21.910207+00:00",
+   "payload": {
+    "child_run_id": "run_6bcedf21401c40a3",
+    "role": "Selector",
+    "step_id": "s2"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_af1739c67dbb4d2ba28e70b75da2df9b",
+   "seq": 83,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Selector",
+   "type": "tool.args_repaired",
+   "occurred_at": "2026-12-17T11:22:21.992763+00:00",
+   "payload": {
+    "tool": "selection.calc_profit",
+    "tool_call_id": "run_f6862a9a4c424f44:s2:selection.calc_profit:d8cf740b075753a3",
+    "first_try_ok": false,
+    "filled": [
+     {
+      "param": "cost_cny",
+      "value": 18.5,
+      "source": "merchant_memory",
+      "memory_id": "mmem_f72ddeb8b5364a51",
+      "note": "商家记忆填参（上下文引用，非业务证据）"
+     }
+    ],
+    "repair_rounds": [
+     {
+      "round": 1,
+      "fixes": [],
+      "errors_after": [
+       "缺少必填参数 price_cny"
+      ],
+      "model_used": false
+     },
+     {
+      "round": 2,
+      "fixes": [],
+      "errors_after": [
+       "缺少必填参数 price_cny"
+      ],
+      "model_used": false
+     }
+    ],
+    "errors": [
+     "缺少必填参数 price_cny"
+    ],
+    "note": "记忆填参/参数修复在网关外完成，来源已明示",
+    "item_id": "run_f6862a9a4c424f44:s2:selection.calc_profit:d8cf740b075753a3"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d9946ba35092455c804f5863286932e5",
+   "seq": 84,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:22.018331+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 0,
+    "tool_calls": 1,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 6,
+     "steps_used": 4,
+     "tool_calls_reserved": 23,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_89a3f36ac71341518fe7ed1eb7c1ef0a",
+   "seq": 85,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Selector",
+   "type": "tool.started",
+   "occurred_at": "2026-12-17T11:22:22.057375+00:00",
+   "payload": {
+    "tool": "selection.calc_profit",
+    "tool_call_id": "run_f6862a9a4c424f44:s2:selection.calc_profit:d8cf740b075753a3",
+    "args_summary": "cost_cny=18.5",
+    "args_keys": [
+     "cost_cny"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_f6862a9a4c424f44:s2:selection.calc_profit:d8cf740b075753a3"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_97ae92f18e944d39b2f060297982a02d",
+   "seq": 86,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Selector",
+   "type": "tool.failed",
+   "occurred_at": "2026-12-17T11:22:22.110516+00:00",
+   "payload": {
+    "tool": "selection.calc_profit",
+    "tool_call_id": "run_f6862a9a4c424f44:s2:selection.calc_profit:d8cf740b075753a3",
+    "status": "failed",
+    "human_summary": "selection.calc_profit 未能完成：schema_invalid: 缺少必填参数 price_cny",
+    "detail": "schema_invalid: 缺少必填参数 price_cny",
+    "summary": "schema_invalid: 缺少必填参数 price_cny",
+    "context_summary": "",
+    "compression": null,
+    "param_first_try_ok": false,
+    "evidence_summary": {
+     "count": 0,
+     "items": [],
+     "sources": [],
+     "note": "工具失败，无证据产出"
+    },
+    "frames": [],
+    "deduped": false,
+    "duration_ms": 16,
+    "error": "schema_invalid: 缺少必填参数 price_cny",
+    "error_kind": "schema_invalid",
+    "retryable": true,
+    "suggested_action": "修正参数后重试（按工具参数 schema 补齐必填项/改类型）",
+    "fallback_tools": [
+     "calc_profit"
+    ],
+    "execution_mode": "llm",
+    "item_id": "run_f6862a9a4c424f44:s2:selection.calc_profit:d8cf740b075753a3"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_40c557248baa42bb9735ade95c8dde68",
+   "seq": 87,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:22.183711+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_401c40a3_ev_88c3318503b940a0",
+    "source": "child_run:run_6bcedf21401c40a3",
+    "summary": "以可核实的竞品价格及用户提供的成本为输入，纳入供货、平台费用、履约和退货成本，输出三种情景下的单件贡献利润及盈亏平衡售价。缺少可靠成本时，明确列出假设，优先反推可接受的最高供货成本。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7eb489e0ee114907955f2f8c9fca28e6",
+   "seq": 88,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:22.231963+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_401c40a3_ev_1ac2d3cd397f4cff",
+    "source": "child_run:run_6bcedf21401c40a3",
+    "summary": "以可核实的竞品价格及用户提供的成本为输入，纳入供货、平台费用、履约和退货成本，输出三种情景下的单件贡献利润及盈亏平衡售价。缺少可靠成本时，明确列出假设，优先反推可接受的最高供货成本。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1d2d36c01c3f4bc6b32d4659379b017c",
+   "seq": 89,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:22.329641+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 5,
+     "steps_used": 5,
+     "tool_calls_reserved": 23,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8760e36fa7e84292b4ff90891e340c87",
+   "seq": 90,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Selector",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T11:22:22.528369+00:00",
+   "payload": {
+    "child_run_id": "run_6bcedf21401c40a3",
+    "role": "Selector",
+    "step_id": "s2",
+    "summary": "以可核实的竞品价格及用户提供的成本为输入，纳入供货、平台费用、履约和退货成本，输出三种情景下的单件贡献利润及盈亏平衡售价。缺少可靠成本时，明确列出假设，优先反推可接受的最高供货成本。",
+    "evidence_ids": [
+     "ev_88c3318503b940a0",
+     "ev_1ac2d3cd397f4cff"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_401c40a3_ev_88c3318503b940a0",
+     "ev_merge_401c40a3_ev_1ac2d3cd397f4cff"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1a684099036f468ea31b60d169bc4e70",
+   "seq": 91,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T11:22:22.627081+00:00",
+   "payload": {
+    "round": 5,
+    "phase": "step_end",
+    "step_id": "s2",
+    "present_kinds": [
+     "selection"
+    ],
+    "missing_kinds": [
+     "independent_sources"
+    ],
+    "sufficient": false,
+    "note": "步末证据 2 条，独立来源 1 个，置信度 0.45，缺独立证据来源，建议走source_switch路线补查",
+    "decision": "gap_noted",
+    "thinking_decision": "requery",
+    "confidence": 0.45,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 1 个 +0.08",
+     "必需证据覆盖 67% +0.17",
+     "证据带数据时间 +0.10",
+     "待验证假设 2 条 -0.20"
+    ],
+    "missing_detail": [
+     {
+      "kind": "independent_sources",
+      "label": "独立证据来源",
+      "required_by": "evidence_gate",
+      "gap_kind": "source_not_connected",
+      "route_type": "source_switch",
+      "route_label": "换数据源",
+      "repair_action": "switch_source_retry",
+      "suggested_tools": [],
+      "detail": "缺独立证据来源（当前 1 个，硬门槛 2 个），建议走换数据源路线补查"
+     }
+    ],
+    "routes": [
+     "source_switch"
+    ],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [
+      "ev_1ac2d3cd397f4cff"
+     ],
+     "produces_evidence_ids": []
+    },
+    "independent_source_count": 1,
+    "independent_sources": [
+     "selection.analyze"
+    ],
+    "evidence_count": 2,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8903d19c4edf45fdb76f2c60ffd4a83b",
+   "seq": 92,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:22.746915+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 0,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 6,
+     "steps_used": 5,
+     "tool_calls_reserved": 23,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a4cf3dbc829b4838bc77f0b0b1967a5d",
+   "seq": 93,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:22.804464+00:00",
+   "payload": {
+    "action": "reserve",
+    "credits": 0.0,
+    "steps": 1,
+    "tool_calls": 4,
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 7,
+     "steps_used": 5,
+     "tool_calls_reserved": 27,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_879b9836dac6450ab63f56295dfa0c59",
+   "seq": 94,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Critic",
+   "type": "agent.delegated",
+   "occurred_at": "2026-12-17T11:22:22.975556+00:00",
+   "payload": {
+    "child_run_id": "run_5985aeef602b427a",
+    "role": "Critic",
+    "step_id": "s3",
+    "sub_goal": "复核专用设计是否比通用对称垫更好地解决具体痛点，以及潜在溢价是否足以覆盖增量成本。给出优先验证、继续观察或暂不进入的建议，并说明证据强度、反证和改变建议的条件。",
+    "allowed_tools": [],
+    "evidence_ids": [
+     "ev_88c3318503b940a0",
+     "ev_1ac2d3cd397f4cff"
+    ],
+    "resource_ids": [],
+    "budget_slice": {
+     "credits": 0.0,
+     "steps": 1,
+     "tool_calls": 4
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0fefbd63b7f247e1b086ee138df57335",
+   "seq": 95,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Critic",
+   "type": "agent.started",
+   "occurred_at": "2026-12-17T11:22:23.013950+00:00",
+   "payload": {
+    "child_run_id": "run_5985aeef602b427a",
+    "role": "Critic",
+    "step_id": "s3"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2b59df643ac64dd188c5ae15a076f344",
+   "seq": 96,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:23.085663+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_602b427a_ev_88c3318503b940a0",
+    "source": "child_run:run_5985aeef602b427a",
+    "summary": "复核专用设计是否比通用对称垫更好地解决具体痛点，以及潜在溢价是否足以覆盖增量成本。给出优先验证、继续观察或暂不进入的建议，并说明证据强度、反证和改变建议的条件。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3edadf94b5b64b3e96f82088ec4795db",
+   "seq": 97,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T11:22:23.124981+00:00",
+   "payload": {
+    "evidence_id": "ev_merge_602b427a_ev_1ac2d3cd397f4cff",
+    "source": "child_run:run_5985aeef602b427a",
+    "summary": "复核专用设计是否比通用对称垫更好地解决具体痛点，以及潜在溢价是否足以覆盖增量成本。给出优先验证、继续观察或暂不进入的建议，并说明证据强度、反证和改变建议的条件。"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_31c85d8e9aae48ee8c7858dec99c34e2",
+   "seq": 98,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T11:22:23.233784+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 0.0,
+    "usage": {
+     "steps": 1,
+     "tool_calls": 0
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 2.399124,
+     "steps_reserved": 6,
+     "steps_used": 6,
+     "tool_calls_reserved": 27,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ef97e96925524697a743a3bd2db3ad94",
+   "seq": 99,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Critic",
+   "type": "agent.completed",
+   "occurred_at": "2026-12-17T11:22:23.327873+00:00",
+   "payload": {
+    "child_run_id": "run_5985aeef602b427a",
+    "role": "Critic",
+    "step_id": "s3",
+    "summary": "复核专用设计是否比通用对称垫更好地解决具体痛点，以及潜在溢价是否足以覆盖增量成本。给出优先验证、继续观察或暂不进入的建议，并说明证据强度、反证和改变建议的条件。",
+    "evidence_ids": [
+     "ev_88c3318503b940a0",
+     "ev_1ac2d3cd397f4cff"
+    ],
+    "merged_evidence_ids": [
+     "ev_merge_602b427a_ev_88c3318503b940a0",
+     "ev_merge_602b427a_ev_1ac2d3cd397f4cff"
+    ],
+    "result_quality": "verified",
+    "credits_used": 0.0
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8a6847f668734ea4a92f74e913a6dd3f",
+   "seq": 100,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": null,
+   "type": "reflection.round",
+   "occurred_at": "2026-12-17T11:22:23.345621+00:00",
+   "payload": {
+    "round": 6,
+    "phase": "step_end",
+    "step_id": "s3",
+    "present_kinds": [
+     "selection"
+    ],
+    "missing_kinds": [
+     "independent_sources"
+    ],
+    "sufficient": false,
+    "note": "步末证据 2 条，独立来源 1 个，置信度 0.45，缺独立证据来源，建议走source_switch路线补查",
+    "decision": "gap_noted",
+    "thinking_decision": "requery",
+    "confidence": 0.45,
+    "confidence_basis": [
+     "基线 0.30",
+     "独立来源 1 个 +0.08",
+     "必需证据覆盖 67% +0.17",
+     "证据带数据时间 +0.10",
+     "待验证假设 2 条 -0.20"
+    ],
+    "missing_detail": [
+     {
+      "kind": "independent_sources",
+      "label": "独立证据来源",
+      "required_by": "evidence_gate",
+      "gap_kind": "source_not_connected",
+      "route_type": "source_switch",
+      "route_label": "换数据源",
+      "repair_action": "switch_source_retry",
+      "suggested_tools": [],
+      "detail": "缺独立证据来源（当前 1 个，硬门槛 2 个），建议走换数据源路线补查"
+     }
+    ],
+    "routes": [
+     "source_switch"
+    ],
+    "corrections": [],
+    "assumption_transitions": [],
+    "replan_steps": [],
+    "evidence_chain": {
+     "consumes_evidence_ids": [
+      "ev_1ac2d3cd397f4cff"
+     ],
+     "produces_evidence_ids": []
+    },
+    "independent_source_count": 1,
+    "independent_sources": [
+     "selection.analyze"
+    ],
+    "evidence_count": 2,
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_094c7043072e42ed86ca1311c6253632",
+   "seq": 101,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.delta",
+   "occurred_at": "2026-12-17T11:22:23.458033+00:00",
+   "payload": {
+    "section_index": 1,
+    "claim_text": "任务预算已耗尽，按已完成步骤（research、profit、decision、s1、s2、s3）与已收集证据（11 条）给出部分结论；未执行部分未下结论，可提高预算后重跑续完。",
+    "evidence_ids": [
+     "ev_88c3318503b940a0",
+     "ev_merge_4e744063_ev_88c3318503b940a0",
+     "ev_merge_20894e9b_ev_88c3318503b940a0",
+     "ev_merge_5b79489b_ev_88c3318503b940a0",
+     "ev_1ac2d3cd397f4cff",
+     "ev_merge_72674846_ev_88c3318503b940a0",
+     "ev_merge_72674846_ev_1ac2d3cd397f4cff",
+     "ev_merge_401c40a3_ev_88c3318503b940a0",
+     "ev_merge_401c40a3_ev_1ac2d3cd397f4cff",
+     "ev_merge_602b427a_ev_88c3318503b940a0",
+     "ev_merge_602b427a_ev_1ac2d3cd397f4cff"
+    ],
+    "section_kind": "budget",
+    "missing": [
+     "预算耗尽，未执行步骤的结论缺失"
+    ],
+    "execution_mode": "rule",
+    "item_id": "conclusion_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cb2bd124f1ec4046939d28a692a179af",
+   "seq": 102,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.emitted",
+   "occurred_at": "2026-12-17T11:22:23.498378+00:00",
+   "payload": {
+    "status": "concluded",
+    "verdict": "partial",
+    "execution_mode": "rule",
+    "evidence_ids": [
+     "ev_88c3318503b940a0",
+     "ev_merge_4e744063_ev_88c3318503b940a0",
+     "ev_merge_20894e9b_ev_88c3318503b940a0",
+     "ev_merge_5b79489b_ev_88c3318503b940a0",
+     "ev_1ac2d3cd397f4cff",
+     "ev_merge_72674846_ev_88c3318503b940a0",
+     "ev_merge_72674846_ev_1ac2d3cd397f4cff",
+     "ev_merge_401c40a3_ev_88c3318503b940a0",
+     "ev_merge_401c40a3_ev_1ac2d3cd397f4cff",
+     "ev_merge_602b427a_ev_88c3318503b940a0",
+     "ev_merge_602b427a_ev_1ac2d3cd397f4cff"
+    ],
+    "claims": [],
+    "citation_coverage_assertive": 0.0,
+    "independent_source_count": 0,
+    "missing": [
+     "预算耗尽，未执行步骤的结论缺失"
+    ],
+    "result_quality": "partial",
+    "stop_reason": "budget_exceeded",
+    "completed_steps": [
+     "research",
+     "profit",
+     "decision",
+     "s1",
+     "s2",
+     "s3"
+    ],
+    "item_id": "conclusion_run_f6862a9a4c424f44"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4d8ac432d1f14112a10fb9b7c2f08855",
+   "seq": 103,
+   "task_id": "task_d8493bdb5609422d",
+   "run_id": "run_f6862a9a4c424f44",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.completed",
+   "occurred_at": "2026-12-17T11:22:23.562707+00:00",
+   "payload": {
+    "from_status": "running",
+    "to_status": "completed",
+    "stop_reason": "budget_exceeded",
+    "completed_steps": [
+     "research",
+     "profit",
+     "decision",
+     "s1",
+     "s2",
+     "s3"
+    ]
+   }
+  }
+ ]
+}

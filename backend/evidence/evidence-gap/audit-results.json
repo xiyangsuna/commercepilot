@@ -1,0 +1,287 @@
+[
+ {
+  "id": "L1",
+  "cat": "上架物料",
+  "instruction": "帮我给宠物喂食器写上架物料：标题、卖点、详情页文案草稿",
+  "run_id": "run_0cc69ceaab7b42ad",
+  "status": "planning",
+  "terminal": "卡死/未终态",
+  "quality": "not_applicable",
+  "stop_reason": "",
+  "duration_s": 422.1,
+  "first_content_s": 78.84,
+  "max_silence_s": 294.3,
+  "evidence_count": 0,
+  "event_count": 25,
+  "tool_events": 0,
+  "route_events": 0,
+  "route_kinds": [],
+  "touchpoints": 0,
+  "auto_filled": 0,
+  "missing": [],
+  "critic_passed": null,
+  "independent_sources": null,
+  "gap_kinds": [],
+  "thinking_breaks": [
+   "无正式计划可见"
+  ],
+  "conclusion_status": null,
+  "next_actions": null
+ },
+ {
+  "id": "L2",
+  "cat": "上架物料",
+  "instruction": "帮我给一款新的宠物饮水机写上架文案，我还没定价",
+  "run_id": "run_f9bdd7417829476d",
+  "status": "planning",
+  "terminal": "卡死/未终态",
+  "quality": "not_applicable",
+  "stop_reason": "",
+  "duration_s": 421.2,
+  "first_content_s": 388.69,
+  "max_silence_s": 292.2,
+  "evidence_count": 0,
+  "event_count": 21,
+  "tool_events": 0,
+  "route_events": 0,
+  "route_kinds": [],
+  "touchpoints": 0,
+  "auto_filled": 0,
+  "missing": [],
+  "critic_passed": null,
+  "independent_sources": null,
+  "gap_kinds": [],
+  "thinking_breaks": [
+   "无正式计划可见"
+  ],
+  "conclusion_status": null,
+  "next_actions": null
+ },
+ {
+  "id": "L3",
+  "cat": "上架物料",
+  "instruction": "帮我优化车载香薰的商品标题和主图卖点文案",
+  "run_id": "run_2e14c028a2684910",
+  "status": "planning",
+  "terminal": "卡死/未终态",
+  "quality": "not_applicable",
+  "stop_reason": "",
+  "duration_s": 421.7,
+  "first_content_s": 379.1,
+  "max_silence_s": 320.9,
+  "evidence_count": 0,
+  "event_count": 28,
+  "tool_events": 0,
+  "route_events": 0,
+  "route_kinds": [],
+  "touchpoints": 0,
+  "auto_filled": 0,
+  "missing": [],
+  "critic_passed": null,
+  "independent_sources": null,
+  "gap_kinds": [],
+  "thinking_breaks": [
+   "无正式计划可见"
+  ],
+  "conclusion_status": null,
+  "next_actions": null
+ },
+ {
+  "id": "S1",
+  "cat": "选品决策",
+  "instruction": "帮我看看宠物喂食器值不值得做，给选品建议和利润测算，成本大概45元",
+  "run_id": "run_925b14dcf5414e86",
+  "status": "completed",
+  "terminal": "证据不足拒绝",
+  "quality": "insufficient_evidence",
+  "stop_reason": "insufficient_evidence",
+  "duration_s": 63.6,
+  "first_content_s": 0.15,
+  "max_silence_s": 8.9,
+  "evidence_count": 24,
+  "event_count": 163,
+  "tool_events": 22,
+  "route_events": 18,
+  "route_kinds": [
+   "query_expand",
+   "source_switch",
+   "tool_switch"
+  ],
+  "touchpoints": 2,
+  "auto_filled": 2,
+  "missing": [
+   "执行线证据门禁未通过：缺失 带价样本",
+   "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+  ],
+  "critic_passed": false,
+  "independent_sources": 4,
+  "gap_kinds": [
+   "source_not_connected"
+  ],
+  "thinking_breaks": [
+   "反思/补查未说清为什么"
+  ],
+  "conclusion_status": "blocked",
+  "next_actions": [
+   "去数据源与连接器（admin/sources）补齐后重跑",
+   "或按现有证据接受有界结论（证据不足+缺什么）"
+  ]
+ },
+ {
+  "id": "S2",
+  "cat": "选品决策",
+  "instruction": "帮我分析冷门品类：宠物殡葬纪念品值不值得做",
+  "run_id": "run_3fabed040f0b4b50",
+  "status": "completed",
+  "terminal": "证据不足拒绝",
+  "quality": "insufficient_evidence",
+  "stop_reason": "insufficient_evidence",
+  "duration_s": 93.3,
+  "first_content_s": 0.27,
+  "max_silence_s": 6.9,
+  "evidence_count": 24,
+  "event_count": 173,
+  "tool_events": 20,
+  "route_events": 18,
+  "route_kinds": [
+   "evidence_repair",
+   "query_expand",
+   "source_switch",
+   "tool_switch"
+  ],
+  "touchpoints": 2,
+  "auto_filled": 2,
+  "missing": [
+   "执行线证据门禁未通过：缺失 带价样本",
+   "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+  ],
+  "critic_passed": false,
+  "independent_sources": 4,
+  "gap_kinds": [
+   "source_not_connected"
+  ],
+  "thinking_breaks": [
+   "反思/补查未说清为什么"
+  ],
+  "conclusion_status": "blocked",
+  "next_actions": [
+   "去数据源与连接器（admin/sources）补齐后重跑",
+   "或按现有证据接受有界结论（证据不足+缺什么）"
+  ]
+ },
+ {
+  "id": "S3",
+  "cat": "选品决策",
+  "instruction": "对比一下宠物喂食器和宠物饮水机哪个更值得做，给结论",
+  "run_id": "run_e97ecad98931467c",
+  "status": "completed",
+  "terminal": "证据不足拒绝",
+  "quality": "insufficient_evidence",
+  "stop_reason": "insufficient_evidence",
+  "duration_s": 131.3,
+  "first_content_s": 56.92,
+  "max_silence_s": 56.9,
+  "evidence_count": 22,
+  "event_count": 175,
+  "tool_events": 22,
+  "route_events": 18,
+  "route_kinds": [
+   "evidence_repair",
+   "query_expand",
+   "source_switch",
+   "tool_switch"
+  ],
+  "touchpoints": 2,
+  "auto_filled": 2,
+  "missing": [
+   "执行线证据门禁未通过：缺失 带价样本",
+   "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+  ],
+  "critic_passed": false,
+  "independent_sources": 4,
+  "gap_kinds": [
+   "source_not_connected"
+  ],
+  "thinking_breaks": [
+   "反思/补查未说清为什么"
+  ],
+  "conclusion_status": "blocked",
+  "next_actions": [
+   "去数据源与连接器（admin/sources）补齐后重跑",
+   "或按现有证据接受有界结论（证据不足+缺什么）"
+  ]
+ },
+ {
+  "id": "S4",
+  "cat": "选品决策",
+  "instruction": "帮我看看车载香薰值不值得做，我还没确定成本",
+  "run_id": "run_ba414fa166b34cac",
+  "status": "completed",
+  "terminal": "证据不足拒绝",
+  "quality": "insufficient_evidence",
+  "stop_reason": "insufficient_evidence",
+  "duration_s": 170.7,
+  "first_content_s": 87.43,
+  "max_silence_s": 67.8,
+  "evidence_count": 21,
+  "event_count": 179,
+  "tool_events": 20,
+  "route_events": 18,
+  "route_kinds": [
+   "evidence_repair",
+   "query_expand",
+   "source_switch",
+   "tool_switch"
+  ],
+  "touchpoints": 2,
+  "auto_filled": 2,
+  "missing": [
+   "执行线证据门禁未通过：缺失 带价样本",
+   "带价样本：价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"
+  ],
+  "critic_passed": false,
+  "independent_sources": 4,
+  "gap_kinds": [
+   "source_not_connected"
+  ],
+  "thinking_breaks": [
+   "反思/补查未说清为什么"
+  ],
+  "conclusion_status": "blocked",
+  "next_actions": [
+   "去数据源与连接器（admin/sources）补齐后重跑",
+   "或按现有证据接受有界结论（证据不足+缺什么）"
+  ]
+ },
+ {
+  "id": "S5",
+  "cat": "选品决策",
+  "instruction": "帮我分析数据稀疏的品类：左撇子专用鼠标垫的市场机会",
+  "run_id": "run_17e6ece94bec4a6f",
+  "status": "",
+  "terminal": "卡死/未终态",
+  "quality": "",
+  "stop_reason": "",
+  "duration_s": 422.7,
+  "first_content_s": 69.59,
+  "max_silence_s": 69.5,
+  "evidence_count": 0,
+  "event_count": 55,
+  "tool_events": 3,
+  "route_events": 0,
+  "route_kinds": [],
+  "touchpoints": 1,
+  "auto_filled": 1,
+  "missing": [],
+  "critic_passed": null,
+  "independent_sources": null,
+  "gap_kinds": [
+   "source_not_connected"
+  ],
+  "thinking_breaks": [
+   "工具取证后无反思事件"
+  ],
+  "conclusion_status": null,
+  "next_actions": null
+ }
+]
