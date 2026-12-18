@@ -348,7 +348,7 @@ def test_generic_execution_routing_parallel_budget_events(monkeypatch):
     assert len(store.evidence) >= 2
     assert all(e.get("content_hash") for e in store.evidence
                if e.get("source") in ("t_hot", "t_src"))
-    assert result["result_quality"] in ("verified", "insufficient_evidence")
+    assert result["result_quality"] in ("verified", "partial")
 
 
 def test_call_tool_args_repaired_event(monkeypatch):

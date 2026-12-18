@@ -1227,14 +1227,24 @@ def call_qoder_cli(messages: list, tools: list = None, model: str = "",
 
 # ---- 配置版本计数（管理端改配置递增；运行快照固定版本，方案 §5.3） ----
 def _config_version_table(c):
-    c.execute("CREATE TABLE IF NOT EXISTS model_config_version("
-              "id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER DEFAULT 1, "
-              "updated_at TEXT)")
+    # DDL 先行 commit：PG 下 CREATE TABLE IF NOT EXISTS 持有目录锁，
+    # 若同事务后续再开第二连接重复建表，第二连接等 transactionid 锁
+    # 而第一连接等其返回 → 自死锁（15434 实证）。先提交 DDL 释放锁，
+    # 并吞掉并发建表的目录竞态（表已存在即可继续）。
+    try:
+        c.execute("CREATE TABLE IF NOT EXISTS model_config_version("
+                  "id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER DEFAULT 1, "
+                  "updated_at TEXT)")
+        c.commit()
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
 
 
-def config_version() -> int:
-    from .. import db as _db
-    c = _db.conn()
+def _config_version_on(c) -> int:
+    """在给定连接上读版本（缺行则补行）。调用方负责连接生命周期。"""
     _config_version_table(c)
     row = c.execute("SELECT version FROM model_config_version WHERE id=1").fetchone()
     if not row:
@@ -1244,11 +1254,17 @@ def config_version() -> int:
     return int(row[0])
 
 
+def config_version() -> int:
+    from .. import db as _db
+    return _config_version_on(_db.conn())
+
+
 def bump_config_version() -> int:
+    # 单连接复用：读-改-写全程同一连接，禁止嵌套 config_version()
+    # 再开连接（PG 自死锁根因，见 _config_version_table 注）。
     from .. import db as _db
     c = _db.conn()
-    _config_version_table(c)
-    v = config_version() + 1
+    v = _config_version_on(c) + 1
     c.execute("UPDATE model_config_version SET version=? WHERE id=1", (v,))
     c.commit()
     return v

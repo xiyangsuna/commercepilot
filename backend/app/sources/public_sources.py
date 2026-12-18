@@ -145,6 +145,10 @@ def fetch_gh_dailyhot():
     from .gh_dailyhot import fetch_dailyhot as _f
     return _f()
 
+def fetch_gdelt():
+    from .gdelt import fetch_gdelt as _f
+    return _f()
+
 # (source_id, fetcher, ttl_seconds)——TTL 依据探针报告
 FETCHERS = [
     ("bilibili-popular", fetch_bilibili, 600),
@@ -162,6 +166,8 @@ FETCHERS = [
     # S 线 GitHub 借用热点（deep2-datasources）
     ("gh-newsnow", fetch_gh_newsnow, 600),
     ("gh-dailyhot", fetch_gh_dailyhot, 600),
+    # GDELT 全球新闻（证据不足清零·数据面线）：5s 节流+30min 缓存防 429
+    ("gdelt-news", fetch_gdelt, 1800),
 ]
 
 TTL_MAP = {sid: ttl for sid, _, ttl in FETCHERS}
@@ -194,7 +200,17 @@ def _refresh_one(sid, fn, ttl, force, status_map):
     try:
         items = fn()
         latency = round((_time.monotonic() - t0) * 1000, 1)
+        # 证据硬门落库补齐：每条热点证据带 source+data_time+content_hash
+        # （2026-12-17 实测发现旧记录缺 source/hash，溯源不完整）。
+        import hashlib as _hashlib
+        fetched_at = _now()
         for it in items:
+            it.setdefault("source", sid)
+            it.setdefault("data_time", it.get("ts") or fetched_at)
+            it.setdefault("fetched_at", fetched_at)
+            if not it.get("content_hash"):
+                basis = f"{sid}|{it.get('title','')}|{it.get('url','')}|{it.get('ts','')}"
+                it["content_hash"] = _hashlib.sha256(basis.encode("utf-8")).hexdigest()
             db.add_evidence(it, _now())
         now = _now()
         detail = f"真请求成功，入库 {len(items)} 条，延迟 {latency}ms"

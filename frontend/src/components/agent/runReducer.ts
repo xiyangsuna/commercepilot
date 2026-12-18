@@ -6,8 +6,13 @@ import {
   type AgentApproval, type AgentArtifact, type AgentEvidence,
   type BudgetUsed, type RunEvent, type RunSnapshot,
 } from '../../types';
+import {
+  parseClaim, parseConfidence, parseGapItems, parseReceipt, parseRiskItems,
+  parseStepIds, parseToolResultRefs, splitStableTail,
+  type ConfidenceLevel, type GapItem, type ReceiptData, type RiskItem,
+} from './conclusionContract';
 
-export type StepRunState = 'pending' | 'running' | 'completed' | 'failed' | 'skipped' | 'waiting';
+export type StepRunState = 'pending' | 'running' | 'completed' | 'failed' | 'skipped' | 'waiting' | 'degraded';
 
 export interface ToolCallState {
   toolCallId: string;
@@ -42,6 +47,18 @@ export interface ToolCallState {
   retryCount: number;
   /** 最近一次重试原因（tool.retry 的 reason）；无则为空。 */
   lastRetryReason: string;
+  /** 结构化错误分类（tool.failed 的 error_kind，12 类）；无失败为空。 */
+  errorKind: string;
+  /** 同参重试是否有意义（tool.failed 的 retryable）；未知为 null。 */
+  retryable: boolean | null;
+  /** 建议动作（tool.failed 的 suggested_action）；无则为空。 */
+  suggestedAction: string;
+  /** 同能力替代工具（tool.failed 的 fallback_tools）。 */
+  fallbackTools: string[];
+  /** 已与 route.* 联动：失败后路线引擎已接管（同步骤 route 事件到达）。 */
+  routeLinked: boolean;
+  /** 路线联动人话（route 事件 human_summary/标题派生）；无则为空。 */
+  routeLabel: string;
 }
 
 /** 提问选项（后端 input.required 的结构化 options：label/value/action；推荐项由后端标记或按超时假设派生）。 */
@@ -145,6 +162,44 @@ export interface ReflectionRound {
   requeryStatus: 'none' | 'requested' | 'completed' | 'failed';
   requerySummary: string;
   at: string;
+  /** 中途推理结构化引用：判定所依证据（based_on_evidence_ids）。 */
+  basedOnEvidenceIds: string[];
+  /** 工具产出引用映射：tool_call_id → evidence_ids（tool_result_refs）。 */
+  toolResultRefs: Record<string, string[]>;
+}
+
+/** 规划轮次（plan.round）：本轮规划理由 + 结构化证据引用，思考链中途引用呈现。 */
+export interface PlanRound {
+  round: number;
+  label: string;
+  detail: string;
+  basedOnEvidenceIds: string[];
+  toolResultRefs: Record<string, string[]>;
+  at: string;
+  seq: number;
+}
+
+/**
+ * 流式推理条目（reasoning.delta/completed）：双区渲染——
+ * stableText 为已闭合句子（锁定不跳变），tailText 为未闭合尾部（可变）；
+ * completed 时 text 为权威全文且全部进稳定区。
+ */
+export interface ReasoningItem {
+  itemId: string;
+  round: number;
+  text: string;
+  stableText: string;
+  tailText: string;
+  done: boolean;
+  at: string;
+  seq: number;
+}
+
+/** 计划聚合步（plan.updated 完整步骤状态表）：计划卡原地更新通道。 */
+export interface LivePlanStep {
+  stepId: string;
+  title: string;
+  status: StepRunState;
 }
 
 /** Critic 质疑（critic.challenge / critic.revision）：质疑与修正状态来自事件。 */
@@ -163,6 +218,18 @@ export interface RunConclusion {
   text: string;
   evidenceIds: string[];
   confidence: string;
+  /** 整单置信度等级（契约 confidence.level）；后端未给为 null，不编造。 */
+  confidenceLevel: ConfidenceLevel | null;
+  /** 整单判定依据清单（confidence.basis）。 */
+  confidenceBasis: string[];
+  /** 结论质量：verified 完整 / partial 降级（不呈现为失败）。 */
+  quality: 'verified' | 'partial' | '';
+  /** 结论状态：concluded / awaiting_approval（blocked 仅约束/安全拦截，旧值透传）。 */
+  status: string;
+  /** 结论缺口节（gap items）。 */
+  gaps: GapItem[];
+  /** 结论风险节（Critic 风险标注）。 */
+  risks: RiskItem[];
 }
 
 /** 流式文本消息（message.delta 累积；无流式时保持为空，走等待计时）。 */
@@ -264,6 +331,8 @@ export interface LatestPhase {
 export interface PhaseMilestone {
   phase: string;
   label: string;
+  /** 阶段内容摘要（确定性状态：已读证据数/比对对象等，后端 summary 或计数派生）。 */
+  detail: string;
   at: string;
   seq: number;
 }
@@ -287,8 +356,17 @@ export interface ConclusionSection {
   index: number;
   text: string;
   evidenceIds: string[];
+  /** section_kind：claim 主张 / gap 缺口节 / risk 风险节（旧 kind 透传）。 */
   kind: string;
   at: string;
+  /** 主张级置信度等级（claim.level）；无为 null。 */
+  level: ConfidenceLevel | null;
+  /** 主张级判定依据（claim.level_basis），含假设明示来源。 */
+  levelBasis: string[];
+  /** gap 节条目（kind=gap 时）。 */
+  gaps: GapItem[];
+  /** risk 节条目（kind=risk 时）。 */
+  risks: RiskItem[];
 }
 
 /** 轻量活动条目（decider/memory/tool 路由修复等）：不丢弃、推进新鲜度、供时间线呈现。 */
@@ -353,8 +431,17 @@ export interface RunViewState {
   answeredQuestions: AnsweredQuestion[];
   /** 重规划增量标记：stepId → 新增/已修改/重跑（由新旧计划 diff 或后端 diff 派生）。 */
   planChanges: Record<string, 'added' | 'modified' | 'rerun'>;
-  /** 最近一次重规划说明（版本 + 增量摘要），供计划卡内联标注。 */
-  lastPlanDiff: { version: number; added: number; modified: number; rerun: number; reason: string } | null;
+  /** 最近一次重规划说明（版本 + 增量摘要 + 人话修订原因），供计划卡内联标注。 */
+  lastPlanDiff: { version: number; added: number; modified: number; rerun: number; reason: string; humanSummary: string } | null;
+  /** plan.updated 聚合步骤状态表（完整表原地更新，含 degraded）。 */
+  livePlanSteps: LivePlanStep[];
+  livePlanVersion: number;
+  /** 流式推理条目（reasoning.delta/completed，双区渲染）。 */
+  reasoningItems: ReasoningItem[];
+  /** 规划轮次（plan.round 结构化引用）。 */
+  planRounds: PlanRound[];
+  /** 完成回执四段（run.completed/conclusion.emitted 的 receipt）；无为 null，前端按状态派生。 */
+  receipt: ReceiptData | null;
   /** 最近事件到达时刻（本地时钟 ms），供状态行计算「距上次动态」新鲜度。 */
   lastEventAtMs: number | null;
   /** 首个事件时刻（ISO），供状态行计算本轮总耗时。 */
@@ -419,6 +506,11 @@ export const initialRunState: RunViewState = {
   answeredQuestions: [],
   planChanges: {},
   lastPlanDiff: null,
+  livePlanSteps: [],
+  livePlanVersion: 0,
+  reasoningItems: [],
+  planRounds: [],
+  receipt: null,
   lastEventAtMs: null,
   firstEventAt: null,
   missingItems: [],
@@ -528,7 +620,7 @@ export function recommendedLabelOf(q: PendingQuestion): string {
 function defaultQuestionOptions(): QuestionOption[] {
   return [
     { label: '补充上述信息后继续', description: '在下方填写补充内容，Agent 按补充继续', value: 'provide_info', action: 'reply', recommended: true, needsInput: true },
-    { label: '按证据不足出结论', description: '不补充，按现有证据收尾并明示缺失项', value: 'conclude', action: 'conclude', recommended: false, needsInput: false },
+    { label: '按现有证据出降级结论', description: '不补充，按现有证据给出带置信度的结论并明示缺口', value: 'conclude', action: 'conclude', recommended: false, needsInput: false },
   ];
 }
 
@@ -785,9 +877,54 @@ function applySnapshot(state: RunViewState, snapshot: RunSnapshot): RunViewState
       pushNotice({ id: `timeout-${str(a?.at) || label}`, kind: 'clarification-timeout', label, question: '', at: str(a?.at) });
     }
   }
+  // 快照自带结论/四段回执：历史运行打开时不依赖事件回放窗口重建回执；
+  // 事件通道已给出更新结论（lastSeq 超过快照）时不覆盖。
+  let snapReceipt = state.receipt;
+  let snapConclusion = state.conclusion;
+  let snapSections = state.conclusionSections;
+  const snapshotIsFresh = snapshot.last_event_seq >= state.lastSeq;
+  if (snapshotIsFresh && (snapshot.receipt || snapshot.conclusion)) {
+    const receipt = parseReceipt(snapshot.receipt ?? undefined);
+    if (receipt) snapReceipt = receipt;
+    const concl = (snapshot.conclusion ?? {}) as Record<string, unknown>;
+    const claimsRaw = Array.isArray(concl.claims) && concl.claims.length
+      ? concl.claims : (receipt?.claims ?? []);
+    const claimSections: ConclusionSection[] = claimsRaw.map((c, i) => {
+      const claim = parseClaim(c);
+      return {
+        index: i, text: claim.text, evidenceIds: claim.evidenceIds,
+        kind: 'claim', at: snapshot.updated_at ?? '', level: claim.level,
+        levelBasis: claim.levelBasis, gaps: [], risks: [],
+      };
+    }).filter((s) => s.text);
+    const gaps = receipt?.gaps ?? [];
+    const risks = receipt?.risks ?? [];
+    const sections: ConclusionSection[] = [...claimSections];
+    if (gaps.length) sections.push({ index: sections.length, text: '', evidenceIds: [], kind: 'gap', at: snapshot.updated_at ?? '', level: null, levelBasis: [], gaps, risks: [] });
+    if (risks.length) sections.push({ index: sections.length, text: '', evidenceIds: [], kind: 'risk', at: snapshot.updated_at ?? '', level: null, levelBasis: [], gaps: [], risks });
+    const conf = parseConfidence(concl.confidence ?? receipt?.confidence);
+    const qualityRaw = str(concl.quality).trim();
+    if (claimSections.length || receipt) {
+      snapConclusion = {
+        text: claimSections.map((s) => s.text).join('\n\n') || (state.conclusion?.text ?? ''),
+        evidenceIds: [...new Set(claimSections.flatMap((s) => s.evidenceIds))],
+        confidence: '',
+        confidenceLevel: conf.level,
+        confidenceBasis: conf.basis,
+        quality: qualityRaw === 'verified' || qualityRaw === 'partial' ? qualityRaw : '',
+        status: str(concl.status),
+        gaps,
+        risks,
+      };
+      if (sections.length) snapSections = sections;
+    }
+  }
   return {
     ...state,
     snapshot,
+    receipt: snapReceipt,
+    conclusion: snapConclusion,
+    conclusionSections: snapSections,
     // 正式计划已在快照中：草稿预览使命结束，权威计划替换呈现。
     planPreview: snapshot.plan ? null : state.planPreview,
     lastSeq: Math.max(state.lastSeq, snapshot.last_event_seq),
@@ -945,6 +1082,32 @@ function paramsSummaryOf(p: Record<string, unknown>): string {
 
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
+/** 计划步状态归一（plan.updated status，含 degraded 降级步；未知值诚实落 pending）。 */
+function stepRunStateOf(raw: string): StepRunState {
+  const s = raw.trim().toLowerCase();
+  if (s === 'running' || s === 'in_progress' || s === 'inprogress') return 'running';
+  if (s === 'completed' || s === 'done' || s === 'succeeded') return 'completed';
+  if (s === 'failed' || s === 'error') return 'failed';
+  if (s === 'skipped') return 'skipped';
+  if (s === 'waiting' || s === 'blocked') return 'waiting';
+  if (s === 'degraded') return 'degraded';
+  return 'pending';
+}
+
+/** 阶段内容摘要（plan.phase 确定性状态内容：后端 summary 优先，计数派生兜底，不编造推理）。 */
+function phaseDetailOf(p: Record<string, unknown>): string {
+  const direct = str(p.summary ?? p.detail ?? p.content_summary).trim();
+  if (direct) return direct;
+  const bits: string[] = [];
+  const evCount = numOrNull(p.evidence_count ?? p.read_count ?? p.evidence_read);
+  if (evCount != null) bits.push(`已读 ${evCount} 条证据`);
+  const comparing = str(p.comparing ?? p.target ?? p.focus).trim();
+  if (comparing) bits.push(`正在比对${comparing}`);
+  const stepLabel = str(p.step_title ?? p.current_step_label).trim();
+  if (stepLabel) bits.push(`当前步：${stepLabel}`);
+  return bits.join('，');
+}
+
 /** 阶段机器名 → 人话（后端 label 优先；label 缺失时按 phase 映射，不编造进度）。 */
 const PHASE_LABELS: Record<string, string> = {
   understanding: '正在理解目标', planning: '模型规划中', validating: '正在校验计划',
@@ -1021,14 +1184,30 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
         }
       }
       next = { ...next, modelWaitSince: null, steps: terminalSteps, streamingMessages: state.streamingMessages.map((m) => ({ ...m, done: true })) };
-      const conclusionText = str(p.conclusion ?? p.conclusion_summary);
-      if (conclusionText) {
+      // 完成回执四段（契约 receipt）：终态必达回执，partial 亦完整四段。
+      const receipt = parseReceipt(p.receipt);
+      if (receipt) next = { ...next, receipt };
+      const conclObj = (p.conclusion && typeof p.conclusion === 'object' ? p.conclusion : {}) as Record<string, unknown>;
+      const conclusionText = (typeof p.conclusion === 'string' ? str(p.conclusion) : '')
+        || str(p.conclusion_summary)
+        || (receipt?.claims.map((c) => c.text).join('\n\n') ?? '');
+      const conf = parseConfidence(p.confidence ?? conclObj.confidence ?? receipt?.confidence);
+      const qualityRaw = str(p.quality ?? p.result_quality).trim();
+      if (conclusionText || receipt) {
         next = {
           ...next,
           conclusion: {
-            text: conclusionText,
-            evidenceIds: strArr(p.evidence_ids),
-            confidence: str(p.confidence_label ?? p.confidence),
+            text: conclusionText || (state.conclusion?.text ?? ''),
+            evidenceIds: strArr(p.evidence_ids).length
+              ? strArr(p.evidence_ids)
+              : (receipt ? [...new Set(receipt.claims.flatMap((c) => c.evidenceIds))] : (state.conclusion?.evidenceIds ?? [])),
+            confidence: str(p.confidence_label) || state.conclusion?.confidence || '',
+            confidenceLevel: conf.level ?? state.conclusion?.confidenceLevel ?? null,
+            confidenceBasis: conf.basis.length ? conf.basis : (state.conclusion?.confidenceBasis ?? []),
+            quality: qualityRaw === 'verified' || qualityRaw === 'partial' ? qualityRaw : (state.conclusion?.quality ?? ''),
+            status: str(p.status) || state.conclusion?.status || '',
+            gaps: receipt?.gaps.length ? receipt.gaps : (state.conclusion?.gaps ?? []),
+            risks: receipt?.risks.length ? receipt.risks : (state.conclusion?.risks ?? []),
           },
         };
       }
@@ -1036,10 +1215,56 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       if (missing.length) next = { ...next, missingItems: missing };
       break;
     }
+    case 'plan.updated': {
+      // 计划聚合事件（Codex turn/plan/updated 同构）：完整步骤状态表原地更新，
+      // 计划卡只消费这一条通道；含 degraded（降级步）状态。
+      const stepsRaw = Array.isArray(p.steps) ? (p.steps as Record<string, unknown>[]) : [];
+      const liveSteps: LivePlanStep[] = stepsRaw.map((s) => ({
+        stepId: str(s.step_id ?? s.id),
+        title: str(s.title ?? s.name),
+        status: stepRunStateOf(str(s.status)),
+      })).filter((s) => s.stepId);
+      const version = typeof p.plan_version === 'number' ? p.plan_version : state.livePlanVersion;
+      let steps = state.steps;
+      for (const ls of liveSteps) {
+        const prev = steps[ls.stepId] ?? { stepId: ls.stepId, status: 'pending' as StepRunState, role: null, summary: '', toolCallIds: [] };
+        steps = { ...steps, [ls.stepId]: { ...prev, status: ls.status } };
+      }
+      next = {
+        ...next,
+        livePlanSteps: liveSteps.length ? liveSteps : state.livePlanSteps,
+        livePlanVersion: version,
+        steps,
+        snapshot: snap && version ? { ...snap, plan_version: version } : snap,
+      };
+      break;
+    }
     case 'plan.created':
     case 'plan.revised': {
       const plan = normalizePlan(p.plan);
       const prevTotal = snap?.plan?.steps.length ?? 0;
+      if (!plan && event.type === 'plan.revised') {
+        // 契约形态修订（无完整计划载荷）：added_steps/rerun_steps + human_summary 人话原因。
+        const addedIds = parseStepIds(p.added_steps);
+        const rerunIds = parseStepIds(p.rerun_steps);
+        const changes: Record<string, 'added' | 'modified' | 'rerun'> = { ...state.planChanges };
+        for (const id of addedIds) changes[id] = 'added';
+        for (const id of rerunIds) changes[id] = 'rerun';
+        const version = typeof p.plan_version === 'number' ? p.plan_version : (snap?.plan_version ?? state.livePlanVersion);
+        const humanSummary = str(p.human_summary).trim();
+        next = {
+          ...next,
+          planChanges: changes,
+          lastPlanDiff: {
+            version, added: addedIds.length, modified: 0, rerun: rerunIds.length,
+            reason: str(p.reason), humanSummary,
+          },
+          livePlanVersion: version,
+          replanNotes: [...state.replanNotes, humanSummary || `计划已调整（v${version}）${str(p.reason) ? `：${str(p.reason)}` : ''}`],
+          snapshot: snap && version ? { ...snap, plan_version: version } : snap,
+        };
+        break;
+      }
       if (plan) {
         const note = event.type === 'plan.revised'
           ? `计划已调整（v${plan.plan_version}）：已知步骤 ${prevTotal} → ${plan.steps.length}${str(p.reason) ? `，原因：${str(p.reason)}` : ''}`
@@ -1065,6 +1290,7 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
             version: plan.plan_version,
             added: count('added'), modified: count('modified'), rerun: count('rerun'),
             reason: str(p.reason),
+            humanSummary: str(p.human_summary).trim(),
           };
         }
         next = {
@@ -1107,33 +1333,73 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
     }
     case 'plan.phase': {
       const { phase, label } = phaseLabelOf(p);
+      const detail = phaseDetailOf(p);
       const atMs = Date.now();
       const milestones = [...state.phaseMilestones];
       const last = milestones[milestones.length - 1];
-      if (!last || last.phase !== phase || last.label !== label) {
-        milestones.push({ phase, label, at: event.occurred_at, seq: event.seq });
+      if (!last || last.phase !== phase || last.label !== label || last.detail !== detail) {
+        milestones.push({ phase, label, detail, at: event.occurred_at, seq: event.seq });
       }
       next = {
         ...next,
-        latestPhase: { phase, label, elapsedS: numOrNull(p.elapsed_s), at: event.occurred_at, atMs },
+        latestPhase: { phase, label: detail ? `${label} · ${detail}` : label, elapsedS: numOrNull(p.elapsed_s), at: event.occurred_at, atMs },
         phaseMilestones: milestones,
-        latestSignal: { kind: 'phase', label, atMs },
+        latestSignal: { kind: 'phase', label: detail ? `${label} · ${detail}` : label, atMs },
       };
       break;
     }
     case 'plan.round': {
-      const roundNum = typeof p.round === 'number' ? p.round : state.phaseMilestones.length + 1;
+      const roundNum = typeof p.round === 'number' ? p.round : state.planRounds.length + 1;
       const label = str(p.label ?? p.summary).trim() || `第 ${roundNum} 轮规划`;
+      const detail = str(p.rationale ?? p.reason ?? p.note).trim();
       const atMs = Date.now();
+      const entry: PlanRound = {
+        round: roundNum, label, detail,
+        basedOnEvidenceIds: strArr(p.based_on_evidence_ids),
+        toolResultRefs: parseToolResultRefs(p.tool_result_refs),
+        at: event.occurred_at, seq: event.seq,
+      };
+      const rounds = [...state.planRounds];
+      const existingIdx = rounds.findIndex((r) => r.round === roundNum);
+      if (existingIdx >= 0) rounds[existingIdx] = entry; else rounds.push(entry);
       next = {
         ...next,
+        planRounds: rounds,
         latestPhase: { phase: 'planning', label, elapsedS: numOrNull(p.elapsed_s), at: event.occurred_at, atMs },
-        phaseMilestones: [...state.phaseMilestones, { phase: 'planning', label, at: event.occurred_at, seq: event.seq }],
+        phaseMilestones: [...state.phaseMilestones, { phase: 'planning', label, detail, at: event.occurred_at, seq: event.seq }],
         latestSignal: { kind: 'phase', label, atMs },
         activityNotes: pushActivityNote(state, {
           id: event.event_id || `plan-round-${event.seq}`, kind: 'plan-round',
-          label, detail: str(p.reason ?? p.note), at: event.occurred_at, seq: event.seq,
+          label, detail, at: event.occurred_at, seq: event.seq,
         }),
+      };
+      break;
+    }
+    case 'reasoning.delta':
+    case 'reasoning.completed': {
+      // 流式推理摘要（Codex reasoning item）：delta 增量拼接，completed 落权威全文。
+      const itemId = str(p.item_id) || event.item_id || `reasoning-${event.seq || event.event_id}`;
+      const roundNum = typeof p.round === 'number' ? p.round : 0;
+      const done = event.type === 'reasoning.completed';
+      const list = [...state.reasoningItems];
+      const idx = list.findIndex((r) => r.itemId === itemId);
+      const prev = idx >= 0 ? list[idx] : undefined;
+      const text = done
+        ? (str(p.text) || prev?.text || '')
+        : (prev?.text ?? '') + str(p.text_delta ?? p.delta ?? p.text);
+      if (!text && !prev) break;
+      const { stable, tail } = splitStableTail(text, done);
+      const item: ReasoningItem = {
+        itemId, round: roundNum || prev?.round || 0,
+        text, stableText: stable, tailText: tail, done,
+        at: event.occurred_at, seq: prev?.seq ?? event.seq,
+      };
+      if (idx >= 0) list[idx] = item; else list.push(item);
+      next = {
+        ...next,
+        reasoningItems: list,
+        modelWaitSince: null,
+        latestSignal: { kind: 'phase', label: done ? '思考摘要已完成' : '思考中…', atMs: Date.now() },
       };
       break;
     }
@@ -1371,6 +1637,8 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
             humanSummary: humanSummaryOf(p), progressLabel: str(p.progress_label).trim(),
             evidenceCount: ev.count, evidenceSources: ev.sources, framesCount: 0,
             elapsedS: numOrNull(p.elapsed_s), retryCount: 0, lastRetryReason: '',
+            errorKind: '', retryable: null, suggestedAction: '', fallbackTools: [],
+            routeLinked: false, routeLabel: '',
           },
         },
         steps: patchStep(next, event.step_id, {
@@ -1442,6 +1710,13 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
             elapsedS: numOrNull(p.elapsed_s) ?? prev?.elapsedS ?? null,
             retryCount: prev?.retryCount ?? 0,
             lastRetryReason: prev?.lastRetryReason ?? '',
+            // 结构化错误分类（上一轮网关已落地）：失败回喂的分类/可重试/建议/替代工具。
+            errorKind: str(p.error_kind).trim() || prev?.errorKind || '',
+            retryable: typeof p.retryable === 'boolean' ? p.retryable : (prev?.retryable ?? null),
+            suggestedAction: str(p.suggested_action).trim() || prev?.suggestedAction || '',
+            fallbackTools: strArr(p.fallback_tools).length ? strArr(p.fallback_tools) : (prev?.fallbackTools ?? []),
+            routeLinked: prev?.routeLinked ?? false,
+            routeLabel: prev?.routeLabel ?? '',
           },
         },
       };
@@ -1502,7 +1777,13 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
         }),
       };
       if (prev && event.type === 'tool.args_repaired' && prev.status === 'running') {
-        next = { ...next, toolCalls: { ...state.toolCalls, [callId]: { ...prev, progressLabel: label } } };
+        next = {
+          ...next,
+          toolCalls: {
+            ...state.toolCalls,
+            [callId]: { ...prev, progressLabel: label, suggestedAction: prev.suggestedAction || 'args_repaired' },
+          },
+        };
       }
       break;
     }
@@ -1579,11 +1860,13 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       const entry: ReflectionRound = {
         round: roundNum,
         summary: str(p.summary ?? p.reflection ?? p.note ?? p.thinking_summary),
-        decision: str(p.decision ?? p.next_action ?? p.decision_label) || (wantsRequery ? '证据不足，决定补查' : ''),
+        decision: str(p.decision ?? p.next_action ?? p.decision_label) || (wantsRequery ? '证据未齐，决定补查' : ''),
         requeryQuery: str(p.requery_query ?? p.query),
         requeryStatus: wantsRequery ? 'requested' : 'none',
         requerySummary: '',
         at: event.occurred_at,
+        basedOnEvidenceIds: strArr(p.based_on_evidence_ids),
+        toolResultRefs: parseToolResultRefs(p.tool_result_refs),
       };
       const existing = state.reflections.findIndex((r) => r.round === roundNum);
       const list = [...state.reflections];
@@ -1613,17 +1896,19 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
           requeryStatus: status,
           requeryQuery: query || list[idx].requeryQuery,
           requerySummary: status === 'requested' ? (summary || list[idx].requerySummary) : (summary || list[idx].requerySummary),
-          decision: list[idx].decision || '证据不足，决定补查',
+          decision: list[idx].decision || '证据未齐，决定补查',
         };
       } else {
         list.push({
-          round: roundNum, summary: '', decision: '证据不足，决定补查',
+          round: roundNum, summary: '', decision: '证据未齐，决定补查',
           requeryQuery: query, requeryStatus: status, requerySummary: summary, at: event.occurred_at,
+          basedOnEvidenceIds: strArr(p.based_on_evidence_ids),
+          toolResultRefs: parseToolResultRefs(p.tool_result_refs),
         });
       }
       next = {
         ...next, reflections: list, modelWaitSince: status === 'requested' ? null : Date.now(),
-        latestSignal: { kind: 'reflection', label: status === 'completed' ? '补查完成，继续反思' : status === 'failed' ? '补查未成功，正在换路' : '证据不足，正在补查', atMs: Date.now() },
+        latestSignal: { kind: 'reflection', label: status === 'completed' ? '补查完成，继续反思' : status === 'failed' ? '补查未成功，正在换路' : '证据未齐，正在补查', atMs: Date.now() },
       };
       break;
     }
@@ -1659,16 +1944,26 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       break;
     }
     case 'conclusion.delta': {
-      // 分节增量：Critic 逐条放行即发一节，前端逐节追加渲染，不再整块蹦出。
+      // 分节增量（契约 section_kind: claim|gap|risk）：逐节追加渲染，
+      // claim 带等级与依据，gap/risk 节带结构化条目；旧形态 claim_text 兼容。
+      const kind = str(p.section_kind ?? p.kind) || 'claim';
+      const claimRaw = (p.claim && typeof p.claim === 'object' ? p.claim : p) as Record<string, unknown>;
+      const claim = parseClaim(claimRaw);
+      const gaps = kind === 'gap' ? parseGapItems(p.items ?? p.gaps ?? p.gap_items) : [];
+      const risks = kind === 'risk' ? parseRiskItems(p.items ?? p.risks ?? p.risk_items) : [];
       const index = typeof p.section_index === 'number' ? p.section_index : state.conclusionSections.length;
       const section: ConclusionSection = {
         index,
-        text: str(p.claim_text ?? p.text ?? p.claim),
-        evidenceIds: strArr(p.evidence_ids),
-        kind: str(p.section_kind ?? p.kind) || 'claim',
+        text: claim.text || str(p.text),
+        evidenceIds: claim.evidenceIds.length ? claim.evidenceIds : strArr(p.evidence_ids),
+        kind,
         at: event.occurred_at,
+        level: claim.level,
+        levelBasis: claim.levelBasis,
+        gaps,
+        risks,
       };
-      if (!section.text) break;
+      if (!section.text && !gaps.length && !risks.length) break;
       const sections = [...state.conclusionSections];
       const existing = sections.findIndex((s) => s.index === index);
       if (existing >= 0) sections[existing] = section;
@@ -1687,34 +1982,74 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
     case 'conclusion.created':
     case 'conclusion.ready':
     case 'run.conclusion': {
-      // 权威收尾：claims 分节覆盖增量 sections，整段与 delta 对齐。
-      const claimsRaw = Array.isArray(p.claims) ? (p.claims as Record<string, unknown>[]) : [];
-      const claimSections: ConclusionSection[] = claimsRaw.map((c, i) => ({
-        index: typeof c.section_index === 'number' ? c.section_index : i,
-        text: str(c.claim_text ?? c.text ?? c.claim),
-        evidenceIds: strArr(c.evidence_ids),
-        kind: str(c.section_kind ?? c.kind) || 'claim',
-        at: event.occurred_at,
-      })).filter((s) => s.text);
-      const text = str(p.conclusion ?? p.summary ?? p.text)
+      // 权威收尾（契约：status/quality/confidence/receipt）：claims 分节覆盖增量，
+      // gap/risk 节与整单置信度一并落权威；partial 为降级结论而非失败。
+      const receipt = parseReceipt(p.receipt);
+      const claimsRaw = Array.isArray(p.claims) ? p.claims : (receipt?.claims ?? []);
+      const claimSections: ConclusionSection[] = claimsRaw.map((c, i) => {
+        const claim = parseClaim(c);
+        const o = (c && typeof c === 'object' ? c : {}) as Record<string, unknown>;
+        return {
+          index: typeof o.section_index === 'number' ? o.section_index : i,
+          text: claim.text,
+          evidenceIds: claim.evidenceIds,
+          kind: str(o.section_kind ?? o.kind) || 'claim',
+          at: event.occurred_at,
+          level: claim.level,
+          levelBasis: claim.levelBasis,
+          gaps: [],
+          risks: [],
+        };
+      }).filter((s) => s.text);
+      const gaps = parseGapItems(p.gaps ?? p.gap_items).length
+        ? parseGapItems(p.gaps ?? p.gap_items)
+        : (receipt?.gaps ?? []);
+      const risks = parseRiskItems(p.risks ?? p.risk_items).length
+        ? parseRiskItems(p.risks ?? p.risk_items)
+        : (receipt?.risks ?? []);
+      const sections: ConclusionSection[] = [...claimSections];
+      if (gaps.length) {
+        sections.push({
+          index: sections.length, text: '', evidenceIds: [], kind: 'gap',
+          at: event.occurred_at, level: null, levelBasis: [], gaps, risks: [],
+        });
+      }
+      if (risks.length) {
+        sections.push({
+          index: sections.length, text: '', evidenceIds: [], kind: 'risk',
+          at: event.occurred_at, level: null, levelBasis: [], gaps: [], risks,
+        });
+      }
+      const text = (typeof p.conclusion === 'string' ? str(p.conclusion) : '')
+        || str(p.summary ?? p.text)
         || claimSections.map((s) => s.text).join('\n\n');
-      if (text) {
+      const conf = parseConfidence(p.confidence ?? receipt?.confidence);
+      const qualityRaw = str(p.quality ?? p.result_quality).trim();
+      if (text || sections.length) {
         const evidenceIds = strArr(p.evidence_ids).length
           ? strArr(p.evidence_ids)
           : [...new Set(claimSections.flatMap((s) => s.evidenceIds))];
         next = {
           ...next,
           conclusion: {
-            text,
+            text: text || (state.conclusion?.text ?? ''),
             evidenceIds,
-            confidence: str(p.confidence_label ?? p.confidence),
+            confidence: str(p.confidence_label),
+            confidenceLevel: conf.level,
+            confidenceBasis: conf.basis,
+            quality: qualityRaw === 'verified' || qualityRaw === 'partial' ? qualityRaw : '',
+            status: str(p.status),
+            gaps,
+            risks,
           },
-          conclusionSections: claimSections.length ? claimSections : state.conclusionSections,
+          conclusionSections: sections.length ? sections : state.conclusionSections,
+          receipt: receipt ?? state.receipt,
           latestSignal: { kind: 'conclusion', label: '结论已生成', atMs: Date.now() },
         };
       }
       const missing = missingTextOf(p.missing_items ?? p.missing);
       if (missing.length) next = { ...next, missingItems: missing };
+      else if (gaps.length) next = { ...next, missingItems: gaps.map((g) => g.item) };
       break;
     }
     case 'approval.required': {
@@ -1930,8 +2265,21 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       }
       const routeLabel = entry.humanSummary || entry.title
         || (event.type === 'route.planned' ? '已规划替代路线' : event.type === 'route.exhausted' ? '替代路线已用尽' : '正在切换路线继续');
+      // 工具卡 error_kind 联动：同步骤失败工具标记「已自动换路线」，思考链不断档。
+      let toolCalls = state.toolCalls;
+      if (event.type !== 'route.planned') {
+        let changed = false;
+        const patched: Record<string, ToolCallState> = { ...toolCalls };
+        for (const [id, call] of Object.entries(patched)) {
+          if (call.status !== 'failed') continue;
+          if (event.step_id && call.stepId && call.stepId !== event.step_id) continue;
+          patched[id] = { ...call, routeLinked: true, routeLabel };
+          changed = true;
+        }
+        if (changed) toolCalls = patched;
+      }
       next = {
-        ...next, routeSwitches: list, routePlan, modelWaitSince: Date.now(),
+        ...next, routeSwitches: list, routePlan, toolCalls, modelWaitSince: Date.now(),
         latestSignal: { kind: 'route', label: routeLabel, atMs: Date.now() },
       };
       break;
@@ -2048,33 +2396,38 @@ export function runReducer(state: RunViewState, action: RunAction): RunViewState
 }
 
 /**
- * 用户触点计数（16:05 B 负担原则）：本次需要用户动手的次数 =
- * 已答选项数 + 已决策审批数 + 后端 touchpoint 标注事件数（去重：标注与前两类同源时以标注为准不重复计）。
- * 后端未标注时按前两类真实计数，不编造。
+ * 用户触点计数（16:05 B 负担原则 + 回执四段）：输入确认与审批分列，
+ * 自动填充单列（不计入用户动手次数）。后端回执 touchpoints 到达时以回执为准，
+ * 未到达时按真实事件计数（已答选项 + 已决策审批 + 自动填充提示），不编造。
  */
-export function touchpointCount(state: RunViewState): { total: number; approvals: number; questions: number } {
-  const annotated = state.events.filter((e) => {
-    const tp = (e.payload as Record<string, unknown>)?.touchpoint;
-    return tp === true || (tp != null && typeof tp === 'object' && (tp as Record<string, unknown>).required === true);
-  }).length;
-  const approvals = state.approvals.filter((a) => a.status !== 'pending').length;
-  const questions = state.answeredQuestions.filter((q) => !q.autoAssumed).length;
-  const total = annotated > 0 ? Math.max(annotated, approvals + questions) : approvals + questions;
-  return { total, approvals, questions };
+export function touchpointCount(state: RunViewState): {
+  total: number; approvals: number; questions: number; autoFilled: number;
+} {
+  const receiptTp = state.receipt?.touchpoints;
+  const approvals = receiptTp?.approval ?? state.approvals.filter((a) => a.status !== 'pending').length;
+  const questions = receiptTp?.input ?? state.answeredQuestions.filter((q) => !q.autoAssumed).length;
+  const autoFilled = receiptTp?.autoFilled ?? (
+    state.assumedNotices.length
+    + state.answeredQuestions.filter((q) => q.autoAssumed).length
+    + state.events.filter((e) => e.type === 'input.auto_filled').length
+  );
+  return { total: approvals + questions, approvals, questions, autoFilled };
 }
 
-/** 已完成 / 已知步骤数（无假百分比；重规划时分母随计划更新）。 */
-export function stepProgress(state: RunViewState): { done: number; total: number; failed: number } {
+/** 已完成 / 已知步骤数（无假百分比；重规划时分母随计划更新；degraded 步计入已收尾并单列）。 */
+export function stepProgress(state: RunViewState): { done: number; total: number; failed: number; degraded: number } {
   const plan = state.snapshot?.plan;
-  const total = plan?.steps.length ?? 0;
+  const liveTotal = state.livePlanSteps.length;
+  const total = plan?.steps.length ?? liveTotal;
   let done = 0;
   let failed = 0;
-  if (plan) {
-    for (const step of plan.steps) {
-      const s = state.steps[step.step_id]?.status;
-      if (s === 'completed') done += 1;
-      if (s === 'failed') failed += 1;
-    }
+  let degraded = 0;
+  const stepIds = plan ? plan.steps.map((s) => s.step_id) : state.livePlanSteps.map((s) => s.stepId);
+  for (const stepId of stepIds) {
+    const s = state.steps[stepId]?.status;
+    if (s === 'completed') done += 1;
+    if (s === 'degraded') { done += 1; degraded += 1; }
+    if (s === 'failed') failed += 1;
   }
-  return { done, total, failed };
+  return { done, total, failed, degraded };
 }

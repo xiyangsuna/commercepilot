@@ -112,6 +112,26 @@ ROUTING_METADATA = {
     "triage_ticket": {"capability": "support_triage",
                       "source_kind": "internal",
                       "fallback_tools": (), "evidence_gain": 0.3},
+    # 办公工具（office_registry 运行时合并，元数据在此统一声明供路线引擎消费）
+    "office_generate_report": {"capability": "office_report",
+                               "source_kind": "internal",
+                               "fallback_tools": ("office_data_snapshot",),
+                               "evidence_gain": 0.4},
+    "office_qa": {"capability": "office_qa", "source_kind": "internal",
+                  "fallback_tools": ("office_data_snapshot",),
+                  "evidence_gain": 0.3},
+    "office_extract_minutes": {"capability": "office_minutes",
+                               "source_kind": "internal",
+                               "fallback_tools": (), "evidence_gain": 0.3},
+    "office_analyze_sheet": {"capability": "office_sheet",
+                             "source_kind": "internal",
+                             "fallback_tools": ("office_data_snapshot",),
+                             "evidence_gain": 0.4},
+    "office_data_snapshot": {"capability": "station_snapshot",
+                             "source_kind": "internal",
+                             "fallback_tools": ("inventory.overview",
+                                                "orders.anomaly_scan"),
+                             "evidence_gain": 0.6},
 }
 
 # OpenAI function-calling 参数 schema（与 LOCAL_TOOLS 一一对应，LLMExecutor 消费）
@@ -297,6 +317,10 @@ def build_robust_specs():
                      idempotent=spec["idempotent"],
                      permission_scope=tuple(spec["permission_scope"]),
                      category=spec["category"],
+                     # 参数契约进网关校验（TOOL_PARAM_SCHEMAS 与模型可见
+                     # schema 同源；缺此项时本地工具参数错误只能靠 fn 抛
+                     # TypeError，错误分类退化为 tool_exception）
+                     input_schema=TOOL_PARAM_SCHEMAS.get(name),
                      capability=(ROUTING_METADATA.get(name) or {}).get("capability", ""),
                      source_kind=(ROUTING_METADATA.get(name) or {}).get("source_kind", ""),
                      fallback_tools=tuple((ROUTING_METADATA.get(name) or {}).get("fallback_tools") or ()),

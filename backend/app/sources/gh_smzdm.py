@@ -31,6 +31,7 @@ MIN_INTERVAL_S = 2.0
 
 # RSSHub 官方公共实例清单（docs.rsshub.app/guide/instances）子集，按序尝试
 PUBLIC_INSTANCES = [
+    "https://rsshub.ktachibana.party",  # 2026-12-17 实测可用（其余实例自本机出口断连/503）
     "https://rsshub.app",
     "https://rsshub.rssforever.com",
     "https://rsshub.umzzz.com",

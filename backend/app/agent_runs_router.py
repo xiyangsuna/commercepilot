@@ -171,6 +171,9 @@ def _snapshot(run) -> dict:
     approvals = store.list_approvals(run["run_id"])
     artifacts = store.list_artifacts(run["run_id"])
     evidence_total = store.count_evidence(run["run_id"])
+    # 快照自带结论/四段回执：历史运行不依赖事件回放窗口重建回执
+    from .agent_events import latest_conclusion_receipt
+    _cr = latest_conclusion_receipt(run["run_id"])
     _scope = (run.get("plan") or {}).get("scope") or {}
     return {
         "run_id": run["run_id"],
@@ -214,6 +217,8 @@ def _snapshot(run) -> dict:
                                           offset=max(0, evidence_total - 5)),
         },
         "approvals": approvals,
+        "conclusion": _cr["conclusion"],
+        "receipt": _cr["receipt"],
         "steers": store.list_steers(run["run_id"]),
         "created_at": run["created_at"],
         "updated_at": run["updated_at"],

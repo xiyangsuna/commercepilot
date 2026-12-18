@@ -418,17 +418,18 @@ def test_demo_step3_plan_confirm_execution_evidence(client):
 
 
 def test_demo_step4_loop_b_missing_cost_continue(client):
-    """④ 闭环 B 缺成本 → 澄清卡+自动填充 → 证据不足收尾 → 补充新一轮续跑。
+    """④ 闭环 B 缺成本 → 澄清卡+自动填充 → 降级结论收尾 → 补充新一轮续跑。
 
-    新口径（不中断）：缺商家成本不可编造，推荐动作=按证据不足出
-    结论立即收尾；问题卡带推荐值与选项（auto_filled=true），用户
-    补充后经新一轮 turn 续跑到审批。
+    新口径（不中断+证据不足清零 2026-12-17）：缺商家成本按默认
+    成本·待确认自动填充继续，结论以 partial 降级呈现（假设明示），
+    问题卡带推荐值与选项（auto_filled=true），用户补充后经新一轮
+    turn 续跑到审批。
     """
     _seed()
     created, _ = _create(client, LOOP_B_BODY)
     run_id, task_id = created["run_id"], created["task_id"]
     snap = _wait_status(client, run_id, ("completed",))
-    assert snap["result_quality"] == "insufficient_evidence", snap
+    assert snap["result_quality"] == "partial", snap
     assert snap["result_quality"] != "verified", \
         "证据不足却标 verified（假成功）"
 
@@ -461,7 +462,9 @@ def test_demo_step4_loop_b_missing_cost_continue(client):
     types = [e["data"]["type"] for e in events]
     assert "input.auto_filled" in types, types
     assert "conclusion.emitted" in types, types
-    assert "step.skipped" in types, types
+    # 证据缺项步降级 degraded（非 skipped），计划更新同步
+    assert "step.degraded" in types, types
+    assert "plan.updated" in types, types
 
     # 补充成本与售价 → 新一轮 turn 续跑（同任务）
     r = client.post(f"/api/agent/tasks/{task_id}/messages", json={

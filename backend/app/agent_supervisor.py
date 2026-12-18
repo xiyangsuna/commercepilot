@@ -649,8 +649,40 @@ class LLMCallTimeout(RuntimeError):
     """单次 LLM 调用硬超时：规划路径重试一次后回退规则计划。"""
 
 
+_REASONING_ROUNDS: dict = {}
+
+
+def _stage_summary(run_id, phase, elapsed_s=None) -> str:
+    """确定性阶段摘要（非流式模型规划期内容）：由真实运行状态生成
+    （已读证据数/已完成步数/当前阶段动作），不编造推理内容。"""
+    ev_n, done_n = 0, 0
+    try:
+        store = _store()
+        ev_n = len(store.list_evidence(run_id, limit=500) or [])
+        ckpt = _load_checkpoint(store, run_id)
+        done_n = len(ckpt.get("completed_steps") or [])
+    except Exception:
+        pass
+    elapsed_txt = (f"（已等待 {elapsed_s:.0f}s）"
+                   if isinstance(elapsed_s, (int, float)) else "")
+    phase_action = {
+        "planning": "正在生成执行计划",
+        "model_calling": "正在生成执行计划",
+        "context_ready": "上下文已就绪，准备规划",
+        "response_received": "模型已返回，正在解析计划",
+        "validating": "正在校验计划步骤与工具",
+        "repairing": "计划校验未通过，正在修复",
+        "plan_ready": "计划已生成",
+        "concluding": "正在汇总结论",
+        "reflecting": "正在反思证据充分性",
+    }.get(phase, "模型处理中")
+    return (f"已读 {ev_n} 条证据，已完成 {done_n} 步，"
+            f"{phase_action}{elapsed_txt}")
+
+
 def emit_llm_stream(run_id, client, messages, cancel_token=None,
-                    phase="planning", timeout_s=None) -> dict:
+                    phase="planning", timeout_s=None,
+                    reasoning_round=None) -> dict:
     """流式 LLM 调用并落事件：message.status → message.delta* → final。
 
     delta 经 agent_events.emit 分配 seq（保序、SSE after_seq 可重连
@@ -700,6 +732,12 @@ def emit_llm_stream(run_id, client, messages, cancel_token=None,
     _t0 = _time.monotonic()
     _last_beat = _t0
     _label = LLM_PHASE_LABELS.get(phase, "模型规划中")
+    # 流式推理摘要轮次：item_id 关联轮次，completed 落权威全文
+    if reasoning_round is None:
+        reasoning_round = _REASONING_ROUNDS.get(run_id, 0) + 1
+    _REASONING_ROUNDS[run_id] = reasoning_round
+    reasoning_item_id = f"reasoning_{run_id}_{phase}_{reasoning_round}"
+    _reasoning_parts: list = []
     while True:
         _elapsed = _time.monotonic() - _t0
         if _elapsed > timeout_s:
@@ -722,10 +760,14 @@ def emit_llm_stream(run_id, client, messages, cancel_token=None,
         except _queue.Empty:
             if _time.monotonic() - _last_beat >= 4.0:
                 _last_beat = _time.monotonic()
+                _elapsed_beat = round(_time.monotonic() - _t0, 1)
                 _emit(run_id, "message.status",
                       {"message_id": message_id, "status": "waiting",
                        "streaming": False, "phase": phase,
-                       "elapsed_s": round(_time.monotonic() - _t0, 1),
+                       "elapsed_s": _elapsed_beat,
+                       # 非流式阶段摘要：确定性状态内容，不编造推理
+                       "stage_summary": _stage_summary(
+                           run_id, phase, _elapsed_beat),
                        "note": _label})
             continue
         if _kind == "error":
@@ -746,10 +788,23 @@ def emit_llm_stream(run_id, client, messages, cancel_token=None,
                   {"message_id": message_id,
                    "delta_index": item.get("delta_index"),
                    "text": item.get("text") or "", "phase": phase})
+            # 流式推理摘要：真流式增量同步下发 reasoning.delta
+            _reasoning_parts.append(item.get("text") or "")
+            _emit(run_id, "reasoning.delta",
+                  {"item_id": reasoning_item_id,
+                   "round": reasoning_round,
+                   "text_delta": item.get("text") or "",
+                   "phase": phase})
         elif kind == "final":
             final = item
     if final is None:
         raise RuntimeError("LLM 流式调用未产出 final")
+    if _reasoning_parts:
+        # completed 落权威全文（与增量拼接一致；以 final.content 为准）
+        _emit(run_id, "reasoning.completed",
+              {"item_id": reasoning_item_id, "round": reasoning_round,
+               "text": final.get("content") or "".join(_reasoning_parts),
+               "phase": phase})
     _emit(run_id, "message.status",
           {"message_id": message_id, "status": "completed",
            "streaming": bool(final.get("streaming")),
@@ -1348,10 +1403,14 @@ def _emit_plan_phase(run_id, phase, t0, **extra) -> None:
         return
     try:
         import time as _time
+        _elapsed = round(_time.monotonic() - t0, 2)
         _emit(run_id, "plan.phase",
               {"phase": phase,
                "label": _PLAN_PHASE_LABELS.get(phase, phase),
-               "elapsed_s": round(_time.monotonic() - t0, 2), **extra},
+               "elapsed_s": _elapsed,
+               # 阶段摘要细化：确定性状态内容（已读证据/当前动作）
+               "stage_summary": _stage_summary(run_id, phase, _elapsed),
+               **extra},
               agent_role="Supervisor")
     except Exception:
         pass
@@ -1369,6 +1428,55 @@ def _emit_plan_preview(run: dict, run_id) -> None:
               {"steps": steps, "draft": True,
                "note": "规划草稿，正式计划生成中",
                "loop": (template.scope or {}).get("loop")},
+              agent_role="Supervisor")
+    except Exception:
+        pass
+
+
+def _step_status_table(plan, statuses: dict = None,
+                       completed_steps: list = None,
+                       degraded_steps: list = None,
+                       skipped_steps: list = None) -> list:
+    """完整步骤状态表（plan.updated 载荷）：step_id/title/status。"""
+    statuses = dict(statuses or {})
+    completed = set(completed_steps or [])
+    degraded = set(degraded_steps or [])
+    skipped = set(skipped_steps or [])
+    table = []
+    for s in (plan.steps if plan is not None else []):
+        status = statuses.get(s.step_id)
+        if not status:
+            if s.step_id in degraded:
+                status = "degraded"
+            elif s.step_id in skipped:
+                status = "skipped"
+            elif s.step_id in completed:
+                status = "completed"
+            else:
+                status = "pending"
+        table.append({"step_id": s.step_id, "title": s.title,
+                      "status": status})
+    return table
+
+
+def _emit_plan_updated(run_id, plan, statuses: dict = None, *,
+                       changed_step_id=None, reason="",
+                       completed_steps: list = None,
+                       degraded_steps: list = None,
+                       skipped_steps: list = None) -> None:
+    """plan.updated 聚合事件：每次计划/步骤状态变更下发完整状态表，
+    前端计划卡只消费这一条通道原地更新（Codex turn/plan/updated
+    同构模式重写，署名见 docs/borrow-list.md）。"""
+    if not run_id or plan is None:
+        return
+    try:
+        _emit(run_id, "plan.updated",
+              {"plan_version": plan.plan_version,
+               "steps": _step_status_table(
+                   plan, statuses, completed_steps, degraded_steps,
+                   skipped_steps),
+               "changed_step_id": changed_step_id,
+               "reason": reason},
               agent_role="Supervisor")
     except Exception:
         pass
@@ -1883,11 +1991,29 @@ def _independent_sources(ctx, plan) -> list:
     """监督器口径独立来源：非演示证据的 distinct source。
 
     case_precedent 须交叉验证不计入；用户补充价/成本（user_provided）
-    为真实商家数据、明示口径后计入（方案 §8.2）。
+    为真实商家数据、明示口径后计入（方案 §8.2）。子运行合并证据
+    经 store 落账不进父 ctx.evidence_local，须一并计入（按原始
+    来源 origin_source 归并，防同一底层源被子运行数虚增）——只数
+    evidence_local 会把有 16 条证据的运行误判为单来源并一票否决
+    （2026-12-17 审计 S3）。
     """
-    sources = sorted({str(e.get("source")) for e in ctx.evidence_local
-                      if e.get("source") and not e.get("is_demo")
-                      and e.get("source") != "case_precedent"})
+    found = {str(e.get("source")) for e in ctx.evidence_local
+             if e.get("source") and not e.get("is_demo")
+             and e.get("source") != "case_precedent"}
+    try:
+        for e in _store().list_evidence(ctx.run_id, limit=500) or []:
+            src = str(e.get("source") or "")
+            if not src or e.get("is_demo") or src == "case_precedent":
+                continue
+            if src.startswith("child_run:"):
+                origin_src = str((e.get("payload") or {}).get(
+                    "origin_source") or "")
+                found.add(origin_src or src)
+            else:
+                found.add(src)
+    except Exception:
+        pass
+    sources = sorted(found)
     sel = ((plan.scope or {}).get("selection") or {}) if plan else {}
     if sel.get("cost_cny") is not None or sel.get("price_cny") is not None:
         if "user_provided" not in sources:
@@ -1942,6 +2068,17 @@ class _Ctx:
         # 工具终态恰好一次守卫：同一 tool_call_id 只发一条
         # completed/failed/cancelled 终态事件（完整性加固）
         self._terminal_tool_calls = set()
+        # 步骤状态表（plan.updated 聚合通道）：pending/running/
+        # completed/degraded/skipped/blocked/failed
+        self.step_statuses: dict = {}
+        self.degraded_steps: list = []
+        # 预算预留：工具调用按阶段计数（repair/route 合计子预算
+        # ≤总预算 60%，保结论步额度）
+        self.budget_phase = "main"
+        self.tool_calls_by_phase = {"main": 0, "repair": 0, "route": 0}
+        # 中途推理结构化引用：tool_call_id → 本步随后入账的证据 id
+        self.tool_result_refs: dict = {}
+        self._last_tool_call_by_step: dict = {}
 
         def _interrupt_browser(_reason=""):
             try:
@@ -2055,6 +2192,56 @@ class _Ctx:
         if not ok:
             raise _BudgetExceeded()
 
+    # -- 步骤状态与预算预留 --
+    def set_step_status(self, step_id, status, reason=""):
+        """更新步骤状态并下发 plan.updated 聚合事件（完整状态表）。"""
+        if self.step_statuses.get(step_id) == status:
+            return
+        self.step_statuses[step_id] = status
+        _emit_plan_updated(self.run_id, self.plan, self.step_statuses,
+                           changed_step_id=step_id, reason=reason)
+
+    def mark_step_degraded(self, step_id, reason=""):
+        """证据缺项步降级执行标记：step.degraded + plan.updated。"""
+        if step_id not in self.degraded_steps:
+            self.degraded_steps.append(step_id)
+        step = next((s for s in self.plan.steps
+                     if s.step_id == step_id), None)
+        _emit(self.run_id, "step.degraded",
+              {"step_id": step_id, "reason": reason,
+               "human_summary": f"步骤「{step.title if step else step_id}」"
+                                "因证据缺项降级执行，已产出降级产物"},
+              step_id=step_id,
+              agent_role=step.agent_role if step else "Supervisor")
+        self.set_step_status(step_id, "degraded", reason=reason)
+
+    def reopen_step(self, step_id):
+        """降级步在证据补齐后重开全量执行（移出完成集与降级集）。"""
+        if step_id in self.completed_steps:
+            self.completed_steps.remove(step_id)
+        if step_id in self.degraded_steps:
+            self.degraded_steps.remove(step_id)
+        self.set_step_status(step_id, "pending",
+                             reason="证据已补齐，降级步重跑全量执行")
+
+    def repair_route_cap(self) -> int:
+        from .agent_routes import repair_route_budget_cap
+        return repair_route_budget_cap(
+            int(_budget(self.run).max_tool_calls), 0)
+
+    def repair_calls_spent(self) -> int:
+        return (self.tool_calls_by_phase.get("repair", 0)
+                + self.tool_calls_by_phase.get("route", 0))
+
+    def repair_budget_exhausted(self) -> bool:
+        return self.repair_calls_spent() >= self.repair_route_cap()
+
+    def route_tool_call_budget(self) -> int:
+        from .agent_routes import repair_route_budget_cap
+        return repair_route_budget_cap(
+            int(_budget(self.run).max_tool_calls),
+            self.repair_calls_spent())
+
     # -- 步骤边界 --
     def begin_step(self, step_id):
         self._current = step_id
@@ -2070,6 +2257,7 @@ class _Ctx:
                 pass
         if self._skipping:
             return
+        self.set_step_status(step_id, "running")
         # 思考层重规划边界：上一步反思判定假设推翻且受影响步含
         # 未执行步 → 在步边界抛信号，由执行入口版本化重规划后重入
         if self.pending_replan_steps and self.thinking_replans < 2:
@@ -2163,6 +2351,10 @@ class _Ctx:
             return
         if step_id not in self.completed_steps:
             self.completed_steps.append(step_id)
+        self.set_step_status(
+            step_id,
+            "degraded" if step_id in self.degraded_steps
+            else "completed")
         self._save_checkpoint()
         _done = False
         try:
@@ -2225,20 +2417,20 @@ class _Ctx:
             _decision = _refl["decision"]
             _legacy_decision = "gap_noted" if _decision == "requery" \
                 else _decision
-            _missing_txt = "、".join(
-                m["label"] for m in _refl["missing_detail"])
             _refl_payload = {
                 "round": len(self.completed_steps), "phase": "step_end",
                 "step_id": step_id, "present_kinds": present,
                 "missing_kinds": _refl["missing_kinds"],
                 "sufficient": _refl["sufficient"],
-                "note": (f"步末证据 {len(self.evidence_local)} 条，独立来源 "
-                         f"{len(sources)} 个，置信度 {_refl['confidence']}"
-                         + (f"，缺{_missing_txt}，建议走"
-                            f"{'、'.join(_refl['routes'])}路线补查"
-                            if _missing_txt else "")
-                         + (f"；修正断言冲突 {len(_refl['corrections'])} 条"
-                            if _refl["corrections"] else "")),
+                # 三段文案契约：缺 X，因为 Y，所以查 Z（与终局同口径）
+                "note": _th.reflection_note(
+                    _refl, evidence_count=len(self.evidence_local),
+                    source_count=len(sources)),
+                # 中途推理结构化引用：判定所依证据与工具产出映射
+                "based_on_evidence_ids": [
+                    e.get("id") for e in self.evidence_local
+                    if e.get("id") and not e.get("is_demo")][-50:],
+                "tool_result_refs": dict(self.tool_result_refs),
                 "decision": _legacy_decision,
                 "thinking_decision": _decision,
                 "confidence": _refl["confidence"],
@@ -2270,10 +2462,17 @@ class _Ctx:
                 "step_id": step_id, "present_kinds": present,
                 "missing_kinds": missing_req,
                 "sufficient": not missing_req and len(sources) >= 2,
-                "note": (f"步末证据 {len(self.evidence_local)} 条，独立来源 "
-                         f"{len(sources)} 个"
-                         + (f"，本步必需证据未齐：{'、'.join(missing_req)}"
-                            if missing_req else "")),
+                "note": (f"缺{'、'.join(missing_req)}，因为本步必需证据"
+                         "未入账，所以查换数据源路线补查"
+                         f"（步末证据 {len(self.evidence_local)} 条，"
+                         f"独立来源 {len(sources)} 个）"
+                         if missing_req else
+                         f"证据充分：步末证据 {len(self.evidence_local)} 条，"
+                         f"独立来源 {len(sources)} 个，可进入下一步"),
+                "based_on_evidence_ids": [
+                    e.get("id") for e in self.evidence_local
+                    if e.get("id") and not e.get("is_demo")][-50:],
+                "tool_result_refs": dict(self.tool_result_refs),
                 "decision": "gap_noted" if missing_req else "continue",
                 "independent_source_count": len(sources),
                 "independent_sources": sources,
@@ -2369,6 +2568,9 @@ class _Ctx:
             _prep = None
         self._check_control()
         self._reserve(tool_calls=1)
+        self.tool_calls_by_phase[self.budget_phase] = (
+            self.tool_calls_by_phase.get(self.budget_phase, 0) + 1)
+        self._last_tool_call_by_step[step_id] = key
         from .agent_events import summarize_args
         _emit(self.run_id, "tool.started",
               {"tool": tool, "tool_call_id": key,
@@ -2472,6 +2674,13 @@ class _Ctx:
                "evidence_summary": _tool_evidence_summary(tool, res),
                "frames": _frames,
                "deduped": res.deduped, "duration_ms": res.duration_ms,
+               # 结构化错误回喂（失败时）：前端/审计呈现可行动原因，
+               # 推理层换路决策与网关分类同口径
+               "error": None if res.ok else res.error,
+               "error_kind": getattr(res, "error_kind", "") or None,
+               "retryable": bool(getattr(res, "retryable", False)),
+               "suggested_action": getattr(res, "suggested_action", "") or None,
+               "fallback_tools": list(getattr(res, "fallback_tools", ()) or ()),
                "execution_mode": (self.plan.scope or {}).get(
                    "execution_mode", "rule")},
               step_id=step_id, agent_role=agent)
@@ -2692,16 +2901,50 @@ class _Ctx:
         self.evidence_local.append({"id": ev_id, **ev})
         # 证据链（多跳）：记录本步产出，后步经 depends_on 显式消费
         self.step_evidence.setdefault(step_id, []).append(ev_id)
+        # 中途推理结构化引用：证据归属本步最近一次工具调用
+        _tcid = self._last_tool_call_by_step.get(step_id)
+        if _tcid and ev_id:
+            self.tool_result_refs.setdefault(_tcid, []).append(ev_id)
         return ev_id
 
     def consumed_evidence_ids(self, step_id) -> list:
-        """本步经证据链消费的上游证据 id（直接依赖步的产出）。"""
-        step = next((s for s in self.plan.steps
-                     if s.step_id == step_id), None)
+        """本步经证据链消费的上游证据 id（依赖传递闭包的产出）。
+
+        只取直接依赖会让多跳链断裂（s3→s2→s1 时 s3 拿不到 s1 的
+        证据）；草稿步 depends_on 为空（规划孤儿步）时回退到已完成
+        步的全部证据——草稿基于本运行证据基生成，引用为空会被
+        Critic 覆盖率门禁误杀（2026-12-17 审计 L1）。
+        """
+        by_id = {s.step_id: s for s in self.plan.steps}
+        step = by_id.get(step_id)
+        seen, stack = set(), list(step.depends_on if step else [])
+        deps = []
+        while stack:
+            dep = stack.pop()
+            if dep in seen:
+                continue
+            seen.add(dep)
+            deps.append(dep)
+            stack.extend((by_id.get(dep).depends_on
+                          if by_id.get(dep) else []) or [])
         out = []
-        for dep in (step.depends_on if step else []):
+        for dep in deps:
             out += list(self.step_evidence.get(dep) or [])
-        return out
+        if not out:
+            for sid in self.completed_steps or []:
+                if sid != step_id:
+                    out += list(self.step_evidence.get(sid) or [])
+        if not out:
+            # 子运行合并证据只落 store：回退到本运行已落账的非演示
+            # 证据（草稿确实基于这批证据生成）
+            try:
+                out += [e["evidence_id"] for e in
+                        self.store.list_evidence(self.run_id, limit=500)
+                        or [] if e.get("evidence_id")
+                        and not e.get("is_demo")]
+            except Exception:
+                pass
+        return list(dict.fromkeys(out))
 
     def create_artifact(self, step_id, kind, content, evidence_ids,
                         business_ref=None) -> dict:
@@ -2819,8 +3062,11 @@ def _execute_generic(run, plan, ctx) -> dict:
                    "reason": "写动作等待人工审批，批准后执行",
                    "blocked_by": "approval"},
                   step_id=step.step_id, agent_role=step.agent_role)
+            ctx.set_step_status(step.step_id, "blocked",
+                                reason="写动作等待人工审批")
             continue
         ctx.begin_step(step.step_id)
+        _ev_before = len(ctx.step_evidence.get(step.step_id) or [])
         # 工具调用优化（线3）：语义路由排序（描述 embedding+能力标签
         # +历史成功率）决定执行先后，decider 小步仍作首选裁决；无依赖
         # 只读工具并发取证，结果与证据落点保序；本步预算配额不足时
@@ -2884,7 +3130,10 @@ def _execute_generic(run, plan, ctx) -> dict:
                        "detail": str((res or {}).get("error") or "parallel_failed")[:160],
                        "summary": str((res or {}).get("error") or "parallel_failed")[:160],
                        "evidence_summary": {"count": 0, "items": [],
-                                            "sources": []}},
+                                            "sources": []},
+                       "error_kind": "tool_exception", "retryable": True,
+                       "suggested_action": "并行工具失败：串行重试或切换同能力工具",
+                       "fallback_tools": []},
                       step_id=step.step_id, agent_role=step.agent_role)
                 continue
             if not res.ok:
@@ -2912,6 +3161,9 @@ def _execute_generic(run, plan, ctx) -> dict:
                               "note": f"工具 {'、'.join(_failed_tools)} "
                                       "未产出证据，后续补查取证"},
                    "reason": "本步工具失败后补查取证",
+                   # 思考链人话原因（与 reflection.round 同口径呈现）
+                   "human_summary": f"工具 {'、'.join(_failed_tools)} "
+                                    "未产出证据，发起补查取证以补齐缺口",
                    "execution_mode": (plan.scope or {}).get(
                        "execution_mode", "rule")},
                   step_id=step.step_id, agent_role=step.agent_role)
@@ -2927,6 +3179,12 @@ def _execute_generic(run, plan, ctx) -> dict:
                  "based_on_evidence_ids": _consumed,
                  "note": "草稿基于上游步骤证据生成，未对外发送/未上架"},
                 _consumed))
+        # 步降级：本步有取证工具但未产出证据 → degraded（不整步
+        # 消失，后续路线补查与结论缺口节承接）
+        if step.allowed_tools and len(
+                ctx.step_evidence.get(step.step_id) or []) <= _ev_before:
+            ctx.mark_step_degraded(
+                step.step_id, "本步工具未产出证据，降级继续")
         ctx.end_step(step.step_id, step.expected_output)
 
     # 证据不足处置（替代路线引擎）：独立来源 <2 时先诊断缺因，再按
@@ -3023,10 +3281,15 @@ def _execute_generic(run, plan, ctx) -> dict:
             check_sufficient=_route_sufficient,
             on_tool_result=_route_on_result, replan_fn=_route_replan,
             step_id="repair", agent_role="Supervisor",
+            tool_call_budget=ctx.route_tool_call_budget(),
             **_res_admin.executor_kwargs(),
             fatal_exceptions=(_PauseRequested, _CancelRequested,
                               _BudgetExceeded))
-        route_outcome = executor.run(routes, route_ctx)
+        ctx.budget_phase = "route"
+        try:
+            route_outcome = executor.run(routes, route_ctx)
+        finally:
+            ctx.budget_phase = "main"
         evidence_ids.extend(route_outcome["evidence_ids"])
         sources = _independent_sources(ctx, plan)
         repair_attempts = [{
@@ -3062,7 +3325,7 @@ def _execute_generic(run, plan, ctx) -> dict:
             action_required = build_action_required(gaps, repair_attempts,
                                                     missing_items)
     return {"result_quality": ("verified" if not missing_items
-                               else "insufficient_evidence"),
+                               else "partial"),
             "missing_items": missing_items,
             "needs_input": ([m["item"] + "：" + m["hint"]
                              for m in missing_items]
@@ -3072,8 +3335,9 @@ def _execute_generic(run, plan, ctx) -> dict:
             "gap_diagnosis": gaps, "repair_attempts": repair_attempts,
             "route_outcome": route_outcome,
             "action_required": action_required,
+            "degraded_steps": list(ctx.degraded_steps),
             "stop_reason": None if not missing_items
-            else "insufficient_evidence"}
+            else "evidence_gap_downgraded"}
 
 
 def _execute_extra_steps(run, plan, ctx, extra_step_ids) -> dict:
@@ -3104,6 +3368,8 @@ def _execute_extra_steps(run, plan, ctx, extra_step_ids) -> dict:
                    "reason": "写动作等待人工审批，批准后执行",
                    "blocked_by": "approval"},
                   step_id=step.step_id, agent_role=step.agent_role)
+            ctx.set_step_status(step.step_id, "blocked",
+                                reason="写动作等待人工审批")
             continue
         ctx.begin_step(step.step_id)
         for tool in step.allowed_tools:
@@ -3161,30 +3427,167 @@ def _execute_generic_commit(run, plan, ctx, action) -> dict:
 
 # ---------------------------------------------------------------- Critic
 
+# ---------------------------------------------------- 结论分级与回执
+# 证据门禁降级（evidence-gate-downgrade）：终态质量两档 verified/
+# partial；主张逐条带确定性置信度等级；结论永远逐节呈现 claims
+# （带等级）→ gap 节 → risk 节；完成回执四段（结论/置信度/缺口/
+# 触点数）。回执骨架在结论发射时暂存，_complete 时以事件账刷新
+# 触点数后写入 run.completed 载荷。
+
+_RECEIPT_STASH: dict = {}
+
+
+def _touchpoints_of(run_id) -> dict:
+    """回执触点数：输入确认/审批分列，自动填充单列（事件账口径）。"""
+    try:
+        from .agent_evidence_repair import summarize_touchpoints
+        # 事件账口径：优先经 EVENTS 抽象读（与发射同源），回退真实事件库
+        _src = EVENTS if EVENTS is not None else None
+        if _src is None:
+            from . import agent_events as _src
+        events = _src.list_events(run_id, after_seq=0, limit=1000)
+        summary = summarize_touchpoints(events)
+        by_type = summary.get("required_by_type") or {}
+        approval = int(by_type.get("approval") or 0)
+        input_n = sum(int(v) for k, v in by_type.items()
+                      if k != "approval")
+        auto = sum(1 for e in events
+                   if e.get("type") == "input.auto_filled")
+        return {"input": input_n, "approval": approval,
+                "auto_filled": auto}
+    except Exception:
+        return {"input": 0, "approval": 0, "auto_filled": 0}
+
+
+def _build_receipt(claims, gaps, risks, confidence, run_id=None) -> dict:
+    """完成回执四段：结论/置信度/缺口/触点数（run.completed 同构）。"""
+    return {
+        "conclusion": {"claims": claims, "gaps": gaps, "risks": risks},
+        "confidence": confidence,
+        "gaps": gaps,
+        "touchpoints": (_touchpoints_of(run_id) if run_id else
+                        {"input": 0, "approval": 0, "auto_filled": 0}),
+    }
+
+
+def _emit_conclusion_sections(run_id, claims, gaps, risks, mode):
+    """conclusion.delta 逐节：claims（带等级）→ gap 节 → risk 节。"""
+    sec = 0
+    for c in claims or []:
+        sec += 1
+        _emit(run_id, "conclusion.delta",
+              {"section_index": sec, "section_kind": "claim",
+               "claim": c, "claim_text": c.get("text") or "",
+               "evidence_ids": c.get("evidence_ids") or [],
+               "items": [], "execution_mode": mode},
+              agent_role="Critic")
+    sec += 1
+    _emit(run_id, "conclusion.delta",
+          {"section_index": sec, "section_kind": "gap",
+           "claim": None, "items": gaps or [],
+           "claim_text": ("无缺口" if not gaps else
+                          "以下缺口影响结论置信度，已降级标注："
+                          + "；".join(g.get("item", "") for g in gaps)),
+           "evidence_ids": [], "missing": [g.get("item", "")
+                                           for g in (gaps or [])],
+           "execution_mode": mode},
+          agent_role="Critic")
+    sec += 1
+    _emit(run_id, "conclusion.delta",
+          {"section_index": sec, "section_kind": "risk",
+           "claim": None, "items": risks or [],
+           "claim_text": ("无风险标注" if not risks else
+                          "Critic 风险标注："
+                          + "；".join(r.get("text", "")
+                                      for r in risks)[:500]),
+           "evidence_ids": [], "execution_mode": mode},
+          agent_role="Critic")
+    return sec
+
+
+def _is_extraction_evidence(ev: dict) -> bool:
+    src = str((ev or {}).get("source") or "").lower()
+    scope = str((ev or {}).get("quality_scope") or "")
+    return ("crawl" in src or "extract" in src
+            or "待核验" in scope or "抽取" in scope)
+
+
+def _grade_claims(claims, *, evidence_by_id, sources, missing_kinds,
+                  pending_assumptions, unresolved_conflicts,
+                  cost_pending):
+    """主张逐条确定性分级（agent_thinking.grade_claim 同口径）。"""
+    from .agent_thinking import grade_claim
+    graded = []
+    for c in claims or []:
+        refs = c.get("evidence_ids") or []
+        cited = [evidence_by_id.get(r) or {} for r in refs]
+        extraction_only = bool(cited) and all(
+            _is_extraction_evidence(e) for e in cited)
+        kind = str(c.get("artifact_kind") or "")
+        key_claim = kind in ("selection_decision", "profit_interval",
+                             "selection_research_partial")
+        graded_c = grade_claim(
+            required_complete=not (key_claim and missing_kinds),
+            independent_source_count=len(sources),
+            pending_assumptions=pending_assumptions,
+            unresolved_conflicts=unresolved_conflicts,
+            cost_pending=cost_pending and key_claim,
+            extraction_only=extraction_only,
+            cited_sample_count=len(refs))
+        graded.append({**c, "level": graded_c["level"],
+                       "level_basis": graded_c["level_basis"],
+                       "weight": 2 if key_claim else 1})
+    return graded
+
+
 def _run_critic(run, plan, ctx, result) -> dict:
     """Critic 校验：独立来源硬门 + 引用门禁 + 约束复核。
 
     真实链路事件：critic.challenge（逐条质疑）→ critic.revision
     （拦截/剥离无据断言等修正动作）→ critic.completed（终审汇总，
-    带 missing）→ conclusion.emitted（结论带证据引用；被拦截时
-    status=blocked 且 missing 明示缺什么）。禁止瞬间/无据出答案：
-    独立来源 <2 或无带引用断言 → 结论停在证据不足。
+    带 missing）→ conclusion.emitted（结论带证据引用；硬拦截时
+    status=blocked 且 missing 明示缺什么）。禁止无据出答案：
+    无带引用断言或约束违反 → 硬拦截停在证据不足；证据类质疑
+    （来源<2/覆盖率/执行线缺项）→ 降级 partial + 风险标注。
     """
     from .context import assemble_context, coverage_gate
     mode = (plan.scope or {}).get("execution_mode", "rule")
-    # 断言引用只认非演示证据：空样本/演示证据入账不构成结论依据
+    # 断言引用只认非演示证据：空样本/演示证据入账不构成结论依据。
+    # 子运行合并证据经 store 落账：产物引用合并证据 id 时同样有效，
+    # 只认 evidence_local 会把真实引用误判无引用、覆盖率腰斩后整单
+    # 否决（2026-12-17 审计 L1：覆盖率 0.5<0.8）。
     valid_ids = {e["id"] for e in ctx.evidence_local
                  if e.get("id") and not e.get("is_demo")}
+    try:
+        for _e in _store().list_evidence(ctx.run_id, limit=500) or []:
+            if _e.get("evidence_id") and not _e.get("is_demo"):
+                valid_ids.add(_e["evidence_id"])
+    except Exception:
+        pass
     # 断言只认产物自身 evidence_ids（不再以全部证据兜底冒充引用）
     claims, uncited = [], []
     for art in result.get("artifacts") or []:
         refs = [r for r in (art.get("evidence_ids") or []) if r in valid_ids]
         claim = {"text": f"产物 {art.get('kind')}", "evidence_ids": refs,
-                 "artifact_id": art.get("id") or art.get("artifact_id")}
+                 "artifact_id": art.get("id") or art.get("artifact_id"),
+                 "artifact_kind": art.get("kind")}
         (claims if refs else uncited).append(claim)
     evidence_for_ctx = [{"id": e["id"], "kind": e.get("domain"),
                          "title": e.get("summary", ""), "value": "",
                          "is_demo": e.get("is_demo")} for e in ctx.evidence_local]
+    # 合并证据一并入上下文索引，否则引用合并证据的断言在覆盖率
+    # 计算中不可达（与 valid_ids 同口径）
+    _seen_ids = {e["id"] for e in evidence_for_ctx}
+    try:
+        for _e in _store().list_evidence(ctx.run_id, limit=500) or []:
+            _eid = _e.get("evidence_id")
+            if _eid and _eid not in _seen_ids:
+                evidence_for_ctx.append({
+                    "id": _eid, "kind": _e.get("domain"),
+                    "title": _e.get("summary", ""), "value": "",
+                    "is_demo": _e.get("is_demo")})
+    except Exception:
+        pass
     assembled = assemble_context(_instruction(run), evidence_for_ctx,
                                  state={"rounds": len(ctx.completed_steps)})
     gate = coverage_gate(claims + uncited, assembled)
@@ -3255,51 +3658,184 @@ def _run_critic(run, plan, ctx, result) -> dict:
             "detail": f"{len(uncited)} 个产物未引用证据，已剥离为无据产物"
                       "（不计入结论断言）",
             "artifact_ids": [c["artifact_id"] for c in uncited]})
-    passed = gate["passed"] and not challenges and bool(claims)
-    quality = result.get("result_quality") or "partial"
-    missing = []
-    if not passed:
-        quality = "insufficient_evidence"
-        missing = [c["detail"] for c in challenges]
-        if not gate["passed"]:
-            missing.append(gate["note"])
-        missing += [str(m.get("item") or m) + (f"：{m.get('hint') or m.get('import_hint')}"
-                                               if isinstance(m, dict) and (m.get("hint") or m.get("import_hint")) else "")
-                    for m in (result.get("missing_items") or [])]
-        missing = list(dict.fromkeys(missing))
+    # Critic 风险标注（evidence-gate-downgrade）：证据类质疑改为
+    # 风险标注+压低相关主张等级+补证建议，不再整单 blocked；
+    # 硬拦截只保留约束违反（constraint_violation）。无任何带引用
+    # 断言时结论只陈述「无法判断+缺口+行动卡」，不产方向判断，
+    # 写动作不放行（passed=False 阻断审批创建）。终态质量两档：
+    # verified 仅当无质疑/覆盖率达标/无缺项/整单等级高。
+    constraint_block = any(c["issue_type"] == "constraint_violation"
+                           for c in challenges)
+    no_cited_claims = not claims
+    hard_block = constraint_block
+    passed = not constraint_block and not no_cited_claims
+    downgraded = bool(challenges or not gate["passed"] or uncited
+                      or result.get("missing_items"))
+    missing = [c["detail"] for c in challenges]
+    if not gate["passed"]:
+        missing.append(gate["note"])
+    missing += [str(m.get("item") or m) + (f"：{m.get('hint') or m.get('import_hint')}"
+                                           if isinstance(m, dict) and (m.get("hint") or m.get("import_hint")) else "")
+                for m in (result.get("missing_items") or [])]
+    missing = list(dict.fromkeys(missing))
+    # 统一充分性终局复检（与步末反思同口径）：缺项并入缺口清单，
+    # 反思说缺的终局逐项对应，不出现异口径推翻
+    _final_missing_kinds: list = []
+    try:
+        from .agent_thinking import assess_sufficiency as _assess
+        _required_union = sorted({r for s in plan.steps
+                                  for r in (s.required_evidence or [])})
+        _sel_scope = (plan.scope or {}).get("selection") or {}
+        _final = _assess(
+            list(ctx.evidence_local or []), sources,
+            required_evidence=_required_union,
+            loop_kind=(plan.scope or {}).get("loop"),
+            user_cost=_sel_scope.get("cost_cny"),
+            user_price=_sel_scope.get("price_cny"))
+        _final_missing_kinds = _final["missing_kinds"]
+        _known_items = {str(m.get("item") or m)
+                        for m in (result.get("missing_items") or [])}
+        for _md in _final["missing_detail"]:
+            if _md["label"] not in _known_items and \
+                    not any(_md["label"] in k for k in _known_items):
+                missing.append(_md["detail"])
+    except Exception:
+        _final_missing_kinds = []
+    # 穷尽 9 项留痕与缺口节条目（项/缺因/已尝试路线/补齐入口）
+    from .agent_evidence_repair import (build_exhaustion_trace,
+                                        build_gap_items)
+    _route_attempts = ((result.get("route_outcome") or {})
+                       .get("attempts") or [])
+    _budget_reached = bool(
+        (result.get("route_outcome") or {}).get(
+            "budget_reserve_reached")
+        or (getattr(ctx, "repair_budget_exhausted", lambda: False)()))
+    _trace = build_exhaustion_trace(
+        result.get("repair_attempts") or [], _route_attempts,
+        budget_reserve_reached=_budget_reached)
+    _missing_items_merged = list(result.get("missing_items") or [])
+    _seen_items = {str(m.get("item") or m)
+                   for m in _missing_items_merged}
+    try:
+        for _md in _final["missing_detail"]:
+            if _md["label"] not in _seen_items:
+                _missing_items_merged.append(
+                    {"item": _md["label"], "hint": _md["detail"]})
+                _seen_items.add(_md["label"])
+    except Exception:
+        pass
+    gaps = build_gap_items(_missing_items_merged,
+                           result.get("gap_diagnosis") or [],
+                           _trace, result.get("action_required"))
+    # 主张逐条分级与整单置信度
+    _evidence_by_id = {e.get("id"): e for e in ctx.evidence_local or []
+                       if e.get("id")}
+    try:
+        for _e in _store().list_evidence(ctx.run_id, limit=500) or []:
+            _evidence_by_id.setdefault(
+                _e.get("evidence_id"),
+                {"source": _e.get("source"),
+                 "quality_scope": _e.get("quality_scope"),
+                 "is_demo": _e.get("is_demo")})
+    except Exception:
+        pass
+    _pending_assumptions = 0
+    try:
+        # 终审前以当前证据账本再验证一轮假设：审批续跑重建 ctx 时
+        # 登记表可能回退到计划期状态，已有证据能验证的假设不得
+        # 以 pending 误压等级（与步末反思同一 verify_all 口径）
+        ctx.thinking_assumptions.verify_all(
+            list(ctx.evidence_local or []), plan)
+        # 只计实质假设（受影响步在本计划内或数值型）：范围默认
+        # 不封顶主张等级，否则 verified 永不可达（集成验收实证）
+        _pending_assumptions = len(
+            ctx.thinking_assumptions.pending_material())
+    except Exception:
+        pass
+    _cost_pending = any(
+        str(e.get("source")) == "merchant_default_cost"
+        for e in ctx.evidence_local or [])
+    graded_claims = _grade_claims(
+        claims, evidence_by_id=_evidence_by_id, sources=sources,
+        missing_kinds=_final_missing_kinds,
+        pending_assumptions=_pending_assumptions,
+        unresolved_conflicts=len(_pending_replan),
+        cost_pending=_cost_pending)
+    from .agent_thinking import overall_confidence
+    confidence = overall_confidence(
+        graded_claims, independent_source_count=len(sources),
+        citation_coverage=gate["citation_coverage"],
+        pending_assumptions=_pending_assumptions,
+        missing_count=len(_final_missing_kinds))
+    # 风险节：证据类质疑标注（压低等级已由分级体现）+ 覆盖率质疑
+    risks = []
+    for ch in challenges:
+        _risk = {"text": ch["detail"],
+                 "severity": ch.get("severity") or "medium",
+                 "issue_type": ch.get("issue_type"),
+                 "suggested_evidence": ch.get("suggested_evidence")}
+        _target = str(ch.get("target_claim") or "")
+        for _i, _c in enumerate(graded_claims):
+            if _target and _target in str(_c.get("text") or ""):
+                _risk["claim_index"] = _i
+                break
+        risks.append(_risk)
+    if not gate["passed"]:
+        risks.append({"text": gate["note"], "severity": "medium",
+                      "issue_type": "citation_coverage",
+                      "suggested_evidence": "无引用主张已标推测/剥离，"
+                                            "有引用主张正常放行"})
+    # 无带引用断言：只陈述无法判断（非方向性断言），不产方向判断
+    # 回执与结论事件共用同一主张形状（weight 为内部加权，不外发）
+    display_claims = [{k: v for k, v in c.items() if k != "weight"}
+                      for c in graded_claims]
+    if no_cited_claims:
+        display_claims = [{
+            "text": "当前无法判断：无真实证据支持方向性结论，"
+                    "缺口与补齐入口见缺口清单",
+            "evidence_ids": [], "level": "low",
+            "level_basis": ["无带引用断言，不产方向判断"],
+            "weight": 2}]
+        confidence = {"level": "low",
+                      "basis": confidence["basis"]}
+    quality = ("verified" if (passed and not downgraded
+                              and not _final_missing_kinds
+                              and confidence["level"] == "high")
+               else "partial")
+    if constraint_block:
         revisions.append({
             "action": "block_conclusion",
-            "detail": "Critic 门禁未通过，结论停在证据不足：" + "；".join(missing)[:300]})
-    elif quality == "verified" and uncited:
-        quality = "partial"
+            "detail": "Critic 硬拦截（约束违反）：相关动作被拦截，"
+                      "结论以 partial 呈现约束风险：" +
+                      "；".join(missing)[:300]})
+    elif downgraded or no_cited_claims:
+        revisions.append({
+            "action": "downgrade_conclusion",
+            "detail": "证据类质疑降级标注：结论以 partial 呈现，"
+                      "质疑写入风险/缺口节并压低相关主张等级：" +
+                      "；".join(missing)[:300]})
     cited_union = sorted({r for c in claims for r in c["evidence_ids"]})
+    receipt = _build_receipt(display_claims, gaps, risks, confidence,
+                             run_id=ctx.run_id)
+    _RECEIPT_STASH[ctx.run_id] = receipt
     for ch in challenges:
         _emit(ctx.run_id, "critic.challenge", {**ch, "execution_mode": mode},
               agent_role="Critic")
     for rev in revisions:
         _emit(ctx.run_id, "critic.revision", {**rev, "execution_mode": mode},
               agent_role="Critic")
-    # 结论分节增量（丝滑度 S6）：通过门禁的 claims 逐条发
-    # conclusion.delta（带证据引用），前端逐节渲染；未通过时发
-    # 一条 missing 节明示缺什么。顺序：challenge/revision →
-    # delta×N → critic.completed → conclusion.emitted（权威汇总）。
-    if passed:
-        for _i, _c in enumerate(claims, start=1):
-            _emit(ctx.run_id, "conclusion.delta",
-                  {"section_index": _i, "claim_text": _c["text"],
-                   "evidence_ids": _c["evidence_ids"],
-                   "section_kind": "claim", "execution_mode": mode},
-                  agent_role="Critic")
-    else:
-        _emit(ctx.run_id, "conclusion.delta",
-              {"section_index": 1,
-               "claim_text": "证据不足，结论暂不能成立，缺失："
-                             + "；".join(missing)[:500],
-               "evidence_ids": [], "section_kind": "missing",
-               "missing": missing, "execution_mode": mode},
-              agent_role="Critic")
+    # 结论分节：claims（带等级）→ gap 节 → risk 节，永远逐节呈现
+    _emit_conclusion_sections(ctx.run_id, display_claims, gaps, risks,
+                              mode)
     _emit(ctx.run_id, "critic.completed",
-          {"passed": passed, "reasons": missing,
+          {"passed": passed, "downgraded": downgraded,
+           "hard_block": hard_block,
+           "constraint_block": constraint_block,
+           "no_cited_claims": no_cited_claims,
+           "risk_notes": [c["detail"] for c in challenges],
+           "risks": risks, "gaps": gaps,
+           "confidence": confidence,
+           "reasons": missing,
            "citation_coverage": gate["citation_coverage"],
            "citation_coverage_assertive": 1.0 if claims else 0.0,
            "challenge_count": len(challenges),
@@ -3312,14 +3848,23 @@ def _run_critic(run, plan, ctx, result) -> dict:
            "evidence_ids": cited_union, "missing": missing,
            "result_quality": quality, "execution_mode": mode},
           agent_role="Critic")
-    _status = ("blocked" if not passed else
+    _status = ("blocked" if constraint_block else
                "awaiting_approval" if result.get("pending_approval")
                else "concluded")
+    _stop_reason = result.get("stop_reason")
+    if _stop_reason == "insufficient_evidence":
+        _stop_reason = "evidence_gap_downgraded"
     _emit(ctx.run_id, "conclusion.emitted",
-          {"status": _status, "verdict": quality,
+          {"status": _status, "verdict": quality, "quality": quality,
+           "confidence": confidence,
            "execution_mode": mode, "evidence_ids": cited_union,
-           "claims": [{"text": c["text"], "evidence_ids": c["evidence_ids"]}
-                      for c in claims[:10]],
+           "claims": [{k: c.get(k) for k in
+                       ("text", "evidence_ids", "level", "level_basis",
+                        "artifact_id", "artifact_kind")}
+                      for c in display_claims[:20]],
+           "gaps": gaps, "risks": risks,
+           "exhaustion_trace": _trace,
+           "receipt": receipt,
            "citation_coverage_assertive": 1.0 if claims else 0.0,
            "independent_source_count": len(sources),
            "memory_citations": (getattr(ctx.plan, "scope", None) or {}).get(
@@ -3333,12 +3878,19 @@ def _run_critic(run, plan, ctx, result) -> dict:
                             .get("options") and [
                                 f"去{(result.get('action_required') or {}).get('entry_label')}"
                                 f"（{(result.get('action_required') or {}).get('entry_path')}）补齐后重跑",
-                                "或按现有证据接受有界结论（证据不足+缺什么）"]
+                                "或按现有证据接受降级结论（缺口与置信度见回执）"]
                             or []),
-           "stop_reason": result.get("stop_reason")},
+           "stop_reason": _stop_reason},
           agent_role="Critic")
-    return {"passed": passed, "quality": quality, "gate": gate,
+    return {"passed": passed, "downgraded": downgraded,
+            "hard_block": hard_block,
+            "constraint_block": constraint_block,
+            "no_cited_claims": no_cited_claims,
+            "quality": quality, "gate": gate,
             "challenges": challenges, "missing": missing,
+            "gaps": gaps, "risks": risks, "claims": display_claims,
+            "confidence": confidence, "receipt": receipt,
+            "exhaustion_trace": _trace,
             "evidence_ids": cited_union,
             "independent_sources": sources}
 
@@ -3388,12 +3940,19 @@ def _opt(value, label, recommended=False, action="reply"):
             "action": action}
 
 
-def _clarification_spec(clarifications, missing_items, kind):
+def _clarification_spec(clarifications, missing_items, kind,
+                        has_keyword=False):
     """按缺口类型生成选项/推荐值/自动填充动作（确定性口径）。
 
     每项必带 recommended 推荐值：可填项直接填推荐值继续；
-    不可编造项（成本/价格/品类）推荐动作为「按证据不足出结论」
-    立即收尾。options 含推荐项标记，allow_other 恒 True（Other 自填）。
+    不可编造项（真实价格样本）推荐动作为「按证据不足出结论」。
+    品类已在指令/计划中明示时（has_keyword）不得因问题文本提到
+    「品类」二字就零执行收尾——子品类/平台/国家按国内主流假设
+    ·待确认继续（2026-12-17 审计 S2/S3：指令品类明确却被误判
+    品类缺失，0 工具 0 证据直接拒绝）。成本缺失先按商家记忆/
+    默认成本·待确认自动填充继续测算（选品闭环已有此机制），
+    计划期收尾会抢占自动填充。options 含推荐项标记，
+    allow_other 恒 True（Other 自填）。
     """
     texts = "；".join(str(c) for c in (clarifications or []))
     items = [str(m.get("item") or "") if isinstance(m, dict) else str(m)
@@ -3433,16 +3992,20 @@ def _clarification_spec(clarifications, missing_items, kind):
         return {
             "field": "商家成本",
             "options": [
-                _opt("conclude", "按证据不足出结论", recommended=True,
-                     action="conclude"),
+                _opt("default_cost", "按默认成本·待确认继续测算",
+                     recommended=True),
                 _opt("provide_cost", "补充单件成本后继续测算（如：成本 60 元）"),
+                _opt("conclude", "按证据不足出结论", action="conclude"),
             ],
-            "recommended_value": "conclude",
-            "auto_action": "conclude_insufficient",
-            "assumption": {"missing": ["商家成本"]},
-            "auto_fill_reason": "商家成本不可编造，已按推荐以证据不足结论"
-                                "收尾；补充成本后可续跑利润测算",
-            "default_assumption": "已按证据不足出结论，缺失项：商家成本（assumed）",
+            "recommended_value": "default_cost",
+            "auto_action": "continue_with_assumption",
+            "assumption": {"cost_basis": "merchant_default_pending",
+                           "missing": ["商家成本"]},
+            "auto_fill_reason": "商家成本未提供，已按推荐先查商家记忆/"
+                                "成本配置、缺失时用默认成本·待确认继续"
+                                "测算（利润结论封顶降级并明示），补充真实"
+                                "成本后可复评",
+            "default_assumption": "成本按默认成本·待确认自动填充继续（assumed）",
         }
     if "真实价格" in blob or "带价" in blob or "价格样本" in blob:
         return {
@@ -3461,6 +4024,26 @@ def _clarification_spec(clarifications, missing_items, kind):
             "default_assumption": "已按证据不足出结论，缺失项：真实价格样本（assumed）",
         }
     if "关键词" in blob or "品类" in blob:
+        if has_keyword:
+            # 指令/计划已明品类：问题多为子品类/平台/国家等细化项，
+            # 按国内主流假设·待确认继续取证，结论明示假设
+            return {
+                "field": "品类细化（子品类/平台/国家）",
+                "options": [
+                    _opt("continue", "按指令品类继续，细化项按国内主流假设·待确认",
+                         recommended=True),
+                    _opt("provide_keyword", "补充子品类/平台/国家后继续"),
+                    _opt("conclude", "按证据不足出结论", action="conclude"),
+                ],
+                "recommended_value": "continue",
+                "auto_action": "continue_with_assumption",
+                "assumption": {"category_refinement":
+                               "domestic_mainstream_pending"},
+                "auto_fill_reason": "指令品类已明确，已按推荐以该品类继续"
+                                    "取证；子品类/平台/国家按国内主流假设"
+                                    "·待确认，结论中明示，可事后补充修改",
+                "default_assumption": "品类按指令执行，细化项国内主流假设·待确认（assumed）",
+            }
         return {
             "field": "品类/产品关键词",
             "options": [
@@ -3508,7 +4091,14 @@ def build_clarification_payload(clarifications, *, missing_items=None,
     clarifications = [str(c) for c in (clarifications or []) if str(c).strip()]
     if not clarifications:
         clarifications = ["需要补充信息后才能继续"]
-    spec = _clarification_spec(clarifications, missing_items, kind)
+    _scope = (plan.scope or {}) if plan is not None else {}
+    _keyword = ((_scope.get("selection") or {}).get("keyword")
+                or _scope.get("keyword") or "")
+    # 只认计划作用域已抽取的关键词：指令非空不等于品类已明
+    # （模糊目标同样有指令文本，误判会让无品类任务空转取证）
+    _has_keyword = bool(str(_keyword).strip())
+    spec = _clarification_spec(clarifications, missing_items, kind,
+                               has_keyword=_has_keyword)
     timeout_s = _clarification_timeout_s()
     now = datetime.now(timezone.utc)
     questions = [{
@@ -3624,16 +4214,18 @@ def _raise_clarification(run_id, clarifications, *, missing_items=None,
 
 def _conclude_insufficient_now(run_id, plan, *, missing, missing_items=None,
                                completed_steps=None, emit_conclusion=True,
-                               stop_reason="insufficient_evidence",
+                               stop_reason="evidence_gap_downgraded",
                                gap_diagnosis=None, repair_attempts=None,
                                action_required=None):
-    """证据不足立即收尾：结论（带处置摘要）+ 行动卡 + skipped + 终结。
+    """证据缺项降级收尾（终态两档制）：partial 结论 + 回执四段。
 
-    拒绝是最后手段：结论必须附缺什么/为什么缺/已尝试修复清单/
-    用户下一步（带入口）；行动卡事件 evidence.action_required
-    引导补齐或接受有界结论，touchpoint 标注供人工触点统计。
+    不再有证据不足拒绝终态：结论只陈述「无法判断+缺口+已尝试
+    路线」，用户侧缺项附行动卡（与部分结论同屏，不单独成终态）；
+    未执行步记 degraded（证据缺项降级），skipped 仅约束禁止步。
     """
     mode = (plan.scope or {}).get("execution_mode", "rule") if plan else "rule"
+    if stop_reason == "insufficient_evidence":
+        stop_reason = "evidence_gap_downgraded"
     if action_required is None:
         from .agent_evidence_repair import (build_action_required,
                                             classify_selection_gaps,
@@ -3650,53 +4242,103 @@ def _conclude_insufficient_now(run_id, plan, *, missing, missing_items=None,
                             for a in g.get("repair_actions", [])],
             "max_repair_rounds": 3,
             "touchpoint": _tp("none", False, True, "自动排查")})
+    gaps_diag = gap_diagnosis or []
+    _user_side = any(g.get("user_side") for g in gaps_diag
+                     if isinstance(g, dict)) or bool(action_required)
+    from .agent_evidence_repair import (build_exhaustion_trace,
+                                        build_gap_items)
+    _trace = build_exhaustion_trace(repair_attempts or [])
+    _gap_items = build_gap_items(
+        missing_items or [{"item": m} for m in (missing or [])],
+        gaps_diag, _trace, action_required)
+    _claims = [{
+        "text": "当前无法判断：证据缺项未补齐，不产方向性结论，"
+                "缺口与补齐入口见缺口清单",
+        "evidence_ids": [], "level": "low",
+        "level_basis": ["无带引用断言，不产方向判断"], "weight": 2}]
+    _confidence = {"level": "low",
+                   "basis": ["无带引用断言，不产方向判断",
+                             f"缺口 {len(_gap_items)} 项"]}
+    _risks = [{"text": f"缺口「{g['item']}」未补齐：{g['cause']}",
+               "severity": "high", "issue_type": "evidence_insufficient"}
+              for g in _gap_items]
+    receipt = _build_receipt(_claims, _gap_items, _risks, _confidence,
+                             run_id=run_id)
+    _RECEIPT_STASH[run_id] = receipt
     if emit_conclusion:
-        # 结论分节增量（丝滑度 S6）：证据不足收尾同样先发 missing 节
-        _emit(run_id, "conclusion.delta",
-              {"section_index": 1,
-               "claim_text": "证据不足，结论暂不能成立，缺失："
-                             + "；".join(str(m) for m in (missing or []))[:500],
-               "evidence_ids": [], "section_kind": "missing",
-               "missing": missing or [], "execution_mode": mode},
-              agent_role="Critic")
+        _emit_conclusion_sections(run_id, _claims, _gap_items, _risks,
+                                  mode)
         _emit(run_id, "conclusion.emitted", {
-            "status": "blocked", "verdict": "insufficient_evidence",
+            "status": "concluded", "verdict": "partial",
+            "quality": "partial", "confidence": _confidence,
             "execution_mode": mode, "evidence_ids": [],
-            "claims": [], "citation_coverage_assertive": 0.0,
+            "claims": _claims, "gaps": _gap_items, "risks": _risks,
+            "exhaustion_trace": _trace, "receipt": receipt,
+            "citation_coverage_assertive": 0.0,
             "independent_source_count": 0,
-            "missing": missing, "result_quality": "insufficient_evidence",
-            "gap_diagnosis": gap_diagnosis or [],
+            "missing": missing, "result_quality": "partial",
+            "gap_diagnosis": gaps_diag,
             "repair_attempts": repair_attempts or [],
             "action_required": action_required,
             "next_actions": [
                 f"去{action_required.get('entry_label')}"
                 f"（{action_required.get('entry_path')}）补齐后重跑",
-                "或按现有证据接受有界结论（证据不足+缺什么）"],
+                "或按现有证据接受降级结论（缺口与置信度见回执）"],
             "stop_reason": stop_reason, "auto_filled": True},
             agent_role="Critic")
-    _emit(run_id, "evidence.action_required", {
-        **action_required, "execution_mode": mode})
-    _emit_steps_skipped(run_id, plan, completed_steps or [],
-                        "证据不足按推荐结论收尾，未执行")
-    _complete(run_id, ResultQuality.insufficient_evidence.value,
+    # 行动卡仅当缺项属用户侧时发出（与部分结论同屏）
+    if _user_side and action_required:
+        _emit(run_id, "evidence.action_required", {
+            **action_required, "execution_mode": mode})
+    _emit_steps_degraded(run_id, plan, completed_steps or [],
+                         "证据缺项降级收尾，未全量执行")
+    _complete(run_id, ResultQuality.partial.value,
               stop_reason=stop_reason,
               extra={"missing_items": missing_items or [],
                      "missing": missing, "auto_filled": True,
-                     "gap_diagnosis": gap_diagnosis or [],
+                     "gap_diagnosis": gaps_diag,
                      "repair_attempts": repair_attempts or [],
                      "action_required": action_required,
                      "completed_steps": list(completed_steps or [])})
 
 
+def _emit_steps_degraded(run_id, plan, completed_steps, reason,
+                         degraded_steps=None):
+    """未执行步记 degraded（证据缺项降级）并刷新 plan.updated。"""
+    done = set(completed_steps or [])
+    degraded = set(degraded_steps or [])
+    if plan is None:
+        return
+    statuses = {}
+    for step in plan.steps:
+        if step.step_id in done:
+            statuses[step.step_id] = (
+                "degraded" if step.step_id in degraded else "completed")
+        else:
+            statuses[step.step_id] = "degraded"
+            _emit(run_id, "step.degraded",
+                  {"step_id": step.step_id, "reason": reason,
+                   "human_summary": f"步骤「{step.title}」因证据缺项"
+                                    "降级收尾，未全量执行"},
+                  step_id=step.step_id, agent_role=step.agent_role)
+    _emit_plan_updated(run_id, plan, statuses, reason=reason)
+
+
 def _emit_steps_skipped(run_id, plan, completed_steps, reason):
+    """约束/决策禁止步 skipped（证据缺项步走 _emit_steps_degraded）。"""
     done = set(completed_steps or [])
     if plan is None:
         return
+    statuses = {}
     for step in plan.steps:
-        if step.step_id not in done:
+        if step.step_id in done:
+            statuses[step.step_id] = "completed"
+        else:
+            statuses[step.step_id] = "skipped"
             _emit(run_id, "step.skipped",
                   {"step_id": step.step_id, "reason": reason},
                   step_id=step.step_id, agent_role=step.agent_role)
+    _emit_plan_updated(run_id, plan, statuses, reason=reason)
 
 
 def handle_clarification_timeout(run_id, now=None) -> dict:
@@ -3753,6 +4395,8 @@ def handle_clarification_timeout(run_id, now=None) -> dict:
                        expected_version=int(fresh.get("version") or 1),
                        event_payload={
                            "reason": "clarification_auto_filled",
+                           "human_summary": "因为历史等待运行信息不足，"
+                                            "已按推荐值自动填充继续执行",
                            "rationale": "历史等待运行按推荐值自动填充继续："
                                         + str(payload.get("default_assumption") or ""),
                            "execution_mode": (plan.scope or {}).get(
@@ -3995,32 +4639,111 @@ def _emit_budget_conclusion(run_id, extra=None):
                 if _eid:
                     _ev_ids.append(_eid)
         _steps_txt = "、".join(_completed) if _completed else "（无）"
-        _emit(run_id, "conclusion.delta",
-              {"section_index": 1,
-               "claim_text": f"任务预算已耗尽，按已完成步骤（{_steps_txt}）"
-                             f"与已收集证据（{len(_ev_ids)} 条）给出部分结论；"
-                             "未执行部分未下结论，可提高预算后重跑续完。",
-               "evidence_ids": _ev_ids[:20], "section_kind": "budget",
-               "missing": ["预算耗尽，未执行步骤的结论缺失"],
-               "execution_mode": "rule"},
-              agent_role="Critic")
+        _claims = [{
+            "text": f"任务预算已耗尽，按已完成步骤（{_steps_txt}）"
+                    f"与已收集证据（{len(_ev_ids)} 条）给出部分结论；"
+                    "未执行部分未下结论，可提高预算后重跑续完。",
+            "evidence_ids": _ev_ids[:20], "level": "low",
+            "level_basis": ["预算耗尽，结论基于已收集证据降级呈现"],
+            "weight": 1}]
+        _gaps = [{"item": "预算耗尽，未执行步骤的结论缺失",
+                  "cause": "任务预算（工具调用/步数/时长）已耗尽，"
+                           "结论步已优先产出降级结论",
+                  "attempted_routes": ["预算预留：stopped_for_conclusion"],
+                  "entry": "agent-workbench", "user_side": True}]
+        _risks = [{"text": "未执行步骤的结论缺失，结论完整性受限",
+                   "severity": "medium",
+                   "issue_type": "budget_exceeded"}]
+        _confidence = {"level": "low",
+                       "basis": ["预算耗尽，基于已收集证据降级结论"]}
+        receipt = _build_receipt(_claims, _gaps, _risks, _confidence,
+                                 run_id=run_id)
+        _RECEIPT_STASH[run_id] = receipt
+        _emit_conclusion_sections(run_id, _claims, _gaps, _risks,
+                                  "rule")
         _emit(run_id, "conclusion.emitted",
               {"status": "concluded", "verdict": "partial",
+               "quality": "partial", "confidence": _confidence,
                "execution_mode": "rule", "evidence_ids": _ev_ids[:20],
-               "claims": [], "citation_coverage_assertive": 0.0,
+               "claims": _claims, "gaps": _gaps, "risks": _risks,
+               "receipt": receipt,
+               "citation_coverage_assertive": 0.0,
                "independent_source_count": 0,
                "missing": ["预算耗尽，未执行步骤的结论缺失"],
                "result_quality": "partial",
                "stop_reason": "budget_exceeded",
                "completed_steps": _completed},
               agent_role="Critic")
+        # 未执行步记 degraded 并刷新计划状态表
+        try:
+            _run = _store().get_run(run_id) or {}
+            _plan_data = _as_dict(_run.get("plan")
+                                  or _run.get("plan_json"))
+            if _plan_data:
+                _emit_steps_degraded(
+                    run_id, Plan.model_validate(_plan_data), _completed,
+                    "预算耗尽，降级收尾")
+        except Exception:
+            pass
     except Exception:
         pass
 
 
+def _receipt_for_completion(run_id, quality, extra) -> dict:
+    """run.completed 回执：优先结论发射时暂存骨架，触点数以事件
+    账刷新；无暂存时按 extra 缺项构建最小四段回执（不留空）。"""
+    receipt = _RECEIPT_STASH.pop(run_id, None)
+    if receipt is None:
+        extra = extra or {}
+        _missing_items = extra.get("missing_items") or []
+        _gaps = []
+        try:
+            from .agent_evidence_repair import (build_exhaustion_trace,
+                                                build_gap_items)
+            _trace = build_exhaustion_trace(
+                extra.get("repair_attempts") or [])
+            _gaps = build_gap_items(_missing_items,
+                                    extra.get("gap_diagnosis") or [],
+                                    _trace,
+                                    extra.get("action_required"))
+        except Exception:
+            _gaps = [{"item": str(m.get("item") or m),
+                      "cause": "证据缺项", "attempted_routes": [],
+                      "entry": "", "user_side": False}
+                     for m in _missing_items]
+        _claims = []
+        try:
+            from . import agent_events as _ev
+            for _e in _ev.list_events(run_id, after_seq=0, limit=1000):
+                if _e.get("type") == "conclusion.emitted":
+                    _p = _e.get("payload") or {}
+                    _claims = _p.get("claims") or []
+                    if _p.get("receipt"):
+                        receipt = _p["receipt"]
+        except Exception:
+            pass
+        if receipt is None:
+            _level = "high" if quality == "verified" else "medium" \
+                if _claims else "low"
+            receipt = _build_receipt(
+                _claims, _gaps, [],
+                {"level": _level,
+                 "basis": ["回执按终态事件账构建"]}, run_id=run_id)
+    receipt = dict(receipt)
+    receipt["touchpoints"] = _touchpoints_of(run_id)
+    return receipt
+
+
 def _complete(run_id, quality, stop_reason=None, extra=None):
+    if stop_reason == "insufficient_evidence":
+        stop_reason = "evidence_gap_downgraded"
+    if quality == "insufficient_evidence":
+        quality = "partial"
     if stop_reason == "budget_exceeded":
         _emit_budget_conclusion(run_id, extra)
+    receipt = _receipt_for_completion(run_id, quality, extra)
+    event_payload = {**(extra or {}), "result_quality": quality,
+                     "receipt": receipt}
     payload = {"result_quality": quality}
     if stop_reason:
         payload["stop_reason"] = stop_reason
@@ -4029,7 +4752,7 @@ def _complete(run_id, quality, stop_reason=None, extra=None):
     try:
         _transition(run_id, RunStatus.completed,
                     result_quality=quality, stop_reason=stop_reason,
-                    event_payload=extra or {})
+                    event_payload=event_payload)
     except TypeError:
         _transition(run_id, RunStatus.completed, **payload)
     # 线6 记忆沉淀：任务终结时提取事实/决策记忆 + 线程摘要（失败不阻断）
@@ -4153,6 +4876,11 @@ def _selection_route_detour(run, plan, ctx, result) -> dict:
     prior_attempts = list(result.get("repair_attempts") or [])
     attempted_signatures = set()
     for a in prior_attempts:
+        # 非取证探针（区间测算/预算预留）不算已尝试取证签名，
+        # 否则误杀同词取证路线（如 cache_refresh）
+        if a.get("action") in ("assumption_interval_estimation",
+                               "budget_reserve"):
+            continue
         tool = a.get("tool") or "selection.analyze"
         kw_a = a.get("keyword") or keyword
         mkt_a = a.get("market") or scope.get("market") or "both"
@@ -4242,10 +4970,15 @@ def _selection_route_detour(run, plan, ctx, result) -> dict:
         check_sufficient=_sufficient, on_tool_result=_on_result,
         cost_lookup=_cost_lookup, precedent_fn=_precedent,
         step_id="research", agent_role="Supervisor",
+        tool_call_budget=ctx.route_tool_call_budget(),
         **_resilience_executor_kwargs(),
         fatal_exceptions=(_PauseRequested, _CancelRequested,
                           _BudgetExceeded))
-    outcome = executor.run(routes, route_ctx)
+    ctx.budget_phase = "route"
+    try:
+        outcome = executor.run(routes, route_ctx)
+    finally:
+        ctx.budget_phase = "main"
     detour_evidence_ids = outcome["evidence_ids"]
     merged_attempts = prior_attempts + [{
         "gap_kind": a.get("gap_kind"), "action": a.get("action"),
@@ -4258,8 +4991,21 @@ def _selection_route_detour(run, plan, ctx, result) -> dict:
         result = dict(result)
         result["repair_attempts"] = merged_attempts
         result["route_outcome"] = outcome
+        # 来源缺口已被路线补齐（热点源等入账后独立来源≥2）：清除
+        # 缺失项，否则 Critic 以 missing_items 非空一票否决，补查
+        # 成果再次被判定层吞掉（2026-12-17 审计 S3/L2）。
+        _srcs = _independent_sources(ctx, plan)
+        _missing = [m for m in (result.get("missing_items") or [])
+                    if not (len(_srcs) >= 2 and isinstance(m, dict)
+                            and m.get("item") == "独立证据来源")]
+        result["missing_items"] = _missing
+        if not _missing:
+            result["needs_input"] = None
+            result["stop_reason"] = None
+            result["action_required"] = None
+            return result
         result["action_required"] = build_action_required(
-            gaps, merged_attempts, result.get("missing_items") or [])
+            gaps, merged_attempts, _missing)
         return result
 
     # 绕行补齐：续跑利润测算 → go/no-go → 物料草稿（闭环 B 同口径）
@@ -4272,6 +5018,11 @@ def _selection_route_detour(run, plan, ctx, result) -> dict:
     cost = state["user_cost"] or prov.get("cost_cny")
     evidence_ids = list(detour_evidence_ids)
     profit = None
+    # 降级步重开：首轮降级执行的 profit/decision 在证据补齐后
+    # 全量重跑（降级产物保留在产物库，全量结论 supersede）
+    for _sid in ("profit", "decision", "listing_draft"):
+        if _sid in ctx.degraded_steps:
+            ctx.reopen_step(_sid)
     ctx.begin_step("profit")
     if price and cost:
         pres = ctx.call_tool("profit", "selection.calc_profit",
@@ -4314,13 +5065,21 @@ def _selection_route_detour(run, plan, ctx, result) -> dict:
     ctx.end_step("decision", "go" if go else "no-go")
     artifacts = [dec_art]
     pending = None
-    if go:
+    _instruction = str(run.get("instruction") or run.get("goal") or "")
+    listing_intent = any(k in _instruction for k in
+                         ("上架", "物料", "文案", "标题", "详情页", "主图"))
+    if go or listing_intent:
         ctx.begin_step("listing_draft")
         listing = {"keyword": keyword, "status": "draft_not_listed",
                    "title_suggestion": f"{top.get('name') or keyword}",
                    "price_cny": price, "cost_cny": cost,
                    "selling_points": ["基于真实价格带与利润测算生成，规格参数待商家确认"],
-                   "note": "上架物料草稿：未自动上架，商家确认规格/图片后手动上架"}
+                   "note": ("上架物料草稿：未自动上架，商家确认规格/图片后手动上架"
+                            if go else
+                            "上架物料草稿（内部评估）：go/no-go 结论为 no-go"
+                            "（利润未达门槛），草稿仅供内部评估，未自动上架；"
+                            "如仍决定上架请先复核成本与定价"),
+                   "go": go}
         list_art = ctx.create_artifact("listing_draft", "listing_draft",
                                        listing, evidence_ids)
         artifacts.append(list_art)
@@ -4341,7 +5100,8 @@ def _selection_route_detour(run, plan, ctx, result) -> dict:
             "needs_input": None, "pending_approval": pending,
             "artifacts": artifacts, "gap_diagnosis": gaps,
             "repair_attempts": merged_attempts, "route_outcome": outcome,
-            "skipped_steps": [] if go else ["listing_draft", "deliver"],
+            "skipped_steps": ([] if (go or listing_intent)
+                              else ["listing_draft", "deliver"]),
             "skip_reason": "go/no-go 结论为 no-go，未生成上架物料",
             "stop_reason": None}
 
@@ -4505,6 +5265,14 @@ def _execute_run_impl(run_id: str) -> None:
                                          "improvement_actions",
                                          "passed")},
                            "validation_errors": errors})
+        try:
+            plan.plan_version = int(
+                (store.get_run(run_id) or {}).get("plan_version")
+                or plan.plan_version)
+        except Exception:
+            pass
+        _emit_plan_updated(run_id, plan, {},
+                           reason="计划已生成，步骤待执行")
         _sync_model_snapshot_mode(run_id, plan)
         if errors and not plan.clarifications:
             _transition(run_id, RunStatus.failed,
@@ -4534,6 +5302,9 @@ def _execute_run_impl(run_id: str) -> None:
                            expected_version=int(fresh_run.get("version") or 1),
                            event_payload={
                                "reason": "clarification_auto_filled",
+                               "human_summary": "因为计划信息不足，"
+                                                "已按推荐值自动填充"
+                                                "继续执行（问题卡可改）",
                                "rationale": "澄清已按推荐值自动填充继续："
                                             + str(out["payload"].get(
                                                 "default_assumption") or ""),
@@ -4544,6 +5315,14 @@ def _execute_run_impl(run_id: str) -> None:
                                "assumed": True,
                                "diff": {"added": [], "skipped": [],
                                         "rerun": []}})
+            try:
+                plan.plan_version = int(
+                    (store.get_run(run_id) or {}).get("plan_version")
+                    or plan.plan_version)
+            except Exception:
+                pass
+            _emit_plan_updated(run_id, plan, {},
+                               reason="澄清自动填充后计划已更新")
     # 补充信息恢复：checkpoint 标 needs_input 时先重规划吸收新上下文
     if checkpoint.get("needs_input"):
         _emit(run_id, "input.received", {"reason": "用户补充条件后恢复"})
@@ -4584,23 +5363,31 @@ def _execute_run_impl(run_id: str) -> None:
                     else ResultQuality.partial.value)
         _evidence_ids = [e.get("id") for e in ctx.evidence_local
                          if e.get("id")]
-        if _evidence_ids:
-            _emit(run_id, "conclusion.delta",
-                  {"section_index": 1,
-                   "claim_text": "已批准动作已执行并落回执",
-                   "evidence_ids": _evidence_ids[:10],
-                   "section_kind": "claim",
-                   "execution_mode": (plan.scope or {}).get(
-                       "execution_mode", "rule")},
-                  agent_role="Critic")
+        _mode = (plan.scope or {}).get("execution_mode", "rule")
+        _claims = ([{"text": "已批准动作已执行并落回执",
+                     "evidence_ids": _evidence_ids[:10],
+                     "level": ("high" if _quality == "verified"
+                               else "medium"),
+                     "level_basis": [
+                         f"独立来源 {len(_sources)} 个",
+                         "写动作已经人工批准并执行，回执已落账"],
+                     "weight": 1}] if _evidence_ids else [{
+                     "text": "当前无法判断：已执行回执无证据引用",
+                     "evidence_ids": [], "level": "low",
+                     "level_basis": ["无带引用断言"], "weight": 1}])
+        _confidence = {"level": _claims[0]["level"],
+                       "basis": _claims[0]["level_basis"]}
+        _receipt = _build_receipt(_claims, [], [], _confidence,
+                                  run_id=run_id)
+        _RECEIPT_STASH[run_id] = _receipt
+        _emit_conclusion_sections(run_id, _claims, [], [], _mode)
         _emit(run_id, "conclusion.emitted",
               {"status": "concluded", "verdict": _quality,
-               "execution_mode": (plan.scope or {}).get(
-                   "execution_mode", "rule"),
+               "quality": _quality, "confidence": _confidence,
+               "execution_mode": _mode,
                "evidence_ids": _evidence_ids,
-               "claims": [{"text": "已批准动作已执行并落回执",
-                           "evidence_ids": _evidence_ids[:10]}]
-               if _evidence_ids else [],
+               "claims": _claims, "gaps": [], "risks": [],
+               "receipt": _receipt,
                "independent_source_count": len(_sources),
                "independent_sources": _sources,
                "missing": [], "result_quality": _quality,
@@ -4731,7 +5518,11 @@ def _execute_run_impl(run_id: str) -> None:
     critic = _run_critic(run, plan, ctx, result)
     quality = critic["quality"]
 
-    # 未执行步骤明确标记 skipped（计划进度真实：不再显示假待执行）
+    # 降级步补标记（执行线已标记的以 ctx 为准，未标记的在此补齐）
+    for _sid in result.get("degraded_steps") or []:
+        if _sid not in ctx.degraded_steps:
+            ctx.mark_step_degraded(_sid, "证据缺项降级执行")
+    # 未执行步骤明确标记 skipped（仅决策/约束禁止步；计划进度真实）
     for _sid in result.get("skipped_steps") or []:
         _step = next((s for s in plan.steps if s.step_id == _sid), None)
         _emit(run_id, "step.skipped",
@@ -4739,10 +5530,15 @@ def _execute_run_impl(run_id: str) -> None:
                "reason": result.get("skip_reason") or "前序结论决定跳过"},
               step_id=_sid,
               agent_role=_step.agent_role if _step else "Supervisor")
+        ctx.step_statuses[_sid] = "skipped"
+    if result.get("skipped_steps"):
+        _emit_plan_updated(run_id, plan, ctx.step_statuses,
+                           reason=result.get("skip_reason")
+                           or "前序结论决定跳过")
 
     if result.get("needs_input"):
-        # 不中断：证据缺口按推荐立即以证据不足结论收尾（Critic 已发
-        # blocked 结论），问题卡保留为可改入口，补充后新一轮续跑。
+        # 不中断：证据缺口按推荐立即以 partial 降级结论收尾（Critic
+        # 已发分节结论+回执），问题卡保留为可改入口，补充后新一轮续跑。
         out = _raise_clarification(
             run_id, result["needs_input"],
             missing_items=result.get("missing_items"),
@@ -4755,6 +5551,31 @@ def _execute_run_impl(run_id: str) -> None:
                    if isinstance(m, dict) and m.get("hint") else "")
                    for m in missing_items] or list(
                        payload.get("clarifications") or [])
+        if critic.get("evidence_ids"):
+            # 已有带引用断言（部分产物成立）：降级结论+行动卡收尾，
+            # 不再整单证据不足（2026-12-17「证据不足清零」）。
+            # 行动卡仅用户侧缺项发出（与降级结论同屏）
+            _user_side = any(
+                g.get("user_side") for g in (critic.get("gaps") or [])
+                if isinstance(g, dict))
+            if result.get("action_required") and _user_side:
+                _emit(run_id, "evidence.action_required", {
+                    **result["action_required"],
+                    "execution_mode": (plan.scope or {}).get(
+                        "execution_mode", "rule")})
+            _emit_steps_degraded(run_id, plan, ctx.completed_steps or [],
+                                 "降级结论收尾，未全量执行",
+                                 degraded_steps=ctx.degraded_steps)
+            _complete(run_id, ResultQuality.partial.value,
+                      stop_reason="evidence_gap_downgraded",
+                      extra={"missing_items": missing_items,
+                             "missing": missing,
+                             "evidence_ids": critic.get("evidence_ids") or [],
+                             "gap_diagnosis": result.get("gap_diagnosis"),
+                             "repair_attempts": result.get("repair_attempts"),
+                             "action_required": result.get("action_required"),
+                             "completed_steps": ctx.completed_steps})
+            return
         _conclude_insufficient_now(
             run_id, plan, missing=missing, missing_items=missing_items,
             completed_steps=ctx.completed_steps, emit_conclusion=False,
@@ -4765,9 +5586,10 @@ def _execute_run_impl(run_id: str) -> None:
 
     pending = result.get("pending_approval")
     if pending and not critic["passed"]:
-        # Critic 未通过：结论已停在证据不足，待批动作不进入审批
-        # （无据结论不得驱动写动作），缺失项明示后完成。
-        _complete(run_id, ResultQuality.insufficient_evidence.value,
+        # Critic 硬拦截（约束违反或无带引用断言）：待批动作不进入
+        # 审批（无据结论不得驱动写动作）；结论以 partial 呈现，
+        # 缺失项与风险明示后完成。
+        _complete(run_id, ResultQuality.partial.value,
                   stop_reason="blocked_by_critic",
                   extra={"missing_items": critic.get("missing") or [],
                          "missing": critic.get("missing") or [],
@@ -4890,6 +5712,8 @@ def _execute_run_impl(run_id: str) -> None:
                           extra={"session_grant_tools":
                                      grant_out.get("tools") or []})
             return
+        ctx.set_step_status(pending["step_id"], "blocked",
+                            reason="写动作等待人工审批")
         # approval.required 由 create_approval 已带完整 approval 对象发出；
         # 状态迁移事件同名但带 approval_id/超时口径，避免空载荷事件
         # 让前端误判（等待状态必须可见且有兜底）。
@@ -4985,10 +5809,29 @@ def replan(run_id: str, reason: str, affected_step_ids=None) -> Plan:
                            _authorized_resources(run))
     if errors:
         raise ValueError("重规划未通过校验：" + "；".join(errors[:3]))
+    # 修订原因人话化：因为缺什么/什么被推翻，所以改什么
+    _titles = {s.step_id: s.title for s in new_steps}
+    _rerun_txt = "、".join(_titles.get(s, s) for s in rerun) or "无"
+    _added_txt = "、".join(_titles.get(s, s) for s in added)
+    if reason == "assumption_refuted":
+        _human = (f"因为原假设被新证据推翻，所以「{_rerun_txt}」"
+                  "步按修正后参数重跑")
+    elif reason == "input.received":
+        _human = (f"因为收到补充信息、研究口径已变，所以「{_rerun_txt}」"
+                  "步重跑")
+    elif any(_old_sel.get(k) != _new_sel.get(k)
+             for k in ("cost_cny", "price_cny")):
+        _human = (f"因为成本/售价补充参数变化，所以「{_rerun_txt}」"
+                  "步按新参数重跑")
+    else:
+        _human = f"因为{reason}，所以「{_rerun_txt}」步重跑"
+    if _added_txt:
+        _human += f"，并新增「{_added_txt}」步"
     fresh_run = store.get_run(run_id) or run
     store.set_plan(run_id, new_plan.model_dump(mode="json"),
                    expected_version=int(fresh_run.get("version") or 1),
                    event_payload={"reason": reason,
+                                  "human_summary": _human,
                                   "rationale": f"重规划（{reason}）：受影响步骤"
                                                f" {'、'.join(rerun) or '无'} 重跑，"
                                                "已完成且未受影响步骤保留",
@@ -5015,6 +5858,15 @@ def replan(run_id: str, reason: str, affected_step_ids=None) -> Plan:
         # 思考层状态跨重规划延续（断言/假设登记与重规划计数），
         # 已推翻假设不复活、修正值在新 ctx 中回写计划口径
         "thinking": checkpoint.get("thinking") or {}})
+    try:
+        new_plan.plan_version = int(
+            (store.get_run(run_id) or {}).get("plan_version")
+            or new_plan.plan_version)
+    except Exception:
+        pass
+    _emit_plan_updated(run_id, new_plan, {},
+                       completed_steps=new_completed,
+                       reason=_human)
     if new_plan.clarifications:
         out = _raise_clarification(
             run_id, new_plan.clarifications,
@@ -5035,6 +5887,9 @@ def replan(run_id: str, reason: str, affected_step_ids=None) -> Plan:
                            expected_version=int(fresh_run.get("version") or 1),
                            event_payload={
                                "reason": "clarification_auto_filled",
+                               "human_summary": "因为计划信息不足，已按"
+                                                "推荐值自动填充继续执行"
+                                                "（问题卡可改）",
                                "rationale": "澄清已按推荐值自动填充继续："
                                             + str(out["payload"].get(
                                                 "default_assumption") or ""),
@@ -5045,4 +5900,7 @@ def replan(run_id: str, reason: str, affected_step_ids=None) -> Plan:
                                "assumed": True,
                                "diff": {"added": [], "skipped": [],
                                         "rerun": []}})
+            _emit_plan_updated(run_id, new_plan, {},
+                               completed_steps=new_completed,
+                               reason="澄清自动填充后计划已更新")
     return new_plan

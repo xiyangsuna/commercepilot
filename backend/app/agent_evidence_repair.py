@@ -367,6 +367,8 @@ def build_action_required(gaps: list, repair_attempts: list,
          "label": "在此快捷填写缺失参数后继续",
          "recommended": False, "action": "quick_fill"},
     ]
+    _trace = build_exhaustion_trace(repair_attempts, route_attempts)
+    _attempted = attempted_route_labels(_trace)
     return {
         "missing": missing,
         "missing_items": missing_items or [],
@@ -377,6 +379,17 @@ def build_action_required(gaps: list, repair_attempts: list,
                             + list(route_attempts or [])),
         "route_attempts": route_attempts or [],
         "routes_exhausted": bool(route_attempts),
+        # 行动卡三要素（evidence-gate）：为什么自动手段补不了（已
+        # 尝试路线清单）/ 去哪补（entry_*）/ 补完续跑入口
+        "attempted_routes": _attempted,
+        "exhaustion_trace": _trace,
+        "why_auto_cannot": ("自动手段已逐项尝试仍未补齐："
+                            + ("；".join(_attempted) if _attempted
+                               else "无可自动执行的补查路线")),
+        "resume_entry": {"route": "agent-workbench",
+                         "action": "rerun_after_fix",
+                         "label": "补齐后回到工作台重跑本任务",
+                         "entry_path": entry["entry_path"]},
         "entry_app": entry["entry_app"],
         "entry_route": entry["entry_route"],
         "entry_path": entry["entry_path"],
@@ -390,6 +403,181 @@ def build_action_required(gaps: list, repair_attempts: list,
                                  entry["one_click"],
                                  entry["entry_label"]),
     }
+
+
+# ---------------------------------------------------------------- 穷尽 9 项
+# 终态前穷尽自动手段 9 项（degraded-step-execution）：每项尝试结果
+# 写入缺口清单（已尝试路线）。means 键与既有 repair_action / 路线
+# 种类映射；未尝试项必须给出未尝试原因（缺口类型不适用等），不虚报。
+
+EXHAUSTION_MEANS = [
+    ("expand_query", "扩词补查"),
+    ("switch_source", "换数据源"),
+    ("public_extract", "公开网页抽取"),
+    ("cache_refresh", "缓存刷新重试"),
+    ("cost_autofill", "成本自动填充"),
+    ("interval_estimation", "假设区间测算"),
+    ("decompose_probe", "子任务分解探路"),
+    ("model_role_retry", "模型角色重试"),
+    ("budget_reserve", "预算预留"),
+]
+
+_ACTION_TO_MEANS = {
+    "expand_query": "expand_query",
+    "switch_source_retry": "switch_source",
+    "crawl4ai_public_extract": "public_extract",
+    "refresh_cache_retry": "cache_refresh",
+    "merchant_memory_or_default_cost": "cost_autofill",
+    "assumption_interval_estimation": "interval_estimation",
+    "decompose_probe": "decompose_probe",
+    "model_role_retry": "model_role_retry",
+    "budget_reserve": "budget_reserve",
+}
+
+_ROUTE_KIND_TO_MEANS = {
+    "query_expand": "expand_query",
+    "source_switch": "switch_source",
+    "tool_switch": "switch_source",
+    "strategy_switch": "decompose_probe",
+    "model_role_retry": "model_role_retry",
+    "evidence_repair": "cost_autofill",
+}
+
+_MEANS_NOT_ATTEMPTED_REASON = {
+    "expand_query": "查询扩查未触发（缺口非查询过窄或已无可用变体）",
+    "switch_source": "换数据源未触发（无可切换的已连接数据源）",
+    "public_extract": "公开网页抽取未触发（无抽取目标或抽取路线未入队）",
+    "cache_refresh": "缓存刷新未触发（缺口非缓存过期）",
+    "cost_autofill": "成本自动填充未触发（成本口径已齐或无候选可填充）",
+    "interval_estimation": "假设区间测算未触发（本闭环无利润测算步）",
+    "decompose_probe": "子任务分解未触发（关键词不可分解或未入队）",
+    "model_role_retry": "模型角色重试未触发（无模型失败缺口）",
+    "budget_reserve": "预算预留生效中（修复/路线子预算未触顶，结论步额度完整）",
+}
+
+
+def _means_of_attempt(attempt: dict) -> Optional[str]:
+    action = str(attempt.get("action") or "")
+    if action in _ACTION_TO_MEANS:
+        return _ACTION_TO_MEANS[action]
+    route_kind = str(attempt.get("route_kind") or "")
+    if route_kind in _ROUTE_KIND_TO_MEANS:
+        return _ROUTE_KIND_TO_MEANS[route_kind]
+    route_id = str(attempt.get("route_id") or "")
+    if route_id.startswith("strategy.decompose"):
+        return "decompose_probe"
+    if route_id.startswith("model_role"):
+        return "model_role_retry"
+    if route_id.startswith("source.market_domestic"):
+        return "public_extract"
+    if route_id.startswith("source.cache_refresh"):
+        return "cache_refresh"
+    if route_id.startswith("source."):
+        return "switch_source"
+    if route_id.startswith("query."):
+        return "expand_query"
+    return None
+
+
+def build_exhaustion_trace(repair_attempts: list = None,
+                           route_attempts: list = None, *,
+                           budget_reserve_reached: bool = False) -> list:
+    """穷尽 9 项手段逐项留痕：[{means,label,attempted,outcome,detail}]。
+
+    outcome 取最后一次尝试结果（repaired/evidence_added/failed/
+    extraction_failed/not_found/unavailable/stopped_for_conclusion）；
+    未尝试项 outcome=not_attempted 并带原因。预算预留项：触顶记
+    stopped_for_conclusion（已保结论步），未触顶记 reserve_intact。
+    """
+    attempts = list(repair_attempts or []) + list(route_attempts or [])
+    by_means: dict = {}
+    for a in attempts:
+        if not isinstance(a, dict):
+            continue
+        means = _means_of_attempt(a)
+        if means:
+            by_means.setdefault(means, []).append(a)
+    trace = []
+    for means, label in EXHAUSTION_MEANS:
+        rows = by_means.get(means) or []
+        if means == "budget_reserve":
+            if budget_reserve_reached or rows:
+                trace.append({
+                    "means": means, "label": label, "attempted": True,
+                    "outcome": "stopped_for_conclusion",
+                    "detail": "修复/路线子预算已达总预算 60% 上限，"
+                              "停止新补查并预留额度产出降级结论"})
+            else:
+                trace.append({
+                    "means": means, "label": label, "attempted": False,
+                    "outcome": "reserve_intact",
+                    "detail": _MEANS_NOT_ATTEMPTED_REASON[means]})
+            continue
+        if rows:
+            last = rows[-1]
+            outcomes = [str(r.get("outcome") or "failed") for r in rows]
+            success = next((o for o in outcomes
+                            if o in ("repaired", "evidence_added")), None)
+            trace.append({
+                "means": means, "label": label, "attempted": True,
+                "outcome": success or outcomes[-1],
+                "detail": (f"尝试 {len(rows)} 次，结果："
+                           + "、".join(outcomes))})
+        else:
+            trace.append({
+                "means": means, "label": label, "attempted": False,
+                "outcome": "not_attempted",
+                "detail": _MEANS_NOT_ATTEMPTED_REASON[means]})
+    return trace
+
+
+def attempted_route_labels(trace: list) -> list:
+    """缺口清单「已尝试路线」人话清单（仅真实尝试过的手段）。"""
+    out = []
+    for t in trace or []:
+        if t.get("attempted"):
+            out.append(f"{t['label']}：{t['outcome']}")
+    return out
+
+
+def build_gap_items(missing_items: list, gaps: list = None,
+                    exhaustion_trace: list = None,
+                    action_required: Optional[dict] = None) -> list:
+    """结论缺口节条目：[{item, cause, attempted_routes, entry}]。
+
+    cause 取缺因分类 why（无分类时用缺项 hint）；attempted_routes
+    为穷尽手段中真实尝试过的人话清单；entry 仅用户侧缺项给出补齐
+    入口（行动卡 entry_path），非用户侧为空串（自动手段已穷尽）。
+    """
+    gaps = gaps or []
+    routes = attempted_route_labels(exhaustion_trace or [])
+    items = []
+    seen = set()
+    for m in missing_items or []:
+        if isinstance(m, dict):
+            item = str(m.get("item") or "")
+            hint = str(m.get("hint") or m.get("import_hint") or "")
+        else:
+            item, hint = str(m), ""
+        if not item or item in seen:
+            continue
+        seen.add(item)
+        gap = next((g for g in gaps
+                    if isinstance(g, dict)
+                    and (g.get("item") == item
+                         or item in str(g.get("item") or ""))), None)
+        cause = (gap.get("why") if gap else "") or hint or \
+            "证据缺项，自动手段未能补齐"
+        user_side = bool(gap.get("user_side")) if gap else False
+        entry = ""
+        if user_side:
+            entry = (action_required or {}).get("entry_path") or \
+                (_ENTRY_BY_GAP.get(gap.get("kind"), _DEFAULT_ENTRY)
+                 ["entry_path"] if gap else "")
+        items.append({"item": item, "cause": cause,
+                      "attempted_routes": routes, "entry": entry,
+                      "user_side": user_side})
+    return items
 
 
 def repair_summary(gaps: list, repair_attempts: list,

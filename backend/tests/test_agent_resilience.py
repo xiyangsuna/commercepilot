@@ -475,14 +475,20 @@ def test_o3_tool_hard_failure_alt_tool_bounded(fake, monkeypatch):
     gaps = _events_for(store, "run-o3", "evidence.gap_diagnosed")
     assert any(g["kind"] == "tool_failure"
                for g in gaps[0]["payload"]["gaps"]), gaps[0]["payload"]
+    # 降级执行语义：工具硬故障下以假设区间测算降级完成（partial 结论），
+    # 非用户侧缺项不发行动卡，结局由 bounded_close 转 detour_completed；
+    # 判定只给 undetermined 方向性结论，不产 go/no-go 方向断言
     rec = _record("O3", "工具硬故障→换工具补证有界收尾", "tool_failure",
-                  "bounded_close", store, "run-o3", t0)
-    assert rec["outcome"] == "bounded_close"
+                  "detour_completed", store, "run-o3", t0)
+    assert rec["outcome"] == "detour_completed"
     assert rec["routes_attempted"] >= 2
     assert {"tool_switch", "source_switch", "model_role_retry"} & set(
         rec["route_types"])
     assert rec["route_exhausted"] is True
-    assert not [a for a in store.artifacts if a["kind"] == "selection_decision"]
+    decisions = [a for a in store.artifacts
+                 if a["kind"] == "selection_decision"]
+    assert decisions and decisions[-1]["content"]["verdict"] == "undetermined"
+    assert decisions[-1]["content"]["degraded"] is True
 
 
 def test_o4_tool_transient_failure_retry_recovers(fake, monkeypatch):
@@ -797,7 +803,11 @@ def test_o13_route_budget_bounded_no_infinite_loop(fake, monkeypatch):
 
 
 def test_o14_detour_never_fabricates_evidence(fake, monkeypatch):
-    """O14 绕路不编造证据：全阻断时无 go 结论、质量封顶 insufficient、证据硬门不破。"""
+    """O14 绕路不编造证据：全阻断时无 go 结论、质量封顶 partial、证据硬门不破。
+
+    降级语义下判定产物存在但只能是 undetermined（假设区间方向性），
+    利润产物为假设区间测算且逐项标注假设，不得伪装真实测算。
+    """
     store, _ = fake
     t0 = time.time()
     _patch_analyze(monkeypatch, lambda keyword, market="both": _insufficient(
@@ -808,15 +818,26 @@ def test_o14_detour_never_fabricates_evidence(fake, monkeypatch):
     _run_selection(store, "run-o14", "宠物喂食器", cost_cny=80.0)
     _assert_no_silent_abandon(store, "run-o14")
     run = store.get_run("run-o14")
-    assert run.get("result_quality") == "insufficient_evidence"
-    assert not [a for a in store.artifacts
-                if a["kind"] == "selection_decision"]
-    partial = [a for a in store.artifacts
-               if a["kind"] == "selection_research_partial"]
-    assert partial and partial[0]["content"]["candidates"] == []
+    assert run.get("result_quality") == "partial"
+    decisions = [a for a in store.artifacts
+                 if a["kind"] == "selection_decision"]
+    assert decisions, "降级判定产物必须存在（undetermined）"
+    assert all(a["content"]["verdict"] == "undetermined"
+               and a["content"]["go"] is False
+               and a["content"]["degraded"] is True for a in decisions)
+    intervals = [a for a in store.artifacts
+                 if a["kind"] == "profit_interval"]
+    assert intervals and intervals[0]["content"]["assumptions"]
+    _assumps = intervals[0]["content"]["assumptions"]
+    assert all("pending_confirmation" in x and x.get("source")
+               for x in _assumps), "假设须逐项标注来源与待确认标记"
+    assert any(x["pending_confirmation"] for x in _assumps)
     concl = _events_for(store, "run-o14", "conclusion.emitted")
-    assert concl and concl[0]["payload"]["status"] == "blocked"
+    assert concl and concl[0]["payload"]["status"] == "concluded"
+    assert concl[0]["payload"]["quality"] == "partial"
+    assert concl[0]["payload"]["confidence"]["level"] == "low"
     rec = _record("O14", "全阻断不编造证据（硬门）", "evidence_hard_gate",
                   "bounded_close", store, "run-o14", t0)
     assert rec["outcome"] == "bounded_close"
     assert rec["route_exhausted"] is True
+

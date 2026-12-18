@@ -2380,6 +2380,32 @@ def agent_resilience_switch_detail(switch_id: str, request: Request):
     return result
 
 
+@router.get("/api/admin/tool-health")
+def admin_tool_health(request: Request, window: int = 50):
+    """工具健康面板数据：每工具状态/最近冒烟时间/成功率/连续失败数。"""
+    if (deny := _require_admin(request)):
+        return deny
+    from . import tool_health
+    return tool_health.health_summary(window=max(1, min(200, window)))
+
+
+@router.post("/api/admin/tool-health/smoke/run")
+def admin_tool_health_smoke_run(payload: dict, request: Request):
+    """手动触发一轮工具冒烟并落库（写工具默认不真执行）。"""
+    if (deny := _require_admin(request)):
+        return deny
+    from . import tool_health
+    payload = payload or {}
+    report = tool_health.run_smoke(
+        tools=payload.get("tools") or None,
+        allow_writes=bool(payload.get("allow_writes")),
+        persist=True, source="admin")
+    _audit(request, "tool_health.smoke_run", report["run_id"],
+           {"total": report["total"], "healthy": report["healthy"],
+            "summary": report["summary"]})
+    return report
+
+
 @router.get("/api/admin/tools/governance")
 def admin_tools_governance(request: Request):
     if (deny := _require_admin(request)):

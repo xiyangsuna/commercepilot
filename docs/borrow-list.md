@@ -308,3 +308,43 @@ docs/research-codex-smoothness.md、docs/research-agents-sdk-smoothness.md；
 自研部分（无成熟项目覆盖）：SSE 无名帧全量接收（消除注册表漏登记
 的本项目特有缺陷）、商家域规划里程碑文案与骨架预览模板、路线组
 聚合呈现、证据计数状态行——薄自研于既有事件管线。
+
+## 数据源全接通轮借用决策（2026-12-17，证据不足清零 B 线）
+
+全量盘点 36 源逐源活体实测，健康矩阵见 docs/data-source-health-matrix.md。
+
+| 项 | 采用 | 许可证/活跃度 | 集成方式 | 实测 |
+|---|---|---|---|---|
+| 汇率 | lineofflight/frankfurter（ECB 参考汇率）+ ExchangeRate-API open 备用 | 开源/免密钥无配额，2026 活跃 | 公开 API 薄客户端 connectors/fx.py，6h 缓存，带 content_hash 落库 | USD→CNY 6.7118（2026-12-16），1784ms |
+| 节假日 | NateScarlet/holiday-cn | MIT，持续更新 | 公开 JSON 薄客户端 connectors/holiday_cn.py（jsDelivr+GitHub raw 双源），7d 缓存 | 2026 年 39 条，745ms |
+| Crawl4AI 真装包 | unclecode/crawl4ai 0.9.6（既有借用，本轮装包落地） | Apache-2.0 | pip 依赖+Chromium；修复代理隧道（proxy_config+CRAWL4AI_PROXY_URL 链式代理 tools/crawl4ai-chain-proxy.py）、fake-IP DNS 误杀、商品卡选择器覆盖 | books.toscrape 20 条抽取（web_extracted）；sspai 抓取通；苏宁验证码墙如实拒绝 |
+| SMZDM 实例修复 | RSSHub 公共实例 rsshub.ktachibana.party | AGPL-3.0 独立服务调用 | 公共实例清单增补实测可用实例置首位 | 宠物喂食器好价带价复测通 |
+| Open Prices 修复 | 既有借用 | ODbL | 查价候选 5→10；探活词机制 probe_keyword=nutella | nutella 1 条带价，探活 connected |
+
+新源候选（未接，优先级见健康矩阵）：GDELT 全球新闻 API（P1，免费
+限速）、RSSHub 自托管（P1，行动卡）、omkarcloud/amazon-scraper
+（P2 评估）、Filtmall（P2 观察）。红线拒绝维持：登录态/指纹伪装
+类采集项目不借用。自研部分均为薄适配（请求/解析/缓存/探活），
+无自研采集方法。
+
+## GDELT 全球新闻源借用决策（2026-12-17，证据不足清零·数据面线）
+
+| 项 | 采用 | 许可证/活跃度 | 集成方式 | 实测 |
+|---|---|---|---|---|
+| 全球新闻舆情 | GDELT Project DOC 2.0 API（api.gdeltproject.org） | 公开免费 API，免密钥；限速 1 次/5s/IP（超限 429）；GDELT 持续运营（15 分钟级全球新闻更新） | 公开 API HTTP 薄客户端 backend/app/sources/gdelt.py：5s 全局节流 + 30min 落库缓存（cache_layer）+ 429 退避重试一次；注册 sources/registry.py（gdelt-news，tier A）并接入 public_sources 热点刷新落证据池；每条带 source/data_time/content_hash，证据等级 api_direct | 2026-12-17 实测：共享出口 IP 先多次 429/超时（间隔 6–180s、响应 11–21s，疑出口被共享流量打满，期间状态如实 failed），节流窗口恢复后真请求 200 成功：25 条真实新闻，延迟 26450.8ms，刷新落库 25 条证据（source/data_time/content_hash/api_direct 齐全），注册表 connected |
+
+借用决策：GDELT 为公开 API 直连（无成熟封装库需引入，httpx 薄
+客户端即最薄适配）；自研仅节流/缓存/解析/探活。红线：不绕限流
+（节流退避而非换 IP/多账号），不伪造 connected。候选清单中
+GDELT 一项自此由「未接」转为「已接通」。
+
+## 思考链连贯性轮借用决策（2026-12-17，后端核心线）
+
+| 项 | 采用 | 许可证 | 集成方式 |
+|---|---|---|---|
+| 推理摘要流式呈现 | Codex（openai/codex）reasoning item 模式 | Apache-2.0 | 模式重写（不移植代码本体）：`reasoning.delta`（item_id 关联轮次）+ `reasoning.completed` 落权威全文，见 backend/app/agent_supervisor.py `emit_llm_stream`；非流式模型以确定性阶段摘要（`_stage_summary`）替代，不伪造推理 |
+| 计划聚合更新 | Codex `turn/plan/updated` 模式 | Apache-2.0 | 模式重写：`plan.updated` 下发完整步骤状态表（step_id/title/status，含 degraded），前端计划卡单通道原地更新；`plan.revised` 补 human_summary 人话修订原因 |
+| 工具结果回喂呈现 | Codex 工具结果回喂/结构化引用模式 | Apache-2.0 | 模式重写：plan.round/reflection.round 携带 based_on_evidence_ids + tool_result_refs（tool_call_id→evidence_ids），rationale 引用校验（不存在的引用剥离并记录），见 backend/app/agent_events.py `enrich_reasoning_refs` |
+
+署名：以上三项为 Codex（Apache-2.0）设计模式的重新实现，未复制
+其源码；事件命名与载荷形状为本项目自有契约（EVENT_CONTRACT_ALL）。

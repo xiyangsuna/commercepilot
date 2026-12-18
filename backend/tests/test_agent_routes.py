@@ -260,6 +260,21 @@ def _ctx(**kw):
     return RouteContext(**base)
 
 
+def test_sorftime_route_arguments_are_object_and_errors_not_evidence():
+    """回归（2026-12-17 审计）：Sorftime 路线 arguments 传裸关键词
+    字符串会被判 invalid_arguments，且该错误结果曾被当证据入账。
+    路线参数须为对象；错误状态值不得冒充证据。"""
+    from app.agent_routes import _is_unavailable_value
+    routes = plan_routes(_ctx())
+    srt = [r for r in routes if r.route_id == "tool.sorftime"]
+    assert srt, "Sorftime 路线应被规划"
+    args = srt[0].action.get("args") or {}
+    assert isinstance(args.get("arguments"), dict), args
+    assert _is_unavailable_value({"status": "invalid_arguments"})
+    assert _is_unavailable_value({"status": "needs_key"})
+    assert not _is_unavailable_value({"status": "ok", "items": [1]})
+
+
 def test_plan_routes_covers_all_kinds_with_budgets_and_scores():
     routes = plan_routes(_ctx())
     kinds = {r.kind for r in routes}
@@ -459,6 +474,111 @@ def test_executor_evidence_gate_and_unavailable_honesty():
     assert ok, reason
 
 
+# ------------------------------------------------ 抽取路线 outcome 真实性
+# 审计 §6.3 第 3 项：公开网页抽取须真实执行并产出带价条目才记
+# evidence_added；验证码墙记 extraction_failed 入缺口清单，不虚报。
+
+def _captcha_selection(keyword):
+    return _insufficient_selection(
+        keyword, notes=["crawl4ai-web 公开路线受限（captcha_wall），不绕过站点规则"],
+        source_status=[{"source": "crawl4ai-web", "status": "captcha_wall",
+                        "items": 0, "detail": "页面疑似验证码/人机验证墙"}])
+
+
+def test_extraction_captcha_wall_records_extraction_failed():
+    events, added = [], []
+    ex, _ = _executor(
+        events, added, sufficient_after=99,
+        call_tool=lambda *a: _Res(True, _captcha_selection("宠物喂食器")))
+    out = ex.run([_tool_route("source.market_domestic", "selection.analyze", 0.9)],
+                 _ctx(gaps=[{"kind": "extraction_failed"}]))
+    assert [a["outcome"] for a in out["attempts"]] == ["extraction_failed"]
+    assert added == []  # 抽取失败载荷绝不包装成证据入账
+    assert out["evidence_ids"] == []
+    attempted = [p for et, p in events if et == "route.attempted"]
+    assert attempted[0]["outcome"] == "extraction_failed"
+    assert "抽取失败" in attempted[0]["human_summary"]
+    assert "缺口清单" in attempted[0]["human_summary"]
+    assert not [p for et, p in events if et == "evidence.repaired"]
+    # 缺口清单（行动卡已尝试路线）如实记 extraction_failed
+    card = build_exhausted_action_required(
+        [{"kind": "extraction_failed", "why": "公开页抽取失败"}],
+        out, [{"item": "真实价格样本"}])
+    assert card["route_attempts"][0]["outcome"] == "extraction_failed"
+
+
+def test_extraction_priced_items_record_evidence_added():
+    events, added = [], []
+    ex, _ = _executor(
+        events, added, sufficient_after=99,
+        call_tool=lambda *a: _Res(True, _fake_selection_result()))
+    out = ex.run([_tool_route("source.market_domestic", "selection.analyze", 0.9)],
+                 _ctx(gaps=[{"kind": "extraction_failed"}]))
+    assert [a["outcome"] for a in out["attempts"]] == ["evidence_added"]
+    assert added and validate_evidence_gate(added[0])[0]
+
+
+def test_extraction_wall_with_priced_from_other_source_still_counts():
+    """抽取源被墙但同链路其他源产出带价条目：带价条目真实存在，
+    记 evidence_added（墙不掩盖真实收益，收益不掩盖墙的留痕）。"""
+    events, added = [], []
+    value = _fake_selection_result()
+    value["source_status"] = [
+        {"source": "crawl4ai-web", "status": "captcha_wall", "items": 0},
+        {"source": "gh-suning-price", "status": "ok", "items": 3}]
+    ex, _ = _executor(events, added, sufficient_after=99,
+                      call_tool=lambda *a: _Res(True, value))
+    out = ex.run([_tool_route("source.market_domestic", "selection.analyze", 0.9)],
+                 _ctx(gaps=[{"kind": "extraction_failed"}]))
+    assert [a["outcome"] for a in out["attempts"]] == ["evidence_added"]
+    assert added
+
+
+def test_selection_no_priced_no_wall_records_not_found():
+    events, added = [], []
+    ex, _ = _executor(
+        events, added, sufficient_after=99,
+        call_tool=lambda *a: _Res(True, _insufficient_selection("宠物喂食器")))
+    out = ex.run([_tool_route("source.market_domestic", "selection.analyze", 0.9)],
+                 _ctx(gaps=[{"kind": "query_too_narrow"}]))
+    assert [a["outcome"] for a in out["attempts"]] == ["not_found"]
+    assert added == []
+
+
+def test_decompose_captcha_wall_records_extraction_failed():
+    events, added = [], []
+    ex, _ = _executor(
+        events, added, sufficient_after=99,
+        call_tool=lambda *a: _Res(True, _captcha_selection("喂食器")))
+    route = Route(route_id="strategy.decompose", kind=ROUTE_STRATEGY_SWITCH,
+                  title="子任务分解探路",
+                  action={"type": "decompose", "subterms": ["喂食器"],
+                          "market": "domestic", "agent": "Selector"},
+                  trigger_gaps=("query_too_narrow",), expected_gain=0.6,
+                  human_summary="子词探路", score=0.6)
+    out = ex.run([route], _ctx(gaps=[{"kind": "query_too_narrow"}]))
+    assert [a["outcome"] for a in out["attempts"]] == ["extraction_failed"]
+    assert added == []
+
+
+def test_extraction_failure_detection_units():
+    from app.agent_routes import _extraction_failure_reason, _priced_evidence_count
+    assert _extraction_failure_reason(_captcha_selection("x")) == \
+        "crawl4ai-web:captcha_wall"
+    assert _extraction_failure_reason(
+        {"error": "crawl4ai-web: 页面疑似验证码/人机验证墙"}) == "captcha_wall"
+    assert _extraction_failure_reason(
+        {"source_status": [{"source": "s", "status": "login_wall"}]}) == \
+        "s:login_wall"
+    assert _extraction_failure_reason(_fake_selection_result()) == ""
+    assert _extraction_failure_reason(None) == ""
+    assert _priced_evidence_count(_fake_selection_result()) == 1
+    assert _priced_evidence_count({"priced_count": 7}) == 7
+    assert _priced_evidence_count({"items": [{"price_cny": 9.9}, {}]}) == 1
+    assert _priced_evidence_count(_insufficient_selection("x")) == 0
+    assert _priced_evidence_count(None) == 0
+
+
 # ---------------------------------------------------------------- 障碍集成
 
 def test_obstacle_tool_failure_detours_via_tool_switch(fake, monkeypatch):
@@ -489,8 +609,10 @@ def test_obstacle_tool_failure_detours_via_tool_switch(fake, monkeypatch):
                for p in switched)
     attempted = _events_for(fake, "run-route-tool", "route.attempted")
     assert any(p["payload"]["outcome"] == "repaired" for p in attempted)
-    decision = next(a for a in fake.artifacts
-                    if a["kind"] == "selection_decision")
+    # 降级路径先产 undetermined 判定，绕路补齐后全量重跑产新判定，
+    # 取最新一份断言绕路标记
+    decision = [a for a in fake.artifacts
+                if a["kind"] == "selection_decision"][-1]
     assert decision["content"]["basis"]["via_route_detour"] is True
     assert not _events_for(fake, "run-route-tool", "route.exhausted")
 
@@ -547,7 +669,9 @@ def test_obstacle_all_routes_blocked_exhausts_with_action_card(fake,
     sup.execute_run("run-route-x")
     run = fake.get_run("run-route-x")
     assert run["status"] == "completed", run
-    assert run.get("result_quality") == "insufficient_evidence"
+    # degraded-step-execution 规格：手段穷尽后以 partial 收尾
+    # （profit 步假设区间降级产物 + 缺口清单），不再整单拒绝
+    assert run.get("result_quality") == "partial"
     exhausted = _events_for(fake, "run-route-x", "route.exhausted")
     assert exhausted, "穷尽必须发 route.exhausted"
     assert exhausted[0]["payload"]["attempts_total"] >= 3
@@ -559,7 +683,9 @@ def test_obstacle_all_routes_blocked_exhausts_with_action_card(fake,
     # 行动卡已尝试清单含路线尝试（route_id 可见）
     assert any(a.get("route_id") for a in card["repair_attempts"])
     concl = _events_for(fake, "run-route-x", "conclusion.emitted")
-    assert concl and concl[0]["payload"]["status"] == "blocked"
+    # 降级结论真实产出（concluded/partial），不再以 blocked 整单拒绝
+    assert concl and concl[0]["payload"]["status"] == "concluded"
+    assert concl[0]["payload"]["verdict"] == "partial"
 
 
 def test_obstacle_generic_tool_failure_route_completes_sources(fake,

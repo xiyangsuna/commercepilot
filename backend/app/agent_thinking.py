@@ -121,6 +121,7 @@ _KIND_GAP_ROUTE = {
 SOURCE_EVIDENCE_KIND = {
     "selection.analyze": "price_samples",
     "selection.calc_profit": "profit_calc",
+    "selection.profit_interval": "profit_calc",
     "search_hotspots": "demand_signal",
     "orders.anomaly_scan": "order_anomalies",
     "inventory.low_stock": "stock_levels",
@@ -902,8 +903,10 @@ class AssumptionRegistry:
             return existing
         entry = {"assumption_id": aid, "key": key, "label": label,
                  "value": value, "source": source, "status": "pending",
-                 "affected_step_ids": list(affected_step_ids or
-                                           _ASSUMPTION_AFFECTED.get(key, ())),
+                 # 显式传 [] 表示受影响步不在本计划内，不得回落默认映射
+                 "affected_step_ids": list(
+                     affected_step_ids if affected_step_ids is not None
+                     else _ASSUMPTION_AFFECTED.get(key, ())),
                  "verify": verify or self._default_verify(key),
                  "history": []}
         self.entries.append(entry)
@@ -996,6 +999,21 @@ class AssumptionRegistry:
     def pending(self) -> list:
         return [e for e in self.entries if e["status"] == "pending"]
 
+    def pending_material(self) -> list:
+        """对结论置信度有实质影响的待验证假设。
+
+        范围默认（时间范围/市场等）若其受影响步不在本计划内，
+        对本单主张无实质影响：照常在界面明示为已采用默认，
+        但不封顶主张等级（否则 verified 终态永不可达）。
+        数值型假设（成本/价格，有 metric 验证规格）恒为实质假设。
+        """
+        out = []
+        for e in self.pending():
+            spec = e.get("verify") or {}
+            if e.get("affected_step_ids") or spec.get("metric"):
+                out.append(e)
+        return out
+
     def to_list(self) -> list:
         return copy.deepcopy(self.entries)
 
@@ -1034,30 +1052,182 @@ def build_assumption_registry(plan: Plan) -> AssumptionRegistry:
 
 # ---------------------------------------------------------------- 结构化反思
 
-def _missing_detail(step: Optional[PlanStep], evidence: list) -> list:
-    """缺什么：具体证据种类 + 补的路线（线1路线名）+ 建议工具。"""
+def _missing_entry(kind: str, required_by: str, cause: str = "") -> dict:
+    gap, route, tools = _KIND_GAP_ROUTE.get(
+        kind, ("unknown", "strategy_switch", [required_by]))
+    label = EVIDENCE_KIND_LABEL.get(kind, kind)
+    return {
+        "kind": kind, "label": label,
+        "required_by": required_by, "gap_kind": gap,
+        "route_type": route,
+        "route_label": ROUTE_TYPES[route]["label"],
+        "repair_action": ROUTE_TYPES[route]["repair_actions"][0],
+        "suggested_tools": tools,
+        "cause": cause or f"必需证据 {required_by} 未入账",
+        "detail": f"缺{label}（{cause or f'必需证据 {required_by} 未入账'}），"
+                  f"建议走{ROUTE_TYPES[route]['label']}路线补查",
+    }
+
+
+def _missing_for_required(required: list, evidence: list) -> list:
     present_kinds = {evidence_kind_of(e.get("source"))
                      for e in evidence or [] if not e.get("is_demo")}
     present_sources = {str(e.get("source")) for e in evidence or []}
     missing = []
-    required = list(getattr(step, "required_evidence", None) or [])
-    for req in required:
+    for req in required or []:
         kind = TOOL_EVIDENCE_KIND.get(req, req)
         if req in present_sources or kind in present_kinds:
             continue
-        gap, route, tools = _KIND_GAP_ROUTE.get(
-            kind, ("unknown", "strategy_switch", [req]))
-        missing.append({
-            "kind": kind, "label": EVIDENCE_KIND_LABEL.get(kind, kind),
-            "required_by": req, "gap_kind": gap, "route_type": route,
-            "route_label": ROUTE_TYPES[route]["label"],
-            "repair_action": ROUTE_TYPES[route]["repair_actions"][0],
-            "suggested_tools": tools,
-            "detail": f"缺{EVIDENCE_KIND_LABEL.get(kind, kind)}"
-                      f"（步骤必需证据 {req} 未入账），"
-                      f"建议走{ROUTE_TYPES[route]['label']}路线补查",
-        })
+        missing.append(_missing_entry(kind, req))
     return missing
+
+
+def _missing_detail(step: Optional[PlanStep], evidence: list) -> list:
+    """缺什么：具体证据种类 + 补的路线（线1路线名）+ 建议工具。"""
+    return _missing_for_required(
+        list(getattr(step, "required_evidence", None) or []), evidence)
+
+
+# ---------------------------------------------------------------- 统一充分性
+# 步末反思与终局判定共用同一充分性口径（thinking-chain「反思与终局
+# 统一口径」）：证据种类 + 独立来源数 + 闭环专属项（选品带价样本/
+# 成本口径）。反思 missing_detail 必须包含终局会查的全部缺项，
+# 补查修复成功后不得被异口径复检推翻。
+
+def _selection_payload_facts(evidence: list) -> dict:
+    """从证据账本提取选品充分性事实（与终局同口径的证据侧判定）。"""
+    priced = False
+    real_data = False
+    cost_ok = False
+    for e in evidence or []:
+        if e.get("is_demo"):
+            continue
+        payload = e.get("payload") or {}
+        if not isinstance(payload, dict):
+            payload = {}
+        kind = evidence_kind_of(e.get("source"))
+        if kind == "price_samples":
+            if payload.get("data_status") in ("real", "real_partial"):
+                real_data = True
+            if (payload.get("priced_count") or payload.get("price_median")
+                    or payload.get("price_band")):
+                priced = True
+            if payload.get("cost_basis") not in (None, "demo_estimate",
+                                                 "missing"):
+                cost_ok = True
+        if kind in ("cost_basis", "user_params"):
+            cost_ok = True
+    return {"priced": priced, "real_data": real_data, "cost_ok": cost_ok}
+
+
+def assess_sufficiency(evidence: list, independent_sources: list, *,
+                       required_evidence: Optional[list] = None,
+                       loop_kind: Optional[str] = None,
+                       user_cost=None, user_price=None) -> dict:
+    """统一充分性判定：反思与终局共用。
+
+    返回 {sufficient, missing_detail, missing_kinds}。missing_detail
+    每项含 kind/label/gap_kind/cause/route_type/route_label/detail，
+    供反思三段文案（缺 X，因为 Y，所以查 Z）与终局缺口清单同源生成。
+    """
+    evidence = list(evidence or [])
+    sources = list(independent_sources or [])
+    missing = _missing_for_required(list(required_evidence or []),
+                                    evidence)
+    kinds = {m["kind"] for m in missing}
+    if loop_kind == "B":
+        facts = _selection_payload_facts(evidence)
+        user_priced = user_cost is not None and user_price is not None
+        if not facts["priced"] and not user_priced \
+                and "price_samples" not in kinds:
+            missing.append(_missing_entry(
+                "price_samples", "selection.analyze",
+                cause="已入账证据无带价样本（priced_count/价格带为空）"
+                      if facts["real_data"] else
+                      "数据源未返回真实带价样本"))
+            kinds.add("price_samples")
+        if not facts["cost_ok"] and user_cost is None \
+                and "cost_basis" not in kinds:
+            missing.append(_missing_entry(
+                "cost_basis", "merchant_cost",
+                cause="商家成本未填写且无可复用成本口径"))
+            kinds.add("cost_basis")
+    if len(sources) < 2 and "independent_sources" not in kinds:
+        entry = _missing_entry(
+            "independent_sources", "evidence_gate",
+            cause=f"独立来源仅 {len(sources)} 个，低于硬门槛 2 个")
+        entry.update({
+            "label": "独立证据来源", "gap_kind": "source_not_connected",
+            "route_type": "source_switch",
+            "route_label": ROUTE_TYPES["source_switch"]["label"],
+            "repair_action": ROUTE_TYPES["source_switch"]
+            ["repair_actions"][0],
+            "suggested_tools": [],
+            "detail": f"缺独立证据来源（当前 {len(sources)} 个，硬门槛 "
+                      f"2 个），建议走"
+                      f"{ROUTE_TYPES['source_switch']['label']}路线补查",
+        })
+        missing.append(entry)
+    return {"sufficient": not missing and len(sources) >= 2,
+            "missing_detail": missing,
+            "missing_kinds": [m["kind"] for m in missing]}
+
+
+def selection_sufficiency_from_result(result: dict, user_cost,
+                                      user_price=None) -> tuple:
+    """选品结果侧充分性（闭环 B 执行线与终局同口径的唯一实现）。
+
+    返回 (sufficient, missing_items[{item,hint}])。带价判定认真实
+    产物键 priced_count/price_cny（priced_samples 仅测试夹具）。
+    """
+    result = result or {}
+    missing = []
+    data_status = result.get("data_status") or ""
+    candidates = result.get("candidates") or []
+    priced = [c for c in candidates
+              if (c.get("provenance") or {}).get("priced_samples")
+              or (c.get("provenance") or {}).get("priced_count")
+              or c.get("priced_count") or c.get("price_cny")]
+    user_priced_basis = user_cost is not None and user_price is not None
+    if data_status not in ("real", "real_partial") or not candidates:
+        if not user_priced_basis:
+            missing.append({"item": "真实价格样本",
+                            "hint": "连接真实数据源（配置联盟/数据 Key）、上传价格样本文件，或补充售价+成本后继续"})
+    elif not priced and not user_priced_basis:
+        missing.append({"item": "带价样本",
+                        "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"})
+    cost_ok = user_cost is not None
+    if candidates and not cost_ok:
+        bases = {(c.get("provenance") or {}).get("cost_basis")
+                 for c in candidates}
+        if bases <= {"demo_estimate", None}:
+            missing.append({"item": "商家成本",
+                            "hint": "补充单件成本（采购价/工厂价）后继续利润测算"})
+    return (not missing), missing
+
+
+def reflection_note(report: dict, *, evidence_count: int,
+                    source_count: int) -> str:
+    """反思三段文案契约：sufficient=False 时必含「缺 X，因为 Y，
+    所以查 Z」；sufficient 时明示充分依据。"""
+    missing = report.get("missing_detail") or []
+    conf = report.get("confidence")
+    conf_txt = f"，置信度 {conf}" if conf is not None else ""
+    base = f"步末证据 {evidence_count} 条，独立来源 {source_count} 个"
+    if report.get("sufficient") and not missing:
+        return f"证据充分：{base}{conf_txt}，可进入下一步"
+    if not missing:
+        return f"{base}{conf_txt}"
+    labels = "、".join(m["label"] for m in missing)
+    causes = "；".join(m.get("cause") or m.get("detail", "")
+                       for m in missing)
+    routes = "、".join(dict.fromkeys(
+        m.get("route_label") or m.get("route_type", "") for m in missing))
+    note = f"缺{labels}，因为{causes}，所以查{routes}路线补查"
+    corrections = report.get("corrections") or []
+    if corrections:
+        note += f"；修正断言冲突 {len(corrections)} 条"
+    return f"{note}（{base}{conf_txt}）"
 
 
 def _confidence(evidence: list, missing: list, independent_sources: list,
@@ -1095,6 +1265,88 @@ def _confidence(evidence: list, missing: list, independent_sources: list,
     return round(max(0.0, min(1.0, score)), 3), basis
 
 
+# ---------------------------------------------------------------- 主张分级
+# 置信度三级确定性分级（evidence-gate）：高=必需证据齐备∧独立来源
+# ≥2∧无待验证假设∧无未修正冲突∧关键数字有 API 直连源或交叉核验；
+# 中=必需证据齐备但含待验证假设/关键数字仅网页抽取·待核验/单源
+# 样本<3；低=必需证据有缺项，数字只给区间并逐项标注假设来源。
+
+_LEVEL_VALUE = {"high": 3, "medium": 2, "low": 1}
+
+
+def grade_claim(*, required_complete: bool = True,
+                independent_source_count: int = 0,
+                pending_assumptions: int = 0,
+                unresolved_conflicts: int = 0,
+                cost_pending: bool = False,
+                extraction_only: bool = False,
+                cited_sample_count: int = 0) -> dict:
+    """单条主张置信度等级 + 判定依据清单（确定性规则，非模型自报）。"""
+    basis: list = []
+    if not required_complete:
+        basis.append("必需证据有缺项，数字只给区间并标注假设来源")
+        return {"level": "low", "level_basis": basis}
+    basis.append("必需证据齐备")
+    capped = False
+    if independent_source_count >= 2:
+        basis.append(f"独立来源 {independent_source_count} 个（≥2）")
+    else:
+        basis.append(f"独立来源仅 {independent_source_count} 个（<2）")
+        capped = True
+    if pending_assumptions:
+        basis.append(f"含待验证假设 {pending_assumptions} 条")
+        capped = True
+    if unresolved_conflicts:
+        basis.append(f"含未修正冲突 {unresolved_conflicts} 条")
+        capped = True
+    if cost_pending:
+        basis.append("使用默认成本·待确认参数，封顶中")
+        capped = True
+    if extraction_only:
+        basis.append("关键数字仅有网页抽取·待核验样本，封顶中")
+        capped = True
+    if 0 < cited_sample_count < 3:
+        basis.append(f"引用样本 {cited_sample_count} 个（单源样本<3）")
+        capped = True
+    if not capped:
+        basis.append("无待验证假设、无未修正冲突，关键数字有直连源"
+                     "或交叉核验样本")
+    return {"level": "medium" if capped else "high",
+            "level_basis": basis}
+
+
+def overall_confidence(graded_claims: list, *,
+                       independent_source_count: int = 0,
+                       citation_coverage: float = 1.0,
+                       pending_assumptions: int = 0,
+                       missing_count: int = 0) -> dict:
+    """整单置信度：主张加权（关键主张 weight 更高）+ 依据清单。"""
+    claims = list(graded_claims or [])
+    basis = [f"独立来源 {independent_source_count} 个",
+             f"引用覆盖率 {citation_coverage:.0%}",
+             (f"必需证据缺项 {missing_count} 项" if missing_count
+              else "必需证据齐备"),
+             f"待验证假设 {pending_assumptions} 条"]
+    if not claims:
+        basis.append("无带引用断言，不产方向判断")
+        return {"level": "low", "basis": basis}
+    total_w = sum(float(c.get("weight") or 1) for c in claims)
+    score = sum(float(c.get("weight") or 1)
+                * _LEVEL_VALUE.get(c.get("level"), 1)
+                for c in claims) / max(total_w, 1e-9)
+    dist = {lv: sum(1 for c in claims if c.get("level") == lv)
+            for lv in ("high", "medium", "low")}
+    basis.append(f"主张等级分布 高{dist['high']}/中{dist['medium']}"
+                 f"/低{dist['low']}（加权分 {score:.2f}）")
+    if score >= 2.5 and dist["low"] == 0:
+        level = "high"
+    elif score >= 1.5:
+        level = "medium"
+    else:
+        level = "low"
+    return {"level": level, "basis": basis}
+
+
 def reflect_step(step: Optional[PlanStep], evidence: list, *,
                  claims: Optional[list] = None,
                  assumptions: Optional[AssumptionRegistry] = None,
@@ -1108,9 +1360,19 @@ def reflect_step(step: Optional[PlanStep], evidence: list, *,
     旧反思一致（必需证据齐 + 独立来源 ≥2），硬门不变。
     """
     evidence = list(evidence or [])
-    missing = _missing_detail(step, evidence)
     sources = list(independent_sources or [])
-    sufficient = not missing and len(sources) >= 2
+    # 统一充分性口径：与终局判定共用 assess_sufficiency（证据种类+
+    # 独立来源+闭环专属项），missing_detail 含终局会查的全部缺项。
+    _scope = (plan.scope or {}) if plan is not None else {}
+    _sel = _scope.get("selection") or {}
+    _assess = assess_sufficiency(
+        evidence, sources,
+        required_evidence=list(
+            getattr(step, "required_evidence", None) or []),
+        loop_kind=_scope.get("loop"),
+        user_cost=_sel.get("cost_cny"), user_price=_sel.get("price_cny"))
+    missing = _assess["missing_detail"]
+    sufficient = _assess["sufficient"]
     corrections = detect_conflicts(claims or [], evidence, plan)
     transitions = assumptions.verify_all(evidence, plan) \
         if assumptions is not None else []

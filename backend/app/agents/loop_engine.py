@@ -120,6 +120,20 @@ class ToolOutcome:
     error: str = ""
     duration_ms: int = 0
     value: object = None
+    # 结构化错误回喂（tools_robust.classify_error 口径）：推理层据此
+    # 改参重试/换工具/换路线；失败时随工具结果一并回填模型上下文。
+    error_kind: str = ""
+    retryable: bool = False
+    suggested_action: str = ""
+    fallback_tools: tuple = ()
+
+    def error_detail(self) -> dict:
+        if self.ok and not self.error_kind:
+            return {}
+        return {"error_kind": self.error_kind or "tool_exception",
+                "error": self.error, "retryable": bool(self.retryable),
+                "suggested_action": self.suggested_action,
+                "fallback_tools": list(self.fallback_tools)}
 
 
 @dataclass
@@ -927,6 +941,10 @@ def _tool_search_hotspots(state, market=None, limit=8, **_args):
                          limit=int(limit or 8))
     if not res.ok:
         return ToolOutcome(ok=False, error=res.error or res.degradation_reason,
+                           error_kind=getattr(res, "error_kind", ""),
+                           retryable=bool(getattr(res, "retryable", False)),
+                           suggested_action=getattr(res, "suggested_action", ""),
+                           fallback_tools=tuple(getattr(res, "fallback_tools", ()) or ()),
                            summary="热点检索失败")
     items = res.value or []
     keyword = state.ctx.get("keyword") or ""
@@ -957,6 +975,10 @@ def _tool_list_brands_reg(state, market=None, **_args):
     res = _registry_call(state, "list_brands", market=market or state.ctx.get("market", "all"))
     if not res.ok:
         return ToolOutcome(ok=False, error=res.error or res.degradation_reason,
+                           error_kind=getattr(res, "error_kind", ""),
+                           retryable=bool(getattr(res, "retryable", False)),
+                           suggested_action=getattr(res, "suggested_action", ""),
+                           fallback_tools=tuple(getattr(res, "fallback_tools", ()) or ()),
                            summary="品牌列表失败")
     items = (res.value or {}).get("items") or []
     evs = []
@@ -985,6 +1007,10 @@ def _tool_get_brand(state, name=None, **_args):
     res = _registry_call(state, "get_brand", name=brand_name)
     if not res.ok:
         return ToolOutcome(ok=False, error=res.error or res.degradation_reason,
+                           error_kind=getattr(res, "error_kind", ""),
+                           retryable=bool(getattr(res, "retryable", False)),
+                           suggested_action=getattr(res, "suggested_action", ""),
+                           fallback_tools=tuple(getattr(res, "fallback_tools", ()) or ()),
                            summary="品牌详情失败")
     detail = res.value or {}
     if not detail:
@@ -1003,6 +1029,10 @@ def _tool_list_sources(state, **_args):
     res = _registry_call(state, "list_data_sources")
     if not res.ok:
         return ToolOutcome(ok=False, error=res.error or res.degradation_reason,
+                           error_kind=getattr(res, "error_kind", ""),
+                           retryable=bool(getattr(res, "retryable", False)),
+                           suggested_action=getattr(res, "suggested_action", ""),
+                           fallback_tools=tuple(getattr(res, "fallback_tools", ()) or ()),
                            summary="数据源盘点失败")
     value = res.value or {}
     items = value.get("items") or value.get("sources") or []
@@ -1059,6 +1089,10 @@ def _tool_triage(state, text=None, **_args):
     res = _registry_call(state, "triage_ticket", text=text or state.ctx["text"])
     if not res.ok:
         return ToolOutcome(ok=False, error=res.error or res.degradation_reason,
+                           error_kind=getattr(res, "error_kind", ""),
+                           retryable=bool(getattr(res, "retryable", False)),
+                           suggested_action=getattr(res, "suggested_action", ""),
+                           fallback_tools=tuple(getattr(res, "fallback_tools", ()) or ()),
                            summary="工单分流失败")
     tri = res.value or {}
     ev = make_evidence(
@@ -1321,8 +1355,15 @@ def _execute_tool(state, tool, args):
     try:
         outcome = tool.fn(state, **(args or {}))
     except Exception as e:  # 工具失败记录为缺失证据，不编造
-        outcome = ToolOutcome(ok=False, error=f"{type(e).__name__}: {str(e)[:200]}",
-                              summary="工具执行失败")
+        from ..tools_robust import classify_error as _classify_error
+        _err = f"{type(e).__name__}: {str(e)[:200]}"
+        _cls = _classify_error(_err, tool.name)
+        outcome = ToolOutcome(ok=False, error=_err,
+                              summary="工具执行失败",
+                              error_kind=_cls["error_kind"],
+                              retryable=_cls["retryable"],
+                              suggested_action=_cls["suggested_action"],
+                              fallback_tools=tuple(_cls["fallback_tools"]))
     outcome.duration_ms = int((time.time() - t0) * 1000)
     state.tools_run[tool.name] = state.tools_run.get(tool.name, 0) + 1
     state.tool_calls_total += 1
@@ -1432,12 +1473,18 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
         except Exception:
             return {"count": len(items or []), "items": [], "sources": []}
 
+    # 结构化引用（thinking-chain-coherence）：推理轮次携带基于证据
+    # 与工具结果映射，前端可渲染证据引用条；tool_call_id→evidence_ids
+    _tool_result_refs: dict = {}
+
     def _reflection_payload(round_no, phase, reflection, decision):
         return {"round": round_no, "phase": phase,
                 "present_kinds": reflection.present_kinds,
                 "missing_kinds": reflection.missing_kinds,
                 "sufficient": reflection.sufficient,
                 "note": reflection.note, "decision": decision,
+                "based_on_evidence_ids": [e["id"] for e in state.evidence],
+                "tool_result_refs": dict(_tool_result_refs),
                 "independent_source_count": len(state.independent_sources()),
                 "independent_sources": state.independent_sources(),
                 "evidence_count": len(state.evidence),
@@ -1574,8 +1621,16 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
         _round_no = state.steps + 1
         # 真实链路：本轮规划决策与规划前反思先行可见（执行摘要，
         # 不伪造思维链；规则路径 rationale 明示规则策略）。
+        # rationale 引用校验：[ev_xxx] 引用不存在的证据即剥离并记录
+        from ..agent_events import validate_rationale_citations as _vrc
+        _rationale, _cit_val = _vrc(
+            str(action.rationale or "")[:300],
+            {e["id"] for e in state.evidence})
         _emit("plan.round",
-              {"round": _round_no, "rationale": str(action.rationale or "")[:300],
+              {"round": _round_no, "rationale": _rationale,
+               "citation_validation": _cit_val,
+               "based_on_evidence_ids": [e["id"] for e in state.evidence],
+               "tool_result_refs": dict(_tool_result_refs),
                "execution_mode": state.mode, "finish": bool(action.finish),
                "degraded": state.degraded,
                "tool_calls": [{"tool": n, "args_summary": _args_summary(a)}
@@ -1643,7 +1698,17 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
         for _call_idx, (name, args) in enumerate(action.tool_calls):
             tool = by_name.get(name)
             if tool is None:
-                tool_results.append({"tool": name, "status": "unknown_tool"})
+                _avail = sorted(by_name.keys())
+                tool_results.append({
+                    "tool": name, "status": "failed", "duration_ms": 0,
+                    "summary": f"工具 {name} 不存在，未执行",
+                    "error": f"unknown_tool: {name}",
+                    "error_kind": "unknown_tool", "retryable": False,
+                    "suggested_action": "从可用工具清单中重选工具名："
+                                        + "、".join(_avail[:12]),
+                    "fallback_tools": _avail[:5],
+                    "evidence_delta": 0, "new_evidence_ids": [],
+                    "args": _jsonable(args or {})})
                 continue
             if name in _decider_blocked:
                 _tool_call_id = f"{state.run_id}:r{_round_no}:{name}:{_call_idx}"
@@ -1663,6 +1728,9 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                                      "duration_ms": 0,
                                      "summary": "decider 高风险拦截",
                                      "error": "decider_blocked_high_risk",
+                                     "error_kind": "blocked", "retryable": False,
+                                     "suggested_action": "高风险写动作被安全拦截：改走审批或换只读工具取证",
+                                     "fallback_tools": [],
                                      "evidence_delta": 0,
                                      "new_evidence_ids": [],
                                      "args": _jsonable(args or {})})
@@ -1708,6 +1776,7 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                 outcome, delta, added_ids = _execute_tool(state, tool, args)
             round_delta += delta
             added_all += added_ids
+            _tool_result_refs[_tool_call_id] = list(added_ids)
             _new_items = [e for e in state.evidence if e["id"] in added_ids]
             from ..agent_events import human_tool_summary as _hts
             _emit("tool.completed" if outcome.ok else "tool.failed",
@@ -1722,6 +1791,10 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                                          outcome.error),
                    "detail": outcome.summary,
                    "summary": outcome.summary, "error": outcome.error or None,
+                   "error_kind": outcome.error_kind or None,
+                   "retryable": bool(outcome.retryable),
+                   "suggested_action": outcome.suggested_action or None,
+                   "fallback_tools": list(outcome.fallback_tools),
                    "round": _round_no, "execution_mode": state.mode,
                    "child_run_id": f"{hooks['run_id']}:loop:{name}" if hooks else None},
                   step_id=f"loop-round-{_round_no}")
@@ -1738,6 +1811,10 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                                  "duration_ms": outcome.duration_ms,
                                  "summary": outcome.summary,
                                  "error": outcome.error or None,
+                                 "error_kind": outcome.error_kind or None,
+                                 "retryable": bool(outcome.retryable),
+                                 "suggested_action": outcome.suggested_action or None,
+                                 "fallback_tools": list(outcome.fallback_tools),
                                  "evidence_delta": delta,
                                  "new_evidence_ids": added_ids,
                                  "args": _jsonable(args or {})})
@@ -1747,7 +1824,14 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                   "new_evidence_ids": r["new_evidence_ids"],
                   "evidence": [{"id": e["id"], "kind": e["kind"], "title": e["title"],
                                 "key_numbers": e["key_numbers"]}
-                               for e in state.evidence if e["id"] in r["new_evidence_ids"]]}
+                               for e in state.evidence if e["id"] in r["new_evidence_ids"]],
+                  **({"error_detail": {
+                      "error_kind": r.get("error_kind") or "tool_exception",
+                      "error": r.get("error"), "retryable": bool(r.get("retryable")),
+                      "suggested_action": r.get("suggested_action"),
+                      "fallback_tools": r.get("fallback_tools") or [],
+                      "failed_args": r.get("args")}}
+                     if r["status"] != "ok" else {})}
                  for r in tool_results])
         state.steps += 1
         reflection_after = reflect_fn(state)
@@ -2014,23 +2098,79 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                    "execution_mode": state.mode})
     for _rev in _revisions:
         _emit("critic.revision", {**_rev, "execution_mode": state.mode})
-    # 结论分节增量（丝滑度 S6）：通过门禁逐 claim 发 delta；
-    # 未通过发 missing 节。delta 在 critic.completed/conclusion.emitted 之前。
-    if gate.get("passed"):
-        for _i, _c in enumerate(_cited_claims[:10], start=1):
-            _emit("conclusion.delta",
-                  {"section_index": _i,
-                   "claim_text": str(_c.get("text") or "")[:500],
-                   "evidence_ids": _c["evidence_ids"],
-                   "section_kind": "claim",
-                   "execution_mode": state.mode})
-    else:
+    # 结论分节增量（回执四段契约）：claim 逐节（带置信度等级）+
+    # gap 节（缺口+已尝试路线）+ risk 节（Critic 质疑风险标注），
+    # 恒发三节。delta 在 critic.completed/conclusion.emitted 之前。
+    from ..agent_thinking import grade_claim as _grade_claim
+    from ..agent_thinking import overall_confidence as _overall_conf
+    _ev_by_id = {e["id"]: e for e in state.evidence}
+    _graded_claims = []
+    for _c in _cited_claims[:10]:
+        _extraction_only = bool(_c["evidence_ids"]) and all(
+            (_ev_by_id.get(_eid) or {}).get("kind") == "web_extracted"
+            or (_ev_by_id.get(_eid) or {}).get("quality_grade")
+            == "web_extracted"
+            for _eid in _c["evidence_ids"])
+        _g = _grade_claim(
+            required_complete=not _missing,
+            independent_source_count=len(_sources),
+            extraction_only=_extraction_only,
+            cited_sample_count=len(_c["evidence_ids"]))
+        _graded_claims.append({
+            "text": str(_c.get("text") or "")[:500],
+            "evidence_ids": _c["evidence_ids"],
+            "level": _g["level"], "level_basis": _g["level_basis"]})
+    _attempted_tools = sorted({r["tool"] for _rec in state.rounds
+                               for r in (_rec.get("tool_results") or [])})
+    _gap_items = [{"item": _m, "cause": f"缺{_m}（循环取证未补齐）",
+                   "attempted_routes": [f"循环工具补查：{t}"
+                                        for t in _attempted_tools],
+                   "entry": ""}
+                  for _m in _missing]
+    _risk_items = [{"text": str(_ch.get("detail")
+                                or _ch.get("reason") or "")[:300],
+                    "severity": _ch.get("severity") or "medium"}
+                   for _ch in _challenges]
+    if not gate.get("passed") and not _graded_claims:
+        _graded_claims = [{
+            "text": "当前无法判断：证据不足以支撑方向性结论，"
+                    "缺口与已尝试路线见缺口节",
+            "evidence_ids": [], "level": "low",
+            "level_basis": ["无带引用断言，不产方向判断"]}]
+    _confidence = _overall_conf(
+        _graded_claims, independent_source_count=len(_sources),
+        citation_coverage=float(
+            conclusion.get("citation_coverage_assertive") or 0),
+        missing_count=len(_missing))
+    _quality = ("verified" if gate.get("passed")
+                and conclusion.get("result_quality") == "verified"
+                and _confidence["level"] == "high" else "partial")
+    _receipt = {"conclusion": {"claims": _graded_claims,
+                               "gaps": _gap_items, "risks": _risk_items},
+                "confidence": _confidence, "gaps": _gap_items,
+                "touchpoints": {"input": 0, "approval": 0,
+                                "auto_filled": 0}}
+    _sec = 0
+    for _gc in _graded_claims:
+        _sec += 1
         _emit("conclusion.delta",
-              {"section_index": 1,
-               "claim_text": "证据不足，结论暂不能成立，缺失："
-                             + "；".join(_missing)[:500],
-               "evidence_ids": [], "section_kind": "missing",
-               "missing": _missing, "execution_mode": state.mode})
+              {"section_index": _sec, "claim_text": _gc["text"],
+               "evidence_ids": _gc["evidence_ids"],
+               "section_kind": "claim", "claim": _gc, "items": [],
+               "execution_mode": state.mode})
+    _sec += 1
+    _emit("conclusion.delta",
+          {"section_index": _sec,
+           "claim_text": ("证据缺口：" + "；".join(_missing)[:500]
+                          if _missing else ""),
+           "evidence_ids": [], "section_kind": "gap",
+           "items": _gap_items, "missing": _missing,
+           "execution_mode": state.mode})
+    _sec += 1
+    _emit("conclusion.delta",
+          {"section_index": _sec, "claim_text": "",
+           "evidence_ids": [], "section_kind": "risk",
+           "items": _risk_items, "execution_mode": state.mode})
     _emit("critic.completed",
           {"passed": bool(gate.get("passed")),
            "reasons": gate.get("reasons") or [],
@@ -2064,14 +2204,16 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
     loop_meta["first_tool_latency_ms"] = _first_tool_latency
     loop_meta["chain_event_count"] = len(state.chain_events) + 1
     _emit("conclusion.emitted",
-          {"status": "concluded" if gate.get("passed") else "blocked",
+          {"status": "concluded",
+           "quality": _quality,
+           "confidence": _confidence,
+           "receipt": _receipt,
+           "gaps": _gap_items, "risks": _risk_items,
            "verdict": conclusion.get("verdict"),
            "verdict_label": conclusion.get("verdict_label"),
            "execution_mode": state.mode,
            "evidence_ids": _cited_union,
-           "claims": [{"text": str(c.get("text") or "")[:120],
-                       "evidence_ids": c["evidence_ids"]}
-                      for c in _cited_claims[:10]],
+           "claims": _graded_claims,
            "citation_coverage_assertive":
                conclusion["citation_coverage_assertive"],
            "independent_source_count": len(_sources),

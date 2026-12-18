@@ -5,10 +5,11 @@
 // 时诚实空状态，不造假。
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Bot, Globe, KeyRound, MessagesSquare, MonitorSmartphone, RefreshCw,
+  Bot, Globe, HeartPulse, KeyRound, MessagesSquare, MonitorSmartphone, RefreshCw,
   Route, Save, Server, ShieldCheck, TriangleAlert,
 } from 'lucide-react';
 import { AgentResilience } from './AgentResilience';
+import { ToolHealthPanel } from './ToolHealthPanel';
 import { friendlyError } from '../../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -32,7 +33,7 @@ import {
 } from './agentAdminApi';
 
 export type GovernanceTab = 'threads' | 'grants' | 'two-tier' | 'crawl4ai'
-  | 'browser' | 'freefall' | 'mcp' | 'resilience';
+  | 'browser' | 'freefall' | 'mcp' | 'resilience' | 'tool-health';
 
 function useLoader<T>(load: () => Promise<T>, fallback: string) {
   const [data, setData] = useState<T | null>(null);
@@ -1045,6 +1046,7 @@ export function AgentGovernance({ initialTab = 'threads' }: {
     { value: 'freefall' as const, label: 'Freefall 连接器', icon: MonitorSmartphone },
     { value: 'mcp' as const, label: 'MCP 暴露', icon: Server },
     { value: 'resilience' as const, label: '执行韧性', icon: Route },
+    { value: 'tool-health' as const, label: '工具健康', icon: HeartPulse },
   ];
   return (
     <div>
@@ -1068,6 +1070,7 @@ export function AgentGovernance({ initialTab = 'threads' }: {
         <TabsContent value="freefall"><FreefallTab /></TabsContent>
         <TabsContent value="mcp"><McpExposureTab /></TabsContent>
         <TabsContent value="resilience"><AgentResilience /></TabsContent>
+        <TabsContent value="tool-health"><ToolHealthPanel /></TabsContent>
       </Tabs>
     </div>
   );

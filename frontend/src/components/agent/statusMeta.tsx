@@ -26,7 +26,7 @@ export function RunStatusBadge({ status, className }: { status: RunStatus; class
 }
 
 export function ResultQualityBadge({ quality }: { quality: ResultQuality }) {
-  const variant: Variant = quality === 'verified' ? 'success' : quality === 'partial' ? 'warning' : quality === 'insufficient_evidence' ? 'danger' : 'muted';
+  const variant: Variant = quality === 'verified' ? 'success' : quality === 'partial' ? 'warning' : quality === 'insufficient_evidence' ? 'warning' : 'muted';
   return <Badge variant={variant}>结果：{RESULT_QUALITY_LABELS[quality]}</Badge>;
 }
 
@@ -128,7 +128,7 @@ export function stopReasonLabel(reason?: string | null): string {
   if (!reason) return '';
   const map: Record<string, string> = {
     clarification_timeout: '澄清超时后按现有证据收尾',
-    insufficient_evidence: '证据不足，未下确定结论',
+    insufficient_evidence: '部分证据未齐备，已按现有证据降级收尾',
     budget_exceeded: '预算用尽，停在已完成部分',
     blocked_by_critic: 'Critic 拦截：证据不足以支撑写动作',
     plan_validation_failed: '计划校验未通过',

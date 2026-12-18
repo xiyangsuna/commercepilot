@@ -41,7 +41,9 @@ import SafeMarkdown from './SafeMarkdown';
 import { questionIdOfEvent, routeSwitchIdOfEvent, stepProgress, touchpointCount, type AssumedNotice, type ConclusionSection, type EvidenceGap, type RouteSwitch, type RunConclusion, type RunViewState, type ToolCallState } from './runReducer';
 import { useNow } from './useNow';
 import { stopReasonLabel } from './statusMeta';
-import { humanRouteSwitchText, humanToolGroupLabel, humanToolResultLine, humanToolTitle, TOOL_HUMAN_TITLES } from './toolHuman';
+import { humanRouteSwitchText, humanToolErrorLinkage, humanToolGroupLabel, humanToolResultLine, humanToolTitle, ERROR_KIND_HUMAN, TOOL_HUMAN_TITLES } from './toolHuman';
+import { ClaimSectionView, ConfidenceBadge, EvidenceBadgeRow, GapListView, QualityBadge, ReceiptFourSections, RiskListView } from './ConclusionView';
+import { splitStableTail, type GapItem } from './conclusionContract';
 import type { ComposerOptions } from './Composer';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
@@ -221,6 +223,15 @@ const ToolCardView = memo(function ToolCardView(props: ToolCardViewProps) {
             重试 {call!.retryCount}{call?.lastRetryReason ? ` · ${call.lastRetryReason}` : ''}
           </Badge>
         )}
+        {call && humanToolErrorLinkage(call) && (
+          <Badge
+            variant={humanToolErrorLinkage(call)!.tone === 'sky' ? 'info' : 'warning'}
+            className="max-w-56 shrink-0 truncate text-[11px]"
+            title={humanToolErrorLinkage(call)!.label}
+          >
+            {humanToolErrorLinkage(call)!.label}
+          </Badge>
+        )}
         {running && runningSec != null && (
           <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{runningSec}s</span>
         )}
@@ -253,6 +264,14 @@ const ToolCardView = memo(function ToolCardView(props: ToolCardViewProps) {
           )}
           {(call?.retryCount ?? 0) > 0 && (
             <p className="text-xs leading-5 text-amber-700">网关已重试 {call!.retryCount} 次{call?.lastRetryReason ? `，原因：${call.lastRetryReason}` : ''}。</p>
+          )}
+          {call?.errorKind && (
+            <p className="text-xs leading-5 text-muted-foreground">
+              失败分类：{ERROR_KIND_HUMAN[call.errorKind] ?? call.errorKind}
+              {call.retryable != null ? (call.retryable ? ' · 可重试' : ' · 同参重试无意义') : ''}
+              {call.fallbackTools.length > 0 && <> · 替代工具：{call.fallbackTools.map((t) => humanToolTitle(t)).join('、')}</>}
+              {call.routeLinked && <> · 已与替代路线联动{call.routeLabel ? `（${call.routeLabel}）` : ''}</>}
+            </p>
           )}
           {rawSummary && rawSummary !== resultLine && (
             <div>
@@ -295,8 +314,8 @@ const RegisteredToolUIs = Object.keys(TOOL_HUMAN_TITLES).map((toolName) =>
 /** Critic 裁决词人话映射（后端 verdict token 不直出）。 */
 const VERDICT_LABELS: Record<string, string> = {
   continue: '审查通过，继续执行', pass: '审查通过', passed: '审查通过',
-  revise: '审查要求修正', reject: '审查未通过', blocked: '证据不足，暂缓结论',
-  insufficient_evidence: '证据不足', partial: '部分查证',
+  revise: '审查要求修正', reject: '审查未通过', blocked: '约束拦截，待处理',
+  insufficient_evidence: '部分查证（降级结论）', partial: '部分查证（降级结论）',
 };
 
 export function humanReasoningText(text: string): string {
@@ -347,8 +366,22 @@ function ReasoningBlock({ text: rawText, status }: { text: string; status?: { ty
       </button>
       {open && (
         <div className="mt-1 leading-6">
-          <SafeMarkdown text={text} className="space-y-1.5 text-sm leading-6" />
-          {streaming && <span className="ml-0.5 inline-block h-3.5 w-2 animate-pulse bg-primary/60 align-middle" aria-hidden />}
+          {/* 双区渲染：稳定前缀锁定（已闭合句子），尾部可变（未闭合片段），增量不跳变。 */}
+          {(() => {
+            const { stable, tail } = splitStableTail(text, !streaming);
+            return (
+              <>
+                {stable && <SafeMarkdown text={stable} className="space-y-1.5 text-sm leading-6" />}
+                {tail && (
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                    {tail}
+                    <span className="ml-0.5 inline-block h-3.5 w-2 animate-pulse bg-primary/60 align-middle" aria-hidden />
+                  </p>
+                )}
+                {streaming && !tail && <span className="ml-0.5 inline-block h-3.5 w-2 animate-pulse bg-primary/60 align-middle" aria-hidden />}
+              </>
+            );
+          })()}
         </div>
       )}
     </div>
@@ -546,6 +579,7 @@ function PlanDataUI() {
       planChanges={ctx.state.planChanges}
       lastPlanDiff={ctx.state.lastPlanDiff}
       questionPending={Boolean(ctx.state.pendingQuestion)}
+      liveSteps={ctx.state.livePlanSteps}
     />
   );
 }
@@ -642,6 +676,35 @@ function EvidenceDataUI({ data }: { data: { count: number } }) {
   );
 }
 
+/** 推理行证据角标：based_on_evidence_ids + tool_result_refs（点开即证据卡）。 */
+function ReasoningEvidenceRefs({ basedOnEvidenceIds, toolResultRefs }: {
+  basedOnEvidenceIds: string[];
+  toolResultRefs: Record<string, string[]>;
+}) {
+  const ctx = useChatCtx();
+  const refEntries = Object.entries(toolResultRefs).filter(([, ids]) => ids.length > 0);
+  if (!basedOnEvidenceIds.length && !refEntries.length) return null;
+  return (
+    <div className="mt-1.5 space-y-1">
+      {basedOnEvidenceIds.length > 0 && (
+        <EvidenceBadgeRow ids={basedOnEvidenceIds} onEvidenceClick={ctx.onEvidenceClick} evidenceById={ctx.evidenceById} label="本轮依据" />
+      )}
+      {refEntries.map(([toolCallId, ids]) => {
+        const call = ctx.state.toolCalls[toolCallId];
+        return (
+          <EvidenceBadgeRow
+            key={toolCallId}
+            ids={ids}
+            onEvidenceClick={ctx.onEvidenceClick}
+            evidenceById={ctx.evidenceById}
+            label={call ? `${humanToolTitle(call.tool, call.humanSummary)}产出` : '工具产出'}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 function ReflectionDataUI({ data }: { data: { round: number } }) {
   const ctx = useChatCtx();
   const r = ctx.state.reflections.find((x) => x.round === data.round);
@@ -662,6 +725,100 @@ function ReflectionDataUI({ data }: { data: { round: number } }) {
         </p>
       )}
       {r.requerySummary && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">补查结果：{r.requerySummary}</p>}
+      <ReasoningEvidenceRefs basedOnEvidenceIds={r.basedOnEvidenceIds} toolResultRefs={r.toolResultRefs} />
+    </div>
+  );
+}
+
+/** 规划轮次行（plan.round）：规划理由 + 结构化证据引用，思考链中途引用可见。 */
+function PlanRoundDataUI({ data }: { data: { round: number } }) {
+  const ctx = useChatCtx();
+  const r = ctx.state.planRounds.find((x) => x.round === data.round);
+  if (!r) return null;
+  return (
+    <div className="rounded-lg border bg-card px-3 py-2 text-sm" aria-label={`第 ${r.round} 轮规划`}>
+      <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <Sparkles className="h-3.5 w-3.5" aria-hidden /> {r.label}
+      </p>
+      {r.detail && <p className="mt-1 leading-6">{r.detail}</p>}
+      <ReasoningEvidenceRefs basedOnEvidenceIds={r.basedOnEvidenceIds} toolResultRefs={r.toolResultRefs} />
+    </div>
+  );
+}
+
+/** 流式推理条目（reasoning.delta/completed）：稳定前缀锁定 + 尾部可变双区渲染。 */
+function ReasoningStreamDataUI({ data }: { data: { itemId: string } }) {
+  const ctx = useChatCtx();
+  const item = ctx.state.reasoningItems.find((x) => x.itemId === data.itemId);
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    if (!item?.done) return undefined;
+    const timer = window.setTimeout(() => setOpen(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [item?.done]);
+  if (!item?.text) return null;
+  const firstLine = item.text.split('\n').find((l) => l.trim())?.trim() ?? '';
+  const summaryLine = firstLine.length > 60 ? `${firstLine.slice(0, 60)}…` : firstLine;
+  return (
+    <div className="rounded-lg border bg-muted/20 px-3 py-2 text-sm" aria-label={item.done ? '思考摘要' : '思考中'}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-busy={!item.done}
+        className="flex w-full items-center gap-1.5 text-left text-[13px] font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Sparkles className={cn('h-3.5 w-3.5', !item.done && 'animate-pulse text-primary')} aria-hidden />
+        {item.done ? `思考 · ${summaryLine}` : '思考中…'}
+        <span className="ml-auto">{open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}</span>
+      </button>
+      {open && (
+        <div className="mt-1 leading-6">
+          {item.stableText && <SafeMarkdown text={item.stableText} className="space-y-1.5 text-sm leading-6" />}
+          {item.tailText && (
+            <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+              {item.tailText}
+              <span className="ml-0.5 inline-block h-3.5 w-2 animate-pulse bg-primary/60 align-middle" aria-hidden />
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 非流式阶段摘要（plan.phase 内容）：规划等待期呈现带真实状态内容的阶段序列
+ * （阶段 + 已读证据/比对对象等确定性状态），不编造推理；正式计划到达后收起为一行。
+ */
+function StageSummaryDataUI() {
+  const ctx = useChatCtx();
+  const milestones = ctx.state.phaseMilestones;
+  if (!milestones.length) return null;
+  const planReady = Boolean(ctx.state.snapshot?.plan);
+  const latest = milestones[milestones.length - 1];
+  if (planReady) {
+    return (
+      <p className="flex items-center gap-1.5 px-1 text-xs leading-5 text-muted-foreground" role="status">
+        <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        规划阶段：{milestones.map((m) => m.label).join(' → ')}
+      </p>
+    );
+  }
+  return (
+    <div className="rounded-lg border bg-muted/20 px-3 py-2 text-sm" role="status" aria-label="规划阶段摘要">
+      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden /> 规划进展
+      </p>
+      <ul className="mt-1.5 space-y-1">
+        {milestones.slice(-4).map((m, i, arr) => (
+          <li key={`${m.seq}-${i}`} className={cn('flex items-start gap-1.5 text-xs leading-5', i === arr.length - 1 ? 'text-foreground' : 'text-muted-foreground')}>
+            <span className={cn('mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full', i === arr.length - 1 ? 'live-breath bg-primary' : 'bg-muted-foreground/40')} aria-hidden />
+            <span>{m.label}{m.detail ? ` · ${m.detail}` : ''}</span>
+          </li>
+        ))}
+      </ul>
+      {latest.detail && <p className="mt-1 text-xs text-muted-foreground">当前：{latest.label} · {latest.detail}</p>}
     </div>
   );
 }
@@ -781,36 +938,73 @@ function CriticDataUI({ data }: { data: { challengeId: string } }) {
 }
 
 const SECTION_KIND_LABELS: Record<string, string> = {
-  claim: '', summary: '小结', risk: '风险', next_action: '下一步', caveat: '边界说明', evidence: '证据',
+  claim: '', summary: '小结', risk: '风险', gap: '缺口', next_action: '下一步', caveat: '边界说明', evidence: '证据',
 };
 
+/** 缺口补齐入口：管理端路由直达配置页，其余以追问续跑（补完续跑入口）。 */
+const GAP_ADMIN_ROUTES = new Set(['costs', 'shop-settings', 'gov-open', 'llm', 'platform', 'sources', 'channels']);
+function gapEntryHandler(ctx: AssistantChatContextValue): (gap: GapItem) => void {
+  return (gap) => {
+    if (gap.entry && GAP_ADMIN_ROUTES.has(gap.entry)) {
+      window.open(`admin.html#${gap.entry}`, '_blank', 'noopener');
+      return;
+    }
+    ctx.onFollowup(`请补齐缺口「${gap.item}」后继续判断：先说明自动手段还能怎么补（已尝试：${gap.attemptedRoutes.join('、') || '见回执'}），补齐后更新结论与置信度。`);
+  };
+}
+
 /**
- * 结论正文：有分节时逐节渲染（每节 claim + 证据引用徽标），
- * conclusion.emitted 后 sections 已被权威 claims 覆盖、整段对齐；
+ * 结论正文（降级呈现）：claim 节逐节渲染（等级徽标+假设明示+证据角标），
+ * gap 节渲染缺口清单，risk 节渲染风险标注；conclusion.emitted 后为权威分节。
  * 无分节时回退整段文本。memo 化，节文本不变不重解析。
  */
 const ConclusionBody = memo(function ConclusionBody({ conclusion, sections }: {
   conclusion: RunConclusion | null;
   sections: ConclusionSection[];
 }) {
+  const ctx = useChatCtx();
   if (sections.length > 0) {
+    // 主张序号预计算（风险节 claim_index 定位锚点与 claims 顺序对应）。
+    const claimOrdinalOf = new Map<number, number>();
+    sections.filter((s) => s.kind !== 'gap' && s.kind !== 'risk')
+      .forEach((s, i) => claimOrdinalOf.set(s.index, i));
     return (
       <div className="mt-1.5 space-y-3">
-        {sections.map((s) => (
-          <div key={s.index} className="animate-in fade-in duration-500">
-            {SECTION_KIND_LABELS[s.kind] && (
-              <Badge variant="outline" className="mb-1 text-[11px]">{SECTION_KIND_LABELS[s.kind]}</Badge>
-            )}
-            <div className="text-[15px] leading-7">
-              <SafeMarkdown text={s.text} className="space-y-2 text-[15px] leading-7" />
-            </div>
-            {s.evidenceIds.length > 0 && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <EvidenceChips ids={s.evidenceIds} />
+        {sections.map((s) => {
+          if (s.kind === 'gap') {
+            return (
+              <div key={s.index} className="animate-in fade-in duration-500">
+                <Badge variant="warning" className="mb-1.5 text-[11px]">缺口清单</Badge>
+                <GapListView gaps={s.gaps} onGapEntry={gapEntryHandler(ctx)} />
               </div>
-            )}
-          </div>
-        ))}
+            );
+          }
+          if (s.kind === 'risk') {
+            return (
+              <div key={s.index} className="animate-in fade-in duration-500">
+                <Badge variant="warning" className="mb-1.5 text-[11px]">风险提示</Badge>
+                <RiskListView
+                  risks={s.risks}
+                  onClaimJump={(idx) => document.getElementById(`claim-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                />
+              </div>
+            );
+          }
+          const ordinal = claimOrdinalOf.get(s.index) ?? 0;
+          return (
+            <div key={s.index}>
+              {SECTION_KIND_LABELS[s.kind] && (
+                <Badge variant="outline" className="mb-1 text-[11px]">{SECTION_KIND_LABELS[s.kind]}</Badge>
+              )}
+              <ClaimSectionView
+                section={s}
+                claimOrdinal={ordinal}
+                onEvidenceClick={ctx.onEvidenceClick}
+                evidenceById={ctx.evidenceById}
+              />
+            </div>
+          );
+        })}
       </div>
     );
   }
@@ -827,6 +1021,18 @@ const ConclusionBody = memo(function ConclusionBody({ conclusion, sections }: {
           <p className="text-xs text-amber-700">该结论未附证据引用，请结合上方工具证据核验后再使用。</p>
         )}
       </div>
+      {conclusion.gaps.length > 0 && (
+        <div className="mt-3">
+          <Badge variant="warning" className="mb-1.5 text-[11px]">缺口清单</Badge>
+          <GapListView gaps={conclusion.gaps} onGapEntry={gapEntryHandler(ctx)} />
+        </div>
+      )}
+      {conclusion.risks.length > 0 && (
+        <div className="mt-3">
+          <Badge variant="warning" className="mb-1.5 text-[11px]">风险提示</Badge>
+          <RiskListView risks={conclusion.risks} />
+        </div>
+      )}
     </>
   );
 });
@@ -836,14 +1042,32 @@ function ConclusionDataUI() {
   const conclusion = ctx.state.conclusion;
   const sections = ctx.state.conclusionSections;
   if (!conclusion && !sections.length) return null;
+  const partial = conclusion?.quality === 'partial';
   return (
-    <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 shadow-xs" aria-label="结论">
+    <div
+      className={cn(
+        'rounded-xl border p-4 shadow-xs',
+        partial ? 'border-amber-300 bg-amber-50/40' : 'border-primary/25 bg-primary/5',
+      )}
+      aria-label={partial ? '降级结论' : '结论'}
+    >
       <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-        <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden /> 结论
+        <CheckCircle2 className={cn('h-4 w-4', partial ? 'text-amber-600' : 'text-primary')} aria-hidden />
+        {partial ? '降级结论' : '结论'}
         {!conclusion && sections.length > 0 && <Badge variant="info" className="text-[11px]">生成中 · 已产出 {sections.length} 节</Badge>}
-        {conclusion?.confidence && <Badge variant="outline" className="text-[11px]">置信度 {conclusion.confidence}</Badge>}
+        <QualityBadge quality={conclusion?.quality ?? ''} />
+        <ConfidenceBadge level={conclusion?.confidenceLevel ?? null} />
+        {!conclusion?.confidenceLevel && conclusion?.confidence && (
+          <Badge variant="outline" className="text-[11px]">置信度 {conclusion.confidence}</Badge>
+        )}
+        {conclusion?.status === 'awaiting_approval' && <Badge variant="warning" className="text-[11px]">待批准动作</Badge>}
         {ctx.ruleEngine && <Badge variant="info" className="text-[11px]">规则执行</Badge>}
       </p>
+      {partial && (
+        <p className="mt-1 text-xs leading-5 text-amber-800/80">
+          部分证据未齐备，已按现有证据给出最佳结论；缺口与补齐入口见下方，补齐后置信度可提升。
+        </p>
+      )}
       <ConclusionBody conclusion={conclusion} sections={sections} />
     </div>
   );
@@ -893,19 +1117,22 @@ function CompletionDataUI() {
     </p>
   );
 
-  // 负担原则（16:05 B）：明示本次用户触点数（审批+选项，真实计数）。
+  // 负担原则（16:05 B）：触点分列（输入/审批/自动填充），回执四段内呈现。
   const tp = touchpointCount(ctx.state);
   const touchpointLine = (
     <p className="mt-1 text-xs text-muted-foreground">
       {tp.total === 0
         ? '本次全自动完成，你无需操作'
-        : <>本次你只需点 {tp.total} 次{tp.approvals > 0 && <>（审批 {tp.approvals}</>}{tp.approvals > 0 && tp.questions > 0 && ' · '}{tp.questions > 0 && <>选项 {tp.questions}</>}{(tp.approvals > 0 || tp.questions > 0) && '）'}</>}
+        : <>本次你只需点 {tp.total} 次（输入 {tp.questions} · 审批 {tp.approvals}）</>}
+      {tp.autoFilled > 0 && <> · 自动填充 {tp.autoFilled} 次（可改）</>}
     </p>
   );
 
-  // 证据不足终局卡（16:05 A）：缺什么 / 为什么 / 已尝试清单 / 下一步入口。
-  const insufficient = snapshot.result_quality === 'insufficient_evidence'
-    || (missing.length > 0 && !conclusion);
+  // 降级结论（partial）：证据缺项进回执缺口段，不再有「证据不足」拒绝终态；
+  // 旧快照 insufficient_evidence 按 partial 口径呈现（兼容存量运行）。
+  const quality: 'verified' | 'partial' | '' = conclusion?.quality
+    || (snapshot.result_quality === 'partial' || snapshot.result_quality === 'insufficient_evidence' ? 'partial'
+      : snapshot.result_quality === 'verified' ? 'verified' : '');
   const mainGap = ctx.state.evidenceGaps.find((g) => g.status === 'action_required')
     ?? ctx.state.evidenceGaps[ctx.state.evidenceGaps.length - 1];
   const attemptsList: string[] = [
@@ -916,26 +1143,16 @@ function CompletionDataUI() {
   ].filter((v, i, arr) => arr.indexOf(v) === i).slice(0, 8);
   const whyText = mainGap?.cause
     || (snapshot.stop_reason ? stopReasonLabel(snapshot.stop_reason) : '')
-    || '现有真实证据不足以支撑确定结论';
-  const derivedActionGap: EvidenceGap | null = insufficient && missing.length > 0
-    ? (mainGap?.status === 'action_required' ? mainGap : {
-      gapId: 'gap-final',
-      status: 'action_required',
-      missing,
-      cause: whyText,
-      repairAction: '',
-      attempts: attemptsList,
-      startedAt: snapshot.updated_at ?? '',
-      repairedSource: '',
-      actionKind: '',
-      configTarget: mainGap?.configTarget ?? '',
-      entryApp: mainGap?.entryApp ?? '',
-      entryRoute: mainGap?.entryRoute ?? '',
-      entryLabel: mainGap?.entryLabel ?? '',
-      quickFill: mainGap?.quickFill ?? [],
-      backendOptions: mainGap?.backendOptions ?? [],
-    })
-    : null;
+    || '现有真实证据不足以支撑完整结论';
+  // 回执缺口：后端回执/结论缺口优先，旧形态 missing_items 派生为结构化缺口（带已尝试路线）。
+  const receiptGaps: GapItem[] = conclusion?.gaps.length
+    ? conclusion.gaps
+    : (ctx.state.receipt?.gaps.length
+      ? ctx.state.receipt.gaps
+      : missing.map((m) => ({ item: m, cause: whyText, attemptedRoutes: attemptsList, entry: '', entryLabel: '' })));
+  const receiptRisks = conclusion?.risks.length ? conclusion.risks : (ctx.state.receipt?.risks ?? []);
+  // 用户侧解锁行动卡：仅 action_required 缺口时与部分结论同屏（不单独成终态）。
+  const derivedActionGap: EvidenceGap | null = mainGap?.status === 'action_required' ? mainGap : null;
 
   const nextSteps: { label: string; text: string }[] = [];
   if (missing.length) nextSteps.push({ label: '补齐缺失信息后继续判断', text: `上一轮还缺：${missing.join('；')}。请补齐这些信息后继续判断，并说明每项缺失如何补齐。` });
@@ -983,43 +1200,38 @@ function CompletionDataUI() {
   }
 
   return (
-    <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 shadow-xs" role="status" aria-label="本轮回执">
+    <div
+      className={cn(
+        'rounded-xl border p-4 shadow-xs',
+        quality === 'partial' ? 'border-amber-300 bg-amber-50/40' : 'border-emerald-200 bg-emerald-50/50',
+      )}
+      role="status"
+      aria-label="本轮回执"
+    >
       <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-        <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden /> 本轮回执
-        {conclusion?.confidence && <Badge variant="outline" className="text-[11px]">置信度 {conclusion.confidence}</Badge>}
+        <CheckCircle2 className={cn('h-4 w-4', quality === 'partial' ? 'text-amber-600' : 'text-emerald-600')} aria-hidden /> 本轮回执
+        <QualityBadge quality={quality} />
+        <ConfidenceBadge level={conclusion?.confidenceLevel ?? ctx.state.receipt?.confidence.level ?? null} />
+        {!conclusion?.confidenceLevel && conclusion?.confidence && (
+          <Badge variant="outline" className="text-[11px]">置信度 {conclusion.confidence}</Badge>
+        )}
         {ctx.ruleEngine && <Badge variant="info" className="text-[11px]">规则执行</Badge>}
       </p>
-      {conclusion || ctx.state.conclusionSections.length > 0 ? (
-        <ConclusionBody conclusion={conclusion} sections={ctx.state.conclusionSections} />
-      ) : snapshot.result_quality === 'insufficient_evidence' ? (
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          证据不足，未能形成确定结论；已产出的部分成果见成果卡。补齐真实价格与成本依据后，可继续判断。
-        </p>
-      ) : (
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">本轮已完成，成果见下方成果卡与右侧抽屉。</p>
-      )}
-      {insufficient && missing.length > 0 ? (
-        <div className="mt-2.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-900/90">
-          <p className="font-medium">证据不足，未下确定结论</p>
-          <p className="mt-1"><span className="font-medium">缺什么：</span>{missing.join('；')}</p>
-          <p><span className="font-medium">为什么：</span>{whyText}</p>
-          {attemptsList.length > 0 && (
-            <>
-              <p className="mt-1 font-medium">已尝试：</p>
-              <ul className="mt-0.5 list-disc pl-5">
-                {attemptsList.map((a, i) => <li key={i}>{a}</li>)}
-              </ul>
-            </>
-          )}
-        </div>
-      ) : missing.length > 0 && (
-        <div className="mt-2.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-900/90">
-          <p className="font-medium">还缺以下信息，补齐前不下确定结论：</p>
-          <ul className="mt-0.5 list-disc pl-5">
-            {missing.map((m, i) => <li key={i}>{m}</li>)}
-          </ul>
-        </div>
-      )}
+      <div className="mt-2">
+        <ReceiptFourSections
+          sections={ctx.state.conclusionSections}
+          quality={quality}
+          confidenceLevel={conclusion?.confidenceLevel ?? ctx.state.receipt?.confidence.level ?? null}
+          confidenceBasis={conclusion?.confidenceBasis.length ? conclusion.confidenceBasis : (ctx.state.receipt?.confidence.basis ?? [])}
+          gaps={receiptGaps}
+          risks={receiptRisks}
+          touchpoints={{ input: tp.questions, approval: tp.approvals, autoFilled: tp.autoFilled }}
+          onGapEntry={gapEntryHandler(ctx)}
+          fallbackText={conclusion?.text}
+          onEvidenceClick={ctx.onEvidenceClick}
+          evidenceById={ctx.evidenceById}
+        />
+      </div>
       {derivedActionGap && (
         <EvidenceGapCard
           gap={derivedActionGap}
@@ -1028,7 +1240,6 @@ function CompletionDataUI() {
         />
       )}
       {ledger}
-      {touchpointLine}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {ctx.state.artifacts.length > 0 && ctx.onOpenResults && (
           <Button size="sm" variant="outline" onClick={ctx.onOpenResults}><FileText /> 查看成果（{ctx.state.artifacts.length} 份）</Button>
@@ -1107,6 +1318,9 @@ const RegisteredDataUIs = [
   makeAssistantDataUI({ name: 'question', render: QuestionDataUI }),
   makeAssistantDataUI({ name: 'evidence', render: EvidenceDataUI }),
   makeAssistantDataUI({ name: 'reflection', render: ReflectionDataUI }),
+  makeAssistantDataUI({ name: 'plan-round', render: PlanRoundDataUI }),
+  makeAssistantDataUI({ name: 'reasoning-stream', render: ReasoningStreamDataUI }),
+  makeAssistantDataUI({ name: 'stage-summary', render: StageSummaryDataUI }),
   makeAssistantDataUI({ name: 'route-group', render: RouteGroupDataUI }),
   makeAssistantDataUI({ name: 'note', render: NoteDataUI }),
   makeAssistantDataUI({ name: 'critic', render: CriticDataUI }),
@@ -1152,7 +1366,7 @@ function AssistantMessageUI() {
           if (p.type === 'reasoning') return ['group-thought', 'group-reasoning'];
           if (p.type === 'tool-call') return ['group-thought', 'group-tool'];
           // route-group 不进思考组：路线切换须在执行流中直接可见（用户指令「切换可见」），不随思考组折叠隐藏。
-          if (p.type === 'data' && (p.name === 'reflection' || p.name === 'critic' || p.name === 'evidence' || p.name === 'note')) return ['group-thought'];
+          if (p.type === 'data' && (p.name === 'reflection' || p.name === 'critic' || p.name === 'evidence' || p.name === 'note' || p.name === 'plan-round' || p.name === 'reasoning-stream')) return ['group-thought'];
           return null;
         }}
         indicator="empty"
@@ -1230,7 +1444,7 @@ const NOTE_EVENT_TYPES = new Set([
   'tool.routed', 'tool.args_repaired', 'tool.result_compressed',
   'tool.budget_allocated', 'tool.parallel_started', 'tool.retry',
   'assumption.verified', 'watchdog.triggered', 'watchdog.recovered',
-  'plan.round', 'approval.timeout',
+  'approval.timeout',
 ]);
 
 function buildMessages(args: {
@@ -1333,16 +1547,47 @@ function buildMessages(args: {
   let currentRouteGroupId = '';
   let evidencePartIndex = -1;
   let evidencePartCount = 0;
+  const renderedPlanRounds = new Set<number>();
+  const renderedReasoning = new Set<string>();
+  let stageSummaryPushed = false;
+  const pushStageSummary = () => {
+    if (!stageSummaryPushed && state.phaseMilestones.length > 0) {
+      stageSummaryPushed = true;
+      pushData('stage-summary', {}, 'stage-summary', String(state.phaseMilestones.length));
+    }
+  };
   for (const event of state.events) {
     const p = event.payload ?? {};
     if (NOTE_EVENT_TYPES.has(event.type)) pushNote(event);
     switch (event.type) {
       case 'plan.created':
       case 'plan.revised':
+      case 'plan.updated':
       case 'plan.preview':
       case 'plan.step_added':
+        pushStageSummary();
         pushPlan();
         break;
+      case 'plan.phase':
+        pushStageSummary();
+        break;
+      case 'plan.round': {
+        const roundNum = typeof p.round === 'number' ? p.round : (state.planRounds.length ? state.planRounds[state.planRounds.length - 1].round : 1);
+        if (!renderedPlanRounds.has(roundNum)) {
+          renderedPlanRounds.add(roundNum);
+          pushData('plan-round', { round: roundNum }, String(roundNum));
+        }
+        break;
+      }
+      case 'reasoning.delta':
+      case 'reasoning.completed': {
+        const itemId = str(p.item_id) || event.item_id || `reasoning-${event.seq || event.event_id}`;
+        if (!renderedReasoning.has(itemId)) {
+          renderedReasoning.add(itemId);
+          pushData('reasoning-stream', { itemId }, itemId);
+        }
+        break;
+      }
       case 'tool.started': {
         const callId = str(p.tool_call_id) || event.event_id;
         const call = state.toolCalls[callId];
@@ -1510,6 +1755,13 @@ function buildMessages(args: {
   for (const r of state.reflections) {
     if (!renderedReflections.has(r.round)) pushData('reflection', { round: r.round }, String(r.round));
   }
+  for (const r of state.planRounds) {
+    if (!renderedPlanRounds.has(r.round)) pushData('plan-round', { round: r.round }, String(r.round));
+  }
+  for (const item of state.reasoningItems) {
+    if (!renderedReasoning.has(item.itemId)) pushData('reasoning-stream', { itemId: item.itemId }, item.itemId);
+  }
+  pushStageSummary();
   for (const sw of state.routeSwitches) pushRouteGroup(sw.groupId);
   for (const c of state.criticChallenges) {
     if (!renderedCritics.has(c.challengeId)) pushData('critic', { challengeId: c.challengeId }, c.challengeId);
@@ -1800,23 +2052,30 @@ const NON_PART_EVENT_TYPES = new Set([
   'tool.progress', 'tool.retry', 'tool.routed', 'tool.args_repaired',
   'tool.result_compressed', 'tool.budget_allocated', 'tool.parallel_started',
   'decider.decision', 'memory.recalled', 'memory.conflict', 'assumption.verified',
-  'watchdog.triggered', 'watchdog.recovered', 'plan.round', 'approval.timeout',
+  'watchdog.triggered', 'watchdog.recovered', 'approval.timeout',
   'session_grant.created', 'session_grant.revoked', 'session_grant.used',
 ]);
 function messagesSignature(state: RunViewState): string {
   const relevantSeqs = state.events.filter((e) => !NON_PART_EVENT_TYPES.has(e.type)).map((e) => e.seq).join(',');
-  const tools = Object.values(state.toolCalls).map((c) => `${c.toolCallId}:${c.status}:${c.summary}:${c.paramsSummary}:${c.evidenceIds.join('/')}`).join(';');
+  const tools = Object.values(state.toolCalls).map((c) => `${c.toolCallId}:${c.status}:${c.summary}:${c.paramsSummary}:${c.evidenceIds.join('/')}:${c.errorKind}:${c.routeLinked}`).join(';');
   return [
     state.snapshot?.run_status ?? '',
+    state.snapshot?.result_quality ?? '',
     state.snapshot?.plan ? `plan${state.snapshot.plan.plan_version}:${state.snapshot.plan.steps.map((s) => s.step_id).join('/')}` : '',
     state.planPreview ? `preview:${state.planPreview.steps.map((s) => s.stepId).join('/')}` : '',
+    state.livePlanSteps.map((s) => `${s.stepId}:${s.status}`).join(';'),
+    state.lastPlanDiff ? `diff:${state.lastPlanDiff.version}:${state.lastPlanDiff.humanSummary}` : '',
     relevantSeqs,
     tools,
-    state.reflections.map((r) => `${r.round}:${r.requeryStatus}:${r.summary}:${r.decision}`).join(';'),
+    state.reflections.map((r) => `${r.round}:${r.requeryStatus}:${r.summary}:${r.decision}:${r.basedOnEvidenceIds.join('/')}`).join(';'),
+    state.planRounds.map((r) => `${r.round}:${r.detail}:${r.basedOnEvidenceIds.join('/')}`).join(';'),
+    state.reasoningItems.map((r) => `${r.itemId}:${r.done}:${r.text}`).join(';'),
+    state.phaseMilestones.map((m) => `${m.phase}:${m.label}:${m.detail}`).join(';'),
     state.routeSwitches.map((r) => `${r.switchId}:${r.outcome}:${r.evidenceCount}`).join(';'),
     state.criticChallenges.map((c) => `${c.challengeId}:${c.status}:${c.revision}`).join(';'),
-    state.conclusion ? `conclusion:${state.conclusion.text}` : '',
-    state.conclusionSections.map((s) => `${s.index}:${s.text}`).join(';'),
+    state.conclusion ? `conclusion:${state.conclusion.text}:${state.conclusion.quality}:${state.conclusion.confidenceLevel ?? ''}` : '',
+    state.receipt ? `receipt:${state.receipt.claims.length}:${state.receipt.gaps.length}:${state.receipt.confidence.level ?? ''}` : '',
+    state.conclusionSections.map((s) => `${s.index}:${s.kind}:${s.text}:${s.level ?? ''}:${s.gaps.length}:${s.risks.length}`).join(';'),
     state.streamingMessages.map((m) => `${m.messageId}:${m.done}:${m.text}`).join(';'),
     state.pendingQuestion ? `q:${state.pendingQuestion.questionId}:${state.pendingQuestion.autoFilled}` : '',
     state.answeredQuestions.map((a) => `${a.questionId}:${a.answer}`).join(';'),

@@ -51,8 +51,10 @@ def _get_json(url: str, params: dict, client: Optional[httpx.Client]) -> dict:
     except httpx.HTTPStatusError as e:
         status = e.response.status_code if e.response is not None else None
         if status == 429:
-            raise WeatherUpstreamError("天气服务请求过于频繁，请稍后再试", status) from None
-        raise WeatherUpstreamError("天气服务暂时不可用，请稍后重试", status) from None
+            raise WeatherUpstreamError(
+                "天气服务请求过于频繁（HTTP 429），请稍后再试", status) from None
+        raise WeatherUpstreamError(
+            f"天气服务暂时不可用（HTTP {status}），请稍后重试", status) from None
     except (httpx.HTTPError, ValueError) as e:
         raise WeatherUpstreamError("天气服务暂时不可用，请稍后重试") from None
     finally:

@@ -53,9 +53,10 @@ def _probe_one(provider):
     force_refresh 真请求测真实延迟。
     """
     sid = provider.name
+    keyword = getattr(provider, "probe_keyword", PROBE_KEYWORD)
     t0 = time.monotonic()
     try:
-        items = _call_search(provider, PROBE_KEYWORD, None, PROBE_LIMIT, False)
+        items = _call_search(provider, keyword, None, PROBE_LIMIT, False)
         latency = round((time.monotonic() - t0) * 1000, 1)
         cached_items = bool(items) and all(
             isinstance(it, dict) and it.get("from_cache") for it in items)
@@ -78,13 +79,13 @@ def _probe_one(provider):
                         "last_ok_at": data_time}
             # 缓存数据已超探活 TTL：真请求复验
             t0 = time.monotonic()
-            items = _call_search(provider, PROBE_KEYWORD, None, PROBE_LIMIT, True)
+            items = _call_search(provider, keyword, None, PROBE_LIMIT, True)
             latency = round((time.monotonic() - t0) * 1000, 1)
         # live 结果（缓存未命中真拉取，或复验真拉取）走下方统一落状态
         count = len(items or [])
         now = _now()
         if count:
-            detail = f"真探活成功：关键词「{PROBE_KEYWORD}」返回 {count} 条，延迟 {latency}ms"
+            detail = f"真探活成功：关键词「{keyword}」返回 {count} 条，延迟 {latency}ms"
         else:
             note = getattr(provider, "empty_note", "") or "接口通但无结果"
             detail = f"真探活：接口连通，{note}（延迟 {latency}ms）"

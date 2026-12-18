@@ -19,7 +19,12 @@ const UNLOCK_HINT: Record<string, string> = {
 };
 
 function healthOf(source: SourceItem): string {
-  return source.health_status ?? normalizeSourceHealth(source);
+  // 后端个别源 health_status 为原始 status（如 ok）：归一到四档健康口径再呈现/筛选。
+  const raw = source.health_status ?? normalizeSourceHealth(source);
+  const map: Record<string, string> = {
+    ok: 'connected', available: 'connected', error: 'failed', disabled: 'not_configured', needs_login: 'needs_key',
+  };
+  return map[raw] ?? raw;
 }
 
 export default function SourcesPanel() {
@@ -160,8 +165,20 @@ export default function SourcesPanel() {
     { accessorKey: 'tier', header: '层级', size: 72, cell: ({ row }) => <Badge variant="secondary">{row.original.tier}</Badge> },
     { accessorKey: 'method', header: '接入方式', size: 140 },
     { id: 'health', accessorFn: (row) => healthOf(row), header: '健康状态', size: 100, cell: ({ row }) => <StatusBadge status={healthOf(row.original)} /> },
-    { accessorKey: 'last_success_at', header: '最近成功', size: 140, cell: ({ row }) => fmtTime(row.original.last_success_at ?? row.original.last_checked) },
+    { accessorKey: 'last_success_at', header: '最近成功', size: 140, cell: ({ row }) => fmtTime(row.original.last_success_at ?? row.original.last_ok_at ?? row.original.data_time ?? row.original.last_checked) },
     { accessorKey: 'last_count', header: '最近条数', size: 92, cell: ({ row }) => row.original.last_count ?? '—' },
+    {
+      id: 'latency', accessorFn: (row) => row.last_latency_ms ?? null, header: '最近延迟', size: 100,
+      cell: ({ row }) => row.original.last_latency_ms == null
+        ? <span className="text-muted-foreground">暂无探活样本</span>
+        : <span className={row.original.last_latency_ms > 3000 ? 'text-amber-700' : undefined}>{Math.round(row.original.last_latency_ms)}ms</span>,
+    },
+    {
+      id: 'last_error', accessorFn: (row) => row.last_error ?? '', header: '最近错误', size: 200,
+      cell: ({ row }) => row.original.last_error
+        ? <span className="text-xs leading-5 text-muted-foreground">{row.original.last_error.slice(0, 80)}</span>
+        : <span className="text-muted-foreground">—</span>,
+    },
     { accessorKey: 'ttl_minutes', header: 'TTL', size: 76, cell: ({ row }) => row.original.ttl_minutes == null ? '—' : `${row.original.ttl_minutes} 分钟` },
     {
       id: 'actions',
@@ -195,7 +212,30 @@ export default function SourcesPanel() {
             <AlertDescription>Shopme 等商品搜索会把关键词发送到第三方服务；B 层用户授权适配器默认关闭，只做导入兼容，不绕登录墙、不破解验证码、不使用假账号。密钥只写入后端环境变量，页面不回显。</AlertDescription>
           </Alert>
 
-          <SectionCard title="数据源矩阵" description="支持健康筛选、层级筛选、排序、分页、勾选批量刷新" className="mt-4">
+          <SectionCard title="数据源健康矩阵" description="每源状态 / 最近条数 / 最近延迟一览（真实探活口径，无探活样本诚实标注）；下方表格支持筛选、排序与批量刷新" className="mt-4">
+            <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="数据源健康矩阵">
+              {items.map((source) => {
+                const health = healthOf(source);
+                const dot = health === 'connected' || health === 'ok' ? 'bg-emerald-500'
+                  : health === 'failed' ? 'bg-red-500'
+                    : health === 'needs_key' || health === 'not_configured' ? 'bg-amber-500' : 'bg-muted-foreground/50';
+                return (
+                  <div key={source.id} className="rounded-lg border px-3 py-2 text-sm">
+                    <p className="flex items-center gap-1.5 font-medium">
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">{source.name}</span>
+                      <StatusBadge status={health} />
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {source.last_count != null ? `最近 ${source.last_count} 条` : '暂无条数样本'}
+                      {source.last_latency_ms != null ? ` · 延迟 ${Math.round(source.last_latency_ms)}ms` : ' · 暂无探活样本'}
+                      {source.truth_tier_label ? ` · ${source.truth_tier_label}` : ''}
+                    </p>
+                    {source.last_error && <p className="mt-0.5 truncate text-xs text-red-700/80" title={source.last_error}>{source.last_error}</p>}
+                  </div>
+                );
+              })}
+            </div>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <Select value={healthFilter} onValueChange={setHealthFilter}>
                 <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>

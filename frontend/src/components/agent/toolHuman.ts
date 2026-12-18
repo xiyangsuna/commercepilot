@@ -232,6 +232,65 @@ export function humanRouteSwitchText(input: RouteSwitchHumanInput): { title: str
   };
 }
 
+/** error_kind（网关 12 类）→ 人话失败分类（工具卡联动状态用）。 */
+export const ERROR_KIND_HUMAN: Record<string, string> = {
+  schema_invalid: '参数不合规',
+  permission_denied: '权限不足',
+  approval_required: '需要批准',
+  budget_exceeded: '预算已达上限',
+  outcome_unknown: '结果未知',
+  timeout: '调用超时',
+  needs_config: '待配置',
+  network: '网络不可达',
+  not_found: '未找到数据',
+  blocked: '被拦截',
+  tool_exception: '工具执行异常',
+  unknown_tool: '工具不可用',
+};
+
+export interface ToolErrorLinkage {
+  /** 联动状态人话（已自动换路线/改参重试中/待配置…）。 */
+  label: string;
+  tone: 'sky' | 'amber' | 'orange';
+}
+
+/**
+ * 工具失败联动状态（思考链不断档）：按 error_kind + 路线联动 + 重试状态派生人话。
+ * route.* 已接管时优先「已自动换路线」；schema_invalid 且改参/重试中为「改参重试中」；
+ * needs_config/permission_denied 为「待配置」；其余按分类给可行动状态。非失败返回 null。
+ */
+export function humanToolErrorLinkage(call: ToolCallState): ToolErrorLinkage | null {
+  if (call.status !== 'failed' && call.status !== 'unknown') return null;
+  const kind = call.errorKind;
+  if (call.routeLinked) {
+    return { label: call.routeLabel ? `已自动换路线 · ${call.routeLabel}` : '已自动换路线继续', tone: 'sky' };
+  }
+  if (kind === 'schema_invalid' || call.suggestedAction === 'args_repaired') {
+    return { label: call.retryCount > 0 ? `改参重试中（已重试 ${call.retryCount} 次）` : '已自动改参，等待重试结果', tone: 'sky' };
+  }
+  if (kind === 'needs_config' || kind === 'permission_denied') {
+    const alt = call.fallbackTools.length
+      ? `，已尝试替代工具：${call.fallbackTools.map((t) => humanToolTitle(t)).join('、')}`
+      : '';
+    return { label: `待配置${alt}，补齐配置后可继续`, tone: 'amber' };
+  }
+  if (kind === 'approval_required') return { label: '等待批准，批准后继续执行', tone: 'amber' };
+  if (kind === 'budget_exceeded') return { label: '预算已达上限，按现有证据有界收尾', tone: 'amber' };
+  if (kind === 'network' || kind === 'timeout') {
+    return { label: call.retryable ? '网络波动，已自动重试' : '网络不可达，正在换数据源路线', tone: 'sky' };
+  }
+  if (kind === 'not_found') return { label: '未找到数据，已换查询策略继续', tone: 'sky' };
+  if (kind === 'blocked') return { label: '原路线被拦截，已换路线继续', tone: 'sky' };
+  if (kind === 'outcome_unknown' || call.status === 'unknown') {
+    return { label: '已提交但未收到回执，等待核对（不会自动重发）', tone: 'orange' };
+  }
+  if (call.fallbackTools.length) {
+    return { label: `已切换替代工具：${call.fallbackTools.map((t) => humanToolTitle(t)).join('、')}`, tone: 'sky' };
+  }
+  if (kind) return { label: `${ERROR_KIND_HUMAN[kind] ?? '执行失败'}，Agent 正在处理`, tone: 'orange' };
+  return { label: '执行失败，Agent 正在处理', tone: 'orange' };
+}
+
 /** 工具组一句话 label（assistant-ui ToolGroup 语义：人话概括 + 计数）。 */
 export function humanToolGroupLabel(calls: ToolCallState[]): string {
   if (!calls.length) return '';

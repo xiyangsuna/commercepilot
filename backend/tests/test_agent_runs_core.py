@@ -557,6 +557,35 @@ def test_snapshot_approvals_and_event_payload(client, no_dispatch):
     assert payload_ap["artifact_hash"] == art["content_hash"]
 
 
+def test_snapshot_carries_conclusion_and_receipt(client, no_dispatch):
+    """快照自带结论/四段回执：历史运行不依赖事件回放窗口重建回执。"""
+    _t, run_id = _create()
+    receipt = {"conclusion": {"claims": [{"text": "宠物喂食器可做",
+                                           "evidence_ids": ["ev1"],
+                                           "level": "supported"}],
+                               "gaps": [], "risks": []},
+               "confidence": {"level": "high", "basis": ["两源一致"]},
+               "gaps": [],
+               "touchpoints": {"input": 1, "approval": 0, "auto_filled": 1}}
+    agent_events.emit(run_id, "conclusion.emitted",
+                      {"status": "concluded", "quality": "verified",
+                       "confidence": {"level": "high", "basis": ["两源一致"]},
+                       "claims": receipt["conclusion"]["claims"],
+                       "missing": [], "evidence_ids": ["ev1"],
+                       "receipt": receipt}, agent_role="Critic")
+    agent_events.emit(run_id, "run.completed",
+                      {"receipt": receipt, "result_quality": "verified"})
+    snap = client.get(f"/api/agent/runs/{run_id}").json()
+    assert snap["receipt"] == receipt
+    assert snap["conclusion"]["status"] == "concluded"
+    assert snap["conclusion"]["quality"] == "verified"
+    assert snap["conclusion"]["claims"][0]["text"] == "宠物喂食器可做"
+    # 无结论事件的运行：两字段为 null 而非缺失
+    _t2, run2 = _create()
+    snap2 = client.get(f"/api/agent/runs/{run2}").json()
+    assert snap2["receipt"] is None and snap2["conclusion"] is None
+
+
 def test_approval_action_diff_normalized(client):
     _t, run_id = _create()
     art = store.create_artifact(run_id, "draft", {"text": "新文案"})

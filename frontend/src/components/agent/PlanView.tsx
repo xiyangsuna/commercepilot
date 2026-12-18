@@ -3,13 +3,13 @@
 // 清单原地更新语义移植自 openai/codex 的 update_plan todo 清单（Apache-2.0，
 // codex-rs/tui/src/history_cell/plans.rs）：同一步骤原地推进状态、重规划只标注增量，不复述全文。
 import { memo, useMemo, useState } from 'react';
-import { ArrowRight, Check, Circle, CircleHelp, GitBranch, Loader2, Lock, Pencil, RefreshCw, Wrench, X } from 'lucide-react';
+import { ArrowRight, Check, Circle, CircleHelp, GitBranch, Loader2, Lock, Pencil, RefreshCw, TriangleAlert, Wrench, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { AGENT_LABELS, type AgentPlan, type PlanStep } from '../../types';
-import type { Delegation, HandoffEdge, PlanPreview, StepState, ToolCallState } from './runReducer';
+import type { Delegation, HandoffEdge, LivePlanStep, PlanPreview, StepState, ToolCallState } from './runReducer';
 import { SideEffectBadge } from './statusMeta';
 import { humanToolTitle } from './toolHuman';
 import { useNow } from './useNow';
@@ -50,6 +50,7 @@ const STEP_STATUS_META: Record<string, { label: string; variant: 'success' | 'wa
   failed: { label: '失败', variant: 'danger' },
   skipped: { label: '已跳过', variant: 'muted' },
   waiting: { label: '等待中', variant: 'warning' },
+  degraded: { label: '已降级完成', variant: 'warning' },
 };
 
 function StepRow({ step, state, editable, disabled, onToggle }: {
@@ -101,13 +102,14 @@ function StepRow({ step, state, editable, disabled, onToggle }: {
 
 function ChecklistIcon({ status }: { status: string }) {
   if (status === 'completed') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white" aria-hidden><Check className="h-3 w-3" /></span>;
+  if (status === 'degraded') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-amber-500 text-white" aria-hidden><TriangleAlert className="h-3 w-3" /></span>;
   if (status === 'running') return <Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary" aria-hidden />;
   if (status === 'failed') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-red-500 text-white" aria-hidden><X className="h-3 w-3" /></span>;
   if (status === 'waiting') return <CircleHelp className="h-5 w-5 shrink-0 text-amber-500" aria-hidden />;
   return <Circle className="h-5 w-5 shrink-0 text-muted-foreground/50" aria-hidden />;
 }
 
-function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onConfirm, onRefresh, variant = 'full', rationale, ruleEngine, toolCalls, planChanges, lastPlanDiff, questionPending }: {
+function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onConfirm, onRefresh, variant = 'full', rationale, ruleEngine, toolCalls, planChanges, lastPlanDiff, questionPending, liveSteps }: {
   plan: AgentPlan | null;
   stepStates: Record<string, StepState>;
   editable: boolean;
@@ -125,10 +127,12 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
   toolCalls?: Record<string, ToolCallState>;
   /** 重规划增量标记（stepId → 新增/已修改/重跑）。 */
   planChanges?: Record<string, 'added' | 'modified' | 'rerun'>;
-  /** 最近一次重规划增量摘要。 */
-  lastPlanDiff?: { version: number; added: number; modified: number; rerun: number; reason: string } | null;
+  /** 最近一次重规划增量摘要（含人话修订原因 human_summary）。 */
+  lastPlanDiff?: { version: number; added: number; modified: number; rerun: number; reason: string; humanSummary?: string } | null;
   /** 有待答问题时计划确认降为次级（提问优先，避免双主 CTA）。 */
   questionPending?: boolean;
+  /** plan.updated 聚合步骤表：状态权威通道，含计划外新增步与 degraded。 */
+  liveSteps?: LivePlanStep[];
 }) {
   const [disabledSteps, setDisabledSteps] = useState<Set<string>>(new Set());
   const [days, setDays] = useState<string>('');
@@ -166,7 +170,15 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
   const canEdit = editable && editing;
 
   if (variant === 'checklist') {
-    const doneCount = plan.steps.filter((s) => stepStates[s.step_id]?.status === 'completed').length;
+    // plan.updated 聚合表为状态权威：live 步状态覆盖派生态，计划外新增步并入清单。
+    const liveById = new Map((liveSteps ?? []).map((s) => [s.stepId, s]));
+    const liveOnlySteps = (liveSteps ?? []).filter((s) => !plan.steps.some((ps) => ps.step_id === s.stepId));
+    const totalSteps = plan.steps.length + liveOnlySteps.length;
+    const statusOf = (stepId: string) => liveById.get(stepId)?.status ?? stepStates[stepId]?.status ?? 'pending';
+    const doneCount = [...plan.steps.map((s) => s.step_id), ...liveOnlySteps.map((s) => s.stepId)]
+      .filter((id) => statusOf(id) === 'completed' || statusOf(id) === 'degraded').length;
+    const degradedCount = [...plan.steps.map((s) => s.step_id), ...liveOnlySteps.map((s) => s.stepId)]
+      .filter((id) => statusOf(id) === 'degraded').length;
     const diffParts = lastPlanDiff
       ? [
           lastPlanDiff.added ? `新增 ${lastPlanDiff.added} 步` : '',
@@ -175,20 +187,25 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
         ].filter(Boolean)
       : [];
     return (
-      <div className="rounded-xl border bg-card p-3.5" aria-label={`计划清单，已完成 ${doneCount} / ${plan.steps.length}`}>
+      <div className="rounded-xl border bg-card p-3.5" aria-label={`计划清单，已完成 ${doneCount} / ${totalSteps}`}>
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
           <GitBranch className="h-4 w-4 text-muted-foreground" /> 计划
           <Badge variant="outline" className="text-[11px]">v{plan.plan_version}</Badge>
           {ruleEngine && <Badge variant="info" className="text-[11px]" title="规则引擎执行：步骤、工具与证据均来自真实事件">规则执行</Badge>}
-          <span className="ml-auto text-xs tabular-nums text-muted-foreground">{doneCount} / {plan.steps.length} 已完成</span>
+          {degradedCount > 0 && <Badge variant="warning" className="text-[11px]">{degradedCount} 步已降级完成</Badge>}
+          <span className="ml-auto text-xs tabular-nums text-muted-foreground">{doneCount} / {totalSteps} 已完成</span>
         </p>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={plan.steps.length} aria-valuenow={doneCount} aria-label="计划完成进度">
-          <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${plan.steps.length ? Math.round((doneCount / plan.steps.length) * 100) : 0}%` }} />
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={totalSteps} aria-valuenow={doneCount} aria-label="计划完成进度">
+          <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${totalSteps ? Math.round((doneCount / totalSteps) * 100) : 0}%` }} />
         </div>
-        {lastPlanDiff && diffParts.length > 0 && (
+        {lastPlanDiff && (diffParts.length > 0 || lastPlanDiff.humanSummary) && (
           <p className="mt-2 rounded-md bg-sky-50 px-2.5 py-1.5 text-xs leading-5 text-sky-900/80" role="status">
-            计划已调整到 v{lastPlanDiff.version}：{diffParts.join(' · ')}
-            {lastPlanDiff.reason ? `（${lastPlanDiff.reason}）` : ''}。已完成且未受影响的步骤保留。
+            计划已调整到 v{lastPlanDiff.version}
+            {diffParts.length > 0 ? `：${diffParts.join(' · ')}` : ''}
+            {lastPlanDiff.humanSummary
+              ? `。${lastPlanDiff.humanSummary}`
+              : lastPlanDiff.reason ? `（${lastPlanDiff.reason}）` : ''}
+            。已完成且未受影响的步骤保留。
           </p>
         )}
         {plan.goal && <p className="mt-1 text-sm leading-6 text-muted-foreground">{plan.goal}</p>}
@@ -200,12 +217,13 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
         <ol className="mt-2.5 space-y-1">
           {plan.steps.map((step) => {
             const st = stepStates[step.step_id];
-            const status = st?.status ?? 'pending';
+            const status = statusOf(step.step_id);
             const disabled = disabledSteps.has(step.step_id);
             const change = planChanges?.[step.step_id];
             const isCurrent = status === 'running' || status === 'waiting';
+            const isDegraded = status === 'degraded';
             return (
-              <li key={step.step_id} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${disabled ? 'opacity-45' : ''} ${isCurrent ? 'border-l-2 border-primary bg-primary/5' : 'border-l-2 border-transparent'}`}>
+              <li key={step.step_id} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${disabled ? 'opacity-45' : ''} ${isCurrent ? 'border-l-2 border-primary bg-primary/5' : isDegraded ? 'border-l-2 border-amber-400 bg-amber-50/50' : 'border-l-2 border-transparent'}`}>
                 {canEdit ? (
                   <Checkbox
                     checked={!disabled}
@@ -219,6 +237,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
                     <span className={status === 'completed' ? 'line-through decoration-muted-foreground/50' : ''}>{step.title || step.step_id}</span>
                     {isCurrent && <span className="live-breath h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />}
                     {change && <Badge variant="info" className="text-[11px]">{PLAN_CHANGE_LABELS[change]}</Badge>}
+                    {isDegraded && <Badge variant="warning" className="text-[11px]">已降级</Badge>}
                     <SideEffectBadge sideEffect={step.side_effect} />
                     {step.approval_required && <Badge variant="warning" className="text-[11px]"><Lock className="mr-0.5 h-3 w-3" />需批准</Badge>}
                   </p>
@@ -234,6 +253,19 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
               </li>
             );
           })}
+          {liveOnlySteps.map((ls) => (
+            <li key={ls.stepId} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${ls.status === 'degraded' ? 'border-l-2 border-amber-400 bg-amber-50/50' : 'border-l-2 border-transparent'}`}>
+              <ChecklistIcon status={ls.status} />
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                  {ls.title || ls.stepId}
+                  <Badge variant="info" className="text-[11px]">计划更新新增</Badge>
+                  {ls.status === 'degraded' && <Badge variant="warning" className="text-[11px]">已降级</Badge>}
+                </p>
+              </div>
+              <span className="shrink-0 text-[11px] text-muted-foreground">{STEP_STATUS_META[ls.status]?.label}</span>
+            </li>
+          ))}
         </ol>
         {(plan.unknowns.length > 0 || plan.clarifications.length > 0) && (
           <p className="mt-2 rounded-md border border-amber-200 bg-amber-50/60 px-2.5 py-2 text-xs leading-5 text-amber-900/80">

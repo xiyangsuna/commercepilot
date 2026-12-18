@@ -121,6 +121,19 @@ def save_run_checkpoint(run_id: str, kind: str, state: dict) -> str:
             f"未知 checkpoint kind: {kind}，允许 {sorted(CHECKPOINT_KINDS)}")
     run = _run(run_id)
     payload = _normalize_payload(run, kind, state or {})
+    # 执行线状态保全：语义层写入不得丢 supervisor 的思考层登记
+    # （thinking）与问题卡（pending_question）——审批续跑重建
+    # ctx 时靠它们延续假设验证状态，丢失会使已验证假设复活为
+    # pending 并误压结论置信度（集成验收 S1 实证）。
+    try:
+        existing = store.load_checkpoint(run_id, kind)
+        ep = (existing.get("payload") or existing) \
+            if isinstance(existing, dict) else {}
+        for key in ("thinking", "pending_question"):
+            if key not in payload and ep.get(key):
+                payload[key] = ep[key]
+    except Exception:
+        pass
     return store.save_checkpoint(run_id, kind, payload)
 
 

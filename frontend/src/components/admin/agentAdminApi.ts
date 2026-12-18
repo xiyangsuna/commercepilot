@@ -273,7 +273,41 @@ export const agentAdminApi = {
   },
   resilienceSwitchDetail: (switchId: string) => call<RouteSwitchDetailResp>(
     `/api/admin/agent-resilience/route-switches/${encodeURIComponent(switchId)}`),
+  // ---- 工具健康（活体冒烟面板，docs/tool-health-plan.md §6）----
+  toolHealth: (window = 50) => call<ToolHealthResp>(
+    `/api/admin/tool-health?window=${window}`),
+  toolHealthSmokeRun: (tools?: string[]) => call<ToolSmokeReport>(
+    '/api/admin/tool-health/smoke/run', {
+      method: 'POST', body: JSON.stringify(tools?.length ? { tools } : {}) }),
 };
+
+// ---- 工具健康类型（GET /api/admin/tool-health，字段见 tool_health.health_summary）----
+export interface ToolHealthItem {
+  name: string; description: string; category: string; side_effect: string;
+  risk_level?: string; approval_required: boolean; capability: string;
+  source_kind?: string; fallback_tools: string[]; result_provenance?: string;
+  smoke_mode?: string; smoke_write?: boolean; smoke_network?: boolean;
+  has_smoke_case?: boolean;
+  /** healthy / needs_config / failing / degraded / unknown */
+  health: string; last_status: string | null; last_checked_at: string | null;
+  success_rate: number | null; samples: number; consecutive_failures: number;
+  avg_latency_ms: number | null; last_error: string;
+}
+export interface ToolHealthResp {
+  available: boolean; generated_at: string; window?: number;
+  total_tools?: number; health_counts?: Record<string, number>;
+  tools: ToolHealthItem[]; reason?: string;
+}
+export interface ToolSmokeResultItem {
+  tool: string; status: string; ok: boolean; latency_ms: number;
+  error_kind?: string; error_summary?: string; detail?: string; checked_at?: string;
+}
+export interface ToolSmokeReport {
+  run_id: string; source: string; started_at: string; finished_at: string;
+  total: number; healthy: number; healthy_rate: number | null;
+  summary: Record<string, number>; results: ToolSmokeResultItem[];
+  failures: ToolSmokeResultItem[];
+}
 
 // ---- v19 运行治理类型 ----
 export interface GovConfigMeta<T> {

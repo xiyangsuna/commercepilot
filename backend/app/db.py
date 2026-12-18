@@ -737,6 +737,21 @@ def _core_tables_present(c):
         return False
 
 
+def _migrated_columns_present(c):
+    """增量列是否齐备（source_status TTL 列为哨兵，与 _migrate_columns 对齐）。"""
+    try:
+        cols = {r[1] for r in c.execute(
+            "PRAGMA table_info(source_status)").fetchall()}
+        return {"last_ok_at", "last_count",
+                "last_latency_ms", "last_error"} <= cols
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        return False
+
+
 def _ensure_schema(c):
     """幂等建表：连接即确保 schema 就绪（全新环境/CI 无需先调 init_db）。
 
@@ -748,7 +763,9 @@ def _ensure_schema(c):
     # 每 conn() 校验核心表全集（定向查询只查核心表名）：外部 DDL
     # （部分 schema 残留/表被删）无代次信号，必须靠实查发现并自愈
     # （test_schema_recovery 语义）；代次缓存短路会漏检，已回退。
-    if path in _schema_ready_paths and _core_tables_present(c):
+    # 增量列同理实查：表齐备但列缺失（旧库/迁移库）也要自愈补列。
+    if (path in _schema_ready_paths and _core_tables_present(c)
+            and _migrated_columns_present(c)):
         return
     with _schema_lock:
         # PG 多进程（xdist workers/多实例）并发建表会撞 pg_type 唯一约束
@@ -768,6 +785,10 @@ def _ensure_schema(c):
                     "FROM information_schema.tables WHERE table_schema = current_schema()")
                 c.commit()
             if _core_tables_present(c):
+                # 核心表齐备不等于列齐备：SQLite→PG 迁移库/旧库可能缺增量列
+                # （source_status.last_latency_ms 等），迁移段必须照跑，
+                # 否则 set_source_status 等查询直接报错并拖垮连接池。
+                _migrate_columns(c)
                 _schema_ready_paths.add(path)
                 return
             _create_schema(c)
@@ -858,7 +879,12 @@ def _create_schema(c):
     CREATE TABLE IF NOT EXISTS tasks(task_id TEXT PRIMARY KEY, kind TEXT, status TEXT, meta_json TEXT, result_json TEXT, error TEXT, submitted_at TEXT, started_at TEXT, finished_at TEXT);
     CREATE TABLE IF NOT EXISTS scheduler_state(id INTEGER PRIMARY KEY CHECK(id=1), heartbeat_at TEXT, started_at TEXT, detail_json TEXT);
     CREATE TABLE IF NOT EXISTS backups(id INTEGER PRIMARY KEY AUTOINCREMENT, filename TEXT, size_bytes INTEGER, kind TEXT, created_at TEXT, note TEXT);
+    CREATE TABLE IF NOT EXISTS tool_smoke_results(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, tool_name TEXT, status TEXT, ok BOOLEAN, latency_ms INTEGER, error_kind TEXT, error_summary TEXT, detail TEXT, source TEXT, created_at TEXT);
     """)
+    _migrate_columns(c)
+
+def _migrate_columns(c):
+    """旧库增量列迁移（幂等）：核心表齐备时也要跑，见 _ensure_schema。"""
     # 旧库增量迁移：source_status 增加 TTL 刷新所需列（已存在则跳过）
     cols = {r[1] for r in c.execute("PRAGMA table_info(source_status)").fetchall()}
     if "last_ok_at" not in cols:
@@ -944,17 +970,26 @@ def list_evidence():
 def set_source_status(sid, status, last_checked, detail, last_ok_at=None, last_count=None,
                       last_latency_ms=None, last_error=None):
     c=conn()
-    prev=c.execute("SELECT last_ok_at,last_count,last_latency_ms,last_error FROM source_status WHERE id=?",(sid,)).fetchone()
-    if last_ok_at is None and prev: last_ok_at=prev[0]
-    if last_count is None and prev: last_count=prev[1]
-    if last_latency_ms is None and prev: last_latency_ms=prev[2]
-    # last_error：成功（connected）清错；失败未显式给错时保留上次错误
-    if last_error is None and status != "connected" and prev: last_error=prev[3]
-    c.execute("INSERT OR REPLACE INTO source_status(id,status,last_checked,detail,last_ok_at,last_count,last_latency_ms,last_error) VALUES(?,?,?,?,?,?,?,?)",
-              (sid,status,last_checked,detail,last_ok_at,last_count,last_latency_ms,last_error)); c.commit(); c.close()
+    try:
+        prev=c.execute("SELECT last_ok_at,last_count,last_latency_ms,last_error FROM source_status WHERE id=?",(sid,)).fetchone()
+        if last_ok_at is None and prev: last_ok_at=prev[0]
+        if last_count is None and prev: last_count=prev[1]
+        if last_latency_ms is None and prev: last_latency_ms=prev[2]
+        # last_error：成功（connected）清错；失败未显式给错时保留上次错误
+        if last_error is None and status != "connected" and prev: last_error=prev[3]
+        c.execute("INSERT OR REPLACE INTO source_status(id,status,last_checked,detail,last_ok_at,last_count,last_latency_ms,last_error) VALUES(?,?,?,?,?,?,?,?)",
+                  (sid,status,last_checked,detail,last_ok_at,last_count,last_latency_ms,last_error)); c.commit()
+    finally:
+        # 异常路径也必须归还连接：靠 __del__ 兜底会在高并发下迟归还、
+        # 耗尽连接池（2026-12-17 试用栈 PoolTimeout 事故）
+        c.close()
 
 def get_source_status():
-    c=conn(); rows=c.execute("SELECT * FROM source_status").fetchall(); c.close()
+    c=conn()
+    try:
+        rows=c.execute("SELECT * FROM source_status").fetchall()
+    finally:
+        c.close()
     return {r["id"]: dict(r) for r in rows}
 
 # ---- v0.2: 商品缓存 ----

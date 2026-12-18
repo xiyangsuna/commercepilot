@@ -64,3 +64,35 @@ def test_schema_generation_bumps_on_rebuild(tmp_path, monkeypatch):
     c = db.conn()
     assert c.execute("SELECT COUNT(*) FROM tickets").fetchone()[0] == 0
     c.close()
+
+
+def test_legacy_source_status_columns_migrated(tmp_path, monkeypatch):
+    """旧库 source_status 缺增量列时 init_db 必须补列（2026-12-17 试用栈事故：
+    SQLite→PG 迁移库核心表齐备但缺 last_latency_ms，迁移被短路，
+    set_source_status 报错并耗尽连接池）。"""
+    monkeypatch.setenv("COMMERCEPILOT_DB_PATH", str(tmp_path / "legacy.db"))
+    from app import db
+    db.init_db()
+    # 模拟旧库：删掉增量列
+    c = db.conn()
+    if _is_pg():
+        for col in ("last_ok_at", "last_count", "last_latency_ms", "last_error"):
+            c.execute(f"ALTER TABLE source_status DROP COLUMN IF EXISTS {col}")
+        c.commit()
+    else:
+        c.execute("CREATE TABLE source_status_old(id TEXT PRIMARY KEY,"
+                  " status TEXT, last_checked TEXT, detail TEXT)")
+        c.execute("DROP TABLE source_status")
+        c.execute("ALTER TABLE source_status_old RENAME TO source_status")
+        c.commit()
+    c.close()
+    db.init_db()
+    c = db.conn()
+    cols = {r[1] for r in c.execute("PRAGMA table_info(source_status)").fetchall()}
+    c.close()
+    assert {"last_ok_at", "last_count", "last_latency_ms", "last_error"} <= cols
+    # 事故点函数可正常读写
+    db.set_source_status("probe-x", "connected", "2026-12-17T00:00:00",
+                         "ok", last_latency_ms=12.5)
+    st = db.get_source_status()
+    assert st["probe-x"]["last_latency_ms"] == 12.5

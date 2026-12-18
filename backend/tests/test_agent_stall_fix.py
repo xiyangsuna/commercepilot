@@ -320,7 +320,12 @@ def test_vague_goal_structured_clarification_then_supplement_advances(fake, monk
     run = store.get_run("run-vague")
     # 不允许既不推进也不提问的中间态：问题卡可见且运行已终结
     assert run["status"] == "completed", run
-    assert run.get("result_quality") == "insufficient_evidence"
+    # 终态两档制：证据不足降级 partial 结论（不再 insufficient_evidence）
+    assert run.get("result_quality") == "partial"
+    concl = _events_for(store, "run-vague", "conclusion.emitted")
+    assert concl and concl[0]["payload"]["status"] == "concluded"
+    assert concl[0]["payload"]["quality"] == "partial"
+    assert concl[0]["payload"]["confidence"]["level"] == "low"
     reqs = _events_for(store, "run-vague", "input.required")
     assert len(reqs) == 1
     p = reqs[0]["payload"]
@@ -333,8 +338,14 @@ def test_vague_goal_structured_clarification_then_supplement_advances(fake, monk
     # 计划事件明示已应用的默认假设（assumed 标注的推进口径）
     created = _events_for(store, "run-vague", "plan.created")
     assert created and created[0]["payload"].get("assumptions")
+    # 证据缺项步降级 degraded（非 skipped）：每步有降级原因与计划更新
+    degraded = {e["step_id"] for e in _events_for(store, "run-vague", "step.degraded")}
+    assert {"research", "profit", "decision", "listing_draft", "deliver"} <= degraded
     skipped = {e["step_id"] for e in _events_for(store, "run-vague", "step.skipped")}
-    assert {"research", "profit", "decision", "listing_draft", "deliver"} <= skipped
+    assert not ({"research", "profit", "decision"} & skipped)
+    upd = _events_for(store, "run-vague", "plan.updated")
+    assert upd and any(s["status"] == "degraded"
+                       for s in upd[-1]["payload"]["steps"])
 
     # 用户补充品类+成本+售价 → 新一轮 run 吸收关键词与价/成本 → 自动推进到审批
     store.messages = [{"author": "sang",
@@ -371,8 +382,32 @@ def test_steps_auto_advance_to_approval(fake, monkeypatch):
 
 # ---------------------------------------------------------------- 看门狗
 
+def test_clarification_spec_keyword_known_continues():
+    """回归（2026-12-17 审计 S2/S3）：指令品类已明时，问题文本提到
+    「子品类/品类经验」不得触发品类缺失零执行收尾；成本缺失先按
+    默认成本·待确认继续，不抢占选品闭环自动填充。"""
+    spec = sup._clarification_spec(
+        ["目标销售平台和国家或地区是什么？",
+         "可投入资金是多少，是否已有供应链或品类经验？"],
+        None, "plan", has_keyword=True)
+    assert spec["auto_action"] == "continue_with_assumption", spec
+    spec = sup._clarification_spec(
+        ["更倾向骨灰盒、纪念饰品还是其他子品类？"], None, "plan",
+        has_keyword=False)
+    assert spec["auto_action"] == "conclude_insufficient", spec
+    spec = sup._clarification_spec(
+        ["商家成本：请补充单件成本"], None, "evidence_gap")
+    assert spec["auto_action"] == "continue_with_assumption", spec
+    assert spec["recommended_value"] == "default_cost", spec
+
+
 def test_clarification_timeout_concludes_insufficient(fake, monkeypatch):
-    """遗留 waiting_input 恢复：看门狗立即自动填充收尾，不等 deadline。"""
+    """遗留 waiting_input 恢复：看门狗立即自动填充推进，不等 deadline。
+
+    成本缺失新口径（2026-12-17 证据不足清零轮）：先按默认成本
+    ·待确认自动填充继续（回 planning 待派发），不再直接证据不足
+    收尾；真实价格样本缺失仍走 conclude 路径（见 vague 目标测试）。
+    """
     store, events = fake
     _patch_selection(monkeypatch)
     run0 = store.create_run(
@@ -394,20 +429,27 @@ def test_clarification_timeout_concludes_insufficient(fake, monkeypatch):
     store.runs["run-t1"]["status"] = "waiting_input"
     store.runs["run-t1"]["run_status"] = "waiting_input"
     # deadline 尚在未来也立即处理（deadline 只作卡片收起时机）
+    dispatched = []
     report = watchdog.sweep(now=store.clock + timedelta(seconds=5),
                             store=store, events=events,
-                            dispatch=lambda run: None)
+                            dispatch=lambda run: dispatched.append(
+                                run["run_id"]))
     assert report["clarification_timeouts"] == 1
     run = store.get_run("run-t1")
-    assert run["status"] == "completed", run
-    assert run.get("result_quality") == "insufficient_evidence"
-    assert run.get("stop_reason") == "clarification_timeout"
+    # 成本缺失按默认成本·待确认自动填充继续：回 planning 并派发续跑
+    assert run["status"] == "planning", run
+    assert dispatched == ["run-t1"]
+    timeouts = _events_for(store, "run-t1", "clarification.timeout")
+    assert timeouts
+    assert timeouts[0]["payload"]["timeout_action"] == \
+        "continue_with_assumption"
     timeouts = _events_for(store, "run-t1", "clarification.timeout")
     assert timeouts and timeouts[0]["payload"]["assumed"] is True
     assert timeouts[0]["payload"]["recovered_legacy_waiting"] is True
     assert _events_for(store, "run-t1", "input.auto_filled")
+    # 继续路径不跳过步骤：profit 等步待续跑执行（默认成本·待确认）
     skipped = {e["step_id"] for e in _events_for(store, "run-t1", "step.skipped")}
-    assert {"profit", "decision", "listing_draft", "deliver"} <= skipped
+    assert not ({"profit", "decision", "listing_draft", "deliver"} & skipped)
 
 
 def test_clarification_timeout_assumes_shop_scope_and_continues(fake):
@@ -456,6 +498,29 @@ def test_watchdog_redispatches_lost_worker(fake):
     trig = _events_of(store, "watchdog.triggered")
     assert trig and trig[0]["payload"]["diagnosis"] == "worker_lost"
     assert _events_of(store, "watchdog.recovered")
+
+
+def test_watchdog_redispatch_bounded_then_fails(fake):
+    """回归（2026-12-17 审计 S1）：worker_lost 重派必须有界——连续
+    重派 ≥3 次仍无进展时明示终结，不得无限恢复循环永久挂起。"""
+    store, events = fake
+    store.create_run("run-w3", "检查订单异常",
+                     context={"domain": "orders", "shop_id": "shop_001"})
+    run = store.runs["run-w3"]
+    run["status"] = run["run_status"] = "running"
+    store._emit("run-w3", "tool.started", {"tool": "orders.anomaly_scan"})
+    dispatched = []
+    for i in range(4):
+        store.clock = store.clock + timedelta(seconds=300)
+        report = watchdog.sweep(
+            now=store.clock, store=store, events=events,
+            dispatch=lambda r: dispatched.append(r["run_id"]), stall_s=60)
+        if store.get_run("run-w3")["status"] == "failed":
+            break
+    assert len(dispatched) == 3, dispatched
+    run2 = store.get_run("run-w3")
+    assert run2["status"] == "failed"
+    assert run2.get("stop_reason") == "watchdog_stall"
 
 
 def test_watchdog_heartbeat_then_fail_stalled_run(fake):
@@ -617,9 +682,11 @@ def test_insufficient_evidence_goal_terminates_smoothly(fake, monkeypatch):
     sup.execute_run("run-g1")
     run = store.get_run("run-g1")
     assert run["status"] == "completed", run
-    assert run.get("result_quality") == "insufficient_evidence"
+    # 证据不足清零（2026-12-17）：仍有带引用断言时降级 partial
+    # 呈现结论+缺口节，不再整单 blocked 拒绝；无断言才硬拦截。
+    assert run.get("result_quality") == "partial"
     concl = _events_of(store, "conclusion.emitted")
-    assert concl and concl[0]["payload"]["status"] == "blocked"
+    assert concl and concl[0]["payload"]["status"] == "concluded"
     assert concl[0]["payload"]["missing"]
     assert "run.failed" not in _types(store)
     # 用户可见文案不含原始异常串
@@ -644,7 +711,7 @@ def test_real_store_snapshot_pending_question_and_watchdog(client, monkeypatch):
     run = store.get_run(run_id)
     assert run["run_status"] == "completed", run
     assert run["run_status"] != "waiting_input"
-    assert run["result_quality"] == "insufficient_evidence"
+    assert run["result_quality"] == "partial"
     events = agent_events.list_events(run_id, 0, 500)
     reqs = [e for e in events if e["type"] == "input.required"]
     assert len(reqs) == 1, [e["type"] for e in events]
@@ -659,9 +726,12 @@ def test_real_store_snapshot_pending_question_and_watchdog(client, monkeypatch):
     assert p["default_assumption"] and p["deadline_at"]
     types = [e["type"] for e in events]
     assert "input.auto_filled" in types
-    assert "step.skipped" in types
+    # 证据缺项步降级 degraded（非 skipped），计划更新同步可见
+    assert "step.degraded" in types
+    assert "plan.updated" in types
     concl = [e for e in events if e["type"] == "conclusion.emitted"]
-    assert concl and concl[0]["payload"]["status"] == "blocked"
+    assert concl and concl[0]["payload"]["status"] == "concluded"
+    assert concl[0]["payload"]["quality"] == "partial"
     assert "clarification.timeout" not in types
     snap = _snapshot(run)
     assert snap["pending_question"]["question"] == p["question"]
@@ -1010,7 +1080,9 @@ def test_evidence_repair_switch_source_after_extraction_failure(
                for g in gaps[0]["payload"]["gaps"])
     attempted = _events_for(store, "run-repair-x",
                             "evidence.repair_attempted")
-    assert any(e["payload"]["action"] == "switch_source_retry"
+    # 国内源修复动作已细化为公开抽取链路（crawl4ai_public_extract）
+    assert any(e["payload"]["action"] in ("switch_source_retry",
+                                          "crawl4ai_public_extract")
                and e["payload"].get("market") == "domestic"
                for e in attempted)
     assert _events_for(store, "run-repair-x", "evidence.repaired")
@@ -1070,7 +1142,7 @@ def test_evidence_source_not_connected_yields_action_card(
     sup.execute_run("run-repair-s")
     run = store.get_run("run-repair-s")
     assert run["status"] == "completed", run
-    assert run.get("result_quality") == "insufficient_evidence"
+    assert run.get("result_quality") == "partial"
     gaps = _events_for(store, "run-repair-s", "evidence.gap_diagnosed")
     assert any(g["kind"] == "source_not_connected"
                for g in gaps[0]["payload"]["gaps"])
@@ -1087,7 +1159,10 @@ def test_evidence_source_not_connected_yields_action_card(
     assert card["touchpoint"]["required"] is True
     assert card["repair_attempts"]
     concl = _events_for(store, "run-repair-s", "conclusion.emitted")
-    assert concl and concl[0]["payload"]["status"] == "blocked"
+    # 终态两档制：数据源未接通降级 partial 结论 + 行动卡（用户侧缺项）
+    assert concl and concl[0]["payload"]["status"] == "concluded"
+    assert concl[0]["payload"]["quality"] == "partial"
+    assert concl[0]["payload"]["gaps"]
     assert concl[0]["payload"]["repair_attempts"]
     assert concl[0]["payload"]["next_actions"]
     stats = summarize_touchpoints(_events_for(store, "run-repair-s"))
@@ -1119,7 +1194,9 @@ def test_evidence_true_missing_bounded_conclusion_with_action_card(
     sup.execute_run("run-repair-t")
     run = store.get_run("run-repair-t")
     assert run["status"] == "completed", run
-    assert run.get("result_quality") == "insufficient_evidence"
+    # 证据不足清零（2026-12-17）：真缺时以 partial 降级结论+
+    # 行动卡收尾（部分产物带引用成立），不再整单证据不足拒绝。
+    assert run.get("result_quality") == "partial"
     attempted = _events_for(store, "run-repair-t",
                             "evidence.repair_attempted")
     # 有界口径（韧性轮更新）：首轮修复 ≤3 + 替代路线绕行 ≤8，

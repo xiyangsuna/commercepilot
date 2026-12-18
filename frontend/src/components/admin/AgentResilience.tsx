@@ -300,7 +300,7 @@ function PolicyTab() {
           <label className="flex items-center gap-3 text-sm">
             <Switch checked={value.enabled}
               onCheckedChange={(c) => setValue({ ...value, enabled: c })} />
-            启用路线引擎（关闭时单路失败直接按证据不足收尾，不自动绕路）</label>
+            启用路线引擎（关闭时单路失败直接按降级结论收尾，不自动绕路）</label>
           <div className="grid gap-4 md:grid-cols-2">
             <FormField label="路线总尝试上限" hint="RouteExecutor 全局尝试预算；1–32，契约默认 8。">
               <Input type="number" min={1} max={32} value={value.max_total_attempts}
@@ -326,7 +326,7 @@ function PolicyTab() {
               <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                 value={value.exhausted_policy}
                 onChange={(e) => setValue({ ...value, exhausted_policy: e.target.value as RoutePolicyValue['exhausted_policy'] })}>
-                <option value="conclude_insufficient">按证据不足收尾（列缺失+已尝试路线）</option>
+                <option value="conclude_insufficient">按降级结论收尾（列缺口+已尝试路线）</option>
                 <option value="ask_user">请求用户补充（行动卡，仅用户侧缺项）</option>
               </select>
             </FormField>

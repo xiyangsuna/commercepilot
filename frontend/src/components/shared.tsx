@@ -302,7 +302,7 @@ export function StatusBadge({ status }: { status: string }) {
     published: { label: '已发布', variant: 'success' },
     verified_true: { label: '已命中', variant: 'success' },
     verified_false: { label: '未命中', variant: 'danger' },
-    insufficient_evidence: { label: '证据不足', variant: 'warning' },
+    insufficient_evidence: { label: '部分核验（降级）', variant: 'warning' },
     skipped: { label: '已跳过', variant: 'muted' },
     queued: { label: '排队中', variant: 'muted' },
     paused: { label: '已暂停', variant: 'muted' },

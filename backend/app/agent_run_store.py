@@ -688,7 +688,11 @@ def enqueue_outbox(run_id, attempt_id, kind="dispatch", payload=None):
             " VALUES(?,?,?,?,?,'pending',0,?)"
             " ON CONFLICT(run_id, attempt_id, kind) DO UPDATE SET"
             " status='pending', payload_json=excluded.payload_json,"
-            " dispatched_at=NULL",
+            # 显式重入队（审批续跑/看门狗重派）是新的派发意图：必须
+            # 重置 attempts，否则 attempts 达上限 5 后 claim_outbox
+            # 永不领取，运行在看门狗恢复循环里永久挂起
+            # （2026-12-17 审计 S1 批准后卡死根因）
+            " attempts=0, dispatched_at=NULL",
             (oid, run_id, attempt_id, kind,
              _dumps(payload or {"run_id": run_id, "attempt_id": attempt_id}),
              _now()))

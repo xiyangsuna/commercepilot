@@ -262,6 +262,8 @@ def complete_child(child_run_id: str, output: dict = None,
                 "payload": {"origin_evidence_id": eid,
                             "child_run_id": child_run_id, "role": role,
                             "step_id": step_id,
+                            # 保留原始来源供独立来源计数归并（防子运行数虚增）
+                            "origin_source": origin.get("source") or "",
                             "origin": origin.get("payload") or {}},
                 "step_id": step_id or None,
             })

@@ -28,10 +28,19 @@ class RunStatus(str, Enum):
 
 
 class ResultQuality(str, Enum):
+    # 终态质量两档制（evidence-gate-downgrade）：证据缺项只降级为
+    # partial 并以缺口节+置信度等级呈现，不再有 insufficient_evidence
+    # 终态。not_applicable 供非结论类运行（取消/纯执行）使用。
     verified = "verified"
     partial = "partial"
-    insufficient_evidence = "insufficient_evidence"
     not_applicable = "not_applicable"
+
+
+class ClaimLevel(str, Enum):
+    """结论主张置信度三级（确定性规则判定，非模型自报）。"""
+    high = "high"
+    medium = "medium"
+    low = "low"
 
 
 class ApprovalStatus(str, Enum):
@@ -295,7 +304,7 @@ EVENT_TYPES = {
     "run.queued", "run.started", "run.completed", "run.failed",
     "run.paused", "run.cancelled", "run.interrupted", "run.degraded",
     "input.required", "input.received",
-    "plan.created", "plan.confirmed", "plan.revised",
+    "plan.created", "plan.confirmed", "plan.revised", "plan.updated",
     "agent.delegated", "agent.started", "agent.completed", "agent.handoff",
     "tool.started", "tool.completed", "tool.failed", "tool.outcome_unknown",
     "tool.cancelled",
@@ -311,6 +320,8 @@ EVENT_TYPES = {
     "steer.received", "steer.applied",
     "message.delta", "message.status",
     "session_grant.created", "session_grant.revoked", "session_grant.used",
+    # 思考链连贯性（thinking-chain-coherence）：流式推理摘要与步骤降级
+    "reasoning.delta", "reasoning.completed", "step.degraded",
 }
 
 

@@ -135,6 +135,27 @@ _ROUTE_METADATA = {
                            "source_kind": "internal",
                            "fallback_tools": ("inventory.low_stock",),
                            "evidence_gain": 0.7},
+    "domestic_price.search": {"capability": "selection_price",
+                              "source_kind": "public_extract",
+                              "fallback_tools": ("selection.analyze",
+                                                 "search_hotspots"),
+                              "evidence_gain": 0.8},
+    "query_weather": {"capability": "weather", "source_kind": "public_extract",
+                      "fallback_tools": (), "evidence_gain": 0.2},
+    "query_amap_poi": {"capability": "poi_search", "source_kind": "alliance",
+                       "fallback_tools": (), "evidence_gain": 0.3},
+    "query_express": {"capability": "express_tracking",
+                      "source_kind": "alliance",
+                      "fallback_tools": (), "evidence_gain": 0.3},
+    "query_connector_status": {"capability": "source_inventory",
+                               "source_kind": "internal",
+                               "fallback_tools": ("list_data_sources",),
+                               "evidence_gain": 0.2},
+    "office_data_snapshot": {"capability": "station_snapshot",
+                             "source_kind": "internal",
+                             "fallback_tools": ("inventory.overview",
+                                                "orders.anomaly_scan"),
+                             "evidence_gain": 0.6},
 }
 
 
@@ -166,6 +187,136 @@ def same_capability_tools(name: str) -> list:
     return out
 
 
+# ---------------------------------------------------------------- 错误分类
+# 结构化工具错误（对标 Codex 的类型化 CodexErrorInfo + 工具输出回喂）：
+# 推理层拿到失败时不只看到一句异常文本，而是 error_kind（可行动分类）+
+# retryable（同参重试是否有意义）+ suggested_action（下一步动作建议）+
+# fallback_tools（同能力替代工具），据此调整参数、换工具或走替代路线。
+ERROR_KINDS = (
+    "schema_invalid",     # 参数缺失/类型错误：改参重试
+    "permission_denied",  # 权限域外：换 Agent 或放弃该工具
+    "approval_required",  # 受控写动作未批准：走审批，不要重试执行
+    "budget_exceeded",    # 预算不足：收尾或降级
+    "outcome_unknown",    # 写动作结果未知：禁止重试，须对账
+    "timeout",            # 超时：可重试或换更快路线
+    "needs_config",       # 缺用户侧配置（key/白名单/登录态）：换路线或行动卡
+    "network",            # 网络/连接失败：退避重试或换源
+    "not_found",          # 目标不存在/无数据：换查询或换目标
+    "blocked",            # 安全门拒绝（白名单/中断/高风险）：不要绕过
+    "tool_exception",     # 工具内部异常：换工具/路线，留痕待修
+    "unknown_tool",       # 工具名不存在：从可用工具清单重选
+)
+
+_SUGGESTED_ACTIONS = {
+    "schema_invalid": "修正参数后重试（按工具参数 schema 补齐必填项/改类型）",
+    "permission_denied": "该工具不在当前 Agent 权限域内：改由有权限的 Agent 调用或换同能力工具",
+    "approval_required": "写动作须人工批准：提交审批，不要直接重试执行",
+    "budget_exceeded": "工具调用预算不足：基于已有证据收尾或请求追加预算",
+    "outcome_unknown": "写动作结果未知：禁止自动重试，先对账/人工核对执行结果",
+    "timeout": "可同参重试一次；仍超时则换更快的数据源/工具路线",
+    "needs_config": "缺用户侧配置：优先切换替代路线（公开源/缓存/先例），无替代时生成配置行动卡",
+    "network": "网络类失败：退避后重试或切换数据源",
+    "not_found": "目标无数据：扩大/更换查询词或换目标后重试",
+    "blocked": "安全门拒绝：不要绕过；调整目标到授权范围或走审批",
+    "tool_exception": "工具内部异常：切换同能力替代工具或替代路线，并留痕待修复",
+    "unknown_tool": "工具名不存在：从当前可用工具清单中重选工具名",
+}
+
+_RETRYABLE_KINDS = {"schema_invalid", "timeout", "network", "not_found"}
+
+_NETWORK_HINTS = ("connectionerror", "connecttimeout", "readtimeout", "urlerror",
+                  "gaierror", "name or service not known", "connection refused",
+                  "connection reset", "network is unreachable", "timed out",
+                  "temporary failure in name resolution", "eof occurred",
+                  "remote end closed", "max retries exceeded",
+                  # 上游瞬时故障（tool-health-plan §2.1：环境问题→降级非坏工具）：
+                  # 429 限流与 5xx 网关类均可退避重试，按 network 分级
+                  "429", "too many requests", "rate limit", "rate_limit",
+                  "限流", "请求过于频繁", "http 502", "http 503", "http 504",
+                  "bad gateway", "service unavailable", "gateway timeout",
+                  "upstreamerror", "upstream error", "上游暂时不可用",
+                  "服务暂时不可用")
+_NEEDS_CONFIG_HINTS = ("needs_config", "needs_key", "未配置", "未就绪",
+                       "needs config", "api key", "apikey", "no such file or directory: 'playwright")
+_BLOCKED_HINTS = ("browserblocked", "freefallblocked", "不在商家授权白名单",
+                  "已被中断", "decider_blocked", "高风险拦截")
+_NOT_FOUND_HINTS = ("not found", "不存在", "no such", "404")
+
+
+def classify_error(error: str, tool: str = "") -> dict:
+    """把工具失败文本分类为结构化错误（error_kind/retryable/建议/替代工具）。
+
+    分类顺序：网关前缀码（schema_invalid: 等）→ 异常类型/关键词启发式。
+    fallback_tools 取自路由元数据（同能力替代工具），供推理层换工具。
+    """
+    text = str(error or "")
+    low = text.lower()
+    kind = ""
+    for prefix in ERROR_KINDS:
+        if low.startswith(prefix + ":") or low.startswith(prefix + "："):
+            kind = prefix
+            break
+    if not kind:
+        if "timeout after" in low or low.startswith("timeout"):
+            kind = "timeout"
+        elif any(h in low for h in _NEEDS_CONFIG_HINTS):
+            kind = "needs_config"
+        elif any(h in low for h in _BLOCKED_HINTS):
+            kind = "blocked"
+        elif any(h in low for h in _NETWORK_HINTS):
+            kind = "network"
+        elif any(h in low for h in _NOT_FOUND_HINTS):
+            kind = "not_found"
+        elif "工具未注册" in text or "unknown tool" in low:
+            kind = "unknown_tool"
+        else:
+            kind = "tool_exception"
+    fallbacks = []
+    if tool:
+        try:
+            fallbacks = same_capability_tools(tool)
+        except Exception:
+            fallbacks = []
+    return {"error_kind": kind,
+            "retryable": kind in _RETRYABLE_KINDS,
+            "suggested_action": _SUGGESTED_ACTIONS.get(kind, ""),
+            "fallback_tools": fallbacks}
+
+
+def classify_value_status(value) -> dict:
+    """工具「成功返回但值内声明不可用」时的分类（needs_key 等诚实状态）。
+
+    返回 {} 表示值本身是正常结果；返回分类 dict 表示值声明了
+    needs_config/错误状态——推理层应按不可用处理而非当证据使用。
+    """
+    if not isinstance(value, dict):
+        return {}
+    # 嵌套 error 形态（如 Sorftime {"error": {"code": "needs_key"}}）
+    err = value.get("error")
+    if isinstance(err, dict):
+        code = str(err.get("code") or "").lower()
+        if code in ("needs_key", "needs_config"):
+            return {"error_kind": "needs_config", "retryable": False,
+                    "suggested_action": _SUGGESTED_ACTIONS["needs_config"],
+                    "fallback_tools": []}
+        if code:
+            return {"error_kind": "tool_exception", "retryable": False,
+                    "suggested_action": _SUGGESTED_ACTIONS["tool_exception"],
+                    "fallback_tools": []}
+    status = str(value.get("status") or "").lower()
+    if status in ("needs_key", "needs_config", "needs_key_fallback",
+                  "unreachable_fallback"):
+        kind = "needs_config" if "needs" in status else "network"
+        return {"error_kind": kind, "retryable": kind == "network",
+                "suggested_action": _SUGGESTED_ACTIONS[kind],
+                "fallback_tools": []}
+    if value.get("ok") is False and status in ("error", "failed"):
+        return {"error_kind": "tool_exception", "retryable": False,
+                "suggested_action": _SUGGESTED_ACTIONS["tool_exception"],
+                "fallback_tools": []}
+    return {}
+
+
 @dataclass
 class ToolResult:
     ok: bool
@@ -183,6 +334,23 @@ class ToolResult:
     # 写工具超时 → unknown（结果未知，禁止自动重试，须对账/人工核对）。
     status: str = ""
     external_ref: str = ""
+    # 结构化错误回喂（失败时填充；ok 且值声明 needs_config 时亦填充）：
+    # 推理层据此改参/换工具/换路线，而不是只读一句异常文本。
+    error_kind: str = ""
+    retryable: bool = False
+    suggested_action: str = ""
+    fallback_tools: tuple = ()
+
+    def error_detail(self) -> dict:
+        """结构化错误详情（回喂推理层/前端/审计的统一形态）。"""
+        if self.ok and not self.error_kind:
+            return {}
+        return {"error_kind": self.error_kind or "tool_exception",
+                "error": self.error or self.degradation_reason,
+                "retryable": bool(self.retryable),
+                "suggested_action": self.suggested_action,
+                "fallback_tools": list(self.fallback_tools),
+                "status": self.status or ("succeeded" if self.ok else "failed")}
 
     def to_dict(self):
         return {"ok": self.ok, "tool": self.tool, "agent": self.agent,
@@ -192,7 +360,11 @@ class ToolResult:
                 "retries": self.retries, "duration_ms": self.duration_ms,
                 "deduped": self.deduped, "error": self.error,
                 "status": self.status or ("succeeded" if self.ok else "failed"),
-                "external_ref": self.external_ref}
+                "external_ref": self.external_ref,
+                "error_kind": self.error_kind, "retryable": bool(self.retryable),
+                "suggested_action": self.suggested_action,
+                "fallback_tools": list(self.fallback_tools),
+                "error_detail": self.error_detail()}
 
 
 class PermissionDenied(Exception):
@@ -383,9 +555,14 @@ def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
         _audit(run_id, agent, {**base_payload, "outcome": outcome, "retries": 0,
                                "degraded": False, "reason": error},
                duration_ms=int((time.time() - t0) * 1000))
+        cls = classify_error(error, spec.name)
         return ToolResult(ok=False, tool=spec.name, agent=agent, error=error,
                           status=status,
-                          duration_ms=int((time.time() - t0) * 1000))
+                          duration_ms=int((time.time() - t0) * 1000),
+                          error_kind=cls["error_kind"],
+                          retryable=cls["retryable"],
+                          suggested_action=cls["suggested_action"],
+                          fallback_tools=tuple(cls["fallback_tools"]))
 
     # 0) schema 校验
     schema_err = _validate_args_schema(spec, kwargs)
@@ -502,9 +679,19 @@ def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
             _audit(run_id, agent, {**base_payload, "outcome": "ok", "retries": retries,
                                    "degraded": False, "idempotency_key": idem_key},
                    duration_ms=duration)
+            # 值内诚实不可用（needs_key 等）：ok 保持 True（工具没崩），
+            # 但结构化标出 error_kind，推理层据此换路线而非当证据用。
+            vcls = classify_value_status(value)
             return ToolResult(ok=True, tool=spec.name, agent=agent, value=value,
                               retries=retries, duration_ms=duration,
-                              status="succeeded", external_ref=external_ref)
+                              status="succeeded", external_ref=external_ref,
+                              error_kind=vcls.get("error_kind", ""),
+                              retryable=bool(vcls.get("retryable")),
+                              suggested_action=vcls.get("suggested_action", ""),
+                              fallback_tools=tuple(
+                                  vcls.get("fallback_tools") or
+                                  (same_capability_tools(spec.name)
+                                   if vcls else ())))
         except FutureTimeout:
             last_error = f"timeout after {spec.timeout_s}s"
             timed_out = True
@@ -532,9 +719,13 @@ def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
                                "retries": retries, "degraded": False,
                                "reason": last_error},
                duration_ms=duration)
+        cls = classify_error("outcome_unknown: 写动作结果未知", spec.name)
         return ToolResult(ok=False, tool=spec.name, agent=agent,
                           error=f"outcome_unknown: {last_error}（写动作结果未知，不自动重试）",
-                          retries=retries, duration_ms=duration, status="unknown")
+                          retries=retries, duration_ms=duration, status="unknown",
+                          error_kind=cls["error_kind"], retryable=False,
+                          suggested_action=cls["suggested_action"],
+                          fallback_tools=tuple(cls["fallback_tools"]))
     if claimed:
         _finish_execution(idem_key, "failed", None, "")
 
@@ -550,11 +741,16 @@ def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
                                    "retries": retries, "degraded": True,
                                    "degradation": "cache", "reason": reason},
                    duration_ms=duration)
+            cls = classify_error(last_error, spec.name)
             return ToolResult(ok=True, tool=spec.name, agent=agent, value=cached["result"],
                               degraded=True, degradation="cache",
                               degradation_reason=reason, retries=retries,
                               duration_ms=duration, error=last_error,
-                              status="succeeded")
+                              status="succeeded",
+                              error_kind=cls["error_kind"],
+                              retryable=cls["retryable"],
+                              suggested_action=cls["suggested_action"],
+                              fallback_tools=tuple(cls["fallback_tools"]))
     if not is_commit and spec.demo_fallback is not None:
         value = spec.demo_fallback(**kwargs) if callable(spec.demo_fallback) else spec.demo_fallback
         reason = f"工具失败（{last_error}），降级为演示数据（is_demo 明示）"
@@ -564,18 +760,28 @@ def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
                                "retries": retries, "degraded": True,
                                "degradation": "demo", "reason": reason},
                duration_ms=duration)
+        cls = classify_error(last_error, spec.name)
         return ToolResult(ok=True, tool=spec.name, agent=agent, value=value,
                           degraded=True, degradation="demo",
                           degradation_reason=reason, retries=retries,
                           duration_ms=duration, error=last_error,
-                          status="succeeded")
+                          status="succeeded",
+                          error_kind=cls["error_kind"],
+                          retryable=cls["retryable"],
+                          suggested_action=cls["suggested_action"],
+                          fallback_tools=tuple(cls["fallback_tools"]))
     _audit(run_id, agent, {**base_payload, "outcome": "failed", "retries": retries,
                            "degraded": True, "degradation": "failed", "reason": last_error},
            duration_ms=duration)
+    cls = classify_error(last_error, spec.name)
     return ToolResult(ok=False, tool=spec.name, agent=agent, degraded=True,
                       degradation="failed", degradation_reason=last_error,
                       retries=retries, duration_ms=duration, error=last_error,
-                      status="failed")
+                      status="failed",
+                      error_kind=cls["error_kind"],
+                      retryable=cls["retryable"],
+                      suggested_action=cls["suggested_action"],
+                      fallback_tools=tuple(cls["fallback_tools"]))
 
 
 async def execute_tool_async(name_or_spec, agent: str = "Supervisor",

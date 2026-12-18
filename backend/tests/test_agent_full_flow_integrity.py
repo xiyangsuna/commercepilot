@@ -127,7 +127,10 @@ def test_tool_thread_exception_converted_to_failed(client, no_dispatch,
 
 def test_llm_hang_timeout_falls_back_and_completes(client, no_dispatch,
                                                    monkeypatch):
-    monkeypatch.setenv("CP_LLM_CALL_TIMEOUT_S", "1.5")
+    # 生产钳制下限 5s 会使 1.5s 不生效、多角色串行超时叠加超阈值；
+    # 测试直接钉住超时函数取 1.5s，保证时序断言确定性（生产钳制不变）。
+    from app import config as app_config
+    monkeypatch.setattr(app_config, "llm_call_timeout_s", lambda: 1.5)
     blocker = threading.Event()
 
     class _HangingClient:
@@ -193,6 +196,31 @@ def test_slow_tool_progress_and_completes(client, no_dispatch):
 
 
 # ---------------------------------------------------------------- ④ 看门狗恢复
+
+def test_outbox_reenqueue_resets_attempts(client, no_dispatch):
+    """回归（2026-12-17 审计 S1 批准后卡死）：outbox attempts 达上限
+    后 claim_outbox 永不领取；显式重入队（审批续跑/看门狗重派）必须
+    重置 attempts，否则运行在恢复循环里永久挂起。"""
+    run_id = _create_run(client, "帮我看看宠物喂食器值不值得做")
+    run = store.get_run(run_id)
+    attempt_id = run["attempt_id"]
+    # 耗尽领取次数：反复 claim + mark failed 直至 attempts 达上限
+    for _ in range(6):
+        items = [i for i in store.claim_outbox(limit=50)
+                 if i["run_id"] == run_id]
+        if not items:
+            break
+        store.mark_outbox(items[0]["id"], "failed")
+    exhausted = [i for i in store.claim_outbox(limit=50)
+                 if i["run_id"] == run_id]
+    assert not exhausted, "attempts 达上限后应不可领取（复现卡死前置条件）"
+    # 显式重入队后必须可再次领取
+    store.enqueue_outbox(run_id, attempt_id, "dispatch",
+                         {"run_id": run_id, "attempt_id": attempt_id})
+    again = [i for i in store.claim_outbox(limit=50)
+             if i["run_id"] == run_id]
+    assert again, "重入队后 outbox 应可领取"
+
 
 def test_watchdog_redispatches_stalled_run(client, no_dispatch):
     run_id = _create_run(client, "检查发货异常生成方案")
@@ -320,9 +348,13 @@ def test_budget_exceeded_still_emits_conclusion(monkeypatch):
         {"type": "evidence.added", "payload": {"evidence_id": "ev_1"}}])
     sup._emit_budget_conclusion("run_x", {"completed_steps": ["s1", "s2"]})
     types = [t for t, _ in emitted]
-    assert types == ["conclusion.delta", "conclusion.emitted"]
-    assert emitted[0][1]["section_kind"] == "budget"
-    assert emitted[1][1]["stop_reason"] == "budget_exceeded"
+    # 回执四段：预算耗尽也逐节发 claim/gap/risk 后发 conclusion.emitted
+    assert types == ["conclusion.delta"] * 3 + ["conclusion.emitted"]
+    assert [p["section_kind"] for _t, p in emitted[:3]] == [
+        "claim", "gap", "risk"]
+    assert emitted[-1][1]["stop_reason"] == "budget_exceeded"
+    assert emitted[-1][1]["quality"] == "partial"
+    assert emitted[-1][1]["receipt"]["touchpoints"]
     # 已有结论时不重复发
     emitted.clear()
     monkeypatch.setattr(ev, "list_events", lambda rid, after_seq=0, limit=200: [

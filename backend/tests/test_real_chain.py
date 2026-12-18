@@ -281,7 +281,13 @@ def test_rule_analysis_no_source_blocked_with_missing(monkeypatch, merchant_cfg)
     events = _chain(run)
     _assert_chain_order(events)
     concl = events[-1]["payload"]
-    assert concl["status"] == "blocked"
+    # 统一事件契约：结论事件 status=concluded + quality=partial；
+    # 循环域裁决（run status/verdict）保持 blocked_by_critic/
+    # insufficient_evidence 不变（分析域口径）
+    assert concl["status"] == "concluded"
+    assert concl["quality"] == "partial"
+    assert concl["confidence"]["level"] == "low"
+    assert concl["gaps"], "缺口节必须明示缺什么"
     assert concl["missing"], "被拦截结论必须明示缺什么"
     assert any("独立" in m or "带价" in m for m in concl["missing"])
     assert run["conclusion"]["verdict"] == "insufficient_evidence"
@@ -306,7 +312,8 @@ def test_instant_answer_blocked():
     assert "tool.started" not in types  # 确实一步工具都没调
     assert "plan.round" in types and "reflection.round" in types
     concl = events[-1]["payload"]
-    assert concl["status"] == "blocked"
+    assert concl["status"] == "concluded"
+    assert concl["quality"] == "partial"
     assert any("独立" in m for m in concl["missing"])
     assert run["conclusion"]["verdict"] == "insufficient_evidence"
 
@@ -383,8 +390,8 @@ def test_hotspot_chain_visible():
     events = _chain(run)
     _assert_chain_order(events)
     concl = events[-1]["payload"]
-    if concl["status"] == "blocked":
-        assert concl["missing"]
+    if concl["quality"] == "partial":
+        assert concl["gaps"] or concl["missing"]
     else:
         assert concl["evidence_ids"]
 
@@ -456,12 +463,25 @@ def test_event_contract_fields(monkeypatch, merchant_cfg):
     seen = {}
     for e in events:
         seen.setdefault(e["type"], e["payload"])
+    # supervisor 专属事件（计划更新/修订、推理流、运行回执）由
+    # Agent-first 路径发射，循环链路不发；其完整发射由专项契约
+    # 测试覆盖。此处校验：循环链路已发事件字段齐备，且新事件均已
+    # 登记契约表（无未登记事件被吞）。
+    supervisor_only = {"plan.updated", "plan.revised", "reasoning.delta",
+                       "reasoning.completed", "run.completed"}
+    for etype in supervisor_only:
+        assert etype in EVENT_CONTRACT, f"{etype} 未登记契约表"
     for etype, fields in EVENT_CONTRACT.items():
         if etype in ("critic.challenge", "critic.revision", "tool.failed"):
             continue  # 放行路径可无质疑/修正；拦截路径另测
+        if etype in supervisor_only:
+            continue
         assert etype in seen, etype
         for f in fields:
             assert f in seen[etype], f"{etype} 缺字段 {f}"
+    # plan.round 结构化引用：基于证据与工具结果映射齐备
+    pr = seen["plan.round"]
+    assert "based_on_evidence_ids" in pr and "tool_result_refs" in pr
     # 脱敏：链路事件不得含敏感键
     blob = json.dumps(events, ensure_ascii=False).lower()
     for bad in ("api_key", "password", "secret", "authorization"):
@@ -555,20 +575,26 @@ def test_supervisor_loop_b_no_evidence_blocked(sup_fake):
     sup.execute_run("run-chain-b")
     evs = store.events
     concl = [e for e in evs if e["type"] == "conclusion.emitted"]
-    assert concl, "证据不足也必须发出结论事件（blocked）"
+    assert concl, "证据不足也必须发出结论事件（降级 partial）"
     payload = concl[-1]["payload"]
     _SAMPLES["block"]["total"] += 1
-    assert payload["status"] == "blocked"
+    # 终态两档制：无证据降级为 partial 结论（无法判断），不再 blocked
+    assert payload["status"] == "concluded"
+    assert payload["quality"] == "partial"
+    assert payload["confidence"]["level"] == "low"
+    assert payload["gaps"], "缺口节必须列明缺什么"
+    assert all("无法判断" in c["text"] or c["evidence_ids"]
+               for c in payload["claims"]), "无证据不得产方向判断"
     _SAMPLES["block"]["blocked"] += 1
     assert payload["missing"]
     assert any("独立" in m or "证据" in m for m in payload["missing"])
     challenges = [e for e in evs if e["type"] == "critic.challenge"]
     assert challenges and all(e["payload"]["detail"] for e in challenges)
     run = store.get_run("run-chain-b")
-    # 新口径：证据不足先诊断+自动修复，修不齐以有界结论收尾
-    # （completed/insufficient + 行动卡），不无限等待、不假成功。
+    # 新口径：证据不足先诊断+自动修复，修不齐降级 partial 结论收尾
+    # （completed/partial + 缺口节 + 行动卡），不无限等待、不假成功。
     assert run["status"] == "completed"
-    assert run.get("result_quality") == "insufficient_evidence"
+    assert run.get("result_quality") == "partial"
     types = [e["type"] for e in evs]
     assert "evidence.gap_diagnosed" in types
     assert "evidence.action_required" in types

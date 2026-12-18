@@ -135,6 +135,11 @@ export interface SourceItem {
   // v0.2 health fields (optional; normalized from legacy status when absent)
   health_status?: SourceHealth; last_success_at?: string | null; last_count?: number | null;
   ttl_minutes?: number | null; is_demo?: boolean;
+  // 健康矩阵字段（/api/sources 真探活：最近延迟/最近错误/数据时间）
+  last_latency_ms?: number | null; last_error?: string | null;
+  last_ok_at?: string | null; data_time?: string | null;
+  probe_checked_at?: string | null; probe_ok?: boolean | null;
+  truth_tier_label?: string;
 }
 export interface RunStep { agent: string; action: string; duration_ms: number; evidence: string; conclusion: string; guardrail_tripped?: boolean; handoff_path?: string[]; }
 export interface TeamRun { run_id: string; goal: string; status: 'completed' | 'awaiting_approval'; engine_mode: string; executor: string; steps: RunStep[]; conclusions: string; approvals: { type: string; status: string; ref_id: string }[]; trace_id: string; thread_id: string; created_at: string; }
@@ -777,7 +782,7 @@ export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
 };
 
 export const RESULT_QUALITY_LABELS: Record<ResultQuality, string> = {
-  verified: '证据已核验', partial: '部分核验', insufficient_evidence: '证据不足', not_applicable: '不适用',
+  verified: '证据已核验', partial: '部分核验（降级结论）', insufficient_evidence: '部分核验（降级结论）', not_applicable: '不适用',
 };
 
 export const APPROVAL_STATUS_LABELS: Record<ApprovalStatus, string> = {
@@ -909,6 +914,7 @@ export const RUN_EVENT_LABELS: Record<string, string> = {
   // 丝滑度契约新增事件（无名帧全量接收，type 在载荷内）。
   'message.status': '状态心跳', 'message.delta': '流式文本', 'message.completed': '消息完成',
   'plan.phase': '规划阶段', 'plan.preview': '计划草稿', 'plan.step_added': '计划步已生成', 'plan.round': '规划轮次',
+  'plan.updated': '计划状态更新', 'reasoning.delta': '思考摘要生成中', 'reasoning.completed': '思考摘要完成',
   'conclusion.delta': '结论生成中', 'conclusion.emitted': '结论已生成',
   'tool.progress': '工具进度', 'tool.retry': '工具重试', 'tool.routed': '工具路由',
   'tool.args_repaired': '参数已修复', 'tool.result_compressed': '结果已压缩',
@@ -922,7 +928,16 @@ export const RUN_EVENT_LABELS: Record<string, string> = {
   'evidence.repaired': '证据已补齐', 'evidence.action_required': '证据待你一步',
   'input.auto_filled': '已自动填充', 'clarification.timeout': '澄清超时自动继续',
   'step.blocked': '步骤受阻', 'step.skipped': '步骤已跳过',
+  // 思考链连贯性/证据门禁降级新增事件（后端契约 EVENT_CONTRACT_ALL）
+  'step.degraded': '步骤降级执行',
 };
+
+/**
+ * 前端事件注册表（思考链连贯性 2.5）：全部已登记运行事件类型。
+ * SSE 为无名帧全量接收（live/client 单 message 监听），注册表完整性由
+ * 本表 + reducer case + 时间线标签三处对齐保证；新事件先登记于此再消费。
+ */
+export const RUN_EVENT_TYPES: string[] = Object.keys(RUN_EVENT_LABELS);
 
 export interface BusinessRef {
   route?: string;
@@ -1026,6 +1041,19 @@ export interface RunSnapshot {
   pending_question?: unknown;
   /** 结论缺失项（证据不足时明示还缺什么）。 */
   missing_items?: string[];
+  /** 快照自带结论（最新 conclusion.emitted 摘要）；历史运行不靠事件回放重建。 */
+  conclusion?: {
+    status?: string | null;
+    verdict?: string | null;
+    execution_mode?: string | null;
+    quality?: string | null;
+    confidence?: unknown;
+    claims?: unknown[];
+    missing?: string[];
+    evidence_ids?: string[];
+  } | null;
+  /** 快照自带四段完成回执（与 run.completed 的 receipt 同构）。 */
+  receipt?: Record<string, unknown> | null;
   created_at: string | null;
   updated_at: string | null;
 }

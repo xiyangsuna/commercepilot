@@ -41,8 +41,23 @@ REAL_CHAIN_EVENT_TYPES = {
 EVENT_CONTRACT = {
     "plan.created": ["rationale", "execution_mode", "execution_mode_reason",
                      "item_id"],
+    # 计划聚合更新（thinking-chain）：每次计划/步骤状态变更下发完整
+    # 步骤状态表，前端计划卡只消费这一条通道原地更新。status 取
+    # pending/running/completed/degraded/skipped/blocked/failed，
+    # degraded 为证据缺项降级执行（degraded-step-execution）。
+    "plan.updated": ["plan_version", "steps", "item_id"],
+    # 计划修订（底座 set_plan 发射）：字段保证集含人话修订原因
+    "plan.revised": ["plan_version", "added_steps", "rerun_steps",
+                     "reason", "human_summary", "item_id"],
+    # 流式推理摘要：delta 增量上屏，completed 落权威全文（拼接一致）
+    "reasoning.delta": ["item_id", "round", "text_delta"],
+    "reasoning.completed": ["item_id", "round", "text"],
+    # 中途推理结构化引用：based_on_evidence_ids + tool_result_refs
+    # （tool_call_id→evidence_ids），由 emit 层补齐/校验（见
+    # enrich_reasoning_refs），前端推理行内渲染证据角标。
     "plan.round": ["round", "rationale", "execution_mode", "finish",
-                   "tool_calls"],
+                   "tool_calls", "based_on_evidence_ids",
+                   "tool_result_refs"],
     "tool.started": ["tool", "tool_call_id", "item_id", "args_summary",
                      "args_keys"],
     "tool.completed": ["tool", "tool_call_id", "item_id", "status",
@@ -54,29 +69,46 @@ EVENT_CONTRACT = {
     "evidence.added": ["evidence_id", "source"],
     "reflection.round": ["round", "phase", "present_kinds", "missing_kinds",
                          "sufficient", "note", "decision",
-                         "independent_source_count"],
+                         "independent_source_count",
+                         "based_on_evidence_ids", "tool_result_refs"],
     "requery.started": ["tool", "gap", "origin"],
     "critic.challenge": ["issue_type", "severity", "detail"],
     "critic.revision": ["action", "detail"],
     "critic.completed": ["passed", "reasons", "independent_source_count",
                          "missing"],
+    # 证据门禁降级（evidence-gate）：status 只取 concluded /
+    # awaiting_approval（blocked 仅约束/安全拦截）；quality 两档
+    # verified/partial；claims 每条 {text, evidence_ids, level,
+    # level_basis}；confidence {level, basis}；receipt 四段回执
+    # {conclusion:{claims,gaps,risks}, confidence, gaps, touchpoints}。
     "conclusion.emitted": ["status", "verdict", "execution_mode",
-                           "evidence_ids", "missing", "item_id"],
+                           "evidence_ids", "missing", "item_id",
+                           "quality", "confidence", "claims", "receipt"],
+    # 完成回执：run.completed 载荷含四段 receipt 与 result_quality
+    "run.completed": ["receipt", "result_quality"],
 }
 
 # 丝滑度事件契约（S2/S3/S5/S6/S12）：规划里程碑/骨架预览/步骤增量、
 # 结论分节、工具进度与重试。payload 字段为最小保证集（可多不可少）。
 SMOOTHNESS_EVENT_CONTRACT = {
     # 规划真实里程碑：phase ∈ context_ready/model_calling/
-    # response_received/validating/repairing/plan_ready
-    "plan.phase": ["item_id", "phase", "label", "elapsed_s"],
+    # response_received/validating/repairing/plan_ready；stage_summary
+    # 为确定性状态内容摘要（已读证据数/当前阶段动作，不编造推理）
+    "plan.phase": ["item_id", "phase", "label", "elapsed_s",
+                   "stage_summary"],
     # 确定性骨架预览（规则模板草稿，plan.created 权威覆盖）
     "plan.preview": ["item_id", "steps", "draft", "note"],
     # 正式计划步骤增量（index 为 1 起序号，step={step_id,title,agent_role}）
     "plan.step_added": ["item_id", "index", "total", "step"],
-    # 结论分节：Critic 逐 claim 放行一节；拦截时 section_kind=missing
+    # 结论分节（证据门禁降级）：永远逐节发 claims（带等级），其后
+    # gap 节与 risk 节。section_kind ∈ claim|gap|risk；claim 节
+    # claim={text,evidence_ids,level,level_basis}；gap 节
+    # items=[{item,cause,attempted_routes,entry}]；risk 节
+    # items=[{text,severity,claim_index?}]。claim_text/evidence_ids
+    # 为兼容字段（claim 节与 claim 同步，gap/risk 节为摘要文案）。
     "conclusion.delta": ["item_id", "section_index", "claim_text",
-                         "evidence_ids", "section_kind"],
+                         "evidence_ids", "section_kind", "claim",
+                         "items"],
     # 长工具周期进度（ticker 发出带 elapsed_s/progress_label；
     # 浏览器截帧进度带 frames，契约只保证三字段）
     "tool.progress": ["tool", "tool_call_id", "item_id", "phase"],
@@ -112,6 +144,9 @@ WAITING_EVENT_CONTRACT = {
     "approval.timeout": ["assumed", "assumption", "approval_id"],
     "step.blocked": ["step_id", "reason"],
     "step.skipped": ["step_id", "reason"],
+    # 步骤降级执行：证据缺项步记 degraded 并产出降级产物，
+    # skipped 仅保留给约束/决策禁止步
+    "step.degraded": ["step_id", "reason"],
     "watchdog.triggered": ["diagnosis", "action", "stall_s"],
     "watchdog.recovered": ["diagnosis", "action"],
     # 替代路线引擎：失败/证据不足时自动绕行，切换全程可见；
@@ -149,6 +184,112 @@ def enrich_item_id(type, payload, run_id):
         p["item_id"] = f"plan_{run_id}"
     elif str(type or "").startswith("conclusion."):
         p["item_id"] = f"conclusion_{run_id}"
+    return p
+
+
+# ---------------------------------------------------- 中途推理结构化引用
+# plan.round / reflection.round 必须携带 based_on_evidence_ids 与
+# tool_result_refs（tool_call_id→evidence_ids），使中途每一步「为什么
+# 这么走」可追溯到证据。调用方（supervisor 反思）能给出更精确的
+# 引用时直接带字段；emit 层对缺失字段按本 run 已落账事件确定性补齐
+# （evidence.added + tool.completed 的 evidence_summary），保证两条
+# 执行线（supervisor / loop_engine）同一契约。rationale 中的证据
+# 引用（[ev_xxx] 形式）逐个校验存在性：不存在的引用剥离并记录
+# citation_validation，不呈现虚假引用。
+
+_REASONING_REF_TYPES = {"plan.round", "reflection.round"}
+
+
+def _scan_reasoning_refs(c, run_id):
+    """从本 run 已落账事件扫描证据引用账本（有界：最近 300 条）。
+
+    返回 (based_on_evidence_ids, tool_result_refs, known_ids)：
+    based_on 取全部非演示 evidence.added 的 evidence_id（保序去重，
+    上限 50）；tool_result_refs 由 tool.completed 的
+    evidence_summary.items[].id 按 tool_call_id 分组。
+    """
+    based_on: list = []
+    seen: set = set()
+    refs: dict = {}
+    try:
+        rows = c.execute(
+            "SELECT type, payload_json FROM agent_run_events"
+            " WHERE run_id=? AND type IN ('evidence.added',"
+            " 'tool.completed') ORDER BY seq DESC LIMIT 300",
+            (run_id,)).fetchall()
+    except Exception:
+        return based_on, refs, seen
+    for r in reversed(rows):
+        try:
+            p = _loads(r["payload_json"], {}) or {}
+        except Exception:
+            continue
+        if r["type"] == "evidence.added":
+            eid = p.get("evidence_id")
+            if eid and not p.get("is_demo") and eid not in seen:
+                seen.add(eid)
+                based_on.append(eid)
+        else:
+            tcid = p.get("tool_call_id")
+            items = ((p.get("evidence_summary") or {}).get("items")
+                     or [])
+            ids = [i.get("id") for i in items
+                   if isinstance(i, dict) and i.get("id")
+                   and not i.get("is_demo")]
+            if tcid and ids:
+                refs.setdefault(str(tcid), [])
+                for i in ids:
+                    if i not in refs[str(tcid)]:
+                        refs[str(tcid)].append(i)
+                    if i not in seen:
+                        seen.add(i)
+                        based_on.append(i)
+    return based_on[-50:], refs, seen
+
+
+def validate_rationale_citations(text, known_ids):
+    """校验 rationale/note 中的 [evidence_id] 引用存在性。
+
+    返回 (clean_text, validation)：不存在的引用替换为
+    「[引用已校验移除]」并在 validation.invalid 中记录；无引用时
+    validation 为 None（不产生噪音字段）。
+    """
+    import re as _re
+    text = str(text or "")
+    cited = _re.findall(r"\[(ev[_\-][A-Za-z0-9_\-]+)\]", text)
+    if not cited:
+        return text, None
+    known = set(known_ids or [])
+    invalid = [c for c in dict.fromkeys(cited) if c not in known]
+    clean = text
+    for bad in invalid:
+        clean = clean.replace(f"[{bad}]", "[引用已校验移除]")
+    return clean, {"cited": list(dict.fromkeys(cited)),
+                   "invalid": invalid,
+                   "action": ("strip_invalid_citations" if invalid
+                              else "all_valid")}
+
+
+def enrich_reasoning_refs(c, run_id, type, payload):
+    """plan.round/reflection.round 引用字段补齐与校验（emit 层统一）。"""
+    p = dict(payload or {})
+    if type not in _REASONING_REF_TYPES:
+        return p
+    based_on, refs, known = _scan_reasoning_refs(c, run_id)
+    if not p.get("based_on_evidence_ids"):
+        p["based_on_evidence_ids"] = based_on
+    else:
+        known |= set(p["based_on_evidence_ids"])
+    if not p.get("tool_result_refs"):
+        p["tool_result_refs"] = refs
+    for field in ("rationale", "note"):
+        if p.get(field):
+            clean, validation = validate_rationale_citations(
+                p[field], known)
+            if validation is not None:
+                p[field] = clean
+                p["citation_validation"] = validation
+            break
     return p
 
 
@@ -359,7 +500,9 @@ def emit_in_txn(c, run_id, type, payload=None, *, step_id=None,
         "agent_role": agent_role,
         "type": type,
         "occurred_at": _now(),
-        "payload": redact(enrich_item_id(type, payload, run_id)),
+        "payload": redact(enrich_item_id(
+            type, enrich_reasoning_refs(c, run_id, type, payload),
+            run_id)),
     }
     c.execute(
         "INSERT INTO agent_run_events(id, run_id, seq, schema_version, type,"
@@ -500,6 +643,49 @@ def _event_row(r):
         "occurred_at": r["occurred_at"],
         "payload": payload if isinstance(payload, dict) else {"value": payload},
     }
+
+
+def latest_conclusion_receipt(run_id) -> dict:
+    """快照通道的结论/回执：取最新 conclusion.emitted 与四段 receipt。
+
+    历史运行打开时前端回放窗口可能覆盖不到终态事件，快照须自带
+    conclusion/receipt 才能独立呈现回执（不再只靠事件回放重建）。
+    receipt 优先取 seq 最新者（run.completed 的完成回执与
+    conclusion.emitted 同构，取新）。
+    """
+    from . import agent_run_store as store
+    store.ensure_schema()
+    c = db.conn()
+    try:
+        rows = c.execute(
+            "SELECT type, payload_json FROM agent_run_events"
+            " WHERE run_id=? AND type IN ('conclusion.emitted',"
+            " 'run.completed') ORDER BY seq DESC LIMIT 5",
+            (run_id,)).fetchall()
+    finally:
+        c.close()
+    conclusion = None
+    receipt = None
+    for r in rows:
+        payload = _loads(r["payload_json"], {})
+        if not isinstance(payload, dict):
+            continue
+        if receipt is None and isinstance(payload.get("receipt"), dict):
+            receipt = payload["receipt"]
+        if conclusion is None and r["type"] == "conclusion.emitted":
+            conclusion = {
+                "status": payload.get("status"),
+                "verdict": payload.get("verdict"),
+                "execution_mode": payload.get("execution_mode"),
+                "quality": payload.get("quality"),
+                "confidence": payload.get("confidence"),
+                "claims": payload.get("claims") or [],
+                "missing": payload.get("missing") or [],
+                "evidence_ids": payload.get("evidence_ids") or [],
+            }
+        if conclusion is not None and receipt is not None:
+            break
+    return {"conclusion": conclusion, "receipt": receipt}
 
 
 def list_events(run_id, after_seq=0, limit=200):

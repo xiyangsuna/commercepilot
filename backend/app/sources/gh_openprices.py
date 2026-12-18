@@ -68,6 +68,10 @@ def price_row_to_sample(product: dict, row: dict, fetched_at: str = None) -> dic
 class GhOpenPricesProvider(DomesticPriceProvider):
     name = "gh-openprices"
     supported_platforms = ["openprices", "cross_border"]
+    # 探活须用食品词：通用探活词「宠物用品」不在食品杂货覆盖内，
+    # 用它探活会把「覆盖外无结果」误判为源故障并污染负缓存。
+    probe_keyword = "nutella"
+    empty_note = "食品杂货类覆盖内无价格记录（跨境食品价样本源）"
 
     def __init__(self, fetcher=None, sleeper=None):
         # fetcher(url) -> dict(JSON)；测试注入
@@ -120,8 +124,10 @@ class GhOpenPricesProvider(DomesticPriceProvider):
         samples = []
         fetched_at = _now().isoformat()
         lookups = 0
+        # 2026-12-17 实测：检索排序前列多为无价格记录的长尾条码，
+        # 只查 5 个会误报无价；放宽到全部 10 个候选逐个查价。
         for product in products:
-            if len(samples) >= MAX_PRODUCTS or lookups >= 5:
+            if len(samples) >= MAX_PRODUCTS or lookups >= 10:
                 break
             lookups += 1
             try:

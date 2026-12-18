@@ -184,6 +184,23 @@ def _pg_isolation():
 
 
 @pytest.fixture(autouse=True)
+def _tool_registry_isolation():
+    """工具注册表为进程级 dict：个别测试 register_tool 注入探针工具
+    后不注销会污染后续工具盘点断言（50 工具口径）。先触发全量
+    注册建立基线（动态注册 import 即注册、移除后不会自恢复），
+    每测后恢复基线：移除本测新增、补回被移除的基线工具。"""
+    from app import tools_robust
+    from app.tool_health import all_registered_tools
+    all_registered_tools()
+    baseline = dict(tools_robust.ROBUST_TOOLS)
+    yield
+    for name in set(tools_robust.ROBUST_TOOLS) - set(baseline):
+        tools_robust.ROBUST_TOOLS.pop(name, None)
+    for name, spec in baseline.items():
+        tools_robust.ROBUST_TOOLS.setdefault(name, spec)
+
+
+@pytest.fixture(autouse=True)
 def _connector_state_isolation():
     """连接器注册表/调度适配器为进程级缓存：每测前后重置注入的 http
     client、SMTP 工厂与实例缓存，防跨测试污染（配置粘性/http 残留

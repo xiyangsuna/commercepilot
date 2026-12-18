@@ -42,7 +42,16 @@ function eventSummary(event: RunEvent, toolCalls: Record<string, ToolCallState>)
   if (event.type === 'tool.failed') return `${str(p.tool) || '工具'} 执行失败`;
   if (event.type === 'tool.outcome_unknown') return '工具已提交但未收到回执，结果未知：系统不会自动重发，请等待核对';
   if (event.type === 'evidence.added') return '已补充新的证据，结论将按新证据重新核验';
-  if (event.type === 'plan.revised') return '计划已根据新信息调整，步骤总数可能变化';
+  if (event.type === 'plan.revised') return str(p.human_summary) || '计划已根据新信息调整，步骤总数可能变化';
+  if (event.type === 'plan.updated') {
+    const steps = Array.isArray(p.steps) ? (p.steps as Record<string, unknown>[]) : [];
+    const degraded = steps.filter((s) => str(s.status) === 'degraded').length;
+    return `计划状态更新：共 ${steps.length} 步${degraded ? `，${degraded} 步已降级` : ''}`;
+  }
+  if (event.type === 'reasoning.delta') return str(p.text_delta ?? p.delta ?? p.text).slice(0, 120);
+  if (event.type === 'reasoning.completed') return str(p.text).slice(0, 120) || '思考摘要已完成';
+  if (event.type === 'plan.round') return str(p.rationale ?? p.label ?? p.summary);
+  if (event.type === 'reflection.round') return str(p.note ?? p.summary);
   if (event.type === 'input.received') return '已收到你的补充，Agent 将评估是否需要调整计划';
   if (event.type === 'approval.required') return '已形成待批准动作，批准前不会执行任何对外动作';
   if (event.type === 'run.degraded') return '模型不可用，已降级为规则执行并明确标注';
@@ -53,7 +62,16 @@ function eventSummary(event: RunEvent, toolCalls: Record<string, ToolCallState>)
     const step = (p.step && typeof p.step === 'object' ? p.step : {}) as Record<string, unknown>;
     return str(step.title) ? `计划步：${str(step.title)}` : '计划步已生成';
   }
-  if (event.type === 'conclusion.delta') return str(p.claim_text ?? p.text).slice(0, 120);
+  if (event.type === 'conclusion.delta') {
+    const kind = str(p.section_kind ?? p.kind);
+    if (kind === 'gap') return '结论缺口节：列明缺项、已尝试路线与补齐入口';
+    if (kind === 'risk') return '结论风险节：Critic 风险标注';
+    const claim = (p.claim && typeof p.claim === 'object' ? p.claim : p) as Record<string, unknown>;
+    return str(claim.text ?? claim.claim_text ?? p.text).slice(0, 120);
+  }
+  if (event.type === 'conclusion.emitted') {
+    return str(p.quality) === 'partial' ? '降级结论已生成（部分核验，附缺口清单）' : '结论已生成';
+  }
   if (event.type === 'tool.retry') return `第 ${typeof p.attempt === 'number' ? p.attempt : ''} 次重试${str(p.reason) ? `：${str(p.reason)}` : ''}`;
   if (event.type === 'tool.progress') return str(p.progress_label ?? p.label) || (typeof p.elapsed_s === 'number' ? `已运行 ${Math.round(p.elapsed_s)}s` : '');
   if (event.type === 'watchdog.triggered') return str(p.note ?? p.summary) || '看门狗检测到停滞，正在恢复';

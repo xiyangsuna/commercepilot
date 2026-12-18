@@ -28,6 +28,7 @@ sources/evidence_truth.py：抽取证据单独不足以支撑 go 结论。
 """
 import asyncio
 import hashlib
+import os
 import ipaddress
 import json
 import re
@@ -55,7 +56,9 @@ ROBOTS_TTL_S = 3600
 PRODUCT_SCHEMA = {
     "name": "commercepilot_public_products",
     "baseSelector": (".product, .goods, .item, .product-card, .goods-item, "
-                     "li[class*='item'], div[class*='product'], div[class*='goods']"),
+                     "li[class*='item'], div[class*='product'], div[class*='goods'], "
+                     "article[class*='product'], .product_pod, [class*='product_pod'], "
+                     "li[class*='product'], [class*='goods-card']"),
     "fields": [
         {"name": "title", "selector": "h3, h2, .title, .name, a[class*='title']",
          "type": "text"},
@@ -171,10 +174,25 @@ def _check_dns_public(host: str, resolver=None) -> None:
         infos = resolve(host)
     except Exception as e:
         raise Crawl4AIError("unreachable", f"域名 {host} 解析失败：{type(e).__name__}: {e}")
+    # 2026-12-17 实测：fake-IP 代理 DNS 环境（198.18.0.0/15）下本地
+    # 解析全为代理假 IP，真实解析在代理侧完成，本地复核无意义且误杀
+    # 全部公开域名。仅当配置了 HTTPS_PROXY 且解析结果全部落在
+    # 198.18.0.0/15 时跳过本复核（白名单+字面地址门仍生效，抓取经
+    # 代理出网）；无代理环境保持原复核强度。
+    ips = []
     for info in infos or []:
         sockaddr = info[4] if len(info) > 4 else None
         ip = sockaddr[0] if sockaddr else None
-        if ip and _host_is_private_literal(str(ip)):
+        if ip:
+            ips.append(str(ip))
+    proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+    fake_ip_net = ipaddress.ip_network("198.18.0.0/15")
+    if proxy and ips and all(
+            ipaddress.ip_address(i) in fake_ip_net for i in ips
+            if ":" not in i):
+        return
+    for ip in ips:
+        if _host_is_private_literal(ip):
             raise Crawl4AIError("blocked_url",
                                 f"域名 {host} 解析到私网/保留地址 {ip}，拒绝抓取（防 SSRF）")
 
@@ -363,8 +381,39 @@ def _crawl4ai_fetch(url: str) -> dict:
             f"crawl4ai 未安装：{e}（pip install crawl4ai 后执行 crawl4ai-setup）")
 
     async def _run():
+        # 2026-12-17 实测：本机出口需经 HTTPS_PROXY，Chromium 直连
+        # ERR_TUNNEL_CONNECTION_FAILED；显式传 proxy_config（凭据从
+        # env 解析，不落日志）。无代理 env 时直连（用户 Mac 场景）。
+        proxy_config = None
+        # CRAWL4AI_PROXY_URL 可覆盖：Chromium 对带鉴权代理的隧道在
+        # 部分出口环境失败时，指向本地链式代理（无鉴权→上游鉴权）。
+        proxy_url = (os.environ.get("CRAWL4AI_PROXY_URL")
+                     or os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"))
+        if proxy_url:
+            from urllib.parse import urlparse, unquote
+            from crawl4ai import ProxyConfig
+            u = urlparse(proxy_url)
+            # 2026-12-17 实测：代理主机名仅解析到 IPv6 时 Chromium
+            # 隧道失败（ERR_TUNNEL_CONNECTION_FAILED）；优先 IPv4，
+            # 仅 IPv6 时用括号字面地址。
+            server_host = u.hostname
+            try:
+                infos = socket.getaddrinfo(u.hostname, u.port, proto=socket.IPPROTO_TCP)
+                v4 = [i[4][0] for i in infos if i[0] == socket.AF_INET]
+                v6 = [i[4][0] for i in infos if i[0] == socket.AF_INET6]
+                if v4:
+                    server_host = v4[0]
+                elif v6:
+                    server_host = f"[{v6[0]}]"
+            except Exception:
+                pass
+            proxy_config = ProxyConfig(
+                server=f"{u.scheme}://{server_host}:{u.port}",
+                username=unquote(u.username) if u.username else None,
+                password=unquote(u.password) if u.password else None)
         browser_config = BrowserConfig(
-            headless=True, user_agent=config.crawl4ai_user_agent(), verbose=False)
+            headless=True, user_agent=config.crawl4ai_user_agent(), verbose=False,
+            proxy_config=proxy_config)
         run_config = CrawlerRunConfig(
             extraction_strategy=JsonCssExtractionStrategy(PRODUCT_SCHEMA),
             cache_mode=CacheMode.BYPASS,  # 缓存由本项目 cache_layer 统一管理

@@ -324,7 +324,9 @@ def test_loop_a_empty_data_insufficient(fake):
     sup.execute_run("run-empty")
     run = store.get_run("run-empty")
     assert run["status"] == "completed"
-    assert run.get("result_quality") == "insufficient_evidence"
+    # 证据不足清零（2026-12-17）：报告产物带引用断言成立时降级
+    # partial 呈现（无异常+缺口清单），不再整单证据不足拒绝。
+    assert run.get("result_quality") == "partial"
     report = next(a for a in store.artifacts if a["kind"] == "anomaly_report")
     assert report["content"]["anomalies"] == []
     assert report["content"]["missing_items"]
@@ -359,6 +361,75 @@ def _fake_selection_result():
                             "provenance": {"priced_samples": 25,
                                            "price_median": 199.0,
                                            "cost_basis": "demo_estimate"}}]}
+
+
+def test_selection_sufficiency_real_candidate_shape():
+    """回归（2026-12-17 审计根因）：真实 selection.py 候选 provenance
+    写 priced_count 而非 priced_samples；充分性判定只认后者会让选品
+    任务无条件证据不足。用真实产物形状（无 priced_samples 键）断言。"""
+    from app.agent_loops import _selection_sufficiency
+    real_shape = {"data_status": "real_partial", "candidates": [
+        {"name": "宠物喂食器", "verdict": "watch", "priced_count": 21,
+         "price_cny": 199.0,
+         "provenance": {"priced_count": 21, "cost_basis": "merchant_config",
+                        "price_basis": "real_median"}}]}
+    sufficient, missing = _selection_sufficiency(real_shape, 45.0)
+    assert sufficient, missing
+    # 无带价样本时仍诚实判不足
+    no_priced = {"data_status": "real_partial", "candidates": [
+        {"name": "宠物喂食器", "verdict": "insufficient_data",
+         "priced_count": 0, "price_cny": None,
+         "provenance": {"priced_count": 0, "cost_basis": "merchant_config"}}]}
+    sufficient, missing = _selection_sufficiency(no_priced, 45.0)
+    assert not sufficient
+    assert any(m["item"] == "带价样本" for m in missing)
+
+
+def test_independent_sources_counts_merged_child_evidence(fake):
+    """回归（2026-12-17 审计 S3）：子运行合并证据经 store 落账、
+    不进父 evidence_local；独立来源计数须纳入并按原始来源归并，
+    否则 16 条证据的运行被误判单来源一票否决。"""
+    store, _ = fake
+    store.create_run("run-src", "对比宠物喂食器和宠物饮水机")
+    store.list_evidence = lambda run_id, limit=100, offset=0: [
+        {"source": "child_run:run_child1", "is_demo": False,
+         "payload": {"origin_source": "search_hotspots"}},
+        {"source": "child_run:run_child2", "is_demo": False,
+         "payload": {"origin_source": "search_hotspots"}},
+        {"source": "case_precedent", "is_demo": False, "payload": {}},
+    ]
+
+    class _CtxStub:
+        run_id = "run-src"
+        evidence_local = [{"source": "selection.analyze", "is_demo": False}]
+
+    plan = Plan(goal="对比", steps=[], scope={})
+    sources = sup._independent_sources(_CtxStub(), plan)
+    assert sources == ["search_hotspots", "selection.analyze"], sources
+
+
+def test_loop_b_no_go_listing_intent_still_drafts(fake, monkeypatch):
+    """回归（2026-12-17 审计 L4/L5）：物料意图任务在 go/no-go=no-go
+    时仍须生成上架物料草稿（内部产物、审批把关），不得整步跳过；
+    草稿明示 no-go 风险。"""
+    store, _ = fake
+    from app import tools_robust
+    spec = tools_robust.get_spec("selection.analyze")
+    monkeypatch.setattr(spec, "fn",
+                        lambda keyword, market="both": _fake_selection_result())
+    store.create_run("run-ng", "帮我给宠物喂食器写上架物料：标题、卖点、详情页文案草稿",
+                     context={"domain": "selection",
+                              "selection": {"keyword": "宠物喂食器",
+                                            "cost_cny": 190.0,
+                                            "price_cny": 199.0}})
+    sup.execute_run("run-ng")
+    run = store.get_run("run-ng")
+    assert run["status"] == "waiting_approval", run
+    decision = next(a for a in store.artifacts
+                    if a["kind"] == "selection_decision")
+    assert decision["content"]["go"] is False
+    draft = next(a for a in store.artifacts if a["kind"] == "listing_draft")
+    assert "no-go" in draft["content"]["note"]
 
 
 def test_loop_b_waiting_input_then_continue(fake, monkeypatch):

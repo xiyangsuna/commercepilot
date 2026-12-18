@@ -362,11 +362,11 @@ def coverage_gate(claims: list, assembled: dict,
                   threshold: float = CITATION_COVERAGE_THRESHOLD) -> dict:
     """引用覆盖率门禁：低于阈值 → 降级动作（结论降级标注/Critic 拦截）。
 
-    动作口径（与现有链路兼容的最小实现）：coverage < threshold 时
-    action=downgrade_speculated——无引用断言已由 guardrails 标推测，
-    调用方在此基础上标注结论降级（运行时 data/risk 标注；链条与
-    循环 Critic 门禁以此为拦截理由），不放行无据结论。Agent-first
-    路径另据此把 result_quality 降为 partial。
+    动作口径（证据门禁降级语义）：coverage < threshold 时
+    action=downgrade_speculated——无引用断言标推测/创意表达并降级
+    呈现，有引用主张正常放行；Critic 以风险标注承接覆盖率质疑
+    并压低相关主张等级，不整单否决（evidence-gate-downgrade）。
+    Agent-first 路径据此把 result_quality 降为 partial。
     """
     cov = citation_coverage(claims or [], assembled)
     passed = cov >= threshold
@@ -375,8 +375,9 @@ def coverage_gate(claims: list, assembled: dict,
             "action": "none" if passed else "downgrade_speculated",
             "claims_total": len(claims or []),
             "note": (f"引用覆盖率 {cov} ≥ 阈值 {threshold}，放行" if passed else
-                     f"引用覆盖率 {cov} < 阈值 {threshold}，结论降级：无引用断言标推测，"
-                     "Critic 门禁拦截无据放行")}
+                     f"引用覆盖率 {cov} < 阈值 {threshold}，结论降级标注："
+                     "无引用断言标推测，有引用主张正常放行，"
+                     "覆盖率质疑写入风险节")}
 
 
 def context_trace_payload(assembled: dict, path: str, claims: list = None) -> dict:

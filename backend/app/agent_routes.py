@@ -72,6 +72,18 @@ MIN_ROUTE_SCORE = 0.08
 DEFAULT_MAX_TOTAL_ATTEMPTS = 8
 DEFAULT_DEADLINE_S = 180.0
 
+# 预算预留（degraded-step-execution）：修复轮与路线尝试合计子预算
+# ≤总预算 60%，为结论步（利润测算/判定/Critic/回执）预留额度；
+# 预算将尽时停止新补查、优先产出降级结论，结论步不得被截断。
+REPAIR_ROUTE_BUDGET_RATIO = 0.6
+
+
+def repair_route_budget_cap(total_tool_calls: int,
+                            already_spent: int = 0) -> int:
+    """修复+路线可用的剩余工具调用子预算（总预算 60% 封顶）。"""
+    cap = int(float(total_tool_calls or 0) * REPAIR_ROUTE_BUDGET_RATIO)
+    return max(0, cap - int(already_spent or 0))
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -235,6 +247,11 @@ def plan_routes(ctx: RouteContext, *, max_routes: int = 18,
                               "candidate_no_data"),
                 trigger_failures=("selection.analyze",),
                 gain=gain, gain_label=f"{label}可能有带价样本",
+                # domestic 链路含公开网页抽取（Crawl4AI）：按抽取
+                # 路线记 outcome（带价条目才记 evidence_added）
+                repair_action=("crawl4ai_public_extract"
+                               if mkt == "domestic"
+                               else "switch_source_retry"),
                 human=f"原数据源未补到带价样本，切换到{label}重试"))
         # ---- 换数据源：热点/需求源
         add(_tool_route(
@@ -274,7 +291,9 @@ def plan_routes(ctx: RouteContext, *, max_routes: int = 18,
         add(_tool_route(
             "tool.sorftime", ROUTE_TOOL_SWITCH, "换跨境数据工具 Sorftime",
             "sorftime_call", {"tool_name": "product_search",
-                              "arguments": kw},
+                              # arguments 须为参数对象：传裸关键词字符串会
+                              # 被 sorftime_call_tool 判 invalid_arguments
+                              "arguments": {"keyword": kw}},
             agent="Scout",
             trigger_gaps=(GAP_SOURCE_NOT_CONNECTED,),
             gain=0.55, gain_label="跨境源可能有同类带价数据",
@@ -446,8 +465,62 @@ def _is_unavailable_value(value: Any) -> bool:
     if not isinstance(value, dict):
         return False
     status = str(value.get("status") or value.get("data_status") or "")
+    # invalid_arguments 等错误状态同样不得冒充证据入账（2026-12-17
+    # 审计：Sorftime 路线参数错误结果被记 evidence_added）
     return status in ("needs_key", "needs_config", "needs_license",
-                      "unavailable", "not_configured")
+                      "unavailable", "not_configured",
+                      "invalid_arguments", "error", "failed")
+
+
+# 抽取路线 outcome 真实性（审计 §6.3 第 3 项）：公开网页抽取
+# （Crawl4AI 经 selection.analyze 国内链路）须真实执行并产出
+# 带价条目才记 evidence_added；验证码墙/登录墙/robots 拦截记
+# extraction_failed 并写入缺口清单（已尝试路线），不得把抽取
+# 失败的载荷包装成证据虚报收益。
+_EXTRACTION_WALL_CODES = ("captcha_wall", "login_wall", "robots_disallowed")
+_SELECTION_TOOLS = ("selection.analyze", "analyze_selection")
+
+
+def _extraction_failure_reason(value: Any) -> str:
+    """抽取失败检出：source_status 墙类 reason_code 或错误文本标记。"""
+    if not isinstance(value, dict):
+        return ""
+    for st in value.get("source_status") or []:
+        if isinstance(st, dict) and st.get("status") in _EXTRACTION_WALL_CODES:
+            return f"{st.get('source') or 'crawl4ai-web'}:{st['status']}"
+    blob = " ".join(str(value.get(k) or "")
+                    for k in ("error", "real_error"))
+    low = blob.lower()
+    if "captcha" in low or "验证码" in blob or "人机验证" in blob:
+        return "captcha_wall"
+    if "login_wall" in low or "登录墙" in blob:
+        return "login_wall"
+    if "robots_disallowed" in low:
+        return "robots_disallowed"
+    return ""
+
+
+def _priced_evidence_count(value: Any) -> int:
+    """选品结果中的带价条目数（priced_count/候选带价样本/items 带价）。"""
+    if not isinstance(value, dict):
+        return 0
+    pc = value.get("priced_count")
+    if isinstance(pc, (int, float)) and pc > 0:
+        return int(pc)
+    n = 0
+    for c in value.get("candidates") or []:
+        if not isinstance(c, dict):
+            continue
+        prov = c.get("provenance") or {}
+        if prov.get("priced_samples") or prov.get("priced_count") \
+                or c.get("price_cny"):
+            n += 1
+    if n:
+        return n
+    for it in value.get("items") or []:
+        if isinstance(it, dict) and it.get("price_cny") is not None:
+            n += 1
+    return n
 
 
 # ---------------------------------------------------------------- 路线执行器
@@ -478,7 +551,8 @@ class RouteExecutor:
                  max_total_attempts: int = DEFAULT_MAX_TOTAL_ATTEMPTS,
                  deadline_s: float = DEFAULT_DEADLINE_S,
                  fatal_exceptions: tuple = (),
-                 legacy_repair_events: bool = True):
+                 legacy_repair_events: bool = True,
+                 tool_call_budget: Optional[int] = None):
         self.emit = emit
         self.call_tool = call_tool
         self.add_evidence = add_evidence
@@ -493,6 +567,20 @@ class RouteExecutor:
         self.deadline_s = deadline_s
         self.fatal_exceptions = tuple(fatal_exceptions or ())
         self.legacy_repair_events = legacy_repair_events
+        # 预算预留：路线工具调用子预算（修复+路线合计 ≤总预算 60%
+        # 由调用方折算传入）；触顶即停新补查，保结论步额度。
+        self.tool_call_budget = tool_call_budget
+        self.tool_calls_used = 0
+        self.budget_reserve_reached = False
+
+    def _budget_allows(self, route: Route, extra: int = 0) -> bool:
+        if self.tool_call_budget is None:
+            return True
+        if self.tool_calls_used + extra + max(route.cost_tool_calls, 1) \
+                > self.tool_call_budget:
+            self.budget_reserve_reached = True
+            return False
+        return True
 
     # -- 内部：单次尝试（探针 + 提交两段式）
     # 探针段只做只读取证（call_tool/precedent 读取），不落证据、
@@ -522,13 +610,34 @@ class RouteExecutor:
                 # 路线尝试独立幂等键：同 step/tool/args 的刷新/重试路线
                 # 不得被首查幂等去重吞掉（O12 缓存刷新真 bug 修复）
                 _args["_route_attempt"] = f"{route.route_id}:{attempt_no}"
+                self.tool_calls_used += 1
                 res = self.call_tool(self.step_id, action["tool"],
                                      _args,
                                      action.get("agent") or self.agent_role)
                 if res is not None and getattr(res, "ok", False):
-                    if _is_unavailable_value(getattr(res, "value", None)):
+                    value = getattr(res, "value", None)
+                    if _is_unavailable_value(value):
                         attempt["outcome"] = "unavailable"
                         attempt["note"] = "工具诚实不可用（未配置），不冒充证据"
+                    elif action["tool"] in _SELECTION_TOOLS \
+                            and _priced_evidence_count(value) == 0:
+                        # 抽取/选品路线无带价条目：不入账证据、不记
+                        # evidence_added（审计 §6.3 第 3 项）；墙类
+                        # 拦截记 extraction_failed 入缺口清单
+                        reason = _extraction_failure_reason(value)
+                        if reason:
+                            attempt["outcome"] = "extraction_failed"
+                            attempt["error"] = (
+                                f"公开页抽取失败（{reason}），"
+                                "未产出带价条目")
+                            attempt["note"] = (
+                                "抽取路线真实执行但被墙拦截，记 "
+                                "extraction_failed，不虚报证据收益")
+                        else:
+                            attempt["outcome"] = "not_found"
+                            attempt["note"] = (
+                                "选品补查未产出带价条目，"
+                                "不记 evidence_added")
                     else:
                         probe["tool_results"].append(
                             (action["tool"], res,
@@ -543,7 +652,9 @@ class RouteExecutor:
                 if not probe["evidence_dicts"]:
                     attempt["outcome"] = "not_found"
             elif atype == "decompose":
+                wall_reason = ""
                 for sub in (action.get("subterms") or [])[:3]:
+                    self.tool_calls_used += 1
                     res = self.call_tool(
                         self.step_id, "selection.analyze",
                         {"keyword": sub,
@@ -552,10 +663,25 @@ class RouteExecutor:
                     if res is not None and getattr(res, "ok", False) \
                             and not _is_unavailable_value(
                                 getattr(res, "value", None)):
+                        value = getattr(res, "value", None)
+                        if _priced_evidence_count(value) == 0:
+                            # 子词抽取无带价条目不入账；墙类拦截留因
+                            wall_reason = wall_reason or \
+                                _extraction_failure_reason(value)
+                            continue
                         probe["tool_results"].append(
                             ("selection.analyze", res, f"selection:{sub}"))
                 if not probe["tool_results"]:
-                    attempt["outcome"] = "failed"
+                    if wall_reason:
+                        attempt["outcome"] = "extraction_failed"
+                        attempt["error"] = (
+                            f"子词抽取失败（{wall_reason}），"
+                            "未产出带价条目")
+                        attempt["note"] = (
+                            "抽取路线真实执行但被墙拦截，记 "
+                            "extraction_failed，不虚报证据收益")
+                    else:
+                        attempt["outcome"] = "failed"
             elif atype == "replan":
                 ev = self.replan_fn(route) if self.replan_fn else None
                 if isinstance(ev, dict):
@@ -730,11 +856,16 @@ class RouteExecutor:
                     if not sufficient else [])
         if len(eligible) >= 2:
             batch = []
+            batch_cost = 0
             for route in eligible:
                 if total >= self.max_total_attempts:
                     break
                 if time.monotonic() - started > self.deadline_s:
                     break
+                # 并行批次按累计成本预留预算，避免整批探针超子预算
+                if not self._budget_allows(route, extra=batch_cost):
+                    break
+                batch_cost += max(route.cost_tool_calls, 1)
                 total += 1
                 attempts_done[route.route_id] = 1
                 batch.append((route, total))
@@ -776,7 +907,8 @@ class RouteExecutor:
                             attempt.get("evidence_ids") or [])
                         sufficient, missing = self.check_sufficient()
                         if sufficient and attempt["outcome"] in (
-                                "evidence_added", "failed"):
+                                "evidence_added", "failed",
+                                "extraction_failed"):
                             attempt["outcome"] = "repaired"
                         attempts.append(attempt)
                         _emit_attempt_events(route, attempt, sufficient)
@@ -790,6 +922,9 @@ class RouteExecutor:
             if total >= self.max_total_attempts:
                 break
             if time.monotonic() - started > self.deadline_s:
+                break
+            if not self._budget_allows(route):
+                # 子预算触顶：停止新补查，预留额度给结论步
                 break
             remaining_attempts = (max(route.max_attempts, 1)
                                   - attempts_done.get(route.route_id, 0))
@@ -814,7 +949,8 @@ class RouteExecutor:
                 evidence_ids.extend(attempt.get("evidence_ids") or [])
                 sufficient, missing = self.check_sufficient()
                 if sufficient and attempt["outcome"] in (
-                        "evidence_added", "failed"):
+                        "evidence_added", "failed",
+                        "extraction_failed"):
                     attempt["outcome"] = "repaired"
                 attempts.append(attempt)
                 _emit_attempt_events(route, attempt, sufficient)
@@ -825,15 +961,23 @@ class RouteExecutor:
             self.emit("route.exhausted", {
                 "attempts_total": total, "routes_tried": routes_tried,
                 "missing_items": missing or [],
-                "human_summary": (f"替代路线已穷尽（尝试 {total} 次、"
-                                  f"{len(routes_tried)} 条路线），"
-                                  "按现有证据有界收尾")})
+                "budget_reserve_reached": self.budget_reserve_reached,
+                "tool_calls_used": self.tool_calls_used,
+                "tool_call_budget": self.tool_call_budget,
+                "human_summary": (
+                    "修复/路线子预算已达上限（总预算 60%），停止新补查，"
+                    "预留额度产出降级结论"
+                    if self.budget_reserve_reached else
+                    f"替代路线已穷尽（尝试 {total} 次、"
+                    f"{len(routes_tried)} 条路线），按现有证据有界收尾")})
         attempts.sort(key=lambda a: a.get("attempt") or 0)
         return {"sufficient": sufficient, "exhausted": exhausted,
                 "attempts": attempts, "routes_tried": routes_tried,
                 "evidence_ids": evidence_ids,
                 "missing_items": missing or [],
                 "attempts_total": total,
+                "budget_reserve_reached": self.budget_reserve_reached,
+                "tool_calls_used": self.tool_calls_used,
                 "elapsed_s": round(time.monotonic() - started, 3)}
 
 
@@ -851,6 +995,9 @@ def _attempt_summary(route: Route, attempt: dict, sufficient: bool) -> str:
         return f"路线「{route.title}」未找到可用数据，继续下一条路线"
     if outcome == "evidence_rejected":
         return f"路线「{route.title}」证据未过硬门已拒绝，继续下一条路线"
+    if outcome == "extraction_failed":
+        return (f"路线「{route.title}」公开页抽取失败（验证码墙/限流），"
+                "已记入缺口清单，继续下一条路线")
     return f"路线「{route.title}」未补到证据，继续下一条路线"
 
 

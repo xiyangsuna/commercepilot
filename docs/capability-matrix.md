@@ -21,7 +21,7 @@
 | Java | 75（40%） | 求职者 Java 背景（非本仓库代码证据；本项目后端为 Python） | 部分（背景证据） |
 | API/接口集成 | 74（39%） | FastAPI+第三方直连+ERP webhook | 已具备 |
 | 数据库/SQL | 64（34%） | SQLite（WAL）+结构化 schema；Postgres 迁移实测 26 表 all_match（backend/evidence/deep-platform/migration-postgres-real.json），生产切换路径已验证、默认仍 SQLite 单机口径 | 已具备（迁移实测；生产 PG 部署待用户环境） |
-| 自动化测试 | 51（27%） | pytest 1137 项（2026-12-14 collect 实测，backend/tests/ 96 个测试文件）分片全量全绿（4 处集成期失败已修复复验）进 CI | 已具备 |
+| 自动化测试 | 51（27%） | pytest 1776 项（2026-12-18 真实 PG 四分片全量全绿，133 个测试文件）进 CI；工具活体冒烟契约（50 工具 0 fail）与故障注入 24 项同批门禁 | 已具备 |
 | AI Coding 工具 | 50（26%） | docs/ai-assisted-dev-workflow.md 流程证据 | 已具备 |
 | MCP | 48（25%） | Sorftime MCP 客户端+MCP 契约测试 | 部分（待用户 Key 实测数据工具） |
 | LangChain/LangGraph | 47/34 | LangGraph 外层编排全量使用；收敛后定位：LangGraph 只管编排骨架（流水线阶段流转、审批门 interrupt、checkpoint 断点续跑、状态持久化），开放推理归自主循环引擎，循环以服务/节点形式被骨架调用（docs/architecture-loop-decision.md） | 已具备 |

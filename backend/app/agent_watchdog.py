@@ -65,6 +65,25 @@ def _last_progress(events, run, now):
     return progress_at, watchdog_at
 
 
+def _redispatch_count_since_progress(events, run, progress_at) -> int:
+    """自最近进展以来看门狗已重派次数（防 worker_lost 无限重派循环）。"""
+    run_id = run.get("run_id") or run.get("id")
+    last_seq = int(run.get("last_event_seq") or 0)
+    try:
+        rows = events.list_events(run_id, after_seq=max(0, last_seq - 100),
+                                  limit=100)
+    except Exception:
+        return 0
+    n = 0
+    for ev in rows or []:
+        if ev.get("type") != "watchdog.recovered":
+            continue
+        at = _parse_ts(ev.get("occurred_at"))
+        if at is not None and progress_at is not None and at > progress_at:
+            n += 1
+    return n
+
+
 def _diagnose(run, now) -> str:
     lease_exp = _parse_ts(run.get("lease_expires_at"))
     heartbeat = _parse_ts(run.get("heartbeat_at"))
@@ -166,6 +185,30 @@ def sweep(now=None, store=None, events=None, dispatch=None,
             diagnosis = _diagnose(run, now)
             report["stall_triggered"] += 1
             if diagnosis == "worker_lost" or status in ("queued", "interrupted"):
+                # 重派有界：连续重派 ≥3 次仍无进展说明派发链路本身
+                # 失效（如 outbox 不可领取），无限重派只会让运行在
+                # 恢复循环里永久挂起——升级为明示终结（2026-12-17
+                # 审计 S1 批准后卡死：看门狗每 10s 空转恢复）。
+                if _redispatch_count_since_progress(
+                        events, run, progress_at) >= 3:
+                    events.emit(run_id, "watchdog.triggered", {
+                        "diagnosis": diagnosis, "action": "fail",
+                        "stall_s": round(silent_s, 1), "status": status,
+                        "note": "多次重新派发仍无进展，看门狗终结运行并明示原因"})
+                    try:
+                        store.transition(
+                            run_id, "failed", stop_reason="watchdog_stall",
+                            event_payload={
+                                "message": "运行多次恢复仍无进展，已由看门狗安全停止；"
+                                           "已完成的取证与产物保留，可重试",
+                                "diagnosis": diagnosis,
+                                "stall_s": round(silent_s, 1)})
+                    except Exception:
+                        store.mark_run_terminal_direct(
+                            run_id, "failed", stop_reason="watchdog_stall",
+                            error=f"watchdog redispatch exhausted: {diagnosis}")
+                    report["failed"] += 1
+                    continue
                 events.emit(run_id, "watchdog.triggered", {
                     "diagnosis": diagnosis, "action": "redispatch",
                     "stall_s": round(silent_s, 1), "status": status,

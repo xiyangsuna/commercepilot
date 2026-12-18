@@ -154,7 +154,8 @@ def test_smoothness_event_contracts_and_item_id(client, no_dispatch):
     run_id = _create_run(client)
     agent_events.emit(run_id, "plan.phase",
                       {"phase": "model_calling", "label": "模型规划中",
-                       "elapsed_s": 1.2})
+                       "elapsed_s": 1.2,
+                       "stage_summary": "已读取 0 条证据，正在调用模型规划"})
     agent_events.emit(run_id, "plan.preview",
                       {"steps": [{"step_id": "s1", "title": "研究",
                                   "agent_role": "Selector"}],
@@ -165,7 +166,11 @@ def test_smoothness_event_contracts_and_item_id(client, no_dispatch):
                                 "agent_role": "Selector"}})
     agent_events.emit(run_id, "conclusion.delta",
                       {"section_index": 1, "claim_text": "产物 report",
-                       "evidence_ids": ["ev-1"], "section_kind": "claim"})
+                       "evidence_ids": ["ev-1"], "section_kind": "claim",
+                       "claim": {"text": "产物 report",
+                                 "evidence_ids": ["ev-1"], "level": "high",
+                                 "level_basis": ["多源证据支撑"]},
+                       "items": []})
     agent_events.emit(run_id, "tool.progress",
                       {"tool": "selection.analyze", "tool_call_id": "tc-1",
                        "phase": "running", "elapsed_s": 2.0,
@@ -182,7 +187,21 @@ def test_smoothness_event_contracts_and_item_id(client, no_dispatch):
     agent_events.emit(run_id, "conclusion.emitted",
                       {"status": "concluded", "verdict": "verified",
                        "execution_mode": "rule", "evidence_ids": ["ev-1"],
-                       "missing": []})
+                       "missing": [], "quality": "verified",
+                       "confidence": {"level": "high",
+                                      "basis": ["证据完整"]},
+                       "claims": [{"text": "产物 report",
+                                   "evidence_ids": ["ev-1"],
+                                   "level": "high",
+                                   "level_basis": ["多源证据支撑"]}],
+                       "receipt": {"conclusion": {"claims": [], "gaps": [],
+                                                  "risks": []},
+                                   "confidence": {"level": "high",
+                                                  "basis": []},
+                                   "gaps": [],
+                                   "touchpoints": {"input": 0,
+                                                   "approval": 0,
+                                                   "auto_filled": 0}}})
     evs = {e["type"]: e["payload"]
            for e in agent_events.list_events(run_id, limit=100)}
     for etype, fields in SMOOTHNESS_EVENT_CONTRACT.items():
@@ -388,10 +407,19 @@ def test_conclusion_delta_per_claim_before_emitted(client, no_dispatch):
     evs = agent_events.list_events(run_id, limit=200)
     types = [e["type"] for e in evs]
     deltas = [e for e in evs if e["type"] == "conclusion.delta"]
-    assert len(deltas) == 2
-    assert [d["payload"]["section_index"] for d in deltas] == [1, 2]
-    assert all(d["payload"]["section_kind"] == "claim" for d in deltas)
+    # 回执四段：claim 逐节 + gap 节 + risk 节（无缺口/风险时为空节）
+    assert [d["payload"]["section_kind"] for d in deltas] == [
+        "claim", "claim", "gap", "risk"]
+    assert [d["payload"]["section_index"] for d in deltas] == [1, 2, 3, 4]
     assert deltas[0]["payload"]["evidence_ids"] == ["ev-1", "ev-2"]
+    assert deltas[0]["payload"]["claim"]["level"] in ("high", "medium",
+                                                      "low")
+    # gap/risk 节恒发：items 为结构化清单（本例计划必需证据未齐，
+    # gap 节如实列项；risk 节为风险标注清单）
+    assert isinstance(deltas[2]["payload"]["items"], list)
+    assert all("attempted_routes" in g
+               for g in deltas[2]["payload"]["items"])
+    assert isinstance(deltas[3]["payload"]["items"], list)
     emitted_seq = next(e["seq"] for e in evs
                        if e["type"] == "conclusion.emitted")
     completed_seq = next(e["seq"] for e in evs
@@ -412,15 +440,21 @@ def test_conclusion_delta_missing_when_blocked(client, no_dispatch):
         {"kind": "report", "id": "a1", "evidence_ids": ["ev-1"]}],
         "result_quality": "partial"}
     out = sup._run_critic(run, plan, ctx, result)
-    assert not out["passed"]  # 独立来源 <2 硬门不变
+    # 证据不足清零（2026-12-17）：独立来源 <2 不再一票否决——
+    # 有带引用断言时降级 partial，结论节与缺口节都逐节呈现。
+    assert out["passed"] and out["downgraded"]
+    assert out["quality"] == "partial"
     evs = agent_events.list_events(run_id, limit=200)
     deltas = [e for e in evs if e["type"] == "conclusion.delta"]
-    assert len(deltas) == 1
-    assert deltas[0]["payload"]["section_kind"] == "missing"
-    assert deltas[0]["payload"]["missing"]
+    # 分节契约 claim|gap|risk：缺口节 items 逐项含已尝试路线
+    assert [d["payload"]["section_kind"] for d in deltas] == [
+        "claim", "gap", "risk"]
+    gap_items = deltas[1]["payload"]["items"]
+    assert gap_items and all("attempted_routes" in g for g in gap_items)
+    assert deltas[1]["payload"]["missing"]
     emitted_seq = next(e["seq"] for e in evs
                        if e["type"] == "conclusion.emitted")
-    assert deltas[0]["seq"] < emitted_seq
+    assert all(d["seq"] < emitted_seq for d in deltas)
 
 
 # ---------------------------------------------------------------- 工具重试

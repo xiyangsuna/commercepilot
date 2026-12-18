@@ -7,8 +7,9 @@
 inventory.list_inventory / selection.analyze / calc_profit），模型
 不编造数字；工具调用全部经 tools_robust 网关并带
 idem_key=f"{run_id}:{step_id}:{tool}:{args_hash}"；数据为空诚实
-insufficient_evidence + 缺失项，不造假；commit 动作只在审批通过
-后经 execute_*_commit 执行。
+降级 partial + 缺失项（终态两档制，无证据不足拒绝终态），证据
+缺项步降级执行产出区间/草稿产物不整步跳过；commit 动作只在
+审批通过后经 execute_*_commit 执行。
 """
 from __future__ import annotations
 
@@ -298,7 +299,7 @@ def run_anomaly_inspection(run: dict, plan, ctx) -> dict:
                              len(low_items), [ev_id])
     ctx.end_step("scan_inventory", f"低库存 {len(low_items)} 个 SKU")
 
-    # 数据为空 → 诚实 insufficient_evidence（不造假）
+    # 数据为空 → 诚实降级 partial + 缺项清单（不造假、不拒绝终态）
     missing_items = []
     if total_scanned == 0:
         missing_items.append({"item": "订单数据",
@@ -372,10 +373,12 @@ def run_anomaly_inspection(run: dict, plan, ctx) -> dict:
     ctx.end_step("drafts", f"报告/补货建议/客服草稿（{len(drafts)} 条）已生成")
 
     if missing_items and total_scanned == 0 and total_skus == 0:
-        return {"result_quality": "insufficient_evidence",
+        # 无订单/库存数据：报告产物已降级产出（明示缺项），终态
+        # partial 而非证据不足拒绝（终态两档制）
+        return {"result_quality": "partial",
                 "missing_items": missing_items, "pending_approval": None,
                 "artifacts": [report_art, repl_art, draft_art],
-                "stop_reason": "insufficient_evidence"}
+                "stop_reason": "evidence_gap_downgraded"}
 
     # 待审批动作：高严重度异常转站内工单（commit，审批后执行）
     ticket_targets = [a for a in clean_anomalies
@@ -438,31 +441,156 @@ def execute_anomaly_commit(run: dict, plan, ctx, action: dict) -> dict:
 def _selection_sufficiency(result: dict, user_cost, user_price=None) -> tuple:
     """证据充分性判定：(sufficient, missing_items)。
 
-    真实价格样本 + 非演示成本口径才算充分；用户补充成本（user_cost）
-    可补齐成本缺口（标注 user_provided 口径）；用户同时补充售价+成本时
-    构成 user_provided 带价依据（结论质量 partial 明示，不冒充外部
-    真实价格源，方案 §8.2）。
+    统一口径唯一实现在 agent_thinking.selection_sufficiency_from_result
+    （反思/终局/执行线同口径，thinking-chain 统一充分性要求）：
+    真实价格样本 + 非演示成本口径才算充分；用户补充售价+成本构成
+    user_provided 带价依据（结论质量 partial 明示，不冒充外部真实
+    价格源，方案 §8.2）。
     """
-    missing = []
-    data_status = result.get("data_status") or ""
-    candidates = result.get("candidates") or []
-    priced = [c for c in candidates
-              if (c.get("provenance") or {}).get("priced_samples")]
-    user_priced_basis = user_cost is not None and user_price is not None
-    if data_status not in ("real", "real_partial") or not candidates:
-        if not user_priced_basis:
-            missing.append({"item": "真实价格样本",
-                            "hint": "连接真实数据源（配置联盟/数据 Key）、上传价格样本文件，或补充售价+成本后继续"})
-    elif not priced and not user_priced_basis:
-        missing.append({"item": "带价样本",
-                        "hint": "价格源未返回带价样本；配置数据源 Key 或补充售价+成本后继续"})
-    cost_ok = user_cost is not None
-    if candidates and not cost_ok:
-        bases = {(c.get("provenance") or {}).get("cost_basis") for c in candidates}
-        if bases <= {"demo_estimate", None}:
-            missing.append({"item": "商家成本",
-                            "hint": "补充单件成本（采购价/工厂价）后继续利润测算"})
-    return (not missing), missing
+    from .agent_thinking import selection_sufficiency_from_result
+    return selection_sufficiency_from_result(result, user_cost,
+                                             user_price)
+
+
+# ---------------------------------------------------------------- 降级测算
+# 假设区间利润测算（degraded-step-execution）：缺售价带时以已取到的
+# 需求/竞争信号与成本假设做区间测算——售价取同类目可得价格带，或
+# 以成本反推盈亏平衡价与目标毛利率场景价；全部数字标「假设·待
+# 确认」，逐项列出假设来源。费率结构与 selection.calc_profit 工具
+# 默认参数一致（运费 6% + 平台费 8% + 推广 10% + 退货损耗 8%×50%）。
+
+_FEE_VARIABLE_RATE = 0.06 + 0.08 + 0.10 + 0.08 * 0.5  # 0.28
+
+
+def _price_band_of(candidates: list) -> dict:
+    prices = []
+    for c in candidates or []:
+        p = c.get("price_cny") or (c.get("provenance") or {}).get(
+            "price_median")
+        try:
+            if p:
+                prices.append(float(p))
+        except (TypeError, ValueError):
+            continue
+    if not prices:
+        return {}
+    prices.sort()
+    mid = prices[len(prices) // 2] if len(prices) % 2 else \
+        (prices[len(prices) // 2 - 1] + prices[len(prices) // 2]) / 2
+    return {"min": prices[0], "median": round(mid, 2),
+            "max": prices[-1], "sample_count": len(prices)}
+
+
+def _priced_count_of(candidates: list) -> int:
+    n = 0
+    for c in candidates or []:
+        prov = c.get("provenance") or {}
+        if (prov.get("priced_samples") or prov.get("priced_count")
+                or c.get("priced_count") or c.get("price_cny")):
+            n += 1
+    return n
+
+
+def estimate_profit_interval(ctx, *, keyword, candidates, cost,
+                             cost_source_label, user_price=None) -> dict:
+    """假设区间利润测算：返回区间产物内容（不落 artifact，调用方落）。
+
+    场景价来源优先级：用户售价（单点）> 同类目价格带（低/中/高）>
+    成本反推（盈亏平衡 + 毛利率 15%/30% 场景）。每场景经
+    selection.calc_profit 工具确定性计算；成本与价格均缺时如实
+    返回 insufficient_basis，不编造数字。
+    """
+    band = _price_band_of(candidates)
+    assumptions = [
+        {"item": "费率结构",
+         "value": "运费6%+平台费8%+推广10%+退货损耗4%",
+         "source": "测算默认参数·待确认", "pending_confirmation": True}]
+    if cost is not None:
+        assumptions.append({"item": "单件成本", "value": float(cost),
+                            "source": cost_source_label,
+                            "pending_confirmation": (
+                                "待确认" in cost_source_label
+                                or "默认" in cost_source_label)})
+    scenarios_spec = []
+    breakeven_price = None
+    if user_price:
+        scenarios_spec = [("用户补充售价", float(user_price),
+                           "用户补充")]
+    elif band:
+        scenarios_spec = [
+            ("价格带低位", band["min"], f"同类目价格带（样本 {band['sample_count']} 个）"),
+            ("价格带中位", band["median"], f"同类目价格带（样本 {band['sample_count']} 个）"),
+            ("价格带高位", band["max"], f"同类目价格带（样本 {band['sample_count']} 个）"),
+        ]
+        assumptions.append({"item": "售价带", "value": band,
+                            "source": "同类目可得价格带·待核验",
+                            "pending_confirmation": True})
+    elif cost is not None:
+        denom = 1 - _FEE_VARIABLE_RATE
+        breakeven_price = round(float(cost) / denom, 2)
+        scenarios_spec = [
+            ("盈亏平衡价", breakeven_price, "成本反推（毛利率 0%）"),
+            ("目标毛利率15%价", round(float(cost) / (denom - 0.15), 2),
+             "成本反推（假设毛利率 15%）"),
+            ("目标毛利率30%价", round(float(cost) / (denom - 0.30), 2),
+             "成本反推（假设毛利率 30%）"),
+        ]
+        assumptions.append({"item": "售价场景", "value": breakeven_price,
+                            "source": "成本反推盈亏平衡价·待确认",
+                            "pending_confirmation": True})
+    scenarios = []
+    if cost is not None and scenarios_spec:
+        for label, price, src in scenarios_spec:
+            pres = ctx.call_tool("profit", "selection.calc_profit",
+                                 {"price_cny": float(price),
+                                  "cost_cny": float(cost)},
+                                 agent="Selector")
+            profit = pres.value if pres.ok else None
+            scenarios.append({
+                "label": label, "price_cny": float(price),
+                "price_source": src,
+                "unit_profit": (profit or {}).get("unit_profit"),
+                "margin_rate": (profit or {}).get("margin_rate"),
+                "assumption_label": "假设·待确认"})
+        if breakeven_price is None and scenarios:
+            denom = 1 - _FEE_VARIABLE_RATE
+            breakeven_price = round(float(cost) / denom, 2)
+    margins = [s["margin_rate"] for s in scenarios
+               if s.get("margin_rate") is not None]
+    if scenarios and margins:
+        conservative, optimistic = min(margins), max(margins)
+        mid = sorted(margins)[len(margins) // 2]
+        if conservative >= 0.15:
+            verdict, lean = "go", "go"
+        elif optimistic < 0:
+            verdict, lean = "no_go", "no_go"
+        else:
+            verdict = "undetermined"
+            lean = "go" if mid >= 0.15 else ("no_go" if mid < 0
+                                             else "neutral")
+        outcome = "interval_computed"
+    else:
+        verdict, lean = "undetermined", "neutral"
+        conservative = optimistic = None
+        outcome = "insufficient_basis"
+    return {
+        "keyword": keyword, "degraded": True,
+        "assumption_label": "假设·待确认",
+        "price_band": band or None,
+        "breakeven_price_cny": breakeven_price,
+        "cost_cny": (float(cost) if cost is not None else None),
+        "scenarios": scenarios,
+        "margin_range": ({"min": conservative, "max": optimistic}
+                         if margins else None),
+        "assumptions": assumptions,
+        "directional_verdict": verdict, "lean": lean,
+        "outcome": outcome,
+        "note": ("利润区间测算（降级）：全部数字为假设·待确认，"
+                 "结论为方向性判断而非精确利润断言"
+                 if outcome == "interval_computed" else
+                 "成本与售价依据均缺，利润不可测算；补齐成本或带价"
+                 "样本后可反推盈亏平衡价"),
+    }
 
 
 def run_selection_research(run: dict, plan, ctx) -> dict:
@@ -506,6 +634,12 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
                     f"selection_status={result.get('selection_status')}"),
         "payload": {"data_status": result.get("data_status"),
                     "candidate_count": len(candidates),
+                    # 统一充分性口径事实（反思/终局同源判定带价/成本）
+                    "priced_count": _priced_count_of(clean_candidates),
+                    "price_band": _price_band_of(clean_candidates),
+                    "cost_basis": ((clean_candidates[0].get("provenance")
+                                    or {}).get("cost_basis")
+                                   if clean_candidates else None),
                     # 思考层冲突核查指标：补查轮新证据与首轮断言比对
                     "price_median": ((clean_candidates[0].get("provenance")
                                       or {}).get("price_median")
@@ -559,8 +693,22 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
             "touchpoint": touchpoint("none", False, True, "自动排查")})
         tried_variants, cost_tried, alt_source_tried = [], False, False
         tried_markets = {scope.get("market") or "both"}
+        # 预算预留：修复轮计入 repair 阶段子预算（≤总预算 60%），
+        # 触顶即停补查、保结论步（降级测算/判定）额度
+        if hasattr(ctx, "budget_phase"):
+            ctx.budget_phase = "repair"
         for round_no in range(1, MAX_REPAIR_ROUNDS + 1):
             if sufficient:
+                break
+            _exhausted_fn = getattr(ctx, "repair_budget_exhausted", None)
+            if callable(_exhausted_fn) and _exhausted_fn():
+                repair_attempts.append({
+                    "gap_kind": (gaps[0]["kind"] if gaps else "unknown"),
+                    "action": "budget_reserve", "attempt": round_no,
+                    "tool": "budget.reserve",
+                    "outcome": "stopped_for_conclusion",
+                    "note": "修复/路线子预算已达总预算 60%，停止新补查，"
+                            "预留额度产出降级结论"})
                 break
             gaps_now = classify_selection_gaps(result, missing)
             kinds = {g["kind"] for g in gaps_now}
@@ -714,6 +862,11 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
                                 f"（{action}：{call_kw}）"),
                     "payload": {"data_status": new_result.get("data_status"),
                                 "candidate_count": len(new_candidates),
+                                "priced_count": _priced_count_of(new_clean),
+                                "price_band": _price_band_of(new_clean),
+                                "cost_basis": ((new_clean[0].get(
+                                    "provenance") or {}).get("cost_basis")
+                                    if new_clean else None),
                                 "price_median": ((new_clean[0].get(
                                     "provenance") or {}).get("price_median")
                                     if new_clean else None),
@@ -741,6 +894,8 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
             repair_attempts.append(attempt)
             sufficient, missing = _selection_sufficiency(
                 result, user_cost, user_price)
+        if hasattr(ctx, "budget_phase"):
+            ctx.budget_phase = "main"
 
     ctx.end_step("research", f"候选 {len(candidates)} 个")
 
@@ -754,26 +909,33 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
         "gap_diagnosis": gaps, "repair_attempts": repair_attempts,
         "cost_source": cost_source,
     }
-    if not sufficient:
-        action_required = build_action_required(gaps, repair_attempts,
-                                                missing)
-        art = ctx.create_artifact("research", "selection_research_partial",
-                                  verified_part, evidence_ids)
-        return {"result_quality": "partial", "missing_items": missing,
-                "needs_input": [m["item"] + "：" + m["hint"] for m in missing],
-                "pending_approval": None, "artifacts": [art],
-                "gap_diagnosis": gaps, "repair_attempts": repair_attempts,
-                "action_required": action_required,
-                "stop_reason": "insufficient_evidence"}
+    # 步骤降级执行（degraded-step-execution）：证据缺项时 profit/
+    # decision 不整步跳过——profit 以假设区间测算降级产出，decision
+    # 基于区间给方向性判断（无依据时明示无法判断，不产方向断言）。
+    degraded_steps: list = []
 
-    # 利润测算（确定性）：优先用户补充价/成本，其次候选带价与成本口径
-    ctx.begin_step("profit")
+    def _mark_degraded(step_id, reason):
+        fn = getattr(ctx, "mark_step_degraded", None)
+        if callable(fn):
+            fn(step_id, reason)
+        if step_id not in degraded_steps:
+            degraded_steps.append(step_id)
+
     top = clean_candidates[0] if clean_candidates else {}
     prov = top.get("provenance") or {}
     price = user_price or prov.get("price_median") or top.get("price_cny")
     cost = user_cost or prov.get("cost_cny")
+    artifacts = []
+    if not sufficient:
+        artifacts.append(ctx.create_artifact(
+            "research", "selection_research_partial", verified_part,
+            evidence_ids))
+
+    # 利润测算：证据齐备走确定性全量测算；缺项走假设区间降级测算
+    ctx.begin_step("profit")
     profit = None
-    if price and cost:
+    interval = None
+    if sufficient and price and cost:
         pres = ctx.call_tool("profit", "selection.calc_profit",
                              {"price_cny": float(price), "cost_cny": float(cost)},
                              agent="Selector")
@@ -793,34 +955,116 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
                                      profit.get("unit_profit"), [ev_id])
             _thinking_register_claim(ctx, "profit", "margin_rate",
                                      profit.get("margin_rate"), [ev_id])
-    ctx.end_step("profit", "利润测算完成" if profit else "价/成本不足，跳过测算")
+        ctx.end_step("profit", "利润测算完成" if profit else "测算工具未产出")
+    else:
+        _cost_label = ("默认成本·待确认" if cost_pending else
+                       "商家成本配置" if cost_source else
+                       "用户补充" if user_cost is not None else
+                       "候选成本口径")
+        interval = estimate_profit_interval(
+            ctx, keyword=keyword, candidates=clean_candidates,
+            cost=cost, cost_source_label=_cost_label,
+            user_price=user_price)
+        ev_id = ctx.add_evidence("profit", {
+            "source": "selection.profit_interval", "domain": "selection",
+            "resource_ref": f"profit_interval:{keyword}",
+            "fetched_at": _now(),
+            "content_hash": content_hash_of(interval), "is_demo": False,
+            "quality_scope": "假设区间测算·待确认",
+            "summary": (f"利润区间测算：盈亏平衡价 "
+                        f"{interval.get('breakeven_price_cny')}，"
+                        f"方向 {interval.get('directional_verdict')}"
+                        "（假设·待确认）"),
+            "payload": interval})
+        evidence_ids.append(ev_id)
+        artifacts.append(ctx.create_artifact(
+            "profit", "profit_interval", interval, evidence_ids))
+        repair_attempts.append({
+            "gap_kind": (gaps[0]["kind"] if gaps else "candidate_no_data"),
+            "action": "assumption_interval_estimation",
+            # 非取证探针：签名工具标 calc_profit，避免误杀同词
+            # 取证路线（如 cache_refresh）的已尝试签名过滤
+            "tool": "selection.calc_profit",
+            "attempt": len(repair_attempts) + 1,
+            "outcome": interval["outcome"],
+            "note": interval["note"]})
+        _mark_degraded("profit",
+                       "证据缺项（" + "、".join(
+                           m["item"] for m in missing) + "），"
+                       "以假设区间测算降级执行")
+        ctx.end_step("profit", "利润区间降级测算完成（假设·待确认）")
 
-    # go/no-go 结论（确定性门槛：毛利率 ≥15% 且单件利润 >0）
+    # go/no-go 结论：全量路径确定性门槛（毛利率 ≥15% 且单件利润
+    # >0）；降级路径基于区间给方向性判断（undetermined 时不产
+    # 方向断言，只陈述无法判断与缺口）
     ctx.begin_step("decision")
-    go = bool(profit and profit.get("unit_profit", 0) > 0
-              and profit.get("margin_rate", 0) >= 0.15)
-    decision = {"keyword": keyword, "go": go,
-                "verdict": "go" if go else "no_go",
-                "basis": {"profit": profit, "threshold_margin_rate": 0.15,
-                          "candidate_verdict": top.get("verdict"),
-                          "cost_source": cost_source,
-                          "cost_pending_confirmation": cost_pending},
-                "verified_part": verified_part}
+    if profit:
+        go = bool(profit.get("unit_profit", 0) > 0
+                  and profit.get("margin_rate", 0) >= 0.15)
+        verdict = "go" if go else "no_go"
+        decision = {"keyword": keyword, "go": go, "verdict": verdict,
+                    "basis": {"profit": profit,
+                              "threshold_margin_rate": 0.15,
+                              "candidate_verdict": top.get("verdict"),
+                              "cost_source": cost_source,
+                              "cost_pending_confirmation": cost_pending},
+                    "verified_part": verified_part}
+    else:
+        verdict = (interval or {}).get("directional_verdict",
+                                       "undetermined")
+        go = verdict == "go"
+        decision = {"keyword": keyword, "go": go, "verdict": verdict,
+                    "degraded": True,
+                    "basis": {"profit_interval": interval,
+                              "threshold_margin_rate": 0.15,
+                              "candidate_verdict": top.get("verdict"),
+                              "cost_source": cost_source,
+                              "cost_pending_confirmation": cost_pending,
+                              "missing_items": missing,
+                              "note": ("方向性判断基于假设区间（待确认），"
+                                       "非精确利润断言"
+                                       if verdict != "undetermined" else
+                                       "当前无法判断：区间证据不足以"
+                                       "支持方向结论，缺口见清单")},
+                    "verified_part": verified_part}
+        _mark_degraded("decision", "基于利润区间降级判定")
     dec_art = ctx.create_artifact("decision", "selection_decision", decision,
                                   evidence_ids)
-    ctx.end_step("decision", "go" if go else "no-go")
+    ctx.end_step("decision", verdict)
 
-    artifacts = [dec_art]
+    artifacts.append(dec_art)
     pending = None
-    if go:
+    # 物料意图任务（用户明确要上架物料/文案）：no-go 也不跳过草稿——
+    # 草稿是内部产物（审批门把关、不自动上架），跳过等于没交付用户
+    # 要的东西；no-go 风险在草稿中明示（2026-12-17 审计 L4/L5）。
+    _instruction = str(run.get("instruction") or run.get("goal") or "")
+    listing_intent = any(k in _instruction for k in
+                         ("上架", "物料", "文案", "标题", "详情页", "主图"))
+    if go or listing_intent:
         ctx.begin_step("listing_draft")
+        _listing_price = price
+        if _listing_price is None and interval:
+            _scen = interval.get("scenarios") or []
+            _listing_price = (_scen[len(_scen) // 2]["price_cny"]
+                              if _scen else
+                              interval.get("breakeven_price_cny"))
         listing = {
             "keyword": keyword, "status": "draft_not_listed",
             "title_suggestion": f"{top.get('name') or keyword}",
-            "price_cny": price, "cost_cny": cost,
+            "price_cny": _listing_price, "cost_cny": cost,
             "selling_points": ["基于真实价格带与利润测算生成，规格参数待商家确认"],
-            "note": "上架物料草稿：未自动上架，商家确认规格/图片后手动上架",
+            "note": ("上架物料草稿：未自动上架，商家确认规格/图片后手动上架"
+                     if go else
+                     "上架物料草稿（内部评估）：go/no-go 结论为 no-go"
+                     "（利润未达门槛），草稿仅供内部评估，未自动上架；"
+                     "如仍决定上架请先复核成本与定价"),
+            "go": go,
         }
+        if degraded_steps:
+            listing["degraded"] = True
+            listing["note"] += ("；本草稿基于降级结论（假设·待确认），"
+                                "价格为区间场景价，确认成本与售价后再上架")
+            _mark_degraded("listing_draft", "基于降级结论生成草稿")
         list_art = ctx.create_artifact("listing_draft", "listing_draft",
                                        listing, evidence_ids)
         artifacts.append(list_art)
@@ -836,14 +1080,64 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
         _quality = "partial"  # user_provided 价/成本依据：结论部分查证，明示口径
     if cost_pending:
         _quality = "partial"  # 默认成本·待确认：明示来源，结论质量封顶
+    # 独立来源门槛与 Critic 同口径（非演示 distinct source，案例先例
+    # 不计）：选品充分性只查带价+成本时，来源=1 会在 Critic 处被
+    # 一票否决且无任何补查触发（2026-12-17 审计 S3/L2）。此处先行
+    # 判定并以 needs_input 触发 supervisor 路线绕行补源（热点源等）。
+    _sources = {str(e.get("source")) for e in
+                (getattr(ctx, "evidence_local", None) or [])
+                if e.get("source") and not e.get("is_demo")
+                and e.get("source") != "case_precedent"}
+    # 子运行合并证据经 store 落账：与 supervisor 独立来源口径对齐
+    try:
+        for _e in ctx.store.list_evidence(ctx.run_id, limit=500) or []:
+            _src = str(_e.get("source") or "")
+            if not _src or _e.get("is_demo") or _src == "case_precedent":
+                continue
+            if _src.startswith("child_run:"):
+                _sources.add(str((_e.get("payload") or {}).get(
+                    "origin_source") or _src))
+            else:
+                _sources.add(_src)
+    except Exception:
+        pass
+    if user_cost is not None or user_price is not None:
+        _sources.add("user_provided")
+    _missing = []
+    if len(_sources) < 2:
+        _missing = [{
+            "item": "独立证据来源",
+            "hint": f"独立来源仅 {len(_sources)} 个"
+                    f"（{'、'.join(sorted(_sources)) or '无'}），低于硬门槛 2 个；"
+                    "已自动补查未试数据源"}]
+        _quality = "partial"
+    # 缺口合并：充分性缺项 + 独立来源缺项（同口径去重）；needs_input
+    # 触发 supervisor 路线绕行与行动卡，降级产物已先行产出
+    _all_missing = list(missing) + [m for m in _missing
+                                    if m["item"] not in
+                                    {x["item"] for x in missing}]
+    if _all_missing:
+        _quality = "partial"
+    action_required = (build_action_required(gaps, repair_attempts,
+                                             _all_missing)
+                       if _all_missing else None)
     return {"result_quality": _quality,
-            "missing_items": [], "needs_input": None,
+            "missing_items": _all_missing,
+            "needs_input": ([m["item"] + "：" + m["hint"]
+                             for m in _all_missing]
+                            if _all_missing else None),
             "pending_approval": pending, "artifacts": artifacts,
             "gap_diagnosis": gaps, "repair_attempts": repair_attempts,
-            # no-go 时物料/交付步骤明确跳过（计划卡不再假装待执行）
-            "skipped_steps": [] if go else ["listing_draft", "deliver"],
+            "action_required": action_required,
+            "degraded_steps": degraded_steps,
+            "profit_interval": interval,
+            # no-go 且非物料意图时物料/交付步骤明确跳过（决策禁止，
+            # 非证据缺项跳过；计划卡不假装待执行）
+            "skipped_steps": ([] if (go or listing_intent)
+                              else ["listing_draft", "deliver"]),
             "skip_reason": "go/no-go 结论为 no-go，未生成上架物料",
-            "stop_reason": None}
+            "stop_reason": ("evidence_gap_downgraded"
+                            if _all_missing else None)}
 
 
 def execute_selection_commit(run: dict, plan, ctx, action: dict) -> dict:

@@ -62,7 +62,7 @@ OFFICE_TOOLS = {
     "office_qa": {
         "fn": _tool_office_qa,
         "description": "办公问答：基于站内知识库与数据快照回答并引用来源",
-        "timeout_s": 15.0, "max_retries": 1, "idempotent": True,
+        "timeout_s": 15.0, "max_retries": 1, "idempotent": False,
         "permission_scope": ("Supervisor", "Analyst", "Support"), "category": "perception"},
     "office_extract_minutes": {
         "fn": _tool_extract_minutes,
@@ -72,12 +72,12 @@ OFFICE_TOOLS = {
     "office_analyze_sheet": {
         "fn": _tool_analyze_sheet_text,
         "description": "表格分析：CSV 清洗统计/透视汇总/异常标注/图表建议（零写入）",
-        "timeout_s": 15.0, "max_retries": 1, "idempotent": True,
+        "timeout_s": 15.0, "max_retries": 1, "idempotent": False,
         "permission_scope": ("Supervisor", "Analyst"), "category": "perception"},
     "office_data_snapshot": {
         "fn": _tool_data_snapshot,
         "description": "站内数据快照：销售/订单/商品/库存/客户/复盘六域聚合（办公任务取证）",
-        "timeout_s": 15.0, "max_retries": 1, "idempotent": True,
+        "timeout_s": 15.0, "max_retries": 1, "idempotent": False,
         "permission_scope": ("Supervisor", "Analyst", "Scout"), "category": "perception"},
 }
 
