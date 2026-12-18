@@ -56,7 +56,12 @@ def _pool():
                     return default
             # search_path 规范化：保证 public 在路径中（pgvector 类型/算子在
             # 扩展 schema，通常 public；仅业务 schema 时 vector 类型不可见）
-            kwargs = {"autocommit": False}
+            # prepare_threshold=None：禁用服务端预备语句。迁移期 ALTER TABLE
+            # 增删列会改变结果集类型，池中连接缓存的计划随之失效并抛
+            # FeatureNotSupported(cached plan must not change result type)
+            # （coverage-gate #27 实测）。本应用查询以短查询为主，预备语句
+            # 收益小、失效风险大，关掉换确定性。
+            kwargs = {"autocommit": False, "prepare_threshold": None}
             try:
                 from psycopg.conninfo import conninfo_to_dict, make_conninfo
                 d = conninfo_to_dict(url)
