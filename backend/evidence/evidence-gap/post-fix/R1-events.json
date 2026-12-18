@@ -1,0 +1,2368 @@
+{
+ "rec": {
+  "id": "R1",
+  "cat": "经营复盘",
+  "instruction": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+  "run_id": "run_7b441903cfcf4996",
+  "status": "completed",
+  "terminal": "部分结论+行动卡",
+  "quality": "partial",
+  "stop_reason": "budget_exceeded",
+  "duration_s": 97.5,
+  "first_content_s": 0.21,
+  "max_silence_s": 4.4,
+  "silence_over_10s": 0,
+  "reached_terminal": true,
+  "evidence_count": 3,
+  "evidence_sources": {
+   "case_precedent": 3
+  },
+  "event_count": 71,
+  "tool_events": 0,
+  "route_events": 0,
+  "route_outcomes": {},
+  "route_kinds": [],
+  "touchpoints_input": 1,
+  "touchpoints_approval": 0,
+  "approved_by_audit": [],
+  "auto_filled": 1,
+  "missing": [
+   "预算耗尽，未执行步骤的结论缺失"
+  ],
+  "critic_passed": null,
+  "independent_sources": null,
+  "gap_kinds": [],
+  "thinking_breaks": [],
+  "reflection_texts": [],
+  "route_reasons": [],
+  "skipped_steps": [],
+  "conclusion_status": "concluded",
+  "claims_count": 1,
+  "citation_coverage": 0.0,
+  "next_actions": null,
+  "artifacts": [],
+  "watchdog_events": 0,
+  "receipt_ok": true,
+  "receipt_sections": [
+   "conclusion",
+   "confidence",
+   "gaps",
+   "touchpoints"
+  ],
+  "degraded_steps": [
+   {
+    "step": "s1",
+    "reason": "预算耗尽，降级收尾"
+   },
+   {
+    "step": "s2",
+    "reason": "预算耗尽，降级收尾"
+   },
+   {
+    "step": "s3",
+    "reason": "预算耗尽，降级收尾"
+   },
+   {
+    "step": "s4",
+    "reason": "预算耗尽，降级收尾"
+   },
+   {
+    "step": "s5",
+    "reason": "预算耗尽，降级收尾"
+   },
+   {
+    "step": "s6",
+    "reason": "预算耗尽，降级收尾"
+   }
+  ],
+  "skipped_constraint": [],
+  "skipped_other": [],
+  "thinking_breaks_postfix": [],
+  "snapshot_receipt_ok": true,
+  "snapshot_conclusion": true
+ },
+ "events": [
+  {
+   "schema_version": 1,
+   "event_id": "evt_af97c224b1774464bb1ce252426363c2",
+   "seq": 1,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.queued",
+   "occurred_at": "2026-12-17T17:18:09.498770+00:00",
+   "payload": {
+    "task_id": "task_665cd930bf454b62",
+    "thread_id": "task_665cd930bf454b62",
+    "turn_index": 1,
+    "instruction": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d572cd47cbb442aabf454826841cf995",
+   "seq": 2,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.started",
+   "occurred_at": "2026-12-17T17:18:09.642741+00:00",
+   "payload": {
+    "from_status": "queued",
+    "to_status": "planning"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7731dee5ee68465781338abbe6516fab",
+   "seq": 3,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T17:18:09.704502+00:00",
+   "payload": {
+    "phase": "context_ready",
+    "label": "已理解目标，正在拆解计划",
+    "elapsed_s": 0.0,
+    "stage_summary": "已读 0 条证据，已完成 0 步，上下文已就绪，准备规划（已等待 0s）",
+    "goal_summary": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_bb80a30fbf5d4ac2adc443354af16202",
+   "seq": 4,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.preview",
+   "occurred_at": "2026-12-17T17:18:09.744122+00:00",
+   "payload": {
+    "steps": [
+     {
+      "step_id": "scan_orders",
+      "title": "订单异常扫描",
+      "agent_role": "Orders"
+     },
+     {
+      "step_id": "scan_inventory",
+      "title": "库存缺口扫描",
+      "agent_role": "Inventory"
+     },
+     {
+      "step_id": "review",
+      "title": "风险与约束审查",
+      "agent_role": "Critic"
+     },
+     {
+      "step_id": "drafts",
+      "title": "处置草稿生成",
+      "agent_role": "Support"
+     },
+     {
+      "step_id": "commit_tickets",
+      "title": "异常转站内工单（审批后）",
+      "agent_role": "Support"
+     }
+    ],
+    "draft": true,
+    "note": "规划草稿，正式计划生成中",
+    "loop": "A",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e9b1400b950a41669a21f30c272b16bc",
+   "seq": 5,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T17:18:09.785039+00:00",
+   "payload": {
+    "phase": "model_calling",
+    "label": "模型规划中",
+    "elapsed_s": 0.08,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 0s）",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_85d7f79e826645458dafbea09e3b3185",
+   "seq": 6,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:09.828572+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_79ca0e2d22984bfb9a6e4a1747046a58",
+   "seq": 7,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:13.875545+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 4.0,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 4s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_82e3bbb07d6b4fd4a8a728e575190c9c",
+   "seq": 8,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:17.977718+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 8.1,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 8s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_574533a330ce4a5a93f1d00da4639a8e",
+   "seq": 9,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:22.026535+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 12.2,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 12s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d13c305e891d448ba10da2299d7c3508",
+   "seq": 10,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:26.084311+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 16.2,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 16s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7e07c5546e604a26a1d9c19dd57cb253",
+   "seq": 11,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:30.135396+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 20.3,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 20s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9c95c91da8904b64b97bf287ac68e01b",
+   "seq": 12,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:34.179815+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 24.4,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 24s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_53b2203e42d44e4685b50f6824288273",
+   "seq": 13,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:38.224297+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 28.4,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 28s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c2ad36d6ea3d495a8f3e2941930b1620",
+   "seq": 14,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:42.269277+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 32.4,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 32s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a1f77161e8e3419ca29e6de487a2ef29",
+   "seq": 15,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:46.314557+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 36.5,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 36s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e4605792826c4343af81433a838cfcd5",
+   "seq": 16,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:50.360146+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 40.5,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 40s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2d605b752c074bc8a5d6866e5fb396c3",
+   "seq": 17,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:54.405654+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 44.6,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 45s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_988b9d08a5c44d37a190161f481d1a2b",
+   "seq": 18,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:18:58.454130+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 48.6,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 49s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b978b7a763974a089ac99ebfbf6d0198",
+   "seq": 19,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:02.363006+00:00",
+   "payload": {
+    "message_id": "msg_dfe0ad6df8f2",
+    "status": "completed",
+    "streaming": false,
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_07191078d014444ea7359ea55e090bf2",
+   "seq": 20,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T17:19:02.407572+00:00",
+   "payload": {
+    "phase": "response_received",
+    "label": "已收到模型响应",
+    "elapsed_s": 52.7,
+    "stage_summary": "已读 0 条证据，已完成 0 步，模型已返回，正在解析计划（已等待 53s）",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f144d65f596e4515a68e7c5eca26d3c5",
+   "seq": 21,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T17:19:02.451271+00:00",
+   "payload": {
+    "phase": "validating",
+    "label": "校验计划中",
+    "elapsed_s": 52.74,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在校验计划步骤与工具（已等待 53s）",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_45a9635044664c13ab9e53e16132a549",
+   "seq": 22,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T17:19:02.506321+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 3.079881,
+    "usage": {
+     "calls": 1,
+     "cost_cny": 0.0,
+     "provider": "qoder",
+     "model_role": "planner"
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 3.079881,
+     "steps_reserved": 0,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_54cc58cef3754d57a3b51de7ff834233",
+   "seq": 23,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T17:19:02.556165+00:00",
+   "payload": {
+    "phase": "repairing",
+    "label": "修复计划中",
+    "elapsed_s": 52.85,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 53s）",
+    "validation_errors": [
+     "步骤 s1 工具 query_connector_status 不在授权交集内（角色 Analyst）",
+     "步骤 s2 工具 office_data_snapshot 不在授权交集内（角色 Orders）",
+     "步骤 s2 工具 office_analyze_sheet 不在授权交集内（角色 Orders）"
+    ],
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_515e74664aa54ffdbd80f1a748c2c512",
+   "seq": 24,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:02.602437+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "phase": "repairing",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_8d555bd3263a4f368284d606cbfb2280",
+   "seq": 25,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:06.658033+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 4.0,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 4s）",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_28abe980681244bcb7de6e1f290e774e",
+   "seq": 26,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:10.724927+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 8.1,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 8s）",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_b0e61cba2afa4416be24f2e8e96af088",
+   "seq": 27,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:14.799006+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 12.2,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 12s）",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ff5d37f76a5747b7ae727cd8b8469f9f",
+   "seq": 28,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:18.846617+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 16.2,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 16s）",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ec0bf7b4c27148d5951fff3a33b9e18b",
+   "seq": 29,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:22.906059+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 20.3,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 20s）",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f4574a97658d4541bb7bcf34cd1e23e0",
+   "seq": 30,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:26.964097+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 24.4,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 24s）",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_97a8a1db8ae64f41a48a5801cbdd13e1",
+   "seq": 31,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:31.358100+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 28.8,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 29s）",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_714f1e9eb0334a22814501b2dd9f8514",
+   "seq": 32,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:35.405032+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 32.8,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 33s）",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2b88b7143c7e4067883c1f1a6f05206b",
+   "seq": 33,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:39.447787+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 36.8,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 37s）",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1b3d9935594847608e2b1e8953156ecf",
+   "seq": 34,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:43.493223+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "repairing",
+    "elapsed_s": 40.9,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划校验未通过，正在修复（已等待 41s）",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1670849a7ba64a279e11204edcbf9045",
+   "seq": 35,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T17:19:44.078539+00:00",
+   "payload": {
+    "message_id": "msg_dd2e35b9b804",
+    "status": "completed",
+    "streaming": false,
+    "phase": "repairing",
+    "note": "修复计划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2e77728696cf4b998111a8a596845242",
+   "seq": 36,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T17:19:44.119409+00:00",
+   "payload": {
+    "phase": "response_received",
+    "label": "已收到模型响应",
+    "elapsed_s": 94.41,
+    "stage_summary": "已读 0 条证据，已完成 0 步，模型已返回，正在解析计划（已等待 94s）",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d18af1fb34ae48e2816a737ce9196430",
+   "seq": 37,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T17:19:44.163474+00:00",
+   "payload": {
+    "phase": "validating",
+    "label": "校验计划中",
+    "elapsed_s": 94.46,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在校验计划步骤与工具（已等待 94s）",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4cfbcf1a267c4784845beb9c7546309d",
+   "seq": 38,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T17:19:44.215866+00:00",
+   "payload": {
+    "phase": "plan_ready",
+    "label": "计划已就绪",
+    "elapsed_s": 94.51,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划已生成（已等待 95s）",
+    "step_count": 6,
+    "execution_mode": "llm",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_63f14de8b8944cc292b1d3b4b8b7381e",
+   "seq": 39,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.recalled",
+   "occurred_at": "2026-12-17T17:19:44.332872+00:00",
+   "payload": {
+    "memory_citations": [
+     {
+      "memory_id": "mmem_badb26f22d0c4195",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清完成后确认授权数据来源、店铺、时间范围及统计口径，读取授权范围内的订单、库存和退款数据快照供后续分析；缺少必要信息或无法读取数据时明确阻塞项，不擅自选择店铺或扩大访问范围。；基于 s1 的订单数据及异常扫描结果，输出复盘期订单量、成交金额、客单价、取消与履约异常；数据支持时比较前一等长周期，并标明指标口径和数据缺口。；输出库存概况、低库存商品及缺货风险；区分当前库存快照与历史库存数据，不用当前快照推断历史状态。；输出退款申请与完成情况、金额、主要原因及商品分布；退款率明确分母和时间归属，无法取得的指标列为数据缺口。；关联订单、库存和退款结果，区分事实、相关性与待验证假设；提出按影响和紧迫性",
+      "value": {},
+      "score": 1.0,
+      "source_run_id": "run_0b05e539d2524144",
+      "source_thread_id": "task_2387538eb9cc4070",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T17:07:15.269723+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_f6a6b1ddabac4bea",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "待澄清信息补齐后，列出可用数据来源，确认指定店铺、两个比较周期及所需数据范围；数据覆盖情况由后续快照核验，不声称已检查连接状态。信息未补齐时暂停后续执行。；获取销售、订单及库存数据快照，包含比较周期、商品维度、退款取消记录和可用库存历史；记录来源、更新时间、字段口径及缺失情况。仅使用已确认的店铺和数据资源。；计算销售额、净销售额、订单量、客单价和退款金额的周期变化，识别主要增长与下滑商品；汇总订单状态及履约变化，并在历史数据充分时计算库存期初期末和入出库变化。注明统计口径、来源及缺失数据，比较基数为零时不输出误导性百分比。；基于已生成的订单对比结果，结合指定店铺的订单异常扫描，说明订单状态、取",
+      "value": {},
+      "score": 0.48,
+      "source_run_id": "run_d8c690ff21a249d6",
+      "source_thread_id": "task_9814c74a70144b71",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:28:18.620530+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_5663b9124bba42b9",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "待澄清事项确认后，列出授权数据源、可见的覆盖日期及缺失字段；不调用连接状态查询工具，不猜测资源 ID。；销售额、订单量、客单价、退款及商品贡献分析；数据支持时计算净销售额、利润及周期变化，标注统计口径。；库存结构、低库存商品与风险清单；仅在数据充分时评估积压、周转及可售天数。若仅有当前库存，明确不能据此还原复盘期间的历史缺货；不创建采购或补货操作。；基于已授权的客服工单或售后表格，输出问题分类、频次、未解决情况及数据支持的响应和解决时效，识别涉及缺货、履约、商品质量和退款的问题；使用聚合或脱敏数据。无可访问数据时明确缺口，不生成推测性指标。；在数据支持时按商品和时间对齐销售、库存与客服结果，输",
+      "value": {},
+      "score": 0.4,
+      "source_run_id": "run_78498d0f26294593",
+      "source_thread_id": "task_57dd48f7238f49e6",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T17:11:16.063435+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_6f839794d94f4cab",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "在澄清回复后确认店铺、时间范围、类目边界和授权数据源；列出可用指标与数据缺口。未确认资源授权或数据不可用时，不执行依赖该资源的后续取数。；获取限定店铺、类目及复盘与对比周期的授权数据快照，覆盖可用的销售、退款、成本和费用数据，记录来源、口径及缺失项。；基于数据快照按子类目和商品拆解销售、订单、客单价、退款及利润变化，列明计算口径并区分事实与假设；成本费用不完整时只报告可验证的利润指标，不输出确定净利润。；在库存数据及资源授权已确认的前提下，识别库存集中、低库存及可由现有数据验证的滞销风险，提出补货或去库存建议，不执行采购；缺少数据时明确标注无法评估的项目。；在订单数据及资源授权已确认的前提下，",
+      "value": {},
+      "score": 0.32,
+      "source_run_id": "run_eaed7d62b7ef4425",
+      "source_thread_id": "task_8c383e479dc04b6e",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T17:12:59.126697+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_38f0129ce914434d",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "异常 9 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（9 条）已生成；已批准动作已执行并落回执",
+      "value": {},
+      "score": 0.28,
+      "source_run_id": "run_55f7e3b962254d58",
+      "source_thread_id": "task_f3ce4a0a4ecc4c01",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T16:29:19.978251+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "recall_method": "keyword_bigram+core_boost+pgvector_indexed",
+    "note": "已引用商家长期记忆（上下文，非证据）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9b1dcc3b25e143c4911ba0150e409558",
+   "seq": 40,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.conflict",
+   "occurred_at": "2026-12-17T17:19:44.377052+00:00",
+   "payload": {
+    "conflicts": [
+     {
+      "memory_id": "mmem_badb26f22d0c4195",
+      "superseded_memory_id": "mmem_1ea02f46d37e40e8",
+      "old_content": "任务预算已耗尽，按已完成步骤（（无））与已收集证据（3 条）给出部分结论；未执行部分未下结论，可提高预算后重跑续完。",
+      "old_created_at": "2026-12-17T17:06:44.390305+00:00",
+      "new_content": "澄清完成后确认授权数据来源、店铺、时间范围及统计口径，读取授权范围内的订单、库存和退款数据快照供后续分析；缺少必要信息或无法读取数据时明确阻塞项，不擅自选择店铺或扩大访问范围。；基于 s1 的订单数据及异常扫描结果，输出复盘期订单量、成交金额、客单价、取消与履约异常；数据支持时比较前一等长周期，并标明指标口径和数据缺口。；输出库存概况、低库存商品及缺货风险；区分当前库存快照与历史库存数据，不用当前快照推断历史状态。；输出退款申请与完成情况、金额、主要原因及商品分布；退款率明确分母和时间归属，无法取得的指标列为数据缺口。；关联订单、库存和退款结果，区分事实、相关性与待验证假设；提出按影响和紧迫性",
+      "new_created_at": "2026-12-17T17:07:15.269723+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_badb26f22d0c4195",
+      "superseded_memory_id": "mmem_8373c1aaa9cf40fd",
+      "old_content": "在澄清问题得到回答后，确认店铺、日期区间、可访问数据源及字段覆盖；缺少必要信息时暂停相关分析，不猜测资源ID。；基于已确认的订单数据，计算指定区间的订单量、成交金额、客单价，分析取消及履约异常；有可比历史数据时给出环比，标注统计口径、数据来源及缺失字段。；形成库存概览及低库存商品清单，仅依据工具返回数据识别库存风险；区分当前库存快照与历史区间数据，缺少销量、库龄或历史库存时不推断积压或周转率。；分析退款笔数、金额、主要原因及商品分布；明确申请与完成口径、退款率分母及订单归属方式，数据不足时列出缺口。；在关联字段可用时分析订单异常、库存风险与退款的交集；有充分销量及库存证据时补充积压分析。按影响",
+      "old_created_at": "2026-12-17T16:27:20.551986+00:00",
+      "new_content": "澄清完成后确认授权数据来源、店铺、时间范围及统计口径，读取授权范围内的订单、库存和退款数据快照供后续分析；缺少必要信息或无法读取数据时明确阻塞项，不擅自选择店铺或扩大访问范围。；基于 s1 的订单数据及异常扫描结果，输出复盘期订单量、成交金额、客单价、取消与履约异常；数据支持时比较前一等长周期，并标明指标口径和数据缺口。；输出库存概况、低库存商品及缺货风险；区分当前库存快照与历史库存数据，不用当前快照推断历史状态。；输出退款申请与完成情况、金额、主要原因及商品分布；退款率明确分母和时间归属，无法取得的指标列为数据缺口。；关联订单、库存和退款结果，区分事实、相关性与待验证假设；提出按影响和紧迫性",
+      "new_created_at": "2026-12-17T17:07:15.269723+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_badb26f22d0c4195",
+      "superseded_memory_id": "mmem_bb06f687291d4651",
+      "old_content": "异常 8 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（8 条）已生成；已批准动作已执行并落回执",
+      "old_created_at": "2026-12-17T12:13:25.011867+00:00",
+      "new_content": "澄清完成后确认授权数据来源、店铺、时间范围及统计口径，读取授权范围内的订单、库存和退款数据快照供后续分析；缺少必要信息或无法读取数据时明确阻塞项，不擅自选择店铺或扩大访问范围。；基于 s1 的订单数据及异常扫描结果，输出复盘期订单量、成交金额、客单价、取消与履约异常；数据支持时比较前一等长周期，并标明指标口径和数据缺口。；输出库存概况、低库存商品及缺货风险；区分当前库存快照与历史库存数据，不用当前快照推断历史状态。；输出退款申请与完成情况、金额、主要原因及商品分布；退款率明确分母和时间归属，无法取得的指标列为数据缺口。；关联订单、库存和退款结果，区分事实、相关性与待验证假设；提出按影响和紧迫性",
+      "new_created_at": "2026-12-17T17:07:15.269723+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_f6a6b1ddabac4bea",
+      "superseded_memory_id": "mmem_748f9ae26c7a4f5e",
+      "old_content": "在必要澄清完成后，确认授权数据源、统计日期和比较期间，获取销售、订单及可用库存数据快照，列出数据缺口与指标口径。；最近7天逐日销售额、订单量、客单价及退款金额，与此前7天的绝对和百分比变化；在数据支持时定位商品或渠道贡献。历史库存数据充分时计算两期库存变化，供库存风险分析使用。比较基数为零时不计算增长百分比。；基于数据快照及异常扫描结果，汇总订单状态分布、取消和退款变化、待发货及超时异常；区分期间新增订单与当前积压订单，只输出异常清单，不创建工单。工具结果或快照不支持的指标明确标为数据缺口。；当前库存、快照时间和低库存商品清单；结合s2的历史库存分析及近期销量评估缺货风险，明确区分历史期间变化",
+      "old_created_at": "2026-12-16T09:10:26.332272+00:00",
+      "new_content": "待澄清信息补齐后，列出可用数据来源，确认指定店铺、两个比较周期及所需数据范围；数据覆盖情况由后续快照核验，不声称已检查连接状态。信息未补齐时暂停后续执行。；获取销售、订单及库存数据快照，包含比较周期、商品维度、退款取消记录和可用库存历史；记录来源、更新时间、字段口径及缺失情况。仅使用已确认的店铺和数据资源。；计算销售额、净销售额、订单量、客单价和退款金额的周期变化，识别主要增长与下滑商品；汇总订单状态及履约变化，并在历史数据充分时计算库存期初期末和入出库变化。注明统计口径、来源及缺失数据，比较基数为零时不输出误导性百分比。；基于已生成的订单对比结果，结合指定店铺的订单异常扫描，说明订单状态、取",
+      "new_created_at": "2026-12-17T04:28:18.620530+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_5663b9124bba42b9",
+      "superseded_memory_id": "mmem_3be4ecc041814cff",
+      "old_content": "获得店铺、时间范围、比较口径和授权数据来源，将已确认的资源 ID 绑定到后续对应步骤；信息未确认前不执行后续步骤。；形成三类授权数据快照，记录覆盖范围、统计口径和缺失字段，缺少必要数据时标记对应分析受限。；分析销售额、订单量、客单价、退款及商品贡献；数据支持时分析利润和周期变化，列出主要异常及证据。；基于授权库存概览、低库存结果及已有快照识别低库存、缺货和库存集中风险，形成需关注的商品清单；滞销与周转的进一步表格分析交由 s6，不执行补货。；基于已有授权客服快照归类咨询、投诉与售后问题，提取高频问题、涉及商品及处理表现，注明证据和数据限制；需要表格统计的部分交由 s6，不创建或修改工单。；结合",
+      "old_created_at": "2026-12-17T16:31:40.211201+00:00",
+      "new_content": "待澄清事项确认后，列出授权数据源、可见的覆盖日期及缺失字段；不调用连接状态查询工具，不猜测资源 ID。；销售额、订单量、客单价、退款及商品贡献分析；数据支持时计算净销售额、利润及周期变化，标注统计口径。；库存结构、低库存商品与风险清单；仅在数据充分时评估积压、周转及可售天数。若仅有当前库存，明确不能据此还原复盘期间的历史缺货；不创建采购或补货操作。；基于已授权的客服工单或售后表格，输出问题分类、频次、未解决情况及数据支持的响应和解决时效，识别涉及缺货、履约、商品质量和退款的问题；使用聚合或脱敏数据。无可访问数据时明确缺口，不生成推测性指标。；在数据支持时按商品和时间对齐销售、库存与客服结果，输",
+      "new_created_at": "2026-12-17T17:11:16.063435+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_5663b9124bba42b9",
+      "superseded_memory_id": "mmem_6b806741fba245db",
+      "old_content": "确认店铺、时间范围、授权数据源、资源 ID、字段覆盖和数据缺口；未确认范围及数据授权前不读取经营数据，受缺口影响的后续分析暂停。；在已确认的数据访问权限内获取销售、库存报表和客服数据快照，向后续步骤提供必要的脱敏字段及来源；输出销售与退款指标、商品贡献、趋势和异常清单，标注统计口径及对比结果。无法读取的数据明确列为缺口，可使用用户提供的授权报表；无成本数据时不推断利润。；结合授权库存工具结果与 s2 提供的数据，输出库存结构、低库存与缺货风险、积压候选清单；区分当前库存与复盘期库存，仅在库存和销量口径匹配且数据充分时计算覆盖天数。；不调用工具，仅依据 s2 提供的授权客服快照或用户提供的脱敏报",
+      "old_created_at": "2026-12-17T12:00:56.308222+00:00",
+      "new_content": "待澄清事项确认后，列出授权数据源、可见的覆盖日期及缺失字段；不调用连接状态查询工具，不猜测资源 ID。；销售额、订单量、客单价、退款及商品贡献分析；数据支持时计算净销售额、利润及周期变化，标注统计口径。；库存结构、低库存商品与风险清单；仅在数据充分时评估积压、周转及可售天数。若仅有当前库存，明确不能据此还原复盘期间的历史缺货；不创建采购或补货操作。；基于已授权的客服工单或售后表格，输出问题分类、频次、未解决情况及数据支持的响应和解决时效，识别涉及缺货、履约、商品质量和退款的问题；使用聚合或脱敏数据。无可访问数据时明确缺口，不生成推测性指标。；在数据支持时按商品和时间对齐销售、库存与客服结果，输",
+      "new_created_at": "2026-12-17T17:11:16.063435+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_6f839794d94f4cab",
+      "superseded_memory_id": "mmem_2f2feda8644e4d6a",
+      "old_content": "待澄清项确认后，核验授权数据源及连接状态，输出数据覆盖范围与缺口；未确认店铺和周期前不查询经营数据。；输出销售额、订单量、客单价、商品贡献和周期变化；有对应数据时补充转化率、推广效率及利润分析，标注指标口径和数据依据。；输出复盘周期内订单异常类型、数量及影响范围；售后数据可用时补充退款退货表现，仅提出处理建议，不创建工单。；结合销售表现识别低库存、缺货与积压风险；区分当前库存和复盘期历史库存，缺少历史数据时不推断历史周转情况，不执行采购。；仅依据前序步骤提供的数据与证据审查结论，不调用工具；按预期收益、紧急程度和执行成本排列行动，明确待验证假设。采购、上架及外部发送仅列为建议，不执行。；仅依据",
+      "old_created_at": "2026-12-17T16:33:23.599699+00:00",
+      "new_content": "在澄清回复后确认店铺、时间范围、类目边界和授权数据源；列出可用指标与数据缺口。未确认资源授权或数据不可用时，不执行依赖该资源的后续取数。；获取限定店铺、类目及复盘与对比周期的授权数据快照，覆盖可用的销售、退款、成本和费用数据，记录来源、口径及缺失项。；基于数据快照按子类目和商品拆解销售、订单、客单价、退款及利润变化，列明计算口径并区分事实与假设；成本费用不完整时只报告可验证的利润指标，不输出确定净利润。；在库存数据及资源授权已确认的前提下，识别库存集中、低库存及可由现有数据验证的滞销风险，提出补货或去库存建议，不执行采购；缺少数据时明确标注无法评估的项目。；在订单数据及资源授权已确认的前提下，",
+      "new_created_at": "2026-12-17T17:12:59.126697+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_6f839794d94f4cab",
+      "superseded_memory_id": "mmem_51ebb270370b4448",
+      "old_content": "取得澄清答案，确认已授权的店铺、数据资源、时间范围和指标口径；未确认前不读取具体经营数据，不猜测资源 ID，后续步骤仅使用已确认的授权资源。；获取授权范围内的数据，检查完整性与口径，形成宠物用品类目销售、订单、客单价及周期对比基线；记录数据来源、统计范围和缺失指标。；依据授权工具实际返回的结果识别取消、退款、延迟履约等异常，保留可核验的订单与金额证据；工具未覆盖的指标交由后续分析步骤处理或标记缺失，不创建工单。；获取库存概览与低库存结果，识别有证据支持的缺货风险；将需结合销量判断的滞销积压问题交由后续分析步骤处理，不执行采购或库存变更。；整合经营基线、订单异常和库存结果；在成本与费用数据充分时",
+      "old_created_at": "2026-12-17T12:02:41.552536+00:00",
+      "new_content": "在澄清回复后确认店铺、时间范围、类目边界和授权数据源；列出可用指标与数据缺口。未确认资源授权或数据不可用时，不执行依赖该资源的后续取数。；获取限定店铺、类目及复盘与对比周期的授权数据快照，覆盖可用的销售、退款、成本和费用数据，记录来源、口径及缺失项。；基于数据快照按子类目和商品拆解销售、订单、客单价、退款及利润变化，列明计算口径并区分事实与假设；成本费用不完整时只报告可验证的利润指标，不输出确定净利润。；在库存数据及资源授权已确认的前提下，识别库存集中、低库存及可由现有数据验证的滞销风险，提出补货或去库存建议，不执行采购；缺少数据时明确标注无法评估的项目。；在订单数据及资源授权已确认的前提下，",
+      "new_created_at": "2026-12-17T17:12:59.126697+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_38f0129ce914434d",
+      "superseded_memory_id": "mmem_f55f1a27e17b4517",
+      "old_content": "异常 8 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（8 条）已生成；已批准动作已执行并落回执",
+      "old_created_at": "2026-12-17T11:58:15.159359+00:00",
+      "new_content": "异常 9 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（9 条）已生成；已批准动作已执行并落回执",
+      "new_created_at": "2026-12-17T16:29:19.978251+00:00",
+      "resolution": "冲突以最新记忆为准"
+     }
+    ],
+    "resolution": "冲突以最新记忆为准"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_3b9f044d11f24d06bf0fddd5470b1b6e",
+   "seq": 41,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T17:19:44.421544+00:00",
+   "payload": {
+    "index": 1,
+    "total": 6,
+    "step": {
+     "step_id": "s1",
+     "title": "确认复盘范围与数据可用性",
+     "agent_role": "Analyst"
+    },
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_95afb928ebf241eaad06b2b8d64ab14a",
+   "seq": 42,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T17:19:44.460297+00:00",
+   "payload": {
+    "index": 2,
+    "total": 6,
+    "step": {
+     "step_id": "s2",
+     "title": "复盘订单表现与异常",
+     "agent_role": "Analyst"
+    },
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_41df22e5dae943bf8d62566e45667443",
+   "seq": 43,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T17:19:44.499264+00:00",
+   "payload": {
+    "index": 3,
+    "total": 6,
+    "step": {
+     "step_id": "s3",
+     "title": "检查库存结构与缺货风险",
+     "agent_role": "Inventory"
+    },
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_80511e126d79403bbe9217570e9d25ce",
+   "seq": 44,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T17:19:44.537531+00:00",
+   "payload": {
+    "index": 4,
+    "total": 6,
+    "step": {
+     "step_id": "s4",
+     "title": "分析退款规模与原因",
+     "agent_role": "Analyst"
+    },
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1d307f5471af4ecbb1643750f1b0c4a1",
+   "seq": 45,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T17:19:44.575980+00:00",
+   "payload": {
+    "index": 5,
+    "total": 6,
+    "step": {
+     "step_id": "s5",
+     "title": "交叉分析并制定改进建议",
+     "agent_role": "Analyst"
+    },
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9c2f032e1dbd4b6f8994116328d67478",
+   "seq": 46,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T17:19:44.616506+00:00",
+   "payload": {
+    "index": 6,
+    "total": 6,
+    "step": {
+     "step_id": "s6",
+     "title": "撰写经营复盘报告文本草稿",
+     "agent_role": "Reporter"
+    },
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_be4d9d0594dc4b2a8d02e7a3c891d513",
+   "seq": 47,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.created",
+   "occurred_at": "2026-12-17T17:19:44.713364+00:00",
+   "payload": {
+    "steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ],
+    "step_titles": [
+     "确认复盘范围与数据可用性",
+     "复盘订单表现与异常",
+     "检查库存结构与缺货风险",
+     "分析退款规模与原因",
+     "交叉分析并制定改进建议",
+     "撰写经营复盘报告文本草稿"
+    ],
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "llm_fallback_reason": null,
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "success_criteria": [
+     "明确店铺、复盘时间范围、对比周期及可用数据来源。",
+     "汇总订单规模、金额和异常情况，分析库存缺货及积压风险、退款规模及主要原因。",
+     "关键结论标明数据来源和统计口径，明确缺失数据，不将推测当作事实。",
+     "输出按优先级排序的改进建议，包含执行角色、建议时限和验证指标。",
+     "仅进行数据读取和报告文本草稿生成，不发送外部消息、不采购、不上架、不修改业务数据。",
+     "子问题覆盖：帮我做经营复盘：看看最近订单",
+     "子问题覆盖：库存和退款情况，给改进建议"
+    ],
+    "memory_citations": [
+     {
+      "memory_id": "mmem_badb26f22d0c4195",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "澄清完成后确认授权数据来源、店铺、时间范围及统计口径，读取授权范围内的订单、库存和退款数据快照供后续分析；缺少必要信息或无法读取数据时明确阻塞项，不擅自选择店铺或扩大访问范围。；基于 s1 的订单数据及异常扫描结果，输出复盘期订单量、成交金额、客单价、取消与履约异常；数据支持时比较前一等长周期，并标明指标口径和数据缺口。；输出库存概况、低库存商品及缺货风险；区分当前库存快照与历史库存数据，不用当前快照推断历史状态。；输出退款申请与完成情况、金额、主要原因及商品分布；退款率明确分母和时间归属，无法取得的指标列为数据缺口。；关联订单、库存和退款结果，区分事实、相关性与待验证假设；提出按影响和紧迫性",
+      "value": {},
+      "score": 1.0,
+      "source_run_id": "run_0b05e539d2524144",
+      "source_thread_id": "task_2387538eb9cc4070",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T17:07:15.269723+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_f6a6b1ddabac4bea",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "待澄清信息补齐后，列出可用数据来源，确认指定店铺、两个比较周期及所需数据范围；数据覆盖情况由后续快照核验，不声称已检查连接状态。信息未补齐时暂停后续执行。；获取销售、订单及库存数据快照，包含比较周期、商品维度、退款取消记录和可用库存历史；记录来源、更新时间、字段口径及缺失情况。仅使用已确认的店铺和数据资源。；计算销售额、净销售额、订单量、客单价和退款金额的周期变化，识别主要增长与下滑商品；汇总订单状态及履约变化，并在历史数据充分时计算库存期初期末和入出库变化。注明统计口径、来源及缺失数据，比较基数为零时不输出误导性百分比。；基于已生成的订单对比结果，结合指定店铺的订单异常扫描，说明订单状态、取",
+      "value": {},
+      "score": 0.48,
+      "source_run_id": "run_d8c690ff21a249d6",
+      "source_thread_id": "task_9814c74a70144b71",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:28:18.620530+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_5663b9124bba42b9",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "待澄清事项确认后，列出授权数据源、可见的覆盖日期及缺失字段；不调用连接状态查询工具，不猜测资源 ID。；销售额、订单量、客单价、退款及商品贡献分析；数据支持时计算净销售额、利润及周期变化，标注统计口径。；库存结构、低库存商品与风险清单；仅在数据充分时评估积压、周转及可售天数。若仅有当前库存，明确不能据此还原复盘期间的历史缺货；不创建采购或补货操作。；基于已授权的客服工单或售后表格，输出问题分类、频次、未解决情况及数据支持的响应和解决时效，识别涉及缺货、履约、商品质量和退款的问题；使用聚合或脱敏数据。无可访问数据时明确缺口，不生成推测性指标。；在数据支持时按商品和时间对齐销售、库存与客服结果，输",
+      "value": {},
+      "score": 0.4,
+      "source_run_id": "run_78498d0f26294593",
+      "source_thread_id": "task_57dd48f7238f49e6",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T17:11:16.063435+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_6f839794d94f4cab",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "在澄清回复后确认店铺、时间范围、类目边界和授权数据源；列出可用指标与数据缺口。未确认资源授权或数据不可用时，不执行依赖该资源的后续取数。；获取限定店铺、类目及复盘与对比周期的授权数据快照，覆盖可用的销售、退款、成本和费用数据，记录来源、口径及缺失项。；基于数据快照按子类目和商品拆解销售、订单、客单价、退款及利润变化，列明计算口径并区分事实与假设；成本费用不完整时只报告可验证的利润指标，不输出确定净利润。；在库存数据及资源授权已确认的前提下，识别库存集中、低库存及可由现有数据验证的滞销风险，提出补货或去库存建议，不执行采购；缺少数据时明确标注无法评估的项目。；在订单数据及资源授权已确认的前提下，",
+      "value": {},
+      "score": 0.32,
+      "source_run_id": "run_eaed7d62b7ef4425",
+      "source_thread_id": "task_8c383e479dc04b6e",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T17:12:59.126697+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_38f0129ce914434d",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "异常 9 条 / 扫描 5 条；低库存 3 个 SKU；约束 allow_external_send=False：客服内容仅生成草稿，不发送；约束 allow_purchase=False：补货仅建议，不下采购单；报告/补货建议/客服草稿（9 条）已生成；已批准动作已执行并落回执",
+      "value": {},
+      "score": 0.28,
+      "source_run_id": "run_55f7e3b962254d58",
+      "source_thread_id": "task_f3ce4a0a4ecc4c01",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T16:29:19.978251+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "thinking": {
+     "coverage_ratio": 1.0,
+     "granularity_fit": true,
+     "parallel_opportunities": [
+      [
+       "s2",
+       "s3",
+       "s4"
+      ]
+     ],
+     "improvement_actions": [],
+     "passed": true
+    },
+    "validation_errors": [],
+    "plan_version": 1,
+    "step_count": 6,
+    "added_steps": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 2.5,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_412dd528b8d7499486f2b44b8a12840b",
+   "seq": 48,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.updated",
+   "occurred_at": "2026-12-17T17:19:44.763900+00:00",
+   "payload": {
+    "plan_version": 1,
+    "steps": [
+     {
+      "step_id": "s1",
+      "title": "确认复盘范围与数据可用性",
+      "status": "pending"
+     },
+     {
+      "step_id": "s2",
+      "title": "复盘订单表现与异常",
+      "status": "pending"
+     },
+     {
+      "step_id": "s3",
+      "title": "检查库存结构与缺货风险",
+      "status": "pending"
+     },
+     {
+      "step_id": "s4",
+      "title": "分析退款规模与原因",
+      "status": "pending"
+     },
+     {
+      "step_id": "s5",
+      "title": "交叉分析并制定改进建议",
+      "status": "pending"
+     },
+     {
+      "step_id": "s6",
+      "title": "撰写经营复盘报告文本草稿",
+      "status": "pending"
+     }
+    ],
+    "changed_step_id": null,
+    "reason": "计划已生成，步骤待执行",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_430094c1aeba424e98a815f4c1fa2dcc",
+   "seq": 49,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.required",
+   "occurred_at": "2026-12-17T17:19:44.827455+00:00",
+   "payload": {
+    "question": "需要复盘哪个店铺？请提供店铺标识或可访问的数据来源。",
+    "questions": [
+     {
+      "id": "q1",
+      "text": "需要复盘哪个店铺？请提供店铺标识或可访问的数据来源。",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     },
+     {
+      "id": "q2",
+      "text": "“最近”具体指哪个时间范围？是否采用最近30天，并与前30天对比？",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     },
+     {
+      "id": "q3",
+      "text": "订单、库存和退款数据分别来自哪个系统或表格？是否包含退款原因、订单关联信息和历史库存记录？",
+      "options": [
+       {
+        "value": "全店",
+        "label": "按全店范围巡检",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "shop_id",
+        "label": "指定店铺（补充 shop_id）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "全店",
+      "default_assumption": "已按推荐以全店范围继续（assumed）"
+     }
+    ],
+    "options": [
+     {
+      "value": "全店",
+      "label": "按全店范围巡检",
+      "recommended": true,
+      "action": "reply"
+     },
+     {
+      "value": "shop_id",
+      "label": "指定店铺（补充 shop_id）",
+      "recommended": false,
+      "action": "reply"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "全店",
+    "auto_filled": true,
+    "auto_fill": {
+     "field": "shop_scope",
+     "value": "全店",
+     "reason": "未指定店铺范围，已按推荐以全店范围继续巡检，可事后改指定店铺"
+    },
+    "auto_action": "continue_with_assumption",
+    "clarifications": [
+     "需要复盘哪个店铺？请提供店铺标识或可访问的数据来源。",
+     "“最近”具体指哪个时间范围？是否采用最近30天，并与前30天对比？",
+     "订单、库存和退款数据分别来自哪个系统或表格？是否包含退款原因、订单关联信息和历史库存记录？"
+    ],
+    "missing_items": [],
+    "context": {
+     "kind": "plan",
+     "goal": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+     "completed_steps": [],
+     "plan_version": 1
+    },
+    "default_assumption": "已按推荐以全店范围继续（assumed）",
+    "assumption": {
+     "shop_scope": "全店"
+    },
+    "timeout_action": "continue_with_assumption",
+    "timeout_s": 120.0,
+    "asked_at": "2026-12-17T17:19:44.798954+00:00",
+    "deadline_at": "2026-12-17T17:21:44.798954+00:00",
+    "assumed_on_timeout": true,
+    "execution_mode": "llm",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "问题卡可改（可选）"
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_28125e1aeba545208319133130d232a3",
+   "seq": 50,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.auto_filled",
+   "occurred_at": "2026-12-17T17:19:44.872292+00:00",
+   "payload": {
+    "field": "shop_scope",
+    "value": "全店",
+    "reason": "未指定店铺范围，已按推荐以全店范围继续巡检，可事后改指定店铺",
+    "question_id": "q1",
+    "assumed": true,
+    "auto_action": "continue_with_assumption",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "已自动填充"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_643a42522f664b74a5667cff11f1789a",
+   "seq": 51,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.revised",
+   "occurred_at": "2026-12-17T17:19:44.967844+00:00",
+   "payload": {
+    "reason": "clarification_auto_filled",
+    "human_summary": "因为计划信息不足，已按推荐值自动填充继续执行（问题卡可改）",
+    "rationale": "澄清已按推荐值自动填充继续：已按推荐以全店范围继续（assumed）",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "assumed": true,
+    "diff": {
+     "added": [],
+     "skipped": [],
+     "rerun": []
+    },
+    "plan_version": 2,
+    "step_count": 6,
+    "added_steps": [],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 0.0,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0283e1d8e57b419086b3cc3128e80f23",
+   "seq": 52,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.updated",
+   "occurred_at": "2026-12-17T17:19:45.014520+00:00",
+   "payload": {
+    "plan_version": 2,
+    "steps": [
+     {
+      "step_id": "s1",
+      "title": "确认复盘范围与数据可用性",
+      "status": "pending"
+     },
+     {
+      "step_id": "s2",
+      "title": "复盘订单表现与异常",
+      "status": "pending"
+     },
+     {
+      "step_id": "s3",
+      "title": "检查库存结构与缺货风险",
+      "status": "pending"
+     },
+     {
+      "step_id": "s4",
+      "title": "分析退款规模与原因",
+      "status": "pending"
+     },
+     {
+      "step_id": "s5",
+      "title": "交叉分析并制定改进建议",
+      "status": "pending"
+     },
+     {
+      "step_id": "s6",
+      "title": "撰写经营复盘报告文本草稿",
+      "status": "pending"
+     }
+    ],
+    "changed_step_id": null,
+    "reason": "澄清自动填充后计划已更新",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_767704e0b0024230bdbf4900a7b9e54e",
+   "seq": 53,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.confirmed",
+   "occurred_at": "2026-12-17T17:19:45.065503+00:00",
+   "payload": {
+    "plan_version": 2,
+    "auto": true,
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "commit_steps": [],
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a21391060ebb407bb2d8205c1fd276a3",
+   "seq": 54,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.started",
+   "occurred_at": "2026-12-17T17:19:45.121705+00:00",
+   "payload": {
+    "from_status": "planning",
+    "to_status": "running",
+    "plan_version": 2
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_fda63b181f4644ee892c097a408fecbb",
+   "seq": 55,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T17:19:45.178681+00:00",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+    "domain": "case",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_59fce6ba94fc4826"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cca8a41ea2b44f09854ee1f7d99a8550",
+   "seq": 56,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T17:19:45.220158+00:00",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我做一次最近7天的经营复盘，看看销售、订单和库存有什么变化",
+    "domain": "case",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_9dfe9a8d0e314d42"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_68e9a579d1d544d1815fab92ea082853",
+   "seq": 57,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.added",
+   "occurred_at": "2026-12-17T17:19:45.260143+00:00",
+   "payload": {
+    "source": "case_precedent",
+    "summary": "先例案例：帮我做最近7天经营复盘",
+    "domain": "case",
+    "is_demo": false,
+    "quality_scope": "历史案例先例（须交叉验证）",
+    "evidence_id": "ev_997765840f754ad9"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4465ad4ce9264b5e967e2e21860c47dd",
+   "seq": 58,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "tool.budget_allocated",
+   "occurred_at": "2026-12-17T17:19:45.319195+00:00",
+   "payload": {
+    "allocations": [
+     {
+      "step_id": "s1",
+      "tool_calls": 5,
+      "value_score": 1.0,
+      "tools": [
+       "list_data_sources"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 1 个"
+     },
+     {
+      "step_id": "s2",
+      "tool_calls": 10,
+      "value_score": 2.306,
+      "tools": [
+       "office_data_snapshot",
+       "office_analyze_sheet"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 2 个"
+     },
+     {
+      "step_id": "s3",
+      "tool_calls": 9,
+      "value_score": 2.0,
+      "tools": [
+       "inventory.overview",
+       "inventory.low_stock"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 2 个"
+     },
+     {
+      "step_id": "s4",
+      "tool_calls": 10,
+      "value_score": 2.306,
+      "tools": [
+       "office_data_snapshot",
+       "office_analyze_sheet"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 2 个"
+     },
+     {
+      "step_id": "s5",
+      "tool_calls": 6,
+      "value_score": 1.306,
+      "tools": [
+       "office_analyze_sheet"
+      ],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 1 个"
+     },
+     {
+      "step_id": "s6",
+      "tool_calls": 0,
+      "value_score": 0.0,
+      "tools": [],
+      "required_evidence": [],
+      "missing_evidence": [],
+      "reason": "必需证据 0 项、候选工具 0 个"
+     }
+    ],
+    "total_tool_calls": 40,
+    "allocated": 40,
+    "method": "value_weighted:required_evidence×2+tools+gap×1.5+history_fail_bonus, floor=1",
+    "note": "按必需证据与缺口价值动态分配，硬上限由预算预留把守"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ff0635bfb36441328c65aa9a1d484293",
+   "seq": 59,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.updated",
+   "occurred_at": "2026-12-17T17:19:45.373968+00:00",
+   "payload": {
+    "plan_version": 2,
+    "steps": [
+     {
+      "step_id": "s1",
+      "title": "确认复盘范围与数据可用性",
+      "status": "running"
+     },
+     {
+      "step_id": "s2",
+      "title": "复盘订单表现与异常",
+      "status": "pending"
+     },
+     {
+      "step_id": "s3",
+      "title": "检查库存结构与缺货风险",
+      "status": "pending"
+     },
+     {
+      "step_id": "s4",
+      "title": "分析退款规模与原因",
+      "status": "pending"
+     },
+     {
+      "step_id": "s5",
+      "title": "交叉分析并制定改进建议",
+      "status": "pending"
+     },
+     {
+      "step_id": "s6",
+      "title": "撰写经营复盘报告文本草稿",
+      "status": "pending"
+     }
+    ],
+    "changed_step_id": "s1",
+    "reason": "",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2e0231bbcab9494c983459c5d3cc8bfa",
+   "seq": 60,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.delta",
+   "occurred_at": "2026-12-17T17:19:45.448856+00:00",
+   "payload": {
+    "section_index": 1,
+    "section_kind": "claim",
+    "claim": {
+     "text": "任务预算已耗尽，按已完成步骤（（无））与已收集证据（3 条）给出部分结论；未执行部分未下结论，可提高预算后重跑续完。",
+     "evidence_ids": [
+      "ev_59fce6ba94fc4826",
+      "ev_9dfe9a8d0e314d42",
+      "ev_997765840f754ad9"
+     ],
+     "level": "low",
+     "level_basis": [
+      "预算耗尽，结论基于已收集证据降级呈现"
+     ],
+     "weight": 1
+    },
+    "claim_text": "任务预算已耗尽，按已完成步骤（（无））与已收集证据（3 条）给出部分结论；未执行部分未下结论，可提高预算后重跑续完。",
+    "evidence_ids": [
+     "ev_59fce6ba94fc4826",
+     "ev_9dfe9a8d0e314d42",
+     "ev_997765840f754ad9"
+    ],
+    "items": [],
+    "execution_mode": "rule",
+    "item_id": "conclusion_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_11356d8d9c824fb0834c86c689eba18f",
+   "seq": 61,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.delta",
+   "occurred_at": "2026-12-17T17:19:45.487516+00:00",
+   "payload": {
+    "section_index": 2,
+    "section_kind": "gap",
+    "claim": null,
+    "items": [
+     {
+      "item": "预算耗尽，未执行步骤的结论缺失",
+      "cause": "任务预算（工具调用/步数/时长）已耗尽，结论步已优先产出降级结论",
+      "attempted_routes": [
+       "预算预留：stopped_for_conclusion"
+      ],
+      "entry": "agent-workbench",
+      "user_side": true
+     }
+    ],
+    "claim_text": "以下缺口影响结论置信度，已降级标注：预算耗尽，未执行步骤的结论缺失",
+    "evidence_ids": [],
+    "missing": [
+     "预算耗尽，未执行步骤的结论缺失"
+    ],
+    "execution_mode": "rule",
+    "item_id": "conclusion_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_4607308ea5ed496babef53c7bf159ea1",
+   "seq": 62,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.delta",
+   "occurred_at": "2026-12-17T17:19:45.569193+00:00",
+   "payload": {
+    "section_index": 3,
+    "section_kind": "risk",
+    "claim": null,
+    "items": [
+     {
+      "text": "未执行步骤的结论缺失，结论完整性受限",
+      "severity": "medium",
+      "issue_type": "budget_exceeded"
+     }
+    ],
+    "claim_text": "Critic 风险标注：未执行步骤的结论缺失，结论完整性受限",
+    "evidence_ids": [],
+    "execution_mode": "rule",
+    "item_id": "conclusion_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_7f5e908fe35e45a9b55e2ef43ee7e83b",
+   "seq": 63,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.emitted",
+   "occurred_at": "2026-12-17T17:19:45.607317+00:00",
+   "payload": {
+    "status": "concluded",
+    "verdict": "partial",
+    "quality": "partial",
+    "confidence": {
+     "level": "low",
+     "basis": [
+      "预算耗尽，基于已收集证据降级结论"
+     ]
+    },
+    "execution_mode": "rule",
+    "evidence_ids": [
+     "ev_59fce6ba94fc4826",
+     "ev_9dfe9a8d0e314d42",
+     "ev_997765840f754ad9"
+    ],
+    "claims": [
+     {
+      "text": "任务预算已耗尽，按已完成步骤（（无））与已收集证据（3 条）给出部分结论；未执行部分未下结论，可提高预算后重跑续完。",
+      "evidence_ids": [
+       "ev_59fce6ba94fc4826",
+       "ev_9dfe9a8d0e314d42",
+       "ev_997765840f754ad9"
+      ],
+      "level": "low",
+      "level_basis": [
+       "预算耗尽，结论基于已收集证据降级呈现"
+      ],
+      "weight": 1
+     }
+    ],
+    "gaps": [
+     {
+      "item": "预算耗尽，未执行步骤的结论缺失",
+      "cause": "任务预算（工具调用/步数/时长）已耗尽，结论步已优先产出降级结论",
+      "attempted_routes": [
+       "预算预留：stopped_for_conclusion"
+      ],
+      "entry": "agent-workbench",
+      "user_side": true
+     }
+    ],
+    "risks": [
+     {
+      "text": "未执行步骤的结论缺失，结论完整性受限",
+      "severity": "medium",
+      "issue_type": "budget_exceeded"
+     }
+    ],
+    "receipt": {
+     "conclusion": {
+      "claims": [
+       {
+        "text": "任务预算已耗尽，按已完成步骤（（无））与已收集证据（3 条）给出部分结论；未执行部分未下结论，可提高预算后重跑续完。",
+        "evidence_ids": [
+         "ev_59fce6ba94fc4826",
+         "ev_9dfe9a8d0e314d42",
+         "ev_997765840f754ad9"
+        ],
+        "level": "low",
+        "level_basis": [
+         "预算耗尽，结论基于已收集证据降级呈现"
+        ],
+        "weight": 1
+       }
+      ],
+      "gaps": [
+       {
+        "item": "预算耗尽，未执行步骤的结论缺失",
+        "cause": "任务预算（工具调用/步数/时长）已耗尽，结论步已优先产出降级结论",
+        "attempted_routes": [
+         "预算预留：stopped_for_conclusion"
+        ],
+        "entry": "agent-workbench",
+        "user_side": true
+       }
+      ],
+      "risks": [
+       {
+        "text": "未执行步骤的结论缺失，结论完整性受限",
+        "severity": "medium",
+        "issue_type": "budget_exceeded"
+       }
+      ]
+     },
+     "confidence": {
+      "level": "low",
+      "basis": [
+       "预算耗尽，基于已收集证据降级结论"
+      ]
+     },
+     "gaps": [
+      {
+       "item": "预算耗尽，未执行步骤的结论缺失",
+       "cause": "任务预算（工具调用/步数/时长）已耗尽，结论步已优先产出降级结论",
+       "attempted_routes": [
+        "预算预留：stopped_for_conclusion"
+       ],
+       "entry": "agent-workbench",
+       "user_side": true
+      }
+     ],
+     "touchpoints": {
+      "input": 0,
+      "approval": 0,
+      "auto_filled": 1
+     }
+    },
+    "citation_coverage_assertive": 0.0,
+    "independent_source_count": 0,
+    "missing": [
+     "预算耗尽，未执行步骤的结论缺失"
+    ],
+    "result_quality": "partial",
+    "stop_reason": "budget_exceeded",
+    "completed_steps": [],
+    "item_id": "conclusion_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_19fdcd72e2e94224b8a2fb7c5bcc43c3",
+   "seq": 64,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Analyst",
+   "type": "step.degraded",
+   "occurred_at": "2026-12-17T17:19:45.647934+00:00",
+   "payload": {
+    "step_id": "s1",
+    "reason": "预算耗尽，降级收尾",
+    "human_summary": "步骤「确认复盘范围与数据可用性」因证据缺项降级收尾，未全量执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c2c1f7cbcbd249f6b7cc5ae4318517d8",
+   "seq": 65,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Analyst",
+   "type": "step.degraded",
+   "occurred_at": "2026-12-17T17:19:45.689160+00:00",
+   "payload": {
+    "step_id": "s2",
+    "reason": "预算耗尽，降级收尾",
+    "human_summary": "步骤「复盘订单表现与异常」因证据缺项降级收尾，未全量执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_be55385c893f4721b60069dbf8fe999e",
+   "seq": 66,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": "s3",
+   "agent_role": "Inventory",
+   "type": "step.degraded",
+   "occurred_at": "2026-12-17T17:19:45.780121+00:00",
+   "payload": {
+    "step_id": "s3",
+    "reason": "预算耗尽，降级收尾",
+    "human_summary": "步骤「检查库存结构与缺货风险」因证据缺项降级收尾，未全量执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_69011eeb40ab492aad1fc3cbfe1c0da0",
+   "seq": 67,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": "s4",
+   "agent_role": "Analyst",
+   "type": "step.degraded",
+   "occurred_at": "2026-12-17T17:19:45.819168+00:00",
+   "payload": {
+    "step_id": "s4",
+    "reason": "预算耗尽，降级收尾",
+    "human_summary": "步骤「分析退款规模与原因」因证据缺项降级收尾，未全量执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f5fa301e259345ed9458a4d0ef38f86c",
+   "seq": 68,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": "s5",
+   "agent_role": "Analyst",
+   "type": "step.degraded",
+   "occurred_at": "2026-12-17T17:19:45.857484+00:00",
+   "payload": {
+    "step_id": "s5",
+    "reason": "预算耗尽，降级收尾",
+    "human_summary": "步骤「交叉分析并制定改进建议」因证据缺项降级收尾，未全量执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ed18551667284e49b660f99251831d6e",
+   "seq": 69,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": "s6",
+   "agent_role": "Reporter",
+   "type": "step.degraded",
+   "occurred_at": "2026-12-17T17:19:45.897251+00:00",
+   "payload": {
+    "step_id": "s6",
+    "reason": "预算耗尽，降级收尾",
+    "human_summary": "步骤「撰写经营复盘报告文本草稿」因证据缺项降级收尾，未全量执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_f3ce0532976d4b1fa94343a2fbef102d",
+   "seq": 70,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.updated",
+   "occurred_at": "2026-12-17T17:19:45.938498+00:00",
+   "payload": {
+    "plan_version": 2,
+    "steps": [
+     {
+      "step_id": "s1",
+      "title": "确认复盘范围与数据可用性",
+      "status": "degraded"
+     },
+     {
+      "step_id": "s2",
+      "title": "复盘订单表现与异常",
+      "status": "degraded"
+     },
+     {
+      "step_id": "s3",
+      "title": "检查库存结构与缺货风险",
+      "status": "degraded"
+     },
+     {
+      "step_id": "s4",
+      "title": "分析退款规模与原因",
+      "status": "degraded"
+     },
+     {
+      "step_id": "s5",
+      "title": "交叉分析并制定改进建议",
+      "status": "degraded"
+     },
+     {
+      "step_id": "s6",
+      "title": "撰写经营复盘报告文本草稿",
+      "status": "degraded"
+     }
+    ],
+    "changed_step_id": null,
+    "reason": "预算耗尽，降级收尾",
+    "item_id": "plan_run_7b441903cfcf4996"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d137f64d996642ba920082613ca57703",
+   "seq": 71,
+   "task_id": "task_665cd930bf454b62",
+   "run_id": "run_7b441903cfcf4996",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.completed",
+   "occurred_at": "2026-12-17T17:19:46.001269+00:00",
+   "payload": {
+    "from_status": "running",
+    "to_status": "completed",
+    "stop_reason": "budget_exceeded",
+    "completed_steps": [],
+    "result_quality": "partial",
+    "receipt": {
+     "conclusion": {
+      "claims": [
+       {
+        "text": "任务预算已耗尽，按已完成步骤（（无））与已收集证据（3 条）给出部分结论；未执行部分未下结论，可提高预算后重跑续完。",
+        "evidence_ids": [
+         "ev_59fce6ba94fc4826",
+         "ev_9dfe9a8d0e314d42",
+         "ev_997765840f754ad9"
+        ],
+        "level": "low",
+        "level_basis": [
+         "预算耗尽，结论基于已收集证据降级呈现"
+        ],
+        "weight": 1
+       }
+      ],
+      "gaps": [
+       {
+        "item": "预算耗尽，未执行步骤的结论缺失",
+        "cause": "任务预算（工具调用/步数/时长）已耗尽，结论步已优先产出降级结论",
+        "attempted_routes": [
+         "预算预留：stopped_for_conclusion"
+        ],
+        "entry": "agent-workbench",
+        "user_side": true
+       }
+      ],
+      "risks": [
+       {
+        "text": "未执行步骤的结论缺失，结论完整性受限",
+        "severity": "medium",
+        "issue_type": "budget_exceeded"
+       }
+      ]
+     },
+     "confidence": {
+      "level": "low",
+      "basis": [
+       "预算耗尽，基于已收集证据降级结论"
+      ]
+     },
+     "gaps": [
+      {
+       "item": "预算耗尽，未执行步骤的结论缺失",
+       "cause": "任务预算（工具调用/步数/时长）已耗尽，结论步已优先产出降级结论",
+       "attempted_routes": [
+        "预算预留：stopped_for_conclusion"
+       ],
+       "entry": "agent-workbench",
+       "user_side": true
+      }
+     ],
+     "touchpoints": {
+      "input": 0,
+      "approval": 0,
+      "auto_filled": 1
+     }
+    }
+   }
+  }
+ ]
+}

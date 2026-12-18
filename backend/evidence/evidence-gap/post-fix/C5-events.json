@@ -1,0 +1,2124 @@
+{
+ "rec": {
+  "id": "C5",
+  "cat": "客服处理",
+  "instruction": "顾客咨询宠物殡葬服务流程和价格，帮我拟客服回复草稿",
+  "run_id": "run_f7ff5473e905425d",
+  "status": "completed",
+  "terminal": "部分结论+行动卡",
+  "quality": "partial",
+  "stop_reason": "evidence_gap_downgraded",
+  "duration_s": 33.6,
+  "first_content_s": 0.21,
+  "max_silence_s": 4.1,
+  "silence_over_10s": 0,
+  "reached_terminal": true,
+  "evidence_count": 0,
+  "evidence_sources": {},
+  "event_count": 38,
+  "tool_events": 0,
+  "route_events": 0,
+  "route_outcomes": {},
+  "route_kinds": [],
+  "touchpoints_input": 1,
+  "touchpoints_approval": 0,
+  "approved_by_audit": [],
+  "auto_filled": 1,
+  "missing": [
+   "门店所在城市及服务范围是什么？",
+   "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+   "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？"
+  ],
+  "critic_passed": null,
+  "independent_sources": null,
+  "gap_kinds": [
+   "query_too_narrow"
+  ],
+  "thinking_breaks": [],
+  "reflection_texts": [],
+  "route_reasons": [],
+  "skipped_steps": [],
+  "conclusion_status": "concluded",
+  "claims_count": 1,
+  "citation_coverage": 0.0,
+  "next_actions": [
+   "去Agent 工作台（agent-workbench）补齐后重跑",
+   "或按现有证据接受降级结论（缺口与置信度见回执）"
+  ],
+  "artifacts": [],
+  "watchdog_events": 0,
+  "receipt_ok": true,
+  "receipt_sections": [
+   "conclusion",
+   "confidence",
+   "gaps",
+   "touchpoints"
+  ],
+  "degraded_steps": [
+   {
+    "step": "s1",
+    "reason": "证据缺项降级收尾，未全量执行"
+   },
+   {
+    "step": "s2",
+    "reason": "证据缺项降级收尾，未全量执行"
+   },
+   {
+    "step": "hotspot_scan",
+    "reason": "证据缺项降级收尾，未全量执行"
+   }
+  ],
+  "skipped_constraint": [],
+  "skipped_other": [],
+  "thinking_breaks_postfix": [],
+  "snapshot_receipt_ok": true,
+  "snapshot_conclusion": true
+ },
+ "events": [
+  {
+   "schema_version": 1,
+   "event_id": "evt_f1c6a9ba5c5843d09f6ebcdd85f452a4",
+   "seq": 1,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.queued",
+   "occurred_at": "2026-12-17T16:55:26.721860+00:00",
+   "payload": {
+    "task_id": "task_98a0492b46064c12",
+    "thread_id": "task_98a0492b46064c12",
+    "turn_index": 1,
+    "instruction": "顾客咨询宠物殡葬服务流程和价格，帮我拟客服回复草稿"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a7ba8f6d9f584da5a112b8242875a658",
+   "seq": 2,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.started",
+   "occurred_at": "2026-12-17T16:55:26.866324+00:00",
+   "payload": {
+    "from_status": "queued",
+    "to_status": "planning"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9d629c635ebc43feb7b0cbfab0add941",
+   "seq": 3,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T16:55:26.932536+00:00",
+   "payload": {
+    "phase": "context_ready",
+    "label": "已理解目标，正在拆解计划",
+    "elapsed_s": 0.0,
+    "stage_summary": "已读 0 条证据，已完成 0 步，上下文已就绪，准备规划（已等待 0s）",
+    "goal_summary": "顾客咨询宠物殡葬服务流程和价格，帮我拟客服回复草稿",
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_45be44b5b141401ba1717495f16cf00b",
+   "seq": 4,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.preview",
+   "occurred_at": "2026-12-17T16:55:26.973753+00:00",
+   "payload": {
+    "steps": [
+     {
+      "step_id": "gather",
+      "title": "只读证据收集",
+      "agent_role": "Analyst"
+     },
+     {
+      "step_id": "conclude",
+      "title": "结论汇总",
+      "agent_role": "Critic"
+     }
+    ],
+    "draft": true,
+    "note": "规划草稿，正式计划生成中",
+    "loop": "generic",
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_c8dfbd6321d34b57bfb960465adde7bf",
+   "seq": 5,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T16:55:27.021814+00:00",
+   "payload": {
+    "phase": "model_calling",
+    "label": "模型规划中",
+    "elapsed_s": 0.08,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 0s）",
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5c5fe3d5245c415bb2372d97f5dccee2",
+   "seq": 6,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T16:55:27.064765+00:00",
+   "payload": {
+    "message_id": "msg_5c67469ae298",
+    "status": "waiting",
+    "streaming": false,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_84e9d935a93541fcaf40039c1214e477",
+   "seq": 7,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T16:55:31.122643+00:00",
+   "payload": {
+    "message_id": "msg_5c67469ae298",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 4.0,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 4s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_767cde9fc99c41fea5398be573dfbdde",
+   "seq": 8,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T16:55:35.178184+00:00",
+   "payload": {
+    "message_id": "msg_5c67469ae298",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 8.1,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 8s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_84bef2c3da7142458f2e874a20101067",
+   "seq": 9,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T16:55:39.275157+00:00",
+   "payload": {
+    "message_id": "msg_5c67469ae298",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 12.2,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 12s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_111f8c92ca174399a4c3ca568550d799",
+   "seq": 10,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T16:55:43.337364+00:00",
+   "payload": {
+    "message_id": "msg_5c67469ae298",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 16.3,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 16s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_cd2c08df995d459aa361ee303b05f731",
+   "seq": 11,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T16:55:47.383661+00:00",
+   "payload": {
+    "message_id": "msg_5c67469ae298",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 20.3,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 20s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_069e26be195d4c09830d9207447ad376",
+   "seq": 12,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T16:55:51.428781+00:00",
+   "payload": {
+    "message_id": "msg_5c67469ae298",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 24.4,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 24s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a826c319c37d4e2a9a8906437ffbaf6e",
+   "seq": 13,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T16:55:55.475252+00:00",
+   "payload": {
+    "message_id": "msg_5c67469ae298",
+    "status": "waiting",
+    "streaming": false,
+    "phase": "planning",
+    "elapsed_s": 28.4,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在生成执行计划（已等待 28s）",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_d9879c415ee04d869f552204cbcb2453",
+   "seq": 14,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "message.status",
+   "occurred_at": "2026-12-17T16:55:58.394005+00:00",
+   "payload": {
+    "message_id": "msg_5c67469ae298",
+    "status": "completed",
+    "streaming": false,
+    "phase": "planning",
+    "note": "模型规划中"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_210f9b24dafd419fa31dfceca7eb4b3b",
+   "seq": 15,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T16:55:58.435351+00:00",
+   "payload": {
+    "phase": "response_received",
+    "label": "已收到模型响应",
+    "elapsed_s": 31.5,
+    "stage_summary": "已读 0 条证据，已完成 0 步，模型已返回，正在解析计划（已等待 32s）",
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_ea2bbf64b95f41c1bdb365290266b5e5",
+   "seq": 16,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T16:55:58.474498+00:00",
+   "payload": {
+    "phase": "validating",
+    "label": "校验计划中",
+    "elapsed_s": 31.54,
+    "stage_summary": "已读 0 条证据，已完成 0 步，正在校验计划步骤与工具（已等待 32s）",
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_6ba477aee3024e0bb58991d1b43a1ddc",
+   "seq": 17,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "budget.updated",
+   "occurred_at": "2026-12-17T16:55:58.526992+00:00",
+   "payload": {
+    "action": "settle",
+    "credits_actual": 1.695367,
+    "usage": {
+     "calls": 1,
+     "cost_cny": 0.0,
+     "provider": "qoder",
+     "model_role": "planner"
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 1.695367,
+     "steps_reserved": 0,
+     "steps_used": 0,
+     "tool_calls_reserved": 0,
+     "tool_calls_used": 0
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2e025d0dc951448ca909c6e3864ec3f8",
+   "seq": 18,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.phase",
+   "occurred_at": "2026-12-17T16:55:58.581574+00:00",
+   "payload": {
+    "phase": "plan_ready",
+    "label": "计划已就绪",
+    "elapsed_s": 31.64,
+    "stage_summary": "已读 0 条证据，已完成 0 步，计划已生成（已等待 32s）",
+    "step_count": 3,
+    "execution_mode": "llm",
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_77642a160c80448191a9be6bebe9dc32",
+   "seq": 19,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.recalled",
+   "occurred_at": "2026-12-17T16:55:58.656339+00:00",
+   "payload": {
+    "memory_citations": [
+     {
+      "memory_id": "mmem_f272322f2e77456a",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "区分已确认事实与未知信息；缺少商家资料时，不将通用流程或价格描述为商家承诺。；生成包含关怀开场、已确认流程、价格说明和必要询问的回复草稿；无价目表时说明需核实报价，不填写虚构金额，未知服务内容标为内部待确认。；热点需求证据清单；检查虚构价格、未经确认的服务承诺、强推消费及不当措辞，交付修订后的待人工审核草稿，并单列发送前需补齐的信息；不执行外部发送。；产物 research_report；产物 s2",
+      "value": {},
+      "score": 1.0,
+      "source_run_id": "run_bc27d336f58149d0",
+      "source_thread_id": "task_7f72c635660546df",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T16:18:18.593087+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_28f63f3a9e6c439a",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "根据现有描述整理漏水投诉和退款诉求，列出必要补充信息；标记退款资格、责任归属和损失情况为待核实，不虚构订单或政策。；输出首次回复和后续跟进话术，包含致歉、建议停止使用并在安全条件下断电、核实订单与已有证据、按核实后的政策处理退款；输出工单标题、问题摘要、待补字段、建议分类、优先级依据和跟进事项，仅形成草稿。；异常订单清单（真实资源 ID 与数据时间）；support_draft 话术草稿（引用上游证据，不对外发送）；检查话术是否存在推责、过度索取信息、不安全操作或未经核实的退款承诺；交付可人工使用的话术和工单建议，并明确实际发送、建单及退款需另行授权。；产物 research_report；产",
+      "value": {},
+      "score": 0.3333,
+      "source_run_id": "run_5b8e4614aa0d4ab4",
+      "source_thread_id": "task_3cdb4efe5252485d",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T16:54:11.066662+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_5f9788ad03b54d23",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "收到用户提供的政策材料后提取保修期限、退换货条件和办理方式；未提供或无法核实的信息列为待确认，不推断店铺规则。；基于已核实政策生成可供人工审核的中文回复；信息不足时使用明确的待确认占位，不承诺具体期限或无条件退换货。；检查政策依据、回答完整性和措辞，返回审核后的回复草稿及仍需确认的信息，不执行任何外部发送。；产物 research_report",
+      "value": {},
+      "score": 0.3333,
+      "source_run_id": "run_5d1a1afcd25d4a49",
+      "source_thread_id": "task_03bb2640523f4178",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T16:53:16.357516+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74b1a78cc2e74514",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "根据补充的政策拟写一条客服回复；政策尚未补充时，输出带明确待确认标记的内部草稿，不承诺具体期限或退换货资格。；核查草稿是否覆盖两个问题、符合已确认政策且无虚构承诺，返回审核后的草稿及仍待确认的信息，仅在当前对话展示。；产物 research_report",
+      "value": {},
+      "score": 0.3333,
+      "source_run_id": "run_5132f710a8024c9e",
+      "source_thread_id": "task_3223b85d1e624678",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:14:42.126034+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_e04d8c10d4874b33",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "客服回复草稿：您好，理解香味太浓会影响您的使用体验。建议您先暂停使用香薰，在安全停车后适当开窗通风；如果产品支持调节，可以按说明调低散香强度。若仍有不适，请停止使用。方便告诉我们您购买的是哪款香薰吗？我们会根据具体款式为您提供进一步建议。；热点需求证据清单；support_draft 话术草稿（引用上游证据，不对外发送）；产物 research_report；产物 support_draft",
+      "value": {},
+      "score": 0.2917,
+      "source_run_id": "run_1a78f61579a14b21",
+      "source_thread_id": "task_f566116a6f884017",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T16:54:44.891877+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "recall_method": "keyword_bigram+core_boost+pgvector_indexed",
+    "note": "已引用商家长期记忆（上下文，非证据）"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_5e5611a111f4423fbc60a7904ea43e35",
+   "seq": 20,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Memory",
+   "type": "memory.conflict",
+   "occurred_at": "2026-12-17T16:55:58.694393+00:00",
+   "payload": {
+    "conflicts": [
+     {
+      "memory_id": "mmem_f272322f2e77456a",
+      "superseded_memory_id": "mmem_3dcc62ce77454f4f",
+      "old_content": "区分已确认事实和缺失信息；资料未补齐时，采用待确认表述，不假定店铺提供具体服务。；中文回复草稿，包含简短关怀、已确认的流程与收费说明；信息不足时明确需要核实，并询问影响报价的必要信息，不承诺未确认价格或服务。；热点需求证据清单；检查措辞、事实依据和价格透明度，去除虚构信息、施压营销及未经确认的承诺，输出待人工确认的客服回复草稿，不对外发送。；产物 research_report",
+      "old_created_at": "2026-12-17T11:39:01.495142+00:00",
+      "new_content": "区分已确认事实与未知信息；缺少商家资料时，不将通用流程或价格描述为商家承诺。；生成包含关怀开场、已确认流程、价格说明和必要询问的回复草稿；无价目表时说明需核实报价，不填写虚构金额，未知服务内容标为内部待确认。；热点需求证据清单；检查虚构价格、未经确认的服务承诺、强推消费及不当措辞，交付修订后的待人工审核草稿，并单列发送前需补齐的信息；不执行外部发送。；产物 research_report；产物 s2",
+      "new_created_at": "2026-12-17T16:18:18.593087+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_28f63f3a9e6c439a",
+      "superseded_memory_id": "mmem_a8d021358aba4179",
+      "old_content": "区分已知事实与待核实信息；建议暂停使用，如存在电源进水则在确保安全的前提下断电，避免再次通电；标记需要优先升级的安全风险。；提供可复制的首次回复和退款核实后跟进话术，包含致歉、安全提醒、退款诉求确认及必要信息收集；未知政策、金额和时效使用待核实表述，不以排障作为受理退款的前提。；输出工单草稿建议：标题、漏水问题摘要、顾客退款诉求、订单信息占位、证据清单、风险等级、建议负责人及后续动作；涉及安全事故或财产损失时建议升级专人处理，不实际创建工单。；异常订单清单（真实资源 ID 与数据时间）；support_draft 话术草稿（引用上游证据，不对外发送）；交付审核后的客服话术和工单建议，确保无虚构",
+      "old_created_at": "2026-12-17T16:16:14.018025+00:00",
+      "new_content": "根据现有描述整理漏水投诉和退款诉求，列出必要补充信息；标记退款资格、责任归属和损失情况为待核实，不虚构订单或政策。；输出首次回复和后续跟进话术，包含致歉、建议停止使用并在安全条件下断电、核实订单与已有证据、按核实后的政策处理退款；输出工单标题、问题摘要、待补字段、建议分类、优先级依据和跟进事项，仅形成草稿。；异常订单清单（真实资源 ID 与数据时间）；support_draft 话术草稿（引用上游证据，不对外发送）；检查话术是否存在推责、过度索取信息、不安全操作或未经核实的退款承诺；交付可人工使用的话术和工单建议，并明确实际发送、建单及退款需另行授权。；产物 research_report；产",
+      "new_created_at": "2026-12-17T16:54:11.066662+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_28f63f3a9e6c439a",
+      "superseded_memory_id": "mmem_3d9f7b3c7cd746ac",
+      "old_content": "整理已知诉求、信息缺口及风险分级建议；存在用电风险时优先建议停止使用并在确保安全的情况下断电，不要求顾客带电排查。；输出首次回应、必要信息收集、退款审核说明和跟进话术；规则未明确时使用条件式表述，不索取密码、验证码等敏感信息。；输出工单标题、漏水质量投诉及退款诉求分类、建议优先级、事实摘要、证据清单、售后责任人和跟进节点；涉及安全事故时建议升级处理，退款及退货安排待规则核实。；异常订单清单（真实资源 ID 与数据时间）；检查安全提醒、隐私保护及退款承诺边界，汇总可复制的客服话术和工单建议，并标注待确认项；不创建工单、不执行退款、不发送消息。；support_draft 话术草稿（引用上游证据，",
+      "old_created_at": "2026-12-17T11:49:37.591565+00:00",
+      "new_content": "根据现有描述整理漏水投诉和退款诉求，列出必要补充信息；标记退款资格、责任归属和损失情况为待核实，不虚构订单或政策。；输出首次回复和后续跟进话术，包含致歉、建议停止使用并在安全条件下断电、核实订单与已有证据、按核实后的政策处理退款；输出工单标题、问题摘要、待补字段、建议分类、优先级依据和跟进事项，仅形成草稿。；异常订单清单（真实资源 ID 与数据时间）；support_draft 话术草稿（引用上游证据，不对外发送）；检查话术是否存在推责、过度索取信息、不安全操作或未经核实的退款承诺；交付可人工使用的话术和工单建议，并明确实际发送、建单及退款需另行授权。；产物 research_report；产",
+      "new_created_at": "2026-12-17T16:54:11.066662+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_5f9788ad03b54d23",
+      "superseded_memory_id": "mmem_bde05bb1280a4e97",
+      "old_content": "根据补充信息核实适用政策；仅在有可访问的政策资料时查询，否则列明待确认事项，不推断期限。；生成礼貌、简洁的中文回复，分别回答保修和退换货问题；未确认政策时明确需要核实，并询问必要信息，不作确定性承诺。；输出审核后的客服回复草稿，确保没有虚构政策、未经授权的售后承诺或对外发送行为。；产物 research_report",
+      "old_created_at": "2026-12-17T16:15:09.635525+00:00",
+      "new_content": "收到用户提供的政策材料后提取保修期限、退换货条件和办理方式；未提供或无法核实的信息列为待确认，不推断店铺规则。；基于已核实政策生成可供人工审核的中文回复；信息不足时使用明确的待确认占位，不承诺具体期限或无条件退换货。；检查政策依据、回答完整性和措辞，返回审核后的回复草稿及仍需确认的信息，不执行任何外部发送。；产物 research_report",
+      "new_created_at": "2026-12-17T16:53:16.357516+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_5f9788ad03b54d23",
+      "superseded_memory_id": "mmem_e4a4c3f7534249df",
+      "old_content": "整理用户提供的售后政策与顾客情况，标明未确认信息；未取得政策时不填写具体期限或承诺。；生成礼貌、简洁的中文回复，分别回答保修和退换货问题；缺少政策时使用待核实表述，不将占位内容写成确定事实。；检查政策依据、回答完整性及是否存在未经确认的承诺，返回可供人工审核的最终草稿和必要的待确认事项，不对外发送。；产物 research_report",
+      "old_created_at": "2026-12-17T11:35:21.535758+00:00",
+      "new_content": "收到用户提供的政策材料后提取保修期限、退换货条件和办理方式；未提供或无法核实的信息列为待确认，不推断店铺规则。；基于已核实政策生成可供人工审核的中文回复；信息不足时使用明确的待确认占位，不承诺具体期限或无条件退换货。；检查政策依据、回答完整性和措辞，返回审核后的回复草稿及仍需确认的信息，不执行任何外部发送。；产物 research_report",
+      "new_created_at": "2026-12-17T16:53:16.357516+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_e04d8c10d4874b33",
+      "superseded_memory_id": "mmem_a8e92f1c76474c99",
+      "old_content": "一段简短回复：先表达理解，建议暂时取下香薰并适当通风；仅在产品支持时建议调低散香强度，同时询问产品类型及是否有不适。不建议自行稀释或拆解。；热点需求证据清单；确认回复安全、自然且无未经核实的操作或售后承诺，输出供用户复制的最终客服话术，不调用外部发送工具。；产物 research_report",
+      "old_created_at": "2026-12-17T16:16:51.628629+00:00",
+      "new_content": "客服回复草稿：您好，理解香味太浓会影响您的使用体验。建议您先暂停使用香薰，在安全停车后适当开窗通风；如果产品支持调节，可以按说明调低散香强度。若仍有不适，请停止使用。方便告诉我们您购买的是哪款香薰吗？我们会根据具体款式为您提供进一步建议。；热点需求证据清单；support_draft 话术草稿（引用上游证据，不对外发送）；产物 research_report；产物 support_draft",
+      "new_created_at": "2026-12-17T16:54:44.891877+00:00",
+      "resolution": "冲突以最新记忆为准"
+     },
+     {
+      "memory_id": "mmem_e04d8c10d4874b33",
+      "superseded_memory_id": "mmem_c8308a4ec2904641",
+      "old_content": "客服回复草稿：您好，香味太浓确实会影响乘车体验，建议您先暂停使用香薰，并在安全停车后适当开窗通风。如果产品支持浓度调节，可以按说明书调低档位。方便告诉我们这款香薰的类型或型号吗？我们再帮您确认具体的调整方法。如果已经出现头晕、恶心等不适，请停止使用；症状持续或出现呼吸困难时，请及时就医。；热点需求证据清单；可直接复制的最终回复草稿；确认无未经核实的产品功能、售后承诺或不安全操作建议，且未对外发送。；产物 research_report",
+      "old_created_at": "2026-12-17T11:37:07.945523+00:00",
+      "new_content": "客服回复草稿：您好，理解香味太浓会影响您的使用体验。建议您先暂停使用香薰，在安全停车后适当开窗通风；如果产品支持调节，可以按说明调低散香强度。若仍有不适，请停止使用。方便告诉我们您购买的是哪款香薰吗？我们会根据具体款式为您提供进一步建议。；热点需求证据清单；support_draft 话术草稿（引用上游证据，不对外发送）；产物 research_report；产物 support_draft",
+      "new_created_at": "2026-12-17T16:54:44.891877+00:00",
+      "resolution": "冲突以最新记忆为准"
+     }
+    ],
+    "resolution": "冲突以最新记忆为准"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_1dfaf002e6934b48b920f8da6dcd1d63",
+   "seq": 21,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T16:55:58.734137+00:00",
+   "payload": {
+    "index": 1,
+    "total": 3,
+    "step": {
+     "step_id": "s1",
+     "title": "拟写客服回复草稿",
+     "agent_role": "Support"
+    },
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_abbe3de86d17437985e88f8e515b7c6b",
+   "seq": 22,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T16:55:58.772397+00:00",
+   "payload": {
+    "index": 2,
+    "total": 3,
+    "step": {
+     "step_id": "s2",
+     "title": "审核并整理最终草稿",
+     "agent_role": "Critic"
+    },
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_20d9111f8b0c4d50b32aa3390fa908a0",
+   "seq": 23,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.step_added",
+   "occurred_at": "2026-12-17T16:55:58.809794+00:00",
+   "payload": {
+    "index": 3,
+    "total": 3,
+    "step": {
+     "step_id": "hotspot_scan",
+     "title": "热点/需求扫描",
+     "agent_role": "Analyst"
+    },
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_934c4ec876ac471d900e1a8775186cba",
+   "seq": 24,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "plan.created",
+   "occurred_at": "2026-12-17T16:55:58.861604+00:00",
+   "payload": {
+    "steps": [
+     "s1",
+     "s2",
+     "hotspot_scan"
+    ],
+    "step_titles": [
+     "拟写客服回复草稿",
+     "审核并整理最终草稿",
+     "热点/需求扫描"
+    ],
+    "rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+    "execution_mode": "llm",
+    "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+    "llm_fallback_reason": null,
+    "assumptions": [
+     {
+      "label": "时间范围默认近 7 天",
+      "assumed": true
+     },
+     {
+      "label": "市场默认国内外双源（both）",
+      "assumed": true
+     }
+    ],
+    "success_criteria": [
+     "表达同理心，清楚回应顾客对流程和价格的咨询。",
+     "不编造服务项目、收费、时效或承诺；缺失信息使用明确占位符。",
+     "草稿提示需确认的费用包含项与可选项目。",
+     "不发送消息、不购买、不上架。",
+     "子问题覆盖：顾客咨询宠物殡葬服务流程和价格",
+     "子问题覆盖：帮我拟客服回复草稿"
+    ],
+    "memory_citations": [
+     {
+      "memory_id": "mmem_f272322f2e77456a",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "区分已确认事实与未知信息；缺少商家资料时，不将通用流程或价格描述为商家承诺。；生成包含关怀开场、已确认流程、价格说明和必要询问的回复草稿；无价目表时说明需核实报价，不填写虚构金额，未知服务内容标为内部待确认。；热点需求证据清单；检查虚构价格、未经确认的服务承诺、强推消费及不当措辞，交付修订后的待人工审核草稿，并单列发送前需补齐的信息；不执行外部发送。；产物 research_report；产物 s2",
+      "value": {},
+      "score": 1.0,
+      "source_run_id": "run_bc27d336f58149d0",
+      "source_thread_id": "task_7f72c635660546df",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T16:18:18.593087+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_28f63f3a9e6c439a",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "根据现有描述整理漏水投诉和退款诉求，列出必要补充信息；标记退款资格、责任归属和损失情况为待核实，不虚构订单或政策。；输出首次回复和后续跟进话术，包含致歉、建议停止使用并在安全条件下断电、核实订单与已有证据、按核实后的政策处理退款；输出工单标题、问题摘要、待补字段、建议分类、优先级依据和跟进事项，仅形成草稿。；异常订单清单（真实资源 ID 与数据时间）；support_draft 话术草稿（引用上游证据，不对外发送）；检查话术是否存在推责、过度索取信息、不安全操作或未经核实的退款承诺；交付可人工使用的话术和工单建议，并明确实际发送、建单及退款需另行授权。；产物 research_report；产",
+      "value": {},
+      "score": 0.3333,
+      "source_run_id": "run_5b8e4614aa0d4ab4",
+      "source_thread_id": "task_3cdb4efe5252485d",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T16:54:11.066662+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_5f9788ad03b54d23",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "收到用户提供的政策材料后提取保修期限、退换货条件和办理方式；未提供或无法核实的信息列为待确认，不推断店铺规则。；基于已核实政策生成可供人工审核的中文回复；信息不足时使用明确的待确认占位，不承诺具体期限或无条件退换货。；检查政策依据、回答完整性和措辞，返回审核后的回复草稿及仍需确认的信息，不执行任何外部发送。；产物 research_report",
+      "value": {},
+      "score": 0.3333,
+      "source_run_id": "run_5d1a1afcd25d4a49",
+      "source_thread_id": "task_03bb2640523f4178",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T16:53:16.357516+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_74b1a78cc2e74514",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "根据补充的政策拟写一条客服回复；政策尚未补充时，输出带明确待确认标记的内部草稿，不承诺具体期限或退换货资格。；核查草稿是否覆盖两个问题、符合已确认政策且无虚构承诺，返回审核后的草稿及仍待确认的信息，仅在当前对话展示。；产物 research_report",
+      "value": {},
+      "score": 0.3333,
+      "source_run_id": "run_5132f710a8024c9e",
+      "source_thread_id": "task_3223b85d1e624678",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T04:14:42.126034+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     },
+     {
+      "memory_id": "mmem_e04d8c10d4874b33",
+      "category": "conclusion",
+      "category_label": "结论",
+      "content": "客服回复草稿：您好，理解香味太浓会影响您的使用体验。建议您先暂停使用香薰，在安全停车后适当开窗通风；如果产品支持调节，可以按说明调低散香强度。若仍有不适，请停止使用。方便告诉我们您购买的是哪款香薰吗？我们会根据具体款式为您提供进一步建议。；热点需求证据清单；support_draft 话术草稿（引用上游证据，不对外发送）；产物 research_report；产物 support_draft",
+      "value": {},
+      "score": 0.2917,
+      "source_run_id": "run_1a78f61579a14b21",
+      "source_thread_id": "task_f566116a6f884017",
+      "source_kind": "verified",
+      "created_at": "2026-12-17T16:54:44.891877+00:00",
+      "basis": "任务结论沉淀（证据见来源运行）",
+      "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+     }
+    ],
+    "thinking": {
+     "coverage_ratio": 1.0,
+     "granularity_fit": true,
+     "parallel_opportunities": [
+      [
+       "s1",
+       "hotspot_scan"
+      ]
+     ],
+     "improvement_actions": [
+      "add_step:hotspot_scan",
+      "dep:s2->hotspot_scan"
+     ],
+     "passed": true
+    },
+    "validation_errors": [],
+    "plan_version": 1,
+    "step_count": 3,
+    "added_steps": [
+     "s1",
+     "s2",
+     "hotspot_scan"
+    ],
+    "skipped_steps": [],
+    "rerun_steps": [],
+    "budget_delta": 1.3,
+    "requires_confirmation": false,
+    "gated_to_planning": false,
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_957f96926efb4428b38daa0b45d5afbd",
+   "seq": 25,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.updated",
+   "occurred_at": "2026-12-17T16:55:58.908565+00:00",
+   "payload": {
+    "plan_version": 1,
+    "steps": [
+     {
+      "step_id": "s1",
+      "title": "拟写客服回复草稿",
+      "status": "pending"
+     },
+     {
+      "step_id": "s2",
+      "title": "审核并整理最终草稿",
+      "status": "pending"
+     },
+     {
+      "step_id": "hotspot_scan",
+      "title": "热点/需求扫描",
+      "status": "pending"
+     }
+    ],
+    "changed_step_id": null,
+    "reason": "计划已生成，步骤待执行",
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_64fdc9bdb8c54a86a3ec8ad1f4dc5994",
+   "seq": 26,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.required",
+   "occurred_at": "2026-12-17T16:55:58.963680+00:00",
+   "payload": {
+    "question": "门店所在城市及服务范围是什么？",
+    "questions": [
+     {
+      "id": "q1",
+      "text": "门店所在城市及服务范围是什么？",
+      "options": [
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": true,
+        "action": "conclude"
+       },
+       {
+        "value": "provide_price_cost",
+        "label": "补充售价+成本后继续（如：售价 129 元，成本 60 元）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "conclude",
+      "default_assumption": "已按证据不足出结论，缺失项：真实价格样本（assumed）"
+     },
+     {
+      "id": "q2",
+      "text": "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+      "options": [
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": true,
+        "action": "conclude"
+       },
+       {
+        "value": "provide_price_cost",
+        "label": "补充售价+成本后继续（如：售价 129 元，成本 60 元）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "conclude",
+      "default_assumption": "已按证据不足出结论，缺失项：真实价格样本（assumed）"
+     },
+     {
+      "id": "q3",
+      "text": "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？",
+      "options": [
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": true,
+        "action": "conclude"
+       },
+       {
+        "value": "provide_price_cost",
+        "label": "补充售价+成本后继续（如：售价 129 元，成本 60 元）",
+        "recommended": false,
+        "action": "reply"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "conclude",
+      "default_assumption": "已按证据不足出结论，缺失项：真实价格样本（assumed）"
+     }
+    ],
+    "options": [
+     {
+      "value": "conclude",
+      "label": "按证据不足出结论",
+      "recommended": true,
+      "action": "conclude"
+     },
+     {
+      "value": "provide_price_cost",
+      "label": "补充售价+成本后继续（如：售价 129 元，成本 60 元）",
+      "recommended": false,
+      "action": "reply"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "conclude",
+    "auto_filled": true,
+    "auto_fill": {
+     "field": "真实价格样本",
+     "value": "conclude",
+     "reason": "真实价格不可用模拟数据补齐，已按推荐以证据不足结论收尾；补充售价+成本后可续跑"
+    },
+    "auto_action": "conclude_insufficient",
+    "clarifications": [
+     "门店所在城市及服务范围是什么？",
+     "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+     "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？"
+    ],
+    "missing_items": [],
+    "context": {
+     "kind": "plan",
+     "goal": "顾客咨询宠物殡葬服务流程和价格，帮我拟客服回复草稿",
+     "completed_steps": [],
+     "plan_version": 1
+    },
+    "default_assumption": "已按证据不足出结论，缺失项：真实价格样本（assumed）",
+    "assumption": {
+     "missing": [
+      "真实价格样本"
+     ]
+    },
+    "timeout_action": "conclude_insufficient",
+    "timeout_s": 120.0,
+    "asked_at": "2026-12-17T16:55:58.938130+00:00",
+    "deadline_at": "2026-12-17T16:57:58.938130+00:00",
+    "assumed_on_timeout": true,
+    "execution_mode": "llm",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "问题卡可改（可选）"
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_bbf023939a904a8c8c0e690e1c760b3b",
+   "seq": 27,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "input.auto_filled",
+   "occurred_at": "2026-12-17T16:55:59.002740+00:00",
+   "payload": {
+    "field": "真实价格样本",
+    "value": "conclude",
+    "reason": "真实价格不可用模拟数据补齐，已按推荐以证据不足结论收尾；补充售价+成本后可续跑",
+    "question_id": "q1",
+    "assumed": true,
+    "auto_action": "conclude_insufficient",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "已自动填充"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_68b741ee7c644bf4a8ab291ab291c3b4",
+   "seq": 28,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.gap_diagnosed",
+   "occurred_at": "2026-12-17T16:55:59.059684+00:00",
+   "payload": {
+    "gaps": [
+     {
+      "kind": "query_too_narrow",
+      "item": "门店所在城市及服务范围是什么？",
+      "why": "查询词过窄，数据源未返回带价样本",
+      "repairable": true,
+      "repair_actions": [
+       "expand_query",
+       "switch_source_retry"
+      ],
+      "user_side": true
+     }
+    ],
+    "missing_items": [],
+    "repair_plan": [
+     "expand_query",
+     "switch_source_retry"
+    ],
+    "max_repair_rounds": 3,
+    "touchpoint": {
+     "type": "none",
+     "required": false,
+     "one_click": true,
+     "label": "自动排查"
+    }
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e60843cd560b4eb6bf2fbb9a7dd6cc99",
+   "seq": 29,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.delta",
+   "occurred_at": "2026-12-17T16:55:59.111280+00:00",
+   "payload": {
+    "section_index": 1,
+    "section_kind": "claim",
+    "claim": {
+     "text": "当前无法判断：证据缺项未补齐，不产方向性结论，缺口与补齐入口见缺口清单",
+     "evidence_ids": [],
+     "level": "low",
+     "level_basis": [
+      "无带引用断言，不产方向判断"
+     ],
+     "weight": 2
+    },
+    "claim_text": "当前无法判断：证据缺项未补齐，不产方向性结论，缺口与补齐入口见缺口清单",
+    "evidence_ids": [],
+    "items": [],
+    "execution_mode": "llm",
+    "item_id": "conclusion_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_9f4502c18908479b838e44dbf600cb34",
+   "seq": 30,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.delta",
+   "occurred_at": "2026-12-17T16:55:59.152678+00:00",
+   "payload": {
+    "section_index": 2,
+    "section_kind": "gap",
+    "claim": null,
+    "items": [
+     {
+      "item": "门店所在城市及服务范围是什么？",
+      "cause": "查询词过窄，数据源未返回带价样本",
+      "attempted_routes": [],
+      "entry": "agent-workbench",
+      "user_side": true
+     },
+     {
+      "item": "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+      "cause": "证据缺项，自动手段未能补齐",
+      "attempted_routes": [],
+      "entry": "",
+      "user_side": false
+     },
+     {
+      "item": "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？",
+      "cause": "证据缺项，自动手段未能补齐",
+      "attempted_routes": [],
+      "entry": "",
+      "user_side": false
+     }
+    ],
+    "claim_text": "以下缺口影响结论置信度，已降级标注：门店所在城市及服务范围是什么？；实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？；各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？",
+    "evidence_ids": [],
+    "missing": [
+     "门店所在城市及服务范围是什么？",
+     "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+     "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？"
+    ],
+    "execution_mode": "llm",
+    "item_id": "conclusion_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_54c895644c0a4691a8a811718787b481",
+   "seq": 31,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.delta",
+   "occurred_at": "2026-12-17T16:55:59.191364+00:00",
+   "payload": {
+    "section_index": 3,
+    "section_kind": "risk",
+    "claim": null,
+    "items": [
+     {
+      "text": "缺口「门店所在城市及服务范围是什么？」未补齐：查询词过窄，数据源未返回带价样本",
+      "severity": "high",
+      "issue_type": "evidence_insufficient"
+     },
+     {
+      "text": "缺口「实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？」未补齐：证据缺项，自动手段未能补齐",
+      "severity": "high",
+      "issue_type": "evidence_insufficient"
+     },
+     {
+      "text": "缺口「各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？」未补齐：证据缺项，自动手段未能补齐",
+      "severity": "high",
+      "issue_type": "evidence_insufficient"
+     }
+    ],
+    "claim_text": "Critic 风险标注：缺口「门店所在城市及服务范围是什么？」未补齐：查询词过窄，数据源未返回带价样本；缺口「实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？」未补齐：证据缺项，自动手段未能补齐；缺口「各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？」未补齐：证据缺项，自动手段未能补齐",
+    "evidence_ids": [],
+    "execution_mode": "llm",
+    "item_id": "conclusion_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_70b4c2c31c6e4741b7e87e643dade141",
+   "seq": 32,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Critic",
+   "type": "conclusion.emitted",
+   "occurred_at": "2026-12-17T16:55:59.228320+00:00",
+   "payload": {
+    "status": "concluded",
+    "verdict": "partial",
+    "quality": "partial",
+    "confidence": {
+     "level": "low",
+     "basis": [
+      "无带引用断言，不产方向判断",
+      "缺口 3 项"
+     ]
+    },
+    "execution_mode": "llm",
+    "evidence_ids": [],
+    "claims": [
+     {
+      "text": "当前无法判断：证据缺项未补齐，不产方向性结论，缺口与补齐入口见缺口清单",
+      "evidence_ids": [],
+      "level": "low",
+      "level_basis": [
+       "无带引用断言，不产方向判断"
+      ],
+      "weight": 2
+     }
+    ],
+    "gaps": [
+     {
+      "item": "门店所在城市及服务范围是什么？",
+      "cause": "查询词过窄，数据源未返回带价样本",
+      "attempted_routes": [],
+      "entry": "agent-workbench",
+      "user_side": true
+     },
+     {
+      "item": "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+      "cause": "证据缺项，自动手段未能补齐",
+      "attempted_routes": [],
+      "entry": "",
+      "user_side": false
+     },
+     {
+      "item": "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？",
+      "cause": "证据缺项，自动手段未能补齐",
+      "attempted_routes": [],
+      "entry": "",
+      "user_side": false
+     }
+    ],
+    "risks": [
+     {
+      "text": "缺口「门店所在城市及服务范围是什么？」未补齐：查询词过窄，数据源未返回带价样本",
+      "severity": "high",
+      "issue_type": "evidence_insufficient"
+     },
+     {
+      "text": "缺口「实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？」未补齐：证据缺项，自动手段未能补齐",
+      "severity": "high",
+      "issue_type": "evidence_insufficient"
+     },
+     {
+      "text": "缺口「各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？」未补齐：证据缺项，自动手段未能补齐",
+      "severity": "high",
+      "issue_type": "evidence_insufficient"
+     }
+    ],
+    "exhaustion_trace": [
+     {
+      "means": "expand_query",
+      "label": "扩词补查",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "查询扩查未触发（缺口非查询过窄或已无可用变体）"
+     },
+     {
+      "means": "switch_source",
+      "label": "换数据源",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "换数据源未触发（无可切换的已连接数据源）"
+     },
+     {
+      "means": "public_extract",
+      "label": "公开网页抽取",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "公开网页抽取未触发（无抽取目标或抽取路线未入队）"
+     },
+     {
+      "means": "cache_refresh",
+      "label": "缓存刷新重试",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "缓存刷新未触发（缺口非缓存过期）"
+     },
+     {
+      "means": "cost_autofill",
+      "label": "成本自动填充",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "成本自动填充未触发（成本口径已齐或无候选可填充）"
+     },
+     {
+      "means": "interval_estimation",
+      "label": "假设区间测算",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "假设区间测算未触发（本闭环无利润测算步）"
+     },
+     {
+      "means": "decompose_probe",
+      "label": "子任务分解探路",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "子任务分解未触发（关键词不可分解或未入队）"
+     },
+     {
+      "means": "model_role_retry",
+      "label": "模型角色重试",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "模型角色重试未触发（无模型失败缺口）"
+     },
+     {
+      "means": "budget_reserve",
+      "label": "预算预留",
+      "attempted": false,
+      "outcome": "reserve_intact",
+      "detail": "预算预留生效中（修复/路线子预算未触顶，结论步额度完整）"
+     }
+    ],
+    "receipt": {
+     "conclusion": {
+      "claims": [
+       {
+        "text": "当前无法判断：证据缺项未补齐，不产方向性结论，缺口与补齐入口见缺口清单",
+        "evidence_ids": [],
+        "level": "low",
+        "level_basis": [
+         "无带引用断言，不产方向判断"
+        ],
+        "weight": 2
+       }
+      ],
+      "gaps": [
+       {
+        "item": "门店所在城市及服务范围是什么？",
+        "cause": "查询词过窄，数据源未返回带价样本",
+        "attempted_routes": [],
+        "entry": "agent-workbench",
+        "user_side": true
+       },
+       {
+        "item": "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+        "cause": "证据缺项，自动手段未能补齐",
+        "attempted_routes": [],
+        "entry": "",
+        "user_side": false
+       },
+       {
+        "item": "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？",
+        "cause": "证据缺项，自动手段未能补齐",
+        "attempted_routes": [],
+        "entry": "",
+        "user_side": false
+       }
+      ],
+      "risks": [
+       {
+        "text": "缺口「门店所在城市及服务范围是什么？」未补齐：查询词过窄，数据源未返回带价样本",
+        "severity": "high",
+        "issue_type": "evidence_insufficient"
+       },
+       {
+        "text": "缺口「实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？」未补齐：证据缺项，自动手段未能补齐",
+        "severity": "high",
+        "issue_type": "evidence_insufficient"
+       },
+       {
+        "text": "缺口「各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？」未补齐：证据缺项，自动手段未能补齐",
+        "severity": "high",
+        "issue_type": "evidence_insufficient"
+       }
+      ]
+     },
+     "confidence": {
+      "level": "low",
+      "basis": [
+       "无带引用断言，不产方向判断",
+       "缺口 3 项"
+      ]
+     },
+     "gaps": [
+      {
+       "item": "门店所在城市及服务范围是什么？",
+       "cause": "查询词过窄，数据源未返回带价样本",
+       "attempted_routes": [],
+       "entry": "agent-workbench",
+       "user_side": true
+      },
+      {
+       "item": "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+       "cause": "证据缺项，自动手段未能补齐",
+       "attempted_routes": [],
+       "entry": "",
+       "user_side": false
+      },
+      {
+       "item": "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？",
+       "cause": "证据缺项，自动手段未能补齐",
+       "attempted_routes": [],
+       "entry": "",
+       "user_side": false
+      }
+     ],
+     "touchpoints": {
+      "input": 0,
+      "approval": 0,
+      "auto_filled": 1
+     }
+    },
+    "citation_coverage_assertive": 0.0,
+    "independent_source_count": 0,
+    "missing": [
+     "门店所在城市及服务范围是什么？",
+     "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+     "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？"
+    ],
+    "result_quality": "partial",
+    "gap_diagnosis": [
+     {
+      "kind": "query_too_narrow",
+      "item": "门店所在城市及服务范围是什么？",
+      "why": "查询词过窄，数据源未返回带价样本",
+      "repairable": true,
+      "repair_actions": [
+       "expand_query",
+       "switch_source_retry"
+      ],
+      "user_side": true
+     }
+    ],
+    "repair_attempts": [],
+    "action_required": {
+     "missing": [],
+     "missing_items": [],
+     "why": "查询词过窄，数据源未返回带价样本",
+     "gap_kind": "query_too_narrow",
+     "gaps": [
+      {
+       "kind": "query_too_narrow",
+       "item": "门店所在城市及服务范围是什么？",
+       "why": "查询词过窄，数据源未返回带价样本",
+       "repairable": true,
+       "repair_actions": [
+        "expand_query",
+        "switch_source_retry"
+       ],
+       "user_side": true
+      }
+     ],
+     "repair_attempts": [],
+     "route_attempts": [],
+     "routes_exhausted": false,
+     "attempted_routes": [],
+     "exhaustion_trace": [
+      {
+       "means": "expand_query",
+       "label": "扩词补查",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "查询扩查未触发（缺口非查询过窄或已无可用变体）"
+      },
+      {
+       "means": "switch_source",
+       "label": "换数据源",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "换数据源未触发（无可切换的已连接数据源）"
+      },
+      {
+       "means": "public_extract",
+       "label": "公开网页抽取",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "公开网页抽取未触发（无抽取目标或抽取路线未入队）"
+      },
+      {
+       "means": "cache_refresh",
+       "label": "缓存刷新重试",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "缓存刷新未触发（缺口非缓存过期）"
+      },
+      {
+       "means": "cost_autofill",
+       "label": "成本自动填充",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "成本自动填充未触发（成本口径已齐或无候选可填充）"
+      },
+      {
+       "means": "interval_estimation",
+       "label": "假设区间测算",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "假设区间测算未触发（本闭环无利润测算步）"
+      },
+      {
+       "means": "decompose_probe",
+       "label": "子任务分解探路",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "子任务分解未触发（关键词不可分解或未入队）"
+      },
+      {
+       "means": "model_role_retry",
+       "label": "模型角色重试",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "模型角色重试未触发（无模型失败缺口）"
+      },
+      {
+       "means": "budget_reserve",
+       "label": "预算预留",
+       "attempted": false,
+       "outcome": "reserve_intact",
+       "detail": "预算预留生效中（修复/路线子预算未触顶，结论步额度完整）"
+      }
+     ],
+     "why_auto_cannot": "自动手段已逐项尝试仍未补齐：无可自动执行的补查路线",
+     "resume_entry": {
+      "route": "agent-workbench",
+      "action": "rerun_after_fix",
+      "label": "补齐后回到工作台重跑本任务",
+      "entry_path": "agent-workbench"
+     },
+     "entry_app": "ops",
+     "entry_route": "agent-workbench",
+     "entry_path": "agent-workbench",
+     "entry_label": "Agent 工作台",
+     "api_path": "",
+     "quick_fill_fields": [
+      {
+       "field": "keyword",
+       "label": "品类/产品关键词",
+       "type": "text",
+       "required": false
+      },
+      {
+       "field": "cost_cny",
+       "label": "单件成本（元）",
+       "type": "number",
+       "required": false
+      },
+      {
+       "field": "price_cny",
+       "label": "目标售价（元）",
+       "type": "number",
+       "required": false
+      }
+     ],
+     "options": [
+      {
+       "value": "bounded_conclusion",
+       "label": "按现有证据给有界结论（证据不足+缺什么）",
+       "recommended": true,
+       "action": "bounded_conclusion"
+      },
+      {
+       "value": "configure_and_retry",
+       "label": "去Agent 工作台补齐后重跑",
+       "recommended": false,
+       "action": "configure_and_retry"
+      },
+      {
+       "value": "quick_fill",
+       "label": "在此快捷填写缺失参数后继续",
+       "recommended": false,
+       "action": "quick_fill"
+      }
+     ],
+     "recommended_value": "bounded_conclusion",
+     "allow_other": true,
+     "touchpoint": {
+      "type": "user_input",
+      "required": true,
+      "one_click": true,
+      "label": "Agent 工作台"
+     }
+    },
+    "next_actions": [
+     "去Agent 工作台（agent-workbench）补齐后重跑",
+     "或按现有证据接受降级结论（缺口与置信度见回执）"
+    ],
+    "stop_reason": "evidence_gap_downgraded",
+    "auto_filled": true,
+    "item_id": "conclusion_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_a8a68e1e2da04f178f9eeaf6aca740e3",
+   "seq": 33,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "evidence.action_required",
+   "occurred_at": "2026-12-17T16:55:59.267585+00:00",
+   "payload": {
+    "missing": [],
+    "missing_items": [],
+    "why": "查询词过窄，数据源未返回带价样本",
+    "gap_kind": "query_too_narrow",
+    "gaps": [
+     {
+      "kind": "query_too_narrow",
+      "item": "门店所在城市及服务范围是什么？",
+      "why": "查询词过窄，数据源未返回带价样本",
+      "repairable": true,
+      "repair_actions": [
+       "expand_query",
+       "switch_source_retry"
+      ],
+      "user_side": true
+     }
+    ],
+    "repair_attempts": [],
+    "route_attempts": [],
+    "routes_exhausted": false,
+    "attempted_routes": [],
+    "exhaustion_trace": [
+     {
+      "means": "expand_query",
+      "label": "扩词补查",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "查询扩查未触发（缺口非查询过窄或已无可用变体）"
+     },
+     {
+      "means": "switch_source",
+      "label": "换数据源",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "换数据源未触发（无可切换的已连接数据源）"
+     },
+     {
+      "means": "public_extract",
+      "label": "公开网页抽取",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "公开网页抽取未触发（无抽取目标或抽取路线未入队）"
+     },
+     {
+      "means": "cache_refresh",
+      "label": "缓存刷新重试",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "缓存刷新未触发（缺口非缓存过期）"
+     },
+     {
+      "means": "cost_autofill",
+      "label": "成本自动填充",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "成本自动填充未触发（成本口径已齐或无候选可填充）"
+     },
+     {
+      "means": "interval_estimation",
+      "label": "假设区间测算",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "假设区间测算未触发（本闭环无利润测算步）"
+     },
+     {
+      "means": "decompose_probe",
+      "label": "子任务分解探路",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "子任务分解未触发（关键词不可分解或未入队）"
+     },
+     {
+      "means": "model_role_retry",
+      "label": "模型角色重试",
+      "attempted": false,
+      "outcome": "not_attempted",
+      "detail": "模型角色重试未触发（无模型失败缺口）"
+     },
+     {
+      "means": "budget_reserve",
+      "label": "预算预留",
+      "attempted": false,
+      "outcome": "reserve_intact",
+      "detail": "预算预留生效中（修复/路线子预算未触顶，结论步额度完整）"
+     }
+    ],
+    "why_auto_cannot": "自动手段已逐项尝试仍未补齐：无可自动执行的补查路线",
+    "resume_entry": {
+     "route": "agent-workbench",
+     "action": "rerun_after_fix",
+     "label": "补齐后回到工作台重跑本任务",
+     "entry_path": "agent-workbench"
+    },
+    "entry_app": "ops",
+    "entry_route": "agent-workbench",
+    "entry_path": "agent-workbench",
+    "entry_label": "Agent 工作台",
+    "api_path": "",
+    "quick_fill_fields": [
+     {
+      "field": "keyword",
+      "label": "品类/产品关键词",
+      "type": "text",
+      "required": false
+     },
+     {
+      "field": "cost_cny",
+      "label": "单件成本（元）",
+      "type": "number",
+      "required": false
+     },
+     {
+      "field": "price_cny",
+      "label": "目标售价（元）",
+      "type": "number",
+      "required": false
+     }
+    ],
+    "options": [
+     {
+      "value": "bounded_conclusion",
+      "label": "按现有证据给有界结论（证据不足+缺什么）",
+      "recommended": true,
+      "action": "bounded_conclusion"
+     },
+     {
+      "value": "configure_and_retry",
+      "label": "去Agent 工作台补齐后重跑",
+      "recommended": false,
+      "action": "configure_and_retry"
+     },
+     {
+      "value": "quick_fill",
+      "label": "在此快捷填写缺失参数后继续",
+      "recommended": false,
+      "action": "quick_fill"
+     }
+    ],
+    "recommended_value": "bounded_conclusion",
+    "allow_other": true,
+    "touchpoint": {
+     "type": "user_input",
+     "required": true,
+     "one_click": true,
+     "label": "Agent 工作台"
+    },
+    "execution_mode": "llm"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_2704ddcd60da4fd3981982e0ae855881",
+   "seq": 34,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": "s1",
+   "agent_role": "Support",
+   "type": "step.degraded",
+   "occurred_at": "2026-12-17T16:55:59.309830+00:00",
+   "payload": {
+    "step_id": "s1",
+    "reason": "证据缺项降级收尾，未全量执行",
+    "human_summary": "步骤「拟写客服回复草稿」因证据缺项降级收尾，未全量执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_e44a98de5c244ad0b292e1f93788f9fd",
+   "seq": 35,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": "s2",
+   "agent_role": "Critic",
+   "type": "step.degraded",
+   "occurred_at": "2026-12-17T16:55:59.346506+00:00",
+   "payload": {
+    "step_id": "s2",
+    "reason": "证据缺项降级收尾，未全量执行",
+    "human_summary": "步骤「审核并整理最终草稿」因证据缺项降级收尾，未全量执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_480ce27825114d628c083c702b4c1ed8",
+   "seq": 36,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": "hotspot_scan",
+   "agent_role": "Analyst",
+   "type": "step.degraded",
+   "occurred_at": "2026-12-17T16:55:59.384099+00:00",
+   "payload": {
+    "step_id": "hotspot_scan",
+    "reason": "证据缺项降级收尾，未全量执行",
+    "human_summary": "步骤「热点/需求扫描」因证据缺项降级收尾，未全量执行"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_424564ba40da452faf21748e1b4ba411",
+   "seq": 37,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": "Supervisor",
+   "type": "plan.updated",
+   "occurred_at": "2026-12-17T16:55:59.422119+00:00",
+   "payload": {
+    "plan_version": 1,
+    "steps": [
+     {
+      "step_id": "s1",
+      "title": "拟写客服回复草稿",
+      "status": "degraded"
+     },
+     {
+      "step_id": "s2",
+      "title": "审核并整理最终草稿",
+      "status": "degraded"
+     },
+     {
+      "step_id": "hotspot_scan",
+      "title": "热点/需求扫描",
+      "status": "degraded"
+     }
+    ],
+    "changed_step_id": null,
+    "reason": "证据缺项降级收尾，未全量执行",
+    "item_id": "plan_run_f7ff5473e905425d"
+   }
+  },
+  {
+   "schema_version": 1,
+   "event_id": "evt_0693951ca588452697c0b3e4aff6c981",
+   "seq": 38,
+   "task_id": "task_98a0492b46064c12",
+   "run_id": "run_f7ff5473e905425d",
+   "attempt_id": "attempt_1",
+   "step_id": null,
+   "agent_role": null,
+   "type": "run.completed",
+   "occurred_at": "2026-12-17T16:55:59.479943+00:00",
+   "payload": {
+    "from_status": "planning",
+    "to_status": "completed",
+    "stop_reason": "evidence_gap_downgraded",
+    "missing_items": [],
+    "missing": [
+     "门店所在城市及服务范围是什么？",
+     "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+     "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？"
+    ],
+    "auto_filled": true,
+    "gap_diagnosis": [
+     {
+      "kind": "query_too_narrow",
+      "item": "门店所在城市及服务范围是什么？",
+      "why": "查询词过窄，数据源未返回带价样本",
+      "repairable": true,
+      "repair_actions": [
+       "expand_query",
+       "switch_source_retry"
+      ],
+      "user_side": true
+     }
+    ],
+    "repair_attempts": [],
+    "action_required": {
+     "missing": [],
+     "missing_items": [],
+     "why": "查询词过窄，数据源未返回带价样本",
+     "gap_kind": "query_too_narrow",
+     "gaps": [
+      {
+       "kind": "query_too_narrow",
+       "item": "门店所在城市及服务范围是什么？",
+       "why": "查询词过窄，数据源未返回带价样本",
+       "repairable": true,
+       "repair_actions": [
+        "expand_query",
+        "switch_source_retry"
+       ],
+       "user_side": true
+      }
+     ],
+     "repair_attempts": [],
+     "route_attempts": [],
+     "routes_exhausted": false,
+     "attempted_routes": [],
+     "exhaustion_trace": [
+      {
+       "means": "expand_query",
+       "label": "扩词补查",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "查询扩查未触发（缺口非查询过窄或已无可用变体）"
+      },
+      {
+       "means": "switch_source",
+       "label": "换数据源",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "换数据源未触发（无可切换的已连接数据源）"
+      },
+      {
+       "means": "public_extract",
+       "label": "公开网页抽取",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "公开网页抽取未触发（无抽取目标或抽取路线未入队）"
+      },
+      {
+       "means": "cache_refresh",
+       "label": "缓存刷新重试",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "缓存刷新未触发（缺口非缓存过期）"
+      },
+      {
+       "means": "cost_autofill",
+       "label": "成本自动填充",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "成本自动填充未触发（成本口径已齐或无候选可填充）"
+      },
+      {
+       "means": "interval_estimation",
+       "label": "假设区间测算",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "假设区间测算未触发（本闭环无利润测算步）"
+      },
+      {
+       "means": "decompose_probe",
+       "label": "子任务分解探路",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "子任务分解未触发（关键词不可分解或未入队）"
+      },
+      {
+       "means": "model_role_retry",
+       "label": "模型角色重试",
+       "attempted": false,
+       "outcome": "not_attempted",
+       "detail": "模型角色重试未触发（无模型失败缺口）"
+      },
+      {
+       "means": "budget_reserve",
+       "label": "预算预留",
+       "attempted": false,
+       "outcome": "reserve_intact",
+       "detail": "预算预留生效中（修复/路线子预算未触顶，结论步额度完整）"
+      }
+     ],
+     "why_auto_cannot": "自动手段已逐项尝试仍未补齐：无可自动执行的补查路线",
+     "resume_entry": {
+      "route": "agent-workbench",
+      "action": "rerun_after_fix",
+      "label": "补齐后回到工作台重跑本任务",
+      "entry_path": "agent-workbench"
+     },
+     "entry_app": "ops",
+     "entry_route": "agent-workbench",
+     "entry_path": "agent-workbench",
+     "entry_label": "Agent 工作台",
+     "api_path": "",
+     "quick_fill_fields": [
+      {
+       "field": "keyword",
+       "label": "品类/产品关键词",
+       "type": "text",
+       "required": false
+      },
+      {
+       "field": "cost_cny",
+       "label": "单件成本（元）",
+       "type": "number",
+       "required": false
+      },
+      {
+       "field": "price_cny",
+       "label": "目标售价（元）",
+       "type": "number",
+       "required": false
+      }
+     ],
+     "options": [
+      {
+       "value": "bounded_conclusion",
+       "label": "按现有证据给有界结论（证据不足+缺什么）",
+       "recommended": true,
+       "action": "bounded_conclusion"
+      },
+      {
+       "value": "configure_and_retry",
+       "label": "去Agent 工作台补齐后重跑",
+       "recommended": false,
+       "action": "configure_and_retry"
+      },
+      {
+       "value": "quick_fill",
+       "label": "在此快捷填写缺失参数后继续",
+       "recommended": false,
+       "action": "quick_fill"
+      }
+     ],
+     "recommended_value": "bounded_conclusion",
+     "allow_other": true,
+     "touchpoint": {
+      "type": "user_input",
+      "required": true,
+      "one_click": true,
+      "label": "Agent 工作台"
+     }
+    },
+    "completed_steps": [],
+    "result_quality": "partial",
+    "receipt": {
+     "conclusion": {
+      "claims": [
+       {
+        "text": "当前无法判断：证据缺项未补齐，不产方向性结论，缺口与补齐入口见缺口清单",
+        "evidence_ids": [],
+        "level": "low",
+        "level_basis": [
+         "无带引用断言，不产方向判断"
+        ],
+        "weight": 2
+       }
+      ],
+      "gaps": [
+       {
+        "item": "门店所在城市及服务范围是什么？",
+        "cause": "查询词过窄，数据源未返回带价样本",
+        "attempted_routes": [],
+        "entry": "agent-workbench",
+        "user_side": true
+       },
+       {
+        "item": "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+        "cause": "证据缺项，自动手段未能补齐",
+        "attempted_routes": [],
+        "entry": "",
+        "user_side": false
+       },
+       {
+        "item": "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？",
+        "cause": "证据缺项，自动手段未能补齐",
+        "attempted_routes": [],
+        "entry": "",
+        "user_side": false
+       }
+      ],
+      "risks": [
+       {
+        "text": "缺口「门店所在城市及服务范围是什么？」未补齐：查询词过窄，数据源未返回带价样本",
+        "severity": "high",
+        "issue_type": "evidence_insufficient"
+       },
+       {
+        "text": "缺口「实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？」未补齐：证据缺项，自动手段未能补齐",
+        "severity": "high",
+        "issue_type": "evidence_insufficient"
+       },
+       {
+        "text": "缺口「各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？」未补齐：证据缺项，自动手段未能补齐",
+        "severity": "high",
+        "issue_type": "evidence_insufficient"
+       }
+      ]
+     },
+     "confidence": {
+      "level": "low",
+      "basis": [
+       "无带引用断言，不产方向判断",
+       "缺口 3 项"
+      ]
+     },
+     "gaps": [
+      {
+       "item": "门店所在城市及服务范围是什么？",
+       "cause": "查询词过窄，数据源未返回带价样本",
+       "attempted_routes": [],
+       "entry": "agent-workbench",
+       "user_side": true
+      },
+      {
+       "item": "实际服务流程包含哪些环节，是否提供接送、告别、单独或集体火化及骨灰安置？",
+       "cause": "证据缺项，自动手段未能补齐",
+       "attempted_routes": [],
+       "entry": "",
+       "user_side": false
+      },
+      {
+       "item": "各服务套餐的真实价格、计价依据、包含项目和额外收费是什么？",
+       "cause": "证据缺项，自动手段未能补齐",
+       "attempted_routes": [],
+       "entry": "",
+       "user_side": false
+      }
+     ],
+     "touchpoints": {
+      "input": 1,
+      "approval": 0,
+      "auto_filled": 1
+     }
+    }
+   }
+  }
+ ]
+}
