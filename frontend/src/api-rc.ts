@@ -277,15 +277,16 @@ export async function fetchOrdersMetrics(): Promise<OrdersMetrics> {
   const todaySummary = sum(todayData as Record<string, unknown>);
   const yesterdaySummary = sum(yesterdayData as Record<string, unknown>);
   const byStatus = asRaw(allSummary.by_status_label);
-  const todayCount = asNum(todaySummary.order_count);
-  const todayAmount = asNum(todaySummary.total_amount);
+  // 销售额用已付口径（排除待付款/已取消），与订单汇总 paid_* 一致
+  const todayCount = asNum(todaySummary.paid_count ?? todaySummary.order_count);
+  const todayAmount = asNum(todaySummary.paid_amount ?? todaySummary.total_amount);
   return {
     hasOrders: asNum(allSummary.order_count) > 0,
     todayAmount,
     todayCount,
     todayAov: todayCount > 0 ? todayAmount / todayCount : null,
-    yesterdayAmount: asNum(yesterdaySummary.total_amount),
-    yesterdayCount: asNum(yesterdaySummary.order_count),
+    yesterdayAmount: asNum(yesterdaySummary.paid_amount ?? yesterdaySummary.total_amount),
+    yesterdayCount: asNum(yesterdaySummary.paid_count ?? yesterdaySummary.order_count),
     pendingShip: asNum(byStatus['待发货']),
     refunding: asNum(byStatus['退款中']),
     asOf: new Date().toLocaleString('zh-CN', { hour12: false }),
