@@ -17,9 +17,10 @@ import {
   LoadingState, MetricCard, PageShell, SectionCard, toast,
 } from './shared';
 import {
-  modelProvidersApi, type CostsResponse, type PresetsResponse,
+  modelProvidersApi, qoderPatConfigured, type CostsResponse, type PresetsResponse,
   type ProviderPreset, type StatusResponse, type TestResult,
 } from './modelProvidersApi';
+import ModelRoutingPanel, { ConnectionBadge, StreamTierBadge } from './ModelRoutingPanel';
 import {
   agentAdminApi, confirmConfigImpact, opsRunUrl, RUN_STATUS_LABELS,
   type ModelUsageResp,
@@ -49,8 +50,9 @@ export default function ModelProvidersAdmin() {
   const [testResults, setTestResults] = useState<Record<string, TestResult>>({});
   const [expandedModel, setExpandedModel] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true); setError('');
+  // quiet=true 时静默刷新（不整页闪 LoadingState，保留模型选择面板草稿与保存明示）
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) { setLoading(true); setError(''); }
     try {
       const [p, s, c] = await Promise.all([
         modelProvidersApi.presets(), modelProvidersApi.status(), modelProvidersApi.costs(),
@@ -59,11 +61,21 @@ export default function ModelProvidersAdmin() {
       // 运行引用为治理视图：加载失败不阻断模型配置主流程
       agentAdminApi.modelUsage().then(setUsage).catch(() => setUsage(null));
     } catch (e) {
-      setError(friendlyError(e));
-    } finally { setLoading(false); }
+      if (quiet) toast.error(friendlyError(e, '刷新失败，页面仍显示上次数据'));
+      else setError(friendlyError(e));
+    } finally { if (!quiet) setLoading(false); }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  // 模型选择面板「去配置」：选中提供商并滚到既有配置表单（填 Key 入口复用）
+  const openProviderConfig = useCallback((providerId: string) => {
+    setSelectedId(providerId);
+    window.setTimeout(() => {
+      document.getElementById('model-provider-config')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('model-provider-api-key')?.focus({ preventScroll: true });
+    }, 80);
+  }, []);
 
   const selected: ProviderPreset | undefined = useMemo(
     () => data?.items.find((i) => i.id === selectedId), [data, selectedId]);
@@ -118,7 +130,7 @@ export default function ModelProvidersAdmin() {
         provider: selected.id, api_key: apiKey || undefined,
         base_url: baseUrl, model: effectiveModel,
       });
-      toast(r.message); setApiKey(''); await load();
+      toast(r.message); setApiKey(''); await load(true);
     } catch (e) { toast(friendlyError(e)); }
   }
 
@@ -130,7 +142,7 @@ export default function ModelProvidersAdmin() {
     })) return;
     try {
       const r = await modelProvidersApi.clearConfig(selected.id);
-      toast(r.message); await load();
+      toast(r.message); await load(true);
     } catch (e) { toast(friendlyError(e)); }
   }
 
@@ -140,12 +152,12 @@ export default function ModelProvidersAdmin() {
     })) return;
     try {
       const r = await modelProvidersApi.saveRoutes(routes);
-      toast(r.message); await load();
+      toast(r.message); await load(true);
     } catch (e) { toast(friendlyError(e)); }
   }
 
   if (loading) return <PageShell title="模型配置" description="" breadcrumb={['管理后台', '模型配置']} workflow=""><LoadingState /></PageShell>;
-  if (error) return <PageShell title="模型配置" description="" breadcrumb={['管理后台', '模型配置']} workflow=""><ErrorState text={error} onRetry={load} /></PageShell>;
+  if (error) return <PageShell title="模型配置" description="" breadcrumb={['管理后台', '模型配置']} workflow=""><ErrorState text={error} onRetry={() => void load()} /></PageShell>;
   if (!data) return <PageShell title="模型配置" description="" breadcrumb={['管理后台', '模型配置']} workflow=""><EmptyState title="暂无提供商预设" /></PageShell>;
 
   const filtered = data.items.filter((i) =>
@@ -173,25 +185,37 @@ export default function ModelProvidersAdmin() {
         </Alert>
       )}
 
+      <div id="model-routing-panel" className="scroll-mt-4">
+        <ModelRoutingPanel
+          data={data}
+          status={status}
+          onConfigure={openProviderConfig}
+          onSaved={() => load(true)}
+        />
+      </div>
+
       <SectionCard title="选择提供商">
         <div className="mb-3 flex items-center gap-2">
           <Input placeholder="搜索提供商（名称/分类）" value={search}
             onChange={(e) => setSearch(e.target.value)} className="max-w-xs" />
-          <Button variant="outline" size="sm" onClick={load}><RefreshCw className="mr-1 h-4 w-4" />刷新</Button>
+          <Button variant="outline" size="sm" onClick={() => void load(true)}><RefreshCw className="mr-1 h-4 w-4" />刷新</Button>
         </div>
         <div className="grid gap-2 md:grid-cols-3">
           {filtered.map((p) => (
             <button key={p.id} onClick={() => setSelectedId(p.id)}
               className={`rounded-lg border p-3 text-left ${p.id === selectedId ? 'border-primary ring-1 ring-primary' : ''}`}>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{p.name}</span>
-                {p.status.configured
-                  ? <Badge variant="success">已配置</Badge>
-                  : <Badge variant="warning">未配置</Badge>}
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <StreamTierBadge preset={p} />
+                  <ConnectionBadge preset={p} />
+                </span>
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
                 {p.category} · LiteLLM {p.litellm_prefix}/ · {p.models.length} 个代表模型
-                {p.status.key_masked && ` · ${p.status.key_masked}（${SOURCE_LABELS[p.status.key_source] ?? p.status.key_source}）`}
+                {p.id === 'qoder'
+                  ? ` · PAT 个人令牌：${qoderPatConfigured(p) ? '已配置' : '未配置'}（令牌不回显）`
+                  : p.status.key_masked && ` · ${p.status.key_masked}（${SOURCE_LABELS[p.status.key_source] ?? p.status.key_source}）`}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
                 实际生效版本：{p.status.model || '未配置模型'}
@@ -224,12 +248,15 @@ export default function ModelProvidersAdmin() {
       </SectionCard>
 
       {selected && (
+        <div id="model-provider-config" className="scroll-mt-4">
         <SectionCard title={`配置：${selected.name}`}>
           <DescriptionList items={[
             { label: '鉴权环境变量', value: selected.needs_key ? selected.auth_env : '无需单 Key（本地/云凭证/桥接）' },
-            { label: '当前状态', value: selected.status.configured
-              ? `已配置（${SOURCE_LABELS[selected.status.key_source] ?? selected.status.key_source}${selected.status.key_masked ? `，${selected.status.key_masked}` : ''}）`
-              : '未配置' },
+            { label: '当前状态', value: selected.id === 'qoder'
+              ? `PAT 个人令牌：${qoderPatConfigured(selected) ? '已配置' : '未配置'}（令牌不回显）${selected.status.qoder_cli?.local_login_enabled ? '；已启用本机 CLI 登录' : ''}`
+              : selected.status.configured
+                ? `已配置（${SOURCE_LABELS[selected.status.key_source] ?? selected.status.key_source}${selected.status.key_masked ? `，${selected.status.key_masked}` : ''}）`
+                : '未配置' },
             { label: '计费口径', value: selected.billing },
             { label: '借用方案', value: selected.borrow },
             ...(selected.status.bridge_source ? [{
@@ -241,7 +268,7 @@ export default function ModelProvidersAdmin() {
             ...(selected.status.qoder_cli ? [{
               label: 'qodercli',
               value: selected.status.qoder_cli.found
-                ? `已检测到（${selected.status.qoder_cli.path}）；${selected.status.qoder_cli.token_configured ? 'PAT 已配置' : selected.status.qoder_cli.local_login_enabled ? '已启用本机登录，请测试连接确认有效' : '尚未配置鉴权'}`
+                ? `已检测到（${selected.status.qoder_cli.path}）；${selected.status.qoder_cli.token_configured ? 'PAT 个人令牌已配置（令牌不回显）' : selected.status.qoder_cli.local_login_enabled ? '已启用本机登录，请测试连接确认有效' : 'PAT 未配置：请在本地 env 配置 QODER_PERSONAL_ACCESS_TOKEN，或在下方填入 PAT（提交后不回显）'}`
                 : '未检测到：npm install -g @qoder-ai/qodercli 后重试（或设 QODER_CLI_PATH）',
             }] : []),
           ]} />
@@ -249,13 +276,17 @@ export default function ModelProvidersAdmin() {
             <FormField label="API 基址" hint={selected.id === 'custom' ? '任意 OpenAI 兼容端点，如 https://example.com/v1' : '默认已按官方文档预填，可按地域/资源改'}>
               <Input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={selected.base_url} />
             </FormField>
-            <FormField label="API Key" hint={selected.status.key_source === 'env'
-              ? `已由环境变量 ${selected.auth_env} 提供（${selected.status.key_masked}），页面保存不覆盖 env 生效值`
-              : selected.id === 'qoder' && selected.status.qoder_cli?.local_login_enabled
-                ? '已启用本机 Qoder CLI 登录，可留空；填写 PAT 时优先使用 PAT，实际调用消耗对应账号 credits'
+            <FormField label={selected.id === 'qoder' ? 'PAT 个人令牌' : 'API Key'} hint={selected.id === 'qoder'
+              ? qoderPatConfigured(selected)
+                ? 'PAT 已配置（令牌不回显、前端不存储）；留空表示不修改，填入新 PAT 保存后替换'
+                : selected.status.qoder_cli?.local_login_enabled
+                  ? '已启用本机 Qoder CLI 登录，可留空；填写 PAT 时优先使用 PAT，实际调用消耗对应账号 credits'
+                  : '未配置：请在本地 env 配置 QODER_PERSONAL_ACCESS_TOKEN，或在此填入 PAT 保存（令牌提交后不回显、前端不存储，页面只显示已配置/未配置）'
+              : selected.status.key_source === 'env'
+                ? `已由环境变量 ${selected.auth_env} 提供（${selected.status.key_masked}），页面保存不覆盖 env 生效值`
                 : '密码框输入，保存后只显示脱敏尾号；留空表示不修改已存密钥'}>
-              <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)}
-                placeholder={selected.needs_key ? '粘贴 API Key' : '该提供商无需 Key'} disabled={!selected.needs_key} />
+              <Input id="model-provider-api-key" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)}
+                placeholder={selected.id === 'qoder' ? '粘贴 PAT（pt- 开头）' : selected.needs_key ? '粘贴 API Key' : '该提供商无需 Key'} disabled={!selected.needs_key} />
             </FormField>
             <FormField label="模型">
               <Select value={model} onValueChange={setModel}>
@@ -292,7 +323,10 @@ export default function ModelProvidersAdmin() {
                       <tr className="border-b last:border-0">
                         <td className="py-1 pr-2 font-mono text-xs">{m.id}</td>
                         <td className="py-1 pr-2">{m.tools ? '支持' : '不支持'}</td>
-                        <td className="py-1 pr-2">{m.streaming ? '支持' : '不支持'}</td>
+                        <td className="py-1 pr-2">
+                          <StreamTierBadge preset={selected} modelId={m.id} />
+                          <span className="ml-1 text-xs text-muted-foreground">{m.streaming ? '流式支持' : '流式不支持'}</span>
+                        </td>
                         <td className="py-1 pr-2">{m.structured ? '支持' : '不支持'}</td>
                         <td className="py-1 pr-2">
                           {selected.status.model === m.id
@@ -387,9 +421,10 @@ export default function ModelProvidersAdmin() {
             </Alert>
           )}
         </SectionCard>
+        </div>
       )}
 
-      <SectionCard title="场景路由（不同场景可用不同模型）">
+      <SectionCard title="场景路由（不同场景可用不同模型）" description="业务场景维度的路由（深度分析/客服/物料等）；全局默认与四角色模型在上方「模型选择」面板维护，两处保存互不覆盖。">
         <div className="grid gap-3 md:grid-cols-2">
           {data.scenes.map((s) => {
             const route = routes[s.id] ?? { provider: '', model: '' };

@@ -109,7 +109,7 @@ function ChecklistIcon({ status }: { status: string }) {
   return <Circle className="h-5 w-5 shrink-0 text-muted-foreground/50" aria-hidden />;
 }
 
-function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onConfirm, onRefresh, variant = 'full', rationale, ruleEngine, toolCalls, planChanges, lastPlanDiff, questionPending, liveSteps }: {
+function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onConfirm, onRefresh, variant = 'full', rationale, ruleEngine, toolCalls, planChanges, lastPlanDiff, questionPending, liveSteps, livePlanChanges, livePlanRemoved }: {
   plan: AgentPlan | null;
   stepStates: Record<string, StepState>;
   editable: boolean;
@@ -133,6 +133,10 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
   questionPending?: boolean;
   /** plan.updated 聚合步骤表：状态权威通道，含计划外新增步与 degraded。 */
   liveSteps?: LivePlanStep[];
+  /** 最近一次 plan.updated 的增量标记（模型改计划：新增/改题/状态变化）。 */
+  livePlanChanges?: Record<string, 'added' | 'modified' | 'status'>;
+  /** 最近一次 plan.updated 被移除的步骤（删除线呈现）。 */
+  livePlanRemoved?: { stepId: string; title: string }[];
 }) {
   const [disabledSteps, setDisabledSteps] = useState<Set<string>>(new Set());
   const [days, setDays] = useState<string>('');
@@ -154,7 +158,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
   if (!plan) {
     return (
       <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground" role="status">
-        计划生成中：Agent 正在理解目标并拆解步骤，计划出现后可在这里修改时间窗、范围与步骤。
+        问题拆解中：Agent 正在理解目标并拆解子问题，拆解出现后可在这里修改时间窗、范围与子问题。
       </div>
     );
   }
@@ -187,15 +191,18 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
         ].filter(Boolean)
       : [];
     return (
-      <div className="rounded-xl border bg-card p-3.5" aria-label={`计划清单，已完成 ${doneCount} / ${totalSteps}`}>
+      <div className="rounded-xl border bg-card p-3.5" aria-label={`问题拆解，已拆解为 ${totalSteps} 个子问题，已完成 ${doneCount} / ${totalSteps}`}>
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-          <GitBranch className="h-4 w-4 text-muted-foreground" /> 计划
+          <GitBranch className="h-4 w-4 text-muted-foreground" /> 问题拆解
           <Badge variant="outline" className="text-[11px]">v{plan.plan_version}</Badge>
           {ruleEngine && <Badge variant="info" className="text-[11px]" title="规则引擎执行：步骤、工具与证据均来自真实事件">规则执行</Badge>}
           {degradedCount > 0 && <Badge variant="warning" className="text-[11px]">{degradedCount} 步已降级完成</Badge>}
           <span className="ml-auto text-xs tabular-nums text-muted-foreground">{doneCount} / {totalSteps} 已完成</span>
         </p>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={totalSteps} aria-valuenow={doneCount} aria-label="计划完成进度">
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          已拆解为 {totalSteps} 个子问题，按顺序逐个取证处理；子问题状态随执行实时更新。
+        </p>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={totalSteps} aria-valuenow={doneCount} aria-label="子问题完成进度">
           <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${totalSteps ? Math.round((doneCount / totalSteps) * 100) : 0}%` }} />
         </div>
         {lastPlanDiff && (diffParts.length > 0 || lastPlanDiff.humanSummary) && (
@@ -237,6 +244,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
                     <span className={status === 'completed' ? 'line-through decoration-muted-foreground/50' : ''}>{step.title || step.step_id}</span>
                     {isCurrent && <span className="live-breath h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />}
                     {change && <Badge variant="info" className="text-[11px]">{PLAN_CHANGE_LABELS[change]}</Badge>}
+                    {livePlanChanges?.[step.step_id] === 'modified' && <Badge variant="info" className="text-[11px]">模型已改题</Badge>}
                     {isDegraded && <Badge variant="warning" className="text-[11px]">已降级</Badge>}
                     <SideEffectBadge sideEffect={step.side_effect} />
                     {step.approval_required && <Badge variant="warning" className="text-[11px]"><Lock className="mr-0.5 h-3 w-3" />需批准</Badge>}
@@ -254,16 +262,24 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
             );
           })}
           {liveOnlySteps.map((ls) => (
-            <li key={ls.stepId} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${ls.status === 'degraded' ? 'border-l-2 border-amber-400 bg-amber-50/50' : 'border-l-2 border-transparent'}`}>
+            <li key={ls.stepId} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${ls.status === 'degraded' ? 'border-l-2 border-amber-400 bg-amber-50/50' : livePlanChanges?.[ls.stepId] ? 'border-l-2 border-sky-400 bg-sky-50/50' : 'border-l-2 border-transparent'}`}>
               <ChecklistIcon status={ls.status} />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                   {ls.title || ls.stepId}
                   <Badge variant="info" className="text-[11px]">计划更新新增</Badge>
+                  {livePlanChanges?.[ls.stepId] === 'modified' && <Badge variant="info" className="text-[11px]">模型已改题</Badge>}
                   {ls.status === 'degraded' && <Badge variant="warning" className="text-[11px]">已降级</Badge>}
                 </p>
               </div>
               <span className="shrink-0 text-[11px] text-muted-foreground">{STEP_STATUS_META[ls.status]?.label}</span>
+            </li>
+          ))}
+          {(livePlanRemoved ?? []).map((rm) => (
+            <li key={`removed-${rm.stepId}`} className="flex items-start gap-2.5 rounded-md px-1.5 py-1.5 opacity-60">
+              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground" aria-hidden><X className="h-3 w-3" /></span>
+              <p className="min-w-0 flex-1 text-sm text-muted-foreground line-through">{rm.title || rm.stepId}</p>
+              <Badge variant="muted" className="shrink-0 text-[11px]">模型已移除</Badge>
             </li>
           ))}
         </ol>
@@ -314,8 +330,8 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
     <div className="space-y-3">
       <div className="rounded-lg border bg-muted/40 p-3 text-sm">
         <p className="flex flex-wrap items-center gap-2 font-medium">
-          <GitBranch className="h-4 w-4" /> 计划 v{plan.plan_version}
-          <Badge variant="outline">{plan.steps.length} 个步骤</Badge>
+          <GitBranch className="h-4 w-4" /> 问题拆解 v{plan.plan_version}
+          <Badge variant="outline">已拆解为 {plan.steps.length} 个子问题</Badge>
         </p>
         {plan.goal && <p className="mt-1 leading-6 text-muted-foreground">目标：{plan.goal}</p>}
         {plan.success_criteria.length > 0 && (
@@ -396,19 +412,94 @@ const PlanView = memo(PlanViewInner);
 export default PlanView;
 
 /**
+ * 模型计划清单（plan.updated 驱动，无快照正式计划时）：模型经 update_plan 维护的可见待办，
+ * 步骤增删/改题/状态变化原地更新并高亮，移除步以删除线呈现。清单不是执行前契约，
+ * 模型可随时调整——文案明示这一点，不冒充已确认计划。
+ */
+export const LivePlanView = memo(function LivePlanView({ liveSteps, liveVersion, changes, removed, toolCalls, stepStates }: {
+  liveSteps: LivePlanStep[];
+  liveVersion: number;
+  changes?: Record<string, 'added' | 'modified' | 'status'>;
+  removed?: { stepId: string; title: string }[];
+  toolCalls?: Record<string, ToolCallState>;
+  stepStates?: Record<string, StepState>;
+}) {
+  const doneCount = liveSteps.filter((s) => s.status === 'completed' || s.status === 'degraded').length;
+  const degradedCount = liveSteps.filter((s) => s.status === 'degraded').length;
+  const changeSummary = changes
+    ? [
+        Object.values(changes).filter((c) => c === 'added').length ? `新增 ${Object.values(changes).filter((c) => c === 'added').length} 步` : '',
+        Object.values(changes).filter((c) => c === 'modified').length ? `改题 ${Object.values(changes).filter((c) => c === 'modified').length} 步` : '',
+        (removed?.length ?? 0) > 0 ? `移除 ${removed!.length} 步` : '',
+      ].filter(Boolean)
+    : [];
+  return (
+    <div className="rounded-xl border bg-card p-3.5" aria-label={`问题拆解，已拆解为 ${liveSteps.length} 个子问题，已完成 ${doneCount} / ${liveSteps.length}`}>
+      <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+        <GitBranch className="h-4 w-4 text-muted-foreground" /> 问题拆解
+        <Badge variant="info" className="text-[11px]" title="模型在执行中维护的子问题清单，可随证据调整">模型实时维护</Badge>
+        {liveVersion > 0 && <Badge variant="outline" className="text-[11px]">v{liveVersion}</Badge>}
+        {degradedCount > 0 && <Badge variant="warning" className="text-[11px]">{degradedCount} 步已降级完成</Badge>}
+        <span className="ml-auto text-xs tabular-nums text-muted-foreground">{doneCount} / {liveSteps.length} 已完成</span>
+      </p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+        已拆解为 {liveSteps.length} 个子问题，逐个取证处理；状态随执行实时更新，模型调整会原地高亮。
+      </p>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={liveSteps.length} aria-valuenow={doneCount} aria-label="子问题完成进度">
+        <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${liveSteps.length ? Math.round((doneCount / liveSteps.length) * 100) : 0}%` }} />
+      </div>
+      {changeSummary.length > 0 && (
+        <p className="mt-2 rounded-md bg-sky-50 px-2.5 py-1.5 text-xs leading-5 text-sky-900/80" role="status">
+          模型已调整计划：{changeSummary.join(' · ')}。已完成步骤保留。
+        </p>
+      )}
+      <ol className="mt-2.5 space-y-1">
+        {liveSteps.map((ls) => {
+          const change = changes?.[ls.stepId];
+          const isCurrent = ls.status === 'running' || ls.status === 'waiting';
+          return (
+            <li key={ls.stepId} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${isCurrent ? 'border-l-2 border-primary bg-primary/5' : ls.status === 'degraded' ? 'border-l-2 border-amber-400 bg-amber-50/50' : change ? 'border-l-2 border-sky-400 bg-sky-50/50' : 'border-l-2 border-transparent'}`}>
+              <ChecklistIcon status={ls.status} />
+              <div className="min-w-0 flex-1">
+                <p className={`flex flex-wrap items-center gap-1.5 text-sm ${ls.status === 'completed' ? 'text-muted-foreground' : 'font-medium'}`}>
+                  <span className={ls.status === 'completed' ? 'line-through decoration-muted-foreground/50' : ''}>{ls.title || ls.stepId}</span>
+                  {isCurrent && <span className="live-breath h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />}
+                  {change === 'added' && <Badge variant="info" className="text-[11px]">模型新增</Badge>}
+                  {change === 'modified' && <Badge variant="info" className="text-[11px]">模型已改题</Badge>}
+                  {ls.status === 'degraded' && <Badge variant="warning" className="text-[11px]">已降级</Badge>}
+                </p>
+                <StepSubStatus state={stepStates?.[ls.stepId]} toolCalls={toolCalls} />
+              </div>
+              <span className="shrink-0 text-[11px] text-muted-foreground">{STEP_STATUS_META[ls.status]?.label}</span>
+            </li>
+          );
+        })}
+        {(removed ?? []).map((rm) => (
+          <li key={`removed-${rm.stepId}`} className="flex items-start gap-2.5 rounded-md px-1.5 py-1.5 opacity-60">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground" aria-hidden><X className="h-3 w-3" /></span>
+            <p className="min-w-0 flex-1 text-sm text-muted-foreground line-through">{rm.title || rm.stepId}</p>
+            <Badge variant="muted" className="shrink-0 text-[11px]">模型已移除</Badge>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+});
+
+/**
  * 计划草稿预览（plan.preview / plan.step_added）：确定性骨架先行上屏，
  * 灰色步骤 +「草稿 · 规划中」明示；plan.created 到达后由正式计划权威替换。
  * step_added 增量追加的步以 opacity 入场（keyed li 挂载动画）。
  */
 export const PlanPreviewView = memo(function PlanPreviewView({ preview }: { preview: PlanPreview }) {
   return (
-    <div className="rounded-xl border border-dashed bg-card p-3.5" aria-label={`计划草稿，已生成 ${preview.steps.length} / ${preview.total} 步`}>
+    <div className="rounded-xl border border-dashed bg-card p-3.5" aria-label={`问题拆解草稿，已生成 ${preview.steps.length} / ${preview.total} 个子问题`}>
       <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-        <GitBranch className="h-4 w-4 text-muted-foreground" /> 计划草稿
-        <Badge variant="outline" className="text-[11px]">草稿 · 规划中</Badge>
-        <span className="ml-auto text-xs tabular-nums text-muted-foreground">{preview.steps.length} / {preview.total} 步</span>
+        <GitBranch className="h-4 w-4 text-muted-foreground" /> 问题拆解
+        <Badge variant="outline" className="text-[11px]">草稿 · 拆解中</Badge>
+        <span className="ml-auto text-xs tabular-nums text-muted-foreground">{preview.steps.length} / {preview.total} 个子问题</span>
       </p>
-      <p className="mt-1 text-xs leading-5 text-muted-foreground">{preview.note}。正式计划生成后将自动替换本草稿，草稿步不会被执行。</p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">{preview.note}。正式拆解生成后将自动替换本草稿，草稿子问题不会被执行。</p>
       <ol className="mt-2.5 space-y-1">
         {preview.steps.map((step) => (
           <li key={step.stepId} className="flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 opacity-70 fade-in duration-500">
@@ -423,7 +514,7 @@ export const PlanPreviewView = memo(function PlanPreviewView({ preview }: { prev
       </ol>
       {preview.steps.length < preview.total && (
         <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> 计划步生成中…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> 子问题拆解中…
         </p>
       )}
     </div>

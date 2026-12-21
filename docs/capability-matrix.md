@@ -114,7 +114,7 @@
 | 结构化输出 | 7/50 | 校验重试+失败率 | 已具备 |
 | 推理部署 | 7/50 | Ollama 执行器+推理服务部署说明（武珞例证 vLLM 口径） | 部分 |
 | Demo/PoC | 5/50 | 真实后端联调（空状态起步、导入真实数据走通五闭环）+3 分钟脚本+一页纸 | 已具备 |
-| Harness | 4/50 | docs/harness-design.md | 已具备 |
+| Harness | 4/50 | docs/harness-design.md；2026-12-18 模型驱动重构：Qoder Agent SDK 真流式循环（意图→拆解→工具→反思→结论）、统一模型路由（全局+四角色可选、流式能力矩阵）、MCP 工具桥+写审批门；证据 backend/evidence/harness/post-fix/、docs/research-harness-2026-12-18.md | 已具备 |
 
 ## 第 4 类 FDE/解决方案（38 样本，定稿）
 

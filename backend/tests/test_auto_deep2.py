@@ -410,9 +410,8 @@ def test_replay_integrity_across_domain_flows(client, monkeypatch):
         r = client.post("/api/analysis/start", json={"question": q, "market": "both"})
         assert r.status_code == 200
         run_ids.append(r.json()["id"])
-    t = client.post("/api/team/run", json={"goal": "帮我处理一个退货客服工单", "market": "all"})
-    assert t.status_code == 200
-    tid = t.json()["run_id"]
+    from tests.fakes import seed_team_run
+    tid = seed_team_run("帮我处理一个退货客服工单", "all")["run_id"]
     rr = client.post(f"/api/team/runs/{tid}/resume", json={"decision": "approve"})
     assert rr.status_code == 200
     run_ids.append(tid)

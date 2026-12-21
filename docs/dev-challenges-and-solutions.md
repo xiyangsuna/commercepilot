@@ -511,3 +511,44 @@ thinking 登记使已验证假设复活误压等级。
 - 验收环境纪律：测试 PG 禁占试用端口（15433）、审计只打 systemd 后端
   （禁止 setsid 临时 uvicorn 抢 8000）——本轮两次环境事故（VM 替换、孤儿
   进程崩溃循环）均源于验收环境与试用环境争抢资源。
+
+## 第 17 章：模型不在场——「没思考直接给结果」的 harness 重构（2026-12-18）
+
+**现象**：用户实测新版后反馈「问个问题他没有思考就给我结果了」；
+主代理复现发现旧入口 `POST /api/team/run` 同步挂起 180s 且 run
+不落库；新路径事件流里 `reasoning.delta` 全历史计数为 0。
+
+**根因**：三层叠加——① Qoder 被归类为非流式 provider 且调用用
+`-o json` + `communicate()` 整包等待，子进程增量被接入方式主动
+丢弃；② 主循环是「一次规划 JSON→确定性执行」，模型只在出计划/
+出结论两点在场，工具由启发式选择、结果不回喂模型，生成类步骤
+（客服草稿）无人执行；③ 旧入口在请求线程内同步跑完整图，
+`save_run` 在执行后才落库。
+
+**解法**：对标 Codex run_turn 循环与 Qoder 官方 Agent SDK（spike
+实测：SDK `include_partial_messages` 给 token 级 text_delta 与
+input_json_delta，thinking 为加密 redacted_thinking 故思考可见性
+由模型 commentary 摘要承担；进程内 MCP 工具桥 + can_use_tool
+第二道门；会话复用首字 2.08s，冷连接 21.4s 以温会话池消除）。
+主循环改模型逐歩采样：意图识别（intent.identified）→问题拆解
+（update_plan）→选工具→observation 回喂→反思补查→流式结论；
+证据硬门/预算/Critic 改为缰绳与终局观察者；统一模型路由层支持
+全局+四角色选模型与流式能力矩阵分流；旧同步入口下线。
+
+**验证中抓到的二阶缺陷**：运行期 `set_mcp_servers` 静默无操作
+（须连接时经 options 注册并核验）、`can_use_tool` 未解包
+`mcp_call` 元工具导致业务工具全 Deny、意图采样 `tool_filter=set()`
+falsy 误判、预算 needs_input 分支吞审批——均已修复并有回归测试。
+
+**验证**：3 类问题真跑（定版复跑）首内容 0.41–0.84s、最大静默
+≤4.4s、reasoning.delta 55–462、decider 全 model、意图事件首发；
+选品 partial（36 条证据、缺口明示）、客服产出草稿+审批提案
+（waiting_approval）、闲聊快速通道 verified 正面回答。验收中另
+抓三项真缺陷（入口钉版慢段无心跳覆盖致 10s 静默、LLM 挂死回退
+时序余量、依据缺项时审批吞澄清）均已修复。真实 PG 全量与故障
+注入见本轮验收证据（backend/evidence/harness/post-fix/）。
+
+**沉淀规则**：流式能力先 spike 实测再承诺（CLI stream-json 只有
+消息级事件，SDK 才有 token 增量）；模型「在场」以事件计数验收
+（reasoning.delta>0、decider_source=model），不以代码存在验收；
+MCP 桥注册必须连接时完成并核验可见工具数，禁止零工具空跑。

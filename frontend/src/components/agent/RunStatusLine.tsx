@@ -9,8 +9,8 @@ import { CircleHelp, ShieldAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type { RunConnectionState } from '../../live';
-import { stepProgress, type RunViewState } from './runReducer';
-import { executionModeLabel } from './statusMeta';
+import { runStreamMode, stepProgress, type RunViewState } from './runReducer';
+import { RunModelBadge, StreamModeBadge, executionModeLabel } from './statusMeta';
 import { humanToolTitle } from './toolHuman';
 import { scrollToQuestionCard } from './QuestionCard';
 import { useNow } from './useNow';
@@ -49,6 +49,10 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
     ?? planSteps.find((s) => ['running', 'waiting'].includes(state.steps[s.step_id]?.status ?? ''))?.step_id
     ?? null;
   const currentStep = planSteps.find((s) => s.step_id === currentStepId) ?? null;
+  // 模型计划（plan.updated）当前步：无快照计划时状态行同样能报当前步。
+  const liveCurrentStep = !currentStep
+    ? state.livePlanSteps.find((s) => s.status === 'running' || s.status === 'waiting') ?? null
+    : null;
   const runningTools = Object.values(state.toolCalls).filter((c) => c.status === 'running');
   const runningTool = runningTools.length
     ? runningTools.reduce((a, b) => ((a.startedAt ?? '') > (b.startedAt ?? '') ? a : b))
@@ -166,8 +170,13 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
     }
   }
 
-  const mode = snapshot?.config_snapshot?.execution_mode ?? null;
-  const model = snapshot?.config_snapshot?.model ?? null;
+  // 执行模式：事件通道（run.started 等）优先，快照 config 兜底——回退/快速通道即时可见。
+  const mode = state.executionMode || snapshot?.config_snapshot?.execution_mode || null;
+  // 本轮模型与流式档位：事件（run.started）/快照双通道，缺失时不渲染徽标。
+  const model = state.runModel || snapshot?.config_snapshot?.model || snapshot?.model || null;
+  const provider = state.runProvider || snapshot?.config_snapshot?.provider || snapshot?.provider || null;
+  const streamMode = runStreamMode(state);
+  const intent = state.intentInfo ?? snapshot?.intent_info ?? null;
 
   return (
     <div
@@ -201,13 +210,25 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
             />
           </span>
           {currentStep && active && <span className="hidden max-w-40 truncate md:inline">当前：{currentStep.title || currentStep.step_id}</span>}
+          {liveCurrentStep && active && <span className="hidden max-w-40 truncate md:inline">当前：{liveCurrentStep.title || liveCurrentStep.stepId}</span>}
         </span>
       )}
-      {mode && (
-        <Badge variant="outline" className="shrink-0 text-[11px]" title={model ? `模型：${model}` : undefined}>
-          {executionModeLabel(mode)}{model ? ` · ${model}` : ''}
+      {intent && (
+        <Badge
+          variant="info"
+          className="shrink-0 text-[11px]"
+          title={`意图识别：${intent.label}${intent.rationale ? ` · ${intent.rationale}` : ''}${intent.source === 'rule' ? ' · 规则识别' : ''}`}
+        >
+          意图 · {intent.label} · {intent.route === 'fast_path' ? '快速直答' : '完整分析'}
         </Badge>
       )}
+      {mode && (
+        <Badge variant="outline" className="shrink-0 text-[11px]">
+          {executionModeLabel(mode)}
+        </Badge>
+      )}
+      <RunModelBadge provider={provider} model={model} className="shrink-0" />
+      <StreamModeBadge mode={streamMode} className="shrink-0" />
       {active && onStop && (
         <button
           type="button"

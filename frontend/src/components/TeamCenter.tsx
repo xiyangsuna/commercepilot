@@ -1306,7 +1306,8 @@ function ReplayTab({ initialRunId }: { initialRunId?: string }) {
 
   useEffect(() => { void loadRuns(); }, [loadRuns]);
 
-  // 一键重跑（P2-22）：以相同目标重新发起团队运行，完成后切换到新运行回放。
+  // 一键重跑：旧同步接口 /api/team/run 已下线，改走 POST /api/agent/tasks 异步受理，
+  // 受理后跳转工作台运行现场订阅新任务事件流（思考/工具/计划实时呈现）。
   const rerun = useCallback(async () => {
     const current = runs.find((r) => r.run_id === runId);
     if (!current || rerunning) return;
@@ -1314,15 +1315,14 @@ function ReplayTab({ initialRunId }: { initialRunId?: string }) {
     setRerunNote('');
     try {
       const fresh = await api.runTeam(current.goal, 'both');
-      await loadRuns();
-      setRunId(fresh.run_id);
-      setRerunNote(`已按原目标重跑，新运行 ${fresh.run_id.slice(0, 12)}… 状态：${fresh.status}。`);
+      setRerunNote(`已按原目标重跑并受理，新运行 ${fresh.run_id.slice(0, 12)}… 状态：${fresh.status}，正在打开运行现场。`);
+      openRunDeepLink(fresh.run_id);
     } catch (err) {
       setRerunNote(friendlyError(err, '重跑未成功，请稍后重试'));
     } finally {
       setRerunning(false);
     }
-  }, [runs, runId, rerunning, loadRuns]);
+  }, [runs, runId, rerunning]);
   useEffect(() => { if (initialRunId) setRunId(initialRunId); }, [initialRunId]);
 
   const loadReplay = useCallback(async (id: string) => {
@@ -1432,7 +1432,7 @@ function ReplayTab({ initialRunId }: { initialRunId?: string }) {
               <RefreshCw /> 重新加载回放
             </Button>
             <Button variant="outline" size="sm" disabled={!runId || rerunning} onClick={() => void rerun()}>
-              <RotateCcw /> {rerunning ? '重跑中…' : '一键重跑'}
+              <RotateCcw /> {rerunning ? '受理中…' : '一键重跑'}
             </Button>
           </div>
 

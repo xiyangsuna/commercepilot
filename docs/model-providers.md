@@ -30,7 +30,7 @@ LiteLLM 已内置对应 provider，再引官方 SDK 只会增加依赖与双轨�
 | OpenAI | https://api.openai.com/v1 | Bearer，OPENAI_API_KEY | gpt-5.6-sol/terra/luna、gpt-4o、gpt-4o-mini | ✓/✓/✓（Structured Outputs 始于 GPT-4o 代） | 按 token（输入/缓存/输出分档）；Responses API 为推荐面，Codex 走 Responses provider | LiteLLM 内置 openai/｜MIT｜采用；官方 SDK openai（Apache-2.0）不另引 | https://developers.openai.com/api/docs/guides/structured-outputs |
 | Anthropic Claude（官方 API） | https://api.anthropic.com（/v1/messages） | x-api-key 或 Bearer + anthropic-version，ANTHROPIC_API_KEY | claude-opus-5-5、claude-sonnet-5-5、claude-haiku-5-5、claude-fable-5-1 | ✓/✓/✓（tool_use 块；结构化 JSON 输出按模型） | 按 token（缓存读写分档） | LiteLLM 内置 anthropic/｜MIT｜采用（主路径） | https://platform.claude.com/docs/en/api/overview |
 | Claude Code 本地 CLI（可选） | 本地 claude 二进制（无 HTTP 基址） | 本人订阅 OAuth（claude 登录/setup-token） | claude-sonnet-5-5 等（CLI --model） | CLI 内部完成工具循环；无流式透传；结构化靠提示约束 | 订阅额度内无单次费；周/峰值限额适用 | 自研薄层 subprocess 调官方 CLI｜CLI 本体不可修改｜可选 provider，默认关（取舍见下节） | https://code.claude.com/docs/en/legal-and-compliance |
-| Qoder CLI（官方无头模式） | 本地 qodercli 二进制（无 HTTP 基址） | PAT（QODER_PERSONAL_ACCESS_TOKEN，pt- 前缀） | Auto/Ultimate/Fast/Efficient + Qwen4-Max/DeepSeek-V4-Pro/GLM-5.4/Kimi-K3.1-Pro 等（--list-models 实测 17 个） | 工具走提示词 JSON 协议（无原生 tool_calls）；无流式；结构化靠提示约束 | credits 计费（token 不回传，台账记 credits） | 官方 qodercli -p -o json 薄层｜官方 SDK qoder-agent-sdk 面向 Agent 会话不适用单步 chat｜结论：官方 CLI 薄层（见下节） | https://docs.qoder.com/cli/run-in-scripts |
+| Qoder CLI（官方无头模式） | 本地 qodercli 二进制（无 HTTP 基址） | PAT（QODER_PERSONAL_ACCESS_TOKEN，pt- 前缀） | Auto/Ultimate/Fast/Efficient + Qwen4-Max/DeepSeek-V4-Pro/GLM-5.4/Kimi-K3.1-Pro 等（--list-models 实测 17 个） | Agent 循环走官方 Python SDK 会话（进程内 MCP 工具桥、token 级流式）；单步 chat 回退走提示词 JSON 协议 | credits 计费（token 不回传，台账记 credits） | 官方 qoder-agent-sdk（驱动本机 qodercli，PAT 鉴权）｜CLI -o json 降为回退｜结论：SDK 首选（2026-12-18 harness 轮 spike 定版，见下节） | https://docs.qoder.com/cli/run-in-scripts |
 | Google Gemini（AI Studio） | https://generativelanguage.googleapis.com/v1beta | x-goog-api-key 头，GEMINI_API_KEY | gemini-3.8-flash、gemini-3.5-flash-lite、gemini-4-argon | ✓/✓/✓（functionDeclarations；SSE streamGenerateContent） | 按 token，有免费层；另有 OpenAI 兼容端点 /v1beta/openai | LiteLLM 内置 gemini/｜MIT｜采用；官方 SDK google-genai（Apache-2.0）不另引 | https://aistudio.google.com/api-reference?hl=pt-br |
 | Google Vertex AI | https://{location}-aiplatform.googleapis.com/v1 | 服务账号/ADC，VERTEXAI_PROJECT+VERTEXAI_LOCATION | gemini-3.8-flash、claude-sonnet-5-5 | ✓/✓/✓（随模型） | GCP 按量（项目/区域维度） | LiteLLM 内置 vertex_ai/｜MIT｜采用；探活仅凭证存在性检查 | https://docs.litellm.ai/docs/providers |
 | Azure OpenAI | https://{资源名}.openai.azure.com/openai/v1 | api-key 头或 Entra ID，AZURE_OPENAI_API_KEY | 部署名（gpt-5.6-sol、gpt-4.1-nano 等） | ✓/✓/✓（随部署模型） | Azure 按量/预留吞吐；v1 API 免 api-version，model 填部署名 | LiteLLM 内置 azure/｜MIT｜采用（Key 路径）；Entra 路径需 azure-identity（MIT）未引 | https://learn.microsoft.com/en-za/azure/ai-foundry/foundry-models/how-to/use-chat-completions |
@@ -75,7 +75,20 @@ Anthropic《Legal and compliance》与消费者条款（2026-12-14 核实）：
   （或 Bedrock/Vertex/Foundry 的商业通道）。本实现只做 subprocess 薄层调用
   官方二进制，不提取 token、不改本体，页面与探活文案明示限制。
 
-## Qoder CLI（官方无头模式）
+## Qoder（官方 Agent SDK 首选，CLI 回退）
+
+2026-12-18 harness 重构起，Qoder 经官方 Python SDK `qoder-agent-sdk`
+接入（温会话池 + `include_partial_messages` token 级流式 + 进程内
+MCP 工具桥 + `can_use_tool` 写审批门），驱动本机 qodercli，
+PAT（`QODER_PERSONAL_ACCESS_TOKEN`）无头鉴权。spike 实测：
+text_delta/input_json_delta 可得，thinking 为加密
+redacted_thinking（思考可见性由模型 commentary 摘要承担），
+会话复用首字约 2.1s。CLI `-o stream-json` 仅消息级事件不作
+流式通道；`-o json` 单步调用保留为 SDK 不可用时的回退。
+模型选择与流式能力矩阵见管理端「模型选择」面板与
+docs/research-harness-2026-12-18.md。
+
+## Qoder CLI（官方无头模式，回退路径）
 
 `qoder` 预设：经官方 `qodercli` 无头模式调用 Qoder 的模型能力
 （Auto/Ultimate/Fast/Efficient 路由档 + Qwen/DeepSeek/GLM/Kimi/MiniMax/Step

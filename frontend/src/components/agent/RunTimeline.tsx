@@ -2,12 +2,12 @@
 // 不伪造思维链；模型等待显示已等待秒数。视觉沿用 LoopRoundsView
 // 的轮次卡片语言（徽标 + 摘要行）。
 import {
-  AlertTriangle, ArrowRightLeft, CheckCircle2, CircleHelp, FileOutput,
+  AlertTriangle, ArrowRightLeft, CheckCircle2, CircleHelp, Compass, FileOutput,
   GitBranch, Loader2, MessageSquare, Play, Search, ShieldAlert, Sparkles,
   Wrench, XCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { RUN_EVENT_LABELS, type RunEvent } from '../../types';
+import { RUN_EVENT_LABELS, formatIntentConfidence, parseIntentInfo, type RunEvent } from '../../types';
 import type { ToolCallState } from './runReducer';
 import { fmtClock } from './statusMeta';
 import { roleLabel } from './PlanView';
@@ -16,6 +16,7 @@ import { useNow } from './useNow';
 const str = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
 
 function eventIcon(type: string) {
+  if (type === 'intent.identified') return <Compass className="h-3.5 w-3.5" />;
   if (type.startsWith('tool.')) return <Wrench className="h-3.5 w-3.5" />;
   if (type.startsWith('plan.')) return <GitBranch className="h-3.5 w-3.5" />;
   if (type.startsWith('agent.handoff')) return <ArrowRightLeft className="h-3.5 w-3.5" />;
@@ -32,9 +33,18 @@ function eventIcon(type: string) {
 
 function eventSummary(event: RunEvent, toolCalls: Record<string, ToolCallState>): string {
   const p = event.payload ?? {};
+  if (event.type === 'intent.identified') {
+    const info = parseIntentInfo(p);
+    if (info) {
+      return `意图：${info.label} · ${formatIntentConfidence(info)} · ${info.route === 'fast_path' ? '快速直答' : '完整分析'}${info.source === 'rule' ? ' · 规则识别' : ''}${info.rationale ? `。${info.rationale}` : ''}`;
+    }
+  }
   const direct = str(p.summary ?? p.message ?? p.note ?? p.question ?? p.error);
   if (direct) return direct;
-  if (event.type === 'tool.started') return `正在调用 ${str(p.tool) || '工具'}…`;
+  if (event.type === 'tool.started') {
+    const decider = str(p.decider_source) === 'model' ? ' · 模型决定调用' : str(p.decider_source) ? ` · 决定来源 ${str(p.decider_source)}` : '';
+    return `正在调用 ${str(p.tool) || '工具'}…${decider}`;
+  }
   if (event.type === 'tool.completed') {
     const call = toolCalls[str(p.tool_call_id)];
     return call?.summary || `${str(p.tool) || '工具'} 已返回结果`;
@@ -48,8 +58,13 @@ function eventSummary(event: RunEvent, toolCalls: Record<string, ToolCallState>)
     const degraded = steps.filter((s) => str(s.status) === 'degraded').length;
     return `计划状态更新：共 ${steps.length} 步${degraded ? `，${degraded} 步已降级` : ''}`;
   }
-  if (event.type === 'reasoning.delta') return str(p.text_delta ?? p.delta ?? p.text).slice(0, 120);
+  if (event.type === 'reasoning.delta') return str(p.delta_text ?? p.text_delta ?? p.delta ?? p.text).slice(0, 120);
   if (event.type === 'reasoning.completed') return str(p.text).slice(0, 120) || '思考摘要已完成';
+  if (event.type === 'message.delta') {
+    const phase = str(p.phase);
+    const label = phase === 'commentary' ? '中途汇报' : phase === 'answer' || phase === 'final' ? '回答生成中' : '流式文本';
+    return `${label}：${str(p.delta_text ?? p.delta ?? p.text).slice(0, 100)}`;
+  }
   if (event.type === 'plan.round') return str(p.rationale ?? p.label ?? p.summary);
   if (event.type === 'reflection.round') return str(p.note ?? p.summary);
   if (event.type === 'input.received') return '已收到你的补充，Agent 将评估是否需要调整计划';
@@ -73,7 +88,10 @@ function eventSummary(event: RunEvent, toolCalls: Record<string, ToolCallState>)
     return str(p.quality) === 'partial' ? '降级结论已生成（部分核验，附缺口清单）' : '结论已生成';
   }
   if (event.type === 'tool.retry') return `第 ${typeof p.attempt === 'number' ? p.attempt : ''} 次重试${str(p.reason) ? `：${str(p.reason)}` : ''}`;
-  if (event.type === 'tool.progress') return str(p.progress_label ?? p.label) || (typeof p.elapsed_s === 'number' ? `已运行 ${Math.round(p.elapsed_s)}s` : '');
+  if (event.type === 'tool.progress') {
+    if (str(p.partial_args_text)) return `参数生成中：${str(p.partial_args_text).slice(0, 100)}`;
+    return str(p.progress_label ?? p.label) || (typeof p.elapsed_s === 'number' ? `已运行 ${Math.round(p.elapsed_s)}s` : '');
+  }
   if (event.type === 'watchdog.triggered') return str(p.note ?? p.summary) || '看门狗检测到停滞，正在恢复';
   if (event.type === 'watchdog.recovered') return str(p.note ?? p.summary) || '看门狗已恢复执行';
   if (event.type === 'decider.decision') return str(p.decision_label ?? p.decision ?? p.summary);

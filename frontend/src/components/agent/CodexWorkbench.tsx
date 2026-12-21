@@ -35,6 +35,7 @@ import ThreadSidebar, { type SidebarNavGroup, type ThreadFilter } from './Thread
 import { initialRunState, runReducer, type AssumedNotice } from './runReducer';
 import { useNow } from './useNow';
 import { FourStatusBadges, domainLabel, executionModeLabel } from './statusMeta';
+import { streamModeLabel } from '../streamMode';
 import {
   createThread, getThread, isThreadApiUnavailable, listThreads, postTurn, steerRun,
   type AgentThread, type ThreadTurn,
@@ -903,7 +904,7 @@ export default function CodexWorkbench({
         <p className="text-xl font-semibold">把事情交给 Agent</p>
         <p className="mx-auto mt-1.5 max-w-xl text-sm leading-6 text-muted-foreground">
           用一句话交代经营目标，Agent 会先理解与规划，再取证执行；批准前不会对外发送、采购或上架。
-          执行模式：{executionModeLabel(healthInfo ? healthInfo.engine_mode : null)}{executor?.model ? ` · 模型 ${executor.model}` : ''}。
+          执行模式：{executionModeLabel(healthInfo ? healthInfo.engine_mode : null)}{executor?.model ? ` · 模型 ${executor.model}` : ''}{executor?.streamMode ? ` · ${streamModeLabel(executor.streamMode)}` : ''}。模型可在管理端「模型选择」切换（保存后新任务生效）。
         </p>
         {sourceNote && <p className="mt-1 text-xs text-muted-foreground">{sourceNote}</p>}
       </div>
@@ -1037,6 +1038,7 @@ export default function CodexWorkbench({
           composerMode={composerMode}
           sending={sending}
           modelLabel={modelLabel}
+          modelStreamMode={state.streamMode || executor?.streamMode || ''}
           composerOptions={composerOptions}
           onComposerOptionsChange={setComposerOptions}
           onSend={(text) => void handleSend(text)}

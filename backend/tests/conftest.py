@@ -40,7 +40,8 @@ def _base_env(tmp_path, monkeypatch):
                "PDD_CLIENT_ID", "PDD_CLIENT_SECRET", "PDD_PID", "DINGTALK_WEBHOOK_URL",
                "DINGTALK_SECRET", "FEISHU_WEBHOOK_URL", "WECOM_WEBHOOK_URL", "AMAP_MAPS_API_KEY",
                "CN_ECOMMERCE_MCP_URL", "ZOODATA_MCP_URL", "DEEPSEEK_API_KEY", "DASHSCOPE_API_KEY",
-               "LLM_API_KEY", "MUSE_BRIDGE"):
+               "LLM_API_KEY", "MUSE_BRIDGE", "QODER_PERSONAL_ACCESS_TOKEN",
+               "QODER_USE_LOCAL_LOGIN", "CP_MODEL_LOOP", "QODER_CLI_PATH"):
         monkeypatch.delenv(_k, raising=False)
     # 前端产物：就绪门禁与主 app 外壳依赖 frontend/dist/index.html；
     # CI 后端 job 不构建前端，测试自备临时 dist 指向 CP_FRONTEND_DIST，

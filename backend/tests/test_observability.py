@@ -173,9 +173,8 @@ def test_replay_real_analysis_run_complete(client):
 def test_team_approval_events_in_replay(client):
     """模块B复核：团队运行的审批门事件进入轨迹回放。"""
     from app import observability
-    r = client.post("/api/team/run", json={"goal": "帮我处理一个退货客服工单", "market": "all"})
-    assert r.status_code == 200
-    d = r.json()
+    from tests.fakes import seed_team_run
+    d = seed_team_run("帮我处理一个退货客服工单", "all")
     assert d["status"] == "awaiting_approval"
     rep = observability.replay(d["run_id"])
     types = [e["event_type"] for e in rep["events"]]

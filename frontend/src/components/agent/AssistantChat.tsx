@@ -19,7 +19,7 @@ import {
 } from '@assistant-ui/react';
 import {
   AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, ChevronDown, ChevronRight,
-  CircleHelp, Database, FileText, Loader2, Mic, MicOff, RefreshCcw, RotateCcw, Route, Search, Send,
+  CircleHelp, Compass, Cpu, Database, FileText, Loader2, Mic, MicOff, RefreshCcw, RotateCcw, Route, Search, Send,
   ShieldAlert, Sparkles, Square, Wrench, XCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -27,21 +27,22 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import type { AgentEvidence, AgentPlan } from '../../types';
+import { formatIntentConfidence, type AgentEvidence, type AgentPlan } from '../../types';
 import type { RunConnectionState } from '../../live';
 import ActionApprovalCard from './ActionApprovalCard';
 import ArtifactFileCard from './ArtifactFileCard';
-import PlanView, { PlanPreviewView, roleLabel } from './PlanView';
+import PlanView, { LivePlanView, PlanPreviewView, roleLabel } from './PlanView';
 import { AnsweredQuestionCard, QuestionCard, scrollToQuestionCard } from './QuestionCard';
 import { AssumedBanner } from './AssumedBanner';
 import { EvidenceGapCard } from './EvidenceGapCard';
 import RunStatusLine from './RunStatusLine';
 import RunTimeline from './RunTimeline';
 import SafeMarkdown from './SafeMarkdown';
-import { questionIdOfEvent, routeSwitchIdOfEvent, stepProgress, touchpointCount, type AssumedNotice, type ConclusionSection, type EvidenceGap, type RouteSwitch, type RunConclusion, type RunViewState, type ToolCallState } from './runReducer';
+import { isFastPathRun, isPlanFallbackRun, questionIdOfEvent, routeSwitchIdOfEvent, runStreamMode, stepProgress, streamMessageIdOfEvent, touchpointCount, type AssumedNotice, type ConclusionSection, type EvidenceGap, type RouteSwitch, type RunConclusion, type RunViewState, type StreamingMessage, type ToolCallState } from './runReducer';
 import { useNow } from './useNow';
-import { stopReasonLabel } from './statusMeta';
-import { humanRouteSwitchText, humanToolErrorLinkage, humanToolGroupLabel, humanToolResultLine, humanToolTitle, ERROR_KIND_HUMAN, TOOL_HUMAN_TITLES } from './toolHuman';
+import { RunModelBadge, StreamModeBadge, stopReasonLabel } from './statusMeta';
+import { isStagedStream, streamModeLabel } from '../streamMode';
+import { humanDeciderLabel, humanRouteSwitchText, humanToolErrorLinkage, humanToolGroupLabel, humanToolResultLine, humanToolTitle, humanizePartialArgs, ERROR_KIND_HUMAN, TOOL_HUMAN_TITLES } from './toolHuman';
 import { ClaimSectionView, ConfidenceBadge, EvidenceBadgeRow, GapListView, QualityBadge, ReceiptFourSections, RiskListView } from './ConclusionView';
 import { splitStableTail, type GapItem } from './conclusionContract';
 import type { ComposerOptions } from './Composer';
@@ -189,7 +190,8 @@ const ToolCardView = memo(function ToolCardView(props: ToolCardViewProps) {
   const runningSec = running
     ? Math.max(localSec ?? 0, call?.elapsedS != null ? Math.round(call.elapsedS) : 0) || localSec
     : null;
-  const expandable = Boolean(params || rawSummary || call?.evidenceSummary || (call?.evidenceIds.length ?? 0) > 0 || (call?.framesCount ?? 0) > 0 || (call?.retryCount ?? 0) > 0);
+  const expandable = Boolean(params || rawSummary || call?.evidenceSummary || call?.partialArgsText || (call?.evidenceIds.length ?? 0) > 0 || (call?.framesCount ?? 0) > 0 || (call?.retryCount ?? 0) > 0);
+  const deciderLabel = call ? humanDeciderLabel(call.deciderSource) : '';
   return (
     <div
       id={`tool-${props.toolCallId}`}
@@ -208,6 +210,15 @@ const ToolCardView = memo(function ToolCardView(props: ToolCardViewProps) {
       >
         <span className="text-muted-foreground" aria-hidden>{toolIcon(props.toolName)}</span>
         <span className="font-medium">{title}</span>
+        {deciderLabel && (
+          <Badge
+            variant={call?.deciderSource === 'model' ? 'info' : 'muted'}
+            className="shrink-0 text-[11px]"
+            title={call?.deciderSource === 'model' ? '由模型在执行循环中决定调用此工具并生成参数' : '非模型决定：回退/路线路径决定调用'}
+          >
+            {deciderLabel}
+          </Badge>
+        )}
         {running
           ? <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden />
           : failed
@@ -285,6 +296,12 @@ const ToolCardView = memo(function ToolCardView(props: ToolCardViewProps) {
               <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-2 font-mono text-xs leading-5">{params}</pre>
             </div>
           )}
+          {call?.partialArgsText && (
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground">参数流式原文（模型生成中逐字到达）</p>
+              <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted/60 p-2 font-mono text-xs leading-5">{call.partialArgsText}</pre>
+            </div>
+          )}
           <p className="font-mono text-[11px] text-muted-foreground">工具 {props.toolName}</p>
           {unknown && <p className="flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3.5 w-3.5" />已提交但未收到回执，系统不会自动重发，请等待核对。</p>}
           {failed && props.onRetryStep && call && (
@@ -335,6 +352,8 @@ export function humanDecisionText(text: string): string {
 
 /** 思考摘要块（官方 Reasoning 元素语义：流式 active 态展开，完成后自动折叠为一行）。 */
 function ReasoningBlock({ text: rawText, status }: { text: string; status?: { type: string } }) {
+  const ctx = useChatCtx();
+  const staged = isStagedStream(runStreamMode(ctx.state));
   const text = humanReasoningText(rawText);
   const streaming = status?.type === 'running';
   const [open, setOpen] = useState(streaming);
@@ -361,9 +380,16 @@ function ReasoningBlock({ text: rawText, status }: { text: string; status?: { ty
         className="flex w-full items-center gap-1.5 text-left text-[13px] font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Sparkles className={cn('h-3.5 w-3.5', streaming && 'animate-pulse text-primary')} aria-hidden />
-        {streaming ? '思考中…' : `思考 · ${summaryLine}`}
+        {streaming ? (staged ? '思考摘要生成中…' : '思考中…') : `思考 · ${summaryLine}`}
+        {staged && <Badge variant="warning" className="text-[10px]">分阶段摘要</Badge>}
         <span className="ml-auto">{open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}</span>
       </button>
+      {open && staged && (
+        <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50/60 px-2.5 py-1.5 text-xs leading-5 text-amber-800" role="note">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          当前模型不支持流式，分阶段呈现思考摘要（阶段完成时整段出现，非逐字输出）。
+        </p>
+      )}
       {open && (
         <div className="mt-1 leading-6">
           {/* 双区渲染：稳定前缀锁定（已闭合句子），尾部可变（未闭合片段），增量不跳变。 */}
@@ -441,7 +467,11 @@ function ThoughtGroup({ part, children }: { part: GroupPartLike; children: React
     const evidenceCount = toolCalls.reduce((sum, c) => sum + (c.evidenceCount ?? c.evidenceIds.length), 0) + evidenceDataCount;
     const runningTool = toolCalls.find((c) => c.status === 'running');
     if (running) {
-      if (runningTool) return `正在${humanToolTitle(runningTool.tool, runningTool.humanSummary)}`;
+      if (runningTool) {
+        return runningTool.partialArgsText && !runningTool.progressLabel
+          ? humanizePartialArgs(runningTool.tool, runningTool.partialArgsText, runningTool.humanSummary)
+          : `正在${humanToolTitle(runningTool.tool, runningTool.humanSummary)}`;
+      }
       return reasoningCount ? '思考中…' : '执行中…';
     }
     const bits: string[] = [];
@@ -556,9 +586,70 @@ function WaitingIndicator() {
 
 // ---------------- data 渲染器（makeAssistantDataUI 注册） ----------------
 
+/**
+ * 意图识别卡（intent.identified 首事件）：对话流首条呈现——意图类别、
+ * 置信度、理由一句话与走向（快速直答/完整分析）；source=rule 标注「规则识别」。
+ * 快速通道同样显示本卡（走向标注快速直答），不套问题拆解卡。
+ */
+function IntentDataUI() {
+  const ctx = useChatCtx();
+  const info = ctx.state.intentInfo ?? ctx.state.snapshot?.intent_info ?? null;
+  if (!info) return null;
+  const fast = info.route === 'fast_path';
+  const pct = info.confidence != null ? Math.round(info.confidence * 100) : null;
+  return (
+    <div className="rounded-xl border bg-card p-3.5" aria-label={`意图识别：${info.label}，${fast ? '快速直答' : '完整分析'}`}>
+      <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+        <Compass className="h-4 w-4 text-primary" aria-hidden /> 意图识别
+        <Badge variant="info" className="text-[11px]" title={`后端意图：${info.intent}`}>{info.label}</Badge>
+        <Badge variant={fast ? 'success' : 'outline'} className="text-[11px]">
+          {fast ? '快速直答' : '完整分析'}
+        </Badge>
+        {info.source === 'rule' && (
+          <Badge variant="muted" className="text-[11px]" title="由确定性规则识别（非模型判断）">规则识别</Badge>
+        )}
+        {info.source === 'model' && (
+          <Badge variant="outline" className="text-[11px]" title="由模型识别">模型识别</Badge>
+        )}
+        <span className="ml-auto text-xs tabular-nums text-muted-foreground">{formatIntentConfidence(info)}</span>
+      </p>
+      {pct != null && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`意图置信度 ${pct}%`}>
+          <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        </div>
+      )}
+      {info.rationale && (
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          <span className="font-medium text-foreground">识别理由：</span>{info.rationale}
+        </p>
+      )}
+      <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+        {fast
+          ? '本轮走快速直答：直接回答，不套完整分析流程。'
+          : '本轮走完整分析：下方先拆解子问题，再逐个取证处理。'}
+      </p>
+    </div>
+  );
+}
+
 function PlanDataUI() {
   const ctx = useChatCtx();
   const plan = ctx.state.snapshot?.plan ?? null;
+  // 快速通道（闲聊直答）不套闭环计划卡：思考与流式文本即全部呈现。
+  if (isFastPathRun(ctx.state)) return null;
+  // 模型驱动循环：计划只由 plan.updated 维护（无快照正式计划）时渲染模型计划清单。
+  if (!plan && ctx.state.livePlanSteps.length > 0) {
+    return (
+      <LivePlanView
+        liveSteps={ctx.state.livePlanSteps}
+        liveVersion={ctx.state.livePlanVersion}
+        changes={ctx.state.livePlanChanges}
+        removed={ctx.state.livePlanRemoved}
+        toolCalls={ctx.state.toolCalls}
+        stepStates={ctx.state.steps}
+      />
+    );
+  }
   // 正式计划未到：渲染草稿预览（plan.preview/step_added 增量），plan.created 后权威替换。
   if (!plan) {
     return ctx.state.planPreview ? <PlanPreviewView preview={ctx.state.planPreview} /> : null;
@@ -580,6 +671,8 @@ function PlanDataUI() {
       lastPlanDiff={ctx.state.lastPlanDiff}
       questionPending={Boolean(ctx.state.pendingQuestion)}
       liveSteps={ctx.state.livePlanSteps}
+      livePlanChanges={ctx.state.livePlanChanges}
+      livePlanRemoved={ctx.state.livePlanRemoved}
     />
   );
 }
@@ -757,6 +850,8 @@ function ReasoningStreamDataUI({ data }: { data: { itemId: string } }) {
     return () => window.clearTimeout(timer);
   }, [item?.done]);
   if (!item?.text) return null;
+  const staged = isStagedStream(runStreamMode(ctx.state));
+  const isFirstReasoning = ctx.state.reasoningItems[0]?.itemId === item.itemId;
   const firstLine = item.text.split('\n').find((l) => l.trim())?.trim() ?? '';
   const summaryLine = firstLine.length > 60 ? `${firstLine.slice(0, 60)}…` : firstLine;
   return (
@@ -769,9 +864,16 @@ function ReasoningStreamDataUI({ data }: { data: { itemId: string } }) {
         className="flex w-full items-center gap-1.5 text-left text-[13px] font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Sparkles className={cn('h-3.5 w-3.5', !item.done && 'animate-pulse text-primary')} aria-hidden />
-        {item.done ? `思考 · ${summaryLine}` : '思考中…'}
+        {item.done ? `思考 · ${summaryLine}` : staged ? '思考摘要生成中…' : '思考中…'}
+        {staged && <Badge variant="warning" className="text-[10px]">分阶段摘要</Badge>}
         <span className="ml-auto">{open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}</span>
       </button>
+      {open && staged && isFirstReasoning && (
+        <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50/60 px-2.5 py-1.5 text-xs leading-5 text-amber-800" role="note">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          当前模型不支持流式，分阶段呈现思考摘要（阶段完成时整段出现，非逐字输出）。
+        </p>
+      )}
       {open && (
         <div className="mt-1 leading-6">
           {item.stableText && <SafeMarkdown text={item.stableText} className="space-y-1.5 text-sm leading-6" />}
@@ -794,6 +896,7 @@ function ReasoningStreamDataUI({ data }: { data: { itemId: string } }) {
 function StageSummaryDataUI() {
   const ctx = useChatCtx();
   const milestones = ctx.state.phaseMilestones;
+  const staged = isStagedStream(runStreamMode(ctx.state));
   if (!milestones.length) return null;
   const planReady = Boolean(ctx.state.snapshot?.plan);
   const latest = milestones[milestones.length - 1];
@@ -802,6 +905,7 @@ function StageSummaryDataUI() {
       <p className="flex items-center gap-1.5 px-1 text-xs leading-5 text-muted-foreground" role="status">
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
         规划阶段：{milestones.map((m) => m.label).join(' → ')}
+        {staged && <span>（当前模型不支持流式，分阶段呈现思考摘要）</span>}
       </p>
     );
   }
@@ -809,7 +913,14 @@ function StageSummaryDataUI() {
     <div className="rounded-lg border bg-muted/20 px-3 py-2 text-sm" role="status" aria-label="规划阶段摘要">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden /> 规划进展
+        {staged && <Badge variant="warning" className="text-[10px]">分阶段摘要</Badge>}
       </p>
+      {staged && (
+        <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50/60 px-2.5 py-1.5 text-xs leading-5 text-amber-800" role="note">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          当前模型不支持流式，分阶段呈现思考摘要（阶段完成时整段出现，非逐字输出）。
+        </p>
+      )}
       <ul className="mt-1.5 space-y-1">
         {milestones.slice(-4).map((m, i, arr) => (
           <li key={`${m.seq}-${i}`} className={cn('flex items-start gap-1.5 text-xs leading-5', i === arr.length - 1 ? 'text-foreground' : 'text-muted-foreground')}>
@@ -1061,11 +1172,18 @@ function ConclusionDataUI() {
           <Badge variant="outline" className="text-[11px]">置信度 {conclusion.confidence}</Badge>
         )}
         {conclusion?.status === 'awaiting_approval' && <Badge variant="warning" className="text-[11px]">待批准动作</Badge>}
+        {isPlanFallbackRun(ctx.state) && <Badge variant="warning" className="text-[11px]">规划模式（回退）</Badge>}
         {ctx.ruleEngine && <Badge variant="info" className="text-[11px]">规则执行</Badge>}
       </p>
       {partial && (
         <p className="mt-1 text-xs leading-5 text-amber-800/80">
           部分证据未齐备，已按现有证据给出最佳结论；缺口与补齐入口见下方，补齐后置信度可提升。
+        </p>
+      )}
+      {isPlanFallbackRun(ctx.state) && (
+        <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-amber-800" role="note">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          模型流式不可用，已走规划模式；结论口径不变。
         </p>
       )}
       <ConclusionBody conclusion={conclusion} sections={sections} />
@@ -1082,14 +1200,18 @@ function AgentNoteDataUI({ data }: { data: { role: string; text: string } }) {
   );
 }
 
+/** 中途汇报（commentary 阶段）：弱化呈现，与定稿回答（正文突出）明确分层。 */
 function CommentaryDataUI({ data }: { data: { messageId: string } }) {
   const ctx = useChatCtx();
   const m = ctx.state.streamingMessages.find((x) => x.messageId === data.messageId);
   if (!m?.text) return null;
   return (
-    <p className="flex items-start gap-1.5 text-sm leading-6 text-muted-foreground" aria-label="进展播报">
+    <p className="flex items-start gap-1.5 border-l-2 border-muted-foreground/25 pl-2.5 text-sm leading-6 text-muted-foreground" aria-label="中途汇报">
       <Sparkles className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden />
-      <span>{m.text}{!m.done && <span className="ml-0.5 inline-block h-3.5 w-2 animate-pulse bg-primary/60 align-middle" aria-hidden />}</span>
+      <span>
+        <span className="mr-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">进展</span>
+        {m.text}{!m.done && <span className="ml-0.5 inline-block h-3.5 w-2 animate-pulse bg-primary/60 align-middle" aria-hidden />}
+      </span>
     </p>
   );
 }
@@ -1199,6 +1321,13 @@ function CompletionDataUI() {
     );
   }
 
+  const fastPath = isFastPathRun(ctx.state);
+  const planFallback = isPlanFallbackRun(ctx.state);
+  const streamMode = runStreamMode(ctx.state);
+  const staged = isStagedStream(streamMode);
+  const runModel = ctx.state.runModel || ctx.state.snapshot?.config_snapshot?.model || ctx.state.snapshot?.model || null;
+  const runProvider = ctx.state.runProvider || ctx.state.snapshot?.config_snapshot?.provider || ctx.state.snapshot?.provider || null;
+  const hasClaimSections = ctx.state.conclusionSections.some((s) => s.kind === 'claim' && s.text);
   return (
     <div
       className={cn(
@@ -1210,13 +1339,34 @@ function CompletionDataUI() {
     >
       <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
         <CheckCircle2 className={cn('h-4 w-4', quality === 'partial' ? 'text-amber-600' : 'text-emerald-600')} aria-hidden /> 本轮回执
+        {fastPath && <Badge variant="info" className="text-[11px]" title="闲聊/能力问答走模型直答快速通道，未套闭环全流程">快速通道 · 模型直答</Badge>}
+        {planFallback && <Badge variant="warning" className="text-[11px]">规划模式（回退）</Badge>}
         <QualityBadge quality={quality} />
         <ConfidenceBadge level={conclusion?.confidenceLevel ?? ctx.state.receipt?.confidence.level ?? null} />
         {!conclusion?.confidenceLevel && conclusion?.confidence && (
           <Badge variant="outline" className="text-[11px]">置信度 {conclusion.confidence}</Badge>
         )}
         {ctx.ruleEngine && <Badge variant="info" className="text-[11px]">规则执行</Badge>}
+        <RunModelBadge provider={runProvider} model={runModel} />
+        <StreamModeBadge mode={streamMode} />
       </p>
+      {planFallback && (
+        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-amber-800" role="note">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          模型流式不可用，已走规划模式完成本轮；结论与证据口径不变，思考过程以阶段摘要呈现。
+        </p>
+      )}
+      {staged && !planFallback && (
+        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-amber-800" role="note">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          当前模型不支持流式，本轮思考以分阶段摘要呈现；结论与证据口径不变。可在管理端「模型选择」切换为真流式模型。
+        </p>
+      )}
+      {fastPath && !hasClaimSections && !conclusion?.text ? (
+        <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+          已通过快速通道直接回答（回答见上方对话流），未调用工具、未生成闭环计划。
+        </p>
+      ) : (
       <div className="mt-2">
         <ReceiptFourSections
           sections={ctx.state.conclusionSections}
@@ -1232,6 +1382,7 @@ function CompletionDataUI() {
           evidenceById={ctx.evidenceById}
         />
       </div>
+      )}
       {derivedActionGap && (
         <EvidenceGapCard
           gap={derivedActionGap}
@@ -1309,6 +1460,7 @@ function AssumedDataUI({ data }: { data: { noticeId: string } }) {
 }
 
 const RegisteredDataUIs = [
+  makeAssistantDataUI({ name: 'intent', render: IntentDataUI }),
   makeAssistantDataUI({ name: 'plan', render: PlanDataUI }),
   makeAssistantDataUI({ name: 'assumed', render: AssumedDataUI }),
   makeAssistantDataUI({ name: 'evidence-gap', render: EvidenceGapDataUI }),
@@ -1366,7 +1518,8 @@ function AssistantMessageUI() {
           if (p.type === 'reasoning') return ['group-thought', 'group-reasoning'];
           if (p.type === 'tool-call') return ['group-thought', 'group-tool'];
           // route-group 不进思考组：路线切换须在执行流中直接可见（用户指令「切换可见」），不随思考组折叠隐藏。
-          if (p.type === 'data' && (p.name === 'reflection' || p.name === 'critic' || p.name === 'evidence' || p.name === 'note' || p.name === 'plan-round' || p.name === 'reasoning-stream')) return ['group-thought'];
+          // reasoning-stream（模型思考摘要）独立成可折叠「思考」区，不随思考组折叠隐藏，流式期间逐字可见。
+          if (p.type === 'data' && (p.name === 'reflection' || p.name === 'critic' || p.name === 'evidence' || p.name === 'note' || p.name === 'plan-round')) return ['group-thought'];
           return null;
         }}
         indicator="empty"
@@ -1498,11 +1651,24 @@ function buildMessages(args: {
     pushData('route-group', { groupId }, groupId, routeGroupSig(groupId));
   };
 
+  const fastPath = isFastPathRun(state);
+  // 意图卡恒为对话流首条（intent.identified 是首事件）：快速通道同样呈现。
+  let intentPushed = false;
+  const pushIntent = () => {
+    if (!intentPushed && (state.intentInfo || state.snapshot?.intent_info)) {
+      intentPushed = true;
+      const info = state.intentInfo ?? state.snapshot?.intent_info;
+      pushData('intent', {}, 'intent', info ? `${info.intent}|${info.route}|${info.confidence ?? ''}|${info.source}` : '1');
+    }
+  };
+  pushIntent();
   let planPushed = false;
   const pushPlan = () => {
-    if (!planPushed && (state.snapshot?.plan || state.planPreview)) {
+    // 快速通道不套闭环计划卡；模型计划（plan.updated）与正式计划/草稿同卡位原地更新。
+    if (!planPushed && !fastPath && (state.snapshot?.plan || state.planPreview || state.livePlanSteps.length > 0)) {
       planPushed = true;
-      pushData('plan', {}, 'plan', state.snapshot?.plan ? `plan-v${state.snapshot.plan.plan_version}` : 'preview');
+      const liveSig = state.livePlanSteps.map((s) => `${s.stepId}:${s.status}`).join(',');
+      pushData('plan', {}, 'plan', state.snapshot?.plan ? `plan-v${state.snapshot.plan.plan_version}|${liveSig}` : `live:${liveSig}`);
       // 计划期默认假设明示条紧跟计划卡（自动填充·可改）。
       for (const n of state.assumedNotices) {
         if (n.kind === 'plan-default' && !state.dismissedAssumedIds.includes(n.id)) {
@@ -1543,6 +1709,28 @@ function buildMessages(args: {
       pushData('note', { noteId }, noteId);
     }
   };
+  // 流式文本交错定位：按首个 delta 的事件位置插入 part，思考→工具→汇报→回答保持真实顺序。
+  const renderedMessages = new Set<string>();
+  const pushStreamMessage = (m: StreamingMessage) => {
+    if (renderedMessages.has(m.messageId)) return;
+    renderedMessages.add(m.messageId);
+    if (m.phase === 'reasoning') {
+      parts.push(cachedPart(`${runId}|reasoning:${m.messageId}`, `${m.done ? 'done' : 'run'}|${m.text}`, () => ({
+        type: 'reasoning', text: m.text, status: m.done ? { type: 'complete' } : { type: 'running' },
+      })));
+    } else if (m.phase === 'commentary') {
+      pushData('commentary', { messageId: m.messageId }, m.messageId, `${m.done ? 'done' : 'run'}|${m.text.length}`);
+    } else {
+      // 定稿回答与结论卡去重：结论权威文本已覆盖回答时不再并列（双方非空才判重）。
+      const conclText = state.conclusion?.text.trim() ?? '';
+      const dupOfConclusion = Boolean(conclText && m.text.trim()
+        && (conclText.includes(m.text.trim()) || m.text.trim().includes(conclText)));
+      if (dupOfConclusion) return;
+      parts.push(cachedPart(`${runId}|text:${m.messageId}`, `${m.done ? 'done' : 'run'}|${m.text}`, () => ({
+        type: 'text', text: m.text, status: m.done ? { type: 'complete' } : { type: 'running' },
+      })));
+    }
+  };
 
   let currentRouteGroupId = '';
   let evidencePartIndex = -1;
@@ -1551,7 +1739,8 @@ function buildMessages(args: {
   const renderedReasoning = new Set<string>();
   let stageSummaryPushed = false;
   const pushStageSummary = () => {
-    if (!stageSummaryPushed && state.phaseMilestones.length > 0) {
+    // 快速通道无规划阶段序列，不渲染阶段摘要卡。
+    if (!stageSummaryPushed && !fastPath && state.phaseMilestones.length > 0) {
       stageSummaryPushed = true;
       pushData('stage-summary', {}, 'stage-summary', String(state.phaseMilestones.length));
     }
@@ -1560,6 +1749,9 @@ function buildMessages(args: {
     const p = event.payload ?? {};
     if (NOTE_EVENT_TYPES.has(event.type)) pushNote(event);
     switch (event.type) {
+      case 'intent.identified':
+        pushIntent();
+        break;
       case 'plan.created':
       case 'plan.revised':
       case 'plan.updated':
@@ -1585,6 +1777,23 @@ function buildMessages(args: {
         if (!renderedReasoning.has(itemId)) {
           renderedReasoning.add(itemId);
           pushData('reasoning-stream', { itemId }, itemId);
+        }
+        break;
+      }
+      case 'message.delta': {
+        // 以 firstSeq 对齐 reducer 的消息拆分（commentary→answer 拆段），在事件位置插入。
+        const started = state.streamingMessages.find((m) => m.firstSeq === event.seq && event.seq > 0)
+          ?? state.streamingMessages.find((m) => m.messageId === streamMessageIdOfEvent(event));
+        if (started) pushStreamMessage(started);
+        break;
+      }
+      case 'tool.progress': {
+        // 参数流占位卡先于 tool.started 时也在事件位置上屏。
+        const callId = str(p.tool_call_id);
+        const call = callId ? state.toolCalls[callId] : undefined;
+        if (call && !renderedTools.has(callId)) {
+          renderedTools.add(callId);
+          pushTool(call);
         }
         break;
       }
@@ -1721,27 +1930,13 @@ function buildMessages(args: {
         break;
     }
   }
+  pushIntent();
   pushPlan();
   for (const call of Object.values(state.toolCalls)) {
     if (!renderedTools.has(call.toolCallId)) pushTool(call);
   }
-  // 流式文本按 phase 分层：reasoning 进思考段，commentary 为进展播报，final/无标记为正文。
-  for (const m of state.streamingMessages) {
-    if (m.phase === 'reasoning') {
-      parts.push(cachedPart(`${runId}|reasoning:${m.messageId}`, `${m.done ? 'done' : 'run'}|${m.text}`, () => ({
-        type: 'reasoning', text: m.text, status: m.done ? { type: 'complete' } : { type: 'running' },
-      })));
-    } else if (m.phase === 'commentary') {
-      pushData('commentary', { messageId: m.messageId }, m.messageId, `${m.done ? 'done' : 'run'}|${m.text.length}`);
-    } else {
-      const dupOfConclusion = state.conclusion && (state.conclusion.text.includes(m.text.trim()) || m.text.includes(state.conclusion.text.trim()));
-      if (!dupOfConclusion) {
-        parts.push(cachedPart(`${runId}|text:${m.messageId}`, `${m.done ? 'done' : 'run'}|${m.text}`, () => ({
-          type: 'text', text: m.text, status: m.done ? { type: 'complete' } : { type: 'running' },
-        })));
-      }
-    }
-  }
+  // 流式文本已按事件顺序交错插入；此处只补事件未覆盖的消息（快照先行/回放窗口外）。
+  for (const m of state.streamingMessages) pushStreamMessage(m);
   const coveredApprovals = new Set(parts.filter((p) => p.type === 'data' && p.name === 'approval').map((p) => (p as { data: { approvalId: string } }).data.approvalId));
   for (const approval of state.approvals) {
     if (!coveredApprovals.has(approval.approval_id)) pushData('approval', { approvalId: approval.approval_id }, approval.approval_id);
@@ -1839,12 +2034,14 @@ export interface CapabilityChip {
 export type ComposerMode = 'new' | 'steer' | 'followup' | 'answer';
 
 function AssistantComposer({
-  mode, sending, modelLabel, options, onOptionsChange, onSend, onStop, stopping, placeholder,
+  mode, sending, modelLabel, modelStreamMode, options, onOptionsChange, onSend, onStop, stopping, placeholder,
   capabilities, onCapabilityPick,
 }: {
   mode: ComposerMode;
   sending: boolean;
   modelLabel: string;
+  /** 当前生效流式档位（本轮运行优先，健康检查兜底）；空表示未下发。 */
+  modelStreamMode?: string;
   options: ComposerOptions;
   onOptionsChange: (next: ComposerOptions) => void;
   onSend: (text: string) => void;
@@ -1921,14 +2118,26 @@ function AssistantComposer({
       <ComposerPrimitive.DictationTranscript className="px-4 text-xs text-red-600" />
       <div className="flex flex-wrap items-center gap-1.5 px-2.5 pb-2.5">
         <Select value={options.modelPreference} onValueChange={(v) => onOptionsChange({ ...options, modelPreference: v })}>
-          <SelectTrigger className="h-8 w-auto gap-1 rounded-full border-0 bg-muted/60 px-2.5 text-xs shadow-none" aria-label="模型选择">
+          <SelectTrigger className="h-8 w-auto gap-1 rounded-full border-0 bg-muted/60 px-2.5 text-xs shadow-none" aria-label="模型选择" title="本任务的模型偏好（随任务发送）；全局与角色模型在管理端「模型选择」维护">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="auto">自动 · {modelLabel}</SelectItem>
-            <SelectItem value="current">{modelLabel}</SelectItem>
+            <SelectItem value="auto">自动 · {modelLabel}{streamModeLabel(modelStreamMode ?? '') ? ` · ${streamModeLabel(modelStreamMode ?? '')}` : ''}</SelectItem>
+            <SelectItem value="current">固定当前 · {modelLabel}</SelectItem>
           </SelectContent>
         </Select>
+        <button
+          type="button"
+          onClick={() => window.open('admin.html#models', '_blank', 'noopener')}
+          className="flex h-8 items-center gap-1 rounded-full px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          title="在管理端选择全局默认与四角色模型（新开页面，保存后新任务生效）"
+          aria-label="打开管理端模型选择"
+        >
+          <Cpu className="h-3.5 w-3.5" aria-hidden />模型设置
+        </button>
+        {isStagedStream(modelStreamMode ?? '') && (
+          <span className="px-1 text-xs text-amber-700" title="当前模型不支持流式，思考将分阶段呈现">分阶段呈现</span>
+        )}
         {mode === 'new' && (
           <>
             <Select value={options.domain} onValueChange={(v) => onOptionsChange({ ...options, domain: v })}>
@@ -2030,6 +2239,7 @@ export interface AssistantChatProps {
   composerMode: ComposerMode;
   sending: boolean;
   modelLabel: string;
+  modelStreamMode?: string;
   composerOptions: ComposerOptions;
   onComposerOptionsChange: (next: ComposerOptions) => void;
   onSend: (text: string) => void;
@@ -2057,13 +2267,20 @@ const NON_PART_EVENT_TYPES = new Set([
 ]);
 function messagesSignature(state: RunViewState): string {
   const relevantSeqs = state.events.filter((e) => !NON_PART_EVENT_TYPES.has(e.type)).map((e) => e.seq).join(',');
-  const tools = Object.values(state.toolCalls).map((c) => `${c.toolCallId}:${c.status}:${c.summary}:${c.paramsSummary}:${c.evidenceIds.join('/')}:${c.errorKind}:${c.routeLinked}`).join(';');
+  const tools = Object.values(state.toolCalls).map((c) => `${c.toolCallId}:${c.status}:${c.summary}:${c.paramsSummary}:${c.evidenceIds.join('/')}:${c.errorKind}:${c.routeLinked}:${c.deciderSource}`).join(';');
   return [
     state.snapshot?.run_status ?? '',
     state.snapshot?.result_quality ?? '',
     state.snapshot?.plan ? `plan${state.snapshot.plan.plan_version}:${state.snapshot.plan.steps.map((s) => s.step_id).join('/')}` : '',
     state.planPreview ? `preview:${state.planPreview.steps.map((s) => s.stepId).join('/')}` : '',
-    state.livePlanSteps.map((s) => `${s.stepId}:${s.status}`).join(';'),
+    state.livePlanSteps.map((s) => `${s.stepId}:${s.status}:${s.title}`).join(';'),
+    Object.entries(state.livePlanChanges).map(([k, v]) => `${k}:${v}`).join(';'),
+    state.livePlanRemoved.map((r) => r.stepId).join(';'),
+    state.executionMode,
+    state.streamMode,
+    state.runModel,
+    state.intentInfo ? `intent:${state.intentInfo.intent}|${state.intentInfo.route}|${state.intentInfo.confidence ?? ''}|${state.intentInfo.source}|${state.intentInfo.rationale}` : '',
+    state.fastPath ? 'fast' : '',
     state.lastPlanDiff ? `diff:${state.lastPlanDiff.version}:${state.lastPlanDiff.humanSummary}` : '',
     relevantSeqs,
     tools,
@@ -2237,6 +2454,7 @@ export default function AssistantChat(props: AssistantChatProps) {
                 mode={props.composerMode}
                 sending={props.sending}
                 modelLabel={props.modelLabel}
+                modelStreamMode={props.modelStreamMode}
                 options={props.composerOptions}
                 onOptionsChange={props.onComposerOptionsChange}
                 onSend={props.onSend}

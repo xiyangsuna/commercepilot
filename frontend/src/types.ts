@@ -2,7 +2,7 @@ export type Market = 'cross_border' | 'domestic' | 'both';
 export type MarketFilter = 'cross_border' | 'domestic' | 'both';
 
 // ---------------- v0.3: health / executor / finetune ----------------
-export interface ExecutorDetail { executor: string; model?: string; skill_versions?: Record<string, string> | string[]; }
+export interface ExecutorDetail { executor: string; model?: string; provider?: string; stream_mode?: string; skill_versions?: Record<string, string> | string[]; }
 export interface FinetuneInfo {
   adapter_version?: string; data_version?: string; base_model?: string;
   active?: string;
@@ -11,7 +11,8 @@ export interface FinetuneInfo {
 export interface Health {
   status: string; engine_mode: 'rules' | 'llm-assisted'; executor: string; version: string; demo_data: boolean;
   // v0.3（后端并行实现，全部可选，缺失时前端隐藏对应徽章）
-  model?: string; executor_detail?: ExecutorDetail; finetune?: FinetuneInfo;
+  model?: string; provider?: string; stream_mode?: string;
+  executor_detail?: ExecutorDetail; finetune?: FinetuneInfo;
   automation?: { enabled?: boolean; switches?: Record<string, boolean> };
   langfuse?: { configured?: boolean; enabled?: boolean; host?: string; project_id?: string | null; traces_url?: string; sdk?: string } | boolean;
   knowledge?: { seed_present?: boolean; playbook_count?: number };
@@ -19,6 +20,9 @@ export interface Health {
 export interface ExecutorInfo {
   executor: string; model: string | null; adapterVersion: string | null; dataVersion: string | null;
   skillVersions: { name: string; version: string }[];
+  /** 当前生效流式档位（后端下发 stream_mode 后非空；缺失为 null 不冒充）。 */
+  streamMode: string | null;
+  provider: string | null;
 }
 export function executorInfoOf(h: Health | null): ExecutorInfo | null {
   if (!h) return null;
@@ -36,6 +40,8 @@ export function executorInfoOf(h: Health | null): ExecutorInfo | null {
     adapterVersion: h.finetune?.adapter_version || activeFinetune?.version || h.finetune?.active || null,
     dataVersion: h.finetune?.data_version || activeFinetune?.data_version || null,
     skillVersions,
+    streamMode: d?.stream_mode || h.stream_mode || null,
+    provider: d?.provider || h.provider || null,
   };
 }
 export interface Evidence { source: string; title: string; url: string; excerpt: string; ts: string; is_demo: boolean; }
@@ -875,6 +881,93 @@ export interface AgentPlan {
   rationale?: string;
 }
 
+/** 意图识别结果（intent.identified 事件 / 快照 intent 字段双通道）。 */
+export interface IntentInfo {
+  /** 后端原始意图 token（核查用）。 */
+  intent: string;
+  /** 中文类别名（选品/客服/热点/复盘/上架/闲聊/能力问答/其他…）。 */
+  label: string;
+  /** 置信度 0–1；后端未给数值时为 null（用 confidenceText 兜底）。 */
+  confidence: number | null;
+  confidenceText: string;
+  rationale: string;
+  route: 'fast_path' | 'full_loop';
+  source: 'model' | 'rule' | '';
+}
+
+const INTENT_LABELS: Record<string, string> = {
+  selection: '选品', product_selection: '选品', select: '选品',
+  support: '客服', customer_service: '客服', service: '客服', ticket: '客服',
+  hotspot: '热点', hotspots: '热点', trend: '热点', trends: '热点',
+  review: '复盘', business_review: '复盘', retrospective: '复盘', analysis_review: '复盘',
+  listing: '上架', product_listing: '上架', list_product: '上架',
+  chat: '闲聊', chitchat: '闲聊', smalltalk: '闲聊', greeting: '闲聊', casual: '闲聊',
+  capability: '能力问答', capabilities: '能力问答', faq: '能力问答', help: '能力问答',
+  orders: '订单', order: '订单', inventory: '库存', stock: '库存',
+  marketing: '营销', campaign: '营销', aftersale: '售后', after_sale: '售后',
+  customers: '客户', customer: '客户', products: '商品', product: '商品',
+  market: '市场洞察', market_insight: '市场洞察', analysis: '深度分析',
+  general: '其他', other: '其他', unknown: '其他',
+};
+
+const FAST_INTENTS = new Set(['chat', 'chitchat', 'smalltalk', 'greeting', 'casual', 'capability', 'capabilities', 'faq', 'help']);
+
+/** 意图 token → 中文类别名；中文直传，未知 token 归「其他」（原始 token 保留核查）。 */
+export function intentLabelOf(raw: unknown): string {
+  const s = String(raw ?? '').trim();
+  if (!s) return '其他';
+  if (/[\u4e00-\u9fff]/.test(s)) return s;
+  return INTENT_LABELS[s.toLowerCase().replace(/[-\s]+/g, '_')] ?? '其他';
+}
+
+/** 置信度展示：数值转百分比；字符串等级原样；缺失明示未下发。 */
+export function formatIntentConfidence(info: IntentInfo | null | undefined): string {
+  if (!info) return '';
+  if (info.confidence != null) return `置信度 ${Math.round(info.confidence * 100)}%`;
+  if (info.confidenceText) return `置信度 ${info.confidenceText}`;
+  return '置信度未下发';
+}
+
+/** 防御式解析 intent.identified 载荷（字段别名兼容；解析不出意图返回 null）。 */
+export function parseIntentInfo(rawIn: unknown): IntentInfo | null {
+  if (!rawIn || typeof rawIn !== 'object') return null;
+  const r = rawIn as Raw;
+  const nested = (r.intent_info && typeof r.intent_info === 'object' ? r.intent_info
+    : r.intent && typeof r.intent === 'object' ? r.intent : null) as Raw | null;
+  const src: Raw = nested ?? r;
+  const intent = asStr(src.intent ?? src.intent_kind ?? src.category ?? src.kind).trim();
+  if (!intent) return null;
+  const confRaw = src.confidence ?? src.confidence_score ?? src.score;
+  let confidence: number | null = null;
+  let confidenceText = '';
+  if (typeof confRaw === 'number' && Number.isFinite(confRaw)) {
+    confidence = confRaw > 1 ? Math.min(confRaw, 100) / 100 : Math.max(0, confRaw);
+  } else if (typeof confRaw === 'string' && confRaw.trim()) {
+    const num = Number(confRaw.replace('%', ''));
+    if (Number.isFinite(num)) confidence = num > 1 ? Math.min(num, 100) / 100 : Math.max(0, num);
+    else confidenceText = confRaw.trim();
+  }
+  const routeRaw = asStr(src.route ?? src.routing ?? src.path).trim().toLowerCase();
+  const route: IntentInfo['route'] = ['fast_path', 'fast', 'quick', 'direct', 'direct_answer'].includes(routeRaw)
+    ? 'fast_path'
+    : ['full_loop', 'full', 'loop', 'analysis', 'deep', 'full_analysis'].includes(routeRaw)
+      ? 'full_loop'
+      : FAST_INTENTS.has(intent.toLowerCase()) ? 'fast_path' : 'full_loop';
+  const sourceRaw = asStr(src.source ?? src.identified_by ?? src.method).trim().toLowerCase();
+  const source: IntentInfo['source'] = ['rule', 'rules', 'rule_engine', 'heuristic', 'keyword'].includes(sourceRaw)
+    ? 'rule'
+    : ['model', 'llm', 'ai'].includes(sourceRaw) ? 'model' : '';
+  return {
+    intent,
+    label: intentLabelOf(src.intent_label ?? src.label ?? intent),
+    confidence,
+    confidenceText,
+    rationale: asStr(src.rationale ?? src.reason ?? src.explanation).trim(),
+    route,
+    source,
+  };
+}
+
 export interface RunEvent {
   schema_version: number;
   event_id: string;
@@ -892,6 +985,7 @@ export interface RunEvent {
 }
 
 export const RUN_EVENT_LABELS: Record<string, string> = {
+  'intent.identified': '意图识别',
   'run.queued': '任务已受理', 'run.started': '开始执行', 'run.completed': '运行完成',
   'run.failed': '运行失败', 'run.paused': '已暂停', 'run.cancelled': '已取消',
   'run.interrupted': '运行中断', 'run.degraded': '已降级执行',
@@ -1008,6 +1102,8 @@ export interface RunConfigSnapshot {
   provider?: string | null;
   model?: string | null;
   execution_mode?: string | null;
+  /** 流式档位（stream_full/stream_text/staged；段3 后端下发，缺失为 null）。 */
+  stream_mode?: string | null;
   context_window?: number | null;
   reasoning_effort?: string | null;
 }
@@ -1046,12 +1142,21 @@ export interface RunSnapshot {
     status?: string | null;
     verdict?: string | null;
     execution_mode?: string | null;
+    model?: string | null;
+    stream_mode?: string | null;
     quality?: string | null;
     confidence?: unknown;
     claims?: unknown[];
     missing?: string[];
     evidence_ids?: string[];
   } | null;
+  /** 意图识别结果（快照通道；事件 intent.identified 优先）。 */
+  intent_info?: IntentInfo | null;
+  /** 段3 快照顶层模型字段（与 config_snapshot 双通道，归一化时合并）。 */
+  model?: string | null;
+  provider?: string | null;
+  stream_mode?: string | null;
+  execution_mode?: string | null;
   /** 快照自带四段完成回执（与 run.completed 的 receipt 同构）。 */
   receipt?: Record<string, unknown> | null;
   created_at: string | null;
@@ -1243,6 +1348,7 @@ export function normalizeRunSnapshot(rawIn: unknown): RunSnapshot {
   const budgetRaw = (r.budget ?? {}) as Raw;
   const usedRaw = (r.budget_used ?? {}) as Raw;
   const cfgRaw = (r.config_snapshot ?? {}) as Raw;
+  const conclRaw = (r.conclusion && typeof r.conclusion === 'object' ? r.conclusion : {}) as Raw;
   const constraintsRaw = r.constraints && typeof r.constraints === 'object' ? (r.constraints as Raw) : null;
   return {
     run_id: asStr(r.run_id ?? r.id),
@@ -1276,12 +1382,30 @@ export function normalizeRunSnapshot(rawIn: unknown): RunSnapshot {
     approvals: Array.isArray(r.approvals) ? asArr<unknown>(r.approvals).map(normalizeAgentApproval) : undefined,
     evidence_count: asNum(r.evidence_count, 0),
     config_snapshot: {
-      provider: asStr(cfgRaw.provider) || null,
-      model: asStr(cfgRaw.model) || null,
-      execution_mode: asStr(cfgRaw.execution_mode ?? cfgRaw.mode) || null,
+      provider: asStr(cfgRaw.provider ?? r.provider ?? conclRaw.provider) || null,
+      model: asStr(cfgRaw.model ?? r.model ?? conclRaw.model) || null,
+      execution_mode: asStr(cfgRaw.execution_mode ?? cfgRaw.mode ?? r.execution_mode ?? conclRaw.execution_mode) || null,
+      stream_mode: asStr(cfgRaw.stream_mode ?? cfgRaw.streaming_mode ?? r.stream_mode ?? r.streaming_mode ?? conclRaw.stream_mode) || null,
       context_window: cfgRaw.context_window == null ? null : asNum(cfgRaw.context_window),
       reasoning_effort: asStr(cfgRaw.reasoning_effort) || null,
     },
+    model: asStr(r.model ?? cfgRaw.model ?? conclRaw.model) || null,
+    provider: asStr(r.provider ?? cfgRaw.provider ?? conclRaw.provider) || null,
+    stream_mode: asStr(r.stream_mode ?? r.streaming_mode ?? cfgRaw.stream_mode ?? conclRaw.stream_mode) || null,
+    execution_mode: asStr(r.execution_mode ?? cfgRaw.execution_mode ?? conclRaw.execution_mode) || null,
+    // 快照自带结论/回执透传（reducer 防御式解析；历史运行不靠事件回放重建）
+    conclusion: r.conclusion && typeof r.conclusion === 'object'
+      ? (r.conclusion as RunSnapshot['conclusion']) : null,
+    receipt: r.receipt && typeof r.receipt === 'object'
+      ? (r.receipt as Record<string, unknown>) : null,
+    intent_info: parseIntentInfo(
+      r.intent_info && typeof r.intent_info === 'object' ? r.intent_info
+        : r.intent && typeof r.intent === 'object' ? r.intent
+          : {
+            intent: r.intent ?? r.intent_kind, confidence: r.intent_confidence,
+            rationale: r.intent_rationale, route: r.intent_route, source: r.intent_source,
+          },
+    ),
     constraints: constraintsRaw ? {
       allow_external_send: asBool(constraintsRaw.allow_external_send),
       allow_purchase: asBool(constraintsRaw.allow_purchase),

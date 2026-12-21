@@ -107,7 +107,11 @@ export function humanizeStructuralSummary(summary: string): string {
 /** 结果行（折叠态可见）：human_summary 长句 > 证据规模 > 结构摘要人话化 > 失败原因首句。 */
 export function humanToolResultLine(call: ToolCallState | undefined): string {
   if (!call) return '';
-  if (call.status === 'running') return call.progressLabel || '';
+  if (call.status === 'running') {
+    // 参数流式阶段优先人话化参数进度；参数已成形进入执行后走后端进度文案。
+    if (call.partialArgsText && !call.progressLabel) return humanizePartialArgs(call.tool, call.partialArgsText, call.humanSummary);
+    return call.progressLabel || (call.partialArgsText ? humanizePartialArgs(call.tool, call.partialArgsText, call.humanSummary) : '');
+  }
   const hs = call.humanSummary.trim();
   if (hs && hs.length > 40) return hs;
   if (call.status === 'failed') {
@@ -289,6 +293,64 @@ export function humanToolErrorLinkage(call: ToolCallState): ToolErrorLinkage | n
   }
   if (kind) return { label: `${ERROR_KIND_HUMAN[kind] ?? '执行失败'}，Agent 正在处理`, tone: 'orange' };
   return { label: '执行失败，Agent 正在处理', tone: 'orange' };
+}
+
+/** 工具决定来源人话（decider_source）：模型驱动循环下明示「模型决定调用」，回退路径诚实标注。 */
+export function humanDeciderLabel(source: string): string {
+  switch ((source ?? '').trim().toLowerCase()) {
+    case 'model': return '模型决定调用';
+    case 'heuristic': return '规则兜底决定';
+    case 'route': return '路线引擎决定';
+    default: return '';
+  }
+}
+
+/** 参数键 → 中文名（partial JSON 人话化用；未知键保留原名但截断）。 */
+const ARG_KEY_LABELS: Record<string, string> = {
+  category: '品类', keyword: '关键词', keywords: '关键词', query: '查询', q: '查询',
+  product: '商品', product_name: '商品', name: '名称', title: '标题', brand: '品牌',
+  days: '天数', time_range: '时间范围', market: '市场', platform: '平台', shop_id: '店铺',
+  price: '价格', budget: '预算', cost: '成本', limit: '条数', count: '数量',
+  question: '问题', text: '文本', message: '消息', reason: '原因', url: '链接',
+  order_id: '订单', status: '状态', type: '类型', kind: '类型', sort: '排序',
+};
+
+/**
+ * 工具参数流式文本人话化：从未闭合的 partial JSON 中提取已成形的键值对，
+ * 渐进呈现「正在准备调用：查价格（品类：猫砂…）」。提取不到键值时只给准备态文案，
+ * 原始 JSON 不直出（折叠详情可见）。不编造未到达的参数。
+ */
+export function humanizePartialArgs(tool: string, partialArgsText: string, humanSummary?: string): string {
+  const title = humanToolTitle(tool, humanSummary);
+  const text = (partialArgsText ?? '').trim();
+  if (!text) return `正在准备调用：${title}`;
+  const pairs: string[] = [];
+  const seen = new Set<string>();
+  const pushPair = (key: string, value: string) => {
+    const label = ARG_KEY_LABELS[key.toLowerCase()] ?? key;
+    const v = value.trim().replace(/\s+/g, ' ');
+    if (!v || seen.has(label)) return;
+    seen.add(label);
+    pairs.push(`${label}：${v.length > 24 ? `${v.slice(0, 24)}…` : v}`);
+  };
+  // 已闭合的 "key": "value" / "key": number / "key": true|false
+  const closedRe = /"([A-Za-z_][\w-]*)"\s*:\s*(?:"((?:[^"\\]|\\.)*)"|(-?\d+(?:\.\d+)?)|(true|false))/g;
+  let m: RegExpExecArray | null;
+  while ((m = closedRe.exec(text)) !== null && pairs.length < 3) {
+    pushPair(m[1], m[2] ?? m[3] ?? m[4] ?? '');
+  }
+  // 尾部未闭合的字符串值（正在流式输出中）：以 … 明示未完。
+  if (pairs.length < 3) {
+    const tail = text.match(/"([A-Za-z_][\w-]*)"\s*:\s*"((?:[^"\\]|\\.)*)$/);
+    if (tail && tail[2].trim()) {
+      const label = ARG_KEY_LABELS[tail[1].toLowerCase()] ?? tail[1];
+      if (!seen.has(label)) pairs.push(`${label}：${tail[2].trim().slice(0, 24)}…`);
+    }
+  }
+  const closed = /}\s*$/.test(text);
+  return pairs.length
+    ? `正在准备调用：${title}（${pairs.join('，')}${closed ? '' : '…'}）`
+    : `正在准备调用：${title}…`;
 }
 
 /** 工具组一句话 label（assistant-ui ToolGroup 语义：人话概括 + 计数）。 */

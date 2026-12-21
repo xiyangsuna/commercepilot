@@ -322,9 +322,22 @@ def test_drift_detection(admin):
 
 
 def test_run_versions_pinned(admin):
-    from app.agents.graph import run_team
-    payload = run_team("汽车座椅缝隙收纳盒选品分析")
-    versions = payload.get("versions") or {}
+    # 版本钉住已迁移至 supervisor 执行入口（旧 run_team 下线）：
+    # 经 POST /api/agent/tasks 创建运行，执行启动时钉住版本。
+    import time as _time
+
+    from app import agent_run_store as _store
+    from app.agent_dto import CreateTaskRequest
+    _task_id, run_id = _store.create_task_run(
+        "versioning-tester",
+        CreateTaskRequest(instruction="汽车座椅缝隙收纳盒选品分析"))
+    from app import agent_supervisor as _sup
+    _sup.execute_run(run_id)
+    payload = {"run_id": run_id}
+    versions = {}
+    for e in db.list_trace(run_id):
+        if e["event_type"] == "versions_pinned":
+            versions = e["payload"].get("versions") or {}
     assert versions.get("prompt"), "运行应钉住 Prompt 版本"
     assert versions.get("skill"), "运行应钉住 Skill 版本"
     assert versions.get("model_routing"), "运行应钉住模型路由版本"

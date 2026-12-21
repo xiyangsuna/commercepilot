@@ -2,10 +2,11 @@
 // 快照是状态真源；事件只做增量推进，seq 不单调的事件一律忽略，
 // 避免乱序/重放把状态倒退。步骤与工具状态由事件派生，不猜测。
 import {
-  normalizeAgentApproval, normalizeAgentArtifact, normalizePlan,
+  normalizeAgentApproval, normalizeAgentArtifact, normalizePlan, parseIntentInfo,
   type AgentApproval, type AgentArtifact, type AgentEvidence,
-  type BudgetUsed, type RunEvent, type RunSnapshot,
+  type BudgetUsed, type IntentInfo, type RunEvent, type RunSnapshot,
 } from '../../types';
+import { normalizeStreamMode, streamModeOf } from '../streamMode';
 import {
   parseClaim, parseConfidence, parseGapItems, parseReceipt, parseRiskItems,
   parseStepIds, parseToolResultRefs, splitStableTail,
@@ -59,6 +60,10 @@ export interface ToolCallState {
   routeLinked: boolean;
   /** 路线联动人话（route 事件 human_summary/标题派生）；无则为空。 */
   routeLabel: string;
+  /** 工具参数流式文本（tool.progress 的 partial_args_text 累积）；原始 JSON 只进展开详情。 */
+  partialArgsText: string;
+  /** 工具决定来源（tool.* 的 decider_source：model/heuristic/route）；后端未给为空，不编造。 */
+  deciderSource: string;
 }
 
 /** 提问选项（后端 input.required 的结构化 options：label/value/action；推荐项由后端标记或按超时假设派生）。 */
@@ -239,8 +244,8 @@ export interface StreamingMessage {
   text: string;
   done: boolean;
   firstSeq: number;
-  /** 后端 phase 标记：commentary 进展播报 / reasoning 思考摘要 / final 定稿；无标记为空。 */
-  phase: 'commentary' | 'reasoning' | 'final' | '';
+  /** 后端 phase 标记：commentary 中途汇报（弱化）/ answer 定稿回答（突出，兼容旧 final）/ reasoning 思考摘要；无标记为空。 */
+  phase: 'commentary' | 'reasoning' | 'final' | 'answer' | '';
 }
 
 /** steer 插话标记：本地乐观条目先以 pending 呈现，事件到达后转 received/applied/rejected。 */
@@ -436,6 +441,22 @@ export interface RunViewState {
   /** plan.updated 聚合步骤状态表（完整表原地更新，含 degraded）。 */
   livePlanSteps: LivePlanStep[];
   livePlanVersion: number;
+  /** 最近一次 plan.updated 的增量标记：stepId → 新增/改题/状态变化（模型改计划时原地高亮）。 */
+  livePlanChanges: Record<string, 'added' | 'modified' | 'status'>;
+  /** 最近一次 plan.updated 被移除的步骤（计划卡以删除线呈现，不静默消失）。 */
+  livePlanRemoved: { stepId: string; title: string }[];
+  /** 执行模式（model_loop/plan_fallback/fast_path…）：快照 config 与事件 execution_mode 双通道，事件优先。 */
+  executionMode: string;
+  /** 本轮模型（run.started/快照 model 双通道）；空表示后端未下发，不冒充。 */
+  runModel: string;
+  /** 本轮模型提供商（同上双通道）。 */
+  runProvider: string;
+  /** 本轮流式档位归一值（stream_full/stream_text/staged）；空表示待下发。 */
+  streamMode: string;
+  /** 意图识别结果（intent.identified 首事件 / 快照双通道）；null 表示尚未识别。 */
+  intentInfo: IntentInfo | null;
+  /** 快速通道显式信号（execution_mode=fast_path 或 fast_path/intent 标记）；结构推断见 isFastPathRun。 */
+  fastPath: boolean;
   /** 流式推理条目（reasoning.delta/completed，双区渲染）。 */
   reasoningItems: ReasoningItem[];
   /** 规划轮次（plan.round 结构化引用）。 */
@@ -508,6 +529,14 @@ export const initialRunState: RunViewState = {
   lastPlanDiff: null,
   livePlanSteps: [],
   livePlanVersion: 0,
+  livePlanChanges: {},
+  livePlanRemoved: [],
+  executionMode: '',
+  runModel: '',
+  runProvider: '',
+  streamMode: '',
+  intentInfo: null,
+  fastPath: false,
   reasoningItems: [],
   planRounds: [],
   receipt: null,
@@ -919,9 +948,39 @@ function applySnapshot(state: RunViewState, snapshot: RunSnapshot): RunViewState
       if (sections.length) snapSections = sections;
     }
   }
+  // 执行模式双通道：快照 config_snapshot / conclusion.execution_mode；事件已给出时不被旧快照覆盖。
+  const snapMode = modeSignalOf({
+    execution_mode: snapshot.config_snapshot?.execution_mode ?? snapshot.conclusion?.execution_mode ?? '',
+    fast_path: (snapshot as { fast_path?: unknown }).fast_path,
+    intent: (snapshot as { intent?: unknown }).intent,
+  });
+  const executionMode = state.executionMode && snapshot.last_event_seq < state.lastSeq
+    ? state.executionMode
+    : (snapMode.mode || state.executionMode);
+  // 模型/流式/意图快照通道：事件已给出更新值时不被旧快照覆盖（与执行模式同口径）。
+  const eventNewer = snapshot.last_event_seq < state.lastSeq;
+  const snapModel = modelSignalOf({
+    model: snapshot.config_snapshot?.model ?? snapshot.model ?? snapshot.conclusion?.model ?? '',
+    provider: snapshot.config_snapshot?.provider ?? snapshot.provider ?? '',
+    stream_mode: snapshot.config_snapshot?.stream_mode ?? snapshot.stream_mode ?? snapshot.conclusion?.stream_mode ?? '',
+  });
+  const runModel = eventNewer && state.runModel ? state.runModel : (snapModel.model || state.runModel);
+  const runProvider = eventNewer && state.runProvider ? state.runProvider : (snapModel.provider || state.runProvider);
+  const streamMode = eventNewer && state.streamMode
+    ? state.streamMode
+    : (normalizeStreamMode(snapModel.streamMode) || state.streamMode);
+  const intentInfo = eventNewer && state.intentInfo
+    ? state.intentInfo
+    : (snapshot.intent_info ?? state.intentInfo);
   return {
     ...state,
     snapshot,
+    executionMode,
+    runModel,
+    runProvider,
+    streamMode,
+    intentInfo,
+    fastPath: state.fastPath || snapMode.fast || intentInfo?.route === 'fast_path',
     receipt: snapReceipt,
     conclusion: snapConclusion,
     conclusionSections: snapSections,
@@ -1082,6 +1141,101 @@ function paramsSummaryOf(p: Record<string, unknown>): string {
 
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
+/** 快速通道执行模式值（后端 execution_mode；兼容别名，契约缺口见交卷报告）。 */
+const FAST_PATH_MODES = new Set(['fast_path', 'fast', 'quick', 'direct', 'direct_answer', 'chat', 'chitchat', 'smalltalk']);
+const FAST_PATH_INTENTS = new Set(['chat', 'chitchat', 'smalltalk', 'capability', 'capabilities', 'greeting', 'faq']);
+
+/** 从事件/快照载荷提取执行模式与快速通道信号（防御式多字段兼容）。 */
+function modeSignalOf(p: Record<string, unknown>): { mode: string; fast: boolean } {
+  const mode = str(p.execution_mode ?? p.exec_mode).trim().toLowerCase();
+  const intent = str(p.intent ?? p.intent_kind).trim().toLowerCase();
+  const route = str(p.route ?? p.routing).trim().toLowerCase();
+  const fast = FAST_PATH_MODES.has(mode)
+    || p.fast_path === true || p.fastpath === true || p.quick === true
+    || FAST_PATH_INTENTS.has(intent)
+    || route === 'fast_path' || route === 'fast' || route === 'direct';
+  return { mode, fast };
+}
+
+/** 从事件/快照载荷提取模型与流式档位（run.started/快照 config 双通道，防御式）。 */
+function modelSignalOf(p: Record<string, unknown>): { model: string; provider: string; streamMode: string } {
+  const containers: Record<string, unknown>[] = [p];
+  for (const key of ['config_snapshot', 'config', 'model_info', 'llm', 'conclusion', 'receipt']) {
+    const nested = p[key];
+    if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+      containers.push(nested as Record<string, unknown>);
+    }
+  }
+  let model = '';
+  let provider = '';
+  let streamMode = '';
+  for (const c of containers) {
+    if (!model) model = str(c.model ?? c.model_id ?? c.model_name).trim();
+    if (!provider) provider = str(c.provider ?? c.provider_id).trim();
+    if (!streamMode) streamMode = streamModeOf(c);
+  }
+  return { model, provider, streamMode };
+}
+
+/** 工具决定来源（decider_source：model/heuristic/route；兼容 decider/source 别名）。 */
+function deciderSourceOf(p: Record<string, unknown>): string {
+  return str(p.decider_source ?? p.decider ?? p.decision_source).trim().toLowerCase();
+}
+
+/**
+ * partial_args_text 合并：后端可能发增量片段（SDK input_json_delta）或累积全文。
+ * 新文本以已累积文本为前缀 → 视为累积全文替换；否则按增量拼接。两种口径都正确收敛。
+ */
+function mergePartialArgs(prev: string, incoming: string): string {
+  if (!incoming) return prev;
+  if (!prev) return incoming;
+  if (incoming.startsWith(prev)) return incoming;
+  if (prev.startsWith(incoming)) return prev;
+  return prev + incoming;
+}
+
+/** message.delta 的消息 ID 派生（reducer 与 buildMessages 共用，保证交错定位一致）。 */
+export function streamMessageIdOfEvent(event: RunEvent): string {
+  const p = event.payload ?? {};
+  return str(p.item_id) || event.item_id || str(p.message_id) || `stream-${event.step_id ?? 'main'}`;
+}
+
+/** 是否规划回退模式（模型流式不可用走规划路径）：回执须诚实标注。 */
+export function isPlanFallbackRun(state: RunViewState): boolean {
+  return state.executionMode === 'plan_fallback';
+}
+
+/** 本轮流式档位（事件/快照双通道归一值；空表示后端未下发）。 */
+export function runStreamMode(state: RunViewState): string {
+  return state.streamMode
+    || normalizeStreamMode(state.snapshot?.config_snapshot?.stream_mode ?? state.snapshot?.stream_mode ?? '');
+}
+
+/** 本轮模型展示名（provider / model；未下发返回空）。 */
+export function runModelLabel(state: RunViewState): string {
+  const model = state.runModel || state.snapshot?.config_snapshot?.model || state.snapshot?.model || '';
+  const provider = state.runProvider || state.snapshot?.config_snapshot?.provider || state.snapshot?.provider || '';
+  if (!model) return '';
+  return provider ? `${provider} / ${model}` : model;
+}
+
+/**
+ * 是否快速通道（闲聊/能力问答模型直答）：显式信号优先；
+ * 结构推断兜底——全程无计划步、无工具调用且已有定稿回答（终态或回答已完成时才推断，
+ * 避免正常运行早期误判）。快速通道不渲染闭环计划卡，回执标注快速通道。
+ */
+export function isFastPathRun(state: RunViewState): boolean {
+  if (state.fastPath) return true;
+  // 意图识别已明确完整分析时，不再用结构推断误判快速通道。
+  if (state.intentInfo?.route === 'full_loop') return false;
+  const hasPlan = state.livePlanSteps.length > 0 || (state.snapshot?.plan?.steps.length ?? 0) > 0 || state.planPreview != null;
+  if (hasPlan || Object.keys(state.toolCalls).length > 0) return false;
+  const answer = state.streamingMessages.find((m) => (m.phase === 'answer' || m.phase === 'final' || m.phase === '') && m.text.trim());
+  if (!answer) return false;
+  const terminal = state.snapshot != null && ['completed', 'failed', 'cancelled', 'interrupted'].includes(state.snapshot.run_status);
+  return terminal || answer.done || state.conclusion != null;
+}
+
 /** 计划步状态归一（plan.updated status，含 degraded 降级步；未知值诚实落 pending）。 */
 function stepRunStateOf(raw: string): StepRunState {
   const s = raw.trim().toLowerCase();
@@ -1160,6 +1314,38 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
     firstEventAt: state.firstEventAt ?? event.occurred_at,
   };
   const snap = state.snapshot;
+  // 执行模式事件通道：run.started/run.completed/conclusion.* 等携带 execution_mode 时即时更新
+  // （回退标注与快速通道呈现不依赖快照刷新时机）。
+  const modeSig = modeSignalOf(p);
+  if (modeSig.mode || modeSig.fast) {
+    next = {
+      ...next,
+      executionMode: modeSig.mode || next.executionMode,
+      fastPath: next.fastPath || modeSig.fast,
+    };
+  }
+  // 模型/流式档位事件通道：run.started 等携带 model/stream_mode 时即时更新
+  // （状态行与回执的模型徽标不依赖快照刷新时机）。
+  const modelSig = modelSignalOf(p);
+  if (modelSig.model || modelSig.provider || modelSig.streamMode) {
+    next = {
+      ...next,
+      runModel: modelSig.model || next.runModel,
+      runProvider: modelSig.provider || next.runProvider,
+      streamMode: modelSig.streamMode || next.streamMode,
+    };
+  }
+  // 意图识别事件通道：intent.identified 为每任务首事件；route=fast_path 同步快速通道信号。
+  if (event.type === 'intent.identified') {
+    const intentInfo = parseIntentInfo(p);
+    if (intentInfo) {
+      next = {
+        ...next,
+        intentInfo,
+        fastPath: next.fastPath || intentInfo.route === 'fast_path',
+      };
+    }
+  }
 
   // 断点加固：单条坏事件不得中断整流——switch 异常时保留已记录事件与 seq 推进，继续处理后续事件。
   try {
@@ -1183,7 +1369,12 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
           }
         }
       }
-      next = { ...next, modelWaitSince: null, steps: terminalSteps, streamingMessages: state.streamingMessages.map((m) => ({ ...m, done: true })) };
+      next = {
+        ...next, modelWaitSince: null, steps: terminalSteps,
+        streamingMessages: state.streamingMessages.map((m) => ({ ...m, done: true })),
+        // 终态收尾：未收到 reasoning.completed 的思考段按已累积文本收口，不再显示「思考中」。
+        reasoningItems: state.reasoningItems.map((r) => (r.done ? r : { ...r, done: true, stableText: r.text, tailText: '' })),
+      };
       // 完成回执四段（契约 receipt）：终态必达回执，partial 亦完整四段。
       const receipt = parseReceipt(p.receipt);
       if (receipt) next = { ...next, receipt };
@@ -1218,10 +1409,11 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
     case 'plan.updated': {
       // 计划聚合事件（Codex turn/plan/updated 同构）：完整步骤状态表原地更新，
       // 计划卡只消费这一条通道；含 degraded（降级步）状态。
+      // 模型经 update_plan 改计划时 diff 出增/改/状态变化/移除，计划卡原地高亮呈现。
       const stepsRaw = Array.isArray(p.steps) ? (p.steps as Record<string, unknown>[]) : [];
       const liveSteps: LivePlanStep[] = stepsRaw.map((s) => ({
         stepId: str(s.step_id ?? s.id),
-        title: str(s.title ?? s.name),
+        title: str(s.title ?? s.name ?? s.text ?? s.content),
         status: stepRunStateOf(str(s.status)),
       })).filter((s) => s.stepId);
       const version = typeof p.plan_version === 'number' ? p.plan_version : state.livePlanVersion;
@@ -1230,10 +1422,27 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
         const prev = steps[ls.stepId] ?? { stepId: ls.stepId, status: 'pending' as StepRunState, role: null, summary: '', toolCallIds: [] };
         steps = { ...steps, [ls.stepId]: { ...prev, status: ls.status } };
       }
+      // 与上一版聚合表 diff（首版到达时不标增量，避免整表闪烁）。
+      const prevById = new Map(state.livePlanSteps.map((s) => [s.stepId, s]));
+      const changes: Record<string, 'added' | 'modified' | 'status'> = {};
+      if (state.livePlanSteps.length > 0) {
+        for (const ls of liveSteps) {
+          const prev = prevById.get(ls.stepId);
+          if (!prev) changes[ls.stepId] = 'added';
+          else if (prev.title !== ls.title) changes[ls.stepId] = 'modified';
+          else if (prev.status !== ls.status) changes[ls.stepId] = 'status';
+        }
+      }
+      const removed = state.livePlanSteps.length > 0
+        ? state.livePlanSteps.filter((s) => !liveSteps.some((ls) => ls.stepId === s.stepId))
+          .map((s) => ({ stepId: s.stepId, title: s.title }))
+        : [];
       next = {
         ...next,
         livePlanSteps: liveSteps.length ? liveSteps : state.livePlanSteps,
         livePlanVersion: version,
+        livePlanChanges: liveSteps.length ? changes : state.livePlanChanges,
+        livePlanRemoved: liveSteps.length ? removed : state.livePlanRemoved,
         steps,
         snapshot: snap && version ? { ...snap, plan_version: version } : snap,
       };
@@ -1386,7 +1595,7 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       const prev = idx >= 0 ? list[idx] : undefined;
       const text = done
         ? (str(p.text) || prev?.text || '')
-        : (prev?.text ?? '') + str(p.text_delta ?? p.delta ?? p.text);
+        : (prev?.text ?? '') + str(p.delta_text ?? p.text_delta ?? p.delta ?? p.text);
       if (!text && !prev) break;
       const { stable, tail } = splitStableTail(text, done);
       const item: ReasoningItem = {
@@ -1622,28 +1831,32 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
     }
     case 'tool.started': {
       const callId = str(p.tool_call_id) || `${event.event_id}`;
-      const tool = str(p.tool) || '工具';
+      const tool = str(p.tool) || state.toolCalls[callId]?.tool || '工具';
       const ev = evidenceSummaryOf(p);
+      const existing = state.toolCalls[callId];
       next = {
         ...next,
         modelWaitSince: null,
         toolCalls: {
           ...state.toolCalls,
           [callId]: {
-            toolCallId: callId, tool, stepId: event.step_id, status: 'running',
-            startedAt: event.occurred_at, finishedAt: null, summary: str(p.summary),
-            evidenceIds: strArr(p.evidence_ids), paramsSummary: paramsSummaryOf(p),
-            sideEffect: str(p.side_effect), durationMs: null, evidenceSummary: ev.text,
-            humanSummary: humanSummaryOf(p), progressLabel: str(p.progress_label).trim(),
-            evidenceCount: ev.count, evidenceSources: ev.sources, framesCount: 0,
-            elapsedS: numOrNull(p.elapsed_s), retryCount: 0, lastRetryReason: '',
+            toolCallId: callId, tool, stepId: event.step_id ?? existing?.stepId ?? null, status: 'running',
+            // 参数流先行时占位卡已存在：started 只补齐身份与决定来源，不丢已流式参数。
+            startedAt: existing?.startedAt ?? event.occurred_at, finishedAt: null, summary: str(p.summary),
+            evidenceIds: strArr(p.evidence_ids), paramsSummary: paramsSummaryOf(p) || existing?.paramsSummary || '',
+            sideEffect: str(p.side_effect) || existing?.sideEffect || '', durationMs: null, evidenceSummary: ev.text,
+            humanSummary: humanSummaryOf(p) || existing?.humanSummary || '', progressLabel: str(p.progress_label).trim(),
+            evidenceCount: ev.count, evidenceSources: ev.sources, framesCount: existing?.framesCount ?? 0,
+            elapsedS: numOrNull(p.elapsed_s) ?? existing?.elapsedS ?? null, retryCount: existing?.retryCount ?? 0, lastRetryReason: existing?.lastRetryReason ?? '',
             errorKind: '', retryable: null, suggestedAction: '', fallbackTools: [],
             routeLinked: false, routeLabel: '',
+            partialArgsText: mergePartialArgs(existing?.partialArgsText ?? '', str(p.partial_args_text)),
+            deciderSource: deciderSourceOf(p) || existing?.deciderSource || '',
           },
         },
         steps: patchStep(next, event.step_id, {
           status: 'running',
-          toolCallIds: [...(state.steps[event.step_id ?? '']?.toolCallIds ?? []), callId],
+          toolCallIds: [...new Set([...(state.steps[event.step_id ?? '']?.toolCallIds ?? []), callId])],
         }),
       };
       break;
@@ -1651,6 +1864,7 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
     case 'tool.progress': {
       const callId = str(p.tool_call_id) || Object.keys(state.toolCalls).find((id) => state.toolCalls[id].status === 'running' && state.toolCalls[id].stepId === event.step_id) || '';
       const prev = callId ? state.toolCalls[callId] : undefined;
+      const partialArgsText = mergePartialArgs(prev?.partialArgsText ?? '', str(p.partial_args_text ?? p.args_delta ?? p.input_json_delta));
       if (prev) {
         const frames = Array.isArray(p.frames) ? p.frames.length : (typeof p.frame_count === 'number' ? p.frame_count : prev.framesCount);
         const phase = str(p.phase);
@@ -1663,8 +1877,39 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
           ...next,
           toolCalls: {
             ...state.toolCalls,
-            [callId]: { ...prev, progressLabel, framesCount: frames, elapsedS, humanSummary: humanSummaryOf(p) || prev.humanSummary },
+            [callId]: {
+              ...prev, progressLabel, framesCount: frames, elapsedS,
+              humanSummary: humanSummaryOf(p) || prev.humanSummary,
+              partialArgsText,
+              deciderSource: deciderSourceOf(p) || prev.deciderSource,
+              tool: str(p.tool) || prev.tool,
+            },
           },
+        };
+      } else if (callId && (partialArgsText || str(p.tool))) {
+        // 参数流先于 tool.started 到达（SDK input_json_delta）：先建「正在准备调用」占位卡，
+        // started 到达后原地补齐，不丢流式参数。
+        next = {
+          ...next,
+          modelWaitSince: null,
+          toolCalls: {
+            ...state.toolCalls,
+            [callId]: {
+              toolCallId: callId, tool: str(p.tool) || '工具', stepId: event.step_id, status: 'running',
+              startedAt: event.occurred_at, finishedAt: null, summary: '',
+              evidenceIds: [], paramsSummary: '', sideEffect: str(p.side_effect), durationMs: null,
+              evidenceSummary: '', humanSummary: humanSummaryOf(p), progressLabel: str(p.progress_label).trim(),
+              evidenceCount: null, evidenceSources: [], framesCount: 0,
+              elapsedS: numOrNull(p.elapsed_s), retryCount: 0, lastRetryReason: '',
+              errorKind: '', retryable: null, suggestedAction: '', fallbackTools: [],
+              routeLinked: false, routeLabel: '',
+              partialArgsText, deciderSource: deciderSourceOf(p),
+            },
+          },
+          steps: patchStep(next, event.step_id, {
+            status: 'running',
+            toolCallIds: [...new Set([...(state.steps[event.step_id ?? '']?.toolCallIds ?? []), callId])],
+          }),
         };
       }
       break;
@@ -1717,6 +1962,8 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
             fallbackTools: strArr(p.fallback_tools).length ? strArr(p.fallback_tools) : (prev?.fallbackTools ?? []),
             routeLinked: prev?.routeLinked ?? false,
             routeLabel: prev?.routeLabel ?? '',
+            partialArgsText: mergePartialArgs(prev?.partialArgsText ?? '', str(p.partial_args_text)),
+            deciderSource: deciderSourceOf(p) || prev?.deciderSource || '',
           },
         },
       };
@@ -2117,28 +2364,42 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       break;
     }
     case 'message.delta': {
-      const messageId = str(p.message_id) || `stream-${event.step_id ?? 'main'}`;
-      const delta = str(p.delta ?? p.text ?? p.content);
+      // 模型文本流（契约 {item_id, delta_text, phase: commentary|answer}；兼容旧 delta/final 口径）。
+      const delta = str(p.delta_text ?? p.delta ?? p.text ?? p.content);
       if (!delta) break;
-      const phaseRaw = str(p.phase ?? p.kind).trim();
+      const phaseRaw = str(p.phase ?? p.kind).trim().toLowerCase();
       const roleRaw = str(p.role) || event.agent_role || 'agent';
-      const phase: StreamingMessage['phase'] = phaseRaw === 'commentary' || phaseRaw === 'reasoning' || phaseRaw === 'final'
+      const phase: StreamingMessage['phase'] = phaseRaw === 'commentary' || phaseRaw === 'reasoning' || phaseRaw === 'final' || phaseRaw === 'answer'
         ? phaseRaw
         : roleRaw === 'reasoning' ? 'reasoning' : '';
-      const idx = state.streamingMessages.findIndex((m) => m.messageId === messageId);
+      const baseId = streamMessageIdOfEvent(event);
       const list = [...state.streamingMessages];
+      let idx = list.findIndex((m) => m.messageId === baseId);
+      // 同一 item 由 commentary 转 answer：拆为新段，定稿回答独立突出呈现，不与中途汇报混排。
+      if (idx >= 0 && phase === 'answer' && list[idx].phase === 'commentary') {
+        idx = list.findIndex((m) => m.messageId === `${baseId}#answer`);
+        if (idx < 0) {
+          list.push({ messageId: `${baseId}#answer`, role: roleRaw, text: delta, done: false, firstSeq: event.seq, phase });
+          next = { ...next, streamingMessages: list, modelWaitSince: null };
+          break;
+        }
+      }
       if (idx >= 0) list[idx] = { ...list[idx], text: list[idx].text + delta, phase: phase || list[idx].phase };
-      else list.push({ messageId, role: roleRaw, text: delta, done: false, firstSeq: event.seq, phase });
+      else list.push({ messageId: baseId, role: roleRaw, text: delta, done: false, firstSeq: event.seq, phase });
       next = { ...next, streamingMessages: list, modelWaitSince: null };
       break;
     }
     case 'message.completed':
     case 'message.final': {
-      const messageId = str(p.message_id);
+      const messageId = str(p.item_id) || event.item_id || str(p.message_id);
       const finalText = str(p.text ?? p.content);
-      const list = state.streamingMessages.map((m) => (
-        (messageId && m.messageId === messageId) || (!messageId && !m.done)
-          ? { ...m, text: finalText || m.text, done: true }
+      const matches = (m: StreamingMessage) => !messageId
+        ? !m.done
+        : m.messageId === messageId || m.messageId === `${messageId}#answer`;
+      const lastMatchIdx = state.streamingMessages.map((m, i) => (matches(m) ? i : -1)).filter((i) => i >= 0).pop() ?? -1;
+      const list = state.streamingMessages.map((m, i) => (
+        matches(m)
+          ? { ...m, text: i === lastMatchIdx && finalText ? finalText : m.text, done: true }
           : m
       ));
       next = { ...next, streamingMessages: list };

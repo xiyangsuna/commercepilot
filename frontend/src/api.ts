@@ -659,9 +659,21 @@ export const api = {
     }
   },
 
-  async runTeam(goal: string, market: string): Promise<TeamRun> {
+  /**
+   * 团队重跑（模型驱动 Harness 重构后旧 POST /api/team/run 已下线）：
+   * 改走 POST /api/agent/tasks 异步受理，秒回 run_id 后由调用方跳转运行现场订阅事件流。
+   */
+  async runTeam(goal: string, market: string): Promise<{ run_id: string; task_id: string; status: string }> {
     requireLive();
-    return normalizeTeamRun(await req('/api/team/run', { method: 'POST', body: JSON.stringify({ goal, market }) }, 120000));
+    const created = await createAgentTask({
+      instruction: goal,
+      context: { domain: 'general', resource_ids: [], time_range: null, selection: market && market !== 'both' ? { market } : null },
+      constraints: { allow_external_send: false, allow_purchase: false, allow_listing: false, forbidden_actions: ['external_send', 'purchase', 'listing_publish'] },
+      budget: { max_steps: 12, max_tool_calls: 40, max_credits: 3, max_wall_seconds: 300 },
+      expected_artifacts: [],
+    });
+    if (!created.run_id) throw new Error('任务受理回执缺少运行编号');
+    return { run_id: created.run_id, task_id: created.task_id, status: created.status };
   },
 
   async resumeRun(id: string, decision: 'approve' | 'reject'): Promise<unknown> {

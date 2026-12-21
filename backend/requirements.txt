@@ -51,3 +51,8 @@ playwright>=1.40
 crawl4ai>=0.6.0,<1.0
 # 自我更新集成（线 B 流水线，提案 prop_e239323a3296）：官方 PyPI 包，回滚即删除本行
 cachetools==8.0.5  # self-update:prop_e239323a3296
+# 模型驱动 Harness（2026-12-18）：Qoder 官方 Python Agent SDK，驱动本机
+# qodercli 长会话（真流式 text_delta/input_json_delta + 进程内 MCP 工具桥）。
+# 惰性导入：未安装/未配置 PAT 时 supervisor 回退既有规划路径并明示
+# execution_mode=plan_fallback，不影响其余功能。
+qoder-agent-sdk==1.0.20

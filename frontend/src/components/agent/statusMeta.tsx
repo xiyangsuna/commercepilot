@@ -6,6 +6,7 @@ import {
   RUN_STATUS_LABELS, SIDE_EFFECT_LABELS,
   type ApprovalStatus, type ExecutionStatus, type ResultQuality, type RunStatus, type SideEffect,
 } from '../../types';
+import { streamModeBadgeVariant, streamModeHint, streamModeLabel } from '../streamMode';
 
 type Variant = 'success' | 'warning' | 'danger' | 'info' | 'muted' | 'outline' | 'secondary';
 
@@ -139,12 +140,39 @@ export function stopReasonLabel(reason?: string | null): string {
   return map[reason] ?? reason;
 }
 
-/** 执行模式中文标签：区分 LLM 规划 / 规则执行 / 混合 / 降级，不冒充。 */
+/** 流式档位徽标：真流式/文本流/分阶段摘要；档位未下发时不渲染（不冒充）。 */
+export function StreamModeBadge({ mode, className }: { mode?: string | null; className?: string }) {
+  const label = streamModeLabel(mode ?? '');
+  if (!label) return null;
+  return (
+    <Badge variant={streamModeBadgeVariant(mode ?? '')} className={cn('text-[11px]', className)} title={streamModeHint(mode ?? '')}>
+      {label}
+    </Badge>
+  );
+}
+
+/** 本轮模型徽标：provider / model；模型未下发时不渲染。 */
+export function RunModelBadge({ provider, model, className }: {
+  provider?: string | null; model?: string | null; className?: string;
+}) {
+  if (!model) return null;
+  const text = provider ? `${provider} / ${model}` : model;
+  return (
+    <Badge variant="outline" className={cn('max-w-56 truncate text-[11px]', className)} title={`本轮模型：${text}`}>
+      模型 {text}
+    </Badge>
+  );
+}
+
+/** 执行模式中文标签：区分模型驱动 / 规划回退 / 快速通道 / 规则执行，不冒充。 */
 export function executionModeLabel(mode?: string | null): string {
   if (!mode) return '执行模式未知';
   const map: Record<string, string> = {
     llm: 'LLM 规划', rule: '规则执行', rules: '规则执行', hybrid: '混合执行',
     mixed: '混合执行', degraded: '已降级（规则兜底）', llm_assisted: 'LLM 辅助',
+    model_loop: '模型驱动', model: '模型驱动',
+    plan_fallback: '规划模式（回退）', fallback: '规划模式（回退）',
+    fast_path: '快速通道', fast: '快速通道', quick: '快速通道', direct: '快速通道',
   };
-  return map[mode] ?? mode;
+  return map[mode.trim().toLowerCase()] ?? mode;
 }

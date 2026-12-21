@@ -348,3 +348,18 @@ GDELT 一项自此由「未接」转为「已接通」。
 
 署名：以上三项为 Codex（Apache-2.0）设计模式的重新实现，未复制
 其源码；事件命名与载荷形状为本项目自有契约（EVENT_CONTRACT_ALL）。
+
+## Harness 对标重构轮借用决策（2026-12-18，段3 协调线）
+
+| 项 | 采用 | 许可证/活跃度 | 集成方式 | Spike 实测 |
+|---|---|---|---|---|
+| 模型驱动循环运行时 | Qoder 官方 Python Agent SDK `qoder-agent-sdk`（驱动本机 qodercli 1.1.111） | 官方 SDK（PyPI 1.0.17 一带）；与既有 PAT 鉴权一致 | 直接集成：QoderSDKClient 温会话池 + include_partial_messages 流式消费；工具经 create_sdk_mcp_server 进程内 MCP 桥暴露；can_use_tool 作写审批第二道门 | token 级 text_delta 与 input_json_delta 实测可得；thinking 为加密 redacted_thinking（无 thinking_delta），思考可见性由模型 commentary 摘要承担；会话复用首字 2.08s（冷连接 21.4s）；total_credits 入预算账本 |
+| CLI stream-json | qodercli `-o stream-json` | 官方 CLI | 不采用为流式通道（仅消息级事件、无 token 增量，spike 实测 6 行整包）；保留 `-o json` 旧调用作回退路径的单步 chat | 2026-12-18 spike：首行 16.9s、assistant 整包 26.5s，无增量 |
+| 循环缰绳模式 | Codex run_turn（采样→派发→回喂→再采样）、update_plan 可见待办 | Apache-2.0 | 模式重写：计划降级为模型 update_plan 工具维护的待办；证据硬门/预算/Critic 改为循环缰绳与终局观察者 | 见 docs/research-harness-2026-12-18.md §1/§8 |
+| 工具结果回喂 | Codex function_call_output 配对与截断管线 | Apache-2.0 | 模式重写：observation 经既有 compress_result 压缩后回喂；每调用必有输出（含失败结构化错误） | 同上 |
+
+不借：Codex/Agents SDK/OpenHands/Aider 运行时本体（仅模式）；原始
+思维链直通前端（Qoder thinking 本为加密块，呈现层只用模型产出的
+推理摘要文本）。旧结论修正：此前「官方 SDK 面向 Agent 会话不适用
+单步 chat，故用 CLI 脚本面」的取舍前提已变——本轮需求正是会话面
+的流式与循环能力，SDK 转为首选，CLI `-o json` 降为回退。
