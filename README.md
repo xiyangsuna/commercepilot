@@ -380,7 +380,7 @@ backend/evidence/。
 
 | 指标 | 实测结果 | 证据 |
 |---|---|---|
-| 后端测试 | 本地真实 PG 全量 1,804 passed / 16 skipped / 0 failed（Harness 对标重构轮，四分片真实 PG 全量；含模型驱动循环/MCP 桥/模型路由专项测试） | backend/evidence/agent-ux/logs/fulltest.log |
+| 后端测试 | CI 全量 1,803 passed / 17 skipped / 0 failed（CI #101，真实 PG；本地四分片 1,804/16，差 1 为环境相关 skip；Harness 对标重构轮，含模型驱动循环/MCP 桥/模型路由专项测试） | backend/evidence/agent-ux/logs/fulltest.log |
 | 代码覆盖率 | 全仓 82.83%（10 核心模块全部 ≥70% 门禁；证据不足清零轮覆盖率待推送后 CI 更新） | [coverage-gate #21](https://github.com/xiyangsuna/commercepilot/actions/runs/49949199432) |
 | Agent 运行平台 | 任务受理 p95 0.50s、工具事件可见 p95 0.14s、未批准写动作执行 0、多专家协作 99/99（288 次委派=288 个真实子运行） | backend/evidence/agent-first/acceptance-metrics.json |
 | 真实回答链路 | 证据引用覆盖率 100%（23/23）、无证据结论拦截率 100%（4/4）、运行中 steer 实测 206ms 生效、首个工具事件中位 11.5ms、平均工具调用 3.08/任务 | backend/evidence/agent-first/codex-round-metrics-summary.json |
@@ -460,7 +460,7 @@ PostgreSQL 16+pgvector 为生产口径（试用数据迁移 122 表 / 3,219 行
 ## 测试
 
 ```bash
-python -m pytest backend/tests -q   # 本地真实 PG 全量 1,804 passed / 16 skipped / 0 failed
+python -m pytest backend/tests -q   # CI 全量 1,803 passed / 17 skipped / 0 failed（CI #101，真实 PG）
 cd frontend && npm run build        # 类型检查 + 双入口构建（dist 无 localhost:8000）
 ```
 
@@ -640,7 +640,7 @@ real deployment has no preset passwords. Full instructions:
 
 #### Measured evidence
 
-1,804 backend tests passed / 16 skipped / 0 failed on real PostgreSQL
+1,803 backend tests passed / 17 skipped / 0 failed on real PostgreSQL (CI #101)
 (CI #76, 7m3s); 83.37% line coverage (all 10 core modules above the
 70% gate, coverage-gate #16); agent run platform: task-acceptance
 p95 0.50s, tool-event visibility p95 0.14s, zero unapproved write
