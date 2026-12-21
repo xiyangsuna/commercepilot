@@ -130,11 +130,15 @@ def test_outcome_sales_check_and_preserved_on_resave(env):
 def test_review_report_category_profit_and_support(env):
     env.post("/api/sales/import", json={"csv_text": TAOBAO_CSV})
     from app import db
+    # created_at 用相对时间：support_weekly 按 now-7days 窗口过滤，
+    # 写死日期会随日历推移滑出窗口（2026-12-21 CI 实测时间炸弹）
+    from datetime import datetime, timedelta, timezone
+    recent = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
     db.save_ticket({"id": "TKT-r1", "text": "物流到哪了",
                     "category": "order_status", "priority": "normal",
                     "status": "approved", "draft": "已查询",
                     "first_response_minutes": 12, "is_demo": False,
-                    "created_at": "2026-12-12T10:00:00+00:00"})
+                    "created_at": recent})
     rep = env.get("/api/review/report").json()
     ranking = {g["category"]: g for g in rep["category_profit_ranking"]}
     car = ranking["汽车用品"]
