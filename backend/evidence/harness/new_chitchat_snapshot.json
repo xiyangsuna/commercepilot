@@ -1,0 +1,737 @@
+{
+ "run_id": "run_b25cd9516cba4a56",
+ "task_id": "task_757e078054c54182",
+ "thread_id": "task_757e078054c54182",
+ "turn_index": 1,
+ "parent_run_id": null,
+ "attempt_id": "attempt_1",
+ "goal": "你好，你能做什么",
+ "run_status": "completed",
+ "result_quality": "partial",
+ "approval_status": "not_required",
+ "execution_status": "not_requested",
+ "stop_reason": null,
+ "version": 6,
+ "plan_version": 2,
+ "plan": {
+  "goal": "介绍 CommercePilot 的能力，并确认具体经营目标",
+  "success_criteria": [
+   "说明可协助订单巡检、库存分析、选品与利润测算、品牌与趋势研究、客服工单及经营报告",
+   "明确当前不执行对外发送、采购或商品上架",
+   "确认具体任务后再制定执行计划",
+   "子问题覆盖：你好，你能做什么"
+  ],
+  "scope": {
+   "loop": "generic",
+   "assumptions": [
+    {
+     "key": "time_range",
+     "label": "时间范围默认近 7 天",
+     "assumed": true
+    },
+    {
+     "key": "market",
+     "label": "市场默认国内外双源（both）",
+     "assumed": true
+    }
+   ],
+   "execution_mode": "llm",
+   "plan_rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+   "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+   "thinking": {
+    "complexity": {
+     "level": "standard",
+     "sub_questions": [
+      {
+       "text": "你好，你能做什么",
+       "domains": [
+        "general"
+       ]
+      }
+     ],
+     "domains": [],
+     "sub_question_count": 1,
+     "vague": true,
+     "expected_step_range": [
+      3,
+      7
+     ]
+    },
+    "pre_issues": [
+     {
+      "kind": "too_coarse",
+      "severity": "high",
+      "detail": "步数 1 低于复杂度 standard 期望区间 [3,7]，分解过粗"
+     },
+     {
+      "kind": "sub_question_uncovered",
+      "severity": "high",
+      "detail": "子问题未覆盖：你好，你能做什么（缺域 general）"
+     }
+    ],
+    "improvement_actions": [
+     "add_step:hotspot_scan",
+     "add_step:review"
+    ],
+    "coverage_ratio": 1.0,
+    "granularity_fit": true,
+    "parallel_groups": [
+     [
+      "s1",
+      "hotspot_scan"
+     ],
+     [
+      "review"
+     ]
+    ],
+    "parallel_opportunities": [
+     [
+      "s1",
+      "hotspot_scan"
+     ]
+    ],
+    "issues": [],
+    "passed": true
+   },
+   "parallel_groups": [
+    [
+     "s1",
+     "hotspot_scan"
+    ],
+    [
+     "review"
+    ]
+   ],
+   "evidence_chain_plan": {
+    "s1": {
+     "consumes_from_steps": [],
+     "consumes_kinds": [],
+     "produces_kinds": []
+    },
+    "hotspot_scan": {
+     "consumes_from_steps": [],
+     "consumes_kinds": [],
+     "produces_kinds": [
+      "demand_signal"
+     ]
+    },
+    "review": {
+     "consumes_from_steps": [
+      "hotspot_scan"
+     ],
+     "consumes_kinds": [
+      "demand_signal"
+     ],
+     "produces_kinds": []
+    }
+   },
+   "memory_citations": [
+    {
+     "memory_id": "mmem_96dac88228af48ce",
+     "category": "conclusion",
+     "category_label": "结论",
+     "content": "可协助事项说明，以及用户选择的具体任务和所需信息；热点需求证据清单；约束校验结论（禁止动作不产生）；产物 research_report",
+     "value": {
+      "key": "你好，你能帮我做什么"
+     },
+     "score": 0.7143,
+     "source_run_id": "run_084e202d9f994db2",
+     "source_thread_id": "task_b393641b2720407b",
+     "source_kind": "verified",
+     "created_at": "2026-12-17T04:30:25.833954+00:00",
+     "basis": "任务结论沉淀（证据见来源运行）",
+     "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+    },
+    {
+     "memory_id": "mmem_a8909b7fef6b4c63",
+     "category": "preference",
+     "category_label": "偏好",
+     "content": "证据不足时明确说缺什么，不要用模拟数据补齐",
+     "value": {
+      "key": "证据不足时明确说缺什么，不要用模拟数据补齐"
+     },
+     "score": 0.1929,
+     "source_run_id": "run_04c0fa18ffd14a47",
+     "source_thread_id": "task_256f07adf5b14d32",
+     "source_kind": "correction",
+     "created_at": "2026-12-16T08:48:17.539370+00:00",
+     "basis": "用户纠正（steer）提取",
+     "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+    },
+    {
+     "memory_id": "mmem_0ec04e5dc874437b",
+     "category": "conclusion",
+     "category_label": "结论",
+     "content": "获得市场、时间范围和关注渠道的确认，作为后续检索条件。；候选热点清单，包含相关产品方向、来源、日期和可获取的热度指标。；对候选热点进行补充检索和交叉验证，区分内容热度与需求证据，分析季节性、使用场景及持续性。；检查来源时效、重复信息和推断偏差，给出热点可信度及证据缺口。；在当前对话中呈现3—5个热点方向、来源日期、趋势原因、可信度和风险；证据不足时不强行凑数，不生成上架内容或执行外部发送。；产物 research_report",
+     "value": {
+      "key": "帮我看看最近汽车用品有什么热点趋势"
+     },
+     "score": 0.1429,
+     "source_run_id": "run_cec1fdcca3c349c6",
+     "source_thread_id": "task_6e57432ac6b54879",
+     "source_kind": "verified",
+     "created_at": "2026-12-17T16:58:12.327072+00:00",
+     "basis": "任务结论沉淀（证据见来源运行）",
+     "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+    },
+    {
+     "memory_id": "mmem_f6a6b1ddabac4bea",
+     "category": "conclusion",
+     "category_label": "结论",
+     "content": "待澄清信息补齐后，列出可用数据来源，确认指定店铺、两个比较周期及所需数据范围；数据覆盖情况由后续快照核验，不声称已检查连接状态。信息未补齐时暂停后续执行。；获取销售、订单及库存数据快照，包含比较周期、商品维度、退款取消记录和可用库存历史；记录来源、更新时间、字段口径及缺失情况。仅使用已确认的店铺和数据资源。；计算销售额、净销售额、订单量、客单价和退款金额的周期变化，识别主要增长与下滑商品；汇总订单状态及履约变化，并在历史数据充分时计算库存期初期末和入出库变化。注明统计口径、来源及缺失数据，比较基数为零时不输出误导性百分比。；基于已生成的订单对比结果，结合指定店铺的订单异常扫描，说明订单状态、取",
+     "value": {
+      "key": "帮我做一次最近7天的经营复盘，看看销售、订单和库存有什么变化"
+     },
+     "score": 0.1429,
+     "source_run_id": "run_d8c690ff21a249d6",
+     "source_thread_id": "task_9814c74a70144b71",
+     "source_kind": "verified",
+     "created_at": "2026-12-17T04:28:18.620530+00:00",
+     "basis": "任务结论沉淀（证据见来源运行）",
+     "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+    },
+    {
+     "memory_id": "mmem_81f6c8c9541a4239",
+     "category": "category",
+     "category_label": "类目",
+     "content": "主营类目：影响",
+     "value": {
+      "key": "主营类目",
+      "category_name": "影响"
+     },
+     "score": 0.05,
+     "source_run_id": "run_eaed7d62b7ef4425",
+     "source_thread_id": "task_8c383e479dc04b6e",
+     "source_kind": "verified",
+     "created_at": "2026-12-17T17:12:59.083327+00:00",
+     "basis": "规则提取（商家类目）",
+     "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+    }
+   ],
+   "memory_conflicts": [
+    {
+     "memory_id": "mmem_96dac88228af48ce",
+     "superseded_memory_id": "mmem_d0170be807a94688",
+     "old_content": "提供能力概览，询问具体目标；信息补齐后再制定执行计划；热点需求证据清单；产物 research_report",
+     "old_created_at": "2026-12-16T12:52:13.100532+00:00",
+     "new_content": "可协助事项说明，以及用户选择的具体任务和所需信息；热点需求证据清单；约束校验结论（禁止动作不产生）；产物 research_report",
+     "new_created_at": "2026-12-17T04:30:25.833954+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_96dac88228af48ce",
+     "superseded_memory_id": "mmem_c134418b706d4340",
+     "old_content": "简要说明可支持的任务，收集具体目标与必要上下文；信息明确前不执行业务操作；产物 research_report",
+     "old_created_at": "2026-12-16T09:12:04.964847+00:00",
+     "new_content": "可协助事项说明，以及用户选择的具体任务和所需信息；热点需求证据清单；约束校验结论（禁止动作不产生）；产物 research_report",
+     "new_created_at": "2026-12-17T04:30:25.833954+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_96dac88228af48ce",
+     "superseded_memory_id": "mmem_1e7698d56fdc4bca",
+     "old_content": "简要说明可提供的经营支持，列出待确认的问题；具体业务执行待需求明确后规划。；产物 research_report",
+     "old_created_at": "2026-12-16T08:50:38.612906+00:00",
+     "new_content": "可协助事项说明，以及用户选择的具体任务和所需信息；热点需求证据清单；约束校验结论（禁止动作不产生）；产物 research_report",
+     "new_created_at": "2026-12-17T04:30:25.833954+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_0ec04e5dc874437b",
+     "superseded_memory_id": "mmem_742ce5ba407649ac",
+     "old_content": "确认分析范围；未确认前不预设市场或时间窗口，不执行后续检索。；汽车用品热点候选，包含来源、日期、热度指标和相关需求场景；标明无法获取的数据。；依据检索结果比较趋势，区分持续增长、短期热点和季节性需求，标注证据不足及销量推断限制。；在当前对话输出趋势摘要，列出热点方向、需求场景、证据、机会、风险及后续验证建议；不生成上架草稿或对外发送。；产物 research_report",
+     "old_created_at": "2026-12-17T16:21:17.580186+00:00",
+     "new_content": "获得市场、时间范围和关注渠道的确认，作为后续检索条件。；候选热点清单，包含相关产品方向、来源、日期和可获取的热度指标。；对候选热点进行补充检索和交叉验证，区分内容热度与需求证据，分析季节性、使用场景及持续性。；检查来源时效、重复信息和推断偏差，给出热点可信度及证据缺口。；在当前对话中呈现3—5个热点方向、来源日期、趋势原因、可信度和风险；证据不足时不强行凑数，不生成上架内容或执行外部发送。；产物 research_report",
+     "new_created_at": "2026-12-17T16:58:12.327072+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_0ec04e5dc874437b",
+     "superseded_memory_id": "mmem_35a365f055eb4b37",
+     "old_content": "在澄清范围后，收集汽车用品相关热点、来源、发布时间及可获取的热度指标；说明数据覆盖限制。；按需求场景归纳热点方向，比较热度信号、需求动因、季节性及风险；不将内容热度直接等同于销量增长。；在当前对话输出最多5个有证据支撑的热点方向、来源与日期、关注理由及待验证事项；不采购、不上架、不对外发送。；产物 research_report",
+     "old_created_at": "2026-12-17T11:51:24.201064+00:00",
+     "new_content": "获得市场、时间范围和关注渠道的确认，作为后续检索条件。；候选热点清单，包含相关产品方向、来源、日期和可获取的热度指标。；对候选热点进行补充检索和交叉验证，区分内容热度与需求证据，分析季节性、使用场景及持续性。；检查来源时效、重复信息和推断偏差，给出热点可信度及证据缺口。；在当前对话中呈现3—5个热点方向、来源日期、趋势原因、可信度和风险；证据不足时不强行凑数，不生成上架内容或执行外部发送。；产物 research_report",
+     "new_created_at": "2026-12-17T16:58:12.327072+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_0ec04e5dc874437b",
+     "superseded_memory_id": "mmem_fb84a46497724c59",
+     "old_content": "澄清范围后，输出热点候选清单、来源、采集时间、可用热度指标及数据覆盖限制；无法获取的证据明确标注，不编造数据；基于已采集证据归纳热点品类、需求场景、季节性因素和趋势持续性；不将内容热度等同于销量；在当前会话输出汽车用品热点趋势摘要，包含证据来源、置信度和不确定性，不执行外部发送；产物 research_report",
+     "old_created_at": "2026-12-17T11:44:46.821966+00:00",
+     "new_content": "获得市场、时间范围和关注渠道的确认，作为后续检索条件。；候选热点清单，包含相关产品方向、来源、日期和可获取的热度指标。；对候选热点进行补充检索和交叉验证，区分内容热度与需求证据，分析季节性、使用场景及持续性。；检查来源时效、重复信息和推断偏差，给出热点可信度及证据缺口。；在当前对话中呈现3—5个热点方向、来源日期、趋势原因、可信度和风险；证据不足时不强行凑数，不生成上架内容或执行外部发送。；产物 research_report",
+     "new_created_at": "2026-12-17T16:58:12.327072+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_f6a6b1ddabac4bea",
+     "superseded_memory_id": "mmem_748f9ae26c7a4f5e",
+     "old_content": "在必要澄清完成后，确认授权数据源、统计日期和比较期间，获取销售、订单及可用库存数据快照，列出数据缺口与指标口径。；最近7天逐日销售额、订单量、客单价及退款金额，与此前7天的绝对和百分比变化；在数据支持时定位商品或渠道贡献。历史库存数据充分时计算两期库存变化，供库存风险分析使用。比较基数为零时不计算增长百分比。；基于数据快照及异常扫描结果，汇总订单状态分布、取消和退款变化、待发货及超时异常；区分期间新增订单与当前积压订单，只输出异常清单，不创建工单。工具结果或快照不支持的指标明确标为数据缺口。；当前库存、快照时间和低库存商品清单；结合s2的历史库存分析及近期销量评估缺货风险，明确区分历史期间变化",
+     "old_created_at": "2026-12-16T09:10:26.332272+00:00",
+     "new_content": "待澄清信息补齐后，列出可用数据来源，确认指定店铺、两个比较周期及所需数据范围；数据覆盖情况由后续快照核验，不声称已检查连接状态。信息未补齐时暂停后续执行。；获取销售、订单及库存数据快照，包含比较周期、商品维度、退款取消记录和可用库存历史；记录来源、更新时间、字段口径及缺失情况。仅使用已确认的店铺和数据资源。；计算销售额、净销售额、订单量、客单价和退款金额的周期变化，识别主要增长与下滑商品；汇总订单状态及履约变化，并在历史数据充分时计算库存期初期末和入出库变化。注明统计口径、来源及缺失数据，比较基数为零时不输出误导性百分比。；基于已生成的订单对比结果，结合指定店铺的订单异常扫描，说明订单状态、取",
+     "new_created_at": "2026-12-17T04:28:18.620530+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_81f6c8c9541a4239",
+     "superseded_memory_id": "mmem_26c69c2b7cad4b85",
+     "old_content": "主营类目：和商品拆解销售、订单、客单价、退款及利润",
+     "old_created_at": "2026-12-17T17:12:59.041754+00:00",
+     "new_content": "主营类目：影响",
+     "new_created_at": "2026-12-17T17:12:59.083327+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_81f6c8c9541a4239",
+     "superseded_memory_id": "mmem_23f745b7b48f4d15",
+     "old_content": "主营类目：及复盘与对比周期的授权数据快照",
+     "old_created_at": "2026-12-17T17:12:59.000028+00:00",
+     "new_content": "主营类目：影响",
+     "new_created_at": "2026-12-17T17:12:59.083327+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_81f6c8c9541a4239",
+     "superseded_memory_id": "mmem_0801e25391564e9c",
+     "old_content": "主营类目：边界和授权数据源",
+     "old_created_at": "2026-12-17T17:12:58.956702+00:00",
+     "new_content": "主营类目：影响",
+     "new_created_at": "2026-12-17T17:12:59.083327+00:00",
+     "resolution": "冲突以最新记忆为准"
+    }
+   ],
+   "shop_scope_assumed": "全店",
+   "assumed": [
+    {
+     "field": "shop_scope",
+     "value": "全店",
+     "reason": "未指定店铺范围，已按推荐以全店范围继续巡检，可事后改指定店铺",
+     "assumed": true,
+     "at": "2026-12-18T04:50:40.772668+00:00"
+    }
+   ]
+  },
+  "constraints": {},
+  "unknowns": [],
+  "clarifications": [],
+  "plan_version": 2,
+  "steps": [
+   {
+    "step_id": "s1",
+    "title": "介绍能力与当前操作边界",
+    "agent_role": "Supervisor",
+    "depends_on": [],
+    "allowed_tools": [],
+    "expected_output": "能力介绍：可协助分析订单异常与库存、研究选品并测算利润、整理品牌与市场趋势、处理客服问题、生成经营报告和商品草稿；当前不对外发送、不采购、不上架，具体分析需要补充相关信息。",
+    "required_evidence": [],
+    "side_effect": "read",
+    "approval_required": false,
+    "resource_ids": [],
+    "budget_allocation": {
+     "credits": 0.1,
+     "steps": 1,
+     "tool_calls": 0
+    }
+   },
+   {
+    "step_id": "hotspot_scan",
+    "title": "热点/需求扫描",
+    "agent_role": "Analyst",
+    "depends_on": [],
+    "allowed_tools": [
+     "search_hotspots"
+    ],
+    "expected_output": "热点需求证据清单",
+    "required_evidence": [
+     "search_hotspots"
+    ],
+    "side_effect": "read",
+    "approval_required": false,
+    "resource_ids": [],
+    "budget_allocation": {
+     "credits": 0.3,
+     "steps": 1,
+     "tool_calls": 1
+    }
+   },
+   {
+    "step_id": "review",
+    "title": "风险与约束审查",
+    "agent_role": "Critic",
+    "depends_on": [
+     "hotspot_scan"
+    ],
+    "allowed_tools": [],
+    "expected_output": "约束校验结论（禁止动作不产生）",
+    "required_evidence": [],
+    "side_effect": "read",
+    "approval_required": false,
+    "resource_ids": [],
+    "budget_allocation": {
+     "credits": 0.2,
+     "steps": 1,
+     "tool_calls": 0
+    }
+   }
+  ]
+ },
+ "budget": {
+  "budget": {
+   "max_steps": 12,
+   "max_wall_seconds": 300,
+   "max_credits": 3.0,
+   "max_tool_calls": 40
+  },
+  "used": {
+   "credits_reserved": 0.0,
+   "credits_used": 1.424114,
+   "steps_reserved": 3,
+   "steps_used": 3,
+   "tool_calls_reserved": 13,
+   "tool_calls_used": 0
+  },
+  "remaining": {
+   "credits": 1.575886,
+   "steps": 6,
+   "tool_calls": 27
+  },
+  "exhausted": false
+ },
+ "budget_used": {
+  "credits_reserved": 0.0,
+  "credits_used": 1.424114,
+  "steps_reserved": 3,
+  "steps_used": 3,
+  "tool_calls_reserved": 13,
+  "tool_calls_used": 0
+ },
+ "allowed_actions": [],
+ "pending_question": {
+  "question": "你好！你希望先了解哪项能力，或解决什么经营问题？涉及店铺数据时，请提供店铺、资源 ID 和时间范围。",
+  "questions": [
+   {
+    "id": "q1",
+    "text": "你好！你希望先了解哪项能力，或解决什么经营问题？涉及店铺数据时，请提供店铺、资源 ID 和时间范围。",
+    "options": [
+     {
+      "value": "全店",
+      "label": "按全店范围巡检",
+      "recommended": true,
+      "action": "reply"
+     },
+     {
+      "value": "shop_id",
+      "label": "指定店铺（补充 shop_id）",
+      "recommended": false,
+      "action": "reply"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "全店",
+    "default_assumption": "已按推荐以全店范围继续（assumed）"
+   }
+  ],
+  "options": [
+   {
+    "value": "全店",
+    "label": "按全店范围巡检",
+    "recommended": true,
+    "action": "reply"
+   },
+   {
+    "value": "shop_id",
+    "label": "指定店铺（补充 shop_id）",
+    "recommended": false,
+    "action": "reply"
+   }
+  ],
+  "allow_other": true,
+  "recommended_value": "全店",
+  "auto_filled": true,
+  "auto_fill": {
+   "field": "shop_scope",
+   "value": "全店",
+   "reason": "未指定店铺范围，已按推荐以全店范围继续巡检，可事后改指定店铺"
+  },
+  "auto_action": "continue_with_assumption",
+  "clarifications": [
+   "你好！你希望先了解哪项能力，或解决什么经营问题？涉及店铺数据时，请提供店铺、资源 ID 和时间范围。"
+  ],
+  "missing_items": [],
+  "context": {
+   "kind": "plan",
+   "goal": "你好，你能做什么",
+   "completed_steps": [],
+   "plan_version": 1
+  },
+  "default_assumption": "已按推荐以全店范围继续（assumed）",
+  "assumption": {
+   "shop_scope": "全店"
+  },
+  "timeout_action": "continue_with_assumption",
+  "timeout_s": 120.0,
+  "asked_at": "2026-12-18T04:50:40.660391+00:00",
+  "deadline_at": "2026-12-18T04:52:40.660391+00:00",
+  "assumed_on_timeout": true,
+  "execution_mode": "llm",
+  "touchpoint": {
+   "type": "clarification",
+   "required": false,
+   "one_click": true,
+   "label": "问题卡可改（可选）"
+  }
+ },
+ "execution_mode": "llm",
+ "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+ "current_step": "s1",
+ "last_event_seq": 88,
+ "owner_id": "sang",
+ "config_snapshot": {
+  "suite_id": null,
+  "context": {
+   "domain": "general",
+   "shop_id": null,
+   "resource_ids": [],
+   "time_range": null,
+   "selection": null
+  },
+  "constraints": {
+   "allow_external_send": false,
+   "allow_purchase": false,
+   "allow_listing": false,
+   "forbidden_actions": [],
+   "llm_only": false
+  },
+  "expected_artifacts": [],
+  "provider": "qoder",
+  "model": "Ultimate",
+  "config_version": 1,
+  "context_window": null,
+  "reasoning_effort": null,
+  "tool_protocol": "prompt_json",
+  "execution_mode": "llm",
+  "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）"
+ },
+ "artifacts": [
+  {
+   "artifact_id": "artifact_b36af889a343464a",
+   "kind": "research_report",
+   "version": 1,
+   "content_hash": "a3ae63a486e36453bdfa02d41f4b408b5d90645b34e16da44cc529ec9dc2790f",
+   "status": "ready",
+   "approval_status": "not_required",
+   "execution_status": "not_requested",
+   "business_ref": null,
+   "evidence_ids": [
+    "ev_dddd703b6e1340c5",
+    "ev_4c1a228f93c54f49",
+    "ev_b8f8b6a1c14d48a6",
+    "ev_d18c082859dc4b9f"
+   ],
+   "created_at": "2026-12-18T04:50:47.942646+00:00"
+  }
+ ],
+ "evidence_count": 15,
+ "evidence_summary": {
+  "total": 15,
+  "recent": [
+   {
+    "evidence_id": "ev_merge_35ff429b_ev_d18c082859dc4b9f",
+    "run_id": "run_b25cd9516cba4a56",
+    "tool_call_id": null,
+    "source": "child_run:run_2d3396d235ff429b",
+    "domain": "",
+    "resource_ref": "",
+    "fetched_at": "2026-12-18T04:50:46.535182+00:00",
+    "content_hash": "5a5f7c53a87a2b26445a9efcad5db9de9171780db150a2094fb8e028cc69811a",
+    "is_demo": false,
+    "quality_scope": "",
+    "summary": "热点需求证据清单",
+    "payload": {
+     "origin_evidence_id": "ev_d18c082859dc4b9f",
+     "child_run_id": "run_2d3396d235ff429b",
+     "role": "Analyst",
+     "step_id": "hotspot_scan",
+     "origin_source": "",
+     "origin": {}
+    },
+    "created_at": "2026-12-18T04:50:46.535256+00:00"
+   },
+   {
+    "evidence_id": "ev_merge_3237440e_ev_dddd703b6e1340c5",
+    "run_id": "run_b25cd9516cba4a56",
+    "tool_call_id": null,
+    "source": "child_run:run_811488333237440e",
+    "domain": "",
+    "resource_ref": "",
+    "fetched_at": "2026-12-18T04:50:47.505568+00:00",
+    "content_hash": "fbfbf5dad4701b371ce586939c5cf45ab4f2a9edd4eeb923d3f0e411fda503a9",
+    "is_demo": false,
+    "quality_scope": "",
+    "summary": "约束校验结论（禁止动作不产生）",
+    "payload": {
+     "origin_evidence_id": "ev_dddd703b6e1340c5",
+     "child_run_id": "run_811488333237440e",
+     "role": "Critic",
+     "step_id": "review",
+     "origin_source": "",
+     "origin": {}
+    },
+    "created_at": "2026-12-18T04:50:47.505618+00:00"
+   },
+   {
+    "evidence_id": "ev_merge_3237440e_ev_4c1a228f93c54f49",
+    "run_id": "run_b25cd9516cba4a56",
+    "tool_call_id": null,
+    "source": "child_run:run_811488333237440e",
+    "domain": "",
+    "resource_ref": "",
+    "fetched_at": "2026-12-18T04:50:47.526283+00:00",
+    "content_hash": "af541978db059560994227b6b04e3e8e62f93a98eafb593f15e1f0af26ae5627",
+    "is_demo": false,
+    "quality_scope": "",
+    "summary": "约束校验结论（禁止动作不产生）",
+    "payload": {
+     "origin_evidence_id": "ev_4c1a228f93c54f49",
+     "child_run_id": "run_811488333237440e",
+     "role": "Critic",
+     "step_id": "review",
+     "origin_source": "",
+     "origin": {}
+    },
+    "created_at": "2026-12-18T04:50:47.526322+00:00"
+   },
+   {
+    "evidence_id": "ev_merge_3237440e_ev_b8f8b6a1c14d48a6",
+    "run_id": "run_b25cd9516cba4a56",
+    "tool_call_id": null,
+    "source": "child_run:run_811488333237440e",
+    "domain": "",
+    "resource_ref": "",
+    "fetched_at": "2026-12-18T04:50:47.576521+00:00",
+    "content_hash": "006cfb3cec607af4f23a348b11547ed7cd5739d170879d437cc2229162f7dbe0",
+    "is_demo": false,
+    "quality_scope": "",
+    "summary": "约束校验结论（禁止动作不产生）",
+    "payload": {
+     "origin_evidence_id": "ev_b8f8b6a1c14d48a6",
+     "child_run_id": "run_811488333237440e",
+     "role": "Critic",
+     "step_id": "review",
+     "origin_source": "",
+     "origin": {}
+    },
+    "created_at": "2026-12-18T04:50:47.576567+00:00"
+   },
+   {
+    "evidence_id": "ev_merge_3237440e_ev_d18c082859dc4b9f",
+    "run_id": "run_b25cd9516cba4a56",
+    "tool_call_id": null,
+    "source": "child_run:run_811488333237440e",
+    "domain": "",
+    "resource_ref": "",
+    "fetched_at": "2026-12-18T04:50:47.603778+00:00",
+    "content_hash": "92fad7a4d26018705f39a2aa73066c629c845ac363f9f7a865240f9f4a3091a9",
+    "is_demo": false,
+    "quality_scope": "",
+    "summary": "约束校验结论（禁止动作不产生）",
+    "payload": {
+     "origin_evidence_id": "ev_d18c082859dc4b9f",
+     "child_run_id": "run_811488333237440e",
+     "role": "Critic",
+     "step_id": "review",
+     "origin_source": "",
+     "origin": {}
+    },
+    "created_at": "2026-12-18T04:50:47.603817+00:00"
+   }
+  ]
+ },
+ "approvals": [],
+ "conclusion": {
+  "status": "concluded",
+  "verdict": "partial",
+  "execution_mode": "llm",
+  "quality": "partial",
+  "confidence": {
+   "level": "medium",
+   "basis": [
+    "独立来源 4 个",
+    "引用覆盖率 100%",
+    "必需证据齐备",
+    "待验证假设 1 条",
+    "主张等级分布 高0/中1/低0（加权分 2.00）"
+   ]
+  },
+  "claims": [
+   {
+    "text": "产物 research_report",
+    "evidence_ids": [
+     "ev_dddd703b6e1340c5",
+     "ev_4c1a228f93c54f49",
+     "ev_b8f8b6a1c14d48a6",
+     "ev_d18c082859dc4b9f"
+    ],
+    "level": "medium",
+    "level_basis": [
+     "必需证据齐备",
+     "独立来源 4 个（≥2）",
+     "含待验证假设 1 条"
+    ],
+    "artifact_id": "artifact_b36af889a343464a",
+    "artifact_kind": "research_report"
+   }
+  ],
+  "missing": [],
+  "evidence_ids": [
+   "ev_4c1a228f93c54f49",
+   "ev_b8f8b6a1c14d48a6",
+   "ev_d18c082859dc4b9f",
+   "ev_dddd703b6e1340c5"
+  ]
+ },
+ "receipt": {
+  "conclusion": {
+   "claims": [
+    {
+     "text": "产物 research_report",
+     "evidence_ids": [
+      "ev_dddd703b6e1340c5",
+      "ev_4c1a228f93c54f49",
+      "ev_b8f8b6a1c14d48a6",
+      "ev_d18c082859dc4b9f"
+     ],
+     "artifact_id": "artifact_b36af889a343464a",
+     "artifact_kind": "research_report",
+     "level": "medium",
+     "level_basis": [
+      "必需证据齐备",
+      "独立来源 4 个（≥2）",
+      "含待验证假设 1 条"
+     ]
+    }
+   ],
+   "gaps": [],
+   "risks": []
+  },
+  "confidence": {
+   "level": "medium",
+   "basis": [
+    "独立来源 4 个",
+    "引用覆盖率 100%",
+    "必需证据齐备",
+    "待验证假设 1 条",
+    "主张等级分布 高0/中1/低0（加权分 2.00）"
+   ]
+  },
+  "gaps": [],
+  "touchpoints": {
+   "input": 0,
+   "approval": 0,
+   "auto_filled": 1
+  }
+ },
+ "steers": [],
+ "created_at": "2026-12-18T04:50:10.305434+00:00",
+ "updated_at": "2026-12-18T04:50:48.318738+00:00"
+}

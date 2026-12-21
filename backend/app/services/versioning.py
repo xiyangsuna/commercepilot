@@ -1080,17 +1080,33 @@ def _set_current(version_row, actor, prev_status="superseded"):
 
 
 def sync_assets(actor="system"):
-    """为尚无版本登记的资产生成 v1 已发布基线快照（幂等）。"""
-    created = []
-    for asset_type, adapter in ADAPTERS.items():
+    """为尚无版本登记的资产生成 v1 已发布基线快照（幂等）。
+
+    批量口径：已登记集合一次查清、快照先行收集、写入单连接单
+    事务一次提交。此前逐资产 _rows/_exec 各开连接并逐条提交，
+    首轮基线约百资产在 PG 上放大为约 10s，拖慢运行启动钉版
+    （静默基线风险）；批量后首轮与稳态同量级。
+    """
+    ensure_schema()
+    existing = {(r["asset_type"], r["asset_id"]) for r in _rows(
+        "SELECT DISTINCT asset_type, asset_id FROM asset_versions")}
+    # 注：适配器 list()/snapshot() 带种子写入副作用（如
+    # _seed_prompts），不可并行扫描（竞态会漏建基线）；串行扫描
+    # 的连接成本由 db 层 schema 实查缓存兜底。单适配器异常跳过。
+    def _scan(item):
+        asset_type, adapter = item
         try:
-            assets = adapter["list"]()
+            return asset_type, adapter["list"]() or []
         except Exception:
-            continue
+            return asset_type, []
+
+    scanned = [_scan(item) for item in ADAPTERS.items()]
+    pending = []
+    for asset_type, assets in scanned:
+        adapter = ADAPTERS[asset_type]
         for asset in assets:
             asset_id = asset["asset_id"]
-            if _rows("SELECT 1 FROM asset_versions WHERE asset_type=?"
-                     " AND asset_id=? LIMIT 1", (asset_type, asset_id)):
+            if (asset_type, asset_id) in existing:
                 continue
             try:
                 content = adapter["snapshot"](asset_id)
@@ -1098,12 +1114,36 @@ def sync_assets(actor="system"):
                 content = None
             if content is None:
                 continue
-            row = _insert_version(
-                asset_type, asset_id, content, "draft", actor,
-                "版本中心接入基线快照（源存储当前内容）")
-            _set_current(row, actor)
-            created.append({"asset_type": asset_type, "asset_id": asset_id,
-                            "version": 1})
+            pending.append((asset_type, asset_id, content))
+    created = []
+    if pending:
+        now = _now()
+        c = db.conn()
+        try:
+            for asset_type, asset_id, content in pending:
+                vid = f"ver-{uuid.uuid4().hex[:12]}"
+                c.execute(
+                    "INSERT INTO asset_versions(id,asset_type,asset_id,"
+                    "version,content_hash,content_json,status,author,"
+                    "note,created_at,published_at,published_by) VALUES"
+                    "(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT"
+                    "(asset_type,asset_id,version) DO NOTHING",
+                    (vid, asset_type, asset_id, 1,
+                     content_hash(content),
+                     json.dumps(content, ensure_ascii=False),
+                     "published", actor,
+                     "版本中心接入基线快照（源存储当前内容）",
+                     now, now, actor))
+                c.execute(
+                    "INSERT INTO asset_current(asset_type,asset_id,"
+                    "version_id,version,updated_at) VALUES(?,?,?,?,?)"
+                    " ON CONFLICT(asset_type,asset_id) DO NOTHING",
+                    (asset_type, asset_id, vid, 1, now))
+                created.append({"asset_type": asset_type,
+                                "asset_id": asset_id, "version": 1})
+            c.commit()
+        finally:
+            c.close()
     if created:
         _audit(actor, "", "versioning.sync", "", {"created": created})
     return {"created": created, "created_count": len(created)}

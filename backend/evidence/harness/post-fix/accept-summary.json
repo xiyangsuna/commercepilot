@@ -1,0 +1,1852 @@
+[
+ {
+  "case": "selection",
+  "run_id": "run_f17cfa846671436d",
+  "accept_s": 0.273,
+  "first_content_s": 0.409,
+  "max_silence_s": 4.393,
+  "total_s": 261.7,
+  "event_counts": {
+   "run.queued": 1,
+   "run.started": 2,
+   "plan.phase": 1,
+   "plan.preview": 1,
+   "message.status": 46,
+   "budget.updated": 24,
+   "intent.identified": 1,
+   "plan.step_added": 2,
+   "plan.created": 1,
+   "plan.updated": 15,
+   "harness.execution_mode": 1,
+   "plan.confirmed": 1,
+   "agent.delegated": 4,
+   "agent.started": 4,
+   "message.delta": 515,
+   "reasoning.delta": 462,
+   "reasoning.completed": 17,
+   "tool.progress": 202,
+   "plan.round": 16,
+   "plan.revised": 6,
+   "tool.started": 11,
+   "tool.result_compressed": 6,
+   "tool.completed": 10,
+   "evidence.added": 36,
+   "tool.retry": 1,
+   "tool.failed": 1,
+   "agent.completed": 3,
+   "reflection.round": 3,
+   "artifact.created": 1,
+   "critic.challenge": 1,
+   "critic.revision": 1,
+   "conclusion.delta": 6,
+   "critic.completed": 1,
+   "conclusion.emitted": 1,
+   "input.required": 1,
+   "input.auto_filled": 1,
+   "run.completed": 1
+  },
+  "decider_sources": {
+   "model": 218
+  },
+  "intent_first": true,
+  "intent": {
+   "intent": "selection",
+   "confidence": 1.0,
+   "rationale": "用户询问猫砂品类当前是否值得经营，属于选品决策。",
+   "route": "full_loop",
+   "source": "model",
+   "model": "qoder/Ultimate",
+   "stream_mode": "stream_full",
+   "execution_mode": "model_loop"
+  },
+  "plan_updated_count": 15,
+  "snapshot": {
+   "run_id": "run_f17cfa846671436d",
+   "task_id": "task_cb2d566bc22940df",
+   "thread_id": "task_cb2d566bc22940df",
+   "turn_index": 1,
+   "parent_run_id": null,
+   "attempt_id": "attempt_1",
+   "goal": "猫砂现在值不值得做",
+   "run_status": "completed",
+   "result_quality": "partial",
+   "approval_status": "not_required",
+   "execution_status": "not_requested",
+   "stop_reason": "evidence_gap_downgraded",
+   "version": 11,
+   "plan_version": 7,
+   "plan": {
+    "goal": "猫砂现在值不值得做",
+    "success_criteria": [
+     "正面回答用户问题",
+     "结论带证据引用或明示缺口"
+    ],
+    "scope": {
+     "execution_mode": "model_loop",
+     "execution_mode_reason": "模型驱动循环（qoder/Ultimate，stream_full）：意图识别→问题拆解→逐歩选工具取证→终局 Critic 把关",
+     "decider_source": "model",
+     "model": "qoder/Ultimate",
+     "model_provider": "qoder",
+     "stream_mode": "stream_full",
+     "tool_protocol": "mcp",
+     "selection_source": "env",
+     "domain": "general",
+     "keyword": "",
+     "market": "both",
+     "intent": {
+      "intent": "selection",
+      "confidence": 1.0,
+      "rationale": "用户询问猫砂品类当前是否值得经营，属于选品决策。",
+      "route": "full_loop",
+      "source": "model"
+     }
+    },
+    "constraints": {},
+    "unknowns": [],
+    "clarifications": [],
+    "plan_version": 7,
+    "steps": [
+     {
+      "step_id": "market",
+      "title": "核实猫砂当前市场需求、趋势与竞争（已补查，需求与竞争证据不足）",
+      "agent_role": "Supervisor",
+      "depends_on": [],
+      "allowed_tools": [],
+      "expected_output": "核实猫砂当前市场需求、趋势与竞争",
+      "required_evidence": [],
+      "side_effect": "read",
+      "approval_required": false,
+      "resource_ids": [],
+      "budget_allocation": null
+     },
+     {
+      "step_id": "profit",
+      "title": "核实货源与利润（已复算，供应商报价及实际费用仍缺失）",
+      "agent_role": "Supervisor",
+      "depends_on": [],
+      "allowed_tools": [],
+      "expected_output": "核实独立货源报价及完整成本，评估利润",
+      "required_evidence": [],
+      "side_effect": "read",
+      "approval_required": false,
+      "resource_ids": [],
+      "budget_allocation": null
+     },
+     {
+      "step_id": "fit",
+      "title": "核实店铺适配与进入风险，交叉证据给出决策（猫砂经营明细未取得）",
+      "agent_role": "Supervisor",
+      "depends_on": [],
+      "allowed_tools": [],
+      "expected_output": "核实店铺适配与进入风险，交叉证据给出决策",
+      "required_evidence": [],
+      "side_effect": "read",
+      "approval_required": false,
+      "resource_ids": [],
+      "budget_allocation": null
+     }
+    ]
+   },
+   "budget": {
+    "budget": {
+     "max_steps": 12,
+     "max_wall_seconds": 300,
+     "max_credits": 12.0,
+     "max_tool_calls": 40
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 13.584026,
+     "steps_reserved": 5,
+     "steps_used": 3,
+     "tool_calls_reserved": 27,
+     "tool_calls_used": 0
+    },
+    "remaining": {
+     "credits": -1.584026,
+     "steps": 4,
+     "tool_calls": 13
+    },
+    "exhausted": true
+   },
+   "budget_used": {
+    "credits_reserved": 0.0,
+    "credits_used": 13.584026,
+    "steps_reserved": 5,
+    "steps_used": 3,
+    "tool_calls_reserved": 27,
+    "tool_calls_used": 0
+   },
+   "allowed_actions": [],
+   "pending_question": {
+    "question": "预算：本轮 credits 12.30 超预算 12.00，结论降级呈现",
+    "questions": [
+     {
+      "id": "q1",
+      "text": "预算：本轮 credits 12.30 超预算 12.00，结论降级呈现",
+      "options": [
+       {
+        "value": "continue",
+        "label": "按现有信息继续，缺口在结论中明示",
+        "recommended": true,
+        "action": "reply"
+       },
+       {
+        "value": "provide_info",
+        "label": "补充上述信息后继续",
+        "recommended": false,
+        "action": "reply"
+       },
+       {
+        "value": "conclude",
+        "label": "按证据不足出结论",
+        "recommended": false,
+        "action": "conclude"
+       }
+      ],
+      "allow_other": true,
+      "recommended_value": "continue",
+      "default_assumption": "已按现有信息继续，缺口结论明示（assumed）"
+     }
+    ],
+    "options": [
+     {
+      "value": "continue",
+      "label": "按现有信息继续，缺口在结论中明示",
+      "recommended": true,
+      "action": "reply"
+     },
+     {
+      "value": "provide_info",
+      "label": "补充上述信息后继续",
+      "recommended": false,
+      "action": "reply"
+     },
+     {
+      "value": "conclude",
+      "label": "按证据不足出结论",
+      "recommended": false,
+      "action": "conclude"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "continue",
+    "auto_filled": true,
+    "auto_fill": {
+     "field": "补充信息",
+     "value": "continue",
+     "reason": "已按推荐以现有信息继续推进，证据缺口将在结论中明示；可事后补充修改"
+    },
+    "auto_action": "continue_with_assumption",
+    "clarifications": [
+     "预算：本轮 credits 12.30 超预算 12.00，结论降级呈现"
+    ],
+    "missing_items": [
+     {
+      "item": "预算",
+      "hint": "本轮 credits 12.30 超预算 12.00，结论降级呈现"
+     }
+    ],
+    "context": {
+     "kind": "evidence_gap",
+     "goal": "猫砂现在值不值得做",
+     "completed_steps": [
+      "market",
+      "profit",
+      "fit"
+     ],
+     "plan_version": 7
+    },
+    "default_assumption": "已按现有信息继续，缺口结论明示（assumed）",
+    "assumption": {
+     "missing": [
+      "预算：本轮 credits 12.30 超预算 12.00，结论降级呈现"
+     ]
+    },
+    "timeout_action": "continue_with_assumption",
+    "timeout_s": 120.0,
+    "asked_at": "2026-12-18T12:07:07.597829+00:00",
+    "deadline_at": "2026-12-18T12:09:07.597829+00:00",
+    "assumed_on_timeout": true,
+    "execution_mode": "model_loop",
+    "touchpoint": {
+     "type": "clarification",
+     "required": false,
+     "one_click": true,
+     "label": "问题卡可改（可选）"
+    }
+   },
+   "execution_mode": "model_loop",
+   "execution_mode_reason": "模型驱动循环（qoder/Ultimate，stream_full）：意图识别→问题拆解→逐歩选工具取证→终局 Critic 把关",
+   "current_step": "market",
+   "last_event_seq": 1407,
+   "owner_id": "sang",
+   "config_snapshot": {
+    "suite_id": null,
+    "context": {
+     "domain": "general",
+     "shop_id": null,
+     "resource_ids": [],
+     "time_range": null,
+     "selection": null
+    },
+    "constraints": {
+     "allow_external_send": false,
+     "allow_purchase": false,
+     "allow_listing": false,
+     "forbidden_actions": [],
+     "llm_only": false
+    },
+    "expected_artifacts": [],
+    "provider": "qoder",
+    "model": "qoder/Ultimate",
+    "config_version": 1,
+    "context_window": null,
+    "reasoning_effort": null,
+    "tool_protocol": "mcp",
+    "execution_mode": "model_loop",
+    "execution_mode_reason": "模型驱动循环（qoder/Ultimate，stream_full）：意图识别→问题拆解→逐歩选工具取证→终局 Critic 把关",
+    "model_provider": "qoder",
+    "model_name": "Ultimate",
+    "stream_mode": "stream_full"
+   },
+   "artifacts": [
+    {
+     "artifact_id": "artifact_86341089ddaa4646",
+     "kind": "model_conclusion",
+     "version": 1,
+     "content_hash": "4940cf785becf6c1d61e27679f324f5be7bd7f97b7a568734c9cbffea3f7aa6a",
+     "status": "ready",
+     "approval_status": "not_required",
+     "execution_status": "not_requested",
+     "business_ref": null,
+     "evidence_ids": [
+      "ev_5745a25a630347af",
+      "ev_896791ddca91466d",
+      "ev_20993058619741bc",
+      "ev_ba50be419719435e",
+      "ev_97ba7da030574efe",
+      "ev_682c70f145b24406",
+      "ev_57e3408aa62c4380",
+      "ev_2e0cf2057fce4770",
+      "ev_7466a16b529043dd",
+      "ev_5dc554a4c6344f34"
+     ],
+     "created_at": "2026-12-18T12:07:06.846805+00:00"
+    }
+   ],
+   "evidence_count": 36,
+   "evidence_summary": {
+    "total": 36,
+    "recent": [
+     {
+      "evidence_id": "ev_merge_9c464833_ev_682c70f145b24406",
+      "run_id": "run_f17cfa846671436d",
+      "tool_call_id": null,
+      "source": "child_run:run_5d52a5c09c464833",
+      "domain": "",
+      "resource_ref": "",
+      "fetched_at": "2026-12-18T12:06:55.210057+00:00",
+      "content_hash": "17438e8b2da1f754aedd9d95550f9d05d0cf8a7188454ae2321315c34a2cab3e",
+      "is_demo": false,
+      "quality_scope": "",
+      "summary": "核实店铺适配与进入风险，交叉证据给出决策（猫砂经营明细未取得）",
+      "payload": {
+       "origin_evidence_id": "ev_682c70f145b24406",
+       "child_run_id": "run_5d52a5c09c464833",
+       "role": "Supervisor",
+       "step_id": "fit",
+       "origin_source": "",
+       "origin": {}
+      },
+      "created_at": "2026-12-18T12:06:55.210106+00:00"
+     },
+     {
+      "evidence_id": "ev_merge_9c464833_ev_57e3408aa62c4380",
+      "run_id": "run_f17cfa846671436d",
+      "tool_call_id": null,
+      "source": "child_run:run_5d52a5c09c464833",
+      "domain": "",
+      "resource_ref": "",
+      "fetched_at": "2026-12-18T12:06:55.282203+00:00",
+      "content_hash": "df78e02e1c488d501029ea309b913db8b960f2f593a08f27627575436c962e51",
+      "is_demo": false,
+      "quality_scope": "",
+      "summary": "核实店铺适配与进入风险，交叉证据给出决策（猫砂经营明细未取得）",
+      "payload": {
+       "origin_evidence_id": "ev_57e3408aa62c4380",
+       "child_run_id": "run_5d52a5c09c464833",
+       "role": "Supervisor",
+       "step_id": "fit",
+       "origin_source": "",
+       "origin": {}
+      },
+      "created_at": "2026-12-18T12:06:55.282245+00:00"
+     },
+     {
+      "evidence_id": "ev_merge_9c464833_ev_2e0cf2057fce4770",
+      "run_id": "run_f17cfa846671436d",
+      "tool_call_id": null,
+      "source": "child_run:run_5d52a5c09c464833",
+      "domain": "",
+      "resource_ref": "",
+      "fetched_at": "2026-12-18T12:06:55.350780+00:00",
+      "content_hash": "26be526340f7d7802b2fd63ce9f048b04b9fa806e7801427216ca7fa38334ab1",
+      "is_demo": false,
+      "quality_scope": "",
+      "summary": "核实店铺适配与进入风险，交叉证据给出决策（猫砂经营明细未取得）",
+      "payload": {
+       "origin_evidence_id": "ev_2e0cf2057fce4770",
+       "child_run_id": "run_5d52a5c09c464833",
+       "role": "Supervisor",
+       "step_id": "fit",
+       "origin_source": "",
+       "origin": {}
+      },
+      "created_at": "2026-12-18T12:06:55.350830+00:00"
+     },
+     {
+      "evidence_id": "ev_merge_9c464833_ev_7466a16b529043dd",
+      "run_id": "run_f17cfa846671436d",
+      "tool_call_id": null,
+      "source": "child_run:run_5d52a5c09c464833",
+      "domain": "",
+      "resource_ref": "",
+      "fetched_at": "2026-12-18T12:06:55.422679+00:00",
+      "content_hash": "b5e9bb006261d522c9d490a4076fb7043e483f01e11757cb93b9f71985fbe5d9",
+      "is_demo": false,
+      "quality_scope": "",
+      "summary": "核实店铺适配与进入风险，交叉证据给出决策（猫砂经营明细未取得）",
+      "payload": {
+       "origin_evidence_id": "ev_7466a16b529043dd",
+       "child_run_id": "run_5d52a5c09c464833",
+       "role": "Supervisor",
+       "step_id": "fit",
+       "origin_source": "",
+       "origin": {}
+      },
+      "created_at": "2026-12-18T12:06:55.422755+00:00"
+     },
+     {
+      "evidence_id": "ev_merge_9c464833_ev_5dc554a4c6344f34",
+      "run_id": "run_f17cfa846671436d",
+      "tool_call_id": null,
+      "source": "child_run:run_5d52a5c09c464833",
+      "domain": "",
+      "resource_ref": "",
+      "fetched_at": "2026-12-18T12:06:55.485656+00:00",
+      "content_hash": "bb857c704ff5045d452efe6777a458bfe29dedc6aa299a1ecc8f0a34f8f5d61e",
+      "is_demo": false,
+      "quality_scope": "",
+      "summary": "核实店铺适配与进入风险，交叉证据给出决策（猫砂经营明细未取得）",
+      "payload": {
+       "origin_evidence_id": "ev_5dc554a4c6344f34",
+       "child_run_id": "run_5d52a5c09c464833",
+       "role": "Supervisor",
+       "step_id": "fit",
+       "origin_source": "",
+       "origin": {}
+      },
+      "created_at": "2026-12-18T12:06:55.485699+00:00"
+     }
+    ]
+   },
+   "approvals": [],
+   "conclusion": {
+    "status": "concluded",
+    "verdict": "partial",
+    "execution_mode": "model_loop",
+    "quality": "partial",
+    "confidence": {
+     "level": "high",
+     "basis": [
+      "独立来源 11 个",
+      "引用覆盖率 100%",
+      "必需证据齐备",
+      "待验证假设 0 条",
+      "主张等级分布 高3/中1/低0（加权分 2.75）"
+     ]
+    },
+    "claims": [
+     {
+      "text": "**结论：目前不能确认猫砂值得做，建议暂缓备货与上架，先补证再决定是否试做；这不等于猫砂没有机会。**[ev_682c70f145b24406][ev_2e0cf2057fce4770]",
+      "evidence_ids": [
+       "ev_682c70f145b24406",
+       "ev_2e0cf2057fce4770"
+      ],
+      "level": "medium",
+      "level_basis": [
+       "必需证据齐备",
+       "独立来源 11 个（≥2）",
+       "引用样本 2 个（单源样本<3）"
+      ],
+      "artifact_id": "artifact_86341089ddaa4646",
+      "artifact_kind": "model_conclusion"
+     },
+     {
+      "text": "**依据**\n- **市场未验证：**精准查询找到混合猫砂，但分析仍标记“数据不足”；泛关键词还匹配到仓鼠浴沙，不能直接用于猫砂决策。[ev_682c70f145b24406][ev_5745a25a630347af]\n- **利润不能当真：**测算依赖默认运费、平台费、广告和售后参数，尚未取得可核验的供应商报价及完整实际成本。[ev_682c70f145b24406][ev_2e0cf2057fce4770]\n- **店铺适配未验证：**独立店铺快照近30天只有5条销售记录、6件销量；现有可见证据未提供猫砂成交与库存明细，不能用店铺总量证明猫砂需求。[ev_57e3408aa62c4380][ev_5dc554a4c6344f34]",
+      "evidence_ids": [
+       "ev_682c70f145b24406",
+       "ev_5745a25a630347af",
+       "ev_682c70f145b24406",
+       "ev_2e0cf2057fce4770",
+       "ev_57e3408aa62c4380",
+       "ev_5dc554a4c6344f34"
+      ],
+      "level": "high",
+      "level_basis": [
+       "必需证据齐备",
+       "独立来源 11 个（≥2）",
+       "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+      ],
+      "artifact_id": "artifact_86341089ddaa4646",
+      "artifact_kind": "model_conclusion"
+     },
+     {
+      "text": "**缺口与风险**\n- 请补充：目标平台与地区、猫砂销量及竞品数据、同规格供应商报价、实际物流和经营费用、店铺猫砂订单明细。\n- 浏览器补查因授权白名单未配置受阻；可配置后重查，或上传上述数据。主要风险是误匹配商品、误把假设利润当实际盈利。",
+      "evidence_ids": [
+       "ev_5745a25a630347af",
+       "ev_896791ddca91466d",
+       "ev_20993058619741bc",
+       "ev_ba50be419719435e",
+       "ev_97ba7da030574efe",
+       "ev_682c70f145b24406",
+       "ev_57e3408aa62c4380",
+       "ev_2e0cf2057fce4770",
+       "ev_7466a16b529043dd",
+       "ev_5dc554a4c6344f34"
+      ],
+      "level": "high",
+      "level_basis": [
+       "必需证据齐备",
+       "独立来源 11 个（≥2）",
+       "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+      ],
+      "artifact_id": "artifact_86341089ddaa4646",
+      "artifact_kind": "model_conclusion"
+     },
+     {
+      "text": "**待审批事项：无。未采购、未上架、未对外发送。**",
+      "evidence_ids": [
+       "ev_5745a25a630347af",
+       "ev_896791ddca91466d",
+       "ev_20993058619741bc",
+       "ev_ba50be419719435e",
+       "ev_97ba7da030574efe",
+       "ev_682c70f145b24406",
+       "ev_57e3408aa62c4380",
+       "ev_2e0cf2057fce4770",
+       "ev_7466a16b529043dd",
+       "ev_5dc554a4c6344f34"
+      ],
+      "level": "high",
+      "level_basis": [
+       "必需证据齐备",
+       "独立来源 11 个（≥2）",
+       "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+      ],
+      "artifact_id": "artifact_86341089ddaa4646",
+      "artifact_kind": "model_conclusion"
+     }
+    ],
+    "missing": [
+     "执行线证据门禁未通过：缺失 预算",
+     "预算：本轮 credits 12.30 超预算 12.00，结论降级呈现"
+    ],
+    "evidence_ids": [
+     "ev_20993058619741bc",
+     "ev_2e0cf2057fce4770",
+     "ev_5745a25a630347af",
+     "ev_57e3408aa62c4380",
+     "ev_5dc554a4c6344f34",
+     "ev_682c70f145b24406",
+     "ev_7466a16b529043dd",
+     "ev_896791ddca91466d",
+     "ev_97ba7da030574efe",
+     "ev_ba50be419719435e"
+    ]
+   },
+   "receipt": {
+    "conclusion": {
+     "claims": [
+      {
+       "text": "**结论：目前不能确认猫砂值得做，建议暂缓备货与上架，先补证再决定是否试做；这不等于猫砂没有机会。**[ev_682c70f145b24406][ev_2e0cf2057fce4770]",
+       "evidence_ids": [
+        "ev_682c70f145b24406",
+        "ev_2e0cf2057fce4770"
+       ],
+       "artifact_id": "artifact_86341089ddaa4646",
+       "artifact_kind": "model_conclusion",
+       "level": "medium",
+       "level_basis": [
+        "必需证据齐备",
+        "独立来源 11 个（≥2）",
+        "引用样本 2 个（单源样本<3）"
+       ]
+      },
+      {
+       "text": "**依据**\n- **市场未验证：**精准查询找到混合猫砂，但分析仍标记“数据不足”；泛关键词还匹配到仓鼠浴沙，不能直接用于猫砂决策。[ev_682c70f145b24406][ev_5745a25a630347af]\n- **利润不能当真：**测算依赖默认运费、平台费、广告和售后参数，尚未取得可核验的供应商报价及完整实际成本。[ev_682c70f145b24406][ev_2e0cf2057fce4770]\n- **店铺适配未验证：**独立店铺快照近30天只有5条销售记录、6件销量；现有可见证据未提供猫砂成交与库存明细，不能用店铺总量证明猫砂需求。[ev_57e3408aa62c4380][ev_5dc554a4c6344f34]",
+       "evidence_ids": [
+        "ev_682c70f145b24406",
+        "ev_5745a25a630347af",
+        "ev_682c70f145b24406",
+        "ev_2e0cf2057fce4770",
+        "ev_57e3408aa62c4380",
+        "ev_5dc554a4c6344f34"
+       ],
+       "artifact_id": "artifact_86341089ddaa4646",
+       "artifact_kind": "model_conclusion",
+       "level": "high",
+       "level_basis": [
+        "必需证据齐备",
+        "独立来源 11 个（≥2）",
+        "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+       ]
+      },
+      {
+       "text": "**缺口与风险**\n- 请补充：目标平台与地区、猫砂销量及竞品数据、同规格供应商报价、实际物流和经营费用、店铺猫砂订单明细。\n- 浏览器补查因授权白名单未配置受阻；可配置后重查，或上传上述数据。主要风险是误匹配商品、误把假设利润当实际盈利。",
+       "evidence_ids": [
+        "ev_5745a25a630347af",
+        "ev_896791ddca91466d",
+        "ev_20993058619741bc",
+        "ev_ba50be419719435e",
+        "ev_97ba7da030574efe",
+        "ev_682c70f145b24406",
+        "ev_57e3408aa62c4380",
+        "ev_2e0cf2057fce4770",
+        "ev_7466a16b529043dd",
+        "ev_5dc554a4c6344f34"
+       ],
+       "artifact_id": "artifact_86341089ddaa4646",
+       "artifact_kind": "model_conclusion",
+       "level": "high",
+       "level_basis": [
+        "必需证据齐备",
+        "独立来源 11 个（≥2）",
+        "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+       ]
+      },
+      {
+       "text": "**待审批事项：无。未采购、未上架、未对外发送。**",
+       "evidence_ids": [
+        "ev_5745a25a630347af",
+        "ev_896791ddca91466d",
+        "ev_20993058619741bc",
+        "ev_ba50be419719435e",
+        "ev_97ba7da030574efe",
+        "ev_682c70f145b24406",
+        "ev_57e3408aa62c4380",
+        "ev_2e0cf2057fce4770",
+        "ev_7466a16b529043dd",
+        "ev_5dc554a4c6344f34"
+       ],
+       "artifact_id": "artifact_86341089ddaa4646",
+       "artifact_kind": "model_conclusion",
+       "level": "high",
+       "level_basis": [
+        "必需证据齐备",
+        "独立来源 11 个（≥2）",
+        "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+       ]
+      }
+     ],
+     "gaps": [
+      {
+       "item": "预算",
+       "cause": "本轮 credits 12.30 超预算 12.00，结论降级呈现",
+       "attempted_routes": [],
+       "entry": "",
+       "user_side": false
+      }
+     ],
+     "risks": [
+      {
+       "text": "执行线证据门禁未通过：缺失 预算",
+       "severity": "high",
+       "issue_type": "evidence_insufficient",
+       "suggested_evidence": "按行动卡补齐缺失项后重跑，或接受有界结论"
+      }
+     ]
+    },
+    "confidence": {
+     "level": "high",
+     "basis": [
+      "独立来源 11 个",
+      "引用覆盖率 100%",
+      "必需证据齐备",
+      "待验证假设 0 条",
+      "主张等级分布 高3/中1/低0（加权分 2.75）"
+     ]
+    },
+    "gaps": [
+     {
+      "item": "预算",
+      "cause": "本轮 credits 12.30 超预算 12.00，结论降级呈现",
+      "attempted_routes": [],
+      "entry": "",
+      "user_side": false
+     }
+    ],
+    "touchpoints": {
+     "input": 0,
+     "approval": 0,
+     "auto_filled": 0
+    }
+   },
+   "steers": [],
+   "created_at": "2026-12-18T12:02:46.449803+00:00",
+   "updated_at": "2026-12-18T12:07:07.830810+00:00"
+  }
+ },
+ {
+  "case": "chitchat",
+  "run_id": "run_2ffee61432184f07",
+  "accept_s": 0.45,
+  "first_content_s": 0.644,
+  "max_silence_s": 4.177,
+  "total_s": 58.6,
+  "event_counts": {
+   "run.queued": 1,
+   "run.started": 2,
+   "plan.phase": 1,
+   "plan.preview": 1,
+   "message.status": 14,
+   "budget.updated": 5,
+   "intent.identified": 1,
+   "plan.step_added": 1,
+   "plan.created": 1,
+   "plan.updated": 3,
+   "harness.execution_mode": 1,
+   "plan.confirmed": 1,
+   "agent.delegated": 1,
+   "agent.started": 1,
+   "message.delta": 112,
+   "reasoning.delta": 55,
+   "reasoning.completed": 3,
+   "tool.progress": 34,
+   "plan.round": 3,
+   "agent.completed": 1,
+   "reflection.round": 1,
+   "artifact.created": 1,
+   "critic.completed": 1,
+   "conclusion.delta": 7,
+   "conclusion.emitted": 1,
+   "run.completed": 1
+  },
+  "decider_sources": {
+   "model": 34
+  },
+  "intent_first": true,
+  "intent": {
+   "intent": "capability",
+   "confidence": 1.0,
+   "rationale": "用户在问候后询问助手能力，不涉及具体业务数据。",
+   "route": "fast_path",
+   "source": "model",
+   "model": "qoder/Ultimate",
+   "stream_mode": "stream_full",
+   "execution_mode": "fast_path"
+  },
+  "plan_updated_count": 3,
+  "snapshot": {
+   "run_id": "run_2ffee61432184f07",
+   "task_id": "task_f9dd4255505b4ac5",
+   "thread_id": "task_f9dd4255505b4ac5",
+   "turn_index": 1,
+   "parent_run_id": null,
+   "attempt_id": "attempt_1",
+   "goal": "你好，你能做什么",
+   "run_status": "completed",
+   "result_quality": "verified",
+   "approval_status": "not_required",
+   "execution_status": "not_requested",
+   "stop_reason": null,
+   "version": 5,
+   "plan_version": 1,
+   "plan": {
+    "goal": "你好，你能做什么",
+    "success_criteria": [
+     "正面回答用户问题",
+     "结论带证据引用或明示缺口"
+    ],
+    "scope": {
+     "execution_mode": "fast_path",
+     "execution_mode_reason": "意图快速通道：模型直答（无证据需求）",
+     "decider_source": "model",
+     "model": "qoder/Ultimate",
+     "model_provider": "qoder",
+     "stream_mode": "stream_full",
+     "tool_protocol": "mcp",
+     "selection_source": "env",
+     "domain": "general",
+     "keyword": "",
+     "market": "both",
+     "intent": {
+      "intent": "capability",
+      "confidence": 1.0,
+      "rationale": "用户在问候后询问助手能力，不涉及具体业务数据。",
+      "route": "fast_path",
+      "source": "model"
+     }
+    },
+    "constraints": {},
+    "unknowns": [],
+    "clarifications": [],
+    "plan_version": 1,
+    "steps": [
+     {
+      "step_id": "direct_answer",
+      "title": "直接回答",
+      "agent_role": "Supervisor",
+      "depends_on": [],
+      "allowed_tools": [],
+      "expected_output": "正面回答用户问题",
+      "required_evidence": [],
+      "side_effect": "read",
+      "approval_required": false,
+      "resource_ids": [],
+      "budget_allocation": null
+     }
+    ]
+   },
+   "budget": {
+    "budget": {
+     "max_steps": 12,
+     "max_wall_seconds": 300,
+     "max_credits": 12.0,
+     "max_tool_calls": 40
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 3.99689,
+     "steps_reserved": 1,
+     "steps_used": 1,
+     "tool_calls_reserved": 4,
+     "tool_calls_used": 0
+    },
+    "remaining": {
+     "credits": 8.00311,
+     "steps": 10,
+     "tool_calls": 36
+    },
+    "exhausted": false
+   },
+   "budget_used": {
+    "credits_reserved": 0.0,
+    "credits_used": 3.99689,
+    "steps_reserved": 1,
+    "steps_used": 1,
+    "tool_calls_reserved": 4,
+    "tool_calls_used": 0
+   },
+   "allowed_actions": [],
+   "pending_question": null,
+   "execution_mode": "fast_path",
+   "execution_mode_reason": "意图快速通道：模型直答（无证据需求）",
+   "current_step": "direct_answer",
+   "last_event_seq": 254,
+   "owner_id": "sang",
+   "config_snapshot": {
+    "suite_id": null,
+    "context": {
+     "domain": "general",
+     "shop_id": null,
+     "resource_ids": [],
+     "time_range": null,
+     "selection": null
+    },
+    "constraints": {
+     "allow_external_send": false,
+     "allow_purchase": false,
+     "allow_listing": false,
+     "forbidden_actions": [],
+     "llm_only": false
+    },
+    "expected_artifacts": [],
+    "provider": "qoder",
+    "model": "qoder/Ultimate",
+    "config_version": 1,
+    "context_window": null,
+    "reasoning_effort": null,
+    "tool_protocol": "mcp",
+    "execution_mode": "fast_path",
+    "execution_mode_reason": "意图快速通道：模型直答（无证据需求）",
+    "model_provider": "qoder",
+    "model_name": "Ultimate",
+    "stream_mode": "stream_full"
+   },
+   "artifacts": [
+    {
+     "artifact_id": "artifact_2a0a794ec24a4c4d",
+     "kind": "capability_answer",
+     "version": 1,
+     "content_hash": "718a0eda52505cfb3f3ad44026092a9525d5bed82253e969e26dc878dd7627ef",
+     "status": "ready",
+     "approval_status": "not_required",
+     "execution_status": "not_requested",
+     "business_ref": null,
+     "evidence_ids": [],
+     "created_at": "2026-12-18T12:08:06.189294+00:00"
+    }
+   ],
+   "evidence_count": 0,
+   "evidence_summary": {
+    "total": 0,
+    "recent": []
+   },
+   "approvals": [],
+   "conclusion": {
+    "status": "concluded",
+    "verdict": "verified",
+    "execution_mode": "fast_path",
+    "quality": "verified",
+    "confidence": {
+     "level": "high",
+     "basis": [
+      "能力说明类：结论为产品能力陈述，无证据需求"
+     ]
+    },
+    "claims": [
+     {
+      "text": "你好！我是 CommercePilot 电商运营助手，可以帮你：",
+      "evidence_ids": [],
+      "level": "high",
+      "level_basis": [
+       "能力说明类答复，无需外部证据"
+      ],
+      "claim_kind": "capability"
+     },
+     {
+      "text": "- **选品决策**：分析需求、竞争与利润，判断某类商品值不值得做。\n- **上架物料**：准备商品标题、卖点和详情页文案草稿。\n- **客服处理**：整理咨询、投诉、催物流和售后回复草稿。\n- **热点日报**：汇总热点及其与商品的关联。\n- **经营复盘**：分析订单、库存和经营数据，找出问题与改进方向。",
+      "evidence_ids": [],
+      "level": "high",
+      "level_basis": [
+       "能力说明类答复，无需外部证据"
+      ],
+      "claim_kind": "capability"
+     },
+     {
+      "text": "你可以直接问：“猫砂现在值不值得做？”或“客户催物流，怎么回复？”",
+      "evidence_ids": [],
+      "level": "high",
+      "level_basis": [
+       "能力说明类答复，无需外部证据"
+      ],
+      "claim_kind": "capability"
+     },
+     {
+      "text": "涉及业务判断，我会先核实数据；物料由你确认，不自动上架、不下采购单，消息发送需审批。",
+      "evidence_ids": [],
+      "level": "high",
+      "level_basis": [
+       "能力说明类答复，无需外部证据"
+      ],
+      "claim_kind": "capability"
+     },
+     {
+      "text": "**缺口与风险：**本次仅介绍能力，无需业务数据。",
+      "evidence_ids": [],
+      "level": "high",
+      "level_basis": [
+       "能力说明类答复，无需外部证据"
+      ],
+      "claim_kind": "capability"
+     }
+    ],
+    "missing": [],
+    "evidence_ids": []
+   },
+   "receipt": {
+    "conclusion": {
+     "claims": [
+      {
+       "text": "你好！我是 CommercePilot 电商运营助手，可以帮你：",
+       "evidence_ids": [],
+       "level": "high",
+       "level_basis": [
+        "能力说明类答复，无需外部证据"
+       ],
+       "claim_kind": "capability"
+      },
+      {
+       "text": "- **选品决策**：分析需求、竞争与利润，判断某类商品值不值得做。\n- **上架物料**：准备商品标题、卖点和详情页文案草稿。\n- **客服处理**：整理咨询、投诉、催物流和售后回复草稿。\n- **热点日报**：汇总热点及其与商品的关联。\n- **经营复盘**：分析订单、库存和经营数据，找出问题与改进方向。",
+       "evidence_ids": [],
+       "level": "high",
+       "level_basis": [
+        "能力说明类答复，无需外部证据"
+       ],
+       "claim_kind": "capability"
+      },
+      {
+       "text": "你可以直接问：“猫砂现在值不值得做？”或“客户催物流，怎么回复？”",
+       "evidence_ids": [],
+       "level": "high",
+       "level_basis": [
+        "能力说明类答复，无需外部证据"
+       ],
+       "claim_kind": "capability"
+      },
+      {
+       "text": "涉及业务判断，我会先核实数据；物料由你确认，不自动上架、不下采购单，消息发送需审批。",
+       "evidence_ids": [],
+       "level": "high",
+       "level_basis": [
+        "能力说明类答复，无需外部证据"
+       ],
+       "claim_kind": "capability"
+      },
+      {
+       "text": "**缺口与风险：**本次仅介绍能力，无需业务数据。",
+       "evidence_ids": [],
+       "level": "high",
+       "level_basis": [
+        "能力说明类答复，无需外部证据"
+       ],
+       "claim_kind": "capability"
+      }
+     ],
+     "gaps": [],
+     "risks": []
+    },
+    "confidence": {
+     "level": "high",
+     "basis": [
+      "能力说明类：结论为产品能力陈述，无证据需求"
+     ]
+    },
+    "gaps": [],
+    "touchpoints": {
+     "input": 0,
+     "approval": 0,
+     "auto_filled": 0
+    }
+   },
+   "steers": [],
+   "created_at": "2026-12-18T12:07:08.317428+00:00",
+   "updated_at": "2026-12-18T12:08:06.700866+00:00"
+  }
+ },
+ {
+  "case": "support",
+  "run_id": "run_897084b8094b4c2a",
+  "accept_s": 0.593,
+  "first_content_s": 0.838,
+  "max_silence_s": 4.195,
+  "total_s": 193.0,
+  "event_counts": {
+   "run.queued": 1,
+   "run.started": 2,
+   "plan.phase": 1,
+   "plan.preview": 1,
+   "message.status": 33,
+   "intent.identified": 1,
+   "plan.step_added": 2,
+   "plan.created": 1,
+   "plan.updated": 14,
+   "harness.execution_mode": 1,
+   "plan.confirmed": 1,
+   "budget.updated": 17,
+   "agent.delegated": 4,
+   "agent.started": 4,
+   "message.delta": 435,
+   "reasoning.delta": 372,
+   "reasoning.completed": 15,
+   "tool.progress": 260,
+   "plan.revised": 5,
+   "plan.round": 12,
+   "tool.started": 5,
+   "tool.result_compressed": 4,
+   "tool.completed": 5,
+   "evidence.added": 20,
+   "tool.args_repaired": 1,
+   "agent.completed": 3,
+   "reflection.round": 3,
+   "artifact.created": 4,
+   "tool.write_proposed": 1,
+   "conclusion.delta": 8,
+   "critic.completed": 1,
+   "conclusion.emitted": 1,
+   "decider.decision": 1,
+   "approval.required": 1
+  },
+  "decider_sources": {
+   "model": 271
+  },
+  "intent_first": true,
+  "intent": {
+   "intent": "support",
+   "confidence": 0.5,
+   "rationale": "规则回退：命中support类业务关键词",
+   "route": "full_loop",
+   "source": "rule",
+   "model": "qoder/Ultimate",
+   "stream_mode": "stream_full",
+   "execution_mode": "model_loop"
+  },
+  "plan_updated_count": 14,
+  "snapshot": {
+   "run_id": "run_897084b8094b4c2a",
+   "task_id": "task_73f973ee69354501",
+   "thread_id": "task_73f973ee69354501",
+   "turn_index": 1,
+   "parent_run_id": null,
+   "attempt_id": "attempt_1",
+   "goal": "客户说快递三天没到怎么回",
+   "run_status": "waiting_approval",
+   "result_quality": "not_applicable",
+   "approval_status": "pending",
+   "execution_status": "not_requested",
+   "stop_reason": null,
+   "version": 10,
+   "plan_version": 6,
+   "plan": {
+    "goal": "客户说快递三天没到怎么回",
+    "success_criteria": [
+     "正面回答用户问题",
+     "结论带证据引用或明示缺口"
+    ],
+    "scope": {
+     "execution_mode": "model_loop",
+     "execution_mode_reason": "模型驱动循环（qoder/Ultimate，stream_full）：意图识别→问题拆解→逐歩选工具取证→终局 Critic 把关",
+     "decider_source": "model",
+     "model": "qoder/Ultimate",
+     "model_provider": "qoder",
+     "stream_mode": "stream_full",
+     "tool_protocol": "mcp",
+     "selection_source": "env",
+     "domain": "general",
+     "keyword": "",
+     "market": "both",
+     "intent": {
+      "intent": "support",
+      "confidence": 0.5,
+      "rationale": "规则回退：命中support类业务关键词",
+      "route": "full_loop",
+      "source": "rule"
+     }
+    },
+    "constraints": {},
+    "unknowns": [],
+    "clarifications": [],
+    "plan_version": 6,
+    "steps": [
+     {
+      "step_id": "s1",
+      "title": "核查可用订单、物流、客服口径证据及信息缺口",
+      "agent_role": "Supervisor",
+      "depends_on": [],
+      "allowed_tools": [],
+      "expected_output": "核查可用订单、物流、客服口径证据及信息缺口",
+      "required_evidence": [],
+      "side_effect": "read",
+      "approval_required": false,
+      "resource_ids": [],
+      "budget_allocation": null
+     },
+     {
+      "step_id": "s2",
+      "title": "编写并保存客服回复草稿",
+      "agent_role": "Supervisor",
+      "depends_on": [],
+      "allowed_tools": [],
+      "expected_output": "编写并保存客服回复草稿",
+      "required_evidence": [],
+      "side_effect": "read",
+      "approval_required": false,
+      "resource_ids": [],
+      "budget_allocation": null
+     },
+     {
+      "step_id": "s3",
+      "title": "生成待审批客服工单提案并汇总结论",
+      "agent_role": "Supervisor",
+      "depends_on": [],
+      "allowed_tools": [],
+      "expected_output": "生成待审批客服工单提案并汇总结论",
+      "required_evidence": [],
+      "side_effect": "read",
+      "approval_required": false,
+      "resource_ids": [],
+      "budget_allocation": null
+     },
+     {
+      "step_id": "model_commit",
+      "title": "执行已批准写动作",
+      "agent_role": "Supervisor",
+      "depends_on": [],
+      "allowed_tools": [],
+      "expected_output": "批准后执行写动作并回读回执",
+      "required_evidence": [],
+      "side_effect": "commit",
+      "approval_required": true,
+      "resource_ids": [],
+      "budget_allocation": null
+     }
+    ]
+   },
+   "budget": {
+    "budget": {
+     "max_steps": 12,
+     "max_wall_seconds": 300,
+     "max_credits": 12.0,
+     "max_tool_calls": 40
+    },
+    "used": {
+     "credits_reserved": 0.0,
+     "credits_used": 6.117321,
+     "steps_reserved": 5,
+     "steps_used": 3,
+     "tool_calls_reserved": 21,
+     "tool_calls_used": 0
+    },
+    "remaining": {
+     "credits": 5.882679,
+     "steps": 4,
+     "tool_calls": 19
+    },
+    "exhausted": false
+   },
+   "budget_used": {
+    "credits_reserved": 0.0,
+    "credits_used": 6.117321,
+    "steps_reserved": 5,
+    "steps_used": 3,
+    "tool_calls_reserved": 21,
+    "tool_calls_used": 0
+   },
+   "allowed_actions": [
+    "cancel",
+    "steer",
+    "decide_approval"
+   ],
+   "pending_question": null,
+   "execution_mode": "model_loop",
+   "execution_mode_reason": "模型驱动循环（qoder/Ultimate，stream_full）：意图识别→问题拆解→逐歩选工具取证→终局 Critic 把关",
+   "current_step": "s1",
+   "last_event_seq": 1240,
+   "owner_id": "sang",
+   "config_snapshot": {
+    "suite_id": null,
+    "context": {
+     "domain": "general",
+     "shop_id": null,
+     "resource_ids": [],
+     "time_range": null,
+     "selection": null
+    },
+    "constraints": {
+     "allow_external_send": false,
+     "allow_purchase": false,
+     "allow_listing": false,
+     "forbidden_actions": [],
+     "llm_only": false
+    },
+    "expected_artifacts": [],
+    "provider": "qoder",
+    "model": "qoder/Ultimate",
+    "config_version": 1,
+    "context_window": null,
+    "reasoning_effort": null,
+    "tool_protocol": "mcp",
+    "execution_mode": "model_loop",
+    "execution_mode_reason": "模型驱动循环（qoder/Ultimate，stream_full）：意图识别→问题拆解→逐歩选工具取证→终局 Critic 把关",
+    "model_provider": "qoder",
+    "model_name": "Ultimate",
+    "stream_mode": "stream_full"
+   },
+   "artifacts": [
+    {
+     "artifact_id": "artifact_96ae1fb3d9d546e6",
+     "kind": "support_draft",
+     "version": 1,
+     "content_hash": "662e3ce9e871197d5c2daeb23854c710186f63067ff9fe40928d84ae2dbf8541",
+     "status": "ready",
+     "approval_status": "not_required",
+     "execution_status": "not_requested",
+     "business_ref": null,
+     "evidence_ids": [
+      "ev_1a2c67ade01e4203",
+      "ev_d95de47e8f7449a4",
+      "ev_443a80712d9c428b",
+      "ev_9ab78f2d4e3b4eb3",
+      "ev_8edb192f0f584984"
+     ],
+     "created_at": "2026-12-18T12:10:39.215964+00:00"
+    },
+    {
+     "artifact_id": "artifact_41ac7cfb907a4998",
+     "kind": "write_proposal",
+     "version": 1,
+     "content_hash": "f84bafb3c96ae6a2d075182f9a5efd7906d9361b74fb98c3ec893633b62aaa3d",
+     "status": "ready",
+     "approval_status": "not_required",
+     "execution_status": "not_requested",
+     "business_ref": null,
+     "evidence_ids": [
+      "ev_1a2c67ade01e4203",
+      "ev_d95de47e8f7449a4",
+      "ev_443a80712d9c428b",
+      "ev_9ab78f2d4e3b4eb3",
+      "ev_8edb192f0f584984"
+     ],
+     "created_at": "2026-12-18T12:10:56.424445+00:00"
+    },
+    {
+     "artifact_id": "artifact_a26815c93b254ce3",
+     "kind": "model_conclusion",
+     "version": 1,
+     "content_hash": "a5757ef1f7ddb076a80d8593a5a7c59c7328867474a6be3a6d99f5da183eaf1b",
+     "status": "ready",
+     "approval_status": "not_required",
+     "execution_status": "not_requested",
+     "business_ref": null,
+     "evidence_ids": [
+      "ev_1a2c67ade01e4203",
+      "ev_d95de47e8f7449a4",
+      "ev_443a80712d9c428b",
+      "ev_9ab78f2d4e3b4eb3",
+      "ev_8edb192f0f584984"
+     ],
+     "created_at": "2026-12-18T12:11:18.839526+00:00"
+    },
+    {
+     "artifact_id": "artifact_4dcb9cab54804582",
+     "kind": "dry_run_preview",
+     "version": 1,
+     "content_hash": "9fe9c48f5133e21dd1588db3eb5fa99cc3db3160237a23919427ecaa0eb0c31c",
+     "status": "ready",
+     "approval_status": "not_required",
+     "execution_status": "not_requested",
+     "business_ref": null,
+     "evidence_ids": [
+      "ev_1a2c67ade01e4203",
+      "ev_d95de47e8f7449a4",
+      "ev_443a80712d9c428b",
+      "ev_9ab78f2d4e3b4eb3",
+      "ev_8edb192f0f584984"
+     ],
+     "created_at": "2026-12-18T12:11:19.508348+00:00"
+    }
+   ],
+   "evidence_count": 20,
+   "evidence_summary": {
+    "total": 20,
+    "recent": [
+     {
+      "evidence_id": "ev_merge_faef4300_ev_1a2c67ade01e4203",
+      "run_id": "run_897084b8094b4c2a",
+      "tool_call_id": null,
+      "source": "child_run:run_69f6dcc3faef4300",
+      "domain": "",
+      "resource_ref": "",
+      "fetched_at": "2026-12-18T12:11:08.835023+00:00",
+      "content_hash": "dab3553b6f0a544de8d0261bd4525dee832a4192775efb05db9aedb2fd81982e",
+      "is_demo": false,
+      "quality_scope": "",
+      "summary": "生成待审批客服工单提案并汇总结论",
+      "payload": {
+       "origin_evidence_id": "ev_1a2c67ade01e4203",
+       "child_run_id": "run_69f6dcc3faef4300",
+       "role": "Supervisor",
+       "step_id": "s3",
+       "origin_source": "",
+       "origin": {}
+      },
+      "created_at": "2026-12-18T12:11:08.835071+00:00"
+     },
+     {
+      "evidence_id": "ev_merge_faef4300_ev_d95de47e8f7449a4",
+      "run_id": "run_897084b8094b4c2a",
+      "tool_call_id": null,
+      "source": "child_run:run_69f6dcc3faef4300",
+      "domain": "",
+      "resource_ref": "",
+      "fetched_at": "2026-12-18T12:11:08.927767+00:00",
+      "content_hash": "45b4e338fc70709627d7d1b2ef16063e2fa32eb6f96920942b7b906684e0f77b",
+      "is_demo": false,
+      "quality_scope": "",
+      "summary": "生成待审批客服工单提案并汇总结论",
+      "payload": {
+       "origin_evidence_id": "ev_d95de47e8f7449a4",
+       "child_run_id": "run_69f6dcc3faef4300",
+       "role": "Supervisor",
+       "step_id": "s3",
+       "origin_source": "",
+       "origin": {}
+      },
+      "created_at": "2026-12-18T12:11:08.927816+00:00"
+     },
+     {
+      "evidence_id": "ev_merge_faef4300_ev_443a80712d9c428b",
+      "run_id": "run_897084b8094b4c2a",
+      "tool_call_id": null,
+      "source": "child_run:run_69f6dcc3faef4300",
+      "domain": "",
+      "resource_ref": "",
+      "fetched_at": "2026-12-18T12:11:09.009756+00:00",
+      "content_hash": "f2661f89ecbf600112eb84e9d2b4fb031f4f0d40a6b292150e6ee0dce068e927",
+      "is_demo": false,
+      "quality_scope": "",
+      "summary": "生成待审批客服工单提案并汇总结论",
+      "payload": {
+       "origin_evidence_id": "ev_443a80712d9c428b",
+       "child_run_id": "run_69f6dcc3faef4300",
+       "role": "Supervisor",
+       "step_id": "s3",
+       "origin_source": "",
+       "origin": {}
+      },
+      "created_at": "2026-12-18T12:11:09.009805+00:00"
+     },
+     {
+      "evidence_id": "ev_merge_faef4300_ev_9ab78f2d4e3b4eb3",
+      "run_id": "run_897084b8094b4c2a",
+      "tool_call_id": null,
+      "source": "child_run:run_69f6dcc3faef4300",
+      "domain": "",
+      "resource_ref": "",
+      "fetched_at": "2026-12-18T12:11:09.077835+00:00",
+      "content_hash": "141d33da400958c7ba2784c0703f011ce4c8083d87a551f1ae73c40720c6475e",
+      "is_demo": false,
+      "quality_scope": "",
+      "summary": "生成待审批客服工单提案并汇总结论",
+      "payload": {
+       "origin_evidence_id": "ev_9ab78f2d4e3b4eb3",
+       "child_run_id": "run_69f6dcc3faef4300",
+       "role": "Supervisor",
+       "step_id": "s3",
+       "origin_source": "",
+       "origin": {}
+      },
+      "created_at": "2026-12-18T12:11:09.077884+00:00"
+     },
+     {
+      "evidence_id": "ev_merge_faef4300_ev_8edb192f0f584984",
+      "run_id": "run_897084b8094b4c2a",
+      "tool_call_id": null,
+      "source": "child_run:run_69f6dcc3faef4300",
+      "domain": "",
+      "resource_ref": "",
+      "fetched_at": "2026-12-18T12:11:09.163446+00:00",
+      "content_hash": "92b4df413083b10ebe099284a83f21aa0b8579d19142bab49f87f1f2a48c4dd5",
+      "is_demo": false,
+      "quality_scope": "",
+      "summary": "生成待审批客服工单提案并汇总结论",
+      "payload": {
+       "origin_evidence_id": "ev_8edb192f0f584984",
+       "child_run_id": "run_69f6dcc3faef4300",
+       "role": "Supervisor",
+       "step_id": "s3",
+       "origin_source": "",
+       "origin": {}
+      },
+      "created_at": "2026-12-18T12:11:09.163508+00:00"
+     }
+    ]
+   },
+   "approvals": [
+    {
+     "approval_id": "approval_c52ddd321e604193",
+     "id": "approval_c52ddd321e604193",
+     "run_id": "run_897084b8094b4c2a",
+     "step_id": "model_commit",
+     "artifact_id": "artifact_41ac7cfb907a4998",
+     "artifact_version": 1,
+     "artifact_hash": "f84bafb3c96ae6a2d075182f9a5efd7906d9361b74fb98c3ec893633b62aaa3d",
+     "resource_ref": "model_loop:run_897084b8094b4c2a",
+     "resource_version": "8630c4319c652fff",
+     "action": {
+      "action": "generic_commit",
+      "targets": [
+       {
+        "tool": "support.create_ticket",
+        "args": {
+         "text": "【仅生成待人工审批的内部客服工单提案，不对外发送】客户反馈快递三天未到。分诊为 order_status，转订单专员处理（证据 ev_d95de47e8f7449a4）。已保存回复草稿 artifact_96ae1fb3d9d546e6，正文：您好，很抱歉让您久等了。麻烦您提供一下订单号或快递单号，收到后我们会核实物流进度，再向您反馈。若核实发现异常，我们会根据实际情况和售后政策协助处理。\n取证：已查可用数据源、站内数据快照和客服知识库；未取得可关联本客户的物流轨迹或具体配送时效、赔付条款。待人工补充订单号/快递单号后查询轨迹，必要时按实际异常和有效售后政策处理。当前未查件、未催件、未退款或赔付，不承诺到货日期。审批范围仅内部建单，不包括对外发送。",
+         "order_hint": "订单号、快递单号、承运商均未提供，无法关联具体订单；请人工补充，顺丰查件还需按查询工具要求提供手机号后四位。"
+        },
+        "proposal_id": "prop_dfc74652bb09"
+       }
+      ],
+      "risk_grade": {
+       "level": "high",
+       "score": 0.9,
+       "backend": "heuristic",
+       "heuristic": true,
+       "malformed": false,
+       "approval_strength": "enhanced",
+       "reasons": [
+        "工具规格风险 medium（side_effect=commit）基线 0.45",
+        "目标/参数命中风险词地板（发送/删除/付款/上架类不可逆动作）",
+        "风险词地板 0.85 生效（低分不覆盖地板）",
+        "decider 分 0.90（backend=heuristic）"
+       ]
+      },
+      "triage": {
+       "verdict": "needs_human",
+       "reasons": [
+        "风险等级 high：中间/高风险地带由人工审批"
+       ],
+       "grade": {
+        "level": "high",
+        "score": 0.9,
+        "backend": "heuristic",
+        "heuristic": true,
+        "malformed": false,
+        "approval_strength": "enhanced",
+        "reasons": [
+         "工具规格风险 medium（side_effect=commit）基线 0.45",
+         "目标/参数命中风险词地板（发送/删除/付款/上架类不可逆动作）",
+         "风险词地板 0.85 生效（低分不覆盖地板）",
+         "decider 分 0.90（backend=heuristic）"
+        ]
+       }
+      },
+      "approval_strength": "enhanced",
+      "preview_artifact_id": "artifact_4dcb9cab54804582",
+      "preview": {
+       "dry_run": true,
+       "executed": false,
+       "action": "generic_commit",
+       "targets": [
+        {
+         "tool": "support.create_ticket",
+         "args": {
+          "text": "【仅生成待人工审批的内部客服工单提案，不对外发送】客户反馈快递三天未到。分诊为 order_status，转订单专员处理（证据 ev_d95de47e8f7449a4）。已保存回复草稿 artifact_96ae1fb3d9d546e6，正文：您好，很抱歉让您久等了。麻烦您提供一下订单号或快递单号，收到后我们会核实物流进度，再向您反馈。若核实发现异常，我们会根据实际情况和售后政策协助处理。\n取证：已查可用数据源、站内数据快照和客服知识库；未取得可关联本客户的物流轨迹或具体配送时效、赔付条款。待人工补充订单号/快递单号后查询轨迹，必要时按实际异常和有效售后政策处理。当前未查件、未催件、未退款或赔付，不承诺到货日期。审批范围仅内部建单，不包括对外发送。",
+          "order_hint": "订单号、快递单号、承运商均未提供，无法关联具体订单；请人工补充，顺丰查件还需按查询工具要求提供手机号后四位。"
+         },
+         "proposal_id": "prop_dfc74652bb09"
+        }
+       ],
+       "previews": [
+        {
+         "dry_run": true,
+         "executed": false,
+         "tool": "support.create_ticket",
+         "side_effect": "commit",
+         "action_description": "调用 support.create_ticket：创建站内客服工单草稿（写动作，须审批；不对外发送）；参数 order_hint=订单号、快递单号、承运商均未提供，无法关联具体订单；请人工补充，顺丰查件还需按查询工具要求提供手机号后四位。，text=【仅生成待人工审批的内部客服工单提案，不对外发送】客户反馈快递三天未到。分诊为 order_status，转订单专员处理",
+         "args_summary": "order_hint=订单号、快递单号、承运商均未提供，无法关联具体订单；请人工补充，顺丰查件还需按查询工具要求提供手机号后四位。，text=【仅生成待人工审批的内部客服工单提案，不对外发送】客户反馈快递三天未到。分诊为 order_status，转订单专员处理",
+         "args_keys": [
+          "order_hint",
+          "text"
+         ],
+         "expected_effect": "执行 support.create_ticket 并回读回执（external_ref/业务深链）落证据",
+         "impact_scope": "站内资源 model_loop:run_897084b8094b4c2a（单商家站内数据，不对外发布）",
+         "rollback": "站内客服工单可关闭：经工单回执关闭，不对外发送",
+         "risk_grade": {
+          "level": "high",
+          "score": 0.9,
+          "backend": "heuristic",
+          "heuristic": true,
+          "malformed": false,
+          "approval_strength": "enhanced",
+          "reasons": [
+           "工具规格风险 medium（side_effect=commit）基线 0.45",
+           "目标/参数命中风险词地板（发送/删除/付款/上架类不可逆动作）",
+           "风险词地板 0.85 生效（低分不覆盖地板）",
+           "decider 分 0.90（backend=heuristic）"
+          ]
+         },
+         "plan": [
+          "1. 以参数（order_hint=订单号、快递单号、承运商均未提供，无法关联具体订单；请人工补充，顺丰查件还需按查询工具要求提供手机号后四位。，text=【仅生成待人工审批的内部客服工单提案，不对外发送】客户反馈快递三天未到。分诊为 order_status，转订单专员处理）调用 support.create_ticket",
+          "2. 回读执行回执并落证据",
+          "3. 如需撤销：站内客服工单可关闭：经工单回执关闭，不对外发送"
+         ]
+        }
+       ],
+       "risk_grade": {
+        "level": "high",
+        "score": 0.9,
+        "backend": "heuristic",
+        "heuristic": true,
+        "malformed": false,
+        "approval_strength": "enhanced",
+        "reasons": [
+         "工具规格风险 medium（side_effect=commit）基线 0.45",
+         "目标/参数命中风险词地板（发送/删除/付款/上架类不可逆动作）",
+         "风险词地板 0.85 生效（低分不覆盖地板）",
+         "decider 分 0.90（backend=heuristic）"
+        ]
+       },
+       "expected_effect": "批准后按预览逐项真实执行并回读回执",
+       "impact_scope": "站内资源 model_loop:run_897084b8094b4c2a（单商家站内数据，不对外发布）",
+       "rollback": "站内客服工单可关闭：经工单回执关闭，不对外发送"
+      },
+      "old_value": null,
+      "new_value": null,
+      "diff": null
+     },
+     "tool_name": "generic_commit",
+     "risk_level": "high",
+     "status": "pending",
+     "decided_by": null,
+     "decided_at": null,
+     "expires_at": "2026-12-21T12:11:19.572886+00:00",
+     "created_at": "2026-12-18T12:11:19.576798+00:00"
+    }
+   ],
+   "conclusion": {
+    "status": "awaiting_approval",
+    "verdict": "verified",
+    "execution_mode": "model_loop",
+    "quality": "verified",
+    "confidence": {
+     "level": "high",
+     "basis": [
+      "独立来源 7 个",
+      "引用覆盖率 100%",
+      "必需证据齐备",
+      "待验证假设 0 条",
+      "主张等级分布 高5/中1/低0（加权分 2.83）"
+     ]
+    },
+    "claims": [
+     {
+      "text": "建议先安抚、索要单号，再核实物流，不直接承诺到货时间。可回复：",
+      "evidence_ids": [
+       "ev_1a2c67ade01e4203",
+       "ev_d95de47e8f7449a4",
+       "ev_443a80712d9c428b",
+       "ev_9ab78f2d4e3b4eb3",
+       "ev_8edb192f0f584984"
+      ],
+      "level": "high",
+      "level_basis": [
+       "必需证据齐备",
+       "独立来源 7 个（≥2）",
+       "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+      ],
+      "artifact_id": "artifact_a26815c93b254ce3",
+      "artifact_kind": "model_conclusion"
+     },
+     {
+      "text": "> 您好，很抱歉让您久等了。麻烦您提供一下订单号或快递单号，收到后我们会核实物流进度，再向您反馈。若核实发现异常，我们会根据实际情况和售后政策协助处理。",
+      "evidence_ids": [
+       "ev_1a2c67ade01e4203",
+       "ev_d95de47e8f7449a4",
+       "ev_443a80712d9c428b",
+       "ev_9ab78f2d4e3b4eb3",
+       "ev_8edb192f0f584984"
+      ],
+      "level": "high",
+      "level_basis": [
+       "必需证据齐备",
+       "独立来源 7 个（≥2）",
+       "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+      ],
+      "artifact_id": "artifact_a26815c93b254ce3",
+      "artifact_kind": "model_conclusion"
+     },
+     {
+      "text": "**依据**\n- 分诊结果属于订单状态问题，应交订单专员核查。[ev_d95de47e8f7449a4]\n- 客服规范要求先确认问题、明确下一步，不承诺政策外事项。[ev_8edb192f0f584984]",
+      "evidence_ids": [
+       "ev_d95de47e8f7449a4",
+       "ev_8edb192f0f584984"
+      ],
+      "level": "medium",
+      "level_basis": [
+       "必需证据齐备",
+       "独立来源 7 个（≥2）",
+       "引用样本 2 个（单源样本<3）"
+      ],
+      "artifact_id": "artifact_a26815c93b254ce3",
+      "artifact_kind": "model_conclusion"
+     },
+     {
+      "text": "**交付与待审批**\n- 草稿已落库：`artifact_96ae1fb3d9d546e6`，**未发送**。\n- 内部客服工单提案：`prop_dfc74652bb09`，**待人工审批，本次未执行**；不包含对外发送。",
+      "evidence_ids": [
+       "ev_1a2c67ade01e4203",
+       "ev_d95de47e8f7449a4",
+       "ev_443a80712d9c428b",
+       "ev_9ab78f2d4e3b4eb3",
+       "ev_8edb192f0f584984"
+      ],
+      "level": "high",
+      "level_basis": [
+       "必需证据齐备",
+       "独立来源 7 个（≥2）",
+       "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+      ],
+      "artifact_id": "artifact_a26815c93b254ce3",
+      "artifact_kind": "model_conclusion"
+     },
+     {
+      "text": "**缺口与风险**\n缺订单号或快递单号，尚未取得可关联的物流轨迹及具体时效、赔付条款；不能认定丢件，也不能承诺到货或赔偿。请先补充单号，再查件核实。",
+      "evidence_ids": [
+       "ev_1a2c67ade01e4203",
+       "ev_d95de47e8f7449a4",
+       "ev_443a80712d9c428b",
+       "ev_9ab78f2d4e3b4eb3",
+       "ev_8edb192f0f584984"
+      ],
+      "level": "high",
+      "level_basis": [
+       "必需证据齐备",
+       "独立来源 7 个（≥2）",
+       "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+      ],
+      "artifact_id": "artifact_a26815c93b254ce3",
+      "artifact_kind": "model_conclusion"
+     },
+     {
+      "text": "产物 support_draft",
+      "evidence_ids": [
+       "ev_1a2c67ade01e4203",
+       "ev_d95de47e8f7449a4",
+       "ev_443a80712d9c428b",
+       "ev_9ab78f2d4e3b4eb3",
+       "ev_8edb192f0f584984"
+      ],
+      "level": "high",
+      "level_basis": [
+       "必需证据齐备",
+       "独立来源 7 个（≥2）",
+       "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+      ],
+      "artifact_id": "artifact_96ae1fb3d9d546e6",
+      "artifact_kind": "support_draft"
+     }
+    ],
+    "missing": [],
+    "evidence_ids": [
+     "ev_1a2c67ade01e4203",
+     "ev_443a80712d9c428b",
+     "ev_8edb192f0f584984",
+     "ev_9ab78f2d4e3b4eb3",
+     "ev_d95de47e8f7449a4"
+    ]
+   },
+   "receipt": {
+    "conclusion": {
+     "claims": [
+      {
+       "text": "建议先安抚、索要单号，再核实物流，不直接承诺到货时间。可回复：",
+       "evidence_ids": [
+        "ev_1a2c67ade01e4203",
+        "ev_d95de47e8f7449a4",
+        "ev_443a80712d9c428b",
+        "ev_9ab78f2d4e3b4eb3",
+        "ev_8edb192f0f584984"
+       ],
+       "artifact_id": "artifact_a26815c93b254ce3",
+       "artifact_kind": "model_conclusion",
+       "level": "high",
+       "level_basis": [
+        "必需证据齐备",
+        "独立来源 7 个（≥2）",
+        "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+       ]
+      },
+      {
+       "text": "> 您好，很抱歉让您久等了。麻烦您提供一下订单号或快递单号，收到后我们会核实物流进度，再向您反馈。若核实发现异常，我们会根据实际情况和售后政策协助处理。",
+       "evidence_ids": [
+        "ev_1a2c67ade01e4203",
+        "ev_d95de47e8f7449a4",
+        "ev_443a80712d9c428b",
+        "ev_9ab78f2d4e3b4eb3",
+        "ev_8edb192f0f584984"
+       ],
+       "artifact_id": "artifact_a26815c93b254ce3",
+       "artifact_kind": "model_conclusion",
+       "level": "high",
+       "level_basis": [
+        "必需证据齐备",
+        "独立来源 7 个（≥2）",
+        "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+       ]
+      },
+      {
+       "text": "**依据**\n- 分诊结果属于订单状态问题，应交订单专员核查。[ev_d95de47e8f7449a4]\n- 客服规范要求先确认问题、明确下一步，不承诺政策外事项。[ev_8edb192f0f584984]",
+       "evidence_ids": [
+        "ev_d95de47e8f7449a4",
+        "ev_8edb192f0f584984"
+       ],
+       "artifact_id": "artifact_a26815c93b254ce3",
+       "artifact_kind": "model_conclusion",
+       "level": "medium",
+       "level_basis": [
+        "必需证据齐备",
+        "独立来源 7 个（≥2）",
+        "引用样本 2 个（单源样本<3）"
+       ]
+      },
+      {
+       "text": "**交付与待审批**\n- 草稿已落库：`artifact_96ae1fb3d9d546e6`，**未发送**。\n- 内部客服工单提案：`prop_dfc74652bb09`，**待人工审批，本次未执行**；不包含对外发送。",
+       "evidence_ids": [
+        "ev_1a2c67ade01e4203",
+        "ev_d95de47e8f7449a4",
+        "ev_443a80712d9c428b",
+        "ev_9ab78f2d4e3b4eb3",
+        "ev_8edb192f0f584984"
+       ],
+       "artifact_id": "artifact_a26815c93b254ce3",
+       "artifact_kind": "model_conclusion",
+       "level": "high",
+       "level_basis": [
+        "必需证据齐备",
+        "独立来源 7 个（≥2）",
+        "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+       ]
+      },
+      {
+       "text": "**缺口与风险**\n缺订单号或快递单号，尚未取得可关联的物流轨迹及具体时效、赔付条款；不能认定丢件，也不能承诺到货或赔偿。请先补充单号，再查件核实。",
+       "evidence_ids": [
+        "ev_1a2c67ade01e4203",
+        "ev_d95de47e8f7449a4",
+        "ev_443a80712d9c428b",
+        "ev_9ab78f2d4e3b4eb3",
+        "ev_8edb192f0f584984"
+       ],
+       "artifact_id": "artifact_a26815c93b254ce3",
+       "artifact_kind": "model_conclusion",
+       "level": "high",
+       "level_basis": [
+        "必需证据齐备",
+        "独立来源 7 个（≥2）",
+        "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+       ]
+      },
+      {
+       "text": "产物 support_draft",
+       "evidence_ids": [
+        "ev_1a2c67ade01e4203",
+        "ev_d95de47e8f7449a4",
+        "ev_443a80712d9c428b",
+        "ev_9ab78f2d4e3b4eb3",
+        "ev_8edb192f0f584984"
+       ],
+       "artifact_id": "artifact_96ae1fb3d9d546e6",
+       "artifact_kind": "support_draft",
+       "level": "high",
+       "level_basis": [
+        "必需证据齐备",
+        "独立来源 7 个（≥2）",
+        "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+       ]
+      }
+     ],
+     "gaps": [],
+     "risks": []
+    },
+    "confidence": {
+     "level": "high",
+     "basis": [
+      "独立来源 7 个",
+      "引用覆盖率 100%",
+      "必需证据齐备",
+      "待验证假设 0 条",
+      "主张等级分布 高5/中1/低0（加权分 2.83）"
+     ]
+    },
+    "gaps": [],
+    "touchpoints": {
+     "input": 0,
+     "approval": 0,
+     "auto_filled": 0
+    }
+   },
+   "steers": [],
+   "created_at": "2026-12-18T12:08:07.010175+00:00",
+   "updated_at": "2026-12-18T12:11:19.822159+00:00"
+  }
+ }
+]

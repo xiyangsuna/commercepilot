@@ -1,0 +1,85 @@
+runs(run_*) sampled: 120 with plan: 24
+statuses: {'completed': 120}
+qualities: {'verified': 107, 'partial': 13}
+execution_mode: {'llm': 24}
+non-llm reasons:
+examples: {
+ "llm": [
+  "run_8f3f796b0bc14d09",
+  "LLM 规划成功（provider=qoder，model=Ultimate）",
+  "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论"
+ ]
+}
+EVENT CENSUS (all):
+  evidence.added: 6008
+  budget.updated: 5576
+  message.status: 3912
+  run.started: 2721
+  tool.started: 1531
+  tool.completed: 1481
+  run.completed: 1314
+  evidence.repair_attempted: 1054
+  tool.result_compressed: 961
+  plan.phase: 933
+  step.skipped: 928
+  agent.delegated: 921
+  agent.started: 921
+  agent.completed: 920
+  reflection.round: 900
+  plan.step_added: 786
+  evidence.repaired: 761
+  route.switched: 700
+  route.attempted: 699
+  plan.updated: 681
+  artifact.created: 628
+  input.required: 585
+  input.auto_filled: 502
+  plan.created: 461
+  run.queued: 444
+  tool.progress: 425
+  plan.confirmed: 411
+  conclusion.emitted: 408
+  conclusion.delta: 393
+  memory.recalled: 389
+  memory.conflict: 386
+  plan.revised: 356
+  critic.completed: 335
+  tool.routed: 321
+  evidence.gap_diagnosed: 220
+  assumption.verified: 213
+  run.heartbeat: 192
+  critic.revision: 187
+  evidence.action_required: 176
+  plan.preview: 165
+reasoning.delta 0
+reasoning.completed 0
+message.delta 0
+plan.round 0
+decider.decision 128
+tool.failed 48
+critic.challenge 132
+requery.started 16
+step.degraded 122
+run.degraded 0
+stream.reset 0
+decider samples:
+  {'backend': 'heuristic', 'heuristic': True, 'note': 'decider_model_not_enabled', 'kind': None, 'latency_ms': 0}
+  {'backend': 'heuristic', 'heuristic': True, 'note': 'decider_model_not_enabled', 'kind': None, 'latency_ms': 0}
+  {'backend': 'heuristic', 'heuristic': True, 'note': 'decider_model_not_enabled', 'kind': None, 'latency_ms': 0}
+  {'backend': 'heuristic', 'heuristic': True, 'note': 'decider_model_not_enabled', 'kind': None, 'latency_ms': 0}
+  {'backend': 'heuristic', 'heuristic': True, 'note': 'decider_model_not_enabled', 'kind': None, 'latency_ms': 0}
+  {'backend': 'heuristic', 'heuristic': True, 'note': 'decider_model_not_enabled', 'kind': None, 'latency_ms': 0}
+message.status qoder samples:
+  {'message_id': 'msg_eda49f1be61d', 'status': 'waiting', 'streaming': False, 'provider': 'qoder', 'model': 'Ultimate', 'phase': 'planning'}
+  {'message_id': 'msg_ecadf25d4ca4', 'status': 'waiting', 'streaming': False, 'provider': 'qoder', 'model': 'Ultimate', 'phase': 'planning', 'note': '模型规划中'}
+  {'message_id': 'msg_659cedb0dbc6', 'status': 'waiting', 'streaming': False, 'provider': 'qoder', 'model': 'Ultimate', 'phase': 'planning'}
+plan: ('generic', ['s1', 's2', 's3', 'hotspot_scan'], 'LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论')
+plan: ('generic', ['s1', 'hotspot_scan', 'review'], 'LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论')
+plan: ('B', ['s1', 's2', 's3', 's4', 's5'], 'LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论')
+plan: ('generic', ['s1', 's2', 's3', 's4', 's5', 's6', 's7'], 'LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论')
+plan: ('generic', ['s1', 's2', 's3', 's4', 's5', 's6'], 'LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论')
+plan: ('B', ['s1', 's2', 's3', 's4', 's5'], 'LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论')
+plan: ('B', ['research', 'profit', 'decision', 'listing_draft', 'deliver', 'hotspot_scan'], 'LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论')
+plan: ('B', ['research', 'profit', 'decision', 'listing_draft', 'deliver'], 'LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论')
+plan: ('generic', ['s1', 's2', 's3', 's4', 's5', 's6', 's7'], 'LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论')
+plan: ('generic', ['s1', 's2', 's3', 's4', 's5', 's6', 's7'], 'LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论')

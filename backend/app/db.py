@@ -306,6 +306,9 @@ def _register_table(table, body):
             "bool_cols": bool_cols, "uniques": uniques}
 
 
+_registry_negative = {}  # key -> monotonic ts（非表名负缓存，防 CTE 别名反复打 information_schema）
+
+
 def _registry_for(table, raw_cursor=None):
     key = (db_identity(), schema_generation(), table)
     with _registry_lock:
@@ -314,12 +317,19 @@ def _registry_for(table, raw_cursor=None):
         return hit
     if raw_cursor is None:
         return None
+    import time as _time
+    with _registry_lock:
+        neg_ts = _registry_negative.get(key)
+    if neg_ts is not None and _time.monotonic() - neg_ts < 30.0:
+        return None
     raw_cursor.execute(
         "SELECT column_name, data_type, is_identity FROM information_schema.columns "
         "WHERE table_schema = current_schema() AND table_name = %s ORDER BY ordinal_position",
         (table,))
     rows = raw_cursor.fetchall()
     if not rows:
+        with _registry_lock:
+            _registry_negative[key] = _time.monotonic()
         return None
     cols = [r[0] for r in rows]
     bool_cols = {r[0] for r in rows if r[1] == "boolean"}
@@ -361,20 +371,36 @@ def _translate_ddl(sql):
     return sql
 
 
+_bool_union_cache = {}
+
+
 def _bool_fix(sql, params, raw_cursor):
     """布尔列 1/0 字面量与 int 参数 → TRUE/FALSE（users 等布尔表）。"""
     bool_names = set()
+    # CTE 名是语句内别名不是表：排除后不触发注册表探测
+    # （原实现每条 CTE 语句对别名打 3 条 information_schema 查询）
+    _cte_names = {m.lower() for m in re.findall(
+        r"(?:\bWITH|,)\s+\"?(\w+)\"?\s+AS\s*\(", sql, re.I)}
     # 先按语句涉及的表懒加载注册表（代次切换后注册表为空时也能命中）
     for _t in re.findall(r"\b(?:FROM|UPDATE|INTO|JOIN)\s+\"?(\w+)\"?", sql, re.I):
+        if _t.lower() in _cte_names:
+            continue
         _info = _registry_for(_t.lower(), raw_cursor)
         if _info:
             bool_names |= _info["bool_cols"]
     _ident = db_identity()
     _gen = schema_generation()
     with _registry_lock:
-        for (ident, _g, _t), info in _registry.items():
-            if ident == _ident and _g == _gen:
-                bool_names |= info["bool_cols"]
+        _ukey = (_ident, _gen, len(_registry))
+        _union = _bool_union_cache.get(_ukey)
+        if _union is None:
+            _union = frozenset().union(*(
+                info["bool_cols"] for (ident, _g, _t), info
+                in _registry.items()
+                if ident == _ident and _g == _gen)) if _registry else frozenset()
+            _bool_union_cache.clear()
+            _bool_union_cache[_ukey] = _union
+    bool_names |= _union
     if not bool_names:
         # 注册表未覆盖时按 users 表兜底探测
         info = _registry_for("users", raw_cursor)
@@ -696,11 +722,15 @@ _CORE_TABLES = frozenset({
 _schema_generations = {}
 
 
+_schema_verified_at = {}
+
+
 def bump_schema_generation():
     """递增当前库 schema 代次（测试 TRUNCATE 隔离后调用，使模块懒建表/
     种子与内存缓存按代次失效重跑）。"""
     path = db_identity()
     _schema_generations[path] = _schema_generations.get(path, 0) + 1
+    _schema_verified_at.clear()
     return _schema_generations[path]
 
 
@@ -757,6 +787,39 @@ def _migrated_columns_present(c):
         return False
 
 
+def _schema_intact_pg(c):
+    """PG 快路径单查询实查：核心表全集 + 增量哨兵列（pg_catalog）。
+
+    原实现每 conn() 两条 information_schema 查询（sqlite_master 视图
+    + PRAGMA 翻译），information_schema 视图联表重、并发负载下单次
+    conn() 校验达数十毫秒，一轮运行 800+ 次 conn() 放大为数秒。
+    合并为一条 pg_catalog 定向查询，实查语义不变（外部 DDL 仍即时
+    发现并自愈，test_schema_recovery 口径不变）。
+    """
+    names = ",".join(f"'{n}'" for n in sorted(_CORE_TABLES))
+    try:
+        row = c.execute(
+            "SELECT (SELECT count(*) FROM pg_catalog.pg_tables"
+            " WHERE schemaname = current_schema()"
+            f" AND tablename IN ({names})) AS t,"
+            " (SELECT count(*) FROM pg_catalog.pg_attribute a"
+            " JOIN pg_catalog.pg_class cl ON cl.oid = a.attrelid"
+            " JOIN pg_catalog.pg_namespace n"
+            " ON n.oid = cl.relnamespace"
+            " WHERE n.nspname = current_schema()"
+            " AND cl.relname = 'source_status'"
+            " AND a.attname IN ('last_ok_at','last_count',"
+            "'last_latency_ms','last_error')"
+            " AND NOT a.attisdropped) AS cols").fetchone()
+        return int(row[0]) == len(_CORE_TABLES) and int(row[1]) == 4
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        return False
+
+
 def _ensure_schema(c):
     """幂等建表：连接即确保 schema 就绪（全新环境/CI 无需先调 init_db）。
 
@@ -765,13 +828,23 @@ def _ensure_schema(c):
     幂等建表（部分 schema、文件重建、executescript 中途中断均可恢复）。
     """
     path = db_identity()
-    # 每 conn() 校验核心表全集（定向查询只查核心表名）：外部 DDL
-    # （部分 schema 残留/表被删）无代次信号，必须靠实查发现并自愈
-    # （test_schema_recovery 语义）；代次缓存短路会漏检，已回退。
+    # 核心表全集实查自愈（外部 DDL 无代次信号，test_schema_recovery
+    # 语义）：实查结果短 TTL 缓存（2s）——一轮运行 700+ 次 conn()
+    # 逐次实查在并发负载下放大为数秒；TTL 内外部 DDL 最多迟 2s
+    # 被发现，init_db()/代次递增强制立即实查（恢复路径不走缓存）。
     # 增量列同理实查：表齐备但列缺失（旧库/迁移库）也要自愈补列。
-    if (path in _schema_ready_paths and _core_tables_present(c)
-            and _migrated_columns_present(c)):
-        return
+    if path in _schema_ready_paths:
+        import time as _time
+        _vkey = (path, schema_generation())
+        _vts = _schema_verified_at.get(_vkey)
+        if _vts is not None and _time.monotonic() - _vts < 2.0:
+            return
+        _intact = (_schema_intact_pg(c) if is_postgres() else
+                   (_core_tables_present(c)
+                    and _migrated_columns_present(c)))
+        if _intact:
+            _schema_verified_at[_vkey] = _time.monotonic()
+            return
     with _schema_lock:
         # PG 多进程（xdist workers/多实例）并发建表会撞 pg_type 唯一约束
         # （CREATE OR REPLACE VIEW / CREATE TABLE IF NOT EXISTS 竞态）：
@@ -854,6 +927,9 @@ def pgvector_available():
         return False
 
 def init_db():
+    # 显式初始化强制实查（绕过 2s 实查缓存）：部分 schema/外部
+    # DDL 后的恢复入口，语义与逐 conn 实查一致。
+    _schema_verified_at.clear()
     c = conn()
     c.close()
 

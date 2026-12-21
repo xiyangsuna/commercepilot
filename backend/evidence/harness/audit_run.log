@@ -1,0 +1,11 @@
+login ok user=sang role=owner
+[selection] new-path accept 0.244s status=202 run=run_7ae4eaa8d23f41f4
+[selection] new-path done events=151 first=0.317s first_content=0.494s max_gap=4.115s final=completed
+[chitchat] new-path accept 0.254s status=202 run=run_b25cd9516cba4a56
+[chitchat] new-path done events=88 first=0.3s first_content=0.429s max_gap=4.153s final=completed
+[support] new-path accept 0.223s status=202 run=run_8f3f796b0bc14d09
+[support] new-path done events=115 first=0.272s first_content=0.366s max_gap=4.303s final=completed
+[selection] legacy done accept=179.473s visible_at=180.727s run=run-622c19cad0 steps=4
+[chitchat] legacy done accept=198.142s visible_at=198.666s run=run-dbc7b6c8b2 steps=5
+[support] legacy done accept=159.831s visible_at=160.909s run=run-c975bfa6d6 steps=5
+ALL DONE

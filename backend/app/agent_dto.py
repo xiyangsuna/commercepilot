@@ -104,7 +104,9 @@ class SideEffect(str, Enum):
 class BudgetSpec(BaseModel):
     max_steps: int = Field(default=12, ge=1, le=200)
     max_wall_seconds: int = Field(default=300, ge=10, le=7200)
-    max_credits: float = Field(default=3.0, ge=0, le=1000)
+    # 模型驱动循环单 run 实测 credits 约 7-8（意图+多轮取证），
+    # 默认预算按此校准；3.0 会使每个真实模型 run 都因预算降级
+    max_credits: float = Field(default=12.0, ge=0, le=1000)
     max_tool_calls: int = Field(default=40, ge=1, le=500)
 
 

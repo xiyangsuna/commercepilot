@@ -487,6 +487,76 @@ def get_routes() -> dict:
     return load_store().get("routes") or {}
 
 
+# ---------------------------------------------------------------- 角色路由
+# 模型驱动主循环的角色选择（2026-12-18 追加需求）：全局默认 + 按角色覆盖。
+# 角色与既有两级分工对齐：planner（计划/结论大模型）、executor_decider
+# （主循环采样与小步决策，对齐 DECIDER 层）、reflection（反思/Critic）、
+# conclusion（结论成文）。存储沿用本文件 store（model_providers.json），
+# 键 role_routes：{"default": {...}, "<role>": {...}}，provider 为空=清除。
+
+ROLE_IDS = ["planner", "executor_decider", "reflection", "conclusion"]
+ROLE_LABELS = {"planner": "规划（planner）",
+               "executor_decider": "执行决策（executor-decider）",
+               "reflection": "反思（reflection）",
+               "conclusion": "结论（conclusion）"}
+
+
+def get_role_routes() -> dict:
+    return load_store().get("role_routes") or {}
+
+
+def save_role_route(role: str, provider: str, model: str = "") -> dict:
+    """保存一条角色路由（role='default' 为全局默认）；provider 空=清除。"""
+    if role != "default" and role not in ROLE_IDS:
+        raise ValueError(f"未知角色：{role}")
+    pid = (provider or "").strip()
+    if pid and pid not in PRESET_BY_ID:
+        raise ValueError(f"未知提供商：{pid}")
+    store = load_store()
+    routes = dict(store.get("role_routes") or {})
+    if pid:
+        routes[role] = {"provider": pid, "model": (model or "").strip()}
+    else:
+        routes.pop(role, None)
+    store["role_routes"] = routes
+    save_store(store)
+    try:
+        bump_config_version()
+    except Exception:
+        pass
+    return routes
+
+
+def resolve_role_route(role: str = None, store: dict = None):
+    """角色路由解析：角色覆盖 → 全局默认 → 场景 default 路由 → None(env)。
+
+    返回与 resolve_scene 同形的生效配置 dict（含 configured/needs 标注由
+    调用方补），或 None 表示走既有 env 链（config.llm_config）。
+    """
+    store = store if store is not None else load_store()
+    routes = store.get("role_routes") or {}
+    route = None
+    source = ""
+    if role and (routes.get(role) or {}).get("provider"):
+        route, source = routes[role], f"role:{role}"
+    elif (routes.get("default") or {}).get("provider"):
+        route, source = routes["default"], "role:default"
+    if route:
+        pid = route["provider"]
+        if pid not in PRESET_BY_ID:
+            return None
+        r = resolve_provider(pid, store)
+        if route.get("model"):
+            r["model"] = route["model"]
+        r["litellm_model"] = litellm_model_for(pid, r["model"])
+        r["selection_source"] = source
+        return r
+    scene = resolve_scene("default", store)
+    if scene is not None:
+        scene["selection_source"] = "scene:default"
+    return scene
+
+
 # ---------------------------------------------------------------- 生效解析
 
 def resolve_provider(provider_id: str, store: dict = None) -> dict:

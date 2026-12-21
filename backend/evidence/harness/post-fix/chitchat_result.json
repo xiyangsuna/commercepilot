@@ -1,0 +1,328 @@
+{
+ "case": "chitchat",
+ "run_id": "run_2ffee61432184f07",
+ "accept_s": 0.45,
+ "first_content_s": 0.644,
+ "max_silence_s": 4.177,
+ "total_s": 58.6,
+ "event_counts": {
+  "run.queued": 1,
+  "run.started": 2,
+  "plan.phase": 1,
+  "plan.preview": 1,
+  "message.status": 14,
+  "budget.updated": 5,
+  "intent.identified": 1,
+  "plan.step_added": 1,
+  "plan.created": 1,
+  "plan.updated": 3,
+  "harness.execution_mode": 1,
+  "plan.confirmed": 1,
+  "agent.delegated": 1,
+  "agent.started": 1,
+  "message.delta": 112,
+  "reasoning.delta": 55,
+  "reasoning.completed": 3,
+  "tool.progress": 34,
+  "plan.round": 3,
+  "agent.completed": 1,
+  "reflection.round": 1,
+  "artifact.created": 1,
+  "critic.completed": 1,
+  "conclusion.delta": 7,
+  "conclusion.emitted": 1,
+  "run.completed": 1
+ },
+ "decider_sources": {
+  "model": 34
+ },
+ "intent_first": true,
+ "intent": {
+  "intent": "capability",
+  "confidence": 1.0,
+  "rationale": "用户在问候后询问助手能力，不涉及具体业务数据。",
+  "route": "fast_path",
+  "source": "model",
+  "model": "qoder/Ultimate",
+  "stream_mode": "stream_full",
+  "execution_mode": "fast_path"
+ },
+ "plan_updated_count": 3,
+ "snapshot": {
+  "run_id": "run_2ffee61432184f07",
+  "task_id": "task_f9dd4255505b4ac5",
+  "thread_id": "task_f9dd4255505b4ac5",
+  "turn_index": 1,
+  "parent_run_id": null,
+  "attempt_id": "attempt_1",
+  "goal": "你好，你能做什么",
+  "run_status": "completed",
+  "result_quality": "verified",
+  "approval_status": "not_required",
+  "execution_status": "not_requested",
+  "stop_reason": null,
+  "version": 5,
+  "plan_version": 1,
+  "plan": {
+   "goal": "你好，你能做什么",
+   "success_criteria": [
+    "正面回答用户问题",
+    "结论带证据引用或明示缺口"
+   ],
+   "scope": {
+    "execution_mode": "fast_path",
+    "execution_mode_reason": "意图快速通道：模型直答（无证据需求）",
+    "decider_source": "model",
+    "model": "qoder/Ultimate",
+    "model_provider": "qoder",
+    "stream_mode": "stream_full",
+    "tool_protocol": "mcp",
+    "selection_source": "env",
+    "domain": "general",
+    "keyword": "",
+    "market": "both",
+    "intent": {
+     "intent": "capability",
+     "confidence": 1.0,
+     "rationale": "用户在问候后询问助手能力，不涉及具体业务数据。",
+     "route": "fast_path",
+     "source": "model"
+    }
+   },
+   "constraints": {},
+   "unknowns": [],
+   "clarifications": [],
+   "plan_version": 1,
+   "steps": [
+    {
+     "step_id": "direct_answer",
+     "title": "直接回答",
+     "agent_role": "Supervisor",
+     "depends_on": [],
+     "allowed_tools": [],
+     "expected_output": "正面回答用户问题",
+     "required_evidence": [],
+     "side_effect": "read",
+     "approval_required": false,
+     "resource_ids": [],
+     "budget_allocation": null
+    }
+   ]
+  },
+  "budget": {
+   "budget": {
+    "max_steps": 12,
+    "max_wall_seconds": 300,
+    "max_credits": 12.0,
+    "max_tool_calls": 40
+   },
+   "used": {
+    "credits_reserved": 0.0,
+    "credits_used": 3.99689,
+    "steps_reserved": 1,
+    "steps_used": 1,
+    "tool_calls_reserved": 4,
+    "tool_calls_used": 0
+   },
+   "remaining": {
+    "credits": 8.00311,
+    "steps": 10,
+    "tool_calls": 36
+   },
+   "exhausted": false
+  },
+  "budget_used": {
+   "credits_reserved": 0.0,
+   "credits_used": 3.99689,
+   "steps_reserved": 1,
+   "steps_used": 1,
+   "tool_calls_reserved": 4,
+   "tool_calls_used": 0
+  },
+  "allowed_actions": [],
+  "pending_question": null,
+  "execution_mode": "fast_path",
+  "execution_mode_reason": "意图快速通道：模型直答（无证据需求）",
+  "current_step": "direct_answer",
+  "last_event_seq": 254,
+  "owner_id": "sang",
+  "config_snapshot": {
+   "suite_id": null,
+   "context": {
+    "domain": "general",
+    "shop_id": null,
+    "resource_ids": [],
+    "time_range": null,
+    "selection": null
+   },
+   "constraints": {
+    "allow_external_send": false,
+    "allow_purchase": false,
+    "allow_listing": false,
+    "forbidden_actions": [],
+    "llm_only": false
+   },
+   "expected_artifacts": [],
+   "provider": "qoder",
+   "model": "qoder/Ultimate",
+   "config_version": 1,
+   "context_window": null,
+   "reasoning_effort": null,
+   "tool_protocol": "mcp",
+   "execution_mode": "fast_path",
+   "execution_mode_reason": "意图快速通道：模型直答（无证据需求）",
+   "model_provider": "qoder",
+   "model_name": "Ultimate",
+   "stream_mode": "stream_full"
+  },
+  "artifacts": [
+   {
+    "artifact_id": "artifact_2a0a794ec24a4c4d",
+    "kind": "capability_answer",
+    "version": 1,
+    "content_hash": "718a0eda52505cfb3f3ad44026092a9525d5bed82253e969e26dc878dd7627ef",
+    "status": "ready",
+    "approval_status": "not_required",
+    "execution_status": "not_requested",
+    "business_ref": null,
+    "evidence_ids": [],
+    "created_at": "2026-12-18T12:08:06.189294+00:00"
+   }
+  ],
+  "evidence_count": 0,
+  "evidence_summary": {
+   "total": 0,
+   "recent": []
+  },
+  "approvals": [],
+  "conclusion": {
+   "status": "concluded",
+   "verdict": "verified",
+   "execution_mode": "fast_path",
+   "quality": "verified",
+   "confidence": {
+    "level": "high",
+    "basis": [
+     "能力说明类：结论为产品能力陈述，无证据需求"
+    ]
+   },
+   "claims": [
+    {
+     "text": "你好！我是 CommercePilot 电商运营助手，可以帮你：",
+     "evidence_ids": [],
+     "level": "high",
+     "level_basis": [
+      "能力说明类答复，无需外部证据"
+     ],
+     "claim_kind": "capability"
+    },
+    {
+     "text": "- **选品决策**：分析需求、竞争与利润，判断某类商品值不值得做。\n- **上架物料**：准备商品标题、卖点和详情页文案草稿。\n- **客服处理**：整理咨询、投诉、催物流和售后回复草稿。\n- **热点日报**：汇总热点及其与商品的关联。\n- **经营复盘**：分析订单、库存和经营数据，找出问题与改进方向。",
+     "evidence_ids": [],
+     "level": "high",
+     "level_basis": [
+      "能力说明类答复，无需外部证据"
+     ],
+     "claim_kind": "capability"
+    },
+    {
+     "text": "你可以直接问：“猫砂现在值不值得做？”或“客户催物流，怎么回复？”",
+     "evidence_ids": [],
+     "level": "high",
+     "level_basis": [
+      "能力说明类答复，无需外部证据"
+     ],
+     "claim_kind": "capability"
+    },
+    {
+     "text": "涉及业务判断，我会先核实数据；物料由你确认，不自动上架、不下采购单，消息发送需审批。",
+     "evidence_ids": [],
+     "level": "high",
+     "level_basis": [
+      "能力说明类答复，无需外部证据"
+     ],
+     "claim_kind": "capability"
+    },
+    {
+     "text": "**缺口与风险：**本次仅介绍能力，无需业务数据。",
+     "evidence_ids": [],
+     "level": "high",
+     "level_basis": [
+      "能力说明类答复，无需外部证据"
+     ],
+     "claim_kind": "capability"
+    }
+   ],
+   "missing": [],
+   "evidence_ids": []
+  },
+  "receipt": {
+   "conclusion": {
+    "claims": [
+     {
+      "text": "你好！我是 CommercePilot 电商运营助手，可以帮你：",
+      "evidence_ids": [],
+      "level": "high",
+      "level_basis": [
+       "能力说明类答复，无需外部证据"
+      ],
+      "claim_kind": "capability"
+     },
+     {
+      "text": "- **选品决策**：分析需求、竞争与利润，判断某类商品值不值得做。\n- **上架物料**：准备商品标题、卖点和详情页文案草稿。\n- **客服处理**：整理咨询、投诉、催物流和售后回复草稿。\n- **热点日报**：汇总热点及其与商品的关联。\n- **经营复盘**：分析订单、库存和经营数据，找出问题与改进方向。",
+      "evidence_ids": [],
+      "level": "high",
+      "level_basis": [
+       "能力说明类答复，无需外部证据"
+      ],
+      "claim_kind": "capability"
+     },
+     {
+      "text": "你可以直接问：“猫砂现在值不值得做？”或“客户催物流，怎么回复？”",
+      "evidence_ids": [],
+      "level": "high",
+      "level_basis": [
+       "能力说明类答复，无需外部证据"
+      ],
+      "claim_kind": "capability"
+     },
+     {
+      "text": "涉及业务判断，我会先核实数据；物料由你确认，不自动上架、不下采购单，消息发送需审批。",
+      "evidence_ids": [],
+      "level": "high",
+      "level_basis": [
+       "能力说明类答复，无需外部证据"
+      ],
+      "claim_kind": "capability"
+     },
+     {
+      "text": "**缺口与风险：**本次仅介绍能力，无需业务数据。",
+      "evidence_ids": [],
+      "level": "high",
+      "level_basis": [
+       "能力说明类答复，无需外部证据"
+      ],
+      "claim_kind": "capability"
+     }
+    ],
+    "gaps": [],
+    "risks": []
+   },
+   "confidence": {
+    "level": "high",
+    "basis": [
+     "能力说明类：结论为产品能力陈述，无证据需求"
+    ]
+   },
+   "gaps": [],
+   "touchpoints": {
+    "input": 0,
+    "approval": 0,
+    "auto_filled": 0
+   }
+  },
+  "steers": [],
+  "created_at": "2026-12-18T12:07:08.317428+00:00",
+  "updated_at": "2026-12-18T12:08:06.700866+00:00"
+ }
+}

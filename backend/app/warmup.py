@@ -32,8 +32,26 @@ def warmup_hotspots(limit: int = 20) -> dict:
     return summary
 
 
+def warmup_model_pool() -> dict:
+    """Qoder SDK 温会话池预热（冷连接约 21s，预热后首字约 2s）。
+
+    SDK/PAT 不可用时静默跳过并明示原因（主循环走网关/回退路径）。
+    """
+    try:
+        from .agents.qoder_sdk_runner import prewarm_pool, sdk_status
+        st = sdk_status()
+        if not st.get("available"):
+            return {"prewarmed": False, "reason": st.get("reason") or ""}
+        prewarm_pool()
+        return {"prewarmed": True, "reason": ""}
+    except Exception as e:
+        return {"prewarmed": False,
+                "reason": f"{type(e).__name__}: {e}"}
+
+
 def warmup_all() -> dict:
     """本地预热总入口（后台线程调用）。"""
-    report = {"hotspots": warmup_hotspots()}
+    report = {"hotspots": warmup_hotspots(),
+              "model_pool": warmup_model_pool()}
     logger.info("warmup done: %s", report)
     return report

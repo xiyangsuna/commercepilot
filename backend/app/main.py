@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import engine_mode, executor_name, VERSION
 from . import db
-from .models import ProfitRequest, SelectionRequest, TriageRequest, ApproveRequest, ImportRequest, TeamRunRequest, ResumeRequest, AnalysisStartRequest, AnalysisFollowupRequest, KnowledgeImportRequest, PipelineStartRequest, PipelineApproveRequest
+from .models import ProfitRequest, SelectionRequest, TriageRequest, ApproveRequest, ImportRequest, ResumeRequest, AnalysisStartRequest, AnalysisFollowupRequest, KnowledgeImportRequest, PipelineStartRequest, PipelineApproveRequest
 from .services.hotspots import list_hotspots, top_hotspots
 from .services.brands import list_brands, brand_detail
 from .services.selection import calc_profit, analyze
@@ -618,10 +618,10 @@ def sources_import(req: ImportRequest):
 def sources_refresh(force: bool = False):
     return refresh_all(force=force)
 
-@app.post("/api/team/run")
-def team_run(req: TeamRunRequest):
-    from .agents.graph import run_team
-    return run_team(req.goal, req.market or "all")
+# POST /api/team/run 已下线（2026-12-18 model-driven-harness）：旧同步
+# LangGraph 入口阻塞 160-213s 且 run 不可见；重跑统一走
+# POST /api/agent/tasks 异步受理。历史读路径（GET runs/replay/resume）
+# 保留供 TeamCenter 回放。
 
 @app.post("/api/team/runs/{run_id}/resume")
 def team_resume(run_id: str, req: ResumeRequest):

@@ -380,7 +380,7 @@ backend/evidence/。
 
 | 指标 | 实测结果 | 证据 |
 |---|---|---|
-| 后端测试 | 本地真实 PG 全量 1,776 passed / 16 skipped / 0 failed（证据不足清零轮，四分片真实 PG 全量；含本轮新增证据门禁降级/降级执行/思考链专项测试，LLM 挂死时序用例确定性修复后复跑确认） | backend/evidence/agent-ux/logs/fulltest.log |
+| 后端测试 | 本地真实 PG 全量 1,804 passed / 16 skipped / 0 failed（Harness 对标重构轮，四分片真实 PG 全量；含模型驱动循环/MCP 桥/模型路由专项测试） | backend/evidence/agent-ux/logs/fulltest.log |
 | 代码覆盖率 | 全仓 82.83%（10 核心模块全部 ≥70% 门禁；证据不足清零轮覆盖率待推送后 CI 更新） | [coverage-gate #21](https://github.com/xiyangsuna/commercepilot/actions/runs/49949199432) |
 | Agent 运行平台 | 任务受理 p95 0.50s、工具事件可见 p95 0.14s、未批准写动作执行 0、多专家协作 99/99（288 次委派=288 个真实子运行） | backend/evidence/agent-first/acceptance-metrics.json |
 | 真实回答链路 | 证据引用覆盖率 100%（23/23）、无证据结论拦截率 100%（4/4）、运行中 steer 实测 206ms 生效、首个工具事件中位 11.5ms、平均工具调用 3.08/任务 | backend/evidence/agent-first/codex-round-metrics-summary.json |
@@ -388,6 +388,7 @@ backend/evidence/。
 | 执行韧性（v22） | 单路阻断自动绕路（数据源/工具/查询/策略/模型五维路线切换，切换全程留痕）；障碍任务集 20/20 通过（绕路完成 7 + 有界收尾 13，0 卡死、0 无声放弃），平均尝试路线 5.05 条，路线切换事件覆盖率 85%；工具选择命中率 0.30→1.00、参数一次成功率 0.70→1.00、平均调用数 2.0→1.0；规划成功率 0.20→1.00、反思纠错率 0→1.00 | [docs/agent-resilience.md](docs/agent-resilience.md)；[障碍矩阵](backend/evidence/agent-resilience/obstacle-matrix.json)；管理端「运行治理 → 执行韧性」 |
 | 流程丝滑度（v23） | 对标 Codex / OpenAI Agents SDK 事件管线重构（进程内事件总线即时推送+无名帧、规划里程碑/骨架预览/步骤增量、工具 2s 周期进度、结论逐节、断点 B1–B12 加固）；同任务集前后对比：首个有内容事件 22–89s→0.22–0.30s、最大静默 14–16s→4.06–4.19s、事件传输 p95 1.95s→0.03–0.04s、被吞事件与快照风暴归零、长工具进度 7/7；故障注入组断言终态必达且最大静默 ≤20s（实测 ≤4.2s） | [docs/agent-smoothness-plan.md](docs/agent-smoothness-plan.md)；[对比证据](backend/evidence/agent-smoothness/comparison.md)；截图 docs/screenshots/v23-smoothness/ |
 | 证据不足清零（v24） | 24 任务审计定位「证据不足」主因是链路 bug 误杀（键名不一致/Critic 一票否决/计数漏算/引用链断裂等 10 项），修复后终态语义改为降级结论+置信度三级（取消证据不足终态、Critic 风险标注、步骤降级执行+假设区间测算、预算预留、回执四段）；思考链对标 Codex（reasoning.delta、plan.updated、修订人话化、结构化引用）；GDELT 新源接入（37 源）、工具冒烟 50 工具 0 fail。24 任务复跑：证据不足拒绝 0、完整 14/降级 1/部分+行动卡 9、首内容中位 0.21s、最大静默中位 4.2s、终态必达 24/24、思考链断裂 0 | [docs/evidence-gap-audit.md](docs/evidence-gap-audit.md)；[复跑证据](backend/evidence/evidence-gap/post-fix/)；截图 docs/screenshots/v24-evidence-gap/ |
+| Harness 对标重构（v25） | 模型驱动主循环（Qoder Agent SDK 真流式：token 级 text_delta + 工具参数增量 + 进程内 MCP 工具桥；意图识别→问题拆解→逐歩选工具取证→反思补查→流式结论三段流程契约）；统一模型路由层（全局+四角色可选、流式能力矩阵 stream_full/stream_text/staged 分流、needs_config 诚实状态）；旧同步入口 /api/team/run 下线；闲聊快速通道。3 类问题真跑（定版复跑）：首内容 0.41–0.84s、最大静默 ≤4.4s、reasoning.delta 55–462、decider 全 model、意图事件首发；选品 partial（36 条证据、缺口明示）、客服产出草稿+审批提案（waiting_approval）、闲聊快速通道 verified 正面回答 | [docs/harness-audit.md](docs/harness-audit.md)；[研究](docs/research-harness-2026-12-18.md)；[验收证据](backend/evidence/harness/post-fix/)；截图 docs/screenshots/v25-harness/ |
 | 两级模型与安全门 | Freefall 模式：规划模型+快速 Decider（路由/风险分级/审批分诊）；全部写动作 dry-run 预览，实测 0 次未批准写执行；浏览器工具带截图证据 | docs/codex-workbench-freefall.md |
 | 企业级数据面 | PostgreSQL 16+pgvector；试用数据迁移 122 表 / 3,219 行逐表全一致；核心读 P95 ≤78ms、选品首屏缓存 145ms | backend/evidence/enterprise-pg/acceptance-summary.md |
 | 黄金集 | 四类黄金集+对抗集 79/79 命中，Spearman 1.0、违规率 0、引用覆盖率 1.0 | [docs/eval/eval-report.md](docs/eval/eval-report.md) |
@@ -459,7 +460,7 @@ PostgreSQL 16+pgvector 为生产口径（试用数据迁移 122 表 / 3,219 行
 ## 测试
 
 ```bash
-python -m pytest backend/tests -q   # 本地真实 PG 全量 1,776 passed / 16 skipped / 0 failed
+python -m pytest backend/tests -q   # 本地真实 PG 全量 1,804 passed / 16 skipped / 0 failed
 cd frontend && npm run build        # 类型检查 + 双入口构建（dist 无 localhost:8000）
 ```
 
@@ -639,7 +640,7 @@ real deployment has no preset passwords. Full instructions:
 
 #### Measured evidence
 
-1,776 backend tests passed / 16 skipped / 0 failed on real PostgreSQL
+1,804 backend tests passed / 16 skipped / 0 failed on real PostgreSQL
 (CI #76, 7m3s); 83.37% line coverage (all 10 core modules above the
 70% gate, coverage-gate #16); agent run platform: task-acceptance
 p95 0.50s, tool-event visibility p95 0.14s, zero unapproved write

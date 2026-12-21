@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 
 def _resilience_executor_kwargs() -> dict:
     from . import agent_resilience_admin
@@ -138,6 +139,172 @@ def _status(run: dict) -> RunStatus:
 def _emit(run_id, etype, payload, step_id=None, agent_role=None):
     _events().emit(run_id, etype, payload, step_id=step_id,
                    agent_role=agent_role)
+    _note_event_emitted(run_id, etype)
+
+
+# ------------------------------------------------------------ 静默心跳
+# 2026-12-18 验收修复：模型路径全程静默看门狗——任一阶段（意图
+# 采样/快速通道缓冲/主循环采样与工具执行）事件间隔达阈值即下发
+# message.status 心跳（带真实阶段与已等待秒数），保证最大静默
+# ≤6s；首内容由意图前 plan.phase+plan.preview 保证 ≤2s。
+_HEARTBEAT_INTERVAL_S = 4.0
+_LAST_EVENT: dict = {}
+_LAST_EVENT_LOCK = threading.Lock()
+_TERMINAL_EVENT_TYPES = ("run.completed", "run.failed", "run.cancelled")
+
+
+def _note_event_emitted(run_id, etype):
+    if not run_id:
+        return
+    import time as _time
+    with _LAST_EVENT_LOCK:
+        _LAST_EVENT[run_id] = (_time.monotonic(), etype)
+
+
+def _last_event(run_id):
+    with _LAST_EVENT_LOCK:
+        return _LAST_EVENT.get(run_id)
+
+
+# 首内容快发登记：execute 入口已发 plan.phase/preview 的 run，
+# 后续路径（模型路径/build_plan）据此去重，不重复发里程碑
+_FIRST_CONTENT_EMITTED: set = set()
+
+
+def _first_content_emitted(run_id) -> bool:
+    return run_id in _FIRST_CONTENT_EMITTED
+
+
+def _emit_first_content(run, run_id) -> None:
+    """新 run 首内容：plan.phase 里程碑 + plan.preview 草稿。
+
+    在执行入口慢段（版本钉住/模型解析，实测合计约 2.7s）之前
+    下发，保证首内容 ≤2s；后续路径经 _first_content_emitted
+    去重。摘要为确定性文案（新 run 证据/步数均为 0，不编造）。
+    """
+    import time as _time
+    if not run_id or run_id in _FIRST_CONTENT_EMITTED:
+        return
+    _FIRST_CONTENT_EMITTED.add(run_id)
+    _emit_plan_phase(
+        run_id, "context_ready", _time.monotonic(),
+        stage="intent", label="正在识别意图",
+        goal_summary=_instruction(run)[:80],
+        stage_summary="已读 0 条证据，已完成 0 步，"
+                      "正在识别意图（已等待 0s）")
+    _emit_plan_preview(run, run_id)
+
+
+class _RunHeartbeat:
+    """静默心跳线程：事件间隔 ≥阈值时发 message.status（真实等待秒数）。
+
+    stage/label 由编排层随阶段更新（intent/fast_path/model_loop）；
+    终态事件后自动停发。心跳只报确定性状态（阶段+等待秒数+
+    stage_summary），不编造推理内容。
+    """
+
+    def __init__(self, run_id, selection=None):
+        self.run_id = run_id
+        self.selection = selection or {}
+        self._stop = threading.Event()
+        self._thread = None
+        self._stage = "intent"
+        self._label = "正在识别意图"
+        self._stage_t0 = None
+
+    def set_stage(self, stage, label):
+        import time as _time
+        self._stage = stage
+        self._label = label
+        self._stage_t0 = _time.monotonic()
+
+    def set_selection(self, selection):
+        if selection:
+            self.selection = selection
+
+    def start(self):
+        import time as _time
+        if self._thread is not None:
+            return
+        self._stage_t0 = _time.monotonic()
+        self._thread = threading.Thread(
+            target=self._loop, daemon=True,
+            name=f"heartbeat-{str(self.run_id)[:8]}")
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=2.0)
+            self._thread = None
+
+    def _loop(self):
+        import time as _time
+        while not self._stop.wait(0.25):
+            try:
+                last = _last_event(self.run_id)
+                if last is None:
+                    continue
+                last_ts, last_type = last
+                if last_type in _TERMINAL_EVENT_TYPES:
+                    return
+                silence = _time.monotonic() - last_ts
+                if silence < _HEARTBEAT_INTERVAL_S:
+                    continue
+                # 发射前复检：终态事件已落账则停发，防终态后多一条
+                # 心跳事件（入口心跳覆盖收尾段后的竞态窗口收窄）
+                _again = _last_event(self.run_id)
+                if _again is None or _again[0] != last_ts or \
+                        _again[1] in _TERMINAL_EVENT_TYPES:
+                    continue
+                stage_elapsed = _time.monotonic() - (
+                    self._stage_t0 or last_ts)
+                _emit(self.run_id, "message.status", {
+                    "status": "waiting", "streaming": False,
+                    "phase": self._stage,
+                    "elapsed_s": round(stage_elapsed, 1),
+                    "silence_s": round(silence, 1),
+                    "stage_summary": _stage_summary(
+                        self.run_id, self._stage,
+                        round(stage_elapsed, 1)),
+                    "note": f"{self._label}"
+                            f"（已等待 {stage_elapsed:.0f}s）",
+                    "model": self.selection.get("model_label") or "",
+                    "stream_mode": self.selection.get(
+                        "stream_mode") or ""},
+                    agent_role="Supervisor")
+            except Exception:
+                continue
+
+
+# 入口心跳登记：execute 入口即启动，覆盖版本钉住/模型解析等
+# 首内容之后、意图采样之前的慢段（此前心跳只在模型路径内启动，
+# 入口慢段约 10s 无心跳覆盖，最大静默破 6s 基线）。模型路径
+# 经登记复用同一心跳；_execute_run_locked 收尾统一停止。
+_RUN_HEARTBEATS: dict = {}
+_RUN_HEARTBEATS_LOCK = threading.Lock()
+
+
+def _entry_heartbeat(run_id, selection=None):
+    """取或建入口心跳（已启动则复用，selection 非空时刷新口径）。"""
+    if not run_id:
+        return None
+    with _RUN_HEARTBEATS_LOCK:
+        hb = _RUN_HEARTBEATS.get(run_id)
+        if hb is None:
+            hb = _RunHeartbeat(run_id, selection)
+            _RUN_HEARTBEATS[run_id] = hb
+            hb.start()
+        elif selection:
+            hb.set_selection(selection)
+        return hb
+
+
+def _stop_entry_heartbeat(run_id):
+    with _RUN_HEARTBEATS_LOCK:
+        hb = _RUN_HEARTBEATS.pop(run_id, None)
+    if hb is not None:
+        hb.stop()
 
 
 def _transition(run_id, to: RunStatus, **kw) -> bool:
@@ -675,6 +842,9 @@ def _stage_summary(run_id, phase, elapsed_s=None) -> str:
         "plan_ready": "计划已生成",
         "concluding": "正在汇总结论",
         "reflecting": "正在反思证据充分性",
+        "intent": "正在识别意图",
+        "fast_path": "正在直接回答",
+        "model_loop": "模型执行中",
     }.get(phase, "模型处理中")
     return (f"已读 {ev_n} 条证据，已完成 {done_n} 步，"
             f"{phase_action}{elapsed_txt}")
@@ -756,7 +926,12 @@ def emit_llm_stream(run_id, client, messages, cancel_token=None,
             raise LLMCallTimeout(
                 f"LLM 调用超时（phase={phase}，>{timeout_s:.0f}s）")
         try:
-            _kind, _payload = _q.get(timeout=1.0)
+            # 按剩余预算等待：固定 1s 轮询使硬超时最多晚发 1s
+            # （1.5s 预算实测 2.05s 才触发）；截止点不变，真实慢
+            # 模型不被提前误杀，只是超时不再 overshoot。
+            _remain = timeout_s - (_time.monotonic() - _t0)
+            _kind, _payload = _q.get(
+                timeout=min(1.0, max(0.05, _remain)))
         except _queue.Empty:
             if _time.monotonic() - _last_beat >= 4.0:
                 _last_beat = _time.monotonic()
@@ -1404,12 +1579,16 @@ def _emit_plan_phase(run_id, phase, t0, **extra) -> None:
     try:
         import time as _time
         _elapsed = round(_time.monotonic() - t0, 2)
+        # 调用方给出 stage_summary 时跳过 DB 摘要计算（首内容快发）
+        _summary = extra.pop("stage_summary", None)
+        if _summary is None:
+            _summary = _stage_summary(run_id, phase, _elapsed)
         _emit(run_id, "plan.phase",
               {"phase": phase,
                "label": _PLAN_PHASE_LABELS.get(phase, phase),
                "elapsed_s": _elapsed,
                # 阶段摘要细化：确定性状态内容（已读证据/当前动作）
-               "stage_summary": _stage_summary(run_id, phase, _elapsed),
+               "stage_summary": _summary,
                **extra},
               agent_role="Supervisor")
     except Exception:
@@ -1442,6 +1621,11 @@ def _step_status_table(plan, statuses: dict = None,
     completed = set(completed_steps or [])
     degraded = set(degraded_steps or [])
     skipped = set(skipped_steps or [])
+    # 模型驱动计划状态枚举定版（前端契约）：running/blocked → in_progress
+    _mode = ((plan.scope or {}).get("execution_mode")
+             if plan is not None else "")
+    _status_map = ({"running": "in_progress", "blocked": "in_progress"}
+                   if _mode in ("model_loop", "fast_path") else {})
     table = []
     for s in (plan.steps if plan is not None else []):
         status = statuses.get(s.step_id)
@@ -1455,7 +1639,7 @@ def _step_status_table(plan, statuses: dict = None,
             else:
                 status = "pending"
         table.append({"step_id": s.step_id, "title": s.title,
-                      "status": status})
+                      "status": _status_map.get(status, status)})
     return table
 
 
@@ -1862,7 +2046,10 @@ def build_plan(run: dict) -> Plan:
         run.get("config_snapshot")).get("memory_citations")
     if _mem is not None:
         _phase_extra["memory_recalled_count"] = len(_mem or [])
-    _emit_plan_phase(_run_id, "context_ready", _t0, **_phase_extra)
+    # 首内容已由执行入口快发时去重（里程碑顺序保持不变）
+    _first_done = _first_content_emitted(_run_id)
+    if not _first_done:
+        _emit_plan_phase(_run_id, "context_ready", _t0, **_phase_extra)
     unavailable = _llm_available_reason(run)
     try:
         if unavailable:
@@ -1870,7 +2057,8 @@ def build_plan(run: dict) -> Plan:
         # 骨架预览在 LLM 调用发出前上屏（规则路径不发 preview，
         # 直接 plan.created）；model_calling 由 _llm_plan 在真实
         # 调用节点发出。
-        _emit_plan_preview(run, _run_id)
+        if not _first_done:
+            _emit_plan_preview(run, _run_id)
         plan = _call_plan_fn(_llm_plan, run, store, t0=_t0)
         plan = _cap_allocations(_normalize_plan_roles(plan), run)
         errors = validate_plan(plan, run, _user_task_tools(run),
@@ -2484,7 +2672,11 @@ class _Ctx:
         self._check_control()
 
     # -- 工具网关 --
-    def call_tool(self, step_id, tool, args, agent="Supervisor", approved=None):
+    def call_tool(self, step_id, tool, args, agent="Supervisor", approved=None,
+                  external_tool_call_id=None):
+        # external_tool_call_id：模型驱动循环下 SDK 的 tool_use id，
+        # 事件 tool_call_id 与 tool.progress 共用同一 id（前端按 id
+        # 关联参数进度与工具卡）；幂等键仍由内部 key 承担。
         from .agent_loops import idem_key as _idem
         from .tools_robust import execute_tool
         args = dict(args or {})
@@ -2557,7 +2749,8 @@ class _Ctx:
                     cache_key = f"{cache_key}:route:{_route_attempt}"
             if _prep["filled"] or _prep["repair_rounds"]:
                 _emit(self.run_id, "tool.args_repaired",
-                      {"tool": tool, "tool_call_id": key,
+                      {"tool": tool,
+                       "tool_call_id": external_tool_call_id or key,
                        "first_try_ok": _prep["first_try_ok"],
                        "filled": _prep["filled"],
                        "repair_rounds": _prep["repair_rounds"],
@@ -2570,18 +2763,25 @@ class _Ctx:
         self._reserve(tool_calls=1)
         self.tool_calls_by_phase[self.budget_phase] = (
             self.tool_calls_by_phase.get(self.budget_phase, 0) + 1)
-        self._last_tool_call_by_step[step_id] = key
+        event_call_id = external_tool_call_id or key
+        self._last_tool_call_by_step[step_id] = event_call_id
         from .agent_events import summarize_args
-        _emit(self.run_id, "tool.started",
-              {"tool": tool, "tool_call_id": key,
-               "args_summary": summarize_args(args),
-               "args_keys": sorted(args.keys()),
-               "execution_mode": (self.plan.scope or {}).get(
-                   "execution_mode", "rule")},
+        _started_payload = {
+            "tool": tool, "tool_call_id": event_call_id,
+            "idempotency_key": key,
+            "args_summary": summarize_args(args),
+            "args_keys": sorted(args.keys()),
+            "execution_mode": (self.plan.scope or {}).get(
+                "execution_mode", "rule")}
+        _decider_source = (self.plan.scope or {}).get("decider_source")
+        if _decider_source:
+            _started_payload["decider_source"] = _decider_source
+        _emit(self.run_id, "tool.started", _started_payload,
               step_id=step_id, agent_role=agent)
         try:
             res = self._execute_tool_cancellable(
-                step_id, tool, key, agent, approved, args)
+                step_id, tool, key, agent, approved, args,
+                event_call_id=event_call_id)
         except (_CancelRequested, _PauseRequested, _BudgetExceeded):
             raise
         except Exception as _tool_exc:
@@ -2619,7 +2819,7 @@ class _Ctx:
                     pass
             if _frames:
                 _emit(self.run_id, "tool.progress",
-                      {"tool": tool, "tool_call_id": key,
+                      {"tool": tool, "tool_call_id": event_call_id,
                        "phase": "frames_captured", "frames": _frames,
                        "frame_count": len(_frames)},
                       step_id=step_id, agent_role=agent)
@@ -2638,7 +2838,7 @@ class _Ctx:
                     tool, res.value, run_id=self.run_id)
                 if _compression["raw_chars"] > 2000:
                     _emit(self.run_id, "tool.result_compressed",
-                          {"tool": tool, "tool_call_id": key,
+                          {"tool": tool, "tool_call_id": event_call_id,
                            "blob_id": _compression["blob_id"],
                            "content_hash": _compression["content_hash"],
                            "compression_ratio": _compression["compression_ratio"],
@@ -2656,8 +2856,12 @@ class _Ctx:
         if key in self._terminal_tool_calls:
             return res
         self._terminal_tool_calls.add(key)
+        _terminal_payload_extra = {"idempotency_key": key}
+        if _decider_source:
+            _terminal_payload_extra["decider_source"] = _decider_source
         _emit(self.run_id, etype,
-              {"tool": tool, "tool_call_id": key, "status": res.status,
+              {"tool": tool, "tool_call_id": event_call_id,
+               **_terminal_payload_extra, "status": res.status,
                # 人话摘要供卡片主文案；detail 保留原摘要串（参数/结构串），
                # summary 保留兼容旧消费方。
                "human_summary": human_tool_summary(
@@ -2757,7 +2961,7 @@ class _Ctx:
         return results
 
     def _execute_tool_cancellable(self, step_id, tool, key, agent, approved,
-                                  args):
+                                  args, event_call_id=None):
         """取消令牌沿工具调用传播：工具在子线程执行，主线轮询令牌。
 
         - 取消到达：在途工具收到取消信号后主线立即收场（不等其返回）；
@@ -2803,7 +3007,8 @@ class _Ctx:
                 _elapsed = _time.monotonic() - _t_start
                 try:
                     _emit(self.run_id, "tool.progress",
-                          {"tool": tool, "tool_call_id": key,
+                          {"tool": tool,
+                           "tool_call_id": event_call_id or key,
                            "phase": "running",
                            "elapsed_s": round(_elapsed, 1),
                            "progress_label": f"执行中 · 已用 {_elapsed:.0f}s"},
@@ -3565,11 +3770,35 @@ def _run_critic(run, plan, ctx, result) -> dict:
     except Exception:
         pass
     # 断言只认产物自身 evidence_ids（不再以全部证据兜底冒充引用）
+    # 模型驱动产物（model_conclusion）带结构化 claims/conclusion_text：
+    # 断言文本用模型结论正文（逐条引用各自证据），分级/门禁口径不变；
+    # 旧产物无此字段，沿用「产物 {kind}」文本。
     claims, uncited = [], []
     for art in result.get("artifacts") or []:
         refs = [r for r in (art.get("evidence_ids") or []) if r in valid_ids]
-        claim = {"text": f"产物 {art.get('kind')}", "evidence_ids": refs,
-                 "artifact_id": art.get("id") or art.get("artifact_id"),
+        content = art.get("content") or {}
+        art_id = art.get("id") or art.get("artifact_id")
+        structured = content.get("claims") if isinstance(content, dict) \
+            else None
+        if isinstance(structured, list) and structured:
+            for c in structured:
+                if not isinstance(c, dict) or not str(
+                        c.get("text") or "").strip():
+                    continue
+                c_refs = [r for r in (c.get("evidence_ids") or refs)
+                          if r in valid_ids]
+                claim = {"text": str(c["text"])[:2000],
+                         "evidence_ids": c_refs,
+                         "artifact_id": art_id,
+                         "artifact_kind": art.get("kind")}
+                (claims if c_refs else uncited).append(claim)
+            continue
+        text = ""
+        if isinstance(content, dict):
+            text = str(content.get("conclusion_text") or "").strip()
+        claim = {"text": text[:2000] if text else f"产物 {art.get('kind')}",
+                 "evidence_ids": refs,
+                 "artifact_id": art_id,
                  "artifact_kind": art.get("kind")}
         (claims if refs else uncited).append(claim)
     evidence_for_ctx = [{"id": e["id"], "kind": e.get("domain"),
@@ -3854,10 +4083,15 @@ def _run_critic(run, plan, ctx, result) -> dict:
     _stop_reason = result.get("stop_reason")
     if _stop_reason == "insufficient_evidence":
         _stop_reason = "evidence_gap_downgraded"
+    _scope_meta = getattr(ctx.plan, "scope", None) or {}
     _emit(ctx.run_id, "conclusion.emitted",
           {"status": _status, "verdict": quality, "quality": quality,
            "confidence": confidence,
-           "execution_mode": mode, "evidence_ids": cited_union,
+           "execution_mode": mode,
+           "model": _scope_meta.get("model") or "",
+           "stream_mode": _scope_meta.get("stream_mode") or "",
+           "tool_protocol": _scope_meta.get("tool_protocol") or "",
+           "evidence_ids": cited_union,
            "claims": [{k: c.get(k) for k in
                        ("text", "evidence_ids", "level", "level_basis",
                         "artifact_id", "artifact_kind")}
@@ -4819,6 +5053,12 @@ def _sync_model_snapshot_mode(run_id, plan) -> None:
         snap["execution_mode_reason"] = scope.get("execution_mode_reason", "")
         if scope.get("llm_fallback_reason"):
             snap["llm_fallback_reason"] = scope["llm_fallback_reason"]
+        if scope.get("model"):
+            snap["model"] = scope["model"]
+        if scope.get("stream_mode"):
+            snap["stream_mode"] = scope["stream_mode"]
+        if scope.get("tool_protocol"):
+            snap["tool_protocol"] = scope["tool_protocol"]
         from . import db as _db
         c = _db.conn()
         try:
@@ -5003,6 +5243,24 @@ def _selection_route_detour(run, plan, ctx, result) -> dict:
             result["needs_input"] = None
             result["stop_reason"] = None
             result["action_required"] = None
+            # 依据已被路线补齐：恢复降级期延后的 deliver 待批
+            # （草稿产物已在首轮产出，审批门不变）
+            if not result.get("pending_approval"):
+                _draft = next(
+                    (a for a in (result.get("artifacts") or [])
+                     if isinstance(a, dict)
+                     and a.get("kind") == "listing_draft"), None)
+                if _draft is not None:
+                    result["pending_approval"] = {
+                        "step_id": "deliver",
+                        "artifact_id": _draft.get("id")
+                        or _draft.get("artifact_id"),
+                        "action": "deliver_listing_draft",
+                        "risk_level": "low",
+                        "resource_ref": f"selection:{keyword}",
+                        "resource_version": (
+                            _draft.get("content_hash") or "")[:16],
+                        "targets": []}
             return result
         result["action_required"] = build_action_required(
             gaps, merged_attempts, _missing)
@@ -5106,21 +5364,1469 @@ def _selection_route_detour(run, plan, ctx, result) -> dict:
             "stop_reason": None}
 
 
+
+
+# ---------------------------------------------------------------- 模型驱动主循环
+# model-driven-harness（2026-12-18）：Qoder SDK 可用时默认走模型逐歩
+# 采样循环（工具由模型选、observation 回喂、反思为模型 commentary）；
+# 计划由模型经 update_plan 维护为可见待办；终局仍经既有 Critic 与
+# 充分性判定决定 verified/partial。SDK 不可用且 provider=qoder 时
+# 回退既有规划路径并即时标注 execution_mode=plan_fallback。
+
+class _ModelLoopFallback(Exception):
+    """所选模型在产出任何证据前不可用：回退规划路径（诚实标注）。"""
+
+
+# 测试注入点：fake SDK client 工厂 / fake 网关 client 工厂（生产为 None）
+MODEL_LOOP_CLIENT_FACTORY = None
+MODEL_GATEWAY_CLIENT_FACTORY = None
+
+_FAST_MARKER = "[[NEEDS_TOOLS]]"
+
+# 意图类别（对齐既有五大闭环 + 闲聊/能力/其他）
+_INTENT_BUSINESS = ("selection", "support", "hotspot", "review", "listing")
+_INTENT_ALL = _INTENT_BUSINESS + ("chat", "capability", "other")
+
+
+class LoopEventSink:
+    """统一采样事件 → 运行事件（跨 provider 同一结构）。
+
+    phase 划分：flush_text(False)=commentary（message.delta +
+    reasoning.delta 双通道，item 各自单 phase）；flush_text(True)=
+    answer。tool_args→tool.progress（累积全文）；turn_end→
+    plan.round 留痕；sample_end 做权威文本对齐。
+    """
+
+    def __init__(self, run_id, step_provider, selection):
+        self.run_id = run_id
+        self.step_provider = step_provider
+        self.selection = selection or {}
+        self.round = 0
+        self.answer_text = ""
+        self.final_text = ""
+        self._chunks: list = []
+        self._seq = 0
+        self._round_commentary = ""
+        self._pending_calls: list = []
+
+    def _emit(self, etype, payload):
+        _emit(self.run_id, etype, payload or {},
+              step_id=self.step_provider(), agent_role="Supervisor")
+
+    def _meta(self):
+        return {"model": self.selection.get("model_label") or "",
+                "stream_mode": self.selection.get("stream_mode") or ""}
+
+    def turn_start(self, turn):
+        self.round = int(turn or 0)
+        self._round_commentary = ""
+        self._pending_calls = []
+
+    def status(self, status, detail=""):
+        self._emit("message.status", {
+            "status": status, "streaming": status == "streaming",
+            "phase": "model_loop", "round": self.round,
+            "note": detail or "模型采样中", **self._meta()})
+
+    def text_delta(self, text):
+        if text:
+            self._chunks.append(str(text))
+
+    def flush_text(self, as_answer, override=None):
+        if override is not None:
+            chunks = [override] if str(override).strip() else []
+        else:
+            chunks = self._chunks
+        self._chunks = []
+        text = "".join(chunks)
+        if not text.strip():
+            return
+        self._seq += 1
+        item_id = f"msg_{self.run_id}_{self.round}_{self._seq}"
+        if as_answer:
+            for i, ch in enumerate(chunks):
+                if ch:
+                    self._emit("message.delta", {
+                        "item_id": item_id, "message_id": item_id,
+                        "delta_text": ch, "text": ch, "delta_index": i,
+                        "phase": "answer", "round": self.round})
+            self.answer_text = (self.answer_text + text) \
+                if override is None else text
+        else:
+            rid = f"reasoning_{self.run_id}_{self.round}_{self._seq}"
+            for i, ch in enumerate(chunks):
+                if ch:
+                    self._emit("message.delta", {
+                        "item_id": item_id, "message_id": item_id,
+                        "delta_text": ch, "text": ch, "delta_index": i,
+                        "phase": "commentary", "round": self.round})
+                    self._emit("reasoning.delta", {
+                        "item_id": rid, "round": self.round,
+                        "delta_text": ch, "text_delta": ch,
+                        "phase": "commentary"})
+            self._emit("reasoning.completed", {
+                "item_id": rid, "round": self.round, "text": text,
+                "phase": "commentary"})
+            self._round_commentary = (
+                self._round_commentary + text).strip()
+
+    def tool_args(self, call_id, name, args_text):
+        self._emit("tool.progress", {
+            "tool": name, "tool_call_id": call_id,
+            "phase": "args_streaming",
+            "partial_args_text": args_text or "",
+            "decider_source": "model",
+            "progress_label": "模型正在生成工具参数"})
+
+    def tool_call(self, call_id, name, args):
+        self._pending_calls.append({"id": call_id, "name": name,
+                                    "arguments": args or {}})
+
+    def turn_end(self, turn, tool_calls, commentary_override=None):
+        if commentary_override is not None:
+            self.flush_text(False, override=commentary_override)
+        elif self._chunks:
+            self.flush_text(False)
+        calls = tool_calls or self._pending_calls
+        if calls:
+            self._emit("plan.round", {
+                "round": int(turn or self.round),
+                "rationale": self._round_commentary
+                or "模型决定调用工具取证",
+                "execution_mode": "model_loop", "finish": False,
+                "tool_calls": [{"tool": c.get("name") or "",
+                                "tool_call_id": c.get("id") or "",
+                                "decider_source": "model"}
+                               for c in calls],
+                "decider_source": "model", **self._meta()})
+
+    def sample_end(self, final_text, finish_reason="", usage=None):
+        if self._chunks:
+            self.flush_text(True)
+        text = str(final_text or "")
+        self.final_text = text or self.answer_text
+        if text and text != self.answer_text:
+            self._seq += 1
+            item_id = f"msg_{self.run_id}_{self.round}_{self._seq}"
+            self._emit("message.delta", {
+                "item_id": item_id, "message_id": item_id,
+                "delta_text": text, "text": text, "delta_index": 0,
+                "phase": "answer", "round": self.round,
+                "authoritative": True})
+            self.answer_text = text
+
+
+class _CollectingSink:
+    """只收集文本的 sink（意图采样/快速通道缓冲用，不下发事件）。"""
+
+    def __init__(self):
+        self.chunks: list = []
+        self.final_text = ""
+        self.calls: list = []
+
+    def turn_start(self, turn):
+        pass
+
+    def status(self, status, detail=""):
+        pass
+
+    def text_delta(self, text):
+        if text:
+            self.chunks.append(str(text))
+
+    def flush_text(self, as_answer, override=None):
+        pass
+
+    def tool_args(self, call_id, name, args_text):
+        pass
+
+    def tool_call(self, call_id, name, args):
+        self.calls.append({"id": call_id, "name": name,
+                           "arguments": args or {}})
+
+    def turn_end(self, turn, tool_calls, commentary_override=None):
+        pass
+
+    def sample_end(self, final_text, finish_reason="", usage=None):
+        self.final_text = str(final_text or "") or "".join(self.chunks)
+
+    @property
+    def text(self):
+        return self.final_text or "".join(self.chunks)
+
+
+class _BufferingSink:
+    """记录采样事件、确认后再回放（快速通道防标记文本上屏）。"""
+
+    def __init__(self, inner):
+        self.inner = inner
+        self.events: list = []
+        self.collect = _CollectingSink()
+
+    def _rec(self, name, *args):
+        self.events.append((name, args))
+        getattr(self.collect, name)(*args)
+
+    def turn_start(self, turn):
+        self._rec("turn_start", turn)
+
+    def status(self, status, detail=""):
+        self._rec("status", status, detail)
+
+    def text_delta(self, text):
+        self._rec("text_delta", text)
+
+    def flush_text(self, as_answer, override=None):
+        self._rec("flush_text", as_answer, override)
+
+    def tool_args(self, call_id, name, args_text):
+        self._rec("tool_args", call_id, name, args_text)
+
+    def tool_call(self, call_id, name, args):
+        self._rec("tool_call", call_id, name, args)
+
+    def turn_end(self, turn, tool_calls, commentary_override=None):
+        self._rec("turn_end", turn, tool_calls, commentary_override)
+
+    def sample_end(self, final_text, finish_reason="", usage=None):
+        self._rec("sample_end", final_text, finish_reason, usage)
+
+    def replay(self):
+        for name, args in self.events:
+            getattr(self.inner, name)(*args)
+
+
+def _resolve_loop_selection(run: dict) -> dict:
+    """主循环模型选择：统一路由层解析（角色 executor_decider）。
+
+    CP_MODEL_LOOP=0 时显式停用（走既有规划路径，不标注 fallback）。
+    """
+    import os as _os
+    if (_os.environ.get("CP_MODEL_LOOP", "").strip() == "0"):
+        return {"runnable": False, "provider": "", "model": "",
+                "model_label": "", "needs_config": False,
+                "reason": "model_loop_disabled_by_env",
+                "stream_mode": "", "tool_protocol": "", "transport": "",
+                "disabled": True}
+    try:
+        from .agents.model_router import resolve_selection
+        return resolve_selection("executor_decider")
+    except Exception as e:
+        return {"runnable": False, "provider": "", "model": "",
+                "model_label": "", "needs_config": False,
+                "reason": f"model_router_unavailable: {type(e).__name__}",
+                "stream_mode": "", "tool_protocol": "", "transport": ""}
+
+
+def _set_snapshot_execution_mode(run_id, mode, reason="", selection=None):
+    """快照 execution_mode 即时同步（前端徽标与 run.started 同口径）。
+
+    selection 给定时同步写入 model/stream_mode/tool_protocol。
+    """
+    try:
+        store = _store()
+        run = store.get_run(run_id) or {}
+        snap = _as_dict(run.get("config_snapshot")
+                        or run.get("config_snapshot_json"))
+        snap["execution_mode"] = mode
+        snap["execution_mode_reason"] = reason or ""
+        if mode == "plan_fallback":
+            snap["llm_fallback_reason"] = reason or ""
+        if selection:
+            snap["model"] = selection.get("model_label") or ""
+            snap["provider"] = selection.get("provider") or ""
+            snap["model_provider"] = selection.get("provider") or ""
+            snap["model_name"] = selection.get("model") or ""
+            snap["stream_mode"] = selection.get("stream_mode") or ""
+            snap["tool_protocol"] = selection.get("tool_protocol") or ""
+        from . import db as _db
+        c = _db.conn()
+        try:
+            c.execute("UPDATE runs SET config_snapshot_json=? WHERE run_id=?",
+                      (json.dumps(snap, ensure_ascii=False), run_id))
+            c.commit()
+        finally:
+            c.close()
+    except Exception:
+        pass
+
+
+def _pin_run_versions(run_id):
+    """运行启动钉住资产版本（自旧 graph 路径迁移至 supervisor 入口）。
+
+    版本快照失败不阻断业务运行；已钉住的运行不重复钉（恢复重入）。
+    """
+    try:
+        from . import db as _db
+        # 单连接完成存在性检查 + seq 分配 + 写入（原 list_trace 全量
+        # 拉取 + next_trace_seq + add_trace 三次开连接，负载下放大）
+        c = _db.conn()
+        try:
+            row = c.execute(
+                "SELECT 1 FROM trace_events WHERE run_id=?"
+                " AND event_type='versions_pinned' LIMIT 1",
+                (run_id,)).fetchone()
+            if row:
+                return
+            from .services.versioning import current_versions_snapshot
+            versions = current_versions_snapshot()
+            seq_row = c.execute(
+                "SELECT COALESCE(MAX(seq),0) FROM trace_events"
+                " WHERE run_id=?", (run_id,)).fetchone()
+            c.execute(
+                "INSERT INTO trace_events(run_id,seq,event_type,agent,"
+                "payload_json,created_at,executor,model,duration_ms,"
+                "tokens_in,tokens_out,cost_usd,cost_note,node)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (run_id, (seq_row[0] or 0) + 1, "versions_pinned",
+                 "Supervisor",
+                 json.dumps({"versions": versions}, ensure_ascii=False),
+                 _now_iso(), "rule", "rule-engine", None, 0, 0, 0.0,
+                 "rule_zero", "versioning"))
+            c.commit()
+        finally:
+            c.close()
+    except Exception:
+        pass
+
+
+_FAST_GREETINGS = ("你好", "您好", "hi", "hello", "嗨", "早上好", "下午好",
+                   "晚上好", "谢谢", "再见", "拜拜")
+_FAST_CAPABILITY = ("能做什么", "会什么", "你是谁", "介绍一下你", "介绍下你",
+                    "你的功能", "有什么功能", "能帮我什么", "可以做什么",
+                    "怎么用", "使用方法", "帮助", "help")
+_BUSINESS_KEYWORDS = ("选品", "价格", "售价", "成本", "利润", "订单", "库存",
+                      "客服", "客户", "退款", "退货", "上架", "物料", "热点",
+                      "品牌", "竞品", "分析", "查", "做不做", "值得做",
+                      "巡检", "异常", "工单", "文案", "标题", "详情页",
+                      "发货", "快递", "销量", "市场", "报告", "数据")
+
+
+def _classify_fast_intent(instruction: str) -> bool:
+    """闲聊/能力问答意图（轻量规则；模型以 [[NEEDS_TOOLS]] 二次确认）。
+
+    保守口径：命中业务关键词一律不走快速通道；仅问候/能力询问且
+    无业务词时直答。"""
+    text = str(instruction or "").strip()
+    if not text or len(text) > 120:
+        return False
+    low = text.lower()
+    if any(k in text for k in _BUSINESS_KEYWORDS):
+        return False
+    if any(k in low for k in _FAST_CAPABILITY):
+        return True
+    stripped = low.strip(" 。！!？?，,、~")
+    if stripped in _FAST_GREETINGS:
+        return True
+    if any(stripped.startswith(g) for g in _FAST_GREETINGS) \
+            and len(stripped) <= 12:
+        return True
+    return False
+
+
+_INTENT_DOMAIN_KEYWORDS = (
+    ("selection", ("选品", "卖什么", "选款", "做不做", "值得做", "品类")),
+    ("support", ("客服", "回复客户", "售后", "退款", "退货", "差评",
+                 "工单", "客户", "怎么回", "回复", "投诉", "催件",
+                 "快递", "物流", "没到", "单号")),
+    ("hotspot", ("热点", "趋势", "爆款话题", "热搜", "日报")),
+    ("listing", ("上架", "标题", "详情页", "物料", "文案", "主图")),
+    ("review", ("复盘", "经营", "销量", "数据分析", "报告", "巡检", "异常")),
+)
+
+
+def _rule_intent(instruction: str) -> dict:
+    """规则回退意图（模型不可用时）：source=rule 诚实标注。"""
+    text = str(instruction or "")
+    if _classify_fast_intent(text):
+        low = text.lower()
+        intent = "capability" if any(k in low for k in _FAST_CAPABILITY) \
+            else "chat"
+        return {"intent": intent, "confidence": 0.6,
+                "rationale": "规则回退：问候/能力类问句且无业务关键词",
+                "route": "fast_path", "source": "rule"}
+    for intent, kws in _INTENT_DOMAIN_KEYWORDS:
+        if any(k in text for k in kws):
+            return {"intent": intent, "confidence": 0.5,
+                    "rationale": f"规则回退：命中{intent}类业务关键词",
+                    "route": "full_loop", "source": "rule"}
+    return {"intent": "other", "confidence": 0.4,
+            "rationale": "规则回退：未命中已知业务类别，按完整循环处理",
+            "route": "full_loop", "source": "rule"}
+
+
+_INTENT_ALIASES = {
+    "selection": "selection", "选品": "selection", "选品决策": "selection",
+    "support": "support", "客服": "support", "客服处理": "support",
+    "售后": "support", "customer_support": "support",
+    "hotspot": "hotspot", "热点": "hotspot", "热点日报": "hotspot",
+    "review": "review", "复盘": "review", "经营复盘": "review",
+    "listing": "listing", "上架": "listing", "上架物料": "listing",
+    "chat": "chat", "闲聊": "chat", "问候": "chat",
+    "capability": "capability", "能力": "capability",
+    "other": "other", "其他": "other",
+}
+_INTENT_FIELD_ALIASES = ("intent", "category", "type", "label",
+                         "类别", "分类", "意图")
+_CONFIDENCE_FIELD_ALIASES = ("confidence", "score", "置信度", "概率")
+_RATIONALE_FIELD_ALIASES = ("rationale", "reason", "理由", "说明",
+                            "依据")
+_ROUTE_FIELD_ALIASES = ("route", "routing", "路由")
+
+
+def _intent_field(data, aliases):
+    for k in aliases:
+        if isinstance(data, dict) and data.get(k) not in (None, ""):
+            return data.get(k)
+    return None
+
+
+def _normalize_intent_value(raw) -> str:
+    v = str(raw or "").strip().strip("`\"'。：:，, ").lower()
+    if v in _INTENT_ALIASES:
+        return _INTENT_ALIASES[v]
+    for alias, intent in _INTENT_ALIASES.items():
+        if v.startswith(alias):
+            return intent
+    return "other"
+
+
+def _parse_intent_json(text) -> dict:
+    """模型意图输出解析+护栏：业务类强制 full_loop，置信度钳制。
+
+    容忍模型 JSON 变体（2026-12-18 验收修复）：代码块包裹、字段
+    别名（category/类别等）、中文类别值、confidence 百分数写法、
+    JSON 前后夹带说明文字；JSON 整体不可解析时按字段正则兜底。
+    """
+    data = None
+    if isinstance(text, dict):
+        # LLMClient.chat_json 返回 {content, json, ...} 包装
+        if isinstance(text.get("json"), dict):
+            data = text["json"]
+        elif isinstance(text.get("content"), str):
+            text = text["content"]
+        else:
+            data = text
+    if data is None:
+        t = str(text or "").replace("```json", " ").replace("```", " ")
+        try:
+            start, end = t.index("{"), t.rindex("}") + 1
+            data = json.loads(t[start:end])
+        except Exception:
+            data = None
+        if not isinstance(data, dict):
+            # 字段正则兜底：从散文中提取类别/置信度/理由
+            import re as _re
+            m = _re.search(
+                r"(?:intent|category|类别|分类|意图)\s*[\"']?\s*[:：]"
+                r"\s*[\"']?([A-Za-z_\u4e00-\u9fa5]+)", t)
+            if not m:
+                return None
+            data = {"intent": m.group(1)}
+            mc = _re.search(
+                r"(?:confidence|置信度)\s*[\"']?\s*[:：]\s*"
+                r"\"?([0-9]*\.?[0-9]+%?)", t)
+            if mc:
+                data["confidence"] = mc.group(1)
+            mr = _re.search(
+                r"(?:rationale|reason|理由)\s*[\"']?\s*[:：]\s*"
+                r"[\"']([^\"']+)[\"']", t)
+            if mr:
+                data["rationale"] = mr.group(1)
+    if not isinstance(data, dict):
+        return None
+    intent = _normalize_intent_value(
+        _intent_field(data, _INTENT_FIELD_ALIASES))
+    route = str(_intent_field(data, _ROUTE_FIELD_ALIASES) or "").strip()
+    if route not in ("fast_path", "full_loop"):
+        route = "fast_path" if intent in ("chat", "capability") \
+            else "full_loop"
+    if intent in _INTENT_BUSINESS or intent == "other":
+        route = "full_loop"
+    raw_conf = _intent_field(data, _CONFIDENCE_FIELD_ALIASES)
+    try:
+        if isinstance(raw_conf, str) and raw_conf.strip().endswith("%"):
+            confidence = float(raw_conf.strip()[:-1]) / 100.0
+        else:
+            confidence = float(raw_conf)
+            if confidence > 1.0:
+                confidence = confidence / 100.0
+    except Exception:
+        confidence = 0.5
+    confidence = max(0.0, min(1.0, confidence))
+    return {"intent": intent, "confidence": round(confidence, 3),
+            "rationale": str(_intent_field(
+                data, _RATIONALE_FIELD_ALIASES) or "")[:200]
+            or "模型意图识别",
+            "route": route, "source": "model"}
+
+
+_INTENT_SYSTEM = (
+    "你是 CommercePilot 的意图识别器。判断用户问题类别并决定路由："
+    "selection=选品决策（某品类值不值得做/卖什么），"
+    "support=客服处理（客户咨询/投诉/催物流/退款售后/问怎么回复客户），"
+    "hotspot=热点日报，"
+    "review=经营复盘，listing=上架物料，chat=闲聊问候，"
+    "capability=询问你能做什么/怎么用，other=其他。"
+    "示例：「客户说快递三天没到怎么回」→ support；"
+    "「猫砂现在值不值得做」→ selection；「你好，你能做什么」→ capability。"
+    "route：chat/capability 且不涉及具体业务数据时 fast_path，"
+    "其余 full_loop。禁止调用任何工具（包括 update_plan、工具发现"
+    "与业务工具），不要先拆解问题，直接输出结论。"
+    "只输出一个 JSON 对象："
+    "{\"intent\":\"...\",\"confidence\":0.0到1.0,"
+    "\"rationale\":\"一句话理由\",\"route\":\"fast_path|full_loop\"}，"
+    "不要输出其他文字，不要用代码块包裹。")
+
+
+def _identify_intent(run, store, ctx, selection, session=None) -> dict:
+    """第一步·意图识别：模型轻量采样（purpose=intent 入账）。
+
+    SDK 传输时在 run 借出会话首轮采样（与主循环同一连接，禁止
+    独立冷连接）；采样期间静默由 _RunHeartbeat 覆盖。模型采样
+    失败/解析失败时规则回退并标注 source=rule。产出
+    intent.identified 事件（在任何 tool.started 之前）。
+    """
+    run_id = run.get("id") or run.get("run_id")
+    goal = _instruction(run)
+    intent = None
+    if selection and selection.get("runnable"):
+        try:
+            if selection.get("transport") == "qoder_sdk":
+                intent = _intent_via_sdk(run, store, ctx, goal,
+                                         session=session)
+            else:
+                intent = _intent_via_gateway(run, store, selection, goal)
+        except (_PauseRequested, _CancelRequested):
+            raise
+        except Exception:
+            intent = None
+    if intent is None:
+        intent = _rule_intent(goal)
+    payload = {**intent,
+               "model": (selection or {}).get("model_label") or "",
+               "stream_mode": (selection or {}).get("stream_mode") or "",
+               "execution_mode": "fast_path"
+               if intent["route"] == "fast_path" else "model_loop"}
+    _emit(run_id, "intent.identified", payload, agent_role="Supervisor")
+    return intent
+
+
+def _settle_intent_usage(store, run_id, credits, selection):
+    try:
+        store.settle_budget(
+            run_id, credits_actual=float(credits or 0.0),
+            usage={"purpose": "intent", "source": "model_router_intent",
+                   "provider": (selection or {}).get("provider") or "",
+                   "model": (selection or {}).get("model") or ""})
+    except Exception:
+        pass
+
+
+def _intent_via_sdk(run, store, ctx, goal, session=None):
+    from .agents.mcp_tool_bridge import ModelToolBridge
+    from .agents.qoder_sdk_runner import (
+        ModelLoopControl, ModelLoopTimeout, run_model_session)
+    run_id = run.get("id") or run.get("run_id")
+    # 意图采样禁工具：业务工具全过滤 + 桥内工具不放行，模型只能
+    # 直接输出 JSON（此前模型先调工具发现耗尽 max_turns=2 轮次，
+    # 采样以预算中断收尾、解析为空而落规则回退）
+    bridge = ModelToolBridge(ctx, step_provider=lambda: "model_loop",
+                             tool_filter=set(),
+                             allow_bridge_tools=False)
+    sink = _CollectingSink()
+
+    def on_credits(credits, _payload):
+        _settle_intent_usage(store, run_id, credits,
+                             {"provider": "qoder", "model": "sdk"})
+
+    prompt = _INTENT_SYSTEM + f"\n\n【用户问题】\n{goal}"
+    try:
+        if session is not None:
+            # 借出会话首轮：与主循环同一连接，不新建冷连接
+            session.run_query(
+                bridge=bridge, prompt=prompt, sink=sink,
+                on_credits=on_credits, max_turns=6,
+                idle_timeout_s=60.0, wall_deadline_s=90.0)
+        else:
+            run_model_session(
+                bridge=bridge, prompt=prompt,
+                sink=sink, on_credits=on_credits, max_turns=6,
+                idle_timeout_s=60.0, wall_deadline_s=90.0,
+                client_factory=MODEL_LOOP_CLIENT_FACTORY, run_id=run_id)
+    except (ModelLoopControl, ModelLoopTimeout):
+        # 中断/超时时已产出的部分文本仍尝试解析（不丢模型结论）
+        parsed = _parse_intent_json(sink.text)
+        if parsed is not None:
+            return parsed
+        raise
+    return _parse_intent_json(sink.text)
+
+
+def _intent_via_gateway(run, store, selection, goal):
+    from .agents.model_router import GatewayAdapter
+    run_id = run.get("id") or run.get("run_id")
+    client = None
+    if MODEL_GATEWAY_CLIENT_FACTORY is not None:
+        client = MODEL_GATEWAY_CLIENT_FACTORY()
+    adapter = GatewayAdapter(selection, client=client)
+    client = adapter._get_client()
+    out = client.chat_json(
+        [{"role": "system", "content": _INTENT_SYSTEM},
+         {"role": "user", "content": f"【用户问题】\n{goal}"}],
+        run_id=run_id)
+    usage = dict(getattr(client, "usage", {}) or {})
+    _settle_intent_usage(store, run_id,
+                         float(usage.get("cost_cny") or 0) * 100, selection)
+    return _parse_intent_json(out)
+
+
+def _claims_from_model_text(text: str, evidence_ids: list) -> list:
+    """模型终局文本 → 结构化 claims（逐段解析 [ev_xxx] 引用）。
+
+    段落无引用时以本轮全部证据为据（结论基于证据池整体）；Critic
+    仍按独立来源/覆盖率/缺项分级，不放宽证据硬门。"""
+    import re as _re
+    valid = [e for e in (evidence_ids or []) if e]
+    paragraphs = [p.strip() for p in _re.split(r"\n\s*\n", str(text or ""))
+                  if p.strip()]
+    if not paragraphs and str(text or "").strip():
+        paragraphs = [str(text).strip()]
+    claims = []
+    for p in paragraphs:
+        cited = [c for c in _re.findall(r"\[(ev[_-][A-Za-z0-9_-]+)\]", p)
+                 if c in valid]
+        claims.append({"text": p[:2000],
+                       "evidence_ids": cited or list(valid)})
+    return claims
+
+
+def _model_plan(run: dict, selection: dict, *, fast=False,
+                resume_plan=None) -> Plan:
+    """模型驱动计划骨架：scope 标注 execution_mode 与模型选择口径。
+
+    步骤由模型经 update_plan 拆解维护；初始步 model_loop 承载工具
+    归属，快速通道单步 direct_answer。选品参数（keyword/cost/price）
+    沿用规划路径同口径吸收，保证独立来源与充分性判定一致。"""
+    if resume_plan is not None:
+        return resume_plan
+    ctx = _context(run)
+    selection = selection or {}
+    scope = {
+        "execution_mode": "fast_path" if fast else "model_loop",
+        "execution_mode_reason": (
+            "意图快速通道：模型直答（无证据需求）" if fast else
+            f"模型驱动循环（{selection.get('model_label') or '模型'}，"
+            f"{selection.get('stream_mode') or 'staged'}）：意图识别→"
+            "问题拆解→逐歩选工具取证→终局 Critic 把关"),
+        "decider_source": "model",
+        "model": selection.get("model_label") or "",
+        "model_provider": selection.get("provider") or "",
+        "stream_mode": selection.get("stream_mode") or "",
+        "tool_protocol": selection.get("tool_protocol") or "",
+        "selection_source": selection.get("source") or "",
+        "domain": ctx.get("domain") or "general",
+        "keyword": _extract_keyword(_instruction(run), ctx, run),
+        "market": (ctx.get("selection") or {}).get("market") or "both",
+    }
+    sel = dict(ctx.get("selection") or {})
+    params = _parse_supplemented_params(run)
+    for k in ("cost_cny", "price_cny", "cost_cny_source",
+              "price_cny_source"):
+        if params.get(k) is not None:
+            sel[k] = params[k]
+    if params.get("keyword"):
+        scope["keyword"] = params["keyword"]
+    if sel:
+        scope["selection"] = sel
+    if fast:
+        steps = [PlanStep(step_id="direct_answer", title="直接回答",
+                          agent_role="Supervisor",
+                          expected_output="正面回答用户问题",
+                          side_effect=SideEffect.read)]
+    else:
+        # model_commit 步初始即在计划内：中途新增 commit 步会触发
+        # set_plan 确认门把运行打回 planning；无写提案时收尾移除。
+        steps = [PlanStep(step_id="model_loop", title="模型驱动执行",
+                          agent_role="Supervisor",
+                          expected_output="按拆解清单取证并给出带证据引用的结论",
+                          side_effect=SideEffect.read),
+                 PlanStep(step_id="model_commit", title="执行已批准写动作",
+                          agent_role="Supervisor",
+                          expected_output="批准后执行写动作并回读回执",
+                          side_effect=SideEffect.commit,
+                          approval_required=True)]
+    return Plan(goal=_instruction(run),
+                success_criteria=["正面回答用户问题",
+                                  "结论带证据引用或明示缺口"],
+                scope=scope, steps=steps)
+
+
+def _loop_meta(selection, mode):
+    selection = selection or {}
+    return {"execution_mode": mode,
+            "model": selection.get("model_label") or "",
+            "provider": selection.get("provider") or "",
+            "model_name": selection.get("model") or "",
+            "stream_mode": selection.get("stream_mode") or "",
+            "tool_protocol": selection.get("tool_protocol") or ""}
+
+
+def _announce_run_started(run, selection):
+    """run.started（planning 转移）：带 execution_mode/model/stream_mode。
+
+    意图识别紧随其后（第一步），计划落定在其后（第二步拆解由模型
+    经 update_plan 细化）。
+    """
+    run_id = run.get("id") or run.get("run_id")
+    _transition(run_id, RunStatus.planning,
+                event_payload=_loop_meta(selection, "model_loop"))
+    _set_snapshot_execution_mode(run_id, "model_loop", "", selection)
+
+
+def _set_plan_retry(store, run_id, plan, event_payload):
+    """set_plan 乐观锁重试一次（审批派发与直调续跑并发时防冲突）。"""
+    for attempt in range(2):
+        fresh = store.get_run(run_id) or {}
+        try:
+            store.set_plan(run_id, plan.model_dump(mode="json"),
+                           expected_version=int(
+                               fresh.get("version") or 1),
+                           event_payload=event_payload)
+            return
+        except Exception:
+            if attempt == 1:
+                raise
+
+
+def _announce_plan_body(store, run, plan, mode, selection):
+    """计划落定：set_plan/plan.updated/confirmed/running（与规划路径
+    同一事件口径，payload 带模型与流式模式）。"""
+    run_id = run.get("id") or run.get("run_id")
+    meta = _loop_meta(selection, mode)
+    _emit_plan_steps(run_id, plan)
+    _set_plan_retry(store, run_id, plan, {
+        "steps": [s.step_id for s in plan.steps],
+        "step_titles": [s.title for s in plan.steps],
+        "rationale": (plan.scope or {}).get(
+            "execution_mode_reason", ""),
+        "execution_mode_reason": (plan.scope or {}).get(
+            "execution_mode_reason", ""),
+        "assumptions": [], "success_criteria":
+        list(plan.success_criteria or []), **meta})
+    try:
+        plan.plan_version = int((store.get_run(run_id) or {}).get(
+            "plan_version") or plan.plan_version)
+    except Exception:
+        pass
+    _emit_plan_updated(run_id, plan, {}, reason="模型计划已建立，等待模型拆解")
+    _set_snapshot_execution_mode(
+        run_id, mode, (plan.scope or {}).get("execution_mode_reason", ""),
+        selection)
+    _emit(run_id, "harness.execution_mode",
+          {"execution_mode": mode,
+           "reason": (plan.scope or {}).get("execution_mode_reason", ""),
+           **meta})
+    _emit(run_id, "plan.confirmed",
+          {"plan_version": plan.plan_version, "auto": True,
+           "rationale": (plan.scope or {}).get(
+               "execution_mode_reason", ""),
+           "execution_mode_reason": (plan.scope or {}).get(
+               "execution_mode_reason", ""),
+           "assumptions": [], "commit_steps": [], **meta})
+    _transition(run_id, RunStatus.running,
+                event_payload={"plan_version": plan.plan_version, **meta})
+
+
+def _switch_model_plan(store, run, plan, mode, selection, reason):
+    """快速通道/完整循环切换：计划版本递增 + 快照与事件同步。"""
+    run_id = run.get("id") or run.get("run_id")
+    _set_plan_retry(store, run_id, plan,
+                    {"reason": reason, **_loop_meta(selection, mode)})
+    try:
+        plan.plan_version = int((store.get_run(run_id) or {}).get(
+            "plan_version") or plan.plan_version)
+    except Exception:
+        pass
+    _emit_plan_updated(run_id, plan, {}, reason=reason)
+    _set_snapshot_execution_mode(run_id, mode, reason, selection)
+    _emit(run_id, "harness.execution_mode",
+          {"execution_mode": mode, "reason": reason,
+           **_loop_meta(selection, mode)})
+
+
+def _model_prompt(run, plan, *, fast=False, resume_summary=""):
+    """模型用户提示：任务 + 商家上下文 + 约束 + 结论格式要求。"""
+    ctx = _context(run)
+    constraints = _constraints(run)
+    scope = plan.scope or {}
+    lines = []
+    intent = scope.get("intent") or {}
+    if intent.get("intent"):
+        lines.append(f"【意图识别】类别={intent['intent']}，"
+                     f"理由：{intent.get('rationale') or ''}")
+    if fast:
+        lines.append(
+            "本次为快速通道：用户问的是问候/能力类问题。先用一句"
+            "话说明你将如何回答，然后调用 update_plan 把计划写为"
+            "一步「直接回答」（status=in_progress），随后直接、"
+            "友好地正面回答（介绍你能帮商家做什么：选品决策、"
+            "上架物料、客服处理、热点日报、经营复盘等，带一两个"
+            "具体例子）；除 update_plan 外不要调用工具取证，不要"
+            "套业务流程。"
+            f"若你判断问题其实需要查业务数据，只输出 {_FAST_MARKER} "
+            "并简述需要查什么。")
+    else:
+        lines.append(
+            "请完成下面的商家任务，严格按三步推进：第一步先用一句话"
+            "说明你对问题的拆解理由（拆成哪几个子问题、为什么这样"
+            "拆），然后调用 update_plan 把子问题清单写入计划（初始"
+            "全部 pending）；第二步逐歩执行：每步先一句话说明意图与"
+            "判断依据再调工具取证，步状态随完成更新"
+            "（in_progress/completed）；反思补查需要调整拆解时再调 "
+            "update_plan。证据不足时换工具/换数据源/换查询补查，"
+            "不要编造数字。生成类正文（客服草稿/上架文案/报告）用 "
+            "save_draft 落库；写动作调用对应写工具生成审批提案"
+            "（不会立即执行）。")
+        if intent.get("intent") == "support":
+            lines.append(
+                "本次为客服处理：先查可用订单/物流/客服口径证据"
+                "（无单号等关键信息时在结论中明示缺口，不编造物流"
+                "状态），然后用 save_draft(kind=support_draft) 落库"
+                "回复草稿，再调用发送/建单类写工具（如 "
+                "support.create_ticket 或消息发送工具）生成审批提案；"
+                "结论须引用草稿 artifact_id 与提案 id，并说明草稿"
+                "未发送、待人工审批。")
+        elif intent.get("intent") == "selection":
+            lines.append(
+                "本次为选品决策：至少从两个独立数据源取证（如热点/"
+                "市场需求 + 货源报价/利润测算 + 店铺经营数据），"
+                "每条关键判断引用对应证据 id；单一来源不足时继续"
+                "换工具补查，穷尽后在结论中明示缺口。")
+    lines.append(f"\n【用户任务】\n{_instruction(run)}")
+    supplements = [t for t in _supplement_texts(run)[1:] if t.strip()]
+    if supplements:
+        lines.append("\n【用户补充信息】\n" + "\n".join(
+            f"- {t[:300]}" for t in supplements[-5:]))
+    sel = scope.get("selection") or {}
+    facts = []
+    if scope.get("keyword"):
+        facts.append(f"品类关键词：{scope['keyword']}")
+    if sel.get("cost_cny") is not None:
+        facts.append(f"商家成本 cost_cny={sel['cost_cny']} 元（用户提供）")
+    if sel.get("price_cny") is not None:
+        facts.append(f"商家售价 price_cny={sel['price_cny']} 元（用户提供）")
+    if ctx.get("shop_id"):
+        facts.append(f"店铺：{ctx['shop_id']}")
+    if facts:
+        lines.append("\n【已知商家参数】\n" + "\n".join(facts))
+    forbids = []
+    if not constraints.get("allow_external_send"):
+        forbids.append("不得对外发送消息（草稿落库即可，发送走审批提案）")
+    if not constraints.get("allow_purchase"):
+        forbids.append("不得下采购单")
+    if not constraints.get("allow_listing"):
+        forbids.append("不得自动上架（物料草稿交付商家确认）")
+    if constraints.get("forbidden_actions"):
+        forbids.append("禁止动作：" + "、".join(
+            str(x) for x in constraints["forbidden_actions"]))
+    if forbids:
+        lines.append("\n【约束】\n" + "\n".join(f"- {f}" for f in forbids))
+    expected = run.get("expected_artifacts") or _as_dict(
+        run.get("payload")).get("expected_artifacts")
+    if expected:
+        lines.append("\n【期望产物】" + "、".join(str(x) for x in expected))
+    if resume_summary:
+        lines.append("\n【续跑上下文】\n" + resume_summary)
+    if not fast:
+        lines.append(
+            "\n【结论格式】最终回答先直接给出结论与方向，再逐条给出"
+            "依据（每条关键判断以 [ev_xxx] 引用证据 id），最后单列"
+            "缺口与风险（无则写无）。若已生成待审批提案，在结论中"
+            "明示待审批事项。")
+    return "\n".join(lines)
+
+
+def _resume_summary(ctx, plan) -> str:
+    ev_ids = [e.get("id") for e in ctx.evidence_local if e.get("id")]
+    done = ctx.completed_steps or []
+    if not ev_ids and not done:
+        return ""
+    parts = [f"已完成步骤：{'、'.join(done) or '无'}",
+             f"已入账证据 {len(ev_ids)} 条（{', '.join(ev_ids[:10])}）"]
+    arts = [a.get("kind") for a in ctx.artifacts_local if a.get("kind")]
+    if arts:
+        parts.append(f"已生成产物：{'、'.join(arts)}")
+    parts.append("请在此基础上继续，不要重复已完成的相同取证。")
+    return "\n".join(parts)
+
+
+def _borrow_run_session(selection, run_id):
+    """SDK 传输时借出单 run 会话（意图首轮+主循环共用）；其余 None。"""
+    if not selection or selection.get("transport") != "qoder_sdk":
+        return None
+    from .agents.qoder_sdk_runner import borrow_session
+    return borrow_session(client_factory=MODEL_LOOP_CLIENT_FACTORY,
+                          run_id=run_id)
+
+
+def _run_model_path(run, store, checkpoint, selection, resume_plan=None):
+    """模型驱动路径编排：run.started → 意图识别 → 拆解/快速通道 →
+    完整循环 → 统一收尾。产出证据前模型不可用抛 _ModelLoopFallback。
+
+    丝滑度（2026-12-18 验收修复）：run.started 后立即下发
+    plan.phase 里程碑 + plan.preview 确定性草稿（首内容 ≤2s）；
+    全程 _RunHeartbeat 静默看门狗（最大静默 ≤6s）；SDK 意图采样
+    在借出会话首轮完成，与主循环同一连接。
+    """
+    import time as _time
+    run_id = run.get("id") or run.get("run_id")
+    plan = _model_plan(run, selection, resume_plan=resume_plan)
+    ctx = _Ctx(run, plan, checkpoint)
+    # 首内容快发：planning 转移后立即发 plan.phase/preview，
+    # 快照同步等 DB 写后置（实测快照+摘要计算曾吞掉 2-4s）
+    _transition(run_id, RunStatus.planning,
+                event_payload=_loop_meta(selection, "model_loop"))
+    # 入口心跳已覆盖钉版/解析慢段：复用同一心跳（直调本函数时
+    # 登记新建），停止由 _execute_run_locked 收尾统一负责，
+    # 收尾（Critic/审批建单）段同样在心跳覆盖内。
+    heartbeat = _entry_heartbeat(run_id, selection)
+    session = _borrow_run_session(selection, run_id)
+    try:
+        scope = plan.scope or {}
+        if scope.get("intent"):
+            intent = scope["intent"]
+            _emit(run_id, "intent.identified",
+                  {**intent, **_loop_meta(selection, scope.get(
+                      "execution_mode") or "model_loop")},
+                  agent_role="Supervisor")
+            _set_snapshot_execution_mode(run_id, "model_loop", "",
+                                         selection)
+            heartbeat.set_stage("model_loop", "模型执行中")
+            heartbeat.start()
+        else:
+            if not _first_content_emitted(run_id):
+                _emit_first_content(run, run_id)
+            _set_snapshot_execution_mode(run_id, "model_loop", "",
+                                         selection)
+            heartbeat.set_stage("intent", "正在识别意图")
+            heartbeat.start()
+            intent = _identify_intent(run, store, ctx, selection,
+                                      session=session)
+            plan.scope = {**scope, "intent": intent}
+            scope = plan.scope
+        if checkpoint.get("needs_input"):
+            _emit(run_id, "input.received",
+                  {"reason": "用户补充条件后模型循环续跑"})
+        if intent.get("route") == "fast_path":
+            heartbeat.set_stage("fast_path", "正在直接回答")
+            fast_plan = _model_plan(run, selection, fast=True)
+            fast_plan.scope = {**(fast_plan.scope or {}),
+                               "intent": intent}
+            _announce_plan_body(store, run, fast_plan, "fast_path",
+                                selection)
+            fctx = _Ctx(run, fast_plan, checkpoint)
+            if _execute_fast_answer(run, store, fctx, fast_plan,
+                                    selection, session=session):
+                return
+            # 模型判定需查业务数据：转完整循环（拆解后取证）
+            _emit(run_id, "harness.route",
+                  {"route": "full_loop", "reason": "模型判定需查业务数据",
+                   **_loop_meta(selection, "model_loop")})
+            _switch_model_plan(store, run, plan, "model_loop", selection,
+                               "快速通道转完整循环")
+            ctx = _Ctx(run, plan, checkpoint)
+        else:
+            _announce_plan_body(store, run, plan, "model_loop",
+                                selection)
+        heartbeat.set_stage("model_loop", "模型执行中")
+        _plan_ml, _ctx_ml, _result_ml = _execute_model_loop(
+            run, store, ctx, plan, selection, session=session)
+        heartbeat.set_stage("conclude", "正在生成结论")
+        _conclude_execution(run, _plan_ml, _ctx_ml, _result_ml)
+    finally:
+        if session is not None:
+            session.close()
+
+
+def _execute_model_loop(run, store, ctx, plan, selection, session=None):
+    """模型驱动主循环执行：返回 (plan, ctx, result) 供统一收尾。
+
+    模型在产出任何证据前不可用抛 _ModelLoopFallback（SDK 连接失败
+    时先尝试同 provider 网关 staged 传输，再回退）；中途超时/预算
+    耗尽以已有证据降级收尾（Critic 定级 partial），不伪造结论。"""
+    from .agents.mcp_tool_bridge import ModelToolBridge
+    from .agents.model_router import (ModelLoopBudget, ModelLoopControl,
+                                      ModelLoopTimeout,
+                                      ModelLoopUnavailable, make_adapter)
+    from .agents.qoder_sdk_runner import BASE_SYSTEM_PROMPT
+    run_id = run.get("id") or run.get("run_id")
+    holder: dict = {}
+
+    def step_provider():
+        bridge = holder.get("bridge")
+        if bridge is not None:
+            for s in bridge.plan_state:
+                if s.get("status") == "in_progress":
+                    return s["step_id"]
+        return ctx._current or "model_loop"
+
+    def plan_sync(steps_state):
+        bridge = holder.get("bridge")
+        existing = {s.step_id: s for s in plan.steps}
+        new_steps = []
+        for st in steps_state:
+            sid = st["step_id"]
+            step = existing.get(sid)
+            if step is None:
+                step = PlanStep(
+                    step_id=sid, title=st["title"],
+                    agent_role="Supervisor",
+                    expected_output=st["title"],
+                    side_effect=SideEffect.read)
+            else:
+                step.title = st["title"]
+            new_steps.append(step)
+        commit_step = existing.get("model_commit")
+        if commit_step is not None and commit_step not in new_steps:
+            new_steps.append(commit_step)
+        plan.steps = new_steps
+        for st in steps_state:
+            sid, status = st["step_id"], st["status"]
+            try:
+                if status == "in_progress" and \
+                        sid not in ctx.completed_steps and \
+                        ctx.step_statuses.get(sid) not in (
+                            "in_progress", "running"):
+                    ctx.begin_step(sid)
+                    ctx.step_statuses[sid] = "in_progress"
+                elif status == "completed" and \
+                        sid not in ctx.completed_steps:
+                    if ctx.step_statuses.get(sid) not in (
+                            "in_progress", "running"):
+                        ctx.begin_step(sid)
+                    ctx.end_step(sid, st["title"])
+                    ctx.step_statuses[sid] = "completed"
+            except _BudgetExceeded:
+                if bridge is not None:
+                    bridge.budget_exhausted = True
+            except (_PauseRequested, _CancelRequested):
+                if bridge is not None:
+                    bridge.control_request = "pause"
+            except _ReplanRequested:
+                pass
+        try:
+            fresh = store.get_run(run_id) or {}
+            store.set_plan(run_id, plan.model_dump(mode="json"),
+                           expected_version=int(
+                               fresh.get("version") or 1),
+                           event_payload={
+                               "reason": "model_update_plan",
+                               **_loop_meta(selection, "model_loop")})
+            plan.plan_version = int((store.get_run(run_id) or {}).get(
+                "plan_version") or plan.plan_version)
+        except Exception:
+            pass
+        _emit_plan_updated(run_id, plan, ctx.step_statuses,
+                           reason="模型更新计划")
+
+    bridge = ModelToolBridge(ctx, step_provider=step_provider,
+                             plan_sync=plan_sync)
+    holder["bridge"] = bridge
+
+    def check_control():
+        try:
+            ctx._check_control()
+        except _CancelRequested:
+            return "cancel"
+        except _PauseRequested:
+            return "pause"
+        return None
+
+    credits_box: dict = {}
+
+    def on_usage(usage):
+        usage = usage or {}
+        credits = usage.get("credits")
+        if credits is None:
+            credits = float(usage.get("cost_cny") or 0) * 100
+        credits_box["credits"] = float(credits or 0.0)
+        try:
+            store.settle_budget(
+                run_id, credits_actual=float(credits or 0.0),
+                usage={"source": "model_loop",
+                       "provider": selection.get("provider") or "",
+                       "model": selection.get("model") or "",
+                       "stream_mode": selection.get("stream_mode") or "",
+                       "transport": selection.get("transport") or ""})
+        except Exception:
+            pass
+
+    budget = _budget(run)
+    try:
+        from .config import llm_call_timeout_s
+        idle_s = float(llm_call_timeout_s())
+    except Exception:
+        idle_s = 180.0
+    try:
+        ctx.begin_step("model_loop")
+        ctx.step_statuses["model_loop"] = "in_progress"
+    except Exception:
+        pass
+    sink = LoopEventSink(run_id, step_provider, selection)
+    prompt = _model_prompt(run, plan,
+                           resume_summary=_resume_summary(ctx, plan))
+    summary, degrade_reason = None, ""
+    active_selection = selection
+    try:
+        summary = _adapter_run(active_selection, prompt, bridge, sink,
+                               check_control, on_usage,
+                               max(8, int(budget.max_steps) * 2), idle_s,
+                               session=session)
+    except ModelLoopUnavailable as e:
+        # SDK 传输不可用：同 provider 网关 staged 传输再试一次
+        gateway_sel = _gateway_variant(active_selection)
+        if gateway_sel is None or ctx.evidence_local:
+            raise _ModelLoopFallback(str(e))
+        _emit(run_id, "harness.transport_fallback",
+              {"from_transport": active_selection.get("transport"),
+               "to_transport": "gateway",
+               "stream_mode": gateway_sel.get("stream_mode"),
+               "reason": str(e)[:200],
+               **_loop_meta(gateway_sel, "model_loop")})
+        active_selection = gateway_sel
+        plan.scope = {**(plan.scope or {}),
+                      "stream_mode": gateway_sel.get("stream_mode"),
+                      "tool_protocol": gateway_sel.get("tool_protocol")}
+        _set_snapshot_execution_mode(run_id, "model_loop",
+                                     "SDK 传输不可用，网关传输接续",
+                                     gateway_sel)
+        sink = LoopEventSink(run_id, step_provider, gateway_sel)
+        try:
+            summary = _adapter_run(gateway_sel, prompt, bridge, sink,
+                                   check_control, on_usage,
+                                   max(8, int(budget.max_steps) * 2),
+                                   idle_s)
+        except ModelLoopUnavailable as e2:
+            raise _ModelLoopFallback(str(e2))
+        except ModelLoopControl as e2:
+            summary, degrade_reason = _control_outcome(e2, ctx)
+        except (ModelLoopTimeout, ModelLoopBudget) as e2:
+            degrade_reason = str(e2)
+    except ModelLoopControl as e:
+        summary, degrade_reason = _control_outcome(e, ctx)
+    except (ModelLoopTimeout, ModelLoopBudget) as e:
+        degrade_reason = str(e)
+    summary = summary or {}
+    final_text = str(summary.get("final_text")
+                     or sink.final_text or "").strip()
+    # 收尾步状态：未完成步按模型计划收尾（有证据步 completed，无证据步 degraded）
+    for s in list(plan.steps):
+        if s.step_id == "model_commit":
+            continue
+        if s.step_id not in ctx.completed_steps:
+            try:
+                if ctx.step_statuses.get(s.step_id) not in (
+                        "in_progress", "running"):
+                    ctx.begin_step(s.step_id)
+                if not ctx.step_evidence.get(s.step_id) and \
+                        s.step_id != "model_loop":
+                    ctx.mark_step_degraded(s.step_id, "本步未产出证据")
+                ctx.end_step(s.step_id, "模型循环收尾")
+            except (_PauseRequested, _CancelRequested, _BudgetExceeded):
+                pass
+            except Exception:
+                pass
+    evidence_ids = [e["id"] for e in ctx.evidence_local
+                    if e.get("id") and not e.get("is_demo")]
+    sources = _independent_sources(ctx, plan)
+    missing_items = []
+    if degrade_reason:
+        missing_items.append({"item": "完整执行",
+                              "hint": degrade_reason})
+    if evidence_ids and len(sources) < 2:
+        missing_items.append({
+            "item": "独立证据来源",
+            "hint": f"独立来源仅 {len(sources)} 个"
+                    f"（{'、'.join(sources) or '无'}），低于硬门槛 2 个；"
+                    "模型已多轮取证仍不足"})
+    if not evidence_ids:
+        missing_items.append({
+            "item": "真实证据",
+            "hint": "模型循环未产出可用证据；请按行动卡检查数据源"
+                    "连接状态后重试"})
+    max_credits = float(budget.max_credits or 0)
+    if credits_box.get("credits", 0) > max_credits > 0:
+        missing_items.append({
+            "item": "预算",
+            "hint": f"本轮 credits {credits_box['credits']:.2f} 超预算"
+                    f" {max_credits:.2f}，结论降级呈现"})
+    if not final_text:
+        final_text = ("当前无法判断：模型未给出最终结论"
+                      + (f"（{degrade_reason}）" if degrade_reason else "")
+                      + "。已尝试路线与缺口见缺口清单。")
+    claims = _claims_from_model_text(final_text, evidence_ids)
+    artifacts = []
+    art = ctx.create_artifact(
+        "model_loop", "model_conclusion",
+        {"conclusion_text": final_text, "claims": claims,
+         "model": active_selection.get("model_label") or "",
+         "stream_mode": active_selection.get("stream_mode") or "",
+         "credits": credits_box.get("credits"),
+         "tool_calls": bridge.tool_calls,
+         "degrade_reason": degrade_reason},
+        evidence_ids)
+    artifacts.append(art)
+    artifacts.extend(bridge.draft_artifacts)
+    pending = None
+    if not bridge.proposals:
+        # 无写提案：移除预置 commit 步（计划与实际执行一致）
+        if any(s.step_id == "model_commit" for s in plan.steps):
+            plan.steps = [s for s in plan.steps
+                          if s.step_id != "model_commit"]
+            try:
+                fresh = store.get_run(run_id) or {}
+                store.set_plan(run_id, plan.model_dump(mode="json"),
+                               expected_version=int(
+                                   fresh.get("version") or 1),
+                               event_payload={
+                                   "reason": "model_no_write_proposal",
+                                   **_loop_meta(active_selection,
+                                                "model_loop")})
+                plan.plan_version = int((store.get_run(run_id) or {}).get(
+                    "plan_version") or plan.plan_version)
+            except Exception:
+                pass
+            _emit_plan_updated(run_id, plan, ctx.step_statuses,
+                               reason="无写提案，移除预置写动作步")
+    if bridge.proposals:
+        for s in plan.steps:
+            if s.step_id == "model_commit":
+                s.allowed_tools = sorted({p["tool"]
+                                          for p in bridge.proposals})
+        ctx.set_step_status("model_commit", "blocked",
+                            reason="写动作等待人工审批")
+        pending = {"step_id": "model_commit",
+                   "artifact_id": bridge.proposals[0].get("artifact_id"),
+                   "action": "generic_commit",
+                   "risk_level": "medium",
+                   "resource_ref": f"model_loop:{run_id}",
+                   "resource_version": content_hash_of(
+                       [p["proposal_id"] for p in bridge.proposals])[:16],
+                   "targets": [{"tool": p["tool"], "args": p["args"],
+                                "proposal_id": p["proposal_id"]}
+                               for p in bridge.proposals]}
+    result = {"result_quality": "verified" if not missing_items else "partial",
+              "missing_items": missing_items,
+              "needs_input": ([m["item"] + "：" + m["hint"]
+                               for m in missing_items]
+                              if missing_items else None),
+              "pending_approval": pending,
+              "artifacts": artifacts,
+              "gap_diagnosis": [], "repair_attempts": [],
+              "route_outcome": None, "action_required": None,
+              "degraded_steps": list(ctx.degraded_steps),
+              "stop_reason": None if not missing_items
+              else "evidence_gap_downgraded",
+              "model_summary": summary}
+    return plan, ctx, result
+
+
+def _control_outcome(exc, ctx):
+    if exc.kind == "cancel":
+        raise _CancelRequested()
+    if exc.kind == "pause":
+        ctx._save_checkpoint()
+        raise _PauseRequested()
+    return None, "预算/步数缰绳耗尽，基于已有证据收尾"
+
+
+def _gateway_variant(selection):
+    """同 provider 的网关传输变体（SDK 不可用时接续）；无则 None。"""
+    if not selection or selection.get("transport") != "qoder_sdk":
+        return None
+    from .agents.qoder_sdk_runner import sdk_status
+    if not sdk_status().get("pat_configured"):
+        return None
+    out = dict(selection)
+    out.update({"transport": "gateway", "stream_mode": "staged",
+                "tool_protocol": "prompt_json"})
+    return out
+
+
+def _adapter_run(selection, prompt, bridge, sink, check_control,
+                 on_usage, max_turns, idle_s, session=None):
+    from .agents.model_router import make_adapter
+    from .agents.qoder_sdk_runner import BASE_SYSTEM_PROMPT
+    if selection.get("transport") == "qoder_sdk":
+        adapter = make_adapter(selection)
+        return adapter.run(
+            system_prompt=BASE_SYSTEM_PROMPT, prompt=prompt,
+            bridge=bridge, sink=sink, control_check=check_control,
+            on_usage=on_usage, max_turns=max_turns,
+            idle_timeout_s=idle_s,
+            client_factory=MODEL_LOOP_CLIENT_FACTORY, session=session)
+    client = None
+    if MODEL_GATEWAY_CLIENT_FACTORY is not None:
+        client = MODEL_GATEWAY_CLIENT_FACTORY()
+    adapter = make_adapter(selection, client=client)
+    return adapter.run(
+        system_prompt=BASE_SYSTEM_PROMPT, prompt=prompt,
+        bridge=bridge, sink=sink, control_check=check_control,
+        on_usage=on_usage, max_turns=max_turns, idle_timeout_s=idle_s)
+
+
+def _execute_fast_answer(run, store, ctx, plan, selection,
+                         session=None) -> bool:
+    """意图快速通道：模型直答（仅桥内工具），verified 收尾。
+
+    返回 True=已处理；模型判定需查业务数据（[[NEEDS_TOOLS]]）时
+    返回 False（缓冲事件不回放，标记文本不上屏），由调用方转
+    完整循环。"""
+    from .agents.mcp_tool_bridge import ModelToolBridge
+    from .agents.model_router import (ModelLoopBudget, ModelLoopControl,
+                                      ModelLoopTimeout,
+                                      ModelLoopUnavailable)
+    run_id = run.get("id") or run.get("run_id")
+    bridge = ModelToolBridge(ctx, step_provider=lambda: "direct_answer",
+                             tool_filter=set())
+
+    def check_control():
+        try:
+            ctx._check_control()
+        except _CancelRequested:
+            return "cancel"
+        except _PauseRequested:
+            return "pause"
+        return None
+
+    def on_usage(usage):
+        usage = usage or {}
+        credits = usage.get("credits")
+        if credits is None:
+            credits = float(usage.get("cost_cny") or 0) * 100
+        try:
+            store.settle_budget(
+                run_id, credits_actual=float(credits or 0.0),
+                usage={"source": "model_loop_fast_path",
+                       "provider": selection.get("provider") or "",
+                       "model": selection.get("model") or ""})
+        except Exception:
+            pass
+
+    ctx.begin_step("direct_answer")
+    ctx.step_statuses["direct_answer"] = "in_progress"
+    inner = LoopEventSink(run_id, lambda: "direct_answer", selection)
+    sink = _BufferingSink(inner)
+    try:
+        summary = _adapter_run(selection,
+                               _model_prompt(run, plan, fast=True),
+                               bridge, sink, check_control, on_usage,
+                               4, 180.0, session=session)
+    except ModelLoopControl as e:
+        if e.kind == "cancel":
+            raise _CancelRequested()
+        if e.kind == "pause":
+            ctx._save_checkpoint()
+            raise _PauseRequested()
+        return False
+    except (ModelLoopUnavailable, ModelLoopTimeout, ModelLoopBudget):
+        return False
+    final_text = str(summary.get("final_text")
+                     or sink.collect.text or "").strip()
+    if not final_text or final_text.startswith(_FAST_MARKER):
+        return False
+    sink.replay()
+    ctx.end_step("direct_answer", "已直接回答")
+    ctx.step_statuses["direct_answer"] = "completed"
+    ctx.create_artifact(
+        "direct_answer", "capability_answer",
+        {"conclusion_text": final_text, "claim_kind": "capability",
+         "model": selection.get("model_label") or "",
+         "stream_mode": selection.get("stream_mode") or "",
+         "note": "能力说明类答复：无外部证据需求，不伪造证据引用"},
+        [])
+    claims = [{"text": p[:2000], "evidence_ids": [], "level": "high",
+               "level_basis": ["能力说明类答复，无需外部证据"],
+               "claim_kind": "capability"}
+              for p in [x.strip() for x in final_text.split("\n\n")
+                        if x.strip()][:6]] or [
+        {"text": final_text[:2000], "evidence_ids": [], "level": "high",
+         "level_basis": ["能力说明类答复，无需外部证据"],
+         "claim_kind": "capability"}]
+    confidence = {"level": "high",
+                  "basis": ["能力说明类：结论为产品能力陈述，无证据需求"]}
+    receipt = _build_receipt(claims, [], [], confidence, run_id=run_id)
+    _RECEIPT_STASH[run_id] = receipt
+    _emit(run_id, "critic.completed",
+          {"passed": True, "downgraded": False, "hard_block": False,
+           "constraint_block": False, "no_cited_claims": False,
+           "risk_notes": [], "risks": [], "gaps": [],
+           "confidence": confidence,
+           "reasons": ["能力说明类答复：无证据需求，证据门禁不适用"],
+           "citation_coverage": 1.0, "citation_coverage_assertive": 1.0,
+           "challenge_count": 0, "revision_count": 0,
+           "correction_count": 0, "corrections": [], "challenges": [],
+           "independent_source_count": 0, "independent_sources": [],
+           "evidence_ids": [], "missing": [],
+           "result_quality": "verified",
+           "claim_kind": "capability",
+           **_loop_meta(selection, "fast_path")},
+          agent_role="Critic")
+    _emit_conclusion_sections(run_id, claims, [], [], "fast_path")
+    _emit(run_id, "conclusion.emitted",
+          {"status": "concluded", "verdict": "verified",
+           "quality": "verified", "confidence": confidence,
+           "evidence_ids": [],
+           "claims": claims, "gaps": [], "risks": [],
+           "receipt": receipt, "citation_coverage_assertive": 1.0,
+           "independent_source_count": 0, "missing": [],
+           "result_quality": "verified", "claim_kind": "capability",
+           "stop_reason": None, **_loop_meta(selection, "fast_path")},
+          agent_role="Critic")
+    _complete(run_id, "verified",
+              extra={**_loop_meta(selection, "fast_path"),
+                     "claim_kind": "capability",
+                     "completed_steps": ctx.completed_steps})
+    return True
+
+
+_RUN_EXEC_LOCKS: dict = {}
+_RUN_EXEC_LOCKS_GUARD = threading.Lock()
+
+
+def _run_exec_lock(run_id: str):
+    with _RUN_EXEC_LOCKS_GUARD:
+        return _RUN_EXEC_LOCKS.setdefault(run_id, threading.Lock())
+
+
 def execute_run(run_id: str) -> None:
     """协调器入口：规划→执行→Critic→审批/完成（可重入恢复）。
 
-    令牌生命周期与运行绑定：运行进入终态（completed/failed/cancelled）
-    后注销取消令牌——注册表中的已取消令牌不得泄漏给同 id 的后续运行
-    （register_run 的「不重置已发取消」只服务于取消先于启动的竞态）。
-    waiting_approval/paused 等非终态保留令牌，恢复时继续沿用。
+    同一 run 同进程单飞：协调器 worker 与直调入口并发时串行化，
+    后到者等前者收尾后按最新状态续跑/返回（跨进程仍由租约 fencing
+    守卫）。令牌生命周期与运行绑定：运行进入终态（completed/
+    failed/cancelled）后注销取消令牌——注册表中的已取消令牌不得
+    泄漏给同 id 的后续运行（register_run 的「不重置已发取消」只
+    服务于取消先于启动的竞态）。waiting_approval/paused 等非终态
+    保留令牌，恢复时继续沿用。
     """
+    with _run_exec_lock(run_id):
+        _execute_run_locked(run_id)
+
+
+def _execute_run_locked(run_id: str) -> None:
     try:
         _execute_run_impl(run_id)
     finally:
+        _stop_entry_heartbeat(run_id)
         try:
             fresh = _store().get_run(run_id) or {}
             if _status(fresh) in (RunStatus.completed, RunStatus.cancelled,
                                   RunStatus.failed):
+                _FIRST_CONTENT_EMITTED.discard(run_id)
+                with _LAST_EVENT_LOCK:
+                    _LAST_EVENT.pop(run_id, None)
                 from . import agent_cancel
                 agent_cancel.unregister_run(run_id)
         except Exception:
@@ -5136,16 +6842,16 @@ def _execute_run_impl(run_id: str) -> None:
                         RunStatus.failed):
         return
     checkpoint = _load_checkpoint(store, run_id)
-    _write_model_snapshot(store, run)
-    # Steer 规划边界：执行入口先应用待转向消息（重规划点吸收）
-    try:
-        if hasattr(store, "apply_pending_steers"):
-            applied = store.apply_pending_steers(run_id, boundary="planning")
-            if applied and not checkpoint.get("pending_action"):
-                checkpoint["needs_input"] = checkpoint.get("needs_input") or \
-                    "steer_applied"
-    except Exception:
-        pass
+
+    # 入口心跳全程覆盖：首内容/钉版/模型解析/规划/执行/收尾任一
+    # 慢段静默达阈值即发 message.status（真实阶段+等待秒数），
+    # 最大静默 ≤6s 基线不依赖各慢段自身耗时。阶段随编排更新。
+    _hb = _entry_heartbeat(run_id)
+    if _hb is not None:
+        if checkpoint.get("pending_action"):
+            _hb.set_stage("commit", "正在执行已批准动作")
+        else:
+            _hb.set_stage("intent", "正在识别意图")
 
     # 审批恢复：有待执行动作时按审批结论推进
     pending_action = checkpoint.get("pending_action")
@@ -5205,9 +6911,97 @@ def _execute_run_impl(run_id: str) -> None:
                       stop_reason="budget_exceeded")
         return
 
+    # 首内容快发（2026-12-18 验收修复）：新 run 在慢段（版本钉住
+    # 约 1.5s + 模型解析约 1.3s）之前先发 plan.phase/preview，
+    # 后续路径去重；快照/钉版/steer 等簿记随后补齐。
+    _plan_data_early = _as_dict(run.get("plan") or run.get("plan_json"))
+    if not _plan_data_early:
+        _emit_first_content(run, run_id)
+    _write_model_snapshot(store, run)
+    _pin_run_versions(run_id)
+    # Steer 规划边界：执行入口先应用待转向消息（重规划点吸收）
+    try:
+        if hasattr(store, "apply_pending_steers"):
+            applied = store.apply_pending_steers(run_id, boundary="planning")
+            if applied and not checkpoint.get("pending_action"):
+                checkpoint["needs_input"] = checkpoint.get("needs_input") or \
+                    "steer_applied"
+    except Exception:
+        pass
+
+    # 模型驱动主循环（model-driven-harness）：统一模型路由解析所选
+    # 模型（默认 Qoder SDK，可切换其他 provider）；三段顺序：意图
+    # 识别 → 问题拆解（update_plan）→ 逐歩取证循环。所选模型产出
+    # 证据前不可用时回退规划路径并即时标注 plan_fallback；模型计划
+    # 恢复（暂停/补充后重入）沿模型循环续跑。
+    _selection = _resolve_loop_selection(run)
+    if _hb is not None:
+        _hb.set_selection(_selection)
+    _ml_reason = str(_selection.get("reason") or "")
+    if _selection.get("runnable"):
+        _ml_mode = "model_loop"
+    elif _selection.get("provider"):
+        _ml_mode = "plan_fallback"
+        if not _ml_reason:
+            _ml_reason = "所选模型未完成配置"
+    else:
+        _ml_mode = "plan"
+    _force_replan = False
+    _existing_plan = None
+    if _plan_data_early:
+        try:
+            _existing_plan = Plan.model_validate(_plan_data_early)
+        except Exception:
+            _existing_plan = None
+    _resume_model = bool(
+        _existing_plan is not None
+        and (_existing_plan.scope or {}).get("execution_mode")
+        in ("model_loop", "fast_path")
+        and _ml_mode == "model_loop")
+    if _resume_model and not checkpoint.get("pending_action") and \
+            "model_commit" in (checkpoint.get("completed_steps") or []):
+        # 写动作已由审批引擎执行并落完成点：结论已在审批前发出，
+        # 续跑直接收尾，不重跑模型循环（防重复提案/重复执行）
+        _complete(run_id, run.get("result_quality") or "verified",
+                  extra={**_loop_meta(_selection, "model_loop"),
+                         "commit_executed": True})
+        return
+    if (_existing_plan is None and _ml_mode == "model_loop"
+            and not checkpoint.get("needs_input")) or _resume_model:
+        try:
+            _run_model_path(
+                run, store, checkpoint, _selection,
+                resume_plan=_existing_plan if _resume_model else None)
+            return
+        except _PauseRequested:
+            _transition(run_id, RunStatus.paused)
+            return
+        except _CancelRequested:
+            _transition(run_id, RunStatus.cancelled,
+                        event_payload={"note": "模型循环取消，迟到结果仅记录"})
+            return
+        except _BudgetExceeded:
+            _complete(run_id, ResultQuality.partial.value,
+                      stop_reason="budget_exceeded")
+            return
+        except _ModelLoopFallback as _fb:
+            _ml_mode, _ml_reason = "plan_fallback", str(_fb)
+            _force_replan = True
+            run = store.get_run(run_id) or run
+            checkpoint = _load_checkpoint(store, run_id)
+    if _ml_mode == "plan_fallback":
+        # 回退即时下发（不等终态）：事件 + 快照 execution_mode 同步
+        _set_snapshot_execution_mode(run_id, "plan_fallback", _ml_reason,
+                                     _selection)
+        _emit(run_id, "harness.fallback",
+              {"from": "model_loop", "to": "plan",
+               "execution_mode_reason": _ml_reason,
+               "note": "所选模型不可用，已回退既有规划路径执行",
+               **_loop_meta(_selection, "plan_fallback")})
+
     # 规划阶段
     plan_data = _as_dict(run.get("plan") or run.get("plan_json"))
-    if plan_data:
+    if plan_data and not _force_replan:
         try:
             plan = Plan.model_validate(plan_data)
         except Exception:
@@ -5215,9 +7009,36 @@ def _execute_run_impl(run_id: str) -> None:
     else:
         plan = None
     if plan is None:
-        _transition(run_id, RunStatus.planning)
+        _transition(run_id, RunStatus.planning,
+                    event_payload=({"execution_mode": "plan_fallback",
+                                    "execution_mode_reason": _ml_reason,
+                                    "model": _selection.get(
+                                        "model_label") or "",
+                                    "stream_mode": _selection.get(
+                                        "stream_mode") or ""}
+                                   if _ml_mode == "plan_fallback"
+                                   else None))
+        # 第一步·意图识别（规划路径：模型不可用，规则回退标注）
+        _rule_intent_out = _rule_intent(_instruction(run))
+        _emit(run_id, "intent.identified",
+              {**_rule_intent_out,
+               "execution_mode": "plan_fallback"
+               if _ml_mode == "plan_fallback" else "rule",
+               "model": _selection.get("model_label") or "",
+               "stream_mode": _selection.get("stream_mode") or ""},
+              agent_role="Supervisor")
+        if _hb is not None:
+            _hb.set_stage("planning", "正在规划")
         try:
             plan = build_plan(run)
+            plan.scope = {**(plan.scope or {}),
+                          "intent": _rule_intent_out}
+            if _ml_mode == "plan_fallback":
+                plan.scope = {**(plan.scope or {}),
+                              "execution_mode": "plan_fallback",
+                              "execution_mode_reason": _ml_reason,
+                              "llm_fallback_reason": _ml_reason,
+                              "plan_fallback_from": "model_loop"}
         except _CancelRequested:
             _transition(run_id, RunStatus.cancelled,
                         event_payload={"note": "规划期收到取消，迟到结果不触发写动作"})
@@ -5399,6 +7220,8 @@ def _execute_run_impl(run_id: str) -> None:
                          "independent_sources": _sources,
                          "evidence_ids": _evidence_ids})
         return
+    if _hb is not None:
+        _hb.set_stage("executing", "正在执行任务")
     try:
         loop_kind = (plan.scope or {}).get("loop")
         if loop_kind == "A":
@@ -5515,6 +7338,15 @@ def _execute_run_impl(run_id: str) -> None:
                       extra={"completed_steps": ctx.completed_steps})
             return
 
+    _conclude_execution(run, plan, ctx, result)
+
+
+def _conclude_execution(run, plan, ctx, result) -> None:
+    """执行收尾统一尾巴：Critic → 降级/跳过标记 → 证据缺口处置 →
+    待审批建单/快速判定/会话授权 → 完成回执。规划路径与模型驱动
+    路径共用同一收尾语义（终态 verified/partial 口径不变）。"""
+    run_id = ctx.run_id
+    store = _store()
     critic = _run_critic(run, plan, ctx, result)
     quality = critic["quality"]
 
@@ -5536,9 +7368,14 @@ def _execute_run_impl(run_id: str) -> None:
                            reason=result.get("skip_reason")
                            or "前序结论决定跳过")
 
-    if result.get("needs_input"):
+    if result.get("needs_input") and not (
+            result.get("pending_approval")
+            and critic.get("evidence_ids")):
         # 不中断：证据缺口按推荐立即以 partial 降级结论收尾（Critic
         # 已发分节结论+回执），问题卡保留为可改入口，补充后新一轮续跑。
+        # 例外：已有待审批写动作且结论带引用证据时，缺口（如预算
+        # 超限）不得吞掉审批建单——落到下方审批尾巴，审批卡即
+        # 用户触点，缺口随结论明示（2026-12-18 验收修复）。
         out = _raise_clarification(
             run_id, result["needs_input"],
             missing_items=result.get("missing_items"),

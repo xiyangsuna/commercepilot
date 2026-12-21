@@ -187,37 +187,6 @@ def _pin_versions(run_id):
            {"versions": versions}, node="versioning")
     return versions
 
-def run_team(goal: str, market="all"):
-    graph=get_graph()
-    run_id=f"run-{uuid.uuid4().hex[:10]}"; thread_id=f"thread-{uuid.uuid4().hex[:10]}"
-    created=datetime.now(timezone.utc).isoformat()
-    versions=_pin_versions(run_id)
-    route=route_goal(goal)
-    init={"run_id":run_id,"thread_id":thread_id,"goal":goal,"market":market,"route":route,"steps":[],"conclusions":{},"approvals":[],"status":"running","keyword":goal}
-    config={"configurable":{"thread_id":thread_id}}
-    result=graph.invoke(init, config)
-    snap=graph.get_state(config)
-    interrupted = bool(snap.next) or "__interrupt__" in result
-    state=dict(snap.values) if snap.values else result
-    approvals=state.get("approvals",[])
-    status="awaiting_approval" if interrupted else "completed"
-    conclusions=dict(state.get("conclusions",{}))
-    conclusions.setdefault("hotspots",[]); conclusions.setdefault("brands",[]); conclusions.setdefault("selection",[]); conclusions.setdefault("support",{})
-    conclusions["summary"]=_summary(state)
-    _trace_steps(run_id, state.get("steps",[]))
-    if interrupted:
-        _trace(run_id, "approval_requested", "Supervisor",
-               {"approvals":[a for a in approvals if a.get("status")=="pending"],
-                "message":"等待人工审批"}, node="approval")
-    else:
-        _trace(run_id, "run_completed", "Supervisor", {"status":status}, node="approval")
-    payload={"run_id":run_id,"goal":goal,"market":market,"status":status,"engine_mode":engine_mode(),"executor":executor_name(),
-             "steps":state.get("steps",[]),"conclusions":conclusions,"approvals":approvals,
-             "versions":versions,
-             "trace_id":run_id,"thread_id":thread_id,"created_at":created}
-    db.save_run(run_id, thread_id, goal, status, payload, created)
-    return payload
-
 def resume_team(run_id: str, decision: str):
     payload=db.get_run(run_id)
     if not payload: return None

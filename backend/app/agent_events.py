@@ -468,34 +468,13 @@ def emit_in_txn(c, run_id, type, payload=None, *, step_id=None,
     BEGIN IMMEDIATE）。供 agent_run_store.transition 等同事务复用。
     事件登记 pending，commit 后由调用方 publish_pending 发布。
     """
-    if is_postgres():
-        # 原子递增分配 seq：UPDATE 行锁串行化，不依赖先行 SELECT 锁的可见性；
-        # 插入失败时同事务回滚，递增一并撤销，不产生空洞。
-        row = c.execute(
-            "UPDATE runs SET last_event_seq=COALESCE(last_event_seq,0)+1"
-            " WHERE run_id=? RETURNING last_event_seq, task_id, attempt_id",
-            (run_id,)).fetchone()
-        if row is None:
-            raise KeyError(f"run 不存在: {run_id}")
-        seq = int(row[0])
-        task_id, run_attempt = row[1] or "", row[2] or ""
-    else:
-        row = c.execute(
-            "SELECT last_event_seq, task_id, attempt_id FROM runs"
-            " WHERE run_id=?", (run_id,)).fetchone()
-        if row is None:
-            raise KeyError(f"run 不存在: {run_id}")
-        seq = int(row[0] or 0) + 1
-        task_id, run_attempt = row[1] or "", row[2] or ""
-        c.execute("UPDATE runs SET last_event_seq=? WHERE run_id=?",
-                  (seq, run_id))
     event = {
         "schema_version": 1,
         "event_id": f"evt_{uuid.uuid4().hex}",
-        "seq": seq,
-        "task_id": task_id,
+        "seq": 0,
+        "task_id": "",
         "run_id": run_id,
-        "attempt_id": attempt_id or run_attempt,
+        "attempt_id": attempt_id or "",
         "step_id": step_id,
         "agent_role": agent_role,
         "type": type,
@@ -504,12 +483,51 @@ def emit_in_txn(c, run_id, type, payload=None, *, step_id=None,
             type, enrich_reasoning_refs(c, run_id, type, payload),
             run_id)),
     }
-    c.execute(
-        "INSERT INTO agent_run_events(id, run_id, seq, schema_version, type,"
-        " step_id, agent_role, attempt_id, payload_json, occurred_at)"
-        " VALUES(?,?,?,?,?,?,?,?,?,?)",
-        (event["event_id"], run_id, seq, 1, type, step_id, agent_role,
-         event["attempt_id"], _dumps(event["payload"]), event["occurred_at"]))
+    if is_postgres():
+        # seq 分配 + 事件插入合并为单条 CTE 语句：UPDATE 行锁串行化
+        # 分配（不依赖先行 SELECT 锁的可见性），语句原子、插入失败
+        # 时递增一并回滚不产生空洞。原 UPDATE+INSERT 两语句使持锁
+        # 窗口跨一次往返，并行 emit（路线探针/心跳/工具线程）在
+        # 负载下排队放大；单语句后持锁只剩语句本身。
+        row = c.execute(
+            "WITH u AS (UPDATE runs"
+            " SET last_event_seq=COALESCE(last_event_seq,0)+1"
+            " WHERE run_id=? RETURNING last_event_seq, task_id,"
+            " attempt_id),"
+            " ins AS (INSERT INTO agent_run_events(id, run_id, seq,"
+            " schema_version, type, step_id, agent_role, attempt_id,"
+            " payload_json, occurred_at)"
+            " SELECT ?, ?, u.last_event_seq, 1, ?, ?, ?,"
+            " COALESCE(NULLIF(?,''), u.attempt_id, ''), ?, ? FROM u"
+            " RETURNING seq, attempt_id)"
+            " SELECT ins.seq, u.task_id, ins.attempt_id FROM ins, u",
+            (run_id, event["event_id"], run_id, type, step_id,
+             agent_role, attempt_id or "",
+             _dumps(event["payload"]), event["occurred_at"])).fetchone()
+        if row is None:
+            raise KeyError(f"run 不存在: {run_id}")
+        event["seq"] = int(row[0])
+        event["task_id"] = row[1] or ""
+        event["attempt_id"] = row[2] or ""
+    else:
+        row = c.execute(
+            "SELECT last_event_seq, task_id, attempt_id FROM runs"
+            " WHERE run_id=?", (run_id,)).fetchone()
+        if row is None:
+            raise KeyError(f"run 不存在: {run_id}")
+        seq = int(row[0] or 0) + 1
+        event["seq"] = seq
+        event["task_id"] = row[1] or ""
+        event["attempt_id"] = attempt_id or (row[2] or "")
+        c.execute("UPDATE runs SET last_event_seq=? WHERE run_id=?",
+                  (seq, run_id))
+        c.execute(
+            "INSERT INTO agent_run_events(id, run_id, seq, schema_version,"
+            " type, step_id, agent_role, attempt_id, payload_json,"
+            " occurred_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (event["event_id"], run_id, seq, 1, type, step_id, agent_role,
+             event["attempt_id"], _dumps(event["payload"]),
+             event["occurred_at"]))
     _pending.setdefault(id(c), (c, []))[1].append(event)
     return event
 
@@ -534,9 +552,10 @@ def emit(run_id, type, payload=None, *, step_id=None, agent_role=None,
         c = db.conn()
         try:
             _begin_immediate(c)
-            if is_postgres():
-                c.execute("SELECT run_id FROM runs WHERE run_id=? FOR UPDATE",
-                          (run_id,)).fetchone()
+            # PG 不再先 SELECT FOR UPDATE：emit_in_txn 的
+            # UPDATE...RETURNING 本身即行锁串行化 seq 分配，
+            # 先行 SELECT 只是多一次往返且拉长持锁窗口（并行
+            # emit 排队放大）；SQLite 仍靠 BEGIN IMMEDIATE。
             event = emit_in_txn(c, run_id, type, payload, step_id=step_id,
                                 agent_role=agent_role, attempt_id=attempt_id)
             c.commit()
@@ -563,9 +582,6 @@ def emit(run_id, type, payload=None, *, step_id=None, agent_role=None,
         c = db.conn()
         try:
             _begin_immediate(c)
-            if is_postgres():
-                c.execute("SELECT run_id FROM runs WHERE run_id=? FOR UPDATE",
-                          (run_id,)).fetchone()
             emit_in_txn(c, run_id, "run.degraded",
                         {"phase": "event_write",
                          "failed_event_type": type,

@@ -1,66 +1,66 @@
 {
-  "generated_at": "2026-12-17T18:07:24.433494+00:00",
+  "generated_at": "2026-12-18T13:42:08.291458+00:00",
   "source": "backend/tests/test_agent_codex_workbench.py",
   "metrics": [
     {
       "name": "core_read_p95_ms",
       "threshold": "p95 ≤ 200",
-      "measured": 159.2,
+      "measured": 139.2,
       "unit": "ms",
       "passed": true,
-      "measured_at": "2026-12-17T18:07:14.081612+00:00",
+      "measured_at": "2026-12-18T13:41:57.679456+00:00",
       "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），流式为注入的 mock stream_transport（无真实 LLM Key）",
-      "note": "TestClient 本地探针 n=12，min=51.3 max=159.2"
+      "note": "TestClient 本地探针 n=12，min=77.7 max=139.2"
     },
     {
       "name": "event_visible_p95_ms",
       "threshold": "p95 ≤ 1000",
-      "measured": 159.5,
+      "measured": 217.4,
       "unit": "ms",
       "passed": true,
-      "measured_at": "2026-12-17T18:07:14.081622+00:00",
+      "measured_at": "2026-12-18T13:41:57.679465+00:00",
       "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），流式为注入的 mock stream_transport（无真实 LLM Key）",
-      "note": "TestClient 本地探针 n=8，min=108.6 max=159.5"
+      "note": "TestClient 本地探针 n=8，min=95.8 max=217.4"
     },
     {
       "name": "steer_apply_latency_ms",
       "threshold": "p95 ≤ 1000",
-      "measured": 689,
+      "measured": 626,
       "unit": "ms",
       "passed": true,
-      "measured_at": "2026-12-17T18:02:40.997444+00:00",
+      "measured_at": "2026-12-18T13:36:58.888089+00:00",
       "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），流式为注入的 mock stream_transport（无真实 LLM Key）",
       "note": "steer.received→steer.applied 事件时间差（进程内边界应用）"
     },
     {
       "name": "stream_first_token_latency_ms",
       "threshold": "实测记录（mock 流）",
-      "measured": 91,
+      "measured": 74,
       "unit": "ms",
       "passed": true,
-      "measured_at": "2026-12-17T18:03:39.859355+00:00",
+      "measured_at": "2026-12-18T13:38:09.450591+00:00",
       "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），流式为注入的 mock stream_transport（无真实 LLM Key）",
       "note": "message.status(started)→首个 message.delta 事件时间差；client 侧 first_token_latency_ms=20"
     },
     {
       "name": "task_accept_p95_ms",
       "threshold": "p95 ≤ 1000",
-      "measured": 924.9,
+      "measured": 980.1,
       "unit": "ms",
       "passed": true,
-      "measured_at": "2026-12-17T18:07:14.081574+00:00",
+      "measured_at": "2026-12-18T13:41:57.679405+00:00",
       "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），流式为注入的 mock stream_transport（无真实 LLM Key）",
-      "note": "TestClient 本地探针 n=12，min=291.5 max=924.9"
+      "note": "TestClient 本地探针 n=12，min=291.2 max=980.1"
     },
     {
       "name": "threads_list_p95_ms",
       "threshold": "p95 ≤ 1000",
-      "measured": 87.6,
+      "measured": 313.2,
       "unit": "ms",
       "passed": true,
-      "measured_at": "2026-12-17T18:07:14.081597+00:00",
+      "measured_at": "2026-12-18T13:41:57.679427+00:00",
       "environment": "pytest TestClient + 隔离测试库（SQLite tmp / PG 测试 schema），流式为注入的 mock stream_transport（无真实 LLM Key）",
-      "note": "TestClient 本地探针 n=12，min=36.4 max=87.6"
+      "note": "TestClient 本地探针 n=12，min=35.8 max=313.2"
     }
   ]
 }

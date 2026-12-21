@@ -1118,6 +1118,11 @@ def run_selection_research(run: dict, plan, ctx) -> dict:
                                     {x["item"] for x in missing}]
     if _all_missing:
         _quality = "partial"
+        # 证据依据缺项（真实价格/成本/独立来源）时降级结论先行
+        # 收尾：deliver 交付审批不得由降级结论驱动（草稿产物已
+        # 产出可见）；补充成本/售价后新一轮复评再建审批。路线
+        # 绕行补齐依据时由 supervisor 恢复 pending。
+        pending = None
     action_required = (build_action_required(gaps, repair_attempts,
                                              _all_missing)
                        if _all_missing else None)

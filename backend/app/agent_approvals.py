@@ -344,6 +344,38 @@ def _default_writer(approval: dict, action: dict,
     if kind in ("write_station_draft", "station_draft") \
             or tool == "station.write_draft":
         return lambda: _write_station_draft(approval, action, artifact)
+    # 通用写动作（模型驱动提案/通用 commit）：targets 逐个经工具网关
+    # 以 approved=True 真实执行；幂等键与 supervisor call_tool 同口径
+    # （agent_loops.idem_key），审批引擎与续跑路径不双执行。
+    targets = action.get("targets") or []
+    if targets and all(isinstance(t, dict) and t.get("tool")
+                       for t in targets):
+        def _generic_writer():
+            from .agent_loops import idem_key
+            from .tools_robust import execute_tool
+            run_id = approval.get("run_id")
+            step_id = approval.get("step_id") or ""
+            receipts = []
+            for t in targets:
+                targs = dict(t.get("args") or {})
+                res = execute_tool(
+                    t["tool"], agent="Supervisor", run_id=run_id,
+                    step_id=step_id, approved=True,
+                    idempotency_key=idem_key(run_id, step_id,
+                                             t["tool"], targs),
+                    **targs)
+                receipts.append({"tool": t["tool"],
+                                 "status": res.status,
+                                 "error": res.error or None})
+                if not res.ok:
+                    raise RuntimeError(
+                        f"写工具 {t['tool']} 执行失败："
+                        f"{str(res.error)[:200]}")
+            return {"receipts": receipts,
+                    "business_ref": {"type": "generic_commit",
+                                     "tools": [t["tool"]
+                                               for t in targets]}}
+        return _generic_writer
     return None
 
 

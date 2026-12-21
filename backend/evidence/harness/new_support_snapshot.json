@@ -1,0 +1,927 @@
+{
+ "run_id": "run_8f3f796b0bc14d09",
+ "task_id": "task_89091ad097964a0b",
+ "thread_id": "task_89091ad097964a0b",
+ "turn_index": 1,
+ "parent_run_id": null,
+ "attempt_id": "attempt_1",
+ "goal": "客户说快递三天没到怎么回",
+ "run_status": "completed",
+ "result_quality": "verified",
+ "approval_status": "not_required",
+ "execution_status": "not_requested",
+ "stop_reason": null,
+ "version": 6,
+ "plan_version": 2,
+ "plan": {
+  "goal": "为“快递三天没到”的客户拟定可直接使用的客服回复，不对外发送消息。",
+  "success_criteria": [
+   "先表达理解和歉意，再说明核查物流的下一步",
+   "区分发货后三天未到与超过承诺时效三天",
+   "不编造物流状态，不承诺未经确认的到货时间或赔付",
+   "信息不足时提供不依赖物流结论的临时回复",
+   "子问题覆盖：客户说快递三天没到怎么回"
+  ],
+  "scope": {
+   "loop": "generic",
+   "assumptions": [
+    {
+     "key": "time_range",
+     "label": "时间范围默认近 7 天",
+     "assumed": true
+    },
+    {
+     "key": "market",
+     "label": "市场默认国内外双源（both）",
+     "assumed": true
+    }
+   ],
+   "execution_mode": "llm",
+   "plan_rationale": "LLM 结构化规划并通过服务端授权校验；执行中逐工具取证、步末反思与 Critic 门禁后才出结论",
+   "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+   "thinking": {
+    "complexity": {
+     "level": "standard",
+     "sub_questions": [
+      {
+       "text": "客户说快递三天没到怎么回",
+       "domains": [
+        "general"
+       ]
+      }
+     ],
+     "domains": [],
+     "sub_question_count": 1,
+     "vague": true,
+     "expected_step_range": [
+      3,
+      7
+     ]
+    },
+    "pre_issues": [
+     {
+      "kind": "orphan_step",
+      "severity": "low",
+      "step_id": "s3",
+      "detail": "步骤 s3 产出无人消费"
+     },
+     {
+      "kind": "sub_question_uncovered",
+      "severity": "high",
+      "detail": "子问题未覆盖：客户说快递三天没到怎么回（缺域 general）"
+     }
+    ],
+    "improvement_actions": [
+     "add_step:hotspot_scan"
+    ],
+    "coverage_ratio": 1.0,
+    "granularity_fit": true,
+    "parallel_groups": [
+     [
+      "s1",
+      "hotspot_scan"
+     ],
+     [
+      "s2"
+     ],
+     [
+      "s3"
+     ]
+    ],
+    "parallel_opportunities": [
+     [
+      "s1",
+      "hotspot_scan"
+     ]
+    ],
+    "issues": [
+     {
+      "kind": "orphan_step",
+      "severity": "low",
+      "step_id": "s3",
+      "detail": "步骤 s3 产出无人消费"
+     },
+     {
+      "kind": "orphan_step",
+      "severity": "low",
+      "step_id": "hotspot_scan",
+      "detail": "步骤 hotspot_scan 产出无人消费"
+     }
+    ],
+    "passed": true
+   },
+   "parallel_groups": [
+    [
+     "s1",
+     "hotspot_scan"
+    ],
+    [
+     "s2"
+    ],
+    [
+     "s3"
+    ]
+   ],
+   "evidence_chain_plan": {
+    "s1": {
+     "consumes_from_steps": [],
+     "consumes_kinds": [],
+     "produces_kinds": []
+    },
+    "s2": {
+     "consumes_from_steps": [
+      "s1"
+     ],
+     "consumes_kinds": [],
+     "produces_kinds": []
+    },
+    "s3": {
+     "consumes_from_steps": [
+      "s1",
+      "s2"
+     ],
+     "consumes_kinds": [],
+     "produces_kinds": []
+    },
+    "hotspot_scan": {
+     "consumes_from_steps": [],
+     "consumes_kinds": [],
+     "produces_kinds": [
+      "demand_signal"
+     ]
+    }
+   },
+   "memory_citations": [
+    {
+     "memory_id": "mmem_e04d8c10d4874b33",
+     "category": "conclusion",
+     "category_label": "结论",
+     "content": "客服回复草稿：您好，理解香味太浓会影响您的使用体验。建议您先暂停使用香薰，在安全停车后适当开窗通风；如果产品支持调节，可以按说明调低散香强度。若仍有不适，请停止使用。方便告诉我们您购买的是哪款香薰吗？我们会根据具体款式为您提供进一步建议。；热点需求证据清单；support_draft 话术草稿（引用上游证据，不对外发送）；产物 research_report；产物 support_draft",
+     "value": {
+      "key": "顾客问车载香薰味道太浓怎么办，帮我写客服回复"
+     },
+     "score": 0.0833,
+     "source_run_id": "run_1a78f61579a14b21",
+     "source_thread_id": "task_f566116a6f884017",
+     "source_kind": "verified",
+     "created_at": "2026-12-17T16:54:44.891877+00:00",
+     "basis": "任务结论沉淀（证据见来源运行）",
+     "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+    },
+    {
+     "memory_id": "mmem_2bfd0589f1ac4c36",
+     "category": "conclusion",
+     "category_label": "结论",
+     "content": "一版可供审核的中文回复草稿；信息未补齐时采用中性表达与占位符，不承诺未经确认的时效或补偿；审核后的客服回复草稿及待补充字段，确认语气得体、无虚构事实或越权承诺，标注仅供审核、未发送；产物 research_report",
+     "value": {
+      "key": "最近有客户反馈发货慢，帮我生成一版客服安抚回复草稿，先不要发送"
+     },
+     "score": 0.0833,
+     "source_run_id": "run_123bafee230c4712",
+     "source_thread_id": "task_01dba29f8234493f",
+     "source_kind": "verified",
+     "created_at": "2026-12-16T09:08:00.676658+00:00",
+     "basis": "任务结论沉淀（证据见来源运行）",
+     "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+    },
+    {
+     "memory_id": "mmem_307d9c8073df430b",
+     "category": "category",
+     "category_label": "类目",
+     "content": "主营类目：报告和商品草稿",
+     "value": {
+      "key": "主营类目",
+      "category_name": "报告和商品草稿"
+     },
+     "score": 0.05,
+     "source_run_id": "run_b25cd9516cba4a56",
+     "source_thread_id": "task_757e078054c54182",
+     "source_kind": "verified",
+     "created_at": "2026-12-18T04:50:48.442691+00:00",
+     "basis": "规则提取（商家类目）",
+     "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+    },
+    {
+     "memory_id": "mmem_fd34c42a62fe4324",
+     "category": "cost",
+     "category_label": "成本",
+     "content": "毛利率为 35%",
+     "value": {
+      "key": "毛利率",
+      "amount": 35,
+      "unit": "%"
+     },
+     "score": 0.05,
+     "source_run_id": null,
+     "source_thread_id": null,
+     "source_kind": "correction",
+     "created_at": "2026-12-16T07:32:41.015331+00:00",
+     "basis": "运营端手动录入（商家确认）",
+     "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+    },
+    {
+     "memory_id": "mmem_28c8fe92182047ad",
+     "category": "cost",
+     "category_label": "成本",
+     "content": "进价为 12.5元",
+     "value": {
+      "key": "进价",
+      "amount": 12.5,
+      "unit": "元"
+     },
+     "score": 0.05,
+     "source_run_id": null,
+     "source_thread_id": null,
+     "source_kind": "correction",
+     "created_at": "2026-12-16T07:31:05.393340+00:00",
+     "basis": "运营端手动录入（商家确认）",
+     "note": "记忆为上下文引用（非业务证据），结论证据仍需真实数据源"
+    }
+   ],
+   "memory_conflicts": [
+    {
+     "memory_id": "mmem_e04d8c10d4874b33",
+     "superseded_memory_id": "mmem_a8e92f1c76474c99",
+     "old_content": "一段简短回复：先表达理解，建议暂时取下香薰并适当通风；仅在产品支持时建议调低散香强度，同时询问产品类型及是否有不适。不建议自行稀释或拆解。；热点需求证据清单；确认回复安全、自然且无未经核实的操作或售后承诺，输出供用户复制的最终客服话术，不调用外部发送工具。；产物 research_report",
+     "old_created_at": "2026-12-17T16:16:51.628629+00:00",
+     "new_content": "客服回复草稿：您好，理解香味太浓会影响您的使用体验。建议您先暂停使用香薰，在安全停车后适当开窗通风；如果产品支持调节，可以按说明调低散香强度。若仍有不适，请停止使用。方便告诉我们您购买的是哪款香薰吗？我们会根据具体款式为您提供进一步建议。；热点需求证据清单；support_draft 话术草稿（引用上游证据，不对外发送）；产物 research_report；产物 support_draft",
+     "new_created_at": "2026-12-17T16:54:44.891877+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_e04d8c10d4874b33",
+     "superseded_memory_id": "mmem_c8308a4ec2904641",
+     "old_content": "客服回复草稿：您好，香味太浓确实会影响乘车体验，建议您先暂停使用香薰，并在安全停车后适当开窗通风。如果产品支持浓度调节，可以按说明书调低档位。方便告诉我们这款香薰的类型或型号吗？我们再帮您确认具体的调整方法。如果已经出现头晕、恶心等不适，请停止使用；症状持续或出现呼吸困难时，请及时就医。；热点需求证据清单；可直接复制的最终回复草稿；确认无未经核实的产品功能、售后承诺或不安全操作建议，且未对外发送。；产物 research_report",
+     "old_created_at": "2026-12-17T11:37:07.945523+00:00",
+     "new_content": "客服回复草稿：您好，理解香味太浓会影响您的使用体验。建议您先暂停使用香薰，在安全停车后适当开窗通风；如果产品支持调节，可以按说明调低散香强度。若仍有不适，请停止使用。方便告诉我们您购买的是哪款香薰吗？我们会根据具体款式为您提供进一步建议。；热点需求证据清单；support_draft 话术草稿（引用上游证据，不对外发送）；产物 research_report；产物 support_draft",
+     "new_created_at": "2026-12-17T16:54:44.891877+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_2bfd0589f1ac4c36",
+     "superseded_memory_id": "mmem_2658116363a5425a",
+     "old_content": "一版包含理解客户感受、表达歉意和建议跟进安排的回复草稿；未知信息不作事实陈述，不承诺未经确认的发货时间或补偿。；检查语气、事实依据及承诺边界，修正后交付最终草稿，明确标注仅供审核、尚未发送。；产物 research_report",
+     "old_created_at": "2026-12-16T08:45:00.144013+00:00",
+     "new_content": "一版可供审核的中文回复草稿；信息未补齐时采用中性表达与占位符，不承诺未经确认的时效或补偿；审核后的客服回复草稿及待补充字段，确认语气得体、无虚构事实或越权承诺，标注仅供审核、未发送；产物 research_report",
+     "new_created_at": "2026-12-16T09:08:00.676658+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_2bfd0589f1ac4c36",
+     "superseded_memory_id": "mmem_d51e11c1567f437b",
+     "old_content": "一版简洁、礼貌的通用客服回复草稿；对未核实的信息不作断言，不承诺具体发货时间或补偿。；检查并修正未经证实的信息和过度承诺，输出标注为“草稿，未发送”的最终回复。；产物 research_report",
+     "old_created_at": "2026-12-16T08:42:35.365691+00:00",
+     "new_content": "一版可供审核的中文回复草稿；信息未补齐时采用中性表达与占位符，不承诺未经确认的时效或补偿；审核后的客服回复草稿及待补充字段，确认语气得体、无虚构事实或越权承诺，标注仅供审核、未发送；产物 research_report",
+     "new_created_at": "2026-12-16T09:08:00.676658+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_307d9c8073df430b",
+     "superseded_memory_id": "mmem_81f6c8c9541a4239",
+     "old_content": "主营类目：影响",
+     "old_created_at": "2026-12-17T17:12:59.083327+00:00",
+     "new_content": "主营类目：报告和商品草稿",
+     "new_created_at": "2026-12-18T04:50:48.442691+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_307d9c8073df430b",
+     "superseded_memory_id": "mmem_26c69c2b7cad4b85",
+     "old_content": "主营类目：和商品拆解销售、订单、客单价、退款及利润",
+     "old_created_at": "2026-12-17T17:12:59.041754+00:00",
+     "new_content": "主营类目：报告和商品草稿",
+     "new_created_at": "2026-12-18T04:50:48.442691+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_307d9c8073df430b",
+     "superseded_memory_id": "mmem_23f745b7b48f4d15",
+     "old_content": "主营类目：及复盘与对比周期的授权数据快照",
+     "old_created_at": "2026-12-17T17:12:59.000028+00:00",
+     "new_content": "主营类目：报告和商品草稿",
+     "new_created_at": "2026-12-18T04:50:48.442691+00:00",
+     "resolution": "冲突以最新记忆为准"
+    },
+    {
+     "memory_id": "mmem_fd34c42a62fe4324",
+     "superseded_memory_id": "mmem_157178bef7584463",
+     "old_content": "毛利率为 30%",
+     "old_created_at": "2026-12-16T07:32:40.729634+00:00",
+     "new_content": "毛利率为 35%",
+     "new_created_at": "2026-12-16T07:32:41.015331+00:00",
+     "resolution": "冲突以最新记忆为准"
+    }
+   ],
+   "assumed": [
+    {
+     "field": "补充信息",
+     "value": "continue",
+     "reason": "已按推荐以现有信息继续推进，证据缺口将在结论中明示；可事后补充修改",
+     "assumed": true,
+     "at": "2026-12-18T04:51:56.694013+00:00"
+    }
+   ]
+  },
+  "constraints": {
+   "external_send": false,
+   "logistics_query": false
+  },
+  "unknowns": [
+   "三天的起算时间",
+   "快递公司、运单号及最新物流记录",
+   "承诺送达时间"
+  ],
+  "clarifications": [],
+  "plan_version": 2,
+  "steps": [
+   {
+    "step_id": "s1",
+    "title": "整理已知情况与待确认信息",
+    "agent_role": "Support",
+    "depends_on": [],
+    "allowed_tools": [],
+    "expected_output": "明确客户诉求、已知事实及信息缺口；未核实前不判断丢件或延误原因。",
+    "required_evidence": [],
+    "side_effect": "read",
+    "approval_required": false,
+    "resource_ids": [],
+    "budget_allocation": {
+     "credits": 0.2,
+     "steps": 1,
+     "tool_calls": 0
+    }
+   },
+   {
+    "step_id": "s2",
+    "title": "整理客户提供的物流记录",
+    "agent_role": "Orders",
+    "depends_on": [
+     "s1"
+    ],
+    "allowed_tools": [],
+    "expected_output": "仅整理客户已提供的物流记录、更新时间及承诺时效，不调用物流查询工具；未提供或无法核实的信息标记为待核实，不将客户描述视为已核实结论。",
+    "required_evidence": [],
+    "side_effect": "read",
+    "approval_required": false,
+    "resource_ids": [],
+    "budget_allocation": {
+     "credits": 0.2,
+     "steps": 1,
+     "tool_calls": 0
+    }
+   },
+   {
+    "step_id": "s3",
+    "title": "生成客服回复草稿",
+    "agent_role": "Support",
+    "depends_on": [
+     "s1",
+     "s2"
+    ],
+    "allowed_tools": [],
+    "expected_output": "根据已有信息生成简短回复；信息不足时使用：‘您好，理解您等了三天还没收到包裹的着急心情，很抱歉让您久等了。麻烦提供一下订单号或快递单号，并确认是发货后三天未到，还是超过预计送达时间三天，方便我们核实物流进度，再根据实际情况说明后续处理方式。’仅提供草稿，不发送，不声称已查询或催件，不承诺具体到货时间或赔付。",
+    "required_evidence": [],
+    "side_effect": "read",
+    "approval_required": false,
+    "resource_ids": [],
+    "budget_allocation": {
+     "credits": 0.3,
+     "steps": 1,
+     "tool_calls": 0
+    }
+   },
+   {
+    "step_id": "hotspot_scan",
+    "title": "热点/需求扫描",
+    "agent_role": "Analyst",
+    "depends_on": [],
+    "allowed_tools": [
+     "search_hotspots"
+    ],
+    "expected_output": "热点需求证据清单",
+    "required_evidence": [
+     "search_hotspots"
+    ],
+    "side_effect": "read",
+    "approval_required": false,
+    "resource_ids": [],
+    "budget_allocation": {
+     "credits": 0.3,
+     "steps": 1,
+     "tool_calls": 1
+    }
+   }
+  ]
+ },
+ "budget": {
+  "budget": {
+   "max_steps": 12,
+   "max_wall_seconds": 300,
+   "max_credits": 3.0,
+   "max_tool_calls": 40
+  },
+  "used": {
+   "credits_reserved": 0.0,
+   "credits_used": 1.135051,
+   "steps_reserved": 4,
+   "steps_used": 4,
+   "tool_calls_reserved": 17,
+   "tool_calls_used": 0
+  },
+  "remaining": {
+   "credits": 1.864949,
+   "steps": 4,
+   "tool_calls": 23
+  },
+  "exhausted": false
+ },
+ "budget_used": {
+  "credits_reserved": 0.0,
+  "credits_used": 1.135051,
+  "steps_reserved": 4,
+  "steps_used": 4,
+  "tool_calls_reserved": 17,
+  "tool_calls_used": 0
+ },
+ "allowed_actions": [],
+ "pending_question": {
+  "question": "客户指的是发货后三天未到，还是超过承诺送达时间三天？",
+  "questions": [
+   {
+    "id": "q1",
+    "text": "客户指的是发货后三天未到，还是超过承诺送达时间三天？",
+    "options": [
+     {
+      "value": "continue",
+      "label": "按现有信息继续，缺口在结论中明示",
+      "recommended": true,
+      "action": "reply"
+     },
+     {
+      "value": "provide_info",
+      "label": "补充上述信息后继续",
+      "recommended": false,
+      "action": "reply"
+     },
+     {
+      "value": "conclude",
+      "label": "按证据不足出结论",
+      "recommended": false,
+      "action": "conclude"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "continue",
+    "default_assumption": "已按现有信息继续，缺口结论明示（assumed）"
+   },
+   {
+    "id": "q2",
+    "text": "是否有快递公司、运单号及最新物流记录？",
+    "options": [
+     {
+      "value": "continue",
+      "label": "按现有信息继续，缺口在结论中明示",
+      "recommended": true,
+      "action": "reply"
+     },
+     {
+      "value": "provide_info",
+      "label": "补充上述信息后继续",
+      "recommended": false,
+      "action": "reply"
+     },
+     {
+      "value": "conclude",
+      "label": "按证据不足出结论",
+      "recommended": false,
+      "action": "conclude"
+     }
+    ],
+    "allow_other": true,
+    "recommended_value": "continue",
+    "default_assumption": "已按现有信息继续，缺口结论明示（assumed）"
+   }
+  ],
+  "options": [
+   {
+    "value": "continue",
+    "label": "按现有信息继续，缺口在结论中明示",
+    "recommended": true,
+    "action": "reply"
+   },
+   {
+    "value": "provide_info",
+    "label": "补充上述信息后继续",
+    "recommended": false,
+    "action": "reply"
+   },
+   {
+    "value": "conclude",
+    "label": "按证据不足出结论",
+    "recommended": false,
+    "action": "conclude"
+   }
+  ],
+  "allow_other": true,
+  "recommended_value": "continue",
+  "auto_filled": true,
+  "auto_fill": {
+   "field": "补充信息",
+   "value": "continue",
+   "reason": "已按推荐以现有信息继续推进，证据缺口将在结论中明示；可事后补充修改"
+  },
+  "auto_action": "continue_with_assumption",
+  "clarifications": [
+   "客户指的是发货后三天未到，还是超过承诺送达时间三天？",
+   "是否有快递公司、运单号及最新物流记录？"
+  ],
+  "missing_items": [],
+  "context": {
+   "kind": "plan",
+   "goal": "客户说快递三天没到怎么回",
+   "completed_steps": [],
+   "plan_version": 1
+  },
+  "default_assumption": "已按现有信息继续，缺口结论明示（assumed）",
+  "assumption": {
+   "missing": [
+    "客户指的是发货后三天未到，还是超过承诺送达时间三天？",
+    "是否有快递公司、运单号及最新物流记录？"
+   ]
+  },
+  "timeout_action": "continue_with_assumption",
+  "timeout_s": 120.0,
+  "asked_at": "2026-12-18T04:51:56.579861+00:00",
+  "deadline_at": "2026-12-18T04:53:56.579861+00:00",
+  "assumed_on_timeout": true,
+  "execution_mode": "llm",
+  "touchpoint": {
+   "type": "clarification",
+   "required": false,
+   "one_click": true,
+   "label": "问题卡可改（可选）"
+  }
+ },
+ "execution_mode": "llm",
+ "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）",
+ "current_step": "s1",
+ "last_event_seq": 115,
+ "owner_id": "sang",
+ "config_snapshot": {
+  "suite_id": null,
+  "context": {
+   "domain": "general",
+   "shop_id": null,
+   "resource_ids": [],
+   "time_range": null,
+   "selection": null
+  },
+  "constraints": {
+   "allow_external_send": false,
+   "allow_purchase": false,
+   "allow_listing": false,
+   "forbidden_actions": [],
+   "llm_only": false
+  },
+  "expected_artifacts": [],
+  "provider": "qoder",
+  "model": "Ultimate",
+  "config_version": 1,
+  "context_window": null,
+  "reasoning_effort": null,
+  "tool_protocol": "prompt_json",
+  "execution_mode": "llm",
+  "execution_mode_reason": "LLM 规划成功（provider=qoder，model=Ultimate）"
+ },
+ "artifacts": [
+  {
+   "artifact_id": "artifact_4221ff9c2b4e4e40",
+   "kind": "research_report",
+   "version": 1,
+   "content_hash": "5920f0042b0838cf7ca5f947e4079b53bc419b9324725603ce6b4a773d034f7e",
+   "status": "ready",
+   "approval_status": "not_required",
+   "execution_status": "not_requested",
+   "business_ref": null,
+   "evidence_ids": [
+    "ev_677916abaadf4140",
+    "ev_2a99ee05477b49fe",
+    "ev_18151e37ed6248a2",
+    "ev_35448f0c86b24eb5"
+   ],
+   "created_at": "2026-12-18T04:52:02.410056+00:00"
+  }
+ ],
+ "evidence_count": 17,
+ "evidence_summary": {
+  "total": 17,
+  "recent": [
+   {
+    "evidence_id": "ev_35448f0c86b24eb5",
+    "run_id": "run_8f3f796b0bc14d09",
+    "tool_call_id": null,
+    "source": "search_hotspots",
+    "domain": "",
+    "resource_ref": "",
+    "fetched_at": "2026-12-18T04:52:01.738748+00:00",
+    "content_hash": "98be96411ca2c229557ace5163f67bd9688da5a9daaec071a176e20098bd64a5",
+    "is_demo": false,
+    "quality_scope": "只读研究证据",
+    "summary": "[{'id': 'imp-2386', 'topic': '荣梓杉被刑拘', 'market': 'domestic', 'category': '公开源', 'heat': 149.8, 'velocity': 149.8, 'baseline_missing': True, 'corroboration_score': 0.33, 'source_count': 1, 'brands': []",
+    "payload": [
+     {
+      "id": "imp-2386",
+      "topic": "荣梓杉被刑拘",
+      "market": "domestic",
+      "category": "公开源",
+      "heat": 149.8,
+      "velocity": 149.8,
+      "baseline_missing": true,
+      "corroboration_score": 0.33,
+      "source_count": 1,
+      "brands": [],
+      "evidence": [
+       {
+        "source": "weibo",
+        "title": "荣梓杉被刑拘",
+        "url": "https://s.weibo.com/weibo?q=%23%E8%8D%A3%E6%A2%93%E6%9D%89%E8%A2%AB%E5%88%91%E6%8B%98%23",
+        "excerpt": "微博热搜第 6 名",
+        "ts": "2026-12-17T11:07:50.332682+00:00",
+        "is_demo": false
+       }
+      ],
+      "is_demo": false
+     },
+     {
+      "id": "imp-2200",
+      "topic": "荣梓杉被刑拘",
+      "market": "domestic",
+      "category": "公开源",
+      "heat": 149.0,
+      "velocity": 149.0,
+      "baseline_missing": true,
+      "corroboration_score": 0.33,
+      "source_count": 1,
+      "brands": [],
+      "evidence": [
+       {
+        "source": "weibo",
+        "title": "荣梓杉被刑拘",
+        "url": "https://s.weibo.com/weibo?q=%23%E8%8D%A3%E6%A2%93%E6%9D%89%E8%A2%AB%E5%88%91%E6%8B%98%23",
+        "excerpt": "微博热搜第 6 名",
+        "ts": "2026-12-17T11:09:30.098702+00:00",
+        "is_demo": false
+       }
+      ],
+      "is_demo": false
+     },
+     {
+      "id": "imp-20",
+      "topic": "00 后交大「本质哥」全网求见梁文锋，声称让周受资当 CFO，如何看待其创业构想？为何引发创投圈热议？",
+      "market": "domestic",
+      "category": "公开源",
+      "heat": 148.2,
+      "velocity": 148.2,
+      "baseline_missing": true,
+      "corroboration_score": 0.33,
+      "source_count": 1,
+      "brands": [],
+      "evidence": [
+       {
+        "source": "zhihu",
+        "title": "00 后交大「本质哥」全网求见梁文锋，声称让周受资当 CFO，如何看待其创业构想？为何引发创投圈热议？",
+        "url": "https://www.zhihu.com/question/2116658830516016963",
+        "excerpt": "知乎热榜·NewsNow",
+        "ts": "2026-12-18T04:44:10.905563+00:00",
+        "is_demo": false
+       }
+      ],
+      "is_demo": false
+     },
+     {
+      "id": "imp-2384",
+      "topic": "我的股票小秘书成精了",
+      "market": "domestic",
+      "category": "公开源",
+      "heat": 146.0,
+      "velocity": 146.0,
+      "baseline_missing": true,
+      "corroboration_score": 0.33,
+      "source_count": 1,
+      "brands": [],
+      "evidence": [
+       {
+        "source": "weibo",
+        "title": "我的股票小秘书成精了",
+        "url": "https://s.weibo.com/weibo?q=%E6%88%91%E7%9A%84%E8%82%A1%E7%A5%A8%E5%B0%8F%E7%A7%98%E4%B9%A6%E6%88%90%E7%B2%BE%E4%BA%86",
+        "excerpt": "微博热搜第  名",
+        "ts": "2026-12-17T11:07:50.332692+00:00",
+        "is_demo": false
+       }
+      ],
+      "is_demo": false
+     },
+     {
+      "id": "imp-239",
+      "topic": "00 后交大「本质哥」全网求见梁文锋，声称让周受资当 CFO，如何看待其创业构想？为何引发创投圈热议？",
+      "market": "domestic",
+      "category": "公开源",
+      "heat": 144.6,
+      "velocity": 144.6,
+      "baseline_missing": true,
+      "corroboration_score": 0.33,
+      "source_count": 1,
+      "brands": [],
+      "evidence": [
+       {
+        "source": "zhihu",
+        "title": "00 后交大「本质哥」全网求见梁文锋，声称让周受资当 CFO，如何看待其创业构想？为何引发创投圈热议？",
+        "url": "https://www.zhihu.com/question/2116658830516016963",
+        "excerpt": "知乎热榜·NewsNow",
+        "ts": "2026-12-18T02:54:09.646734+00:00",
+        "is_demo": false
+       }
+      ],
+      "is_demo": false
+     }
+    ],
+    "created_at": "2026-12-18T04:52:01.738867+00:00"
+   },
+   {
+    "evidence_id": "ev_merge_cd8d4be8_ev_677916abaadf4140",
+    "run_id": "run_8f3f796b0bc14d09",
+    "tool_call_id": null,
+    "source": "child_run:run_58d9fbd9cd8d4be8",
+    "domain": "",
+    "resource_ref": "",
+    "fetched_at": "2026-12-18T04:52:01.860799+00:00",
+    "content_hash": "df25a0defd04f371e4f664558d70abe2e6ad24edf881a572d6216ae5737e083b",
+    "is_demo": false,
+    "quality_scope": "",
+    "summary": "热点需求证据清单",
+    "payload": {
+     "origin_evidence_id": "ev_677916abaadf4140",
+     "child_run_id": "run_58d9fbd9cd8d4be8",
+     "role": "Analyst",
+     "step_id": "hotspot_scan",
+     "origin_source": "",
+     "origin": {}
+    },
+    "created_at": "2026-12-18T04:52:01.860842+00:00"
+   },
+   {
+    "evidence_id": "ev_merge_cd8d4be8_ev_2a99ee05477b49fe",
+    "run_id": "run_8f3f796b0bc14d09",
+    "tool_call_id": null,
+    "source": "child_run:run_58d9fbd9cd8d4be8",
+    "domain": "",
+    "resource_ref": "",
+    "fetched_at": "2026-12-18T04:52:01.911656+00:00",
+    "content_hash": "352049b94c4e621847c50d4e4fad1cb463e852ea676c2ab68833fba53a0d6c46",
+    "is_demo": false,
+    "quality_scope": "",
+    "summary": "热点需求证据清单",
+    "payload": {
+     "origin_evidence_id": "ev_2a99ee05477b49fe",
+     "child_run_id": "run_58d9fbd9cd8d4be8",
+     "role": "Analyst",
+     "step_id": "hotspot_scan",
+     "origin_source": "",
+     "origin": {}
+    },
+    "created_at": "2026-12-18T04:52:01.911727+00:00"
+   },
+   {
+    "evidence_id": "ev_merge_cd8d4be8_ev_18151e37ed6248a2",
+    "run_id": "run_8f3f796b0bc14d09",
+    "tool_call_id": null,
+    "source": "child_run:run_58d9fbd9cd8d4be8",
+    "domain": "",
+    "resource_ref": "",
+    "fetched_at": "2026-12-18T04:52:01.960242+00:00",
+    "content_hash": "e24952b85f24525e4bffe141feebce05668e7b3c69db727df69c0c4dc426d93f",
+    "is_demo": false,
+    "quality_scope": "",
+    "summary": "热点需求证据清单",
+    "payload": {
+     "origin_evidence_id": "ev_18151e37ed6248a2",
+     "child_run_id": "run_58d9fbd9cd8d4be8",
+     "role": "Analyst",
+     "step_id": "hotspot_scan",
+     "origin_source": "",
+     "origin": {}
+    },
+    "created_at": "2026-12-18T04:52:01.960286+00:00"
+   },
+   {
+    "evidence_id": "ev_merge_cd8d4be8_ev_35448f0c86b24eb5",
+    "run_id": "run_8f3f796b0bc14d09",
+    "tool_call_id": null,
+    "source": "child_run:run_58d9fbd9cd8d4be8",
+    "domain": "",
+    "resource_ref": "",
+    "fetched_at": "2026-12-18T04:52:01.983290+00:00",
+    "content_hash": "29b5f088e665bdedd2317bc274f844b88f7c2bbe66c9fdeb819bdefeb769e3b5",
+    "is_demo": false,
+    "quality_scope": "",
+    "summary": "热点需求证据清单",
+    "payload": {
+     "origin_evidence_id": "ev_35448f0c86b24eb5",
+     "child_run_id": "run_58d9fbd9cd8d4be8",
+     "role": "Analyst",
+     "step_id": "hotspot_scan",
+     "origin_source": "",
+     "origin": {}
+    },
+    "created_at": "2026-12-18T04:52:01.983332+00:00"
+   }
+  ]
+ },
+ "approvals": [],
+ "conclusion": {
+  "status": "concluded",
+  "verdict": "verified",
+  "execution_mode": "llm",
+  "quality": "verified",
+  "confidence": {
+   "level": "high",
+   "basis": [
+    "独立来源 5 个",
+    "引用覆盖率 100%",
+    "必需证据齐备",
+    "待验证假设 0 条",
+    "主张等级分布 高1/中0/低0（加权分 3.00）"
+   ]
+  },
+  "claims": [
+   {
+    "text": "产物 research_report",
+    "evidence_ids": [
+     "ev_677916abaadf4140",
+     "ev_2a99ee05477b49fe",
+     "ev_18151e37ed6248a2",
+     "ev_35448f0c86b24eb5"
+    ],
+    "level": "high",
+    "level_basis": [
+     "必需证据齐备",
+     "独立来源 5 个（≥2）",
+     "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+    ],
+    "artifact_id": "artifact_4221ff9c2b4e4e40",
+    "artifact_kind": "research_report"
+   }
+  ],
+  "missing": [],
+  "evidence_ids": [
+   "ev_18151e37ed6248a2",
+   "ev_2a99ee05477b49fe",
+   "ev_35448f0c86b24eb5",
+   "ev_677916abaadf4140"
+  ]
+ },
+ "receipt": {
+  "conclusion": {
+   "claims": [
+    {
+     "text": "产物 research_report",
+     "evidence_ids": [
+      "ev_677916abaadf4140",
+      "ev_2a99ee05477b49fe",
+      "ev_18151e37ed6248a2",
+      "ev_35448f0c86b24eb5"
+     ],
+     "artifact_id": "artifact_4221ff9c2b4e4e40",
+     "artifact_kind": "research_report",
+     "level": "high",
+     "level_basis": [
+      "必需证据齐备",
+      "独立来源 5 个（≥2）",
+      "无待验证假设、无未修正冲突，关键数字有直连源或交叉核验样本"
+     ]
+    }
+   ],
+   "gaps": [],
+   "risks": []
+  },
+  "confidence": {
+   "level": "high",
+   "basis": [
+    "独立来源 5 个",
+    "引用覆盖率 100%",
+    "必需证据齐备",
+    "待验证假设 0 条",
+    "主张等级分布 高1/中0/低0（加权分 3.00）"
+   ]
+  },
+  "gaps": [],
+  "touchpoints": {
+   "input": 0,
+   "approval": 0,
+   "auto_filled": 1
+  }
+ },
+ "steers": [],
+ "created_at": "2026-12-18T04:50:48.539955+00:00",
+ "updated_at": "2026-12-18T04:52:02.764944+00:00"
+}

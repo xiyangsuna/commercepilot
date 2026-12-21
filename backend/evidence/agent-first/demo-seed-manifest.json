@@ -2,7 +2,7 @@
   "seed_source": "agent_demo_seed_2026-12-15",
   "is_demo": true,
   "note": "Agent-first 核心演示测试数据（虚构），来源标记 source=agent_demo_seed_2026-12-15，不冒充真实经营数据",
-  "seeded_at": "2026-12-17T18:09:22.625225+00:00",
+  "seeded_at": "2026-12-18T13:44:50.281255+00:00",
   "cleared_before_seed": {
     "orders_deleted": 0,
     "skus_deleted": 0
@@ -12,7 +12,7 @@
       "order_id": 1,
       "order_no": "DEMO-ORD-P01",
       "status": "completed",
-      "ordered_at": "2026-12-09T18:09:21.217544+00:00",
+      "ordered_at": "2026-12-10T13:44:48.183327+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "prior_window_baseline"
@@ -22,7 +22,7 @@
       "order_id": 2,
       "order_no": "DEMO-ORD-P02",
       "status": "completed",
-      "ordered_at": "2026-12-08T18:09:21.409859+00:00",
+      "ordered_at": "2026-12-09T13:44:48.398832+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "prior_window_baseline"
@@ -32,7 +32,7 @@
       "order_id": 3,
       "order_no": "DEMO-ORD-P03",
       "status": "completed",
-      "ordered_at": "2026-12-07T18:09:21.470536+00:00",
+      "ordered_at": "2026-12-08T13:44:48.459713+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "prior_window_baseline"
@@ -42,7 +42,7 @@
       "order_id": 4,
       "order_no": "DEMO-ORD-P04",
       "status": "completed",
-      "ordered_at": "2026-12-06T18:09:21.524756+00:00",
+      "ordered_at": "2026-12-07T13:44:48.570665+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "prior_window_baseline"
@@ -52,7 +52,7 @@
       "order_id": 5,
       "order_no": "DEMO-ORD-P05",
       "status": "completed",
-      "ordered_at": "2026-12-05T18:09:21.576381+00:00",
+      "ordered_at": "2026-12-06T13:44:48.649810+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "prior_window_baseline"
@@ -62,7 +62,7 @@
       "order_id": 6,
       "order_no": "DEMO-ORD-P06",
       "status": "completed",
-      "ordered_at": "2026-12-04T18:09:21.627511+00:00",
+      "ordered_at": "2026-12-05T13:44:48.740053+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "prior_window_baseline"
@@ -72,7 +72,7 @@
       "order_id": 7,
       "order_no": "DEMO-ORD-001",
       "status": "pending_ship",
-      "ordered_at": "2026-12-12T18:09:21.726286+00:00",
+      "ordered_at": "2026-12-13T13:44:48.828252+00:00",
       "product_name": "智能宠物喂食器",
       "scenario_tags": [
         "overdue_ship_high",
@@ -83,7 +83,7 @@
       "order_id": 8,
       "order_no": "DEMO-ORD-002",
       "status": "pending_ship",
-      "ordered_at": "2026-12-14T18:09:21.778555+00:00",
+      "ordered_at": "2026-12-15T13:44:48.929720+00:00",
       "product_name": "猫砂 10kg",
       "scenario_tags": [
         "overdue_ship_medium",
@@ -94,7 +94,7 @@
       "order_id": 9,
       "order_no": "DEMO-ORD-003",
       "status": "pending_ship",
-      "ordered_at": "2026-12-15T06:09:21.827470+00:00",
+      "ordered_at": "2026-12-16T01:44:49.013822+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "overdue_ship_medium"
@@ -104,7 +104,7 @@
       "order_id": 10,
       "order_no": "DEMO-ORD-004",
       "status": "shipped",
-      "ordered_at": "2026-12-16T18:09:21.878549+00:00",
+      "ordered_at": "2026-12-17T13:44:49.077653+00:00",
       "product_name": "宠物饮水机",
       "scenario_tags": [
         "address_anomaly_missing_city"
@@ -114,7 +114,7 @@
       "order_id": 11,
       "order_no": "DEMO-ORD-005",
       "status": "pending_ship",
-      "ordered_at": "2026-12-16T22:09:21.929237+00:00",
+      "ordered_at": "2026-12-17T17:44:49.165757+00:00",
       "product_name": "猫砂 10kg",
       "scenario_tags": [
         "address_anomaly_mark"
@@ -124,7 +124,7 @@
       "order_id": 12,
       "order_no": "DEMO-ORD-006",
       "status": "refunded",
-      "ordered_at": "2026-12-15T18:09:21.977563+00:00",
+      "ordered_at": "2026-12-16T13:44:49.251257+00:00",
       "product_name": "智能宠物喂食器",
       "scenario_tags": [
         "refund_spike_sample"
@@ -134,7 +134,7 @@
       "order_id": 13,
       "order_no": "DEMO-ORD-007",
       "status": "refunded",
-      "ordered_at": "2026-12-13T18:09:22.033505+00:00",
+      "ordered_at": "2026-12-14T13:44:49.329695+00:00",
       "product_name": "猫砂 10kg",
       "scenario_tags": [
         "refund_spike_sample"
@@ -144,7 +144,7 @@
       "order_id": 14,
       "order_no": "DEMO-ORD-008",
       "status": "refunding",
-      "ordered_at": "2026-12-11T18:09:22.086288+00:00",
+      "ordered_at": "2026-12-12T13:44:49.398824+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "refund_spike_sample"
@@ -154,7 +154,7 @@
       "order_id": 15,
       "order_no": "DEMO-ORD-009",
       "status": "shipped",
-      "ordered_at": "2026-12-17T06:09:22.136852+00:00",
+      "ordered_at": "2026-12-18T01:44:49.478038+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "normal"
@@ -164,7 +164,7 @@
       "order_id": 16,
       "order_no": "DEMO-ORD-010",
       "status": "completed",
-      "ordered_at": "2026-12-16T06:09:22.188050+00:00",
+      "ordered_at": "2026-12-17T01:44:49.562618+00:00",
       "product_name": "宠物饮水机",
       "scenario_tags": [
         "normal"
@@ -174,7 +174,7 @@
       "order_id": 17,
       "order_no": "DEMO-ORD-011",
       "status": "shipped",
-      "ordered_at": "2026-12-15T13:21:22.237009+00:00",
+      "ordered_at": "2026-12-16T08:56:49.646390+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "normal"
@@ -184,7 +184,7 @@
       "order_id": 18,
       "order_no": "DEMO-ORD-012",
       "status": "completed",
-      "ordered_at": "2026-12-14T06:09:22.290340+00:00",
+      "ordered_at": "2026-12-15T01:44:49.734959+00:00",
       "product_name": "宠物饮水机",
       "scenario_tags": [
         "normal"
@@ -194,7 +194,7 @@
       "order_id": 19,
       "order_no": "DEMO-ORD-013",
       "status": "shipped",
-      "ordered_at": "2026-12-13T06:09:22.340594+00:00",
+      "ordered_at": "2026-12-14T01:44:49.813460+00:00",
       "product_name": "狗粮 2kg",
       "scenario_tags": [
         "normal"
@@ -204,7 +204,7 @@
       "order_id": 20,
       "order_no": "DEMO-ORD-014",
       "status": "completed",
-      "ordered_at": "2026-12-12T06:09:22.389585+00:00",
+      "ordered_at": "2026-12-13T01:44:49.886865+00:00",
       "product_name": "宠物饮水机",
       "scenario_tags": [
         "normal"
@@ -213,7 +213,7 @@
   ],
   "skus": [
     {
-      "sku_id": "sku-050427b12b",
+      "sku_id": "sku-95a321a22b",
       "sku_code": "DEMO-SKU-001",
       "product_name": "智能宠物喂食器",
       "quantity": 0,
@@ -224,7 +224,7 @@
       ]
     },
     {
-      "sku_id": "sku-566f49b626",
+      "sku_id": "sku-e2ee65bd3e",
       "sku_code": "DEMO-SKU-002",
       "product_name": "猫砂 10kg",
       "quantity": 3,
@@ -235,7 +235,7 @@
       ]
     },
     {
-      "sku_id": "sku-7f20126021",
+      "sku_id": "sku-0e863a9127",
       "sku_code": "DEMO-SKU-003",
       "product_name": "狗粮 2kg",
       "quantity": 150,
@@ -245,7 +245,7 @@
       ]
     },
     {
-      "sku_id": "sku-f5b0290c36",
+      "sku_id": "sku-1593fca1c2",
       "sku_code": "DEMO-SKU-004",
       "product_name": "宠物饮水机",
       "quantity": 1,

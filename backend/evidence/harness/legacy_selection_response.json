@@ -1,0 +1,2930 @@
+{
+ "run_id": "run-622c19cad0",
+ "goal": "猫砂现在值不值得做",
+ "market": "all",
+ "status": "completed",
+ "engine_mode": "llm",
+ "executor": "llm",
+ "steps": [
+  {
+   "agent": "Scout",
+   "action": "Scout 执行",
+   "duration_ms": 31437,
+   "evidence": [],
+   "conclusion": "目前证据不足，暂不能判断猫砂现在是否值得做。",
+   "executor": "llm",
+   "degraded": false,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "cost_cny": 0.0,
+    "cost_usd": 0.0,
+    "calls": 1,
+    "retries": 0,
+    "latency_ms": 31275,
+    "tool_calls": 0,
+    "fallback_used": null,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "gateway": "litellm",
+    "qoder_credits": 1.418244,
+    "cost_note": "qoder credits 计费（token 不回传）",
+    "tool_protocol": "prompt-json-text"
+   }
+  },
+  {
+   "agent": "Trend",
+   "action": "Trend 执行",
+   "duration_ms": 32896,
+   "evidence": [],
+   "conclusion": "暂缓入场：先补齐证据，再判断猫砂现在是否值得做。",
+   "executor": "llm",
+   "degraded": false,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "cost_cny": 0.0,
+    "cost_usd": 0.0,
+    "calls": 1,
+    "retries": 0,
+    "latency_ms": 32799,
+    "tool_calls": 0,
+    "fallback_used": null,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "gateway": "litellm",
+    "qoder_credits": 1.250833,
+    "cost_note": "qoder credits 计费（token 不回传）",
+    "tool_protocol": "prompt-json-text"
+   }
+  },
+  {
+   "agent": "Selector",
+   "action": "Selector 执行",
+   "duration_ms": 73697,
+   "evidence": [
+    {
+     "id": "ev-selection-1",
+     "source": "选品分析",
+     "title": "猫砂13斤3袋装绿茶豆腐玉米活性炭澳大利亚澳洲猫 总分 76.11 判定 insufficient_data",
+     "url": "",
+     "is_demo": false
+    },
+    {
+     "id": "ev-selection-2",
+     "source": "选品分析",
+     "title": "许翠花绿茶纯植物猫砂258包154元 总分 68.99 判定 insufficient_data",
+     "url": "",
+     "is_demo": false
+    },
+    {
+     "id": "ev-selection-3",
+     "source": "选品分析",
+     "title": "许翠花无花之栖木薯猫砂258包160元 总分 67.46 判定 insufficient_data",
+     "url": "",
+     "is_demo": false
+    },
+    {
+     "id": "ev-selection-4",
+     "source": "选品分析",
+     "title": "混合豆腐猫砂除臭结团快241210773元需用券 总分 58.79 判定 insufficient_data",
+     "url": "",
+     "is_demo": false
+    },
+    {
+     "id": "ev-selection-5",
+     "source": "选品分析",
+     "title": "诺旦猫砂活性炭植物豆腐猫砂6细颗粒猫砂1袋活性炭 总分 55.7 判定 insufficient_data",
+     "url": "",
+     "is_demo": false
+    }
+   ],
+   "conclusion": "建议暂缓投入备货，补齐可引用证据后再做 Go/No-Go 判断。",
+   "executor": "llm",
+   "degraded": false,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "cost_cny": 0.0,
+    "cost_usd": 0.0,
+    "calls": 2,
+    "retries": 0,
+    "latency_ms": 72529,
+    "tool_calls": 1,
+    "fallback_used": null,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "gateway": "litellm",
+    "qoder_credits": 7.442974,
+    "cost_note": "qoder credits 计费（token 不回传）",
+    "tool_protocol": "prompt-json-text"
+   }
+  },
+  {
+   "agent": "Reporter",
+   "action": "Reporter 执行",
+   "duration_ms": 39852,
+   "evidence": [
+    {
+     "id": "ev-selection-1",
+     "source": "选品分析",
+     "title": "猫砂13斤3袋装绿茶豆腐玉米活性炭澳大利亚澳洲猫 总分 76.11 判定 insufficient_data",
+     "url": "",
+     "is_demo": false
+    },
+    {
+     "id": "ev-selection-2",
+     "source": "选品分析",
+     "title": "许翠花绿茶纯植物猫砂258包154元 总分 68.99 判定 insufficient_data",
+     "url": "",
+     "is_demo": false
+    },
+    {
+     "id": "ev-selection-3",
+     "source": "选品分析",
+     "title": "许翠花无花之栖木薯猫砂258包160元 总分 67.46 判定 insufficient_data",
+     "url": "",
+     "is_demo": false
+    }
+   ],
+   "conclusion": "目前证据不足，无法确认猫砂值得做，建议暂缓重投入（ev-selection-1、ev-selection-2、ev-selection-3）。",
+   "executor": "llm",
+   "degraded": false,
+   "usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "cost_cny": 0.0,
+    "cost_usd": 0.0,
+    "calls": 1,
+    "retries": 0,
+    "latency_ms": 39723,
+    "tool_calls": 0,
+    "fallback_used": null,
+    "provider": "qoder",
+    "model": "Ultimate",
+    "gateway": "litellm",
+    "qoder_credits": 1.638056,
+    "cost_note": "qoder credits 计费（token 不回传）",
+    "tool_protocol": "prompt-json-text"
+   }
+  }
+ ],
+ "conclusions": {
+  "hotspots": [],
+  "selection": [
+   {
+    "id": "cand-429b0cbd",
+    "name": "猫砂13斤3袋装绿茶豆腐玉米活性炭澳大利亚澳洲猫",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 285.5,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 100.0,
+     "trend": 100.0,
+     "risk": 70.0
+    },
+    "total_score": 76.11,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 1,
+    "price_band": {
+     "min": 285.5,
+     "p25": 285.5,
+     "median": 285.5,
+     "p75": 285.5,
+     "max": 285.5,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": 181.11,
+     "margin_rate": 0.6344,
+     "breakeven_units": 56,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-52c0fcf2",
+    "name": "许翠花绿茶纯植物猫砂258包154元",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 154.0,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 44.62,
+     "competition": null,
+     "margin": 95.16,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 68.99,
+    "confidence": 0.61,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.1,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 2,
+    "priced_count": 2,
+    "shop_count": 0,
+    "price_band": {
+     "min": 154.0,
+     "p25": 154.0,
+     "median": 154.0,
+     "p75": 154.0,
+     "max": 154.0,
+     "count": 2
+    },
+    "profit": {
+     "unit_profit": 73.28,
+     "margin_rate": 0.4758,
+     "breakeven_units": 137,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 2 个、样本共 2 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 2,
+     "priced_count": 2,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 2,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-cfacf49e",
+    "name": "许翠花无花之栖木薯猫砂258包160元",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 143.7,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 44.62,
+     "competition": null,
+     "margin": 90.24,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 67.46,
+    "confidence": 0.61,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.1,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 2,
+    "priced_count": 2,
+    "shop_count": 0,
+    "price_band": {
+     "min": 143.7,
+     "p25": 143.7,
+     "median": 143.7,
+     "p75": 160.0,
+     "max": 160.0,
+     "count": 2
+    },
+    "profit": {
+     "unit_profit": 64.83,
+     "margin_rate": 0.4512,
+     "breakeven_units": 155,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 2 个、样本共 2 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 2,
+     "priced_count": 2,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 2,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-023ef4ef",
+    "name": "混合豆腐猫砂除臭结团快241210773元需用券",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 107.73,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 65.6,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 58.79,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 0,
+    "price_band": {
+     "min": 107.73,
+     "p25": 107.73,
+     "median": 107.73,
+     "p75": 107.73,
+     "max": 107.73,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": 35.34,
+     "margin_rate": 0.328,
+     "breakeven_units": 283,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-042c41eb",
+    "name": "诺旦猫砂活性炭植物豆腐猫砂6细颗粒猫砂1袋活性炭",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": null,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": null,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 55.7,
+    "confidence": 0.3,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 0,
+    "shop_count": 1,
+    "price_band": null,
+    "profit": {
+     "unit_profit": null,
+     "margin_rate": null,
+     "breakeven_units": null,
+     "assumptions": {},
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 0 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 0,
+     "price_basis": "missing",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 0,
+     "conclusion_grade": "verified",
+     "price_note": "无带价样本"
+    }
+   },
+   {
+    "id": "cand-924bb764",
+    "name": "网易严选四合一豆腐膨润土植物混合除臭猫砂256包",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "yanxuan"
+    ],
+    "price_cny": 85.5,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 40.02,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 50.8,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 0,
+    "price_band": {
+     "min": 85.5,
+     "p25": 85.5,
+     "median": 85.5,
+     "p75": 85.5,
+     "max": 85.5,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": 17.11,
+     "margin_rate": 0.2001,
+     "breakeven_units": 585,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-c2683040",
+    "name": "猫砂10公斤结团猫沙膨润土猫砂20斤10猫咪用品",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 28.9,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 63.08,
+     "competition": 11.25,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 94.45
+    },
+    "total_score": 47.19,
+    "confidence": 0.785,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.4,
+      "bilibili": 1.0
+     },
+     "competition": {
+      "top3_shop_share": 1.0,
+      "distinct_shops": 2,
+      "distinct_ratio": 0.25
+     },
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "iqr_ratio": 0.0484,
+      "completeness": 0.9375
+     }
+    },
+    "sample_count": 8,
+    "priced_count": 7,
+    "shop_count": 2,
+    "price_band": {
+     "min": 27.9,
+     "p25": 28.5,
+     "median": 28.9,
+     "p75": 29.9,
+     "max": 33.5,
+     "count": 7
+    },
+    "profit": {
+     "unit_profit": -29.3,
+     "margin_rate": -1.0139,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "no_go",
+    "verdict_reason": "总分 47.19，毛利率 -101.4%，单件利润 ¥-29.3，回本 None 单；置信度 0.785；样本 8 个（带价 7），售价取簇价格带中位 ¥28.9；成本口径：merchant_default。 使用默认成本参数（待确认），置信度已下调；请在管理后台确认真实拿货价后重跑。 缺失信号：销量数据。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 8,
+     "priced_count": 7,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 7,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-3d2cf96a",
+    "name": "猫砂铲细孔小孔铲屎器清理猫屎猫沙铲铲猫砂猫咪用品",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 32.0,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 70.0
+    },
+    "total_score": 44.86,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 1,
+    "price_band": {
+     "min": 32.0,
+     "p25": 32.0,
+     "median": 32.0,
+     "p75": 32.0,
+     "max": 32.0,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -26.76,
+     "margin_rate": -0.8363,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-4e558ebf",
+    "name": "铲屎官铲子猫砂铲猫沙铲塑料产铲屎铲猫咪宠物清洁布",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 19.9,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 70.0
+    },
+    "total_score": 44.86,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 1,
+    "price_band": {
+     "min": 19.9,
+     "p25": 19.9,
+     "median": 19.9,
+     "p75": 19.9,
+     "max": 19.9,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -36.68,
+     "margin_rate": -1.8433,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-8e265fac",
+    "name": "大号猫砂铲子小孔铲屎铲长柄猫屎便铲猫沙铲大孔豆腐",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 14.5,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 70.0
+    },
+    "total_score": 44.86,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 1,
+    "price_band": {
+     "min": 14.5,
+     "p25": 14.5,
+     "median": 14.5,
+     "p75": 14.5,
+     "max": 14.5,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -41.11,
+     "margin_rate": -2.8352,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-0c74b1b5",
+    "name": "绿茶豆腐猫砂6无尘豆腐砂猫沙26可冲厕所大颗粒猫",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 29.9,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 70.0
+    },
+    "total_score": 44.86,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 1,
+    "price_band": {
+     "min": 29.9,
+     "p25": 29.9,
+     "median": 29.9,
+     "p75": 29.9,
+     "max": 29.9,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -28.48,
+     "margin_rate": -0.9526,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-025a96c5",
+    "name": "猫砂破碎膨润土猫砂7薰衣草味结团无尘14斤保障",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 49.9,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 70.0
+    },
+    "total_score": 44.86,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 1,
+    "price_band": {
+     "min": 49.9,
+     "p25": 49.9,
+     "median": 49.9,
+     "p75": 49.9,
+     "max": 49.9,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -12.08,
+     "margin_rate": -0.2421,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-87f7cb04",
+    "name": "乐乐猫绿茶豆腐猫砂无尘大袋爱猫原味豆腐砂猫咪用品",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 62.0,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 70.0
+    },
+    "total_score": 44.86,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 1,
+    "price_band": {
+     "min": 62.0,
+     "p25": 62.0,
+     "median": 62.0,
+     "p75": 62.0,
+     "max": 62.0,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -2.16,
+     "margin_rate": -0.0348,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-a0a6c8f1",
+    "name": "植物纤维豆腐猫砂猫沙无尘易结团豆腐渣2颗粒冲厕活",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 30.4,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 70.0
+    },
+    "total_score": 44.86,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 1,
+    "price_band": {
+     "min": 30.4,
+     "p25": 30.4,
+     "median": 30.4,
+     "p75": 30.4,
+     "max": 30.4,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -28.07,
+     "margin_rate": -0.9234,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-9e37f83f",
+    "name": "许翠花植物混合猫砂钠基矿混砂254711元",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 71.1,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 14.92,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 42.96,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 0,
+    "price_band": {
+     "min": 71.1,
+     "p25": 71.1,
+     "median": 71.1,
+     "p75": 71.1,
+     "max": 71.1,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": 5.3,
+     "margin_rate": 0.0746,
+     "breakeven_units": 1887,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-569dd137",
+    "name": "瀚品柠檬味猫砂10公斤膨润土结团猫砂吸水猫沙无尘",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 33.4,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 47.69,
+     "competition": 15.0,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 83.98
+    },
+    "total_score": 42.52,
+    "confidence": 0.69,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.15,
+      "bilibili": 1.0
+     },
+     "competition": {
+      "top3_shop_share": 1.0,
+      "distinct_shops": 1,
+      "distinct_ratio": 0.3333
+     },
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "iqr_ratio": 0.3204,
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 3,
+    "priced_count": 3,
+    "shop_count": 1,
+    "price_band": {
+     "min": 30.2,
+     "p25": 30.2,
+     "median": 33.4,
+     "p75": 40.9,
+     "max": 40.9,
+     "count": 3
+    },
+    "profit": {
+     "unit_profit": -25.61,
+     "margin_rate": -0.7668,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "no_go",
+    "verdict_reason": "总分 42.52，毛利率 -76.7%，单件利润 ¥-25.61，回本 None 单；置信度 0.69；样本 3 个（带价 3），售价取簇价格带中位 ¥33.4；成本口径：merchant_default。 使用默认成本参数（待确认），置信度已下调；请在管理后台确认真实拿货价后重跑。 缺失信号：销量数据。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 3,
+     "priced_count": 3,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 3,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-43b35c7d",
+    "name": "诺旦猫砂绿茶植物豆腐猫砂6细颗粒猫砂发4袋发货迅",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 69.0,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 47.69,
+     "competition": 15.0,
+     "margin": 10.38,
+     "trend": 100.0,
+     "risk": 61.52
+    },
+    "total_score": 41.75,
+    "confidence": 0.69,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.15,
+      "bilibili": 1.0
+     },
+     "competition": {
+      "top3_shop_share": 1.0,
+      "distinct_shops": 1,
+      "distinct_ratio": 0.3333
+     },
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "iqr_ratio": 0.7696,
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 3,
+    "priced_count": 3,
+    "shop_count": 1,
+    "price_band": {
+     "min": 15.9,
+     "p25": 15.9,
+     "median": 69.0,
+     "p75": 69.0,
+     "max": 69.0,
+     "count": 3
+    },
+    "profit": {
+     "unit_profit": 3.58,
+     "margin_rate": 0.0519,
+     "breakeven_units": 2794,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "no_go",
+    "verdict_reason": "总分 41.75，毛利率 5.2%，单件利润 ¥3.58，回本 2794 单；置信度 0.69；样本 3 个（带价 3），售价取簇价格带中位 ¥69.0；成本口径：merchant_default。 使用默认成本参数（待确认），置信度已下调；请在管理后台确认真实拿货价后重跑。 缺失信号：销量数据。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 3,
+     "priced_count": 3,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 3,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-40b113a5",
+    "name": "诺旦猫砂原味植物豆腐猫砂6约48斤细颗粒豆腐猫砂",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 15.9,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 44.62,
+     "competition": 22.5,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 70.0
+    },
+    "total_score": 41.16,
+    "confidence": 0.66,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.1,
+      "bilibili": 1.0
+     },
+     "competition": {
+      "top3_shop_share": 1.0,
+      "distinct_shops": 1,
+      "distinct_ratio": 0.5
+     },
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 2,
+    "priced_count": 2,
+    "shop_count": 1,
+    "price_band": {
+     "min": 15.9,
+     "p25": 15.9,
+     "median": 15.9,
+     "p75": 17.9,
+     "max": 17.9,
+     "count": 2
+    },
+    "profit": {
+     "unit_profit": -39.96,
+     "margin_rate": -2.5133,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 2 个、样本共 2 个；缺失：价格离散度（带价样本<3）、带价商品样本、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 2,
+     "priced_count": 2,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 2,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-b7435b3e",
+    "name": "豆腐猫砂原味绿茶无尘豆腐砂渣猫沙猫咪用品22保障",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 28.5,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 44.62,
+     "competition": 22.5,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 70.0
+    },
+    "total_score": 41.16,
+    "confidence": 0.66,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.1,
+      "bilibili": 1.0
+     },
+     "competition": {
+      "top3_shop_share": 1.0,
+      "distinct_shops": 1,
+      "distinct_ratio": 0.5
+     },
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 2,
+    "priced_count": 2,
+    "shop_count": 1,
+    "price_band": {
+     "min": 28.5,
+     "p25": 28.5,
+     "median": 28.5,
+     "p75": 29.9,
+     "max": 29.9,
+     "count": 2
+    },
+    "profit": {
+     "unit_profit": -29.63,
+     "margin_rate": -1.0396,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 2 个、样本共 2 个；缺失：价格离散度（带价样本<3）、带价商品样本、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 2,
+     "priced_count": 2,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 2,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-6f57a86c",
+    "name": "花漾纯木薯猫砂1258包45元",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 24.6,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 44.62,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 39.26,
+    "confidence": 0.61,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.1,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 2,
+    "priced_count": 2,
+    "shop_count": 0,
+    "price_band": {
+     "min": 24.6,
+     "p25": 24.6,
+     "median": 24.6,
+     "p75": 45.0,
+     "max": 45.0,
+     "count": 2
+    },
+    "profit": {
+     "unit_profit": -32.83,
+     "margin_rate": -1.3345,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 2 个、样本共 2 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 2,
+     "priced_count": 2,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 2,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-0b69fe53",
+    "name": "4袋诺旦混合豆腐猫砂细豆腐砂膨润土奶香除臭无尘不",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "suning"
+    ],
+    "price_cny": 54.0,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 47.69,
+     "competition": 15.0,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 61.94
+    },
+    "total_score": 39.21,
+    "confidence": 0.69,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.15,
+      "bilibili": 1.0
+     },
+     "competition": {
+      "top3_shop_share": 1.0,
+      "distinct_shops": 1,
+      "distinct_ratio": 0.3333
+     },
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "iqr_ratio": 0.7611,
+      "completeness": 1.0
+     }
+    },
+    "sample_count": 3,
+    "priced_count": 3,
+    "shop_count": 1,
+    "price_band": {
+     "min": 12.9,
+     "p25": 12.9,
+     "median": 54.0,
+     "p75": 54.0,
+     "max": 54.0,
+     "count": 3
+    },
+    "profit": {
+     "unit_profit": -8.72,
+     "margin_rate": -0.1615,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "no_go",
+    "verdict_reason": "总分 39.21，毛利率 -16.2%，单件利润 ¥-8.72，回本 None 单；置信度 0.69；样本 3 个（带价 3），售价取簇价格带中位 ¥54.0；成本口径：merchant_default。 使用默认成本参数（待确认），置信度已下调；请在管理后台确认真实拿货价后重跑。 缺失信号：销量数据。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 3,
+     "priced_count": 3,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 3,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-87ba5b61",
+    "name": "混合豆腐猫砂2443714元",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 37.14,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 38.29,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 0,
+    "price_band": {
+     "min": 37.14,
+     "p25": 37.14,
+     "median": 37.14,
+     "p75": 37.14,
+     "max": 37.14,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -22.55,
+     "margin_rate": -0.607,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-6ac8a64e",
+    "name": "听宠樱花豆腐混合猫砂2589元需用券",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 8.9,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 38.29,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 0,
+    "price_band": {
+     "min": 8.9,
+     "p25": 8.9,
+     "median": 8.9,
+     "p75": 8.9,
+     "max": 8.9,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -45.7,
+     "margin_rate": -5.1351,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-f5d944ee",
+    "name": "有哈钠基原矿猫砂461161元需用券",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 11.61,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 38.29,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 0,
+    "price_band": {
+     "min": 11.61,
+     "p25": 11.61,
+     "median": 11.61,
+     "p75": 11.61,
+     "max": 11.61,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -43.48,
+     "margin_rate": -3.745,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-8d68198f",
+    "name": "天然钠基膨润土球型猫砂24294元",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 29.4,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 38.29,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 0,
+    "price_band": {
+     "min": 29.4,
+     "p25": 29.4,
+     "median": 29.4,
+     "p75": 29.4,
+     "max": 29.4,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -28.89,
+     "margin_rate": -0.9827,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-27cbe70e",
+    "name": "城市理享樱花白茶除臭颗粒木薯猫砂12563636",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 36.36,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 38.29,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 0,
+    "price_band": {
+     "min": 36.36,
+     "p25": 36.36,
+     "median": 36.36,
+     "p75": 36.36,
+     "max": 36.36,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -23.18,
+     "margin_rate": -0.6376,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   },
+   {
+    "id": "cand-6866b80e",
+    "name": "混合豆腐膨润土猫砂除臭结团快364包4968元需",
+    "category": "猫砂",
+    "market": "domestic",
+    "platforms": [
+     "smzdm"
+    ],
+    "price_cny": 49.68,
+    "cost_cny": 45.0,
+    "scores": {
+     "demand": 41.54,
+     "competition": null,
+     "margin": 0.0,
+     "trend": 100.0,
+     "risk": 35.0
+    },
+    "total_score": 38.29,
+    "confidence": 0.58,
+    "cost_note": "使用默认成本参数（待确认）",
+    "missing_signals": [
+     "价格离散度（带价样本<3）",
+     "带价商品样本",
+     "店铺数据",
+     "销量数据"
+    ],
+    "signal_detail": {
+     "demand": {
+      "sample": 0.05,
+      "bilibili": 1.0
+     },
+     "competition": {},
+     "trend": {
+      "source": "bilibili_demand",
+      "num_results": 1000,
+      "total_play_top": 1323246
+     },
+     "risk": {
+      "completeness": 0.5
+     }
+    },
+    "sample_count": 1,
+    "priced_count": 1,
+    "shop_count": 0,
+    "price_band": {
+     "min": 49.68,
+     "p25": 49.68,
+     "median": 49.68,
+     "p75": 49.68,
+     "max": 49.68,
+     "count": 1
+    },
+    "profit": {
+     "unit_profit": -12.26,
+     "margin_rate": -0.2468,
+     "breakeven_units": null,
+     "assumptions": {
+      "shipping_cny": 8.0,
+      "platform_fee_rate": 0.05,
+      "ad_rate": 0.1,
+      "return_rate": 0.06,
+      "return_loss_rate": 0.5,
+      "fixed_cost_cny": 10000
+     },
+     "assumptions_missing": []
+    },
+    "verdict": "insufficient_data",
+    "verdict_reason": "数据不足，拒绝结论：带价样本 1 个、样本共 1 个；缺失：价格离散度（带价样本<3）、带价商品样本、店铺数据、销量数据。补齐后重跑分析。",
+    "approval_status": "not_required",
+    "is_demo": false,
+    "conclusion_grade": "verified",
+    "provenance": {
+     "source": "gh-suning-price+gh-smzdm+suning",
+     "is_demo": false,
+     "fetched_at": "2026-12-18T04:46:22.323383+00:00",
+     "sample_count": 1,
+     "priced_count": 1,
+     "price_basis": "real_median",
+     "cost_basis": "merchant_default",
+     "cost_detail": {
+      "source": "default",
+      "matched_by": "category_alias",
+      "config_id": "mcfg-66b4d7ad23",
+      "supplier": null,
+      "platform": "taobao",
+      "category": "宠物用品"
+     },
+     "truth_tiers": [
+      "api_direct"
+     ],
+     "web_extracted_priced": 0,
+     "verified_priced": 1,
+     "conclusion_grade": "verified",
+     "price_note": "簇内真实商品价格带中位（终端零售价口径）"
+    }
+   }
+  ],
+  "brands": [],
+  "support": {},
+  "summary": "目前证据不足，暂不能判断猫砂现在是否值得做。 暂缓入场：先补齐证据，再判断猫砂现在是否值得做。 建议暂缓投入备货，补齐可引用证据后再做 Go/No-Go 判断。"
+ },
+ "approvals": [],
+ "versions": {
+  "prompt": {
+   "deep-analysis-conclusion": 1,
+   "competitor-teardown": 1,
+   "hotspot-interpretation": 1,
+   "listing-copy": 1,
+   "selection-analysis": 1,
+   "support-draft": 1
+  },
+  "skill": {
+   "competitor-teardown": 1,
+   "hotspot-interpretation": 1,
+   "office-meeting-minutes": 1,
+   "office-qa": 1,
+   "office-sheet-analysis": 1,
+   "office-weekly-report": 1,
+   "selection-scoring": 1,
+   "support-returns": 1
+  },
+  "agent_config": {
+   "Supervisor": 1,
+   "Scout": 1,
+   "Trend": 1,
+   "Brand": 1,
+   "Selector": 1,
+   "Support": 1,
+   "Reporter": 1,
+   "Listing": 1,
+   "Launch": 1,
+   "Critic": 1,
+   "Knowledge": 1
+  },
+  "knowledge": {
+   "1235": 1,
+   "1236": 1,
+   "1237": 1,
+   "1238": 1,
+   "1239": 1,
+   "1240": 1,
+   "1241": 1,
+   "1242": 1,
+   "1243": 1,
+   "1244": 1,
+   "1245": 1,
+   "1246": 1,
+   "1247": 1,
+   "1248": 1,
+   "1249": 1,
+   "1250": 1,
+   "1251": 1,
+   "1252": 1,
+   "1253": 1,
+   "1254": 1,
+   "1255": 1,
+   "1256": 1,
+   "1257": 1,
+   "1258": 1,
+   "1259": 1,
+   "1260": 1,
+   "1261": 1,
+   "1262": 1,
+   "1263": 1,
+   "1264": 1,
+   "1265": 1,
+   "1266": 1,
+   "1651": 1,
+   "1652": 1,
+   "1653": 1,
+   "1654": 1,
+   "1655": 1,
+   "1656": 1,
+   "1657": 1,
+   "1658": 1,
+   "1659": 1,
+   "1660": 1,
+   "1661": 1,
+   "1662": 1,
+   "1663": 1,
+   "1664": 1,
+   "1665": 1,
+   "1666": 1,
+   "1667": 1,
+   "1668": 1,
+   "1669": 1,
+   "1670": 1,
+   "1671": 1,
+   "1672": 1,
+   "1673": 1,
+   "1674": 1,
+   "1675": 1,
+   "1676": 1,
+   "1677": 1,
+   "1678": 1,
+   "1679": 1,
+   "1680": 1,
+   "1681": 1,
+   "1682": 1
+  },
+  "evalset": {
+   "hotspot": 1,
+   "selection": 1,
+   "support": 1,
+   "analysis": 1,
+   "adversarial": 1,
+   "gold": 1
+  },
+  "support_policy": {
+   "POL-ADDR-01": 1,
+   "POL-COMP-01": 1,
+   "POL-INVOICE-01": 1,
+   "POL-SHIP-01": 1,
+   "POL-PRESALE-01": 1,
+   "POL-RETURN-01": 1,
+   "POL-WARRANTY-01": 1
+  },
+  "merchant_cost": {
+   "mcfg-87ea3ee9f8": 1,
+   "mcfg-66b4d7ad23": 1,
+   "mcfg-2cb0719962": 1,
+   "mcfg-6eb8c35d40": 1,
+   "mcfg-d573504b51": 1,
+   "mcfg-750cf2e0c1": 1
+  },
+  "connector_config": {
+   "builtin-tools": 1,
+   "connector-tools": 1,
+   "sorftime": 1,
+   "open-meteo-weather": 1,
+   "amap-maps-mcp": 1,
+   "kuaidi100-mcp": 1,
+   "qweather": 1,
+   "cn-ecommerce-search": 1,
+   "zoodata": 1
+  },
+  "model_routing": {
+   "global": 1
+  },
+  "finetune": {
+   "v1": 1,
+   "v2": 1
+  },
+  "listing_template": {
+   "angles": 1
+  },
+  "automation_rule": {
+   "hotspot_scan": 1,
+   "nightly_eval": 1,
+   "source_health": 1,
+   "failure_intake": 1,
+   "evolution_proposals": 1,
+   "analysis_reports": 1
+  },
+  "captured_at": "2026-12-18T04:52:04.265375+00:00"
+ },
+ "trace_id": "run-622c19cad0",
+ "thread_id": "thread-d64effa239",
+ "created_at": "2026-12-18T04:52:03.102976+00:00"
+}
