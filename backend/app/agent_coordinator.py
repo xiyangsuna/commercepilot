@@ -73,6 +73,19 @@ def _dispatch_one(item) -> bool:
         # 终态运行不再派发（重复派发去重：副作用只发生一次）
         store.mark_outbox(item["id"], "dispatched")
         return True
+    # engine 分发点（Codex 内核 P1）：默认 codex run 由 CodexSupervisor
+    # 接管执行；显式 model_loop run 走旧路径回退。
+    try:
+        from .codex_kernel import engine_switch as _es
+        if _es.is_codex_run(run_id):
+            from .codex_kernel.supervisor import get_supervisor
+            get_supervisor().start_run_async(run_id)
+            store.mark_outbox(item["id"], "dispatched")
+            return True
+    except Exception:
+        logger.exception("codex 引擎分发失败 run_id=%s", run_id)
+        store.mark_outbox(item["id"], "failed")
+        return False
     try:
         if task_queue.arq_enabled():
             _enqueue_arq(run_id, attempt_id)

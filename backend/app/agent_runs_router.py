@@ -49,6 +49,18 @@ def _idem_key(request: Request, body_key=None):
     return request.headers.get("Idempotency-Key") or body_key
 
 
+def _mark_engine_and_dispatch(owner_id, task_id, run_id, requested):
+    """固化 per-run engine 后统一派发（coordinator 按映射分流）。"""
+    from .codex_kernel import engine_switch
+    engine = engine_switch.ensure_run_engine(
+        run_id, task_id, owner_id, requested)
+    try:
+        agent_coordinator.dispatch_pending()
+    except Exception:
+        logger.exception("创建后派发失败（Outbox 将由 dispatcher 重投）")
+    return engine
+
+
 def _guard(fn):
     try:
         return fn()
@@ -230,11 +242,9 @@ def _snapshot(run) -> dict:
 def create_task(req: CreateTaskRequest, request: Request):
     def _do():
         req.idempotency_key = _idem_key(request, req.idempotency_key)
-        task_id, run_id = store.create_task_run(_owner_id(request), req)
-        try:
-            agent_coordinator.dispatch_pending()
-        except Exception:
-            logger.exception("创建后派发失败（Outbox 将由 dispatcher 重投）")
+        owner = _owner_id(request)
+        task_id, run_id = store.create_task_run(owner, req)
+        _mark_engine_and_dispatch(owner, task_id, run_id, req.engine)
         run = store.get_run(run_id)
         return CreateTaskResponse(
             task_id=task_id, run_id=run_id,
@@ -301,13 +311,12 @@ def create_thread(req: CreateThreadRequest, request: Request):
     """建线程 + 首轮（与 POST /api/agent/tasks 同口径，响应多 thread 字段）。"""
     def _do():
         req.idempotency_key = _idem_key(request, req.idempotency_key)
-        task_id, run_id = store.create_task_run(_owner_id(request), req)
-        try:
-            agent_coordinator.dispatch_pending()
-        except Exception:
-            logger.exception("创建后派发失败（Outbox 将由 dispatcher 重投）")
+        owner = _owner_id(request)
+        task_id, run_id = store.create_task_run(owner, req)
+        engine = _mark_engine_and_dispatch(owner, task_id, run_id, req.engine)
         run = store.get_run(run_id)
         return {
+            "engine": engine,
             "thread_id": task_id, "task_id": task_id, "run_id": run_id,
             "turn_id": f"{task_id}:turn-1:{run_id}",
             "turn_index": int(run.get("turn_index") or 1),
@@ -337,12 +346,11 @@ def create_turn(thread_id: str, req: CreateTurnRequest, request: Request):
         req.idempotency_key = _idem_key(request, req.idempotency_key)
         _tid, run_id, turn_index = store.create_turn(
             task.get("owner_id"), thread_id, req)
-        try:
-            agent_coordinator.dispatch_pending()
-        except Exception:
-            logger.exception("新轮次派发失败（Outbox 将由 dispatcher 重投）")
+        engine = _mark_engine_and_dispatch(
+            task.get("owner_id"), thread_id, run_id, req.engine)
         run = store.get_run(run_id)
         return {
+            "engine": engine,
             "thread_id": thread_id, "task_id": thread_id,
             "run_id": run_id, "turn_index": turn_index,
             "turn_id": f"{thread_id}:turn-{turn_index}:{run_id}",
