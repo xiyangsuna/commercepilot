@@ -14,6 +14,8 @@ const STATUS_LABEL: Record<string, string> = {
 
 const DOMAIN_ORDER = ['选品', '客服', '热点', '上架', '复盘'];
 
+export interface ModuleNavGroup { label: string; items: { key: string; label: string; badge?: number }[] }
+
 const ThreadList = forwardRef<HTMLInputElement, {
   threads: ThreadInfo[];
   activeKey: string;
@@ -24,9 +26,11 @@ const ThreadList = forwardRef<HTMLInputElement, {
   onTogglePin: (key: string) => void;
   userName: string;
   modeLabel: string;
-  onExit: () => void;
   onOpenPalette: () => void;
-}>(function ThreadList({ threads, activeKey, query, onQuery, onSelect, onNew, onTogglePin, userName, modeLabel, onExit, onOpenPalette }, searchRef) {
+  moduleGroups?: ModuleNavGroup[];
+  activeModule?: string | null;
+  onSelectModule?: (key: string) => void;
+}>(function ThreadList({ threads, activeKey, query, onQuery, onSelect, onNew, onTogglePin, userName, modeLabel, onOpenPalette, moduleGroups, activeModule, onSelectModule }, searchRef) {
   const filtered = threads.filter((t) => t.title.includes(query));
   const pinned = filtered.filter((t) => t.pinned);
   const groups: { label: string; items: ThreadInfo[] }[] = [];
@@ -51,8 +55,29 @@ const ThreadList = forwardRef<HTMLInputElement, {
           <kbd>⌘G</kbd>
         </div>
         <button className="cw-side-btn cw-ghost" onClick={onOpenPalette}>⌘K 命令面板</button>
-        <button className="cw-side-btn cw-ghost" onClick={onExit}>← 返回旧工作台</button>
       </div>
+      {moduleGroups && moduleGroups.length > 0 && (
+        <nav className="cw-module-nav" data-testid="module-nav" aria-label="业务模块">
+          {moduleGroups.map((g) => (
+            <div key={g.label} className="cw-module-group">
+              <div className="cw-side-group-t">{g.label}</div>
+              <div className="cw-module-items">
+                {g.items.map((it) => (
+                  <button
+                    key={it.key}
+                    className={`cw-module-item${activeModule === it.key ? ' cw-active' : ''}`}
+                    onClick={() => onSelectModule?.(it.key)}
+                    data-testid={`module-${it.key}`}
+                  >
+                    <span className="cw-module-label">{it.label}</span>
+                    {Boolean(it.badge) && <span className="cw-module-badge">{it.badge}</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+      )}
       <div className="cw-side-scroll">
         {groups.length === 0 && <div className="cw-side-empty">暂无会话。点 New chat 开始。</div>}
         {groups.map((g) => (

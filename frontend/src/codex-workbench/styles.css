@@ -230,3 +230,18 @@
 .cw-palette-item:hover{background:var(--cw-surface2)}
 .cw-palette-item kbd{font-size:10.5px;color:var(--cw-faint)}
 .cw-palette-keys{font-size:11px;color:var(--cw-faint);padding:8px;border-top:1px solid var(--cw-border);margin-top:6px;line-height:1.7}
+
+/* P1e 模块集成：侧栏模块导航 + 主区模块页 */
+.cw-module-nav{max-height:44%;overflow-y:auto;padding:4px 8px 10px;border-bottom:1px solid var(--cw-border)}
+.cw-module-group{margin-top:10px}
+.cw-module-items{display:flex;flex-wrap:wrap;gap:4px;padding:0 2px}
+.cw-module-item{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:7px;font-size:12.5px;color:var(--cw-muted);border:1px solid transparent}
+.cw-module-item:hover{background:var(--cw-surface);color:var(--cw-text)}
+.cw-module-item.cw-active{background:var(--cw-surface2);color:var(--cw-text);border-color:var(--cw-border)}
+.cw-module-badge{background:var(--cw-amber);color:#171717;font-size:10.5px;font-weight:700;border-radius:8px;padding:0 6px;line-height:16px}
+.cw-module-pane{flex:1;display:flex;flex-direction:column;min-height:0;background:#f7f7f8;color:#171717}
+.cw-root[data-theme="light"] .cw-module-pane{background:#f7f7f8}
+.cw-module-contextbar{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--cw-bg-panel);color:var(--cw-text);border-bottom:1px solid var(--cw-border)}
+.cw-module-context-label{font-size:13px;font-weight:600}
+.cw-ask-btn{background:var(--cw-btn-primary-bg);color:var(--cw-btn-primary-text);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+.cw-module-body{flex:1;overflow-y:auto;min-height:0}

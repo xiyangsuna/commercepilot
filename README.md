@@ -39,7 +39,11 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
   0 failed。CI 与覆盖率数字待推送后由 CI 确认，不预填。方案与验收门见
   [docs/codex-kernel-p1-plan.md](docs/codex-kernel-p1-plan.md)，研究定版见
   [docs/research-codex-kernel-2026-12-21.md](docs/research-codex-kernel-2026-12-21.md)，
-  截图 `docs/screenshots/v26-codex-workbench/`。
+  截图 `docs/screenshots/v26-codex-workbench/`。P1e（2026-12-22）旧业务
+  模块全部集成进新工作台（侧栏模块导航+会话双区，20 模块逐项点通，
+  角标同源），**旧工作台页面已下线**，回退只走引擎开关；方案见
+  [docs/codex-workbench-p1e-integration-plan.md](docs/codex-workbench-p1e-integration-plan.md)，
+  截图 `docs/screenshots/v27-p1e-integration/`。
 
 - **Codex 式工作台 + Freefall 集成（2026-12-16）**：工作台重做为
   Codex 式两栏（线程边栏+对话流，成果抽屉），基于 assistant-ui 原语；
@@ -567,6 +571,10 @@ back to demo data.
   Acceptance: 24-task rerun 24/24 verified with 0 evidence refusals;
   local real-PostgreSQL suite 1,944 passed / 16 skipped / 0 failed.
   CI and coverage figures are pending CI confirmation after push.
+  P1e (2026-12-22) folds all legacy business modules into the new
+  workbench (module nav + thread list in one sidebar, 20 modules
+  verified reachable); the old workbench UI is retired and fallback is
+  the engine switch only.
 
 - **Codex-style workbench + Freefall integration (2026-12-16)**: the
   workbench is a Codex-style two-pane UI (thread sidebar + chat stream,

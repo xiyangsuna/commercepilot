@@ -1,0 +1,32 @@
+// P1e 集成截图：新工作台含模块导航 / 模块页（选品决策）/ 带上下文发起任务。
+import { chromium } from '/home/hatch/workspace/cp-codex-spike/frontend-prototype/node_modules/playwright-core/index.mjs';
+import { homedir } from 'os';
+import { join } from 'path';
+const exe = join(homedir(), '.cache/ms-playwright/chromium-1248/chrome-linux64/chrome');
+const SITE = 'http://127.0.0.1:4173';
+const SHOTS = new URL('../../../docs/screenshots/v27-p1e-integration/', import.meta.url).pathname;
+const password = process.env.CP_OWNER_PASSWORD;
+if (!password) { console.error('CP_OWNER_PASSWORD missing'); process.exit(2); }
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 200)));
+const sleep = (ms) => page.waitForTimeout(ms);
+await page.goto(`${SITE}/#codex-workbench`, { waitUntil: 'networkidle' });
+await page.fill('input[autocomplete="username"], input[name="username"], input[type="text"]', 'sang');
+await page.fill('input[type="password"]', password);
+await page.click('button[type="submit"], button:has-text("登录")');
+await sleep(4000);
+const navText = await page.locator('[data-testid="module-nav"]').innerText().catch(() => '');
+console.log('MODULE_NAV:', navText.replace(/\n/g, ' | ').slice(0, 400));
+console.log('OLD_ENTRY_PRESENT:', (await page.locator('text=旧工作台').count()) > 0);
+await page.screenshot({ path: join(SHOTS, '01-workbench-module-nav.png') });
+await page.click('[data-testid="module-selection"]');
+await sleep(4500);
+console.log('MODULE_PANE:', await page.locator('[data-testid="module-pane"]').count());
+await page.screenshot({ path: join(SHOTS, '02-module-selection.png') });
+await page.click('[data-testid="ask-with-context"]');
+await sleep(1200);
+const composer = await page.locator('.cw-composer-input').inputValue().catch(() => '');
+console.log('COMPOSER_PREFILL:', composer);
+await page.screenshot({ path: join(SHOTS, '03-ask-with-context.png') });
+await browser.close();

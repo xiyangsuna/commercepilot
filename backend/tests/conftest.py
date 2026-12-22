@@ -138,6 +138,15 @@ def _pg_session_schema():
 
 
 @pytest.fixture(autouse=True)
+def _default_engine_isolation(monkeypatch):
+    """P1 验收后产品默认引擎=codex；存量用例按 model_loop 语义编写，
+    测试期固定回退引擎，避免普通入口任务被 codex 分发异步污染断言。
+    codex 内核专项用例用 monkeypatch 显式覆盖 env 验证默认/回退。"""
+    monkeypatch.setenv("CP_DEFAULT_ENGINE", "model_loop")
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _pg_isolation():
     """PG 测试模式：每测前 TRUNCATE 全部表（RESTART IDENTITY），数据隔离。"""
     if not _pg_base_url():

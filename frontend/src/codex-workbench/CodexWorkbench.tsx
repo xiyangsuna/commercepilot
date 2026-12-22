@@ -2,7 +2,7 @@
 // 双模式：live（P1a 事件流 SSE + seq 游标）/ replay（P0 真跑录制回放，真实时间戳倍速）。
 // 模式自动探测：P1a 健康端点可达 → live；否则 replay 并明示。?cwmode= 可覆盖。
 // 截图定格参数：?cwview=main|expanded|approval|drawer|model|queue&cwseek=<seq>&cwcase=selection
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AssistantRuntimeProvider,
   MessagePrimitive,
@@ -30,7 +30,7 @@ import {
 } from './api-client';
 import { getApiBase } from '../api';
 import { REPLAY_FIXTURES, fixtureByCase } from './replay-fixtures';
-import ThreadList from './components/ThreadList';
+import ThreadList, { type ModuleNavGroup } from './components/ThreadList';
 import ReasoningBlock from './components/ReasoningBlock';
 import ToolCard from './components/ToolCard';
 import DelegateCard from './components/DelegateCard';
@@ -192,7 +192,11 @@ function toMessages(run: RunState | null): ThreadMessageLike[] {
 }
 
 /* ---------- main ---------- */
-export default function CodexWorkbench({ userName, onExit }: { userName: string; onExit: () => void }) {
+export default function CodexWorkbench({ userName, modules, renderModule }: {
+  userName: string;
+  modules?: ModuleNavGroup[];
+  renderModule?: (key: string) => ReactNode;
+}) {
   const [mode, setMode] = useState<'replay' | 'live'>((qp('cwmode') as 'replay' | 'live') || 'replay');
   const [modeProbed, setModeProbed] = useState(Boolean(qp('cwmode')));
   const [threads, setThreads] = useState<ThreadInfo[]>([]);
@@ -210,7 +214,33 @@ export default function CodexWorkbench({ userName, onExit }: { userName: string;
   const [notice, setNotice] = useState<string | null>(null);
   const [replaying, setReplaying] = useState(false);
   const [slashMenu, setSlashMenu] = useState<string | null>(null);
-  const [composerText, setComposerText] = useState('');
+  const moduleLabelOf = useCallback((key: string | null) => {
+    if (!key) return null;
+    for (const g of modules ?? []) {
+      const it = g.items.find((x) => x.key === key);
+      if (it) return { group: g.label, label: it.label };
+    }
+    return null;
+  }, [modules]);
+  const askTemplate = useCallback((key: string) => {
+    const m = moduleLabelOf(key);
+    const where = m ? `【${m.group}·${m.label}】` : '当前模块';
+    return `基于${where}当前页面数据，帮我分析现状并给出可执行的下一步建议；需要真实数据时请先检索证据再下结论。`;
+  }, [moduleLabelOf]);
+  // P1e：模块态（主区打开旧业务模块页）与会话态二态切换；cwmodule/cwask 为截图定格参数。
+  const [activeModule, setActiveModule] = useState<string | null>(() => {
+    if (qp('cwask')) return null;
+    if (qp('cwmodule')) return qp('cwmodule');
+    try {
+      const m = sessionStorage.getItem('cw-module');
+      if (m) sessionStorage.removeItem('cw-module');
+      return m;
+    } catch { return null; }
+  });
+  const [composerText, setComposerText] = useState(() => {
+    const m = qp('cwmodule');
+    return qp('cwask') && m ? askTemplate(m) : '';
+  });
   const [triggerMenu, setTriggerMenu] = useState<'$' | '@' | null>(null);
 
   const modeRef = useRef(mode);
@@ -406,6 +436,7 @@ export default function CodexWorkbench({ userName, onExit }: { userName: string;
 
   /* ----- actions ----- */
   const selectThread = useCallback((key: string) => {
+    setActiveModule(null);
     setActiveKey(key);
     if (mode === 'replay') {
       const player = playersRef.current.get(key);
@@ -421,12 +452,19 @@ export default function CodexWorkbench({ userName, onExit }: { userName: string;
   }, [mode, startReplay, threads, attachStream, runs]);
 
   const newChat = useCallback(() => {
+    setActiveModule(null);
     const key = `local-${Date.now()}`;
     setThreads((prev) => [{ key, runId: key, title: '新对话', domain: null, status: 'idle', source: 'local' }, ...prev]);
     setRuns((prev) => ({ ...prev, [key]: createRunState(key, key) }));
     setActiveKey(key);
     window.setTimeout(() => composerRef.current?.focus(), 50);
   }, []);
+
+  const askWithContext = useCallback((moduleKey: string) => {
+    newChat();
+    setComposerText(askTemplate(moduleKey));
+    window.setTimeout(() => composerRef.current?.focus(), 80);
+  }, [newChat, askTemplate]);
 
   const enqueueSteer = useCallback((key: string, text: string) => {
     setQueues((prev) => ({ ...prev, [key]: [...(prev[key] ?? []), { id: `q-${Date.now()}`, text, state: 'queued' }] }));
@@ -616,6 +654,38 @@ export default function CodexWorkbench({ userName, onExit }: { userName: string;
     return () => window.removeEventListener('keydown', onKey);
   }, [newChat]);
 
+  /* ----- P1e 外部打开模块/会话（旧深链与模块页跳转） ----- */
+  useEffect(() => {
+    const onModule = (e: Event) => {
+      const detail = (e as CustomEvent<string | null>).detail;
+      try { sessionStorage.removeItem('cw-module'); } catch { /* 忽略 */ }
+      setActiveModule(detail ?? null);
+    };
+    const onRun = (e: Event) => {
+      const runId = (e as CustomEvent<string>).detail;
+      if (!runId) return;
+      try { sessionStorage.removeItem('cw-open-run'); } catch { /* 忽略 */ }
+      setActiveModule(null);
+      setThreads((prev) => (prev.some((t) => t.runId === runId)
+        ? prev
+        : [{ key: runId, runId, title: '任务会话', domain: null, status: 'idle', source: 'live' }, ...prev]));
+      setRuns((prev) => (prev[runId] ? prev : { ...prev, [runId]: createRunState(runId, runId) }));
+      setActiveKey(runId);
+      attachStream(runId, runId, 0);
+    };
+    window.addEventListener('cw-open-module', onModule);
+    window.addEventListener('cw-open-run', onRun);
+    // 首帧暂存的运行深链
+    try {
+      const stashed = sessionStorage.getItem('cw-open-run');
+      if (stashed) window.setTimeout(() => onRun(new CustomEvent('cw-open-run', { detail: stashed })), 300);
+    } catch { /* 忽略 */ }
+    return () => {
+      window.removeEventListener('cw-open-module', onModule);
+      window.removeEventListener('cw-open-run', onRun);
+    };
+  }, [attachStream]);
+
   /* ----- assistant-ui runtime ----- */
   const messages = useMemo(() => toMessages(activeRun), [activeRun]);
   const runtime = useExternalStoreRuntime({
@@ -646,7 +716,6 @@ export default function CodexWorkbench({ userName, onExit }: { userName: string;
     { label: '切换深浅主题', hint: '', run: toggleTheme },
     { label: '模型选择器', hint: 'Ctrl+Shift+M', run: () => setModelOpenSignal((n) => n + 1) },
     { label: '断线重连（seq 补齐）', hint: '', run: forceReconnect },
-    { label: '返回旧工作台', hint: '', run: onExit },
   ];
 
   return (
@@ -666,15 +735,17 @@ export default function CodexWorkbench({ userName, onExit }: { userName: string;
                 onTogglePin={(key) => setThreads((prev) => prev.map((t) => (t.key === key ? { ...t, pinned: !t.pinned } : t)))}
                 userName={userName}
                 modeLabel={mode === 'live' ? 'Codex 内核 · 实时' : 'P0 回放模式（P1a 待接入）'}
-                onExit={onExit}
                 onOpenPalette={() => setPaletteOpen(true)}
+                moduleGroups={modules}
+                activeModule={activeModule}
+                onSelectModule={setActiveModule}
               />
             )}
             <main className="cw-main">
               <header className="cw-topbar">
                 <button className="cw-icon-btn" onClick={() => setSidebarOpen(!sidebarOpen)} title="侧栏（⌘B）">☰</button>
                 <div className="cw-topbar-title">
-                  {activeThread?.title ?? 'CommercePilot'}
+                  {activeModule ? (moduleLabelOf(activeModule)?.label ?? '业务模块') : (activeThread?.title ?? 'CommercePilot')}
                   {activeThread?.domain && <span className="cw-domain-tag">{activeThread.domain}</span>}
                   <span className={`cw-mode-badge cw-${mode}`}>{mode === 'live' ? '实时' : '回放'}</span>
                 </div>
@@ -684,6 +755,21 @@ export default function CodexWorkbench({ userName, onExit }: { userName: string;
                 <button className="cw-icon-btn" onClick={forceReconnect} title="断线重连（seq 补齐）">⟳</button>
                 <button className={`cw-icon-btn${drawerOpen ? ' cw-on' : ''}`} onClick={() => setDrawerOpen(!drawerOpen)} title="任务侧栏（⌘J）">▦</button>
               </header>
+              {activeModule && renderModule ? (
+                <div className="cw-module-pane" data-testid="module-pane">
+                  <div className="cw-module-contextbar">
+                    <span className="cw-module-context-label">
+                      {moduleLabelOf(activeModule)?.group} · {moduleLabelOf(activeModule)?.label}
+                    </span>
+                    <span className="cw-spacer" />
+                    <button className="cw-ask-btn" onClick={() => askWithContext(activeModule)} data-testid="ask-with-context">
+                      ✎ 让 Agent 处理本页
+                    </button>
+                    <button className="cw-icon-btn" onClick={() => setActiveModule(null)} title="回到会话">✕</button>
+                  </div>
+                  <div className="cw-module-body">{renderModule(activeModule)}</div>
+                </div>
+              ) : (
               <ThreadPrimitive.Root className="cw-thread">
                 <ThreadPrimitive.Viewport className="cw-viewport">
                   {messages.length === 0 && (
@@ -786,6 +872,7 @@ export default function CodexWorkbench({ userName, onExit }: { userName: string;
                   </div>
                 </div>
               </ThreadPrimitive.Root>
+              )}
             </main>
             <ArtifactDrawer run={activeRun} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
           </div>
