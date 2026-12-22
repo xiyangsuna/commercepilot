@@ -5,9 +5,9 @@
 > 明示 needs_key/needs_license；无证据的标未验证。数字核对记录：
 > `backend/evidence/deep2-docs/check-record.md`（2026-12-14）；
 > 当前口径（2026-12-22）：Codex 内核 P1 已验收，默认引擎 `codex`、
-> `model_loop` 回退保留；本地真实 PG 全量 1,944 passed / 16 skipped /
-> 0 failed；24 任务 24/24 verified、证据不足拒绝 = 0；CI/覆盖率待
-> 推送后 CI 确认。各历史轮次数字在文中标注轮次保留。难点讲述提炼见
+> `model_loop` 回退保留；CI #113 全量 1,946 passed / 18 skipped /
+> 0 failed、覆盖率 81.61%（coverage-gate #38；本地真实 PG 1,944/16/0）；
+> 24 任务 24/24 verified、证据不足拒绝 = 0。各历史轮次数字在文中标注轮次保留。难点讲述提炼见
 > [interview-talking-points.md](interview-talking-points.md)。
 
 ## 一句话定位
@@ -36,12 +36,12 @@ AI应用开发 52%、类2 测试开发 40%、类4 FDE 32%——主攻类1+类3�
 
 | 数字 | 值 | 证据 |
 |---|---|---|
-| 后端测试 | 本地真实 PG 全量 1,944 passed / 16 skipped / 0 failed（Codex 内核 P1 轮，CI 待推送后确认；上一轮 Harness 轮 CI #101 为 1,803/17/0，历史口径） | backend/evidence/codex-kernel-p1c/ |
+| 后端测试 | CI #113 全量 1,946 passed / 18 skipped / 0 failed、覆盖率 81.61%（coverage-gate #38，Codex 内核 P1 轮；本地真实 PG 1,944/16/0；上一轮 Harness 轮 CI #101 为 1,803/17/0，历史口径） | backend/evidence/codex-kernel-p1c/ |
 | 默认引擎 | `codex`（Codex 内核 P1 已验收）；`model_loop` 回退保留；24 任务 24/24 verified、拒绝 = 0 | docs/codex-kernel-p1-plan.md |
 | 黄金集命中 | 79/79，Spearman 1.0，违规率 0，引用覆盖率 1.0 | docs/eval/eval-report.md |
 | Judge 一致率 | 规则 0.929（κ 0.857）；LLM 桥接基线 26/26、1.0（κ 1.0） | eval-report.md；llm-judge-baseline.md |
 | 对抗集 | 32 例（9 类攻击） | backend/evidence/deep-rag-eval/adversarial_run.json |
-| 覆盖率门禁 | 本轮待推送后 CI 确认（不预填）；10 个核心模块 ≥70% 门禁不变（历史轮次：企业级收官 coverage-gate #13 全仓 84.01%） | 待 CI coverage-gate 确认 |
+| 覆盖率门禁 | 81.61%（coverage-gate #38，62,728 statements，10 个核心模块全过 ≥70% 门禁；历史轮次：企业级收官 coverage-gate #13 全仓 84.01%） | coverage-gate #38 |
 | RAG | Recall@5 1.0、MRR 0.9643；bge A/B 未达标保留 TF-IDF | docs/eval/rag-ab-report.md |
 | 微调 v2 | 0.9429（规则 0.600/基座 0.200/v1 0.571），难子集 0.30→0.90 | backend/evidence/deep-finetune/ |
 | 分析链真跑 | 39 证据/8 专家/4 质疑对/置信度 0.689，门槛拦截 | backend/evidence/deep-analysis-chain/summary.md |
@@ -242,8 +242,8 @@ API（needs_key），不用爬虫冒充；1688 批发价官方接口需营业执
 ## 验证方式
 
 OpenSpec 规格先行：validate --strict 通过才写代码，任务勾选只认
-测试证据，完成后 archive。后端 pytest 本地真实 PG 全量 1,944 passed /
-16 skipped / 0 failed（Codex 内核 P1 轮，CI 待推送后确认；历史轮次：
+测试证据，完成后 archive。后端 pytest CI #113 全量 1,946 passed / 18 skipped / 0 failed、覆盖率 81.61%（本地真实 PG 1,944 passed /
+16 skipped / 0 failed，Codex 内核 P1 轮；历史轮次：
 Harness 轮 CI #101 为 1,803、证据不足清零轮 CI #97 为 1,775），
 含评估门禁、权限矩阵（运营账号调管理接口 403）、备份恢复演练、
 双 Executor 契约、故障注入五场景。前端 tsc+双入口构建门禁，

@@ -1,6 +1,6 @@
 # CommercePilot Codex 内核 P1 实施方案
 
-> 版本：v1（2026-12-21） · 状态：**P1 已验收（2026-12-22）**——分期顺序已拍板并按 P1a→P1d 推进完成，**默认引擎已切 `codex`，旧 `model_loop` 保留为回退开关**；验收口径：24 任务复跑 24/24 verified、证据不足拒绝 = 0，本地真实 PG 全量 1,944 passed / 16 skipped / 0 failed；CI/覆盖率待推送后确认。下文各期「默认仍 model_loop / 切默认条件 / 待拍板点」为实施期计划原文，保留作历史记录，现行口径以本状态行为准。
+> 版本：v1（2026-12-21） · 状态：**P1 已验收（2026-12-22）**——分期顺序已拍板并按 P1a→P1d 推进完成，**默认引擎已切 `codex`，旧 `model_loop` 保留为回退开关**；验收口径：24 任务复跑 24/24 verified、证据不足拒绝 = 0，CI #113 全量 1,946 passed / 18 skipped / 0 failed、覆盖率 81.61%（coverage-gate #38）；本地真实 PG 1,944/16/0。下文各期「默认仍 model_loop / 切默认条件 / 待拍板点」为实施期计划原文，保留作历史记录，现行口径以本状态行为准。
 > 依据：研究定版 `docs/research-codex-kernel-2026-12-21.md`（第 6 节薄桥接层、第 8 节分期验收、第 9 节风险）+ P0 Spike 收官报告 `~/workspace/cp-codex-spike/P0-REPORT.md`（7/7 关，重点第 6/7 节与风险节）
 > 模型路线（sang 2026-12-21 13:38 定版）：推理引擎 = **Qoder CLI 模型经 `delegate_qoder` 挂靠**（默认执行后端）；原生 Responses provider（百炼/Kimi/GLM/火山）预留 profile，direct 接受度未验、等 key、不阻塞。
 > 铁律口径：Codex app-server 原样做内核、不 fork 不改源码；官方 MCP Python SDK（FastMCP）做工具层；assistant-ui primitives 做前端基座；自研只写薄桥接层。旧 model_loop（Harness 轮，已推送生产）保留开关可切回。

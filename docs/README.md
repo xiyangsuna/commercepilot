@@ -1,9 +1,9 @@
 # CommercePilot 文档索引
 
 本目录文档与仓库现状同步（Codex 内核 P1 已验收后，2026-12-22：
-默认引擎 `codex`、`model_loop` 回退保留；本地真实 PG 全量
-1,944 passed / 16 skipped / 0 failed；24 任务 24/24 verified、
-证据不足拒绝 = 0；CI/覆盖率待推送后确认）。数字口径：
+默认引擎 `codex`、`model_loop` 回退保留；CI 全量
+1,946 passed / 18 skipped / 0 failed（CI #113）、覆盖率 81.61%（coverage-gate #38）；24 任务 24/24 verified、
+证据不足拒绝 = 0）。数字口径：
 已实测者附证据路径；需密钥/执照者明示 needs_key/needs_license；
 未验证者标注未验证。逐项核对记录：
 `backend/evidence/deep2-docs/check-record.md`。

@@ -570,8 +570,8 @@ MCP 桥注册必须连接时完成并核验可见工具数，禁止零工具空�
 
 **验证**：P1 已验收（2026-12-22），默认引擎切 `codex`，
 `model_loop` 保留为回退开关；24 任务复跑 24/24 verified、证据
-不足拒绝 = 0；本地真实 PG 全量 1,944 passed / 16 skipped /
-0 failed。CI 与覆盖率数字待推送后由 CI 确认，不预填（上一轮
+不足拒绝 = 0；CI #113 全量 1,946 passed / 18 skipped /
+0 failed、覆盖率 81.61%（coverage-gate #38；本地真实 PG 1,944/16/0；上一轮
 Harness 轮 CI #101 为 1,803 passed / 17 skipped / 0 failed，
 历史口径）。方案与验收门见
 [codex-kernel-p1-plan.md](codex-kernel-p1-plan.md)。
