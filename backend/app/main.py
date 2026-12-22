@@ -362,6 +362,13 @@ app.include_router(_open_api_router)
 # 自我更新能力（Agent 体验重做 · 线 B）：GitHub 侦察/沙箱/提案/审批集成
 from .self_update.router import router as _self_update_router
 app.include_router(_self_update_router)
+# Codex 内核 P1a：桥接路由 + 本地 Responses 路由层 + MCP 按域挂载
+from .codex_kernel_router import router as _codex_kernel_router
+app.include_router(_codex_kernel_router)
+from .codex_kernel.responses_router import router as _codex_responses_router
+app.include_router(_codex_responses_router)
+from .mcp_servers.mount import mount_mcp as _mount_mcp
+_mount_mcp(app)
 
 @app.get("/api/health")
 def health():
@@ -375,7 +382,8 @@ def health():
         except Exception: finetune = None
     # B 线去 Mock：demo_data 如实反映演示种子开关（生产 profile 默认 False）。
     from .config import seed_demo_enabled as _seed_demo_enabled
-    return {"status":"ok","engine_mode":engine_mode(),"executor":executor_name(),"version":VERSION,"demo_data":_seed_demo_enabled(),
+    from .codex_kernel.engine_switch import default_engine as _default_engine
+    return {"status":"ok","default_engine":_default_engine(),"engine_mode":engine_mode(),"executor":executor_name(),"version":VERSION,"demo_data":_seed_demo_enabled(),
             "knowledge":{"seed_present":SEED_PATH.exists(),"playbook_count":db.playbook_count()},
             "executor_detail":(lambda st: {"executor":executor_name(),"model":st.get("model") or "rule-engine","provider":st.get("provider"),"mode_label":st.get("mode_label"),"llm_enabled":st.get("enabled",False)})(__import__("app.config",fromlist=["llm_status"]).llm_status()),
             "finetune":finetune,

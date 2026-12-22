@@ -1,0 +1,29 @@
+{
+ "case": "selection-rerun",
+ "run_id": "run_3f1207a475a444ff",
+ "run_status": "waiting_approval",
+ "terminal_state": "waiting_approval",
+ "result_quality": "verified",
+ "first_content_s": 0.181,
+ "max_silence_s": 4.01,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 20,
+ "delegate_commentary_count": 12,
+ "heartbeat_count": 31,
+ "evidence_count": 7,
+ "credits": 11.8155681545,
+ "elapsed_s": 180.5,
+ "approvals": [
+  {
+   "id": "approval_6e5e118f277a44cc",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  },
+  {
+   "id": "approval_9841d21922eb469e",
+   "status": "pending",
+   "kind": "draft_publish"
+  }
+ ]
+}

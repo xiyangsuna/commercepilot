@@ -1,0 +1,29 @@
+{
+ "case": "fault-approval-timeout",
+ "run_id": "run_798c52c6bf3243ef",
+ "run_status": "completed",
+ "terminal_state": "completed",
+ "result_quality": "partial",
+ "first_content_s": 0.212,
+ "max_silence_s": 6.868,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 19,
+ "delegate_commentary_count": 0,
+ "heartbeat_count": 2,
+ "evidence_count": 0,
+ "credits": 0.0,
+ "elapsed_s": 25.8,
+ "approvals": [
+  {
+   "id": "approval_c622202a85df40f1",
+   "status": "expired",
+   "kind": "mcp_elicitation"
+  }
+ ],
+ "approval_timeout_event": true,
+ "expired_approvals": [
+  "approval_c622202a85df40f1"
+ ],
+ "honest_terminal": true
+}

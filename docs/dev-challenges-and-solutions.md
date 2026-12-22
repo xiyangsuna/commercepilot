@@ -1,6 +1,6 @@
 # CommercePilot 开发难点与解决方案全记录
 
-> 记录周期：2026-12-13 立项至 2026-12-15 企业级升级收官。
+> 记录周期：2026-12-13 立项至 2026-12-22 Codex 内核 P1 验收（各章数字为对应轮次口径，历史保留）。
 > 本文汇总整个写代码过程中遇到的全部难点与问题：每个问题写清**现象 → 根因 → 解法 → 验证证据 → 沉淀下来的规则**。
 > 逐项缺陷清单见 [bug-sweep-2026-12-14.md](bug-sweep-2026-12-14.md)（57 项全表）；
 > 性能数字见 [eval/perf-report.md](eval/perf-report.md)；规格与归档见 `openspec/changes/archive/`；
@@ -552,3 +552,30 @@ falsy 误判、预算 needs_input 分支吞审批——均已修复并有回归�
 消息级事件，SDK 才有 token 增量）；模型「在场」以事件计数验收
 （reasoning.delta>0、decider_source=model），不以代码存在验收；
 MCP 桥注册必须连接时完成并核验可见工具数，禁止零工具空跑。
+
+## 第 18 章：Codex 内核 P1——借内核、切默认、留回退（2026-12-21 至 2026-12-22）
+
+**现象**：Harness 轮模型驱动主循环已能真跑，但自研循环的事件语义、
+工具下发与前端呈现与 Codex 本体仍有差距；继续自研补齐等于重复造
+轮子。
+
+**解法**：按铁律借成熟实现——Codex app-server 原样做内核（pin
+0.179.0，不 fork、不改源码），自研只写薄桥接层（CodexSupervisor
+进程池、事件映射落 PG + SSE、elicitation 审批桥、宿主 3.5s 心跳
+对冲 Codex 不转发 MCP progress 的静默、commentary 桥接）；工具层用
+官方 MCP Python SDK 按域挂靠，Qoder CLI 模型经 `delegate_qoder`
+挂靠执行；护城河（证据硬门、预算缰绳、Critic、置信度分级）平移
+宿主层；前端 1:1 复刻工作台。分期 P1a→P1d 逐期验收门推进，每期
+保留旧 `model_loop` 开关可切回。
+
+**验证**：P1 已验收（2026-12-22），默认引擎切 `codex`，
+`model_loop` 保留为回退开关；24 任务复跑 24/24 verified、证据
+不足拒绝 = 0；本地真实 PG 全量 1,944 passed / 16 skipped /
+0 failed。CI 与覆盖率数字待推送后由 CI 确认，不预填（上一轮
+Harness 轮 CI #101 为 1,803 passed / 17 skipped / 0 failed，
+历史口径）。方案与验收门见
+[codex-kernel-p1-plan.md](codex-kernel-p1-plan.md)。
+
+**沉淀规则**：内核级能力优先借官方实现原样集成，自研只写薄适配；
+切默认必须有同口径任务集复跑 + 全量测试绿 + 验收 verdict 三件套，
+且旧引擎保留回退开关至少一个大版本周期。

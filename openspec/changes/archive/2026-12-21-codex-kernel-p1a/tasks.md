@@ -1,0 +1,28 @@
+# Tasks
+
+- [x] 1.1 config_render：剥离集 config.toml + catalog.json 模板渲染（逐字沿用 P0 口径）
+- [x] 1.2 rpc_client：stdio JSON-RPC（initialize/thread/turn/steer/interrupt/ServerRequest/tokenUsage）
+- [x] 1.3 supervisor：进程池/CODEX_HOME/探针/回收/预热/映射落 PG，pin 0.179.0
+- [x] 1.4 tool_result_parser：Codex 工具结果解析单点（Wall time/Output/result 包装）
+- [x] 1.5 responses_router：确定性路由层（意图→update_plan→delegate→收尾）+ 防循环护栏
+- [x] 1.6 event_mapper：通知→agent_run_events 映射/未知透传/断线补齐/SSE 扇出
+- [x] 1.7 heartbeat：3.5s 心跳（审批等待 15s 保活，终态停）
+- [x] 1.8 commentary_bridge：Qoder sink→PG 五个 delegate_* type
+- [x] 1.9 approval_bridge 骨架：elicitation→审批卡/默认 decline/超时 decline/防重放
+- [x] 1.10 engine_switch + coordinator 分发点（默认 model_loop）
+- [x] 1.11 schemas/：0.179.0 生成 schema 入库
+- [x] 2.1 mcp_servers/base+registry：证据硬门/配额/压缩/注册表单一事实源
+- [x] 2.2 selection_server：P0 五个选品只读工具真实实现
+- [x] 2.3 delegate_server：delegate_qoder（白名单/目录同源/propose 只落草稿）
+- [x] 2.4 MCP Streamable HTTP 挂载 FastAPI（required=true）
+- [x] 3.1 codex_kernel_router：发问/steer/interrupt/审批决定/指标（既有鉴权）
+- [x] 3.2 main.py 注册（只加注册行）
+- [x] 4.1 契约测试：工具结果 fixture（P0 真实样本）/事件回放映射/schema diff
+- [x] 4.2 单测：心跳/映射器/审批骨架/路由护栏/config 剥离断言
+- [x] 5.1 验收①三例真跑全链路（首内容/静默/双通道/终态/credits）
+- [x] 5.2 验收②工具集断言复跑 PASS
+- [x] 5.3 验收③故障注入（杀 app-server/断 MCP）终态必达
+- [x] 5.4 验收④双写校验（双引擎同题 seq 单调可对照）
+- [x] 5.5 验收⑤真实 PG 全量绿
+- [x] 5.6 验收⑥契约测试入套件且绿（含 P0 事故 fixture）
+- [x] 6.1 试用栈部署：systemd 重启 + health/登录/三例经 API + model_loop 冒烟

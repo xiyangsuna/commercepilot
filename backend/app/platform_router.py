@@ -125,6 +125,19 @@ class BodySizeLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         if request.method in ("GET", "HEAD", "OPTIONS"):
             return await call_next(request)
+        # Codex 内核内部通道（Responses/MCP）：协议负载含长 developer
+        # 提示与工具结果，不适用业务字段限长；且不得预读 body（SSE
+        # 流式接收会被 BaseHTTPMiddleware 回放破坏）。仅保留体积上限。
+        if request.url.path.startswith(("/internal/codex/", "/mcp/")):
+            declared = request.headers.get("content-length")
+            if declared is not None:
+                try:
+                    if int(declared) > 16 * 1024 * 1024:
+                        return _err("payload_too_large",
+                                    "请求体超过上限 16777216 字节", 413)
+                except ValueError:
+                    pass
+            return await call_next(request)
         limit = max_body_bytes(request.url.path)
         declared = request.headers.get("content-length")
         if declared is not None:

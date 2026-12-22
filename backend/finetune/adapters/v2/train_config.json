@@ -1,0 +1,6 @@
+{
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "version": "v2",
+  "status": "blocked_dependency",
+  "error": "ImportError: huggingface-hub>=2.4.0,<3.0 is required for a normal functioning of this module, but found huggingface-hub==1.33.0.\nTry: `pip install transformers -U` or `pip install -e '.[dev]'` if you're working with git main"
+}

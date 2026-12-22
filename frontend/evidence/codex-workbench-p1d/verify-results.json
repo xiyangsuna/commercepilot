@@ -1,0 +1,115 @@
+{
+  "at": "2026-12-21T06:45:32.433Z",
+  "latency": {
+    "count": 139,
+    "maxMs": 32.8,
+    "avgMs": 6.9
+  },
+  "results": [
+    {
+      "name": "login",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shot01 main",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shot02 expanded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shot03 approval",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "approval decide (replay)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shot04 drawer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shot05 model",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "model 待接入禁用 x4",
+      "ok": true,
+      "detail": "disabled=4"
+    },
+    {
+      "name": "shot06 queue",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "steer injected (replay)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "render latency probe",
+      "ok": true,
+      "detail": "{\"count\":139,\"maxMs\":32.8,\"avgMs\":6.9}"
+    },
+    {
+      "name": "turn summary metrics",
+      "ok": true,
+      "detail": "本轮 178.1s\n·\n首内容 0.015s\n·\n最大静默 3.54s（心跳 47 次）\n·\n事件 311 条\n·\n草稿 1 · 证据 8"
+    },
+    {
+      "name": "live reasoning streaming",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live delegate card",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live steer queued",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live steer injected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live reconnect",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live approval card",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live approval decided via API",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "live interrupt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "old workbench smoke",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

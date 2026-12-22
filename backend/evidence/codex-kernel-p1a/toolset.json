@@ -1,0 +1,78 @@
+{
+ "assertion": {
+  "requests_with_tools": 3,
+  "tool_names": [
+   "list_mcp_resource_templates",
+   "list_mcp_resources",
+   "mcp__delegate.delegate_qoder",
+   "mcp__selection.analyze_selection",
+   "mcp__selection.calc_profit",
+   "mcp__selection.get_brand",
+   "mcp__selection.list_data_sources",
+   "mcp__selection.search_hotspots",
+   "message_user.request_user_input",
+   "read_mcp_resource",
+   "update_plan"
+  ],
+  "forbidden_found": [],
+  "missing_mcp": [],
+  "unexpected": [],
+  "pass": true
+ },
+ "records": [
+  {
+   "ts": 1797835980.1818242,
+   "thread_id": "01a2975f-fa17-7ea2-8f57-d96bc0693e04",
+   "run_id": "run_3f1207a475a444ff",
+   "tools": [
+    "list_mcp_resources",
+    "list_mcp_resource_templates",
+    "read_mcp_resource",
+    "update_plan",
+    "message_user.request_user_input",
+    "mcp__delegate.delegate_qoder",
+    "mcp__selection.analyze_selection",
+    "mcp__selection.calc_profit",
+    "mcp__selection.get_brand",
+    "mcp__selection.list_data_sources",
+    "mcp__selection.search_hotspots"
+   ]
+  },
+  {
+   "ts": 1797835980.7883441,
+   "thread_id": "01a2975f-fa17-7ea2-8f57-d96bc0693e04",
+   "run_id": "run_3f1207a475a444ff",
+   "tools": [
+    "list_mcp_resources",
+    "list_mcp_resource_templates",
+    "read_mcp_resource",
+    "update_plan",
+    "message_user.request_user_input",
+    "mcp__delegate.delegate_qoder",
+    "mcp__selection.analyze_selection",
+    "mcp__selection.calc_profit",
+    "mcp__selection.get_brand",
+    "mcp__selection.list_data_sources",
+    "mcp__selection.search_hotspots"
+   ]
+  },
+  {
+   "ts": 1797836153.5381148,
+   "thread_id": "01a2975f-fa17-7ea2-8f57-d96bc0693e04",
+   "run_id": "run_3f1207a475a444ff",
+   "tools": [
+    "list_mcp_resources",
+    "list_mcp_resource_templates",
+    "read_mcp_resource",
+    "update_plan",
+    "message_user.request_user_input",
+    "mcp__delegate.delegate_qoder",
+    "mcp__selection.analyze_selection",
+    "mcp__selection.calc_profit",
+    "mcp__selection.get_brand",
+    "mcp__selection.list_data_sources",
+    "mcp__selection.search_hotspots"
+   ]
+  }
+ ]
+}

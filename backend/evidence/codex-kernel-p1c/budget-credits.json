@@ -1,0 +1,60 @@
+{
+ "case": "budget-credits",
+ "run_id": "run_6c5cfc0b88584da8",
+ "run_status": "completed",
+ "terminal_state": "completed",
+ "result_quality": "partial",
+ "stop_reason": "budget_exceeded",
+ "first_content_s": 0.338,
+ "max_silence_s": 3.799,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 20,
+ "delegate_commentary_count": 1,
+ "heartbeat_count": 4,
+ "evidence_count": 0,
+ "credits": 0.0,
+ "cost_ledger": {
+  "run_id": "run_6c5cfc0b88584da8",
+  "task_id": "task_89b332afa33343f5",
+  "owner_id": "sang",
+  "engine": "codex",
+  "credits": 0.0,
+  "delegate_calls": 1,
+  "tokens_input": 963,
+  "tokens_output": 369,
+  "tokens_reasoning": 0,
+  "tokens_total": 1332,
+  "token_events": 3,
+  "evidence_count": 0,
+  "budget_credits": 0.5,
+  "budget_tokens": 2000000,
+  "budget_tripped": 1,
+  "budget_trip_kind": "",
+  "result_quality": "partial",
+  "terminal_state": "completed",
+  "created_at": "2026-12-21T13:42:07.476467+00:00",
+  "updated_at": "2026-12-21T13:42:07.568056+00:00"
+ },
+ "elapsed_s": 27.5,
+ "approvals": [
+  {
+   "id": "approval_0a66b1fab94f422a",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  }
+ ],
+ "budget_tripped_events": [
+  {
+   "trip_kind": "credits",
+   "trip_detail": "budget_exceeded: 委托轮次上限（预算缰绳预置）触发降级收尾",
+   "limits": {
+    "credits": 0.5,
+    "credits_source": "pg_config"
+   },
+   "credits_so_far": 0.0,
+   "human_summary": "预算缰绳硬停：按已收集证据 partial 收尾"
+  }
+ ],
+ "honest_partial": true
+}

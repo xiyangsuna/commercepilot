@@ -1,6 +1,9 @@
 # CommercePilot 文档索引
 
-本目录文档与仓库现状同步（企业级升级收官后，2026-12-15）。数字口径：
+本目录文档与仓库现状同步（Codex 内核 P1 已验收后，2026-12-22：
+默认引擎 `codex`、`model_loop` 回退保留；本地真实 PG 全量
+1,944 passed / 16 skipped / 0 failed；24 任务 24/24 verified、
+证据不足拒绝 = 0；CI/覆盖率待推送后确认）。数字口径：
 已实测者附证据路径；需密钥/执照者明示 needs_key/needs_license；
 未验证者标注未验证。逐项核对记录：
 `backend/evidence/deep2-docs/check-record.md`。
@@ -45,7 +48,9 @@
 
 | 文档 | 用途 |
 |---|---|
-| [harness-design.md](harness-design.md) | Harness 设计（状态/工具注册/执行器边界） |
+| [codex-kernel-p1-plan.md](codex-kernel-p1-plan.md) | Codex 内核 P1 实施方案与验收门（已验收，默认引擎 codex） |
+| [research-codex-kernel-2026-12-21.md](research-codex-kernel-2026-12-21.md) | Codex 内核研究定版（借用决策/分期验收/风险） |
+| [harness-design.md](harness-design.md) | Harness 设计（状态/工具注册/执行器边界，model_loop 回退引擎） |
 | [architecture-loop-decision.md](architecture-loop-decision.md) | Agent 运行时架构决策：LangGraph 编排骨架+自主循环核心 |
 | [tool-design-spec.md](tool-design-spec.md) | 工具设计规范（分类/描述质量/健壮性） |
 | [ai-assisted-dev-workflow.md](ai-assisted-dev-workflow.md) | AI 辅助开发流程证据（OpenSpec+门禁） |

@@ -17,11 +17,11 @@
 | Function Calling/工具调用 | 94（50%） | 工具注册层+健壮层（超时/重试/幂等/权限/审计） | 已具备 |
 | 评测/效果评估 | 92（49%） | 四类黄金集 79/79、多路 Judge、Gold 一致率 0.929；LLM Judge 基线（Muse 桥接真跑 26/26，Gold 一致率 1.0/kappa 1.0，docs/eval/llm-judge-baseline.md）、对抗集扩至 32 例（backend/evidence/deep-rag-eval/adversarial_run.json）、覆盖率门禁 70% 达标（coverage_gate.json，knowledge 90.37%/selection 85.21%/support 84.92%/hotspots 100%/analysis 95.83%）；第二轮：分析链黄金集扩至 35 条，Critic 拦截率 100%（14/14）、误杀率 0%、质疑召回 12/12，校准误差 0.0595→0.033（docs/eval/chain-eval-report.md）；发布门禁真跑 PASSED 7/7 零漂移（backend/evidence/deep2-gates/gate-report.md） | 已具备 |
 | Prompt 工程 | 91（48%） | 分层提示+引用护栏+上下文组装层 | 已具备 |
-| Agent 相关 | 84（44%） | 10 Agent+LangGraph 编排+Critic 重规划；第二轮架构调整：LangGraph 收敛为编排骨架（阶段流转/审批 interrupt/checkpoint），自主循环 LoopEngine 为核心推理（规划→取证→反思→续查→结论，四道缰绳：步数预算/成本上限/证据增量/Critic 门禁），深度分析/热点解读/客服对话三类开放任务切循环（docs/architecture-loop-decision.md） | 已具备 |
+| Agent 相关 | 84（44%） | 10 Agent+LangGraph 编排+Critic 重规划；第二轮架构调整：LangGraph 收敛为编排骨架（阶段流转/审批 interrupt/checkpoint），自主循环 LoopEngine 为核心推理（规划→取证→反思→续查→结论，四道缰绳：步数预算/成本上限/证据增量/Critic 门禁），深度分析/热点解读/客服对话三类开放任务切循环（docs/architecture-loop-decision.md）；最新轮次 Codex 内核 P1 已验收（2026-12-22）：Codex app-server 原样做内核、默认引擎 `codex`、`model_loop` 回退保留，24 任务 24/24 verified、拒绝 = 0（docs/codex-kernel-p1-plan.md） | 已具备 |
 | Java | 75（40%） | 求职者 Java 背景（非本仓库代码证据；本项目后端为 Python） | 部分（背景证据） |
 | API/接口集成 | 74（39%） | FastAPI+第三方直连+ERP webhook | 已具备 |
 | 数据库/SQL | 64（34%） | SQLite（WAL）+结构化 schema；Postgres 迁移实测 26 表 all_match（backend/evidence/deep-platform/migration-postgres-real.json），生产切换路径已验证、默认仍 SQLite 单机口径 | 已具备（迁移实测；生产 PG 部署待用户环境） |
-| 自动化测试 | 51（27%） | pytest 1776 项（2026-12-18 真实 PG 四分片全量全绿，133 个测试文件）进 CI；工具活体冒烟契约（50 工具 0 fail）与故障注入 24 项同批门禁 | 已具备 |
+| 自动化测试 | 51（27%） | 本地真实 PG 全量 1,944 passed / 16 skipped / 0 failed（Codex 内核 P1 轮，CI 待推送后确认；历史轮次：2026-12-18 真实 PG 四分片 1,776 项）；工具活体冒烟契约（50 工具 0 fail）与故障注入 24 项同批门禁 | 已具备 |
 | AI Coding 工具 | 50（26%） | docs/ai-assisted-dev-workflow.md 流程证据 | 已具备 |
 | MCP | 48（25%） | Sorftime MCP 客户端+MCP 契约测试 | 部分（待用户 Key 实测数据工具） |
 | LangChain/LangGraph | 47/34 | LangGraph 外层编排全量使用；收敛后定位：LangGraph 只管编排骨架（流水线阶段流转、审批门 interrupt、checkpoint 断点续跑、状态持久化），开放推理归自主循环引擎，循环以服务/节点形式被骨架调用（docs/architecture-loop-decision.md） | 已具备 |

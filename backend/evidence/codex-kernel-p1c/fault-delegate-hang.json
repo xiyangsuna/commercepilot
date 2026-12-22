@@ -1,0 +1,55 @@
+{
+ "case": "fault-delegate-hang",
+ "run_id": "run_ec031910cc674b30",
+ "run_status": "completed",
+ "terminal_state": "completed",
+ "result_quality": "partial",
+ "stop_reason": "completed",
+ "first_content_s": 0.163,
+ "max_silence_s": 3.977,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 20,
+ "delegate_commentary_count": 0,
+ "heartbeat_count": 7,
+ "evidence_count": 0,
+ "credits": 0.0,
+ "cost_ledger": {
+  "run_id": "run_ec031910cc674b30",
+  "task_id": "task_9870cd82e45c4df0",
+  "owner_id": "sang",
+  "engine": "codex",
+  "credits": 0.0,
+  "delegate_calls": 1,
+  "tokens_input": 963,
+  "tokens_output": 369,
+  "tokens_reasoning": 0,
+  "tokens_total": 1332,
+  "token_events": 3,
+  "evidence_count": 0,
+  "budget_credits": 60.0,
+  "budget_tokens": 2000000,
+  "budget_tripped": 0,
+  "budget_trip_kind": "",
+  "result_quality": "partial",
+  "terminal_state": "completed",
+  "created_at": "2026-12-21T13:58:03.932703+00:00",
+  "updated_at": "2026-12-21T13:58:03.997923+00:00"
+ },
+ "elapsed_s": 28.4,
+ "approvals": [
+  {
+   "id": "approval_079667c334014fde",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  }
+ ],
+ "guardrail_events": [
+  {
+   "kind": "delegate_timeout",
+   "detail": "delegate_timeout: 委托超过墙钟上限 20s 未返回，已按已收集证据收尾",
+   "human_summary": "委托护栏已触发，已按已收集证据诚实收尾"
+  }
+ ],
+ "honest_terminal": true
+}

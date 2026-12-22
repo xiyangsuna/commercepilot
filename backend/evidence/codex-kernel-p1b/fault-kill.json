@@ -1,0 +1,44 @@
+{
+ "case": "fault-kill",
+ "run_id": "run_174c5f268f0344df",
+ "run_status": "interrupted",
+ "terminal_state": "interrupted",
+ "result_quality": "partial",
+ "first_content_s": 0.135,
+ "max_silence_s": 10.513,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 16,
+ "delegate_commentary_count": 0,
+ "heartbeat_count": 9,
+ "evidence_count": 0,
+ "credits": 0.0,
+ "elapsed_s": 2.3,
+ "approvals": [
+  {
+   "id": "approval_06024263fbba43b7",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  }
+ ],
+ "gap_recovered_count": 0,
+ "event_types": {
+  "run.queued": 1,
+  "run.started": 3,
+  "host_heartbeat": 9,
+  "thread_started": 1,
+  "engine_warning": 1,
+  "unknown_passthrough": 26,
+  "turn_started": 1,
+  "item_started": 4,
+  "item_completed": 3,
+  "reasoning_delta": 16,
+  "plan_updated": 1,
+  "token_usage": 1,
+  "approval.required": 2,
+  "approval_requested": 1,
+  "run.heartbeat": 4,
+  "approval_decided": 1,
+  "run.interrupted": 1
+ }
+}

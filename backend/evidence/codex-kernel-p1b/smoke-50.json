@@ -1,0 +1,402 @@
+[
+ {
+  "tool": "analyze_selection",
+  "server": "selection",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "ca11a4f5f6c31fec"
+ },
+ {
+  "tool": "browser.click",
+  "server": "listing",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "NeedsConfig: 浏览器工具未就绪：BROWSER_ALLOWLIST_DOMAINS 未配置（商家授权域名白名单）；BROWSER_SESSION_STATE_PATH 未配置或文件不存在（用户提供的登录态）",
+  "content_hash": "67a96a378dcb2a33"
+ },
+ {
+  "tool": "browser.fill",
+  "server": "listing",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "NeedsConfig: 浏览器工具未就绪：BROWSER_ALLOWLIST_DOMAINS 未配置（商家授权域名白名单）；BROWSER_SESSION_STATE_PATH 未配置或文件不存在（用户提供的登录态）",
+  "content_hash": "67a96a378dcb2a33"
+ },
+ {
+  "tool": "browser.loop",
+  "server": "listing",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "NeedsConfig: 浏览器工具未就绪：BROWSER_ALLOWLIST_DOMAINS 未配置（商家授权域名白名单）；BROWSER_SESSION_STATE_PATH 未配置或文件不存在（用户提供的登录态）",
+  "content_hash": "67a96a378dcb2a33"
+ },
+ {
+  "tool": "browser.open_page",
+  "server": "listing",
+  "side_effect": "read",
+  "status": "needs_config",
+  "reason": "NeedsConfig: BROWSER_ALLOWLIST_DOMAINS 未配置：浏览器工具未就绪",
+  "content_hash": "ca97b861d695d8a8"
+ },
+ {
+  "tool": "browser.plan",
+  "server": "listing",
+  "side_effect": "read",
+  "status": "needs_config",
+  "reason": "NeedsConfig: 浏览器工具未就绪：BROWSER_ALLOWLIST_DOMAINS 未配置（商家授权域名白名单）；BROWSER_SESSION_STATE_PATH 未配置或文件不存在（用户提供的登录态）",
+  "content_hash": "67a96a378dcb2a33"
+ },
+ {
+  "tool": "browser.preview",
+  "server": "listing",
+  "side_effect": "read",
+  "status": "needs_config",
+  "reason": "NeedsConfig: BROWSER_ALLOWLIST_DOMAINS 未配置：浏览器工具未就绪",
+  "content_hash": "ca97b861d695d8a8"
+ },
+ {
+  "tool": "browser.snapshot",
+  "server": "listing",
+  "side_effect": "read",
+  "status": "needs_config",
+  "reason": "NeedsConfig: 浏览器工具未就绪：BROWSER_ALLOWLIST_DOMAINS 未配置（商家授权域名白名单）；BROWSER_SESSION_STATE_PATH 未配置或文件不存在（用户提供的登录态）",
+  "content_hash": "67a96a378dcb2a33"
+ },
+ {
+  "tool": "calc_profit",
+  "server": "selection",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "bf5a5b4091810ba0"
+ },
+ {
+  "tool": "freefall.act",
+  "server": "listing",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md",
+  "content_hash": "b76fb6b2c0493dfa"
+ },
+ {
+  "tool": "freefall.decide",
+  "server": "listing",
+  "side_effect": "read",
+  "status": "needs_config",
+  "reason": "FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md",
+  "content_hash": "b76fb6b2c0493dfa"
+ },
+ {
+  "tool": "freefall.health",
+  "server": "listing",
+  "side_effect": "read",
+  "status": "needs_config",
+  "reason": "needs_config",
+  "content_hash": "f64d2c9b96457e11"
+ },
+ {
+  "tool": "freefall.observe",
+  "server": "listing",
+  "side_effect": "read",
+  "status": "needs_config",
+  "reason": "FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md",
+  "content_hash": "b76fb6b2c0493dfa"
+ },
+ {
+  "tool": "freefall.point",
+  "server": "listing",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md",
+  "content_hash": "b76fb6b2c0493dfa"
+ },
+ {
+  "tool": "freefall.preview",
+  "server": "listing",
+  "side_effect": "read",
+  "status": "needs_config",
+  "reason": "FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md",
+  "content_hash": "b76fb6b2c0493dfa"
+ },
+ {
+  "tool": "freefall.run_task",
+  "server": "listing",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md",
+  "content_hash": "b76fb6b2c0493dfa"
+ },
+ {
+  "tool": "freefall.set_mode",
+  "server": "listing",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md",
+  "content_hash": "b76fb6b2c0493dfa"
+ },
+ {
+  "tool": "freefall.stop",
+  "server": "listing",
+  "side_effect": "draft",
+  "status": "needs_config",
+  "reason": "FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md",
+  "content_hash": "b76fb6b2c0493dfa"
+ },
+ {
+  "tool": "freefall.task_status",
+  "server": "listing",
+  "side_effect": "read",
+  "status": "needs_config",
+  "reason": "FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md",
+  "content_hash": "b76fb6b2c0493dfa"
+ },
+ {
+  "tool": "freefall.tasks",
+  "server": "listing",
+  "side_effect": "read",
+  "status": "needs_config",
+  "reason": "FreefallNeedsConfig: needs_config: Freefall 连接器未就绪：未找到 Freefall 可执行文件「freefall」（未安装或不在 PATH）。安装与配置指引见 docs/connectors/freefall.md",
+  "content_hash": "b76fb6b2c0493dfa"
+ },
+ {
+  "tool": "get_brand",
+  "server": "selection",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "44136fa355b3678a"
+ },
+ {
+  "tool": "inventory.low_stock",
+  "server": "review",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "f0215328801c4d95"
+ },
+ {
+  "tool": "inventory.overview",
+  "server": "review",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "041c5272086e3fdc"
+ },
+ {
+  "tool": "list_brands",
+  "server": "selection",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "ec86c26e2bf9eca0"
+ },
+ {
+  "tool": "list_data_sources",
+  "server": "selection",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "5a8062ecee3f1ccb"
+ },
+ {
+  "tool": "listing.deliver_draft",
+  "server": "listing",
+  "side_effect": "commit",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "72400571b768312a"
+ },
+ {
+  "tool": "office_analyze_sheet",
+  "server": "review",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "fd662dfbb4ab09ac"
+ },
+ {
+  "tool": "office_data_snapshot",
+  "server": "review",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "5b04845b40f75c7d"
+ },
+ {
+  "tool": "office_extract_minutes",
+  "server": "review",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "9cb8c856b796c023"
+ },
+ {
+  "tool": "office_generate_report",
+  "server": "review",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "9eeef95ca4c87ec6"
+ },
+ {
+  "tool": "office_qa",
+  "server": "review",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "9fd6a1d51ea68b4d"
+ },
+ {
+  "tool": "orders.anomaly_scan",
+  "server": "review",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "9e7c6fc7f9e2bfd1"
+ },
+ {
+  "tool": "orders.create_anomaly_ticket",
+  "server": "support",
+  "side_effect": "commit",
+  "status": "error",
+  "reason": "OrderNotFound: 订单不存在: 999999",
+  "content_hash": "110c50c20d92d3b4"
+ },
+ {
+  "tool": "query_amap_poi",
+  "server": "hotspots",
+  "side_effect": "read",
+  "status": "needs_key",
+  "reason": "未配置 AMAP_MAPS_API_KEY；申请：高德开放平台创建应用并添加「Web 服务」Key",
+  "content_hash": "07385648560cd6de"
+ },
+ {
+  "tool": "query_connector_status",
+  "server": "support",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "1427f97aca47471e"
+ },
+ {
+  "tool": "query_express",
+  "server": "support",
+  "side_effect": "read",
+  "status": "needs_key",
+  "reason": "未配置 KUAIDI100_API_KEY；申请：快递100 API 开放平台注册取授权 Key（有免费额度）",
+  "content_hash": "316f78a6d95d2d8b"
+ },
+ {
+  "tool": "query_weather",
+  "server": "hotspots",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "eb12753dafcb9941"
+ },
+ {
+  "tool": "request_approval",
+  "server": "support",
+  "side_effect": "draft",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "edd468d172cd13f4"
+ },
+ {
+  "tool": "search_hotspots",
+  "server": "hotspots",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "e655548d79cf3f83"
+ },
+ {
+  "tool": "selection.analyze",
+  "server": "selection",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "373c730ebb4d3cce"
+ },
+ {
+  "tool": "selection.calc_profit",
+  "server": "selection",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "cdb42be345596c03"
+ },
+ {
+  "tool": "send_dingtalk_card",
+  "server": "support",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "未配置，缺失 env: DINGTALK_WEBHOOK_URL",
+  "content_hash": "924685d1ff4b679d"
+ },
+ {
+  "tool": "send_feishu_card",
+  "server": "support",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "未配置，缺失 env: FEISHU_WEBHOOK_URL",
+  "content_hash": "a3cefe955bab39dd"
+ },
+ {
+  "tool": "send_webhook_message",
+  "server": "support",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "未配置，缺失 env: GENERIC_WEBHOOK_URL",
+  "content_hash": "578feee17dceaeb8"
+ },
+ {
+  "tool": "send_wecom_message",
+  "server": "support",
+  "side_effect": "commit",
+  "status": "needs_config",
+  "reason": "未配置，缺失 env: WECOM_WEBHOOK_URL",
+  "content_hash": "07c72f305775eb4f"
+ },
+ {
+  "tool": "sorftime_call",
+  "server": "selection",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "c83825ef94a4fd58"
+ },
+ {
+  "tool": "station.write_draft",
+  "server": "listing",
+  "side_effect": "commit",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "14badb9a674d8138"
+ },
+ {
+  "tool": "support.create_ticket",
+  "server": "support",
+  "side_effect": "commit",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "1d590923c0cab9f1"
+ },
+ {
+  "tool": "triage_ticket",
+  "server": "support",
+  "side_effect": "read",
+  "status": "ok",
+  "reason": "",
+  "content_hash": "4f56d2397e613e22"
+ },
+ {
+  "tool": "delegate_qoder",
+  "server": "delegate",
+  "side_effect": "commit",
+  "status": "needs_config (test env no PAT; live smoke = three-cases)",
+  "reason": "Qoder PAT 未配置（测试环境）",
+  "content_hash": ""
+ }
+]

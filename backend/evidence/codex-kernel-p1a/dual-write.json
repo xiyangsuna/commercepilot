@@ -1,0 +1,44 @@
+{
+ "codex": {
+  "case": "dual-codex",
+  "run_id": "run_afc1c0d3730947fa",
+  "run_status": "completed",
+  "terminal_state": "completed",
+  "result_quality": "partial",
+  "first_content_s": 0.192,
+  "max_silence_s": 4.012,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 20,
+  "delegate_commentary_count": 10,
+  "heartbeat_count": 6,
+  "evidence_count": 2,
+  "credits": 4.2112121117,
+  "elapsed_s": 65.3,
+  "approvals": [
+   {
+    "id": "approval_f0e84ac02d854fb9",
+    "status": "approved",
+    "kind": "mcp_elicitation"
+   }
+  ]
+ },
+ "model_loop": {
+  "case": "dual-model_loop",
+  "run_id": "run_5ef840a1a28742cc",
+  "run_status": "completed",
+  "terminal_state": null,
+  "result_quality": "verified",
+  "first_content_s": null,
+  "max_silence_s": 4.241,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 0,
+  "delegate_commentary_count": 0,
+  "heartbeat_count": 0,
+  "evidence_count": 0,
+  "credits": 0.0,
+  "elapsed_s": 44.4,
+  "approvals": []
+ }
+}

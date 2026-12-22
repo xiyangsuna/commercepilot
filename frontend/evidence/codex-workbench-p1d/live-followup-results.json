@@ -1,0 +1,194 @@
+{
+ "results": [
+  {
+   "n": "decline thread reopened",
+   "ok": true,
+   "d": "threads=10"
+  },
+  {
+   "n": "second elicitation card visible",
+   "ok": true,
+   "d": "!\n审批 · 工具执行放行\nAllow the delegate MCP ser | !\n审批 · 工具执行放行\nAllow the delegate MCP ser"
+  },
+  {
+   "n": "decline run reaches terminal after elicitation decline",
+   "ok": false,
+   "d": "backend=waiting_approval ui=失败 approvals=[\"approved\",\"rejected\",\"pending\"]"
+  },
+  {
+   "n": "old workbench opens",
+   "ok": true,
+   "d": ""
+  },
+  {
+   "n": "old workbench default-engine run completes",
+   "ok": true,
+   "d": ""
+  }
+ ],
+ "detail": {
+  "run_id": "run_9fa59410dfee4ac8",
+  "task_id": "task_d72329f45bb6450d",
+  "run_status": "waiting_approval",
+  "result_quality": "partial",
+  "approval_status": "pending",
+  "stop_reason": "mcp_elicitation",
+  "engine": "codex",
+  "codex_thread_id": "01a29803-cc43-7b50-83ee-a1754589fdd2",
+  "codex_turn_id": "01a29803-cd63-7f33-b16e-3e5cb2de2f8c",
+  "credits": 4.600256002100001,
+  "terminal_state": "waiting_approval",
+  "metrics": {
+   "event_count": 273,
+   "seq_monotonic": true,
+   "seq_contiguous": true,
+   "max_silence_s": 15.326,
+   "first_content_s": 0.241,
+   "event_types": {
+    "run.queued": 1,
+    "run.started": 4,
+    "host_heartbeat": 15,
+    "thread_started": 2,
+    "engine_warning": 2,
+    "unknown_passthrough": 36,
+    "turn_started": 2,
+    "item_started": 10,
+    "item_completed": 9,
+    "reasoning_delta": 36,
+    "plan_updated": 2,
+    "token_usage": 4,
+    "approval.required": 6,
+    "approval_requested": 3,
+    "approval_decided": 2,
+    "delegate_turn_boundary": 30,
+    "delegate_commentary": 10,
+    "delegate_tool_started": 8,
+    "evidence.added": 2,
+    "delegate_tool_completed": 2,
+    "artifact.created": 1,
+    "delegate_completed": 1,
+    "message_delta": 77,
+    "turn_completed": 1,
+    "conclusion.emitted": 1,
+    "approval.decided": 1,
+    "run.heartbeat": 5
+   },
+   "reasoning_delta_count": 36,
+   "delegate_commentary_count": 10,
+   "heartbeat_count": 15
+  },
+  "evidence_count": 2,
+  "approvals": [
+   {
+    "approval_id": "approval_d5fe2c10aa8f447c",
+    "id": "approval_d5fe2c10aa8f447c",
+    "run_id": "run_9fa59410dfee4ac8",
+    "step_id": "codex_elicitation",
+    "artifact_id": null,
+    "artifact_version": null,
+    "artifact_hash": "",
+    "resource_ref": "",
+    "resource_version": "",
+    "action": {
+     "kind": "mcp_elicitation",
+     "tool": "delegate",
+     "tool_name": "delegate",
+     "elicitation_id": "4",
+     "message": "Allow the delegate MCP server to run tool \"delegate_qoder\"?",
+     "artifact_id": null,
+     "note": "执行级审批：批准仅允许工具执行，草稿发布仍需单独审批",
+     "old_value": null,
+     "new_value": null,
+     "diff": null
+    },
+    "tool_name": "delegate",
+    "risk_level": "medium",
+    "status": "approved",
+    "decided_by": "sang",
+    "decided_at": "2026-12-21T09:50:52.638469+00:00",
+    "expires_at": "2026-12-24T09:50:52.419993+00:00",
+    "created_at": "2026-12-21T09:50:52.420087+00:00"
+   },
+   {
+    "approval_id": "approval_22cab1d7bc414500",
+    "id": "approval_22cab1d7bc414500",
+    "run_id": "run_9fa59410dfee4ac8",
+    "step_id": "delegate_draft",
+    "artifact_id": "artifact_5df11a18ccc4491e",
+    "artifact_version": 1,
+    "artifact_hash": "0fe2be6a6b6f0d7c7bd9e1a0fe730b43c32f7334e3937420f612a6a1b43cf967",
+    "resource_ref": "",
+    "resource_version": "",
+    "action": {
+     "kind": "draft_publish",
+     "tool": "publish_draft",
+     "tool_name": "publish_draft",
+     "draft_kind": "support_draft",
+     "note": "草稿发布审批：批准后按确切版本执行",
+     "old_value": null,
+     "new_value": null,
+     "diff": null
+    },
+    "tool_name": "publish_draft",
+    "risk_level": "medium",
+    "status": "rejected",
+    "decided_by": "sang",
+    "decided_at": "2026-12-21T09:51:55.057650+00:00",
+    "expires_at": "2026-12-24T09:51:54.177235+00:00",
+    "created_at": "2026-12-21T09:51:54.177344+00:00"
+   },
+   {
+    "approval_id": "approval_bd2521d5d7ee4e03",
+    "id": "approval_bd2521d5d7ee4e03",
+    "run_id": "run_9fa59410dfee4ac8",
+    "step_id": "codex_elicitation",
+    "artifact_id": null,
+    "artifact_version": null,
+    "artifact_hash": "",
+    "resource_ref": "",
+    "resource_version": "",
+    "action": {
+     "kind": "mcp_elicitation",
+     "tool": "delegate",
+     "tool_name": "delegate",
+     "elicitation_id": "5",
+     "message": "Allow the delegate MCP server to run tool \"delegate_qoder\"?",
+     "artifact_id": null,
+     "note": "执行级审批：批准仅允许工具执行，草稿发布仍需单独审批",
+     "old_value": null,
+     "new_value": null,
+     "diff": null
+    },
+    "tool_name": "delegate",
+    "risk_level": "medium",
+    "status": "pending",
+    "decided_by": null,
+    "decided_at": null,
+    "expires_at": "2026-12-24T09:51:56.854113+00:00",
+    "created_at": "2026-12-21T09:51:56.854189+00:00"
+   }
+  ],
+  "budget": {
+   "budget": {
+    "max_steps": 12,
+    "max_wall_seconds": 300,
+    "max_credits": 12,
+    "max_tool_calls": 40
+   },
+   "used": {
+    "credits_reserved": 0,
+    "credits_used": 0,
+    "steps_reserved": 0,
+    "steps_used": 0,
+    "tool_calls_reserved": 0,
+    "tool_calls_used": 0
+   },
+   "remaining": {
+    "credits": 12,
+    "steps": 12,
+    "tool_calls": 40
+   },
+   "exhausted": false
+  }
+ }
+}

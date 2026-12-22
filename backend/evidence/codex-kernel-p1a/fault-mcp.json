@@ -1,0 +1,46 @@
+{
+ "case": "fault-mcp",
+ "run_id": "run_22b27d22294b46ac",
+ "run_status": "failed",
+ "terminal_state": "failed",
+ "result_quality": "partial",
+ "first_content_s": 0.165,
+ "max_silence_s": 0.564,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 19,
+ "delegate_commentary_count": 0,
+ "heartbeat_count": 1,
+ "evidence_count": 0,
+ "credits": 0.0,
+ "elapsed_s": 4.1,
+ "approvals": [
+  {
+   "id": "approval_bc42cf8be10f4281",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  }
+ ],
+ "event_types": {
+  "run.queued": 1,
+  "run.started": 3,
+  "host_heartbeat": 1,
+  "thread_started": 1,
+  "engine_warning": 1,
+  "unknown_passthrough": 13,
+  "turn_started": 1,
+  "item_started": 6,
+  "item_completed": 6,
+  "reasoning_delta": 19,
+  "plan_updated": 1,
+  "token_usage": 3,
+  "approval.required": 2,
+  "approval_requested": 1,
+  "approval_decided": 1,
+  "delegate_guardrail_tripped": 1,
+  "message_delta": 44,
+  "turn_completed": 1,
+  "engine_error": 1,
+  "run.failed": 1
+ }
+}

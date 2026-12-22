@@ -1,0 +1,22 @@
+# Tasks
+
+- [x] 1.1 cost_ledger.py：PG 成本账本（credits/token 分项/证据条数/预算配置与超限记录）+ 对照查询
+- [x] 1.2 moat.py：预算缰绳（tokenUsage 即时监听 + credits 工具门/轮询、超限 interrupt 硬停、预算可配置）
+- [x] 1.3 moat.py：Critic 终检裁决（evidence_ref 账本核查、打回重做上限 1 次、降级剔除无效引用）+ 置信度分级（verified/partial、证据不足拒绝=0）
+- [x] 1.4 route_policy.py：同工具连续失败 N 次换源提示注入 + route 事件留痕
+- [x] 1.5 supervisor 接入：预算监听/Critic 裁决/分级收尾/成本入账；fault-mcp 终态 partial 降级
+- [x] 1.6 base.py 缺证自愈链（重试/宽查询/换源/Crawl4AI 兜底/缓存刷新/默认填充标注/行动卡）+ delegate 预算工具门与 needs_config 结论字段
+- [x] 1.7 responses_router：客服任务嵌入原问题 + 热点/复盘意图 + delegate 不可用降级文案
+- [x] 1.8 护城河独立开关（预算/Critic/路线/自愈 env 开关，默认开）
+- [x] 2.1 测试 test_moat.py：预算硬停注入/Critic 打回/分级/路线注入/成本入账/自愈链/fault-mcp 分类
+- [x] 2.2 既有 codex_kernel + mcp_servers 测试复验不回退
+- [x] 3.1 验收①24 任务复跑（engine=codex）：终态 verified/partial、证据不足拒绝=0、与 Harness 轮逐项对照（先 4 任务小批量再全量，逐任务 credits）
+- [x] 3.2 验收②预算缰绳实测：低预算注入超限 interrupt 硬停 + partial 诚实收尾
+- [x] 3.3 验收③Critic 打回实测：构造不存在 evidence_ref 被打回（重做或降级，事件留痕）
+- [x] 3.4 验收④三例真跑复跑：首内容 ≤2s、最大静默 ≤6s、思考双通道、终态与 P1b 一致
+- [x] 3.5 验收⑤成本复测：24 任务+三例逐任务入账，与 Harness 轮同等深度对照逐项归因
+- [x] 3.6 验收⑥故障注入复验六类（杀进程/断 MCP/审批超时/delegate 挂死/预算超限/拒绝链）终态必达
+- [x] 3.7 验收⑦真实 PG 全量绿（15434，-n 2 --timeout=180 --basetemp workspace；非绿逐个判定）
+- [x] 3.8 listing 拆分评估：schema 总量/下发成功率实测，结论入证据（保持附依据或拆分同步断言）
+- [x] 4.1 试用栈部署：重启 commercepilot-backend、health 200、owner 登录、三例 API 跑通（engine=codex）、model_loop 默认冒烟 completed；部署后停下不切默认
+- [x] 5.1 OpenSpec 归档（tasks 全勾后 archive）

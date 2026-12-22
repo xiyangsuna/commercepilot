@@ -1,0 +1,84 @@
+[
+ {
+  "case": "selection",
+  "run_id": "run_3f1207a475a444ff",
+  "run_status": "waiting_approval",
+  "terminal_state": "waiting_approval",
+  "result_quality": "verified",
+  "first_content_s": 0.181,
+  "max_silence_s": 4.01,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 20,
+  "delegate_commentary_count": 12,
+  "heartbeat_count": 31,
+  "evidence_count": 7,
+  "credits": 11.8155681545,
+  "elapsed_s": 180.5,
+  "approvals": [
+   {
+    "id": "approval_6e5e118f277a44cc",
+    "status": "approved",
+    "kind": "mcp_elicitation"
+   },
+   {
+    "id": "approval_9841d21922eb469e",
+    "status": "pending",
+    "kind": "draft_publish"
+   }
+  ]
+ },
+ {
+  "case": "chat",
+  "run_id": "run_51366fbef1b5412a",
+  "run_status": "completed",
+  "terminal_state": "completed",
+  "result_quality": "partial",
+  "first_content_s": 0.19,
+  "max_silence_s": 4.013,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 20,
+  "delegate_commentary_count": 10,
+  "heartbeat_count": 5,
+  "evidence_count": 2,
+  "credits": 4.2586325859,
+  "elapsed_s": 58.9,
+  "approvals": [
+   {
+    "id": "approval_c3793fb9fb724de2",
+    "status": "approved",
+    "kind": "mcp_elicitation"
+   }
+  ]
+ },
+ {
+  "case": "support",
+  "run_id": "run_cc72db5f421e4246",
+  "run_status": "waiting_approval",
+  "terminal_state": "waiting_approval",
+  "result_quality": "partial",
+  "first_content_s": 0.151,
+  "max_silence_s": 3.806,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 20,
+  "delegate_commentary_count": 9,
+  "heartbeat_count": 6,
+  "evidence_count": 1,
+  "credits": 4.1717717172999995,
+  "elapsed_s": 62.8,
+  "approvals": [
+   {
+    "id": "approval_31a76c276fbd4850",
+    "status": "approved",
+    "kind": "mcp_elicitation"
+   },
+   {
+    "id": "approval_c68d1383424d42db",
+    "status": "pending",
+    "kind": "draft_publish"
+   }
+  ]
+ }
+]

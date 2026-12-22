@@ -1,0 +1,87 @@
+{
+ "case": "critic-reject",
+ "run_id": "run_fa05439946aa40e0",
+ "run_status": "waiting_approval",
+ "terminal_state": "waiting_approval",
+ "result_quality": "verified",
+ "stop_reason": "draft_awaiting_approval",
+ "first_content_s": 0.208,
+ "max_silence_s": 4.008,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 40,
+ "delegate_commentary_count": 32,
+ "heartbeat_count": 38,
+ "evidence_count": 15,
+ "credits": 20.543695434900002,
+ "cost_ledger": {
+  "run_id": "run_fa05439946aa40e0",
+  "task_id": "task_2d8d8e0eaae14d3c",
+  "owner_id": "sang",
+  "engine": "codex",
+  "credits": 20.543695434900002,
+  "delegate_calls": 2,
+  "tokens_input": 1926,
+  "tokens_output": 738,
+  "tokens_reasoning": 0,
+  "tokens_total": 2664,
+  "token_events": 6,
+  "evidence_count": 15,
+  "budget_credits": 60.0,
+  "budget_tokens": 2000000,
+  "budget_tripped": 0,
+  "budget_trip_kind": "",
+  "result_quality": "verified",
+  "terminal_state": "waiting_approval",
+  "created_at": "2026-12-21T13:47:20.665949+00:00",
+  "updated_at": "2026-12-21T13:47:20.770200+00:00"
+ },
+ "elapsed_s": 312.0,
+ "approvals": [
+  {
+   "id": "approval_b654adb61c3d4e48",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  },
+  {
+   "id": "approval_fd6641b9568c4984",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  },
+  {
+   "id": "approval_d2c422d41fd64206",
+   "status": "pending",
+   "kind": "draft_publish"
+  }
+ ],
+ "critic_rejected_events": [
+  {
+   "invalid_refs": [
+    "ev_fault0000000000"
+   ],
+   "reasons": [
+    "结论引用了证据账本中不存在的 evidence_ref：ev_fault0000000000"
+   ],
+   "action": "redo",
+   "human_summary": "Critic 打回：结论引用不存在的证据，已要求委托重做"
+  }
+ ],
+ "critic_redo_started": true,
+ "critic_completed_events": [
+  {
+   "passed": true,
+   "cited_refs": [
+    "ev_b932b6d7b23744bd",
+    "ev_3e44144ac4fd4bf8",
+    "ev_fea98cb5dfa0438b",
+    "ev_8dadc5eea23c47a2",
+    "ev_1ea0fa00e745498b",
+    "ev_5f36bb3884744b83",
+    "ev_0009ab720d274c25"
+   ],
+   "independent_source_count": 5,
+   "human_summary": "Critic 终检通过：引用均在证据账本内"
+  }
+ ],
+ "fake_ref_in_final_conclusion": false
+}

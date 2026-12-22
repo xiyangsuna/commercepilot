@@ -1,0 +1,25 @@
+# Tasks
+
+- [x] 1.1 registry：50 工具域归属定版 + 读写/approval_mode/超时/配额登记（catalog 派生）
+- [x] 1.2 base：网关执行/证据硬门强化/逐域开关（DB）/审批桥故障写降级
+- [x] 1.3 selection 扩全量 + listing/support/hotspots/review 四 server（通用工具生成器）
+- [x] 1.4 delegate：按域动态白名单 + 目录同源生成 + ctx 网关执行
+- [x] 1.5 mount 六 server + config_render 六段 MCP 配置（enabled_tools/per-tool approval）
+- [x] 2.1 approval_bridge 全量：版本绑定执行/超时/防重放/requestUserInput/两级审批
+- [x] 2.2 write_proposal 批准执行确切版本（网关执行器注入）
+- [x] 2.3 responses_router：工具集断言全量清单 + 域上下文传递
+- [x] 2.4 逐域开关与桥故障端点（router）
+- [x] 3.1 测试：50 工具冒烟（直调无 credits）+ 证据硬门负向
+- [x] 3.2 测试：审批四路径（批准确切版本/拒绝/超时/防重放）+ 两级审批
+- [x] 3.3 测试：白名单目录同源/逐域开关/桥故障降级/工具集断言
+- [x] 4.1 验收①50 工具逐一冒烟清单留痕
+- [x] 4.2 验收②写工具审批全路径四项测试通过
+- [x] 4.3 验收③客服例复跑 triage 直达无白名单拒绝
+- [x] 4.4 验收④工具集断言 6 server 全量 PASS
+- [x] 4.5 验收⑤故障注入：审批超时/delegate 挂死 + P1a 两类复验
+- [x] 4.6 验收⑥三例真跑复跑终态一致 credits 入账
+- [x] 4.7 验收⑦真实 PG 全量绿（15434，-n 2 --timeout=180）：pg4 1918 passed/2 failed/3 errors/17 skipped；5 个非绿经环境修复（测试 PG max_connections 100→300、pgvector 扩展补装）后逐个复跑 5/5 绿（fullsuite-5-rerun.log），判定环境问题非产品失败
+- [x] 5.1 试用栈部署：systemd 重启 + health/登录/客服例 API + model_loop 冒烟
+- [x] 6.1 P1d 联调修复①：通知按 threadId 路由（同用户并发 run 不串话）+ turn 看门狗对账 + interrupt 无活跃 turn/孤儿 run 终态兜底 + 审批拒绝 completed-with-rejection 收尾 + 草稿拒绝重规划上限 2
+- [x] 6.2 P1d 联调修复②：审批等待心跳保活 15s→10s + phase=approval_waiting 语义 + 草稿等待期心跳续命/终态自停
+- [x] 6.3 验收新增：草稿拒绝→elicitation 拒绝→run 到达终态（真跑）+ 审批等待静默实测标注

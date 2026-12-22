@@ -1,0 +1,54 @@
+{
+ "case": "budget-token",
+ "run_id": "run_cd917394b1374e24",
+ "run_status": "completed",
+ "terminal_state": "completed",
+ "result_quality": "partial",
+ "stop_reason": "budget_exceeded",
+ "first_content_s": 0.192,
+ "max_silence_s": 1.501,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 10,
+ "delegate_commentary_count": 0,
+ "heartbeat_count": 1,
+ "evidence_count": 0,
+ "credits": 0.0,
+ "cost_ledger": {
+  "run_id": "run_cd917394b1374e24",
+  "task_id": "task_c7ce7109bec64e17",
+  "owner_id": "sang",
+  "engine": "codex",
+  "credits": 0.0,
+  "delegate_calls": 0,
+  "tokens_input": 321,
+  "tokens_output": 123,
+  "tokens_reasoning": 0,
+  "tokens_total": 444,
+  "token_events": 2,
+  "evidence_count": 0,
+  "budget_credits": 60.0,
+  "budget_tokens": 100,
+  "budget_tripped": 1,
+  "budget_trip_kind": "token",
+  "result_quality": "partial",
+  "terminal_state": "completed",
+  "created_at": "2026-12-21T13:40:53.590938+00:00",
+  "updated_at": "2026-12-21T13:40:53.693226+00:00"
+ },
+ "elapsed_s": 4.1,
+ "approvals": [],
+ "budget_tripped_events": [
+  {
+   "trip_kind": "token",
+   "trip_detail": "token 累计 444 超预算上限 100",
+   "limits": {
+    "credits": 60.0,
+    "credits_source": "default"
+   },
+   "credits_so_far": 0.0,
+   "human_summary": "预算缰绳硬停：已 interrupt 本轮，按已收集证据 partial 收尾"
+  }
+ ],
+ "honest_partial": true
+}

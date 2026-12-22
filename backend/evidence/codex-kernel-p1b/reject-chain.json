@@ -1,0 +1,41 @@
+{
+ "case": "reject-chain",
+ "run_id": "run_28b23a9ad00148db",
+ "run_status": "completed",
+ "terminal_state": "completed",
+ "result_quality": "partial",
+ "first_content_s": 0.329,
+ "max_silence_s": 3.969,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 39,
+ "delegate_commentary_count": 11,
+ "heartbeat_count": 10,
+ "evidence_count": 1,
+ "credits": 4.5620956205,
+ "elapsed_s": 4.7,
+ "approvals": [
+  {
+   "id": "approval_f8788a63412e4b21",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  },
+  {
+   "id": "approval_5b90b07c660146dd",
+   "status": "rejected",
+   "kind": "draft_publish"
+  },
+  {
+   "id": "approval_4d431c1e36de4bb2",
+   "status": "rejected",
+   "kind": "mcp_elicitation"
+  }
+ ],
+ "elicitation_rejected": true,
+ "terminal_reached": true,
+ "stop_reason": "approval_declined",
+ "waiting_max_silence_s": 1.745,
+ "waiting_gap_count": 9,
+ "interrupt_after_terminal_status": 200,
+ "credits_note": "第一程 delegate_completed total_credits（第二程拒绝发生在委托执行前，0 消耗）"
+}

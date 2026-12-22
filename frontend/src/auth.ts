@@ -1,4 +1,11 @@
-import { getApiBase, isUserFacingMessage, statusFriendlyMessage } from './api';
+import { getApiBase, isUserFacingMessage } from './api';
+import {
+  AuthRequestError,
+  BACKEND_UNREACHABLE_MESSAGE,
+  loginErrorMessageForStatus,
+} from './loginErrors';
+
+export { AuthRequestError } from './loginErrors';
 
 export type Role = 'owner' | 'admin' | 'operator';
 
@@ -98,17 +105,14 @@ async function backendErrorMessage(response: Response): Promise<string> {
   } catch {
     // 非 JSON 错误走状态映射。
   }
-  if (candidate && isUserFacingMessage(candidate)) return candidate.trim();
-  console.warn('[auth] login error detail suppressed for user:', response.status, candidate);
-  if (response.status === 401) return '用户名或密码错误';
-  if (response.status === 403) return '该操作暂不可用，请联系管理员';
-  if (response.status === 409) return '该用户名已被使用，请换一个';
-  if (response.status === 422) return '输入不符合要求，请检查后重试';
-  if (response.status === 429) return '操作太频繁，请稍后再试';
-  return statusFriendlyMessage(response.status);
+  const safeCandidate = candidate && isUserFacingMessage(candidate)
+    ? candidate.trim() : '';
+  if (!safeCandidate) {
+    console.warn('[auth] login error detail suppressed for user:', response.status, candidate);
+  }
+  // 状态优先：401 必须是凭据错误，不能被后端/代理文案带偏成“后端未连接”。
+  return loginErrorMessageForStatus(response.status, safeCandidate);
 }
-
-const BACKEND_UNREACHABLE_MESSAGE = '后端未连接：请先在下方连接设置中填写后端地址，并确认服务已启动';
 
 export async function login(username: string, password: string): Promise<Session> {
   const name = username.trim();
@@ -122,7 +126,7 @@ export async function login(username: string, password: string): Promise<Session
     });
   } catch {
     // 网络不可达：不再回退演示账号，引导用户先连接真实后端。
-    throw new Error(BACKEND_UNREACHABLE_MESSAGE);
+    throw new AuthRequestError(BACKEND_UNREACHABLE_MESSAGE);
   }
   if (response.ok) {
     const session = sessionFromPayload((await response.json()) as AuthPayload, name);
@@ -130,10 +134,8 @@ export async function login(username: string, password: string): Promise<Session
     return session;
   }
   // 静态托管无登录接口（404）等同于未连接后端：给连接指引而非凭据错误。
-  if (response.status === 404 || response.status === 405 || response.status === 501) {
-    throw new Error(BACKEND_UNREACHABLE_MESSAGE);
-  }
-  throw new Error(await backendErrorMessage(response));
+  throw new AuthRequestError(
+    await backendErrorMessage(response), response.status);
 }
 
 /**

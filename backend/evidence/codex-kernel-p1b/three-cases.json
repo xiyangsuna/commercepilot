@@ -1,0 +1,101 @@
+[
+ {
+  "case": "selection",
+  "run_id": "run_b0a80518e3e14aac",
+  "run_status": "waiting_approval",
+  "terminal_state": "waiting_approval",
+  "result_quality": "verified",
+  "first_content_s": 0.247,
+  "max_silence_s": 4.004,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 20,
+  "delegate_commentary_count": 16,
+  "heartbeat_count": 41,
+  "evidence_count": 10,
+  "credits": 14.5811758103,
+  "elapsed_s": 257.8,
+  "approvals": [
+   {
+    "id": "approval_6300c492be6f4c32",
+    "status": "approved",
+    "kind": "mcp_elicitation"
+   },
+   {
+    "id": "approval_6a9ff496ed3f4385",
+    "status": "pending",
+    "kind": "draft_publish"
+   }
+  ]
+ },
+ {
+  "case": "chat",
+  "run_id": "run_85485564f7754d56",
+  "run_status": "completed",
+  "terminal_state": "completed",
+  "result_quality": "verified",
+  "first_content_s": 0.268,
+  "max_silence_s": 4.031,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 20,
+  "delegate_commentary_count": 14,
+  "heartbeat_count": 40,
+  "evidence_count": 7,
+  "credits": 13.087400872699998,
+  "elapsed_s": 217.6,
+  "approvals": [
+   {
+    "id": "approval_1156883d62964c5b",
+    "status": "approved",
+    "kind": "mcp_elicitation"
+   }
+  ]
+ },
+ {
+  "case": "support",
+  "run_id": "run_81921d61d9e84679",
+  "run_status": "waiting_approval",
+  "terminal_state": "waiting_approval",
+  "result_quality": "partial",
+  "first_content_s": 0.226,
+  "max_silence_s": 3.706,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 20,
+  "delegate_commentary_count": 11,
+  "heartbeat_count": 4,
+  "evidence_count": 2,
+  "credits": 4.5670056696,
+  "elapsed_s": 66.9,
+  "approvals": [
+   {
+    "id": "approval_775473df75d14acf",
+    "status": "approved",
+    "kind": "mcp_elicitation"
+   },
+   {
+    "id": "approval_9d710b081aea4632",
+    "status": "pending",
+    "kind": "draft_publish"
+   }
+  ],
+  "triage_check": {
+   "delegate_tools_started": [
+    "update_plan",
+    "update_plan",
+    "triage_ticket",
+    "update_plan",
+    "query_connector_status",
+    "update_plan",
+    "save_draft",
+    "update_plan"
+   ],
+   "triage_started": true,
+   "whitelist_rejection_found": false,
+   "guardrail_events": []
+  },
+  "waiting_max_silence_s": 0.477,
+  "waiting_gap_count": 5
+ }
+]

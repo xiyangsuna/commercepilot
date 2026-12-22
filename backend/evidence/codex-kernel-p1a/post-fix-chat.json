@@ -1,0 +1,24 @@
+{
+ "case": "post-fix-chat",
+ "run_id": "run_4f7c1a35ecdd41cc",
+ "run_status": "completed",
+ "terminal_state": "completed",
+ "result_quality": "verified",
+ "first_content_s": 0.327,
+ "max_silence_s": 3.999,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 20,
+ "delegate_commentary_count": 10,
+ "heartbeat_count": 12,
+ "evidence_count": 3,
+ "credits": 4.995999959500001,
+ "elapsed_s": 85.4,
+ "approvals": [
+  {
+   "id": "approval_5c2bf620b8c94095",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "case": "domain-toggle-chat",
+ "run_id": "run_5b031f09d19646d3",
+ "run_status": "completed",
+ "terminal_state": "completed",
+ "result_quality": "verified",
+ "first_content_s": 0.173,
+ "max_silence_s": 4.02,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 20,
+ "delegate_commentary_count": 12,
+ "heartbeat_count": 11,
+ "evidence_count": 3,
+ "credits": 5.4663146626,
+ "elapsed_s": 95.8,
+ "approvals": [
+  {
+   "id": "approval_de09c095919c41c0",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  }
+ ],
+ "toggles": {
+  "toggles": {
+   "selection": true,
+   "listing": true,
+   "support": false,
+   "hotspots": true,
+   "review": true,
+   "delegate": true
+  },
+  "approval_bridge_healthy": true,
+  "delegate_hang_s": 0.0
+ },
+ "delegate_tools_used": [
+  "update_plan",
+  "update_plan",
+  "list_data_sources",
+  "office_qa",
+  "freefall.health",
+  "browser.snapshot",
+  "office_data_snapshot",
+  "update_plan",
+  "update_plan"
+ ]
+}

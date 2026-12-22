@@ -1,0 +1,32 @@
+[
+ {
+  "n": "accept thread reopened",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "no reconnecting false-alarm after terminal",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "drawer artifact status from approval (approved)",
+  "ok": true,
+  "d": "任务成果✕草稿产物artifact_6c391130b65f4931 · support_draftapproved证据（2）ev_30e3d4e5d1a740batriage_ticket2026-12-21 09:52:29 · #ca"
+ },
+ {
+  "n": "approval cards decided echo replayed",
+  "ok": true,
+  "d": "cards=2 decided=2"
+ },
+ {
+  "n": "no duplicate user bubble on replay",
+  "ok": true,
+  "d": "bubbles=1"
+ },
+ {
+  "n": "reconnect no duplicate cards",
+  "ok": true,
+  "d": "before=2 after=2"
+ }
+]

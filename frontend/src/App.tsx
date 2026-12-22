@@ -37,6 +37,8 @@ const TeamCenter = lazy(() => import('./components/TeamCenter'));
 // 常驻渲染——等待/成果计数由紧凑融入条（AgentHandoffBar）一行承载，状态详情在工作台。
 // 组件文件保留（退役路径见 docs/module-fusion-review.md），此处不再挂载，避免双条叠加。
 const AgentWorkspace = lazy(() => import('./components/agent/AgentWorkspace'));
+// P1 验收后 Codex 内核工作台为默认入口；旧工作台保留为回退路由。
+const CodexWorkbench = lazy(() => import('./codex-workbench'));
 const ApprovalsQueue = lazy(() => import('./components/ApprovalsQueue'));
 const NotificationsCenter = lazy(() => import('./components/gap/NotificationsCenter'));
 const ExportCenter = lazy(() => import('./components/gap/ExportCenter'));
@@ -44,6 +46,7 @@ const ImportWizard = lazy(() => import('./components/gap/ImportWizard'));
 const ActivityTimeline = lazy(() => import('./components/gap/ActivityTimeline'));
 
 export type RouteKey =
+  | 'codex-workbench'
   | 'agent'
   | 'agent-runs'
   | 'agent-approvals'
@@ -106,6 +109,7 @@ export interface AnalysisSeed {
 }
 
 const ROUTE_KEYS: RouteKey[] = [
+  'codex-workbench',
   'agent', 'agent-runs', 'agent-approvals', 'agent-results', 'agent-run',
   'today', 'selection', 'listing', 'products', 'orders', 'aftersale',
   'inventory', 'shipments', 'customers', 'support', 'reviews', 'marketing',
@@ -161,7 +165,7 @@ function parseHashRoute(): { route: RouteKey; runId: string; threadId: string } 
   if (legacyRedirectTarget(raw)) return { route: 'agent', runId: '', threadId: '' };
   const aliased = ROUTE_ALIASES[key as string];
   if (aliased) return { route: aliased, runId: '', threadId: '' };
-  return { route: ROUTE_KEYS.includes(key) ? key : 'agent', runId: '', threadId: '' };
+  return { route: ROUTE_KEYS.includes(key) ? key : 'codex-workbench', runId: '', threadId: '' };
 }
 
 /** 工作台筛选落地：#agent?filter=&domain= 的筛选存 sessionStorage 供工作台首帧消费，hash 本身亦为真源。 */
@@ -453,7 +457,8 @@ export default function App() {
     {
       label: 'Agent',
       items: [
-        { key: 'agent', label: 'Agent 工作台', icon: Bot, badge: actionCount + agentWaiting },
+        { key: 'codex-workbench', label: 'Agent 工作台', icon: Bot, badge: actionCount + agentWaiting },
+        { key: 'agent', label: '旧工作台（回退）', icon: Bot },
       ],
     },
     // 业务数据按商家生命周期拆可折叠分组（去拥挤：默认只展开含当前路由的分组）。
@@ -538,6 +543,15 @@ export default function App() {
 
   if (!session) return <LoginPage variant="operator" onLogin={setSession} />;
 
+  // P1d：Codex 新工作台独立路由全屏渲染（不进 AppShell 三栏嵌套）；旧工作台路由零改动。
+  if (route === 'codex-workbench') {
+    return (
+      <Suspense fallback={<LoadingState label="正在加载 Codex 工作台…" />}>
+        <CodexWorkbench userName={session.user.displayName || session.user.username || 'sang'} onExit={() => navigate('agent')} />
+      </Suspense>
+    );
+  }
+
   // 顶栏技术徽章已按对照调研 P0-2 移除（模型/连接状态归管理后台）；llmStatus 仍供连接判定使用。
   void llmStatus;
 
@@ -559,6 +573,10 @@ export default function App() {
           <ChannelSwitcher />
           <GlobalSearch onNavigate={navigate} onSelection={goSelection} onAnalysis={goAnalysis} market={market} />
           <NotificationBell onNavigate={(key) => navigate(key as RouteKey)} />
+          {/* 回退入口：默认 Codex 工作台全屏渲染，旧工作台经顶栏可达 */}
+          <Button variant="outline" size="sm" onClick={() => navigate('agent')}>
+            <Bot /> <span className="hidden sm:inline">旧工作台（回退）</span>
+          </Button>
           {isAdminLike(session.user.role) && (
             <Button variant="outline" size="sm" onClick={() => openAdmin('overview')}>
               <Settings /> <span className="hidden sm:inline">管理后台</span>

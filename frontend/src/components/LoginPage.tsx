@@ -1,7 +1,7 @@
 import { friendlyError, probeHealth } from '../api';
 import { useEffect, useState } from 'react';
 import { Cable, CheckCircle2, LogIn, ShieldCheck, TriangleAlert, UserPlus } from 'lucide-react';
-import { login, registerStatus, type Session } from '../auth';
+import { AuthRequestError, login, registerStatus, type Session } from '../auth';
 import RegisterPage from './RegisterPage';
 import ConnectionSettings, { ConnectionBanner } from './ConnectionSettings';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -72,6 +72,10 @@ export default function LoginPage({
       const session = await login(username, password);
       onLogin(session);
     } catch (err) {
+      // 收到 HTTP 响应即证明后端可达：401 只报凭据错误并纠正连接徽章，
+      // 不再同时显示误导性的“后端未连接”横幅。
+      if (err instanceof AuthRequestError && err.status) setBackendLive(true);
+      else if (err instanceof AuthRequestError) setBackendLive(false);
       setSubmitError(friendlyError(err, '登录失败'));
     } finally {
       setBusy(false);

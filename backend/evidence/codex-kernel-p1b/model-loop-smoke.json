@@ -1,0 +1,18 @@
+{
+ "case": "model-loop-smoke",
+ "run_id": "run_1257c40912aa42ca",
+ "run_status": "completed",
+ "terminal_state": null,
+ "result_quality": "verified",
+ "first_content_s": null,
+ "max_silence_s": 4.26,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 0,
+ "delegate_commentary_count": 0,
+ "heartbeat_count": 0,
+ "evidence_count": 0,
+ "credits": 0.0,
+ "elapsed_s": 101.4,
+ "approvals": []
+}

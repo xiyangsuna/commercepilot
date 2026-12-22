@@ -1,0 +1,32 @@
+{
+ "case": "fault-delegate-hang",
+ "run_id": "run_566dd6ccc00f4113",
+ "run_status": "completed",
+ "terminal_state": "completed",
+ "result_quality": "partial",
+ "first_content_s": 0.44,
+ "max_silence_s": 4.035,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 20,
+ "delegate_commentary_count": 0,
+ "heartbeat_count": 7,
+ "evidence_count": 0,
+ "credits": 0.0,
+ "elapsed_s": 30.8,
+ "approvals": [
+  {
+   "id": "approval_54bb387af6204bff",
+   "status": "approved",
+   "kind": "mcp_elicitation"
+  }
+ ],
+ "guardrail_events": [
+  {
+   "kind": "delegate_timeout",
+   "detail": "delegate_timeout: 委托超过墙钟上限 20s 未返回，已按已收集证据收尾",
+   "human_summary": "委托护栏已触发，已按已收集证据诚实收尾"
+  }
+ ],
+ "honest_terminal": true
+}

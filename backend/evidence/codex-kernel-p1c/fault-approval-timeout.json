@@ -1,0 +1,49 @@
+{
+ "case": "fault-approval-timeout",
+ "run_id": "run_78c3ff598bde4adc",
+ "run_status": "completed",
+ "terminal_state": "completed",
+ "result_quality": "partial",
+ "stop_reason": "approval_declined",
+ "first_content_s": 0.427,
+ "max_silence_s": 8.664,
+ "seq_monotonic": true,
+ "seq_contiguous": true,
+ "reasoning_delta_count": 19,
+ "delegate_commentary_count": 0,
+ "heartbeat_count": 2,
+ "evidence_count": 0,
+ "credits": 0.0,
+ "cost_ledger": {
+  "run_id": "run_78c3ff598bde4adc",
+  "task_id": "task_d44aace5c06646fb",
+  "owner_id": "sang",
+  "engine": "codex",
+  "credits": 0.0,
+  "delegate_calls": 0,
+  "tokens_input": 963,
+  "tokens_output": 369,
+  "tokens_reasoning": 0,
+  "tokens_total": 1332,
+  "token_events": 3,
+  "evidence_count": 0,
+  "budget_credits": 60.0,
+  "budget_tokens": 2000000,
+  "budget_tripped": 0,
+  "budget_trip_kind": "",
+  "result_quality": "partial",
+  "terminal_state": "completed",
+  "created_at": "2026-12-21T13:57:31.190111+00:00",
+  "updated_at": "2026-12-21T13:57:31.290738+00:00"
+ },
+ "elapsed_s": 24.5,
+ "approvals": [
+  {
+   "id": "approval_bc60255dc0794a94",
+   "status": "expired",
+   "kind": "mcp_elicitation"
+  }
+ ],
+ "approval_timeout_event": true,
+ "honest_terminal": true
+}

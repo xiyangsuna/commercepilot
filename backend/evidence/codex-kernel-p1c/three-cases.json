@@ -1,0 +1,153 @@
+[
+ {
+  "case": "selection",
+  "run_id": "run_d55a2fb52b5d4e9f",
+  "run_status": "waiting_approval",
+  "terminal_state": "waiting_approval",
+  "result_quality": "verified",
+  "stop_reason": "draft_awaiting_approval",
+  "first_content_s": 0.153,
+  "max_silence_s": 4.024,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 20,
+  "delegate_commentary_count": 15,
+  "heartbeat_count": 24,
+  "evidence_count": 8,
+  "credits": 9.556255561600002,
+  "cost_ledger": {
+   "run_id": "run_d55a2fb52b5d4e9f",
+   "task_id": "task_d24e893b66fc4579",
+   "owner_id": "sang",
+   "engine": "codex",
+   "credits": 9.556255561600002,
+   "delegate_calls": 1,
+   "tokens_input": 963,
+   "tokens_output": 369,
+   "tokens_reasoning": 0,
+   "tokens_total": 1332,
+   "token_events": 3,
+   "evidence_count": 8,
+   "budget_credits": 60.0,
+   "budget_tokens": 2000000,
+   "budget_tripped": 0,
+   "budget_trip_kind": "",
+   "result_quality": "verified",
+   "terminal_state": "waiting_approval",
+   "created_at": "2026-12-21T15:58:03.725282+00:00",
+   "updated_at": "2026-12-21T15:58:03.812158+00:00"
+  },
+  "elapsed_s": 169.1,
+  "approvals": [
+   {
+    "id": "approval_842b4f6859b44b8d",
+    "status": "approved",
+    "kind": "mcp_elicitation"
+   },
+   {
+    "id": "approval_7e74c78c6b014e29",
+    "status": "pending",
+    "kind": "draft_publish"
+   }
+  ]
+ },
+ {
+  "case": "chat",
+  "run_id": "run_a9e485e7ce9c4dfb",
+  "run_status": "completed",
+  "terminal_state": "completed",
+  "result_quality": "verified",
+  "stop_reason": "completed",
+  "first_content_s": 0.193,
+  "max_silence_s": 3.943,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 20,
+  "delegate_commentary_count": 11,
+  "heartbeat_count": 10,
+  "evidence_count": 4,
+  "credits": 6.519465194,
+  "cost_ledger": {
+   "run_id": "run_a9e485e7ce9c4dfb",
+   "task_id": "task_dde88a0ec6674409",
+   "owner_id": "sang",
+   "engine": "codex",
+   "credits": 6.519465194,
+   "delegate_calls": 1,
+   "tokens_input": 963,
+   "tokens_output": 369,
+   "tokens_reasoning": 0,
+   "tokens_total": 1332,
+   "token_events": 3,
+   "evidence_count": 4,
+   "budget_credits": 60.0,
+   "budget_tokens": 2000000,
+   "budget_tripped": 0,
+   "budget_trip_kind": "",
+   "result_quality": "verified",
+   "terminal_state": "completed",
+   "created_at": "2026-12-21T15:59:31.533894+00:00",
+   "updated_at": "2026-12-21T15:59:31.635534+00:00"
+  },
+  "elapsed_s": 87.3,
+  "approvals": [
+   {
+    "id": "approval_0293c08e941741e4",
+    "status": "approved",
+    "kind": "mcp_elicitation"
+   }
+  ]
+ },
+ {
+  "case": "support",
+  "run_id": "run_c270cddd46834f23",
+  "run_status": "waiting_approval",
+  "terminal_state": "waiting_approval",
+  "result_quality": "partial",
+  "stop_reason": "draft_awaiting_approval",
+  "first_content_s": 0.175,
+  "max_silence_s": 4.056,
+  "seq_monotonic": true,
+  "seq_contiguous": true,
+  "reasoning_delta_count": 20,
+  "delegate_commentary_count": 10,
+  "heartbeat_count": 24,
+  "evidence_count": 2,
+  "credits": 5.1402014015,
+  "cost_ledger": {
+   "run_id": "run_c270cddd46834f23",
+   "task_id": "task_f42e27cbedca4093",
+   "owner_id": "sang",
+   "engine": "codex",
+   "credits": 5.1402014015,
+   "delegate_calls": 1,
+   "tokens_input": 963,
+   "tokens_output": 369,
+   "tokens_reasoning": 0,
+   "tokens_total": 1332,
+   "token_events": 3,
+   "evidence_count": 2,
+   "budget_credits": 60.0,
+   "budget_tokens": 2000000,
+   "budget_tripped": 0,
+   "budget_trip_kind": "",
+   "result_quality": "partial",
+   "terminal_state": "waiting_approval",
+   "created_at": "2026-12-21T16:01:37.460403+00:00",
+   "updated_at": "2026-12-21T16:01:37.587851+00:00"
+  },
+  "elapsed_s": 127.8,
+  "approvals": [
+   {
+    "id": "approval_da3f296b4d1a4a72",
+    "status": "approved",
+    "kind": "mcp_elicitation"
+   },
+   {
+    "id": "approval_ca4a67c22fb04b3f",
+    "status": "pending",
+    "kind": "draft_publish"
+   }
+  ]
+ }
+]
