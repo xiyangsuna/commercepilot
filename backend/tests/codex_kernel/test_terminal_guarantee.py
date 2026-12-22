@@ -125,10 +125,11 @@ def test_approval_decline_finalizes_completed_with_rejection():
     assert run.get("stop_reason") == "approval_declined"
 
 
-def test_approval_keepalive_10s_and_phase():
-    assert APPROVAL_KEEPALIVE_S == 10.0
-    assert should_emit(100.0, 89.0, "waiting_approval") is True
-    assert should_emit(100.0, 95.0, "waiting_approval") is False
+def test_approval_keepalive_5s_and_phase():
+    # P1e 真执行复盘：审批等待 10.2s 静默超 6s 预算，保活收紧至 5s
+    assert APPROVAL_KEEPALIVE_S == 5.0
+    assert should_emit(100.0, 94.0, "waiting_approval") is True
+    assert should_emit(100.0, 96.0, "waiting_approval") is False
     assert should_emit(100.0, 96.0, "running") is True
 
 

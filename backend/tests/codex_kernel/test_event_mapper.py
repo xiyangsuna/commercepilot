@@ -10,7 +10,8 @@ from app import agent_events, agent_run_store as store
 from app.agent_dto import CreateTaskRequest
 from app.codex_kernel.event_mapper import EventMapper, RunEventState, map_type
 
-_SPIKE_EVIDENCE = os.path.expanduser("~/workspace/cp-codex-spike/evidence")
+# P0 回放证据随仓 vendored（原 spike 目录不在仓库内，CI 无此文件）
+_SPIKE_EVIDENCE = os.path.join(os.path.dirname(__file__), "fixtures")
 
 
 def _make_run():
