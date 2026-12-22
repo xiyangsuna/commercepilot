@@ -7,8 +7,8 @@ from app.codex_kernel.heartbeat import HeartbeatManager, should_emit
 def test_should_emit_rules():
     assert should_emit(10.0, 6.0, "running") is True       # 4s ≥ 3.5
     assert should_emit(10.0, 7.0, "running") is False      # 3s < 3.5
-    assert should_emit(20.0, 9.0, "waiting_approval") is True   # 11s ≥ 10
-    assert should_emit(20.0, 15.0, "waiting_approval") is False  # 5s < 10
+    assert should_emit(20.0, 14.0, "waiting_approval") is True  # 6s ≥ 5
+    assert should_emit(20.0, 16.0, "waiting_approval") is False  # 4s < 5
     assert should_emit(100.0, 0.0, "terminal") is False
 
 

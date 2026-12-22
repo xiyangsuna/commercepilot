@@ -2,7 +2,7 @@
 
 Codex 0.179 不转发 MCP progress，delegate 长任务原始静默 = 委托时长
 （P0 实锤 47–168s）。run running 且距上一条 PG 事件 ≥3.5s 时合成
-host_heartbeat 落 PG+SSE；审批等待期 10s 保活（P1d 联调收紧：原
+host_heartbeat 落 PG+SSE；审批等待期 5s 保活（P1e 真执行复盘例实测 10.2s 静默超 6s 预算后收紧；P1d 联调原
 15s 与 run.heartbeat 30s 叠加前端体感静默达 15–60s；payload 带
 phase=approval_waiting 明确保活语义，前端不误判断连）；run 进入
 终态时心跳循环自停（草稿审批等待期执行线程已退出，心跳靠自停
@@ -15,13 +15,13 @@ import time
 from typing import Callable, Optional
 
 HEARTBEAT_INTERVAL_S = 3.5
-APPROVAL_KEEPALIVE_S = 10.0
+APPROVAL_KEEPALIVE_S = 5.0
 
 
 def should_emit(now: float, last_event_ts: float, state: str,
                 interval: float = HEARTBEAT_INTERVAL_S,
                 approval_interval: float = APPROVAL_KEEPALIVE_S) -> bool:
-    """纯函数判定（单测对象）：running 用 3.5s，waiting_approval 用 10s。"""
+    """纯函数判定（单测对象）：running 用 3.5s，waiting_approval 用 5s。"""
     if state == "running":
         return (now - last_event_ts) >= interval
     if state == "waiting_approval":
