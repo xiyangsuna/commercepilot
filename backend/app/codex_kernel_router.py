@@ -23,6 +23,11 @@ class CreateCodexRunRequest(BaseModel):
     instruction: str = Field(min_length=1, max_length=4000)
     engine: Optional[str] = None
     title: Optional[str] = None
+    approval_mode: Optional[str] = None
+
+
+class ApprovalModeRequest(BaseModel):
+    mode: str  # per_item|off（session 为前端会话档，不落库）
 
 
 class SteerRequest(BaseModel):
@@ -119,12 +124,29 @@ def create_run(req: CreateCodexRunRequest, request: Request):
         task_id, run_id = store.create_task_run(owner, task_req)
         engine = engine_switch.ensure_run_engine(
             run_id, task_id, owner, req.engine)
+        from .codex_kernel import approval_mode as _am
+        mode = _am.register_run_mode(run_id, owner, req.approval_mode)
         from . import agent_coordinator
         agent_coordinator.dispatch_pending()
         return {"task_id": task_id, "run_id": run_id, "engine": engine,
-                "run_status": "queued"}
+                "approval_mode": mode, "run_status": "queued"}
     except Exception as e:
         return _err(f"{type(e).__name__}: {e}"[:300])
+
+
+@router.get("/approval-mode")
+def get_approval_mode(request: Request):
+    from .codex_kernel import approval_mode as _am
+    return {"mode": _am.get_persisted_mode(_owner_id(request))}
+
+
+@router.put("/approval-mode")
+def put_approval_mode(req: ApprovalModeRequest, request: Request):
+    try:
+        from .codex_kernel import approval_mode as _am
+        return {"mode": _am.set_persisted_mode(_owner_id(request), req.mode)}
+    except ValueError as e:
+        return _err(str(e))
 
 
 @router.get("/runs/{run_id}")

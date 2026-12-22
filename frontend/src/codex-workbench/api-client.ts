@@ -24,6 +24,7 @@ export const CW_API = {
   runApprovals: (runId: string) => `/api/codex/runs/${encodeURIComponent(runId)}/approvals`,
   decideApproval: (approvalId: string) =>
     `/api/codex/approvals/${encodeURIComponent(approvalId)}/decide`,
+  approvalMode: '/api/codex/approval-mode',
 };
 
 export class FriendlyError extends Error {}
@@ -81,9 +82,26 @@ export async function probeCodexKernel(): Promise<boolean> {
   }
 }
 
-export async function createCodexTask(body: { text: string; model: string; effort: string }): Promise<CreateTaskResult> {
-  // P1a 请求体：{instruction, engine:"codex"}（model/effort 由后端内核配置决定，前端不下发）
-  return postJson<CreateTaskResult>(CW_API.createRun, { instruction: body.text, engine: 'codex' });
+export type ApprovalMode = 'per_item' | 'session' | 'off';
+
+export async function createCodexTask(body: { text: string; model: string; effort: string; approvalMode?: ApprovalMode }): Promise<CreateTaskResult> {
+  return postJson<CreateTaskResult>(CW_API.createRun, {
+    instruction: body.text, engine: 'codex', approval_mode: body.approvalMode,
+  });
+}
+
+export async function fetchApprovalMode(): Promise<'per_item' | 'off'> {
+  const d = await getJson<{ mode: string }>(CW_API.approvalMode);
+  return d?.mode === 'off' ? 'off' : 'per_item';
+}
+
+export async function saveApprovalMode(mode: 'per_item' | 'off'): Promise<void> {
+  const res = await fetch(`${getApiBase()}${CW_API.approvalMode}`, {
+    method: 'PUT', credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode }),
+  });
+  if (!res.ok) throw new FriendlyError(statusFriendlyMessage(res.status));
 }
 
 export async function steerCodexRun(runId: string, text: string): Promise<void> {
@@ -152,8 +170,9 @@ export async function fetchRunOutcomes(runId: string): Promise<{ artifacts: Arti
         status: apprByArtifact.get(a.artifact_id) === 'pending'
           ? 'draft_awaiting_approval'
           : apprByArtifact.get(a.artifact_id) ?? (a.approval_status === 'pending' ? 'draft_awaiting_approval' : String(a.approval_status ?? '')),
-        title: a.title,
-        conclusionDetail: a.summary || (typeof a.content === 'string' ? a.content : undefined),
+        title: a.title || (a.content && typeof a.content === 'object' ? (a.content as { title?: string }).title : undefined),
+        conclusionDetail: a.summary || undefined,
+        content: a.content,
       })),
       evidence: evs.items.map((e) => ({
         id: e.evidence_id,

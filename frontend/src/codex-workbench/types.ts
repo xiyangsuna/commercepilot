@@ -87,6 +87,7 @@ export interface ArtifactItem {
   title?: string;
   conclusion?: string;
   conclusionDetail?: string;
+  content?: unknown;
 }
 
 export interface RunState {

@@ -130,6 +130,8 @@ class CreateTaskRequest(BaseModel):
     instruction: str = Field(min_length=1, max_length=8000)
     # None=默认引擎（P1 验收后 codex）；model_loop 为显式回退开关。
     engine: Optional[str] = None
+    # 审批模式 per_item|session|off（None=取持久化档位，默认逐项）
+    approval_mode: Optional[str] = None
     context: TaskContext = Field(default_factory=TaskContext)
     constraints: TaskConstraints = Field(default_factory=TaskConstraints)
     budget: BudgetSpec = Field(default_factory=BudgetSpec)
@@ -244,6 +246,8 @@ class CreateTurnRequest(BaseModel):
     text: Optional[str] = Field(default=None, max_length=8000)
     model_preference: Optional[str] = Field(default=None, max_length=200)
     engine: Optional[str] = None
+    # 审批模式 per_item|session|off（None=取持久化档位，默认逐项）
+    approval_mode: Optional[str] = None
     context: Optional[TaskContext] = None
     constraints: Optional[TaskConstraints] = None
     budget: Optional[BudgetSpec] = None

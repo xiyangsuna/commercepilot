@@ -245,3 +245,11 @@
 .cw-module-context-label{font-size:13px;font-weight:600}
 .cw-ask-btn{background:var(--cw-btn-primary-bg);color:var(--cw-btn-primary-text);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
 .cw-module-body{flex:1;overflow-y:auto;min-height:0}
+.cw-artifact-sec{margin-top:8px}
+.cw-artifact-sec-t{font-size:11.5px;color:var(--cw-faint);margin-bottom:3px}
+.cw-artifact-items{margin:2px 0 2px 16px;padding:0}
+.cw-tech-details{margin-top:8px;font-size:12px;color:var(--cw-faint)}
+.cw-tech-details summary{cursor:pointer}
+.cw-approval-mode{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--cw-muted)}
+.cw-approval-mode select{background:var(--cw-surface);color:var(--cw-text);border:1px solid var(--cw-border);border-radius:7px;padding:4px 6px;font:inherit;font-size:12.5px}
+.cw-approval-mode.cw-off{color:var(--cw-amber)}

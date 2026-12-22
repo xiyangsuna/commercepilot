@@ -1108,6 +1108,28 @@ class CodexSupervisor:
             created.append(approval)
             self._emit_approval_requested(
                 run_id, approval, store.get_artifact(aid))
+        # 免审批档：草稿/写提案自动批准并执行确切版本，审计照常留痕
+        from . import approval_mode as _am
+        if created and _am.auto_approve(run_id):
+            remaining = []
+            for approval in created:
+                try:
+                    self.approvals.decide_draft(
+                        approval["approval_id"], "accept",
+                        decided_by="auto_approval_mode")
+                    try:
+                        from .. import agent_events
+                        agent_events.emit(run_id, "approval_decided", {
+                            "approval_id": approval["approval_id"],
+                            "decision": "accept",
+                            "decided_by": "auto_approval_mode",
+                            "kind": (approval.get("action") or {}).get("kind"),
+                        }, agent_role="codex_kernel")
+                    except Exception:
+                        pass
+                except Exception:
+                    remaining.append(approval)
+            return remaining
         return created
 
     @staticmethod

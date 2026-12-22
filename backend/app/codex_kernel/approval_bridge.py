@@ -136,7 +136,12 @@ class ApprovalBridge:
             "kind": "mcp_elicitation", "tool": str(tool_name),
             "message": str(message)[:500],
             "elicitation_id": elicitation_id})
-        if self.on_waiting:
+        # 免审批档（session/off）：审计记录照常落卡，立即自动批准
+        from . import approval_mode as _am
+        if _am.auto_approve(run_id):
+            self.decide(approval_id, "accept",
+                        decided_by="auto_approval_mode")
+        elif self.on_waiting:
             try:
                 self.on_waiting(run_id)
             except Exception:

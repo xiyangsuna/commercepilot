@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import type { RunState } from '../types';
 import { PlanSteps } from './PlanPanel';
+import { presentArtifact } from '../artifact-presenter';
+import Markdown from './Markdown';
 
 export default function ArtifactDrawer({ run, open, onClose }: { run: RunState | null; open: boolean; onClose: () => void }) {
   const [tab, setTab] = useState<'task' | 'artifacts'>('artifacts');
@@ -60,17 +62,31 @@ export default function ArtifactDrawer({ run, open, onClose }: { run: RunState |
           <>
             <section className="cw-d-sec">
               <h4>草稿产物</h4>
-              {run.artifacts.length ? run.artifacts.map((a) => (
-                <div key={a.id} className="cw-artifact-card">
-                  {a.title && <div className="cw-artifact-title">{a.title}</div>}
-                  <div className="cw-artifact-meta"><code>{a.id}</code> · {a.kind}</div>
-                  {a.conclusion && <div className="cw-artifact-conclusion"><b>{a.conclusion}</b></div>}
-                  {a.conclusionDetail && <div className="cw-artifact-detail">{a.conclusionDetail}</div>}
+              {run.artifacts.length ? run.artifacts.map((a) => {
+                const p = presentArtifact(a.kind, a.content ?? a.conclusionDetail, a.title);
+                return (
+                <div key={a.id} className="cw-artifact-card" data-testid="artifact-card">
+                  <div className="cw-artifact-title">{p.title}</div>
+                  <div className="cw-artifact-meta">{p.kindLabel}</div>
+                  {p.sections.map((sec) => (
+                    <div key={sec.label} className="cw-artifact-sec">
+                      <div className="cw-artifact-sec-t">{sec.label}</div>
+                      {sec.text && <div className="cw-artifact-detail"><Markdown text={sec.text} /></div>}
+                      {sec.rows?.map((r) => <div key={r.label} className="cw-kv"><span>{r.label}</span>{r.value}</div>)}
+                      {sec.items && <ul className="cw-artifact-items">{sec.items.map((i) => <li key={i}>{i}</li>)}</ul>}
+                    </div>
+                  ))}
                   <span className={`cw-status-badge cw-${a.status === 'draft_awaiting_approval' ? 'waiting_approval' : 'completed'}`}>
-                    {a.status === 'draft_awaiting_approval' ? '待审批 · 未发送' : a.status}
+                    {a.status === 'draft_awaiting_approval' ? '待审批 · 未发送' : a.status === 'approved' ? '已批准' : a.status}
                   </span>
+                  <details className="cw-tech-details">
+                    <summary>技术详情</summary>
+                    <div className="cw-artifact-meta"><code>{a.id}</code> · {a.kind}</div>
+                    <pre className="cw-tool-pre">{p.techJson}</pre>
+                  </details>
                 </div>
-              )) : <div className="cw-d-note">本轮尚未产出草稿。结论生成后，待批草稿会出现在这里。</div>}
+                );
+              }) : <div className="cw-d-note">本轮尚未产出草稿。结论生成后，待批草稿会出现在这里。</div>}
             </section>
             <section className="cw-d-sec">
               <h4>证据（{run.evidence.length}）</h4>

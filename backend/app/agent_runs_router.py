@@ -49,11 +49,13 @@ def _idem_key(request: Request, body_key=None):
     return request.headers.get("Idempotency-Key") or body_key
 
 
-def _mark_engine_and_dispatch(owner_id, task_id, run_id, requested):
+def _mark_engine_and_dispatch(owner_id, task_id, run_id, requested, approval_mode=None):
     """固化 per-run engine 后统一派发（coordinator 按映射分流）。"""
     from .codex_kernel import engine_switch
     engine = engine_switch.ensure_run_engine(
         run_id, task_id, owner_id, requested)
+    from .codex_kernel import approval_mode as _am
+    _am.register_run_mode(run_id, owner_id, approval_mode)
     try:
         agent_coordinator.dispatch_pending()
     except Exception:
@@ -244,7 +246,7 @@ def create_task(req: CreateTaskRequest, request: Request):
         req.idempotency_key = _idem_key(request, req.idempotency_key)
         owner = _owner_id(request)
         task_id, run_id = store.create_task_run(owner, req)
-        _mark_engine_and_dispatch(owner, task_id, run_id, req.engine)
+        _mark_engine_and_dispatch(owner, task_id, run_id, req.engine, getattr(req, 'approval_mode', None))
         run = store.get_run(run_id)
         return CreateTaskResponse(
             task_id=task_id, run_id=run_id,
@@ -313,7 +315,7 @@ def create_thread(req: CreateThreadRequest, request: Request):
         req.idempotency_key = _idem_key(request, req.idempotency_key)
         owner = _owner_id(request)
         task_id, run_id = store.create_task_run(owner, req)
-        engine = _mark_engine_and_dispatch(owner, task_id, run_id, req.engine)
+        engine = _mark_engine_and_dispatch(owner, task_id, run_id, req.engine, getattr(req, 'approval_mode', None))
         run = store.get_run(run_id)
         return {
             "engine": engine,
@@ -347,7 +349,8 @@ def create_turn(thread_id: str, req: CreateTurnRequest, request: Request):
         _tid, run_id, turn_index = store.create_turn(
             task.get("owner_id"), thread_id, req)
         engine = _mark_engine_and_dispatch(
-            task.get("owner_id"), thread_id, run_id, req.engine)
+            task.get("owner_id"), thread_id, run_id, req.engine,
+            getattr(req, 'approval_mode', None))
         run = store.get_run(run_id)
         return {
             "engine": engine,

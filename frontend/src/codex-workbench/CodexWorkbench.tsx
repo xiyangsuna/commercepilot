@@ -26,7 +26,10 @@ import {
   listCodexThreads,
   probeCodexKernel,
   steerCodexRun,
+  fetchApprovalMode,
+  saveApprovalMode,
   type ApprovalDecision,
+  type ApprovalMode,
 } from './api-client';
 import { getApiBase } from '../api';
 import { REPLAY_FIXTURES, fixtureByCase } from './replay-fixtures';
@@ -242,7 +245,16 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
     return qp('cwask') && m ? askTemplate(m) : '';
   });
   const [triggerMenu, setTriggerMenu] = useState<'$' | '@' | null>(null);
-
+  // 审批模式三档：逐项（默认）/本会话免审批（sessionStorage）/完全免审批（后端持久化）
+  const [approvalMode, setApprovalMode] = useState<ApprovalMode>(() => {
+    try { return sessionStorage.getItem('cw-approval-mode') === 'session' ? 'session' : 'per_item'; }
+    catch { return 'per_item'; }
+  });
+  useEffect(() => {
+    void fetchApprovalMode().then((m) => {
+      if (m === 'off') setApprovalMode('off');
+    });
+  }, []);
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const playersRef = useRef<Map<string, ReplayPlayer>>(new Map());
@@ -259,6 +271,28 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
     setNotice(text);
     window.setTimeout(() => setNotice(null), 4200);
   }, []);
+
+  const changeApprovalMode = useCallback(async (next: ApprovalMode) => {
+    if (next === 'off' && approvalMode !== 'off') {
+      const ok = window.confirm('完全免审批：之后所有写操作将直接执行（含客服回复发送、上架物料发布），不再逐项等你批准。审计日志仍会记录每次自动批准。确定开启吗？');
+      if (!ok) return;
+    }
+    try {
+      if (next === 'session') {
+        sessionStorage.setItem('cw-approval-mode', 'session');
+        await saveApprovalMode('per_item');
+      } else {
+        sessionStorage.removeItem('cw-approval-mode');
+        await saveApprovalMode(next);
+      }
+      setApprovalMode(next);
+      showNotice(next === 'off' ? '已开启完全免审批：写操作将直接执行' : next === 'session' ? '本会话免审批已开启（关页面失效）' : '已恢复逐项审批');
+    } catch (e) {
+      console.error('[codex-workbench] 审批模式切换失败', e);
+      showNotice('审批模式切换失败，请稍后重试');
+    }
+  }, [approvalMode, showNotice]);
+
 
   const updateRun = useCallback((key: string, fn: (r: RunState) => RunState) => {
     setRuns((prev) => {
@@ -518,7 +552,7 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
     if (mode === 'live') {
       updateRun(key, (r) => applyUserMessage(r, trimmed));
       try {
-        const res = await createCodexTask({ text: trimmed, model: model.model, effort: model.effort });
+        const res = await createCodexTask({ text: trimmed, model: model.model, effort: model.effort, approvalMode });
         setRuns((prev) => {
           const cur = prev[key];
           if (!cur) return prev;
@@ -553,7 +587,7 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
         { kind: 'notice', id: `replay-boundary-${Date.now()}`, tone: 'info', text: '当前为 P0 回放模式：该问题没有录制事件。P1a 接入后可在此直接提问；现在可从左侧选择录制线程查看完整链路。' },
       ],
     }));
-  }, [activeKey, isRunning, mode, model, enqueueSteer, showNotice, updateRun, attachStream, selectThread, startReplay]);
+    }, [activeKey, isRunning, mode, model, approvalMode, enqueueSteer, showNotice, updateRun, attachStream, selectThread, startReplay]);
 
   const handleSlash = useCallback((text: string) => {
     const cmd = text.split(/\s+/)[0];
@@ -848,7 +882,18 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
                     />
                     <div className="cw-composer-bar">
                       <button className="cw-icon-btn" title="附件（待接入）" onClick={() => showNotice('附件功能待接入，先用文字描述需求')}>＋</button>
-                      <span className="cw-perm-btn">Default permissions</span>
+                      <label className={`cw-approval-mode${approvalMode === 'off' ? ' cw-off' : ''}`} data-testid="approval-mode">
+                        审批
+                        <select
+                          value={approvalMode}
+                          onChange={(e) => void changeApprovalMode(e.target.value as ApprovalMode)}
+                          aria-label="审批模式"
+                        >
+                          <option value="per_item">逐项审批</option>
+                          <option value="session">本会话免审批</option>
+                          <option value="off">完全免审批</option>
+                        </select>
+                      </label>
                       <span className="cw-spacer" />
                       <ModelSelector value={model} onChange={setModel} openSignal={modelOpenSignal} />
                       {isRunning && (

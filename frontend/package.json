@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:login-errors": "node --experimental-strip-types --test tests/login-errors.test.mjs"
+    "test:login-errors": "node --experimental-strip-types --test tests/login-errors.test.mjs",
+    "test:artifact-presenter": "node --experimental-strip-types --test tests/artifact-presenter.test.mjs"
   },
   "dependencies": {
     "@assistant-ui/react": "^0.15.40",
