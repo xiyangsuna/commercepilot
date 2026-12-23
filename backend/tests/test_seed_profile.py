@@ -59,11 +59,15 @@ def test_offline_seed_selection_refused_in_production(clean_env):
 def test_seed_tickets_not_seeded_in_production(clean_env, client):
     from app import db
     from app.services.support import seed_tickets
-    # client 启动期已按开发默认播种过；清表后以生产 profile 重播，应保持为空。
+    # client 启动期已按开发默认播种过；先切生产 profile 再清表重播，应保持为空。
+    # 注意：PG 包装连接的 with 退出不提交（close 回滚），与 sqlite3 的
+    # with 提交语义不同，DELETE 必须显式 commit，否则清表被回滚（coverage
+    # #42 实测 assert 10 == 0；CI 因播种状态差异偶然通过）。
+    clean_env.setenv("CP_PROFILE", "production")
     with db.conn() as c:
         c.execute("DELETE FROM tickets")
+        c.commit()
     assert db.ticket_count() == 0
-    clean_env.setenv("CP_PROFILE", "production")
     seed_tickets()
     assert db.ticket_count() == 0
     # 开发 profile 下则恢复播种（可开关）。
