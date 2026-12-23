@@ -100,7 +100,7 @@ def _create_schema():
         c.commit()
         if is_postgres():
             try:
-                c.execute("CREATE EXTENSION IF NOT EXISTS vector")
+                c.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
                 c.execute(
                     "CREATE TABLE IF NOT EXISTS merchant_memory_vectors("
                     "memory_id TEXT PRIMARY KEY, content_hash TEXT,"

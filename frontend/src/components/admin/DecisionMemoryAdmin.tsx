@@ -1,0 +1,473 @@
+// M2 决策与记忆治理页（管理后台）：决策记录可查（出处/置信度/有效期/
+// 预期 vs 实际）可删可纠正，商家记忆可查可删可纠正，全部审计留痕。
+// 呈现口径：友好中文、零裸 JSON——结构化字段逐项标注渲染。
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Brain, CalendarClock, CheckCircle2, History, Loader2, Pencil,
+  RefreshCw, Scale, Trash2, TriangleAlert, XCircle,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Input } from '@/components/ui/input';
+import { API_BASE, ApiError, friendlyError } from '../../api';
+import { MetricCard, PageShell, toast } from '../shared';
+
+interface Decision {
+  decision_id: string; owner_id: string; run_id?: string | null;
+  artifact_id?: string | null; approval_id?: string | null;
+  scene: string; scene_label: string; title: string; product?: string | null;
+  evidence_ids: string[]; hypothesis: string; action_summary: string;
+  approval: { decision?: string; decided_by?: string; mode?: string;
+    mode_label?: string; decided_at?: string; execution_status?: string };
+  expected_metrics: Record<string, number>;
+  observation_window_days?: number; observe_until?: string;
+  actual_result?: {
+    data_status?: string; note?: string; units?: number; revenue?: number;
+    margin_rate?: number; profit?: number; return_rate?: number;
+    matched_records?: number; checked_at?: string;
+    checks?: { metric: string; expected: number; actual: number;
+      passed: boolean; basis: string }[];
+  } | null;
+  attribution_confidence?: number | null; lesson: string;
+  valid_from?: string; valid_until?: string; superseded_by?: string | null;
+  status: string; status_label: string; created_at: string;
+}
+
+interface Stats {
+  approved_approvals: number; registered_decisions: number;
+  registration_failures: number; registration_rate: number | null;
+  by_status: Record<string, number>; note: string;
+}
+
+interface Memory {
+  id: string; category: string; category_label: string; content: string;
+  source_kind?: string; source_run_id?: string | null;
+  confidence?: number | null; basis?: string; status: string;
+  created_at: string;
+}
+
+interface AuditItem {
+  id: string; decision_id?: string | null; action: string; actor: string;
+  created_at: string;
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const resp = await fetch(`${API_BASE}${path}`, {
+    ...init, credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+  });
+  if (!resp.ok) {
+    let msg = '请求失败，请稍后重试';
+    try {
+      const data = await resp.json();
+      msg = data?.error?.message ?? msg;
+    } catch { /* 保持友好文案 */ }
+    throw new ApiError(msg, resp.status);
+  }
+  return (await resp.json()) as T;
+}
+
+const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'destructive' | 'muted'> = {
+  verified: 'success', pending_observation: 'warning',
+  falsified: 'destructive', expired: 'muted',
+};
+const METRIC_LABELS: Record<string, string> = {
+  expected_units: '预期销量（件）', expected_margin_rate: '预期毛利率',
+  expected_revenue: '预期营收（元）', expected_profit: '预期利润（元）',
+  expected_return_rate_max: '预期退货率上限',
+};
+const AUDIT_LABELS: Record<string, string> = {
+  registered: '决策登记', outcome_backfilled: '结果回填',
+  corrected: '人工纠正', deleted: '删除', expired: '过期失效',
+  legacy_backfill: '存量链接回填',
+};
+
+function fmtDate(v?: string | null): string {
+  if (!v) return '—';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? v : d.toLocaleString('zh-CN', { hour12: false });
+}
+function fmtMetric(key: string, v: number): string {
+  return key.includes('rate') ? `${(v * 100).toFixed(1)}%` : String(v);
+}
+function shortId(v?: string | null): string {
+  if (!v) return '—';
+  return v.length > 18 ? `${v.slice(0, 18)}…` : v;
+}
+
+export default function DecisionMemoryAdmin() {
+  const [tab, setTab] = useState<'decisions' | 'memories' | 'audit'>('decisions');
+  const [decisions, setDecisions] = useState<Decision[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [memories, setMemories] = useState<Memory[]>([]);
+  const [audit, setAudit] = useState<AuditItem[]>([]);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [editing, setEditing] = useState('');
+  const [editLesson, setEditLesson] = useState('');
+  const [editHypothesis, setEditHypothesis] = useState('');
+  const [editingMemory, setEditingMemory] = useState('');
+  const [editMemoryText, setEditMemoryText] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : '';
+      const [dec, mem, aud] = await Promise.all([
+        call<{ decisions: Decision[]; stats: Stats }>(`/api/admin/decisions${qs}`),
+        call<{ memories: Memory[] }>('/api/admin/agent/memories'),
+        call<{ audit: AuditItem[] }>('/api/admin/decisions/audit?limit=50'),
+      ]);
+      setDecisions(dec.decisions);
+      setStats(dec.stats);
+      setMemories(mem.memories);
+      setAudit(aud.audit);
+    } catch (err) {
+      setError(friendlyError(err, '决策与记忆数据加载失败'));
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const act = async (id: string, fn: () => Promise<unknown>, okMsg: string) => {
+    setBusy(id);
+    try {
+      await fn();
+      toast.success(okMsg);
+      setEditing(''); setEditingMemory(''); setConfirmDelete('');
+      await load();
+    } catch (err) {
+      toast.error(friendlyError(err, '操作失败，请稍后重试'));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const sweep = () => act('sweep', async () => {
+    const r = await call<{ checked: number; verified: number;
+      falsified: number; data_not_connected: number }>(
+      '/api/admin/decisions/backfill-sweep', { method: 'POST' });
+    toast.success(`到期回填完成：检查 ${r.checked} 条，验证 ${r.verified}、`
+      + `证伪 ${r.falsified}、数据未连接 ${r.data_not_connected}（诚实保持待观察）`);
+  }, '到期回填已完成');
+
+  const legacy = () => act('legacy', async () => {
+    const r = await call<{ summary: { total_rows: number;
+      linked_run_rows: number; link_rate: number | null } }>(
+      '/api/admin/decisions/backfill-legacy', { method: 'POST' });
+    toast.success(`存量链接回填：共 ${r.summary.total_rows} 行，已链来源运行 `
+      + `${r.summary.linked_run_rows} 行（${r.summary.link_rate != null
+        ? `${Math.round(r.summary.link_rate * 100)}%` : '—'}），歧义未猜测`);
+  }, '存量回填已完成');
+
+  return (
+    <PageShell
+      title="决策与记忆"
+      description="决策记忆闭环治理：审批通过的写决策全登记，观察窗口到期按经营数据回填验证；已验证且未过期的经验才供后续任务反哺，证伪与过期经验零注入。记忆为上下文非证据。"
+      breadcrumb={['管理后台', 'AI 管理', '决策与记忆']}
+      workflow="决策登记 → 结果回填 → 经验验证 → 反哺"
+      extra={(
+        <>
+          <Button variant="outline" size="sm" onClick={() => void sweep()} disabled={busy === 'sweep'}>
+            {busy === 'sweep' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Scale className="h-4 w-4" />}
+            到期结果回填
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => void legacy()} disabled={busy === 'legacy'}>
+            {busy === 'legacy' ? <Loader2 className="h-4 w-4 animate-spin" /> : <History className="h-4 w-4" />}
+            存量链接回填
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => void load()} aria-label="刷新">
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+          </Button>
+        </>
+      )}
+    >
+      {error && (
+        <Card className="border-destructive/40">
+          <CardContent className="flex items-center gap-2 py-4 text-sm text-destructive">
+            <TriangleAlert className="h-4 w-4" /> {error}
+          </CardContent>
+        </Card>
+      )}
+
+      {stats && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <MetricCard title="决策登记率" value={stats.registration_rate != null
+            ? `${Math.round(stats.registration_rate * 100)}%` : '暂无批准'}
+            hint={`已登记 ${stats.registered_decisions} / 已批准审批 ${stats.approved_approvals}`} />
+          <MetricCard title="登记失败" value={String(stats.registration_failures)}
+            hint="失败隔离计数，不阻塞审批执行" />
+          <MetricCard title="已验证经验" value={String(stats.by_status['已验证'] ?? 0)}
+            hint="未过期者供后续反哺（带出处）" />
+          <MetricCard title="待观察" value={String(stats.by_status['待观察'] ?? 0)}
+            hint="观察窗口到期自动回填对账" />
+        </div>
+      )}
+      {stats && <p className="text-xs text-muted-foreground">{stats.note}</p>}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {([['decisions', '决策记录'], ['memories', '商家记忆'], ['audit', '审计留痕']] as const)
+          .map(([key, label]) => (
+            <Button key={key} size="sm" variant={tab === key ? 'default' : 'outline'}
+              onClick={() => setTab(key)}>
+              {key === 'memories' && <Brain className="h-4 w-4" />}
+              {label}
+            </Button>
+          ))}
+        {tab === 'decisions' && (
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-9 rounded-md border bg-background px-2 text-sm" aria-label="按状态筛选">
+            <option value="">全部状态</option>
+            <option value="pending_observation">待观察</option>
+            <option value="verified">已验证</option>
+            <option value="falsified">已证伪</option>
+            <option value="expired">已过期</option>
+          </select>
+        )}
+      </div>
+
+      {tab === 'decisions' && (
+        decisions.length === 0 && !loading ? (
+          <EmptyState title="暂无决策记录"
+            description="审批通过的写决策（选品/上架/客服等，含免审批自动批准）会自动登记到这里，并跟踪实际结果验证经验。" />
+        ) : (
+          <div className="space-y-3">
+            {decisions.map((d) => (
+              <Card key={d.decision_id}>
+                <CardHeader className="pb-2">
+                  <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+                    {d.title}
+                    <Badge variant="info">{d.scene_label}</Badge>
+                    <Badge variant={STATUS_VARIANT[d.status] ?? 'muted'}>{d.status_label}</Badge>
+                    {d.approval.mode === 'auto' && <Badge variant="warning">免审批自动批准</Badge>}
+                    {d.superseded_by && <Badge variant="muted">已被新决策取代</Badge>}
+                  </CardTitle>
+                  <CardDescription>
+                    出处：运行 {shortId(d.run_id)} · 草稿 {shortId(d.artifact_id)} · 审批 {shortId(d.approval_id)}
+                    {d.evidence_ids.length > 0 && ` · 证据 ${d.evidence_ids.length} 条`}
+                    {' · '}批准人 {d.approval.decided_by || '—'}（{d.approval.mode_label || '人工批准'}）
+                    {' · '}登记于 {fmtDate(d.created_at)}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  {d.hypothesis && <p><span className="text-muted-foreground">假设：</span>{d.hypothesis}</p>}
+                  {d.action_summary && <p><span className="text-muted-foreground">动作：</span>{d.action_summary}</p>}
+                  <div className="flex flex-wrap gap-x-6 gap-y-1">
+                    {Object.entries(d.expected_metrics).map(([k, v]) => (
+                      <span key={k}>{METRIC_LABELS[k] ?? k}：<strong>{fmtMetric(k, v)}</strong></span>
+                    ))}
+                    {Object.keys(d.expected_metrics).length === 0 && (
+                      <span className="text-muted-foreground">未登记预期指标（草稿未给出，回填时无法判定验证/证伪）</span>
+                    )}
+                  </div>
+                  <p className="flex flex-wrap items-center gap-x-4 text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarClock className="h-4 w-4" />
+                      观察窗口 {d.observation_window_days ?? '—'} 天（至 {fmtDate(d.observe_until)}）
+                    </span>
+                    <span>经验有效期至 {fmtDate(d.valid_until)}</span>
+                    {d.attribution_confidence != null && (
+                      <span>归因置信度 {Math.round(d.attribution_confidence * 100)}%</span>
+                    )}
+                  </p>
+                  {d.actual_result && (
+                    <div className="rounded-lg border p-3">
+                      <p className="font-medium">实际结果
+                        {d.actual_result.data_status === 'connected' && '（销售记录聚合）'}
+                        {d.actual_result.data_status === 'manual' && '（人工录入）'}
+                        {(d.actual_result.data_status === 'not_connected'
+                          || d.actual_result.data_status === 'no_data') && '（数据未连接）'}
+                      </p>
+                      {d.actual_result.note && (
+                        <p className="text-muted-foreground">{d.actual_result.note}</p>
+                      )}
+                      <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
+                        {d.actual_result.units != null && <span>实际销量：<strong>{d.actual_result.units} 件</strong></span>}
+                        {d.actual_result.revenue != null && <span>实际营收：<strong>{d.actual_result.revenue} 元</strong></span>}
+                        {d.actual_result.margin_rate != null && (
+                          <span>实际毛利率：<strong>{(d.actual_result.margin_rate * 100).toFixed(1)}%</strong></span>
+                        )}
+                        {d.actual_result.profit != null && <span>实际利润：<strong>{d.actual_result.profit} 元</strong></span>}
+                        {d.actual_result.matched_records != null && (
+                          <span className="text-muted-foreground">销售记录 {d.actual_result.matched_records} 条</span>
+                        )}
+                      </div>
+                      {(d.actual_result.checks ?? []).map((ch) => (
+                        <p key={ch.metric} className="mt-1 flex items-center gap-1.5">
+                          {ch.passed
+                            ? <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                            : <XCircle className="h-4 w-4 text-destructive" />}
+                          {ch.metric}对账：预期 {ch.expected}，实际 {ch.actual}
+                          （{ch.basis}）→ {ch.passed ? '达标' : '未达标'}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                  {d.lesson && <p><span className="text-muted-foreground">经验教训：</span>{d.lesson}</p>}
+
+                  {editing === d.decision_id ? (
+                    <div className="space-y-2 rounded-lg border p-3">
+                      <label className="block text-xs text-muted-foreground">假设（纠正）
+                        <Input value={editHypothesis} onChange={(e) => setEditHypothesis(e.target.value)} />
+                      </label>
+                      <label className="block text-xs text-muted-foreground">经验教训（纠正）
+                        <Input value={editLesson} onChange={(e) => setEditLesson(e.target.value)}
+                          placeholder="如：夏季上架饮水机销量达预期，可复用" />
+                      </label>
+                      <div className="flex gap-2">
+                        <Button size="sm" disabled={busy === d.decision_id}
+                          onClick={() => void act(d.decision_id, () => call(
+                            `/api/admin/decisions/${d.decision_id}`,
+                            { method: 'PUT', body: JSON.stringify({
+                              hypothesis: editHypothesis, lesson: editLesson }) }),
+                            '决策已纠正，审计已留痕')}>
+                          保存纠正
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setEditing('')}>取消</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Button size="sm" variant="outline" disabled={busy === d.decision_id}
+                        onClick={() => void act(d.decision_id, () => call(
+                          `/api/admin/decisions/${d.decision_id}/backfill`,
+                          { method: 'POST', body: JSON.stringify({}) }),
+                          '结果回填已完成（数据未连接时诚实保持待观察）')}>
+                        <Scale className="h-4 w-4" /> 回填实际结果
+                      </Button>
+                      <Button size="sm" variant="outline"
+                        onClick={() => {
+                          setEditing(d.decision_id);
+                          setEditLesson(d.lesson); setEditHypothesis(d.hypothesis);
+                        }}>
+                        <Pencil className="h-4 w-4" /> 纠正
+                      </Button>
+                      {confirmDelete === d.decision_id ? (
+                        <>
+                          <Button size="sm" variant="destructive" disabled={busy === d.decision_id}
+                            onClick={() => void act(d.decision_id, () => call(
+                              `/api/admin/decisions/${d.decision_id}`,
+                              { method: 'DELETE' }), '决策已删除（软删，审计保留）')}>
+                            确认删除
+                          </Button>
+                          <Button size="sm" variant="outline"
+                            onClick={() => setConfirmDelete('')}>取消</Button>
+                        </>
+                      ) : (
+                        <Button size="sm" variant="ghost"
+                          onClick={() => setConfirmDelete(d.decision_id)}>
+                          <Trash2 className="h-4 w-4" /> 删除
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )
+      )}
+
+      {tab === 'memories' && (
+        memories.length === 0 && !loading ? (
+          <EmptyState title="暂无商家记忆"
+            description="任务终结沉淀与商家录入的类目/成本/偏好/决策/否决/结论记忆会出现在这里，可纠正或删除。" />
+        ) : (
+          <div className="space-y-3">
+            {memories.map((m) => (
+              <Card key={m.id}>
+                <CardContent className="space-y-2 py-4 text-sm">
+                  <p className="flex flex-wrap items-center gap-2">
+                    <Badge variant="info">{m.category_label}</Badge>
+                    <Badge variant={m.status === 'active' ? 'success' : 'muted'}>
+                      {m.status === 'active' ? '生效中' : m.status === 'disabled' ? '已停用' : m.status}
+                    </Badge>
+                    <span className="font-medium">{m.content}</span>
+                  </p>
+                  <p className="text-muted-foreground">
+                    出处：{m.source_run_id ? `来源运行 ${shortId(m.source_run_id)}` : '商家录入/纠正'}
+                    {m.confidence != null && ` · 置信度 ${Math.round(m.confidence * 100)}%`}
+                    {m.basis && ` · 依据：${m.basis}`}
+                    {' · '}{fmtDate(m.created_at)}
+                  </p>
+                  {editingMemory === m.id ? (
+                    <div className="flex gap-2">
+                      <Input value={editMemoryText} className="flex-1"
+                        onChange={(e) => setEditMemoryText(e.target.value)} />
+                      <Button size="sm" disabled={busy === m.id}
+                        onClick={() => void act(m.id, () => call(
+                          `/api/admin/agent/memories/${m.id}`,
+                          { method: 'PUT', body: JSON.stringify({
+                            content: editMemoryText }) }),
+                          '记忆已纠正，审计已留痕')}>
+                        保存
+                      </Button>
+                      <Button size="sm" variant="outline"
+                        onClick={() => setEditingMemory('')}>取消</Button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline"
+                        onClick={() => {
+                          setEditingMemory(m.id); setEditMemoryText(m.content);
+                        }}>
+                        <Pencil className="h-4 w-4" /> 纠正
+                      </Button>
+                      {confirmDelete === m.id ? (
+                        <>
+                          <Button size="sm" variant="destructive" disabled={busy === m.id}
+                            onClick={() => void act(m.id, () => call(
+                              `/api/admin/agent/memories/${m.id}`,
+                              { method: 'DELETE' }), '记忆已删除，审计已留痕')}>
+                            确认删除
+                          </Button>
+                          <Button size="sm" variant="outline"
+                            onClick={() => setConfirmDelete('')}>取消</Button>
+                        </>
+                      ) : (
+                        <Button size="sm" variant="ghost"
+                          onClick={() => setConfirmDelete(m.id)}>
+                          <Trash2 className="h-4 w-4" /> 删除
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )
+      )}
+
+      {tab === 'audit' && (
+        audit.length === 0 && !loading ? (
+          <EmptyState title="暂无审计记录"
+            description="决策登记、结果回填、纠正、删除、过期失效与存量回填都会在这里留痕。" />
+        ) : (
+          <Card>
+            <CardContent className="space-y-2 py-4 text-sm">
+              {audit.map((a) => (
+                <p key={a.id} className="flex flex-wrap items-center gap-2">
+                  <Badge variant="muted">{AUDIT_LABELS[a.action] ?? a.action}</Badge>
+                  <span>操作者 {a.actor || '系统'}</span>
+                  {a.decision_id && (
+                    <span className="text-muted-foreground">决策 {shortId(a.decision_id)}</span>
+                  )}
+                  <span className="text-muted-foreground">{fmtDate(a.created_at)}</span>
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+        )
+      )}
+    </PageShell>
+  );
+}

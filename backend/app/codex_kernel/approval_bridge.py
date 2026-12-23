@@ -227,6 +227,18 @@ class ApprovalBridge:
             base.set_bridge_healthy(True)  # 成功决定即桥恢复健康
         except Exception:
             pass
+        # M2 决策落账：elicitation accept（含 auto 模式）登记决策，
+        # 失败隔离计数不阻塞桥应答；decline/cancel 不登记写决策
+        # （驳回信号沉淀走 M1 memory_adapter）。
+        if decision == "accept":
+            try:
+                from .. import decision_records
+                fresh = store.get_approval(approval_id) or approval
+                decision_records.register_from_approval_safe(
+                    fresh, decided_by=decided_by, decision="approve",
+                    source="codex_elicitation")
+            except Exception:
+                pass
         self._emit(run_id, "approval_decided", {
             "approval_id": approval_id, "decision": decision,
             "status": status, "decided_by": decided_by,

@@ -125,3 +125,30 @@ def test_task_switches_gate_scheduler(client, monkeypatch):
     assert "analysis_reports" in res["tasks"]
     logs = client.get("/api/automation/logs").json()
     assert logs["task_enabled"]["hotspot_scan"] is False
+
+
+def test_decision_sweep_scheduled_task_and_failure_isolation(client, monkeypatch):
+    """M2 sweep 挂载现有 automation 调度：独立周期/开关，失败隔离落日志。"""
+    assert "decision_sweep" in automation.TASKS
+    assert automation.task_interval("decision_sweep") == 6 * 3600
+    monkeypatch.setenv("AUTOMATION_DECISION_SWEEP", "0")
+    assert automation.task_enabled("decision_sweep") is False
+    monkeypatch.delenv("AUTOMATION_DECISION_SWEEP")
+    assert automation.task_enabled("decision_sweep") is True
+    # 真跑一轮（空库亦诚实计数）并落 automation_logs
+    out = automation.run_once("decision_sweep")
+    assert out["status"] == "success"
+    assert set(out["detail"]) >= {"checked", "verified", "falsified",
+                                  "still_pending", "expired", "errors"}
+    assert db.list_automation_logs(task="decision_sweep")
+    # 失败隔离：sweep 本体抛错 → run_once 落 failed，不向调度器冒泡
+    from app import decision_records
+    def _boom(**kw):
+        raise RuntimeError("sweep boom")
+    monkeypatch.setattr(decision_records, "sweep_due_outcomes", _boom)
+    out2 = automation.run_once("decision_sweep")
+    assert out2["status"] == "failed" and "sweep boom" in out2["detail"]["error"]
+    # 其余任务不受影响
+    assert automation.run_once("source_health", refresh=False)["status"] == "success"
+    health = client.get("/api/health").json()
+    assert health["automation"]["decision_sweep"] is True

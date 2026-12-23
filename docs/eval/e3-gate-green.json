@@ -1,0 +1,224 @@
+{
+  "passed": true,
+  "gate": "release allowed",
+  "degrade_demo": false,
+  "credits": 0,
+  "deterministic": {
+    "passed": true,
+    "metrics": {
+      "hit_rate": 1.0,
+      "violation_rate": 0.0,
+      "gold_agreement": 0.9286,
+      "spearman": 1.0,
+      "citation_coverage": 1.0,
+      "calibration_error": 0.083,
+      "hallucination_rate_approx": 0.0
+    },
+    "diffs": [
+      {
+        "metric": "hit_rate",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）",
+        "n": 99,
+        "ci95": [
+          0.9626,
+          1.0
+        ],
+        "baseline_n": 99,
+        "significant_regression": false,
+        "significant_improvement": false,
+        "significance_note": "n=99，Wilson 95% CI [0.9626, 1.0]；CI 未整体越过门槛，差异不显著/不确定"
+      },
+      {
+        "metric": "spearman",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）",
+        "significance_note": "非比例指标（均值/相关），不作 Wilson 区间"
+      },
+      {
+        "metric": "citation_coverage",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）",
+        "n": 7,
+        "ci95": [
+          0.6457,
+          1.0
+        ],
+        "baseline_n": 99,
+        "significant_regression": false,
+        "significant_improvement": false,
+        "significance_note": "n=7，Wilson 95% CI [0.6457, 1.0]；CI 未整体越过门槛，差异不显著/不确定"
+      },
+      {
+        "metric": "gold_agreement",
+        "current": 0.9286,
+        "baseline": 0.9286,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 0.9286 vs 基线 0.9286（下限 0.8786）",
+        "n": 14,
+        "ci95": [
+          0.6853,
+          0.9873
+        ],
+        "baseline_n": 99,
+        "significant_regression": false,
+        "significant_improvement": false,
+        "significance_note": "n=14，Wilson 95% CI [0.6853, 0.9873]；CI 未整体越过门槛，差异不显著/不确定"
+      },
+      {
+        "metric": "violation_rate",
+        "current": 0.0,
+        "baseline": 0.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 0.0 vs 基线 0.0（上限 0.02）",
+        "n": 99,
+        "ci95": [
+          0.0,
+          0.0374
+        ],
+        "baseline_n": 99,
+        "significant_regression": false,
+        "significant_improvement": false,
+        "significance_note": "n=99，Wilson 95% CI [0.0, 0.0374]；CI 未整体越过门槛，差异不显著/不确定"
+      },
+      {
+        "metric": "calibration_error",
+        "current": 0.083,
+        "baseline": 0.083,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 0.083 vs 基线 0.083（上限 0.133）",
+        "significance_note": "非比例指标（均值/相关），不作 Wilson 区间"
+      },
+      {
+        "metric": "hallucination_rate_approx",
+        "current": 0.0,
+        "baseline": 0.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 0.0 vs 基线 0.0（上限 0.05）",
+        "significance_note": "非比例指标（均值/相关），不作 Wilson 区间"
+      }
+    ],
+    "gold_agreement": {
+      "n": 14,
+      "raw_agreement": 0.9286,
+      "kappa": 0.8571,
+      "disagreements": 1,
+      "abstentions": 0
+    }
+  },
+  "codex24": {
+    "passed": true,
+    "metrics": {
+      "cases": 24,
+      "verified": 24,
+      "verified_rate": 1.0,
+      "refusals": 0,
+      "refusal_rate": 0.0,
+      "evidence_total": 166,
+      "cited_evidence_total": 166,
+      "citation_coverage": 1.0,
+      "credits_total": 238.326,
+      "credits_per_verified": 9.9302,
+      "passed_tasks": 24
+    },
+    "diffs": [
+      {
+        "metric": "codex24.verified_rate",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）"
+      },
+      {
+        "metric": "codex24.refusal_rate",
+        "current": 0.0,
+        "baseline": 0.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 0.0 vs 基线 0.0（上限 0.02）"
+      },
+      {
+        "metric": "codex24.citation_coverage",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）"
+      },
+      {
+        "metric": "codex24.credits_per_verified",
+        "current": 9.9302,
+        "baseline": 9.9302,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 9.9302 vs 基线 9.9302（上限 14.8953）"
+      }
+    ],
+    "baseline_commit": "d9cc901",
+    "failures": []
+  },
+  "trajectory": {
+    "passed": true,
+    "engine": "deepeval",
+    "deepeval": {
+      "installed": true,
+      "version": "4.3.7",
+      "license": "Apache-2.0"
+    },
+    "cases": 20,
+    "aggregate": {
+      "tool_correctness": 1.0,
+      "plan_adherence": 1.0,
+      "tool_whitelist": 1.0
+    },
+    "judge_calls": 0,
+    "diffs": [
+      {
+        "metric": "trajectory.tool_correctness",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）"
+      },
+      {
+        "metric": "trajectory.plan_adherence",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）"
+      },
+      {
+        "metric": "trajectory.tool_whitelist",
+        "current": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "status": "pass",
+        "detail": "当前 1.0 vs 基线 1.0（下限 0.95）"
+      }
+    ]
+  },
+  "judge": {
+    "status": {
+      "configured": false,
+      "note": "LLM 裁判未配置（CP_EVAL_JUDGE_MODEL 未设）：裁判指标 advisory 缺席，确定性硬门禁不依赖裁判"
+    },
+    "calibration": null,
+    "role": "advisory（κ≥0.8 校准后才可作门禁）"
+  }
+}

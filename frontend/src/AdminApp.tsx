@@ -50,10 +50,12 @@ const NotifyConnectors = lazy(() => import('./components/ConnectorsAdmin'));
 const PmConnectors = lazy(() => import('./components/PmConnectorsAdmin'));
 // 自我更新治理（线 B）：GitHub 侦察/提案审批/集成记录
 const SelfUpdateAdmin = lazy(() => import('./components/admin/SelfUpdateAdmin'));
+// M2 决策记忆治理：decision_records + 商家记忆可查可删可纠正
+const DecisionMemoryAdmin = lazy(() => import('./components/admin/DecisionMemoryAdmin'));
 
-type AdminRoute = 'overview' | 'sources' | 'costs' | 'users' | 'audit' | 'automation' | 'eval' | 'runs' | 'system' | 'llm' | 'policies' | 'platform' | 'knowledge' | 'channels' | 'shop-settings' | 'backups' | 'models' | 'gov-user-detail' | 'gov-personal' | 'gov-org' | 'gov-security' | 'gov-terminals' | 'gov-employees' | 'gov-assets' | 'gov-publish' | 'gov-usage' | 'gov-stats' | 'gov-open' | 'gov-integrations' | 'versions' | 'notify-connectors' | 'pm-connectors' | 'self-update';
+type AdminRoute = 'overview' | 'sources' | 'costs' | 'users' | 'audit' | 'automation' | 'eval' | 'runs' | 'system' | 'llm' | 'policies' | 'platform' | 'knowledge' | 'channels' | 'shop-settings' | 'backups' | 'models' | 'gov-user-detail' | 'gov-personal' | 'gov-org' | 'gov-security' | 'gov-terminals' | 'gov-employees' | 'gov-assets' | 'gov-publish' | 'gov-usage' | 'gov-stats' | 'gov-open' | 'gov-integrations' | 'versions' | 'notify-connectors' | 'pm-connectors' | 'self-update' | 'decision-memory';
 
-const ADMIN_ROUTES: AdminRoute[] = ['overview', 'sources', 'costs', 'users', 'audit', 'automation', 'eval', 'runs', 'system', 'llm', 'policies', 'platform', 'knowledge', 'channels', 'shop-settings', 'backups', 'models', 'gov-user-detail', 'gov-personal', 'gov-org', 'gov-security', 'gov-terminals', 'gov-employees', 'gov-assets', 'gov-publish', 'gov-usage', 'gov-stats', 'gov-open', 'gov-integrations', 'versions', 'notify-connectors', 'pm-connectors', 'self-update'];
+const ADMIN_ROUTES: AdminRoute[] = ['overview', 'sources', 'costs', 'users', 'audit', 'automation', 'eval', 'runs', 'system', 'llm', 'policies', 'platform', 'knowledge', 'channels', 'shop-settings', 'backups', 'models', 'gov-user-detail', 'gov-personal', 'gov-org', 'gov-security', 'gov-terminals', 'gov-employees', 'gov-assets', 'gov-publish', 'gov-usage', 'gov-stats', 'gov-open', 'gov-integrations', 'versions', 'notify-connectors', 'pm-connectors', 'self-update', 'decision-memory'];
 
 function initialRoute(): AdminRoute {
   const hash = window.location.hash.replace('#', '') as AdminRoute;
@@ -160,6 +162,7 @@ export default function AdminApp() {
         { key: 'platform', label: 'Agent 平台', icon: Bot },
         { key: 'knowledge', label: '知识库管理', icon: BookOpen },
         { key: 'eval', label: '评估与发布门禁', icon: ShieldCheck },
+        { key: 'decision-memory', label: '决策与记忆', icon: BookOpen },
         { key: 'llm', label: 'LLM 配置状态', icon: Sparkles },
       ],
     },
@@ -301,6 +304,7 @@ export default function AdminApp() {
           {route === 'notify-connectors' && <NotifyConnectors />}
           {route === 'pm-connectors' && <PmConnectors />}
           {route === 'self-update' && <SelfUpdateAdmin />}
+          {route === 'decision-memory' && <DecisionMemoryAdmin />}
         </Suspense></ErrorBoundary>
       )}
     </AppShell>

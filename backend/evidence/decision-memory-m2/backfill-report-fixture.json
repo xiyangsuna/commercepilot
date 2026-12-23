@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-23T02:23:57.603985+00:00",
+  "tables": {
+    "cases": {
+      "total": 2,
+      "linked_run": 1,
+      "linked_artifact": 0,
+      "unlinked": 1,
+      "ambiguous": 0,
+      "already_linked": 0
+    },
+    "hypotheses": {
+      "total": 1,
+      "linked_run": 1,
+      "linked_artifact": 0,
+      "unlinked": 0,
+      "ambiguous": 0,
+      "already_linked": 0
+    },
+    "review_predictions": {
+      "total": 1,
+      "linked_run": 1,
+      "linked_artifact": 0,
+      "unlinked": 0,
+      "ambiguous": 0,
+      "already_linked": 0
+    }
+  },
+  "summary": {
+    "total_rows": 4,
+    "linked_run_rows": 3,
+    "link_rate": 0.75,
+    "note": "尽力回填：高置信为 id 直指/命中，中置信经 case 继承，低置信商品名唯一匹配；歧义与无线索行保持未链不猜测"
+  }
+}

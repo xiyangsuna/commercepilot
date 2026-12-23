@@ -215,6 +215,11 @@ def _check_actor_permission(run: dict, actor: Any) -> tuple[bool, str]:
     """执行前重校验权限：actor 须为 run 所有者或管理员。"""
     if actor is None or actor == "":
         return True, ""  # 系统内执行线调用，权限已在决策时校验
+    if actor == "auto_approval_mode":
+        # 免审批档由商家本人预先授权（approval_mode 按 owner 落库），
+        # 自动批准即商家授权执行，审计以 decided_by 留痕（M2 实测发现
+        # 此前 auto 草稿批准后执行被权限校验挡下 not_requested）
+        return True, ""
     owner = run.get("owner_id")
     if isinstance(actor, str):
         if owner is None or actor == str(owner):
@@ -589,7 +594,20 @@ def approve_and_execute(approval_id: str, actor: Any,
                 {"approval_id": approval_id, "decision": "approve",
                  "actor": _actor_name(actor)},
                 step_id=approval.get("step_id"))
-    return execute_approved_action(approval_id, actor, **execute_kwargs)
+    result = execute_approved_action(approval_id, actor, **execute_kwargs)
+    # M2 决策落账：审批通过的写决策 100% 登记（含 auto 模式标注，
+    # actor=auto_approval_mode 时 approval.mode=auto）；失败隔离计数，
+    # 不阻塞执行主链路。approval_id 唯一幂等防重放双登记。
+    try:
+        from . import decision_records
+        fresh = store.get_approval(approval_id) or approval
+        decision_records.register_from_approval_safe(
+            fresh, decided_by=_actor_name(actor), decision="approve",
+            execution_status=result.get("execution_status"),
+            source="draft_approval")
+    except Exception:
+        pass
+    return result
 
 
 # ------------------------------------------------------------------ 驳回/编辑/过期

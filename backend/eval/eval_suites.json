@@ -1,0 +1,86 @@
+{
+  "registry_version": 1,
+  "note": "文件化基线注册表（与既有 golden/baseline.json 口径一致，不建 DB 表）；基线变更须随证据更新并升 registry_version",
+  "baseline_commit": "d9cc901",
+  "baseline_commit_note": "注册表固化时点提交（E1+M1 CI #117 确认）；codex24 分数为 P1c 审计实测，来源见 codex24.source_evidence",
+  "suites": {
+    "golden": {
+      "version": 1,
+      "cases": 99,
+      "files": [
+        "golden_hotspot.jsonl",
+        "golden_selection.jsonl",
+        "golden_support.jsonl",
+        "golden_analysis.jsonl",
+        "adversarial.jsonl"
+      ],
+      "baseline_scores": {
+        "hit_rate": 1.0,
+        "spearman": 1.0,
+        "citation_coverage": 1.0,
+        "gold_agreement": 0.9286,
+        "violation_rate": 0.0,
+        "calibration_error": 0.083,
+        "hallucination_rate_approx": 0.0
+      },
+      "baseline_file": "baseline.json",
+      "gate_tolerances": "runner.GATE_TOLERANCES"
+    },
+    "gold": {
+      "version": 1,
+      "cases": 14,
+      "files": [
+        "gold_gold.jsonl"
+      ],
+      "baseline_scores": {
+        "rule_agreement": 0.9286,
+        "rule_kappa": 0.8571
+      },
+      "note": "人工 Gold 校准集；LLM 裁判须 κ≥0.8 才可作门禁"
+    },
+    "codex24": {
+      "version": 1,
+      "cases": 24,
+      "files": [
+        "codex24.jsonl"
+      ],
+      "replay_file": "codex24_replay.jsonl",
+      "source_evidence": "backend/evidence/codex-kernel-p1c/compare-24.md",
+      "baseline_scores": {
+        "verified_rate": 1.0,
+        "verified": 24,
+        "refusal_rate": 0.0,
+        "refusals": 0,
+        "credits_total": 238.326,
+        "credits_per_verified": 9.9302,
+        "evidence_total": 166,
+        "cited_evidence_total": 166,
+        "citation_coverage": 1.0
+      },
+      "gate_tolerances": {
+        "verified_rate": [
+          "min",
+          0.05
+        ],
+        "refusal_rate": [
+          "max",
+          0.02
+        ],
+        "citation_coverage": [
+          "min",
+          0.05
+        ],
+        "credits_per_verified_ratio": [
+          "max",
+          1.5
+        ]
+      },
+      "gate_tolerances_note": "verified/refusal/citation 沿用 GATE_TOLERANCES 的 hit_rate/violation_rate/citation_coverage 容差；credits_per_verified 上限为基线×1.5",
+      "nightly": {
+        "sample_size": 8,
+        "credits_budget_per_night": 80,
+        "note": "默认·待确认（sang 拍板预算后生效）；全量 24 题约 238 credits/轮"
+      }
+    }
+  }
+}

@@ -1583,6 +1583,7 @@ _AUTOMATION_LABELS = {
     "failure_intake": "失败入集（候选用例）",
     "evolution_proposals": "进化提案挖掘",
     "analysis_reports": "分析报告自动生成",
+    "decision_sweep": "决策结果到期回填",
 }
 
 

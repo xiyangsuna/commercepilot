@@ -1,0 +1,72 @@
+{
+ "first": {
+  "generated_at": "2026-12-23T02:34:39.353499+00:00",
+  "tables": {
+   "cases": {
+    "total": 95,
+    "linked_run": 66,
+    "linked_artifact": 48,
+    "unlinked": 29,
+    "ambiguous": 18,
+    "already_linked": 0
+   },
+   "hypotheses": {
+    "total": 0,
+    "linked_run": 0,
+    "linked_artifact": 0,
+    "unlinked": 0,
+    "ambiguous": 0,
+    "already_linked": 0
+   },
+   "review_predictions": {
+    "total": 0,
+    "linked_run": 0,
+    "linked_artifact": 0,
+    "unlinked": 0,
+    "ambiguous": 0,
+    "already_linked": 0
+   }
+  },
+  "summary": {
+   "total_rows": 95,
+   "linked_run_rows": 66,
+   "link_rate": 0.6947,
+   "note": "尽力回填：高置信为 id 直指/命中，中置信经 case 继承，低置信商品名唯一匹配；歧义与无线索行保持未链不猜测"
+  }
+ },
+ "second_idempotent": {
+  "generated_at": "2026-12-23T02:34:39.556027+00:00",
+  "tables": {
+   "cases": {
+    "total": 95,
+    "linked_run": 66,
+    "linked_artifact": 48,
+    "unlinked": 29,
+    "ambiguous": 0,
+    "already_linked": 66
+   },
+   "hypotheses": {
+    "total": 0,
+    "linked_run": 0,
+    "linked_artifact": 0,
+    "unlinked": 0,
+    "ambiguous": 0,
+    "already_linked": 0
+   },
+   "review_predictions": {
+    "total": 0,
+    "linked_run": 0,
+    "linked_artifact": 0,
+    "unlinked": 0,
+    "ambiguous": 0,
+    "already_linked": 0
+   }
+  },
+  "summary": {
+   "total_rows": 95,
+   "linked_run_rows": 66,
+   "link_rate": 0.6947,
+   "note": "尽力回填：高置信为 id 直指/命中，中置信经 case 继承，低置信商品名唯一匹配；歧义与无线索行保持未链不猜测"
+  }
+ }
+}

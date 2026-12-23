@@ -213,6 +213,22 @@ def save_case_from_run(run_id: str, question: str, keyword: str = "",
                  extract_keywords(question or "", keyword or ""),
                  conclusion or "", verdict, confidence,
                  created_at or _now())
+    # M2：新沉淀直填 run 链接（置信度 1.0，来源即本 run）
+    if run_id:
+        try:
+            from . import decision_records
+            decision_records.ensure_schema()
+            c = db.conn()
+            try:
+                c.execute(
+                    "UPDATE cases SET run_id=?, link_confidence=1.0,"
+                    " link_basis='沉淀时直填来源 run' WHERE id=?",
+                    (run_id, cid))
+                c.commit()
+            finally:
+                c.close()
+        except Exception:
+            pass
     return cid
 
 

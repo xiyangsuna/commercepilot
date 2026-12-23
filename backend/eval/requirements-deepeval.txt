@@ -1,0 +1,7 @@
+# E3 DeepEval 离线门禁依赖（Apache-2.0，借用决策见
+# docs/design-eval-observability-and-memory-2026-12-22.md §2.1）。
+# 独立于产品 backend/requirements.txt：仅 eval-gate CI job / 本地门禁
+# 安装，产品运行时零新增依赖，适配层惰性导入。
+# 2026-12-23 实测（Python 3.12）：安装约 107s，venv 约 202MB/84 包，
+# CI 单独 job 可行，不进主 backend job 避免拖慢全量测试。
+deepeval==4.3.7

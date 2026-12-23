@@ -104,6 +104,11 @@ MODULE_MAP = {
     "automation_router.py": ["hotspot", "analysis"],
     "eval/router.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
     "eval/runner.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    # E3 评测门禁模块：门禁/轨迹/codex24/nightly 影响全域评估口径，宁可多跑
+    "eval/gate.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "eval/codex24.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "eval/deepeval_adapter.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "eval/nightly.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
     # Agent-first P2：协作/记忆/预算模块影响分析与客服口径，宁可多跑
     "agent_delegation.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
     "agent_memory_rules.py": ["selection", "support", "analysis"],
@@ -218,7 +223,9 @@ def wilson_interval(successes, n, confidence=0.95):
         return [None, None]
     from statistics import NormalDist
     z = NormalDist().inv_cdf(0.5 + confidence / 2.0)
-    p = successes / n
+    # successes 可超 n（violation_rate 口径：一例多违规），比例钳制到
+    # [0,1] 再算区间，否则 p>1 时 sqrt 负数崩溃（E3 劣化演示暴露）
+    p = min(1.0, max(0.0, successes / n))
     denom = 1 + z * z / n
     center = (p + z * z / (2 * n)) / denom
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom

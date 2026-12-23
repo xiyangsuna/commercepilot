@@ -323,3 +323,73 @@ flowchart TB
 - 存量记忆长尾噪声治理归 M2/M3 记忆页；客服草稿待 sang 审批决定后
   补沉淀真实信号。
 - 全量测试数字已同步 CI 实测口径（CI #117 1,970/18/0、coverage-gate #40 81.57%），本地真实 PG 1,972/16/0 并列标注。
+
+
+## 9. M2 决策记忆记录实施记录（2026-12-23）
+
+- 范围（sang 确认，略扩于 §4.7 M2）：decision_records 本体（§4.3
+  全字段）+ 审批落账（桥 elicitation accept 与草稿
+  approve_and_execute 两点，含 auto 标注，approval_id 幂等，失败
+  隔离计数）+ 结果回填接口（单条/到期 sweep，数据未连接诚实空
+  状态，过期失效不删除）+ 管理后台决策/记忆页（可查出处/置信度/
+  有效期、可删可纠正、审计留痕，零裸 JSON）；M3 反哺注入不在本批，
+  `injectable_experiences` 接点已备（仅已验证且未过期，证伪零注入
+  测试断言）。
+- 存量回填：cases/hypotheses/review_predictions 补
+  run_id/artifact_id/link_confidence/link_basis，尽力回填标注置信度
+  （1.0/0.95/×0.9 继承/0.6 商品唯一匹配，歧义不猜），回填报告
+  接口+管理页按钮；试用栈真实存量由集成线部署后触发（幂等）。
+- 测试：本线 13 条 SQLite+PG 15434 独立库均绿，相关回归
+  （memory/cases/p1_domains/review/审批子集）绿；前端构建 grep
+  localhost:8000 为空；截图 docs/screenshots/v29-e3-m2/（本地验收
+  种子数据标注）；证据 backend/evidence/decision-memory-m2/。
+  真跑 credits 0。
+- 遗留：M3 注入本体、owner 键统一、（sweep 定时挂载已由集成线关闭，见 §11）
+  预期指标结构化提取覆盖（草稿未给预期时明示无法判定）。
+- OpenSpec：`openspec/changes/archive/2026-12-23-decision-memory-m2/`
+  （validate --strict 通过，集成线已归档，见 §11）。
+
+## 10. E3 评测门禁实施记录（2026-12-23）
+
+- DeepEval 4.3.7（Apache-2.0）薄适配 `backend/app/eval/deepeval_adapter.py`：
+  原生 ToolCorrectness + 自定义 BaseMetric（计划遵循/工具白名单），
+  确定性裁判桩 `judge_calls=0` 零 credits；未安装时同口径本地计算
+  并诚实标注。独立依赖 `backend/eval/requirements-deepeval.txt`，
+  不进产品 requirements；CI 可安装性实测（venv 约 107s/202MB）。
+  中文 rubric LLM 裁判 env 可换端点，Gold14 κ≥0.8 才可作门禁，
+  真实裁判 κ 待 key（已知缺口）。
+- codex24 固化：`backend/eval/codex24.jsonl`（24 任务+期望门槛+
+  P1c 基线）+ `codex24_replay.jsonl` 录制回放 + `eval_suites.json`
+  注册表（基线提交 d9cc901；verified 24/24、credits 238.326）。
+- 回归门禁 `backend/app/eval/gate.py` 三段零 credits（确定性全跑+
+  codex24 回放+DeepEval 金标子集）；故意劣化演示被拦（退出码 1、
+  release blocked），证据 `docs/eval/e3-eval-gate-evidence-2026-12-23.md`
+  与 `e3-gate-green.json` / `e3-gate-degrade-blocked.json`。
+- nightly 抽跑 `backend/app/eval/nightly.py`（轮转 8 题、80 credits
+  缰绳，默认·待确认）未真跑；workflow `eval-gate.yml` /
+  `eval-nightly.yml` 本地文件待网页补传（不走快照推送）。
+- 新增测试 `test_eval_gate_e3.py` 11 项。OpenSpec 归档见 §11。
+
+## 11. E3+M2 集成收口记录（2026-12-23）
+
+- sweep 定时挂载：复用现有 automation 调度器新增 `decision_sweep`
+  任务（默认 6h、`DECISION_SWEEP_INTERVAL_S` 可调，默认·待确认；
+  开关 `AUTOMATION_DECISION_SWEEP`），run_once 失败落 failed 日志
+  隔离、sweep 内单条回填失败逐条计数不中断整轮；health 与管理端
+  工作流标签同步。§9 遗留「sweep 定时挂载」至此关闭。
+- OpenSpec 归档：`openspec/changes/archive/2026-12-23-e3-eval-gate-deepeval-codex24/`
+  与 `openspec/changes/archive/2026-12-23-decision-memory-m2/`
+  （tasks 全勾，认代码+测试证据）。
+- 本地真实 PG 全量分片（15434 独立库、-n 2、--timeout=180，
+  152 个测试文件分 7 片）：**1,998 passed / 16 skipped / 0 failed**
+  （首轮整跑因运行时重启中断于 60%，改分片断点续跑；chunk1 暴露
+  pgvector 扩展落入业务 schema 致备份恢复失败，修复为
+  `CREATE EXTENSION vector WITH SCHEMA public` 后单测复绿）。
+- 试用栈部署：backend 重启生效，health `decision_sweep=true`，
+  前端构建 grep `localhost:8000` 为空，管理页含「决策与记忆」。
+  存量回填真实执行（幂等）：cases 95 行 linked_run 66（69.47%）、
+  linked_artifact 48、unlinked 29（歧义 18 不猜）；
+  hypotheses/review_predictions 存量 0；decision_records 存量 0
+  （试用栈尚无新审批落账，诚实口径）。报告：
+  `backend/evidence/decision-memory-m2/trial-backfill-report-2026-12-23.json`。
+  sweep 经 automation run_once 真跑 success 落日志。

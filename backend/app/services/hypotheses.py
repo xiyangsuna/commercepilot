@@ -64,6 +64,12 @@ def _create_hypotheses_schema():
     CREATE INDEX IF NOT EXISTS idx_hypotheses_status ON hypotheses(status);
     """)
     c.commit()
+    # M2：补 run_id/artifact_id/link_* 链接列（存量回填见 decision_records）
+    try:
+        from .. import decision_records
+        decision_records.ensure_link_columns(c)
+    except Exception:
+        pass
     c.close()
 
 

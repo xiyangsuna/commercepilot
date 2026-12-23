@@ -898,7 +898,7 @@ def _ensure_schema(c):
 def _ensure_pgvector(c):
     """pgvector 知识向量表（扩展可用时建表+索引；不可用诚实跳过，检索走 numpy 兜底）。"""
     try:
-        c.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        c.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
         c.execute(
             "CREATE TABLE IF NOT EXISTS knowledge_vectors("
             "doc_id BIGINT PRIMARY KEY, content_hash TEXT, embedding vector(512), updated_at TEXT)")
@@ -1284,7 +1284,16 @@ def decide_proposal(pid, decision, decided_by, decided_at):
     return n>0
 
 def save_case(cid, analysis_id, question, keyword, keywords, conclusion, verdict, confidence, created_at):
-    c=conn(); c.execute("INSERT OR REPLACE INTO cases VALUES(?,?,?,?,?,?,?,?,?)",
+    # M2：具名列 upsert——cases 已补 run_id/artifact_id/link_* 链接列，
+    # 无列名 INSERT 会因列数变化报错且 REPLACE 会清掉已回填链接。
+    c=conn(); c.execute(
+        "INSERT INTO cases(id,analysis_id,question,keyword,keywords_json,"
+        "conclusion,verdict,confidence,created_at) VALUES(?,?,?,?,?,?,?,?,?)"
+        " ON CONFLICT(id) DO UPDATE SET analysis_id=excluded.analysis_id,"
+        "question=excluded.question,keyword=excluded.keyword,"
+        "keywords_json=excluded.keywords_json,conclusion=excluded.conclusion,"
+        "verdict=excluded.verdict,confidence=excluded.confidence,"
+        "created_at=excluded.created_at",
         (cid,analysis_id,question,keyword,json.dumps(keywords,ensure_ascii=False),conclusion,verdict,confidence,created_at)); c.commit(); c.close()
 
 def list_cases(limit=500):

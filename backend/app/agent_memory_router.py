@@ -149,3 +149,143 @@ def admin_list_memories(request: Request, owner_id: str = ""):
         return _err("记忆治理限管理员（admin/owner）", 403, "forbidden")
     target = owner_id or _owner_id(request)
     return {"memories": mem.list_memories(target), "owner_id": target}
+
+
+@router.put("/api/admin/agent/memories/{memory_id}")
+def admin_update_memory(request: Request, memory_id: str,
+                        req: MemoryUpdate, owner_id: str = ""):
+    """管理端纠正记忆（审计留痕，actor=管理员）。"""
+    if not _is_admin(request):
+        return _err("记忆治理限管理员（admin/owner）", 403, "forbidden")
+    target = owner_id or _owner_id(request)
+    r = mem.update_memory(target, memory_id, content=req.content,
+                          value=req.value, category=req.category,
+                          actor=f"admin:{_owner_id(request)}")
+    if not r.get("ok"):
+        return _err(r.get("reason", "纠正失败"),
+                    404 if "不存在" in r.get("reason", "") else 422)
+    return r
+
+
+@router.delete("/api/admin/agent/memories/{memory_id}")
+def admin_delete_memory(request: Request, memory_id: str,
+                        owner_id: str = ""):
+    if not _is_admin(request):
+        return _err("记忆治理限管理员（admin/owner）", 403, "forbidden")
+    target = owner_id or _owner_id(request)
+    r = mem.set_status(target, memory_id, "deleted",
+                       actor=f"admin:{_owner_id(request)}")
+    return r if r.get("ok") else _err(r.get("reason", "删除失败"), 404)
+
+
+# ---- M2 决策记忆治理：decision_records 可查可删可纠正 + 回填 ----
+class DecisionCorrect(BaseModel):
+    hypothesis: str | None = None
+    lesson: str | None = None
+    title: str | None = None
+    product: str | None = None
+    scene: str | None = None
+    status: str | None = None
+    expected_metrics: dict | None = None
+    valid_until: str | None = None
+    observe_until: str | None = None
+    superseded_by: str | None = None
+
+
+class DecisionBackfill(BaseModel):
+    manual_actual: dict | None = None
+
+
+def _decisions():
+    from . import decision_records
+    return decision_records
+
+
+@router.get("/api/admin/decisions")
+def admin_list_decisions(request: Request, owner_id: str = "",
+                         status: str = "", scene: str = ""):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    dr = _decisions()
+    items = dr.list_decisions(owner_id or None, status=status or None,
+                              scene=scene or None)
+    return {"decisions": items, "total": len(items),
+            "stats": dr.registration_stats(owner_id or None),
+            "scenes": [{"key": k, "label": v}
+                       for k, v in dr.SCENE_LABELS.items()],
+            "statuses": [{"key": k, "label": v}
+                         for k, v in dr.STATUS_LABELS.items()],
+            "note": "决策经验带出处/置信度/有效期；已验证且未过期才供"
+                    "后续反哺（M3 接点），证伪/过期零注入"}
+
+
+@router.get("/api/admin/decisions/stats")
+def admin_decision_stats(request: Request, owner_id: str = ""):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    return _decisions().registration_stats(owner_id or None)
+
+
+@router.get("/api/admin/decisions/audit")
+def admin_decision_audit(request: Request, owner_id: str = "",
+                         limit: int = 200):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    items = _decisions().list_audit(owner_id=owner_id or None, limit=limit)
+    return {"audit": items, "total": len(items),
+            "note": "含登记/回填/纠正/删除/过期/存量回填审计"}
+
+
+@router.post("/api/admin/decisions/backfill-sweep")
+def admin_decision_sweep(request: Request):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    return _decisions().sweep_due_outcomes(
+        actor=f"admin:{_owner_id(request)}")
+
+
+@router.post("/api/admin/decisions/backfill-legacy")
+def admin_decision_backfill_legacy(request: Request):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    return _decisions().backfill_legacy_links(
+        actor=f"admin:{_owner_id(request)}")
+
+
+@router.get("/api/admin/decisions/{decision_id}")
+def admin_get_decision(request: Request, decision_id: str):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    dec = _decisions().get_decision(decision_id, include_deleted=False)
+    return dec or _err("决策不存在或已删除", 404, "not_found")
+
+
+@router.post("/api/admin/decisions/{decision_id}/backfill")
+def admin_decision_backfill(request: Request, decision_id: str,
+                            req: DecisionBackfill):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    r = _decisions().backfill_outcome(
+        decision_id, actor=f"admin:{_owner_id(request)}",
+        manual_actual=req.manual_actual)
+    return r if r.get("ok") else _err(r.get("reason", "回填失败"), 404)
+
+
+@router.put("/api/admin/decisions/{decision_id}")
+def admin_correct_decision(request: Request, decision_id: str,
+                           req: DecisionCorrect):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    r = _decisions().correct_decision(
+        decision_id, actor=f"admin:{_owner_id(request)}",
+        **req.model_dump(exclude_none=True))
+    return r if r.get("ok") else _err(r.get("reason", "纠正失败"), 422)
+
+
+@router.delete("/api/admin/decisions/{decision_id}")
+def admin_delete_decision(request: Request, decision_id: str):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    r = _decisions().delete_decision(
+        decision_id, actor=f"admin:{_owner_id(request)}")
+    return r if r.get("ok") else _err(r.get("reason", "删除失败"), 404)

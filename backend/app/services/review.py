@@ -243,6 +243,12 @@ def _create_prediction_schema():
         created_at TEXT, updated_at TEXT)
     """)
     c.commit()
+    # M2：补 run_id/artifact_id/link_* 链接列（存量回填见 decision_records）
+    try:
+        from .. import decision_records
+        decision_records.ensure_link_columns(c)
+    except Exception:
+        pass
     c.close()
     perf_cache.invalidate_table_set()
 

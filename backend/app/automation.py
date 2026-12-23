@@ -22,7 +22,8 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 CANDIDATES_PATH = BACKEND_DIR / "eval" / "candidates.jsonl"
 
 TASKS = ("hotspot_scan", "nightly_eval", "source_health",
-         "failure_intake", "evolution_proposals", "analysis_reports")
+         "failure_intake", "evolution_proposals", "analysis_reports",
+         "decision_sweep")
 
 INTERVAL_ENV = {
     "hotspot_scan": ("HOTSPOT_SCAN_INTERVAL_S", 6 * 3600),
@@ -31,6 +32,8 @@ INTERVAL_ENV = {
     "failure_intake": ("FAILURE_INTAKE_INTERVAL_S", 3600),
     "evolution_proposals": ("EVOLUTION_INTERVAL_S", 24 * 3600),
     "analysis_reports": ("ANALYSIS_REPORT_INTERVAL_S", 3600),
+    # M2 决策结果到期回填 sweep：默认 6 小时（默认·待确认）
+    "decision_sweep": ("DECISION_SWEEP_INTERVAL_S", 6 * 3600),
 }
 
 # 逐任务开关 env（与 /api/health 暴露的开关名一致；默认开，设 0 关闭调度）
@@ -41,6 +44,7 @@ TASK_SWITCH_ENV = {
     "failure_intake": "AUTOMATION_FAILURE_INTAKE",
     "evolution_proposals": "AUTOMATION_EVOLUTION",
     "analysis_reports": "AUTOMATION_ANALYSIS_REPORTS",
+    "decision_sweep": "AUTOMATION_DECISION_SWEEP",
 }
 
 SUGGESTED_FIXES = {
@@ -1100,6 +1104,17 @@ def _analysis_reports():
                        "existing_count": len(existing)}
 
 
+def _decision_sweep():
+    """M2 决策到期 sweep：观察窗口到期回填 + 有效期到期失效（不删除）。
+
+    失败隔离：异常由 run_once 捕获落 failed 日志，调度器其余任务与
+    主链路不受影响；单条回填失败在 sweep 内部逐条隔离计数。
+    """
+    from . import decision_records
+    return "success", decision_records.sweep_due_outcomes(
+        actor="automation:decision_sweep")
+
+
 _RUNNERS = {
     "hotspot_scan": lambda **kw: _hotspot_scan(),
     "nightly_eval": lambda **kw: _nightly_eval(),
@@ -1107,6 +1122,7 @@ _RUNNERS = {
     "failure_intake": lambda **kw: _failure_intake(),
     "evolution_proposals": lambda **kw: _evolution_proposals(),
     "analysis_reports": lambda **kw: _analysis_reports(),
+    "decision_sweep": lambda **kw: _decision_sweep(),
 }
 
 
