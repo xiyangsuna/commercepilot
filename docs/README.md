@@ -1,8 +1,8 @@
 # CommercePilot 文档索引
 
-本目录文档与仓库现状同步（Codex 内核 P1 已验收后，2026-12-22：
+本目录文档与仓库现状同步（E1+M1 双亮点已实施，2026-12-23：
 默认引擎 `codex`、`model_loop` 回退保留；CI 全量
-1,946 passed / 18 skipped / 0 failed（CI #113）、覆盖率 81.61%（coverage-gate #38）；24 任务 24/24 verified、
+1,970 passed / 18 skipped / 0 failed（CI #117，提交 d9cc901）、覆盖率 81.57%（coverage-gate #40，63,669 行）；本地真实 PG 1,972/16/0 并列；24 任务 24/24 verified、
 证据不足拒绝 = 0）。数字口径：
 已实测者附证据路径；需密钥/执照者明示 needs_key/needs_license；
 未验证者标注未验证。逐项核对记录：

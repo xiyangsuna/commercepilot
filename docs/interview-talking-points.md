@@ -3,20 +3,18 @@
 > 用途：把 [dev-challenges-and-solutions.md](dev-challenges-and-solutions.md)
 > 的全部难点提炼成面试能直接讲的版本。项目全貌讲述见
 > [interview.md](interview.md)；本稿专攻「遇到过什么难点、怎么解决的」。
-> 当前口径（2026-12-22）：Codex 内核 P1 已验收，默认引擎 `codex`、
-> `model_loop` 回退保留；CI #113 全量 1,946 passed / 18 skipped /
-> 0 failed、覆盖率 81.61%（coverage-gate #38；本地真实 PG 1,944/16/0）；
+> 当前口径（2026-12-23）：Codex 内核 P1 已验收、E1+M1 双亮点已实施，默认引擎 `codex`、
+> `model_loop` 回退保留；CI #117 全量 1,970 passed / 18 skipped /
+> 0 failed、覆盖率 81.57%（coverage-gate #40，提交 d9cc901；本地真实 PG 1,972/16/0）；
 > 24 任务 24/24 verified、证据不足拒绝 = 0。下方 STAR 讲述稿中的数字为各历史轮次口径，已标注
 > 轮次；数字速查为最新口径。
 > 口径纪律不变：跑过的说跑过，pipeline-ready 明说，未接通的明说
 > needs_key，绝不夸大。
-> E1+M1 轮（2026-12-22 已实施，待 CI 口径）：测评观测与个人记忆双亮点
+> E1+M1 轮（2026-12-22 已实施，CI #117 已确认）：测评观测与个人记忆双亮点
 > 接 Codex 默认路径——观测覆盖率回放 90/90=100%、credits/verified 3.9059
 > （`backend/evidence/e1-codex-observability/`）；记忆真实三例每例注入
 > 13 条、沉淀落库、向量召回实测首位命中否决记忆 0.6809，credits 全程
-> 33.237（`backend/evidence/codex-memory-m1/`）。本轮全量测试为本地真实
-> PG 分片实测 本地真实 PG（15434 独立库）四分片 -n 2 首跑 1,966 passed / 16 skipped / 2 failed / 4 errors，6 个失败/错误均为并发 DDL 竞态与观测轮询线程死锁（本批放大），修复（ensure 进程锁+竞态重试、测试关轮询）后 6/6 复跑通过，修正口径 1,972 passed / 16 skipped / 0 failed，**待 CI 确认后才更新 CI 口径数字**，
-> 上方 CI #113 数字仍为最近已确认 CI 口径。
+> 33.237（`backend/evidence/codex-memory-m1/`）。本轮全量测试 CI 实测 CI #117 1,970 passed / 18 skipped / 0 failed、覆盖率 81.57%（coverage-gate #40）；本地真实 PG 并列 1,972/16/0（四分片首跑 6 个并发竞态/死锁失败修复后 6/6 复跑通过）。
 
 ## 30 秒开场（背这一段）
 
@@ -29,7 +27,7 @@ Prompt 四件套——逐项做成可验证的证据。系统有五件商家每�
 我把架构升到企业级：PostgreSQL+pgvector、产品路径零 Mock；最新一轮
 把 Codex app-server 原样做内核、默认引擎切 codex、旧 model_loop
 保留回退，24 个任务复跑 24/24 verified、证据不足拒绝为 0，本地
-CI 全量 1,946 个测试通过、0 失败，覆盖率 81.61%（CI #113 / coverage-gate #38 已确认）。」
+CI 全量 1,970 个测试通过、0 失败，覆盖率 81.57%（CI #117 / coverage-gate #40 已确认），测评观测与个人记忆双亮点已接 Codex 默认路径。」
 
 ## 五个主打难点（STAR 讲述稿）
 
@@ -173,9 +171,9 @@ CI 全量 1,946 个测试通过、0 失败，覆盖率 81.61%（CI #113 / covera
 
 | 数字 | 值 |
 |---|---|
-| 后端测试 | CI #113 全量：1,946 passed / 18 skipped / 0 failed、覆盖率 81.61%（coverage-gate #38，Codex 内核 P1 轮；本地真实 PG 1,944/16/0；上一轮 Harness 轮 CI #101 为 1,803/17/0，历史口径） |
+| 后端测试 | CI #117 全量：1,970 passed / 18 skipped / 0 failed、覆盖率 81.57%（coverage-gate #40，E1+M1 轮；本地真实 PG 1,972/16/0；P1 轮 CI #113 为 1,946/18/0、Harness 轮 CI #101 为 1,803/17/0，历史口径） |
 | 默认引擎 | `codex`（P1 已验收），`model_loop` 回退保留；24 任务 24/24 verified、拒绝 = 0 |
-| 覆盖率 | 81.61%（coverage-gate #38，62,728 statements，10 个核心模块全过 ≥70% 门禁） |
+| 覆盖率 | 81.57%（coverage-gate #40，63,669 行，核心模块全过 ≥70% 门禁） |
 | 丝滑度 | 首内容 22–89s→0.22–0.30s；最大静默 16s→4.1s；传输 p95 1.95s→0.03s；故障注入终态必达 |
 | 选品性能 | 46.7s → 73–85ms（缓存）；9 核心端点 P95 26–145ms |
 | Bug 扫荡 | 57 项全修（14 崩溃/数据错、20 功能失效、23 体验） |
