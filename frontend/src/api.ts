@@ -142,6 +142,27 @@ export interface AttributionItem {
   updated_at: string | null;
 }
 
+
+export interface RealStoreTask {
+  task_id: string; surface: string; task_type: string; title: string;
+  product: string; baseline_snapshot: string; draft_text: string;
+  final_text: string | null; status: string; grade: string | null;
+  diff_ratio: number | null; baseline_minutes: number | null;
+  review_seconds: number | null; credits: number | null;
+  used_at: string | null; used_location: string | null;
+  outcome_note: string | null; created_at: string;
+}
+export interface RealStoreDashboard {
+  thresholds: Record<string, number | string>;
+  draft_tasks: number; approved_tasks: number; used_tasks: number;
+  backfilled_tasks: number; direct_minor_rate: number | null;
+  direct_minor_rate_by_surface: Record<string, number | null>;
+  grade_counts: Record<string, number>;
+  median_diff_ratio: number | null; saved_minutes_median: number | null;
+  saved_sample: number; credits_median: number | null;
+  credits_p90: number | null; credits_total: number; note: string;
+}
+
 export interface AttributionAggregate {
   total_attributed: number;
   terminal_codex_runs: number;
@@ -1059,6 +1080,32 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ run_ids: runIds ?? null, limit }),
     }, 60000);
+  },
+
+  // ---- 真实店铺最小闭环（admin-only；只写内部登记，不写外部店铺）----
+  async realStoreDashboard(): Promise<RealStoreDashboard> {
+    requireLive();
+    return req('/api/real-store/dashboard', {}, 60000);
+  },
+  async realStoreTasks(): Promise<{ tasks: RealStoreTask[] }> {
+    requireLive();
+    return req('/api/real-store/tasks', {}, 60000);
+  },
+  async realStoreRegister(body: Record<string, unknown>): Promise<RealStoreTask> {
+    requireLive();
+    return req('/api/real-store/tasks', { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+  async realStoreApprove(taskId: string, body: Record<string, unknown>): Promise<RealStoreTask> {
+    requireLive();
+    return req(`/api/real-store/tasks/${encodeURIComponent(taskId)}/approve`, { method: 'POST', body: JSON.stringify(body) }, 60000);
+  },
+  async realStoreUse(taskId: string, usedLocation: string): Promise<RealStoreTask> {
+    requireLive();
+    return req(`/api/real-store/tasks/${encodeURIComponent(taskId)}/use`, { method: 'POST', body: JSON.stringify({ used_location: usedLocation }) }, 60000);
+  },
+  async realStoreBackfill(taskId: string, note: string): Promise<RealStoreTask> {
+    requireLive();
+    return req(`/api/real-store/tasks/${encodeURIComponent(taskId)}/backfill`, { method: 'POST', body: JSON.stringify({ note }) }, 60000);
   },
 
   // ---- 上架物料（运营端）----

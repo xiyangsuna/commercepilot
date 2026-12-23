@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 MODES = ("per_item", "session", "off")
 _SCHEMA_READY = False
 _run_modes: dict[str, str] = {}
+_real_store_runs: set[str] = set()  # 真实店铺 run：锁定逐项审批
 _lock = threading.Lock()
 
 
@@ -82,9 +83,16 @@ def set_persisted_mode(owner_id: str, mode: str) -> str:
 
 
 def register_run_mode(run_id: str, owner_id: str,
-                      requested: str | None) -> str:
+                      requested: str | None,
+                      real_store: bool = False) -> str:
     """任务创建时固化本 run 审批模式：显式 session/off 优先，
-    否则取 owner 持久化档位。"""
+    否则取 owner 持久化档位。真实店铺任务（real_store=True）系统层
+    锁定 per_item，session/off 不生效（方案 §5.1）。"""
+    if real_store:
+        with _lock:
+            _real_store_runs.add(run_id)
+            _run_modes[run_id] = "per_item"
+        return "per_item"
     if requested in ("session", "off"):
         mode = requested
     elif requested == "per_item":
@@ -101,5 +109,12 @@ def run_mode(run_id: str) -> str:
         return _run_modes.get(run_id, "per_item")
 
 
+def is_real_store_run(run_id: str) -> bool:
+    with _lock:
+        return run_id in _real_store_runs
+
+
 def auto_approve(run_id: str) -> bool:
+    if is_real_store_run(run_id):
+        return False
     return run_mode(run_id) in ("session", "off")

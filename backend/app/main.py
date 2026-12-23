@@ -318,6 +318,9 @@ app.include_router(_platform_admin_router)
 # E4 失败归因（observability_attribution_router，admin-only）
 from .observability_attribution_router import router as _attribution_router
 app.include_router(_attribution_router)
+# 真实店铺最小闭环（real_store_router，admin-only）
+from .real_store_router import router as _real_store_router
+app.include_router(_real_store_router)
 from .agents.analysis_chain_router import router as _analysis_chain_router
 app.include_router(_analysis_chain_router)
 from app.services.approvals_router import router as _approvals_router

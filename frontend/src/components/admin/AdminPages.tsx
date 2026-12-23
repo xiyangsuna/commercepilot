@@ -19,6 +19,7 @@ import { DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingS
 export { PolicyAdmin } from './PolicyAdmin';
 // E4 失败归因视图（AttributionPanel.tsx，白底默认），挂 LLM 配置页观测面板下
 import { AttributionPanel } from './AttributionPanel';
+import { RealStoreLoopAdmin } from './RealStoreLoopAdmin';
 
 function langfuseConfigured(): boolean | null {
   const value = healthInfo?.langfuse;
@@ -1235,6 +1236,9 @@ export function LlmConfig() {
       </div>
       <div className="mt-4 bg-white">
         <AttributionPanel />
+      </div>
+      <div className="mt-4 bg-white">
+        <RealStoreLoopAdmin />
       </div>
     </PageShell>
   );
