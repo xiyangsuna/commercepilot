@@ -31,17 +31,11 @@ THRESHOLDS = {
     "batch_credits_max": 300, "severe_escapes_max": 0,
     "label": "默认·待确认",
 }
-_SCHEMA_READY = False
-
-
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def ensure_schema() -> None:
-    global _SCHEMA_READY
-    if _SCHEMA_READY:
-        return
+def _create_schema() -> None:
     c = db.conn()
     try:
         c.executescript("""
@@ -61,9 +55,16 @@ def ensure_schema() -> None:
             ON real_store_tasks(owner_id, status);
         """)
         c.commit()
-        _SCHEMA_READY = True
     finally:
         c.close()
+
+
+def ensure_schema() -> None:
+    # 与 decision_records 同款：schema_once 键含 db 代次，PG 测试隔离
+    # 每测 DROP 非核心懒建表+递增代次后自动重建；自有布尔标志会在
+    # 删表后误判就绪（CI #127 real_store_tasks 不存在）。
+    from .services import perf_cache
+    perf_cache.schema_once("real_store_tasks", _create_schema)
 
 
 def desensitize(text: str) -> str:
