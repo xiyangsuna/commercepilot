@@ -156,6 +156,7 @@ def test_router_endpoints(client, mock_env):
         assert done.status_code == 200
         assert done.json()["approval"]["status"] == "approved"
         assert db.get_ticket(ticket["id"])["status"] == "pending_send"
-        # 篡改 token 401
-        tampered = token[:-2] + "ff"
+        # 篡改 token 401（确定性翻转末位，避免原签名恰以 ff 结尾时篡改无效）
+        tampered = token[:-1] + ("0" if token[-1] != "0" else "1")
+        assert tampered != token
         assert c.get(f"/api/connectors/approve/{tampered}").status_code == 401
