@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/xiyangsuna/commercepilot/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/commercepilot/actions/workflows/ci.yml)
 [![Deploy Pages](https://github.com/xiyangsuna/commercepilot/actions/workflows/pages.yml/badge.svg)](https://github.com/xiyangsuna/commercepilot/actions/workflows/pages.yml)
-[![Coverage](https://img.shields.io/badge/coverage-81.57%25-brightgreen)](docs/eval/eval-report.md)
-[![Tests](https://img.shields.io/badge/tests-1%2C970%20passed-blue)](backend/tests)
+[![Coverage](https://img.shields.io/badge/coverage-81.56%25-brightgreen)](docs/eval/eval-report.md)
+[![Tests](https://img.shields.io/badge/tests-1%2C996%20passed-blue)](backend/tests)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](backend)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](frontend)
@@ -35,8 +35,8 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
   映射/审批桥/宿主心跳）+ 官方 MCP 工具层按域挂靠，Qoder CLI 模型经
   `delegate_qoder` 挂靠执行；**默认引擎 `codex`，旧 `model_loop`
   （Harness 轮）保留为回退开关**。验收口径：24 任务复跑 24/24 verified、
-  证据不足拒绝 = 0；CI #117 全量 1,970 passed / 18 skipped /
-  0 failed、覆盖率 81.57%（coverage-gate #40；本地真实 PG 1,972/16/0；P1 轮 CI #113 为 1,946/18/0、81.61%，历史口径）。方案与验收门见
+  证据不足拒绝 = 0；CI #121 全量 1,996 passed / 18 skipped /
+  0 failed、覆盖率 81.56%（coverage-gate #41；本地真实 PG 1,998/16/0；E1+M1 轮 CI #117 为 1,970/18/0、81.57%，P1 轮 CI #113 为 1,946/18/0、81.61%，历史口径）。方案与验收门见
   [docs/codex-kernel-p1-plan.md](docs/codex-kernel-p1-plan.md)，研究定版见
   [docs/research-codex-kernel-2026-12-21.md](docs/research-codex-kernel-2026-12-21.md)，
   截图 `docs/screenshots/v26-codex-workbench/`。P1e（2026-12-22）旧业务
@@ -65,7 +65,7 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
   实测首位命中否决记忆 score 0.6809）。真实三例（选品/客服/复盘）
   每例注入 13 条、沉淀落库，选品结论显式使用记忆进价并标注待确认；
   credits 全程 33.237（含缺陷复验，如实记录）。证据
-  `backend/evidence/codex-memory-m1/`。本轮全量测试 CI 实测：CI #117（提交 d9cc901）1,970 passed / 18 skipped / 0 failed、覆盖率 81.57%（coverage-gate #40，63,669 行，核心模块 70% 门禁全 PASS）、Pages #45 已绿；本地真实 PG 并列口径 1,972 passed / 16 skipped / 0 failed（四分片首跑 6 个并发竞态/死锁失败修复后 6/6 复跑通过，差 2 为 CI 侧用例口径）。
+  `backend/evidence/codex-memory-m1/`。E1+M1 轮全量测试 CI 实测（历史口径）：CI #117（提交 d9cc901）1,970 passed / 18 skipped / 0 failed、覆盖率 81.57%（coverage-gate #40，63,669 行，核心模块 70% 门禁全 PASS）、Pages #45 已绿；本地真实 PG 并列口径 1,972 passed / 16 skipped / 0 failed。
 - **Codex 式工作台 + Freefall 集成（2026-12-16）**：工作台重做为
   Codex 式两栏（线程边栏+对话流，成果抽屉），基于 assistant-ui 原语；
   Thread/Turn 多轮续跑、运行中 steer 插话（实测生效 206ms）、协作式
@@ -418,8 +418,8 @@ backend/evidence/。
 
 | 指标 | 实测结果 | 证据 |
 |---|---|---|
-| 后端测试 | CI #117 全量 1,970 passed / 18 skipped / 0 failed、覆盖率 81.57%（coverage-gate #40，E1+M1 轮，提交 d9cc901；本地真实 PG 1,972/16/0）；P1 轮 CI #113 为 1,946/18/0、81.61%，Harness 轮 CI #101 为 1,803/17/0（历史轮次口径） | backend/evidence/e1-codex-observability/；backend/evidence/codex-memory-m1/ |
-| 代码覆盖率 | 81.57%（coverage-gate #40，63,669 行，核心模块全过 ≥70% 门禁） | coverage-gate #40 |
+| 后端测试 | CI #121 全量 1,996 passed / 18 skipped / 0 failed、覆盖率 81.56%（coverage-gate #41，E3+M2 轮，提交 85d027d；本地真实 PG 1,998/16/0）；E1+M1 轮 CI #117 为 1,970/18/0、81.57%，P1 轮 CI #113 为 1,946/18/0、81.61%，Harness 轮 CI #101 为 1,803/17/0（历史轮次口径） | backend/evidence/e1-codex-observability/；backend/evidence/codex-memory-m1/ |
+| 代码覆盖率 | 81.56%（coverage-gate #41，64,738 行，11 核心模块全过 ≥70% 门禁） | coverage-gate #41 |
 | Agent 运行平台 | 任务受理 p95 0.50s、工具事件可见 p95 0.14s、未批准写动作执行 0、多专家协作 99/99（288 次委派=288 个真实子运行） | backend/evidence/agent-first/acceptance-metrics.json |
 | 真实回答链路 | 证据引用覆盖率 100%（23/23）、无证据结论拦截率 100%（4/4）、运行中 steer 实测 206ms 生效、首个工具事件中位 11.5ms、平均工具调用 3.08/任务 | backend/evidence/agent-first/codex-round-metrics-summary.json |
 | Agent 体验丝滑度（v20） | 10 个多样化问题真跑 10/10 完成、0 卡死、0 无声等待；全情况矩阵 21/21 通过（澄清/审批/证据修复五场景/steer/取消/看门狗/重连/记忆/并发/超长）；人工触点共 5 次且 100% 一键（除审批外零阻塞触点）；记忆召回评测 10/10 | backend/evidence/agent-ux/（ten-questions.json / scenario-matrix.json / burden-metrics.json / memory-eval.json） |
@@ -499,7 +499,7 @@ PostgreSQL 16+pgvector 为生产口径（试用数据迁移 122 表 / 3,219 行
 ## 测试
 
 ```bash
-python -m pytest backend/tests -q   # CI #117 全量 1,970 passed / 18 skipped / 0 failed（E1+M1 轮；本地真实 PG 1,972/16/0）
+python -m pytest backend/tests -q   # CI #121 全量 1,996 passed / 18 skipped / 0 failed（E3+M2 轮；本地真实 PG 1,998/16/0）
 cd frontend && npm run build        # 类型检查 + 双入口构建（dist 无 localhost:8000）
 ```
 
@@ -551,7 +551,7 @@ OpenSpec 规格：`openspec/specs/`（规格先行；变更归档后合并）。
   （日报推送与卡片审批）、Sorftime Account-SK（跨境）、Langfuse 云端 key（可选；本地 trace 离线兜底可补传）。
 - 已完成：Codex 内核 P1（已验收，默认引擎 `codex`、`model_loop`
   回退保留；24 任务 24/24 verified、拒绝 = 0；本地真实 PG 全量
-  1,970/18/0、覆盖率 81.57%，CI #117/coverage-gate #40 已确认；E1+M1 测评观测与个人记忆双亮点已接 Codex 默认路径）、PostgreSQL 16+pgvector 生产切换（试用数据迁移 122 表 /
+  1,996/18/0、覆盖率 81.56%，CI #121/coverage-gate #41 已确认；E1+M1 测评观测与个人记忆双亮点已接 Codex 默认路径，E3 评测门禁与 M2 决策记忆已落地）、PostgreSQL 16+pgvector 生产切换（试用数据迁移 122 表 /
   3,219 行逐表 all_match）、Agent-first 统一运行平台、Codex 式工作台
   + Freefall 集成、fastembed+bge 向量路 A/B（未达标保留 TF-IDF）、
   限流三档与输入约束、覆盖率门禁。待续：Langfuse 自托管真上报、
@@ -564,8 +564,8 @@ OpenSpec 规格：`openspec/specs/`（规格先行；变更归档后合并）。
 ### CommercePilot — Multi-Agent E-Commerce Operations Analysis (Single-Merchant Closed Loop)
 
 [![CI](https://github.com/xiyangsuna/commercepilot/actions/workflows/ci.yml/badge.svg)](https://github.com/xiyangsuna/commercepilot/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/coverage-81.57%25-brightgreen)](docs/eval/eval-report.md)
-[![Tests](https://img.shields.io/badge/tests-1%2C970%20passed-blue)](backend/tests)
+[![Coverage](https://img.shields.io/badge/coverage-81.56%25-brightgreen)](docs/eval/eval-report.md)
+[![Tests](https://img.shields.io/badge/tests-1%2C996%20passed-blue)](backend/tests)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Live showcase**: [Operations app](https://xiyangsuna.github.io/commercepilot/) ·
@@ -590,7 +590,7 @@ back to demo data.
   `delegate_qoder`. **Default engine is `codex`; the previous
   `model_loop` (Harness round) remains as a fallback switch.**
   Acceptance: 24-task rerun 24/24 verified with 0 evidence refusals;
-  CI #117 suite 1,970 passed / 18 skipped / 0 failed at 81.57% coverage (coverage-gate #40; local real-PostgreSQL 1,972/16/0; P1 round CI #113 was 1,946/18/0 at 81.61%, historical).
+  CI #121 suite 1,996 passed / 18 skipped / 0 failed at 81.56% coverage (coverage-gate #41; local real-PostgreSQL 1,998/16/0; E1+M1 round CI #117 was 1,970/18/0 at 81.57%, historical).
   P1e (2026-12-22) folds all legacy business modules into the new
   workbench (module nav + thread list in one sidebar, 20 modules
   verified reachable); the old workbench UI is retired and fallback is
@@ -697,8 +697,8 @@ real deployment has no preset passwords. Full instructions:
 
 #### Measured evidence
 
-1,970 backend tests passed / 18 skipped / 0 failed on CI #117 (81.57% coverage, coverage-gate #40; local real
-PostgreSQL 1,972/16/0, E1+M1 round — P1 round was 1,946/18/0 on CI #113 and Harness round 1,803/17/0 on
+1,996 backend tests passed / 18 skipped / 0 failed on CI #121 (81.56% coverage, coverage-gate #41; local real
+PostgreSQL 1,998/16/0, E3+M2 round; E1+M1 round was 1,970/18/0 on CI #117, P1 round was 1,946/18/0 on CI #113 and Harness round 1,803/17/0 on
 CI #101); 24-task rerun 24/24 verified with 0 evidence refusals; agent run platform: task-acceptance
 p95 0.50s, tool-event visibility p95 0.14s, zero unapproved write
 executions, multi-expert collaboration 99/99 (288 delegations = 288
