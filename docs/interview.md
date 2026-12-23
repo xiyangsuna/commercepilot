@@ -5,15 +5,15 @@
 > 明示 needs_key/needs_license；无证据的标未验证。数字核对记录：
 > `backend/evidence/deep2-docs/check-record.md`（2026-12-14）；
 > 当前口径（2026-12-23）：Codex 内核 P1 已验收、E1+M1 双亮点已实施，默认引擎 `codex`、
-> `model_loop` 回退保留；CI #121 全量 1,996 passed / 18 skipped /
-> 0 failed、覆盖率 81.56%（coverage-gate #41，提交 85d027d；本地真实 PG 1,998/16/0；E1+M1 轮 CI #117 为 1,970/18/0、81.57%，历史口径）；
+> `model_loop` 回退保留；CI #125 全量 2,024 passed / 18 skipped /
+> 0 failed、覆盖率 81.56%（coverage-gate #43，提交 e7a3b5b；本地真实 PG 2,026/16/0；E3+M2 轮 CI #121 为 1,996/18/0、81.56%，E1+M1 轮 CI #117 为 1,970/18/0、81.57%，历史口径）；
 > 24 任务 24/24 verified、证据不足拒绝 = 0。各历史轮次数字在文中标注轮次保留。难点讲述提炼见
 > [interview-talking-points.md](interview-talking-points.md)。
 > E1+M1 轮（2026-12-22 已实施，CI #117 已确认）：测评观测与个人记忆双亮点
 > 接 Codex 默认路径——观测覆盖率回放 90/90=100%、credits/verified 3.9059
 > （`backend/evidence/e1-codex-observability/`）；记忆真实三例每例注入
 > 13 条、沉淀落库、向量召回实测首位命中否决记忆 0.6809，credits 全程
-> 33.237（`backend/evidence/codex-memory-m1/`）。E1+M1 轮全量测试 CI 实测（历史口径）CI #117 1,970 passed / 18 skipped / 0 failed、覆盖率 81.57%（coverage-gate #40）；本地真实 PG 并列 1,972/16/0。E3+M2 轮（2026-12-23）当前口径：CI #121 1,996/18/0、覆盖率 81.56%（coverage-gate #41）、Eval Gate #1/#2 首跑通过、Pages #46 已绿，本地真实 PG 1,998/16/0。
+> 33.237（`backend/evidence/codex-memory-m1/`）。E1+M1 轮全量测试 CI 实测（历史口径）CI #117 1,970 passed / 18 skipped / 0 failed、覆盖率 81.57%（coverage-gate #40）；本地真实 PG 并列 1,972/16/0。E3+M2 轮（2026-12-23，历史口径）：CI #121 1,996/18/0、覆盖率 81.56%（coverage-gate #41）、Eval Gate #1/#2 首跑通过、Pages #46 已绿，本地真实 PG 1,998/16/0。E4+M3 轮（2026-12-23）当前口径：CI #125 2,024/18/0、覆盖率 81.56%（coverage-gate #43，65,713 行，10 核心模块全 PASS）、Eval Gate #6 已绿、Pages #47 已绿，本地真实 PG 2,026/16/0。
 
 ## 一句话定位
 
@@ -41,12 +41,12 @@ AI应用开发 52%、类2 测试开发 40%、类4 FDE 32%——主攻类1+类3�
 
 | 数字 | 值 | 证据 |
 |---|---|---|
-| 后端测试 | CI #121 全量 1,996 passed / 18 skipped / 0 failed、覆盖率 81.56%（coverage-gate #41，E3+M2 轮；本地真实 PG 1,998/16/0；E1+M1 轮 CI #117 为 1,970/18/0、81.57%，P1 轮 CI #113 为 1,946/18/0、Harness 轮 CI #101 为 1,803/17/0，历史口径） | backend/evidence/e1-codex-observability/；backend/evidence/codex-memory-m1/ |
+| 后端测试 | CI #125 全量 2,024 passed / 18 skipped / 0 failed、覆盖率 81.56%（coverage-gate #43，E4+M3 轮；本地真实 PG 2,026/16/0；E3+M2 轮 CI #121 为 1,996/18/0、81.56%，E1+M1 轮 CI #117 为 1,970/18/0、81.57%，P1 轮 CI #113 为 1,946/18/0、Harness 轮 CI #101 为 1,803/17/0，历史口径） | backend/evidence/e1-codex-observability/；backend/evidence/codex-memory-m1/ |
 | 默认引擎 | `codex`（Codex 内核 P1 已验收）；`model_loop` 回退保留；24 任务 24/24 verified、拒绝 = 0 | docs/codex-kernel-p1-plan.md |
 | 黄金集命中 | 79/79，Spearman 1.0，违规率 0，引用覆盖率 1.0 | docs/eval/eval-report.md |
 | Judge 一致率 | 规则 0.929（κ 0.857）；LLM 桥接基线 26/26、1.0（κ 1.0） | eval-report.md；llm-judge-baseline.md |
 | 对抗集 | 32 例（9 类攻击） | backend/evidence/deep-rag-eval/adversarial_run.json |
-| 覆盖率门禁 | 81.56%（coverage-gate #41，64,738 行，11 核心模块全过 ≥70% 门禁；历史轮次：E1+M1 轮 #40 为 81.57%、P1 轮 #38 为 81.61%） | coverage-gate #41 |
+| 覆盖率门禁 | 81.56%（coverage-gate #43，65,713 行，10 核心模块全过 ≥70% 门禁；历史轮次：E3+M2 轮 #41 为 81.56%、E1+M1 轮 #40 为 81.57%、P1 轮 #38 为 81.61%） | coverage-gate #43 |
 | RAG | Recall@5 1.0、MRR 0.9643；bge A/B 未达标保留 TF-IDF | docs/eval/rag-ab-report.md |
 | 微调 v2 | 0.9429（规则 0.600/基座 0.200/v1 0.571），难子集 0.30→0.90 | backend/evidence/deep-finetune/ |
 | 分析链真跑 | 39 证据/8 专家/4 质疑对/置信度 0.689，门槛拦截 | backend/evidence/deep-analysis-chain/summary.md |
@@ -247,7 +247,7 @@ API（needs_key），不用爬虫冒充；1688 批发价官方接口需营业执
 ## 验证方式
 
 OpenSpec 规格先行：validate --strict 通过才写代码，任务勾选只认
-测试证据，完成后 archive。后端 pytest CI #121 全量 1,996 passed / 18 skipped / 0 failed、覆盖率 81.56%（coverage-gate #41；本地真实 PG 1,998/16/0，E3+M2 轮；历史轮次：E1+M1 轮 CI #117 为 1,970/18/0、81.57%，P1 轮 CI #113 为 1,946/18/0、81.61%，
+测试证据，完成后 archive。后端 pytest CI #125 全量 2,024 passed / 18 skipped / 0 failed、覆盖率 81.56%（coverage-gate #43；本地真实 PG 2,026/16/0，E4+M3 轮；历史轮次：E3+M2 轮 CI #121 为 1,996/18/0、81.56%，E1+M1 轮 CI #117 为 1,970/18/0、81.57%，P1 轮 CI #113 为 1,946/18/0、81.61%，
 Harness 轮 CI #101 为 1,803、证据不足清零轮 CI #97 为 1,775），
 含评估门禁、权限矩阵（运营账号调管理接口 403）、备份恢复演练、
 双 Executor 契约、故障注入五场景。前端 tsc+双入口构建门禁，
