@@ -1,0 +1,57 @@
+# E3 codex24 nightly 真实抽跑（设计 §3.4：抽 8 题约 80 credits/晚）
+# ⚠️ 本文件为本地新增，待网页补传后才在 GitHub 生效（不走快照推送）。
+# ⚠️ 抽样数 8 / 预算 80 credits 为「默认·待确认」，sang 拍板预算后生效。
+# 真实抽跑需要能连试用栈的自托管 runner（label commercepilot-eval，
+# 默认·待确认）+ secrets：CP_EVAL_BASE_URL / CP_EVAL_USERNAME /
+# CP_EVAL_PASSWORD。未配置时 nightly.py 诚实 needs_config 判红，
+# 不伪造通过。本轮未真跑 nightly。
+name: Eval Nightly (codex24 sample)
+
+on:
+  schedule:
+    # 19:17 UTC = 次日 03:17 Asia/Shanghai（默认·待确认）
+    - cron: "17 19 * * *"
+  workflow_dispatch:
+    inputs:
+      sample:
+        description: "抽跑题数（默认·待确认）"
+        default: "8"
+      budget_credits:
+        description: "credits 预算上限（默认·待确认）"
+        default: "80"
+
+jobs:
+  codex24-nightly:
+    # 自托管 runner 才能连试用栈与 Qoder 登录态（默认·待确认）
+    runs-on: [self-hosted, commercepilot-eval]
+    timeout-minutes: 60
+    env:
+      CP_EVAL_BASE_URL: ${{ secrets.CP_EVAL_BASE_URL }}
+      CP_EVAL_USERNAME: ${{ secrets.CP_EVAL_USERNAME }}
+      CP_EVAL_PASSWORD: ${{ secrets.CP_EVAL_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install nightly deps
+        run: pip install httpx
+      - name: Dry-run plan (zero credits)
+        working-directory: backend
+        run: >-
+          python -m app.eval.nightly --dry-run
+          --sample ${{ inputs.sample || 8 }}
+          --budget-credits ${{ inputs.budget_credits || 80 }}
+      - name: Run codex24 nightly sample (real model, budget-capped)
+        working-directory: backend
+        run: >-
+          python -m app.eval.nightly
+          --sample ${{ inputs.sample || 8 }}
+          --budget-credits ${{ inputs.budget_credits || 80 }}
+          --json-out eval-nightly-report.json
+      - name: Upload nightly report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-nightly-report
+          path: backend/eval-nightly-report.json

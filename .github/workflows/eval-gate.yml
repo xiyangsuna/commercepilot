@@ -1,0 +1,57 @@
+# E3 评测门禁 CI（设计 docs/design-eval-observability-and-memory-2026-12-22.md §3.4）
+# ⚠️ 本文件为本地新增，待网页补传后才在 GitHub 生效（不走快照推送）。
+# 确定性检查零 credits 全跑 + codex24 录制回放 + DeepEval 金标子集
+# 轨迹指标；跌破基线容差（GATE_TOLERANCES）判红。DeepEval 独立 job
+# 安装（约 107s/202MB 实测），不拖慢主 CI backend job。
+name: Eval Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: commercepilot_test
+          POSTGRES_USER: commercepilot
+          POSTGRES_PASSWORD: commercepilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U commercepilot -d commercepilot_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://commercepilot:commercepilot@localhost:5432/commercepilot_test
+      CP_PROFILE: test
+      DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/eval/requirements-deepeval.txt
+      - name: Install backend + DeepEval deps
+        # 单次 resolver 调用装两份依赖，避免分开装的版本冲突
+        # （2026-12-23 本地 dry-run 联合解析通过）
+        run: pip install -r backend/requirements.txt -r backend/eval/requirements-deepeval.txt
+      - name: Run E3 regression gate (zero credits)
+        working-directory: backend
+        run: python -m app.eval.gate --json-out eval-gate-report.json
+      - name: Upload gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-gate-report
+          path: backend/eval-gate-report.json
