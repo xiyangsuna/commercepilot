@@ -139,6 +139,18 @@ def _audit(memory_id, owner_id, action, actor, detail=None):
         pass
 
 
+def _canon(owner_id) -> str:
+    """owner canonical 化（M3 owner 键统一：users.id 文本）。"""
+    from . import owner_keys
+    return owner_keys.canonical_owner_id(owner_id)
+
+
+def _owner_frag(c, owner_id, column="owner_id"):
+    """双读 SQL 片段：canonical+username+operator 变体兼容存量。"""
+    from . import owner_keys
+    return owner_keys.owner_in_sql(column, owner_id, c)
+
+
 def detect_sensitive(text: str):
     t = str(text or "")
     for pat, label in _SENSITIVE_PATTERNS:
@@ -163,6 +175,7 @@ def write_memory(owner_id: str, category: str, content: str, *,
                  confidence: float = None, basis: str = "",
                  actor: str = "agent", evidence_ids=None) -> dict:
     ensure_schema()
+    owner_id = _canon(owner_id)
     category = str(category or "").strip().lower()
     content = str(content or "").strip()
     if category not in CATEGORIES:
@@ -196,10 +209,12 @@ def write_memory(owner_id: str, category: str, content: str, *,
     c = db.conn()
     conflicts = []
     try:
+        frag, vals = _owner_frag(c, owner_id)
         rows = c.execute(
             "SELECT id, content, value_json, created_at FROM merchant_memories"
-            " WHERE owner_id=? AND category=? AND mem_key=? AND status='active'"
-            " ORDER BY created_at DESC", (owner_id, category, mem_key)).fetchall()
+            f" WHERE {frag} AND category=? AND mem_key=? AND status='active'"
+            " ORDER BY created_at DESC",
+            vals + [category, mem_key]).fetchall()
         for r in rows:
             old_value = _loads(r["value_json"], None)
             if r["content"] == content and old_value == value:
@@ -348,8 +363,9 @@ def list_memories(owner_id: str, category: str = None, status: str = None, limit
     ensure_schema()
     c = db.conn()
     try:
-        sql = "SELECT * FROM merchant_memories WHERE owner_id=?"
-        params = [owner_id]
+        frag, vals = _owner_frag(c, owner_id)
+        sql = f"SELECT * FROM merchant_memories WHERE {frag}"
+        params = list(vals)
         if category:
             sql += " AND category=?"
             params.append(category)
@@ -369,8 +385,10 @@ def get_memory(owner_id: str, memory_id: str):
     ensure_schema()
     c = db.conn()
     try:
-        r = c.execute("SELECT * FROM merchant_memories WHERE id=? AND owner_id=?",
-                      (memory_id, owner_id)).fetchone()
+        frag, vals = _owner_frag(c, owner_id)
+        r = c.execute(
+            f"SELECT * FROM merchant_memories WHERE id=? AND {frag}",
+            [memory_id] + vals).fetchone()
         return _row(r) if r else None
     finally:
         c.close()
@@ -395,15 +413,16 @@ def update_memory(owner_id: str, memory_id: str, *, content: str = None,
     try:
         c.execute(
             "UPDATE merchant_memories SET content=?, value_json=?, category=?,"
-            " mem_key=?, status='active', updated_at=? WHERE id=? AND owner_id=?",
+            " mem_key=?, status='active', owner_id=?, updated_at=? WHERE id=?",
             (new_content, _dumps(new_value), new_category,
-             _norm_key(new_category, new_content, new_value), _now(), memory_id, owner_id))
+             _norm_key(new_category, new_content, new_value),
+             _canon(owner_id), _now(), memory_id))
         c.commit()
     finally:
         c.close()
     _audit(memory_id, owner_id, "update", actor, {"content": new_content[:200]})
     _index_vector(memory_id, new_content)
-    return {"ok": True, "memory": get_memory(owner_id, memory_id)}
+    return {"ok": True, "memory": get_memory(_canon(owner_id), memory_id)}
 
 
 def set_status(owner_id: str, memory_id: str, status: str, actor: str = "user") -> dict:
@@ -415,12 +434,12 @@ def set_status(owner_id: str, memory_id: str, status: str, actor: str = "user") 
         return {"ok": False, "reason": "记忆不存在"}
     c = db.conn()
     try:
-        c.execute("UPDATE merchant_memories SET status=?, updated_at=? WHERE id=? AND owner_id=?",
-                  (status, _now(), memory_id, owner_id))
+        c.execute("UPDATE merchant_memories SET status=?, owner_id=?, updated_at=? WHERE id=?",
+                  (status, _canon(owner_id), _now(), memory_id))
         c.commit()
     finally:
         c.close()
-    _audit(memory_id, owner_id, status, actor, {})
+    _audit(memory_id, _canon(owner_id), status, actor, {})
     return {"ok": True, "memory_id": memory_id, "status": status}
 
 
@@ -428,14 +447,17 @@ def clear_memories(owner_id: str, actor: str = "user") -> dict:
     ensure_schema()
     c = db.conn()
     try:
-        n = c.execute("SELECT COUNT(*) FROM merchant_memories WHERE owner_id=? AND status != 'deleted'",
-                      (owner_id,)).fetchone()[0]
-        c.execute("UPDATE merchant_memories SET status='deleted', updated_at=? WHERE owner_id=? AND status != 'deleted'",
-                  (_now(), owner_id))
+        frag, vals = _owner_frag(c, owner_id)
+        n = c.execute(
+            f"SELECT COUNT(*) FROM merchant_memories WHERE {frag} AND status != 'deleted'",
+            vals).fetchone()[0]
+        c.execute(
+            f"UPDATE merchant_memories SET status='deleted', updated_at=? WHERE {frag} AND status != 'deleted'",
+            [_now()] + vals)
         c.commit()
     finally:
         c.close()
-    _audit(None, owner_id, "clear", actor, {"cleared": int(n)})
+    _audit(None, _canon(owner_id), "clear", actor, {"cleared": int(n)})
     return {"ok": True, "cleared": int(n)}
 
 
@@ -505,11 +527,12 @@ def recall(owner_id: str, query: str, k: int = 5, *, categories=None, run_id: st
             m = next((x for x in mems if x["id"] == cit["memory_id"]), None)
             if not m:
                 continue
+            frag, vals = _owner_frag(c, owner_id)
             olds = c.execute(
                 "SELECT id, content, created_at FROM merchant_memories"
-                " WHERE owner_id=? AND category=? AND mem_key=? AND status='superseded'"
+                f" WHERE {frag} AND category=? AND mem_key=? AND status='superseded'"
                 " ORDER BY created_at DESC LIMIT 3",
-                (owner_id, m["category"], m["mem_key"])).fetchall()
+                vals + [m["category"], m["mem_key"]]).fetchall()
             for o in olds:
                 conflicts.append({
                     "memory_id": m["id"], "superseded_memory_id": o["id"],
@@ -519,7 +542,7 @@ def recall(owner_id: str, query: str, k: int = 5, *, categories=None, run_id: st
     finally:
         c.close()
     if run_id:
-        _audit(None, owner_id, "recall", "agent",
+        _audit(None, _canon(owner_id), "recall", "agent",
                {"run_id": run_id, "query": str(query)[:200],
                 "memory_ids": [x["memory_id"] for x in citations], "conflicts": len(conflicts)})
         save_run_citations(run_id, citations, conflicts)
@@ -578,18 +601,36 @@ def attach_recall_to_run(run: dict) -> dict:
         owner_id = str(run.get("owner_id") or "operator")
         goal = str(run.get("goal") or "")
         result = recall(owner_id, goal, k=5, run_id=run_id)
+        # M3 反哺注入（旧路径同口径）：已验证决策经验，失败隔离
+        decision_items, decision_segment = [], ""
+        try:
+            from . import decision_records as dr
+            decision_items = dr.recall_experiences_for_injection(
+                owner_id, goal)
+            if decision_items:
+                decision_segment = dr.format_experience_segment(
+                    decision_items)
+                dr.record_injection(owner_id, run_id, goal, decision_items)
+        except Exception:
+            decision_items, decision_segment = [], ""
+        result["decision_citations"] = decision_items
+        result["decision_segment"] = decision_segment
+        result["decision_count"] = len(decision_items)
         from . import agent_events
-        if result["citations"]:
+        if result["citations"] or decision_items:
             agent_events.emit(run_id, "memory.recalled",
                               {"memory_citations": result["citations"],
                                "count": len(result["citations"]),
+                               "decision_citations": decision_items,
+                               "decision_count": len(decision_items),
                                "summary": "；".join(
                                    f"[{c['category_label']}] {c['content'][:40]}"
                                    for c in result["citations"][:5]),
                                "recall_method": result["recall_method"],
                                "vector_status": result.get("vector_status"),
                                "quality_scope": "context_not_evidence",
-                               "note": "已引用商家长期记忆（上下文，非证据）"},
+                               "note": "已引用商家长期记忆与历史决策参考"
+                                       "（上下文，非证据）"},
                               agent_role="Memory")
         if result["conflicts"]:
             agent_events.emit(run_id, "memory.conflict",
@@ -828,8 +869,9 @@ def list_audit(owner_id: str = None, limit: int = 200) -> list:
         sql = "SELECT * FROM memory_audit"
         params = []
         if owner_id:
-            sql += " WHERE owner_id=?"
-            params.append(owner_id)
+            frag, vals = _owner_frag(c, owner_id)
+            sql += f" WHERE {frag}"
+            params += vals
         sql += " ORDER BY created_at DESC LIMIT ?"
         params.append(int(limit))
         return [{"id": r["id"], "memory_id": r["memory_id"], "owner_id": r["owner_id"],

@@ -58,6 +58,12 @@ def _create_schema():
     c = db.conn()
     c.executescript(_SCHEMA)
     c.commit()
+    # M3 owner 键统一：补 owner_id 列（存量归默认商家由迁移回填）
+    try:
+        from .. import owner_keys
+        owner_keys.ensure_owner_id_columns(c)
+    except Exception:
+        pass
     c.close()
     perf_cache.invalidate_table_set()
 
@@ -113,16 +119,43 @@ def upsert_config(platform, category, product_key="", purchase_cost_cny=None,
     now = _now()
     c = db.conn()
     prev = c.execute(
-        "SELECT id, created_at FROM merchant_cost_configs WHERE platform=? AND category=? AND product_key=?",
+        "SELECT * FROM merchant_cost_configs WHERE platform=? AND category=? AND product_key=?",
         (cfg["platform"], cfg["category"], cfg["product_key"])).fetchone()
     cid = prev["id"] if prev else f"mcfg-{uuid.uuid4().hex[:10]}"
     created = prev["created_at"] if prev else now
+    # owner_id：更新保留原归属，新建归默认商家（M3 owner 键统一，
+    # canonical=users.id；无用户时为空，迁移时回填）
+    prev_owner = None
+    if prev is not None:
+        try:
+            prev_owner = prev["owner_id"]
+        except Exception:
+            prev_owner = None
+    if not prev_owner:
+        try:
+            from .. import owner_keys
+            prev_owner = owner_keys.default_merchant_id(c)
+        except Exception:
+            prev_owner = None
+    # 具名列插入：兼容 owner_id 新列（位置插入会因列数变化报错）
+    cols = [r[1] for r in c.execute(
+        "PRAGMA table_info(merchant_cost_configs)").fetchall()]
+    values = {"id": cid, "platform": cfg["platform"],
+              "category": cfg["category"], "product_key": cfg["product_key"],
+              "purchase_cost_cny": cfg["purchase_cost_cny"],
+              "shipping_cny": cfg["shipping_cny"],
+              "shipping_rate": cfg["shipping_rate"],
+              "platform_fee_rate": cfg["platform_fee_rate"],
+              "ad_rate": cfg["ad_rate"], "return_rate": cfg["return_rate"],
+              "return_loss_rate": cfg["return_loss_rate"],
+              "supplier": cfg["supplier"], "source": cfg["source"],
+              "note": cfg["note"], "created_at": created,
+              "updated_at": now, "owner_id": prev_owner}
+    use = [k for k in values if k in cols]
     c.execute(
-        "INSERT OR REPLACE INTO merchant_cost_configs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (cid, cfg["platform"], cfg["category"], cfg["product_key"], cfg["purchase_cost_cny"],
-         cfg["shipping_cny"], cfg["shipping_rate"], cfg["platform_fee_rate"], cfg["ad_rate"],
-         cfg["return_rate"], cfg["return_loss_rate"], cfg["supplier"], cfg["source"],
-         cfg["note"], created, now))
+        f"INSERT OR REPLACE INTO merchant_cost_configs({','.join(use)})"
+        f" VALUES({','.join('?' for _ in use)})",
+        tuple(values[k] for k in use))
     c.commit()
     r = c.execute("SELECT * FROM merchant_cost_configs WHERE id=?", (cid,)).fetchone()
     c.close()

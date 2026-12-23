@@ -393,3 +393,54 @@ flowchart TB
   （试用栈尚无新审批落账，诚实口径）。报告：
   `backend/evidence/decision-memory-m2/trial-backfill-report-2026-12-23.json`。
   sweep 经 automation run_once 真跑 success 落日志。
+
+## 12. E4+M3 集成收口记录（2026-12-23，第三批）
+
+- 前端默认白色背景（sang 2026-12-23 约束，长期有效）：工作台
+  `frontend/src/codex-workbench/CodexWorkbench.tsx:211` 主题默认
+  `light`（localStorage 无值回退 light），深色仅可选主题；管理后台
+  全局 `--background: 210 40% 98%` 近白、card 纯白，新组件
+  `bg-white`。后续所有前端页面默认白底，深色不得作为默认态。
+- E4 失败归因：规则引擎 `observability_attribution.py` + admin
+  router + AttributionPanel，observability_adapter 终态挂钩；
+  试用栈部署后 backfill 真实落表 80 行（扫描终态 codex 运行 95，
+  结论 51/工具 16/证据 10/拆解 3/意图 0/未知 0），二次触发
+  幂等一致（80/95 不变）；回流 golden 候选 8 条
+  `backend/eval/attribution_candidates.jsonl`（pending_review，
+  人工审核才入正式集）。模型归因默认关（零 credits 明示）。
+  证据 `backend/evidence/e4-attribution/`，新测试 19 条。
+- M3 决策反哺注入：仅已验证未过期未删除未 superseded 经验注入
+  （证伪/过期零注入），auto 降权 0.35、人工纠正降权 0.2 并标注，
+  注入段明示「历史决策参考（非证据）」带出处/置信度/有效期；
+  Codex 与旧路径双接线，注入落 `decision_injections` + 审计。
+  owner 键统一 `owner_keys.py`（canonical=users.id 文本）：试用栈
+  dry-run 无未映射后执行迁移 2,154 行（batch
+  `ownermig_b0be8b0fe8c0`，双读校验 pass，逐行快照可按 batch
+  回滚；merchant_cost_configs/playbooks/cases 补 owner_id 存量归
+  默认商家）。后台「决策与记忆」三页签（决策/注入记录/owner
+  迁移）。证据 `backend/evidence/decision-memory-m3/`，新测试 9 条。
+- 试用栈真实决策闭环补证（owner 真实任务，预算封顶 12 credits/
+  run，系统 settled 计量 0、Qoder 实际消耗不可得诚实标注）：
+  run_030d3ae4a7174415 客服草稿经 elicitation+草稿/写提案人工
+  审批登记决策 dec_4ec0801a01d14621（owner canonical=2）→
+  预期指标纠正补登 + 人工实际录入回填判定已验证（置信度 0.85）
+  → 新任务 run_ae4d41dbe7d34e06 注入 1 条历史决策参考
+  （dinj_33be558dbce64845，纠正降权标注，score 0.77），管理页
+  注入记录接口可见。诚实口径：实际结果为人工验收录入（真实
+  店铺数据未连接）；判定口径仅销售类指标，客服满意度无判定项；
+  draft_publish 审批动作不支持（publish_draft 422 保留待处理）
+  为已知缺口，写提案审批路径可完成闭环。
+- 冲突核查：两线共享增量（main.py router、observability_adapter
+  挂钩、AdminPages、api.ts、eval/runner MODULE_MAP、
+  agent_supervisor plan.scope decision_citations）合并无冲突；
+  OpenSpec 双 change validate --strict 通过后归档
+  `openspec/changes/archive/2026-12-23-e4-failure-attribution/` 与
+  `2026-12-23-decision-memory-m3-feedback-injection/`。
+- 前端构建绿，grep dist/assets `localhost:8000` 为空；截图
+  `docs/screenshots/v30-e4-m3/` 共 5 张（e4-01/02、m3-01/02/03，
+  白底默认态，二进制网页补传）。
+- 本地真实 PG 全量分片（15434 独立库 UTF8、-n 2、154 文件 7 片）：
+  FULLRESULT
+- 遗留：Langfuse 待 key、M4 Mem0/语义召回、E4 模型归因待 key、
+  意图环节无真实样本、runs owner_id 仍 username 口径（记忆/决策
+  域已桥接 canonical）、注入收益量化待评测线记忆 suite。

@@ -315,6 +315,9 @@ from .team_router import router as _team_router
 app.include_router(_team_router)
 from .platform_admin_router import router as _platform_admin_router
 app.include_router(_platform_admin_router)
+# E4 失败归因（observability_attribution_router，admin-only）
+from .observability_attribution_router import router as _attribution_router
+app.include_router(_attribution_router)
 from .agents.analysis_chain_router import router as _analysis_chain_router
 app.include_router(_analysis_chain_router)
 from app.services.approvals_router import router as _approvals_router

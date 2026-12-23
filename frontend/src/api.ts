@@ -123,6 +123,59 @@ export interface ObservabilityPanel {
   }>;
 }
 
+// E4 失败归因（/api/observability/attribution，admin-only）
+export interface AttributionItem {
+  run_id: string;
+  run_id_short: string;
+  category: string;
+  category_label: string;
+  tags: string[];
+  tag_labels: string[];
+  confidence: number;
+  basis: string;
+  method: string;
+  model_status: string;
+  run_status: string;
+  result_quality: string;
+  candidate_generated: boolean;
+  goal: string;
+  updated_at: string | null;
+}
+
+export interface AttributionAggregate {
+  total_attributed: number;
+  terminal_codex_runs: number;
+  coverage_note: string;
+  distribution: Array<{ category: string; label: string; desc: string; count: number; rate: number | null }>;
+  tag_counts: Array<{ tag: string; label: string; count: number }>;
+  model: { state: string; label: string; enabled: boolean; has_key: boolean };
+  items: AttributionItem[];
+  items_total: number;
+}
+
+export interface AttributionDetail extends AttributionItem {
+  signals: Record<string, unknown>;
+  evidence_refs: Array<{ kind: string; value: unknown; note: string }>;
+  replay: {
+    timeline: Array<{ seq: number; event_type: string; agent: string; observation_type: string; duration_ms: number | null; created_at: string }>;
+    timeline_count: number;
+    scores: Record<string, { value: number; comment: string }>;
+    note: string;
+  };
+}
+
+export interface AttributionCandidate {
+  candidate_id: string;
+  source_run_id: string;
+  category: string;
+  category_label: string;
+  goal: string;
+  expected: string;
+  basis: string;
+  status: string;
+  created_at: string;
+}
+
 export interface SelectionCacheMeta {
   hit: boolean;
   stale: boolean;
@@ -981,6 +1034,31 @@ export const api = {
   async observabilityPanel(limit = 20): Promise<ObservabilityPanel> {
     requireLive();
     return req(`/api/observability/panel?limit=${limit}`, {}, 60000);
+  },
+
+  // ---- E4 失败归因（admin-only；打开时后端同步追赶存量归因）----
+  async attributionAggregate(limit = 50, category = ''): Promise<AttributionAggregate> {
+    requireLive();
+    const q = category ? `&category=${encodeURIComponent(category)}` : '';
+    return req(`/api/observability/attribution?limit=${limit}${q}`, {}, 60000);
+  },
+
+  async attributionDetail(runId: string): Promise<AttributionDetail> {
+    requireLive();
+    return req(`/api/observability/attribution/${encodeURIComponent(runId)}`, {}, 60000);
+  },
+
+  async attributionCandidates(limit = 50): Promise<{ items: AttributionCandidate[]; total: number }> {
+    requireLive();
+    return req(`/api/observability/attribution/candidates?limit=${limit}`, {}, 60000);
+  },
+
+  async generateAttributionCandidates(runIds?: string[], limit = 20): Promise<{ added_count: number; existed_count: number; note: string }> {
+    requireLive();
+    return req('/api/observability/attribution/candidates', {
+      method: 'POST',
+      body: JSON.stringify({ run_ids: runIds ?? null, limit }),
+    }, 60000);
   },
 
   // ---- 上架物料（运营端）----

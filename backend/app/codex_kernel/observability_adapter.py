@@ -728,6 +728,13 @@ def consume_run(run_id: str, force: bool = False) -> dict:
         finally:
             c.close()
 
+    # E4 失败归因同链路触发（失败隔离计数，不影响观测结果）
+    try:
+        from ..observability_attribution import attribute_run_safe
+        attribute_run_safe(run_id)
+    except Exception:
+        pass
+
     return {"run_id": run_id, "observed": True,
             "trace_id": trace_id, "trace_events": len(rows),
             "scores": len(scores), "metrics": metrics,

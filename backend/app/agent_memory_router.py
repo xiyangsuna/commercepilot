@@ -26,8 +26,13 @@ def _user(request: Request) -> dict:
 
 
 def _owner_id(request: Request) -> str:
+    # M3 owner 键统一：canonical=users.id；无 id 时经 owner_keys
+    # 映射 username/operator（双读兼容存量文本写法）
     u = _user(request)
-    return str(u.get("username") or u.get("id") or "operator")
+    if u.get("id") is not None:
+        return str(u["id"])
+    from . import owner_keys
+    return owner_keys.canonical_owner_id(u.get("username") or "")
 
 
 def _is_admin(request: Request) -> bool:
@@ -250,6 +255,56 @@ def admin_decision_backfill_legacy(request: Request):
         return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
     return _decisions().backfill_legacy_links(
         actor=f"admin:{_owner_id(request)}")
+
+
+@router.get("/api/admin/decisions/injections")
+def admin_decision_injections(request: Request, owner_id: str = "",
+                              limit: int = 100):
+    """M3 注入记录视图：每轮注入的 run/目标/被注入决策出处。"""
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    items = _decisions().list_injections(owner_id or None, limit=limit)
+    return {"injections": items, "total": len(items),
+            "note": "历史决策参考注入记录（非证据）；仅已验证且未过期"
+                    "经验可注入，证伪/过期零注入"}
+
+
+class OwnerMigration(BaseModel):
+    dry_run: bool = True
+
+
+class OwnerMigrationRollback(BaseModel):
+    batch_id: str
+
+
+@router.post("/api/admin/decisions/owner-migration")
+def admin_owner_migration(request: Request, req: OwnerMigration):
+    """owner 键统一迁移（dry_run 预览/执行+双读校验报告）。"""
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    from . import owner_keys
+    return owner_keys.migrate_owner_keys(
+        actor=f"admin:{_owner_id(request)}", dry_run=req.dry_run)
+
+
+@router.post("/api/admin/decisions/owner-migration/rollback")
+def admin_owner_migration_rollback(request: Request,
+                                   req: OwnerMigrationRollback):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    from . import owner_keys
+    r = owner_keys.rollback_owner_migration(
+        req.batch_id, actor=f"admin:{_owner_id(request)}")
+    return r if r.get("ok") else _err(r.get("reason", "回滚失败"), 404)
+
+
+@router.get("/api/admin/decisions/owner-migration/batches")
+def admin_owner_migration_batches(request: Request):
+    if not _is_admin(request):
+        return _err("决策治理限管理员（admin/owner）", 403, "forbidden")
+    from . import owner_keys
+    return {"batches": owner_keys.migration_batches(),
+            "note": "owner 迁移批次（可按 batch 回滚恢复原值）"}
 
 
 @router.get("/api/admin/decisions/{decision_id}")

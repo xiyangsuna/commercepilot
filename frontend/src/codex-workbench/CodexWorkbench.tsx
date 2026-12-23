@@ -208,7 +208,7 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
   const [query, setQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(VIEW === 'drawer' || VIEW === 'main');
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => (localStorage.getItem('cw-theme') as 'dark' | 'light') || 'dark');
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => (localStorage.getItem('cw-theme') as 'dark' | 'light') || 'light');
   const [model, setModel] = useState<ModelChoice>({ model: 'Qoder 挂靠', effort: 'High' });
   const [modelOpenSignal, setModelOpenSignal] = useState(VIEW === 'model' ? 1 : 0);
   const [queues, setQueues] = useState<Record<string, QueuedMessage[]>>({});

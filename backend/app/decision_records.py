@@ -148,12 +148,17 @@ def _create_schema():
         CREATE TABLE IF NOT EXISTS decision_registration_failures(
             id TEXT PRIMARY KEY, approval_id TEXT, run_id TEXT,
             error TEXT, created_at TEXT);
+        CREATE TABLE IF NOT EXISTS decision_injections(
+            id TEXT PRIMARY KEY, owner_id TEXT, run_id TEXT,
+            goal_excerpt TEXT, decision_ids_json TEXT,
+            items_json TEXT, created_at TEXT);
         """)
         for stmt in (
             "CREATE INDEX IF NOT EXISTS idx_decision_owner_status ON decision_records(owner_id, status)",
             "CREATE INDEX IF NOT EXISTS idx_decision_observe ON decision_records(status, observe_until)",
             "CREATE INDEX IF NOT EXISTS idx_decision_run ON decision_records(run_id)",
             "CREATE INDEX IF NOT EXISTS idx_decision_audit ON decision_audit(decision_id, created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_decision_injections ON decision_injections(owner_id, created_at)",
         ):
             try:
                 c.execute(stmt)
@@ -247,8 +252,10 @@ def list_decisions(owner_id: str = None, *, status: str = None,
         sql = "SELECT * FROM decision_records WHERE 1=1"
         params: list = []
         if owner_id:
-            sql += " AND owner_id=?"
-            params.append(owner_id)
+            from . import owner_keys
+            frag, vals = owner_keys.owner_in_sql("owner_id", owner_id, c)
+            sql += f" AND {frag}"
+            params += vals
         if status:
             sql += " AND status=?"
             params.append(status)
@@ -326,6 +333,8 @@ def register_decision(*, owner_id: str, run_id: str = None,
                       decided_at: str = None) -> dict:
     """登记一条决策（approval_id 唯一幂等：重复登记返回既有记录）。"""
     ensure_schema()
+    from . import owner_keys
+    owner_id = owner_keys.canonical_owner_id(owner_id)
     scene = scene if scene in SCENES else infer_scene(
         title, action_summary, _dumps(action or {}))
     now = _parse_dt(decided_at) or _now_dt()
@@ -353,7 +362,7 @@ def register_decision(*, owner_id: str, run_id: str = None,
             " deleted_at, created_at, updated_at)"
             " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,NULL,'',?,?,NULL,"
             " 'pending_observation',NULL,?,?)",
-            (decision_id, str(owner_id or "operator"), run_id, artifact_id,
+            (decision_id, owner_id, run_id, artifact_id,
              approval_id, scene, str(title or "")[:300], product,
              _dumps(context_snapshot or {}), _dumps(evidence_ids or []),
              str(hypothesis or "")[:1000], _dumps(action or {}),
@@ -379,7 +388,7 @@ def register_decision(*, owner_id: str, run_id: str = None,
         raise
     finally:
         c.close()
-    _audit(decision_id, str(owner_id or "operator"), "registered", actor,
+    _audit(decision_id, owner_id, "registered", actor,
            {"scene": scene, "approval_id": approval_id, "run_id": run_id,
             "artifact_id": artifact_id,
             "approval_mode": (approval or {}).get("mode")})
@@ -399,7 +408,7 @@ def register_from_approval(approval: dict, *, decided_by: str,
     artifact = store.get_artifact(artifact_id) if artifact_id else None
     action = approval.get("action") or {}
     content = (artifact or {}).get("content")
-    owner_id = str((run or {}).get("owner_id") or decided_by or "operator")
+    owner_id = str((run or {}).get("owner_id") or decided_by or "")
     auto = str(decided_by) == "auto_approval_mode"
     tool = action.get("tool") or action.get("tool_name") \
         or approval.get("tool_name") or ""
@@ -489,8 +498,10 @@ def registration_stats(owner_id: str = None) -> dict:
                " WHERE approval_id IS NOT NULL AND deleted_at IS NULL")
         params: list = []
         if owner_id:
-            sql += " AND owner_id=?"
-            params.append(owner_id)
+            from . import owner_keys
+            frag, vals = owner_keys.owner_in_sql("owner_id", owner_id, c)
+            sql += f" AND {frag}"
+            params += vals
         registered = int(c.execute(sql, params).fetchone()[0])
         failures = int(c.execute(
             "SELECT COUNT(*) FROM decision_registration_failures"
@@ -621,13 +632,26 @@ def backfill_outcome(decision_id: str, *, actor: str = "system",
     if new_status == "pending_observation" and valid_until \
             and valid_until < now:
         new_status = "expired"
+    # 判定后自动生成经验教训（预期 vs 实际+依据）；人工教训不覆盖
+    lesson = dec.get("lesson") or ""
+    if status in ("verified", "falsified") and not lesson and checks:
+        parts = []
+        for ch in checks:
+            parts.append(
+                f"{ch['metric']}预期 {ch['expected']}、实际 {ch['actual']}"
+                f"（{'达标' if ch['passed'] else '未达标'}，{ch['basis']}）")
+        verdict = "已验证" if status == "verified" else "已证伪"
+        lesson = (f"{dec.get('title') or '该决策'}："
+                  + "；".join(parts)
+                  + f"，判定{verdict}（归因置信度 {conf}）")[:500]
+        actual["lesson_generated"] = True
     c = db.conn()
     try:
         c.execute(
             "UPDATE decision_records SET actual_result_json=?, status=?,"
             " attribution_confidence=COALESCE(?, attribution_confidence),"
-            " updated_at=? WHERE decision_id=?",
-            (_dumps(actual), new_status, conf, _now(), decision_id))
+            " lesson=?, updated_at=? WHERE decision_id=?",
+            (_dumps(actual), new_status, conf, lesson, _now(), decision_id))
         c.commit()
     finally:
         c.close()
@@ -692,8 +716,10 @@ def sweep_due_outcomes(*, actor: str = "system",
         _audit(r[0], r[1], "expired", actor,
                {"reason": "有效期到期自动失效（不删除）"})
     results["verified_expired"] = len(rows)
+    results["injectable_now"] = _injectable_count(now)
     results["note"] = ("观察窗口到期已回填；数据未连接者保持待观察并诚实"
-                       "标注；过期经验失效不删除")
+                       "标注；过期经验失效不删除；injectable_now 为当前"
+                       "可反哺注入的已验证经验数（全商家）")
     return results
 
 
@@ -766,8 +792,10 @@ def list_audit(owner_id: str = None, limit: int = 200) -> list:
         sql = "SELECT * FROM decision_audit"
         params: list = []
         if owner_id:
-            sql += " WHERE owner_id=?"
-            params.append(owner_id)
+            from . import owner_keys
+            frag, vals = owner_keys.owner_in_sql("owner_id", owner_id, c)
+            sql += f" WHERE {frag}"
+            params += vals
         sql += " ORDER BY created_at DESC LIMIT ?"
         params.append(int(limit))
         return [{"id": r["id"], "decision_id": r["decision_id"],
@@ -780,11 +808,84 @@ def list_audit(owner_id: str = None, limit: int = 200) -> list:
         c.close()
 
 
-# ---------------------------------------------------------------- M3 接点
+# ---------------------------------------------------------------- M3 反哺注入
+INJECTION_DEFAULT_LIMIT = 5
+INJECTION_HARD_LIMIT = 8
+# 防污染降权（§4.6/§4.8）：auto 审批经验与经人工纠正经验降权标注，
+# 人工审批且未纠正的已验证经验优先。
+_AUTO_PENALTY = 0.35
+_CORRECTED_PENALTY = 0.2
+
+
+def _injectable_count(now: datetime = None) -> int:
+    now = now or _now_dt()
+    ensure_schema()
+    c = db.conn()
+    try:
+        return int(c.execute(
+            "SELECT COUNT(*) FROM decision_records"
+            " WHERE status='verified' AND deleted_at IS NULL"
+            " AND superseded_by IS NULL"
+            " AND (valid_until IS NULL OR valid_until >= ?)",
+            (now.isoformat(),)).fetchone()[0])
+    finally:
+        c.close()
+
+
+def _corrected_ids(decision_ids: list) -> set:
+    if not decision_ids:
+        return set()
+    c = db.conn()
+    try:
+        marks = ",".join("?" for _ in decision_ids)
+        return {r[0] for r in c.execute(
+            "SELECT DISTINCT decision_id FROM decision_audit"
+            f" WHERE action='corrected' AND decision_id IN ({marks})",
+            list(decision_ids)).fetchall()}
+    except Exception:
+        return set()
+    finally:
+        c.close()
+
+
+def _experience_item(d: dict, *, score: float = None,
+                     corrected: bool = False) -> dict:
+    approval = d.get("approval") or {}
+    auto = approval.get("mode") == "auto"
+    flags = []
+    if auto:
+        flags.append("auto 批准（降权）")
+    if corrected:
+        flags.append("经人工纠正（降权）")
+    return {
+        "decision_id": d["decision_id"], "owner_id": d["owner_id"],
+        "scene": d["scene"], "scene_label": d["scene_label"],
+        "title": d["title"], "product": d["product"],
+        "hypothesis": d["hypothesis"], "lesson": d["lesson"],
+        "action_summary": d["action_summary"],
+        "expected_metrics": d["expected_metrics"],
+        "actual_result": d["actual_result"],
+        "status": d["status"], "status_label": d["status_label"],
+        "attribution_confidence": d["attribution_confidence"],
+        "valid_from": d["valid_from"], "valid_until": d["valid_until"],
+        "approval_mode": approval.get("mode") or "manual",
+        "approval_mode_label": approval.get("mode_label")
+        or ("免审批自动批准" if auto else "人工批准"),
+        "flags": flags, "score": score,
+        "provenance": {"run_id": d["run_id"],
+                       "artifact_id": d["artifact_id"],
+                       "approval_id": d["approval_id"],
+                       "evidence_ids": d["evidence_ids"],
+                       "created_at": d["created_at"]},
+        "note": "历史决策参考（非证据）：已验证经验仅作上下文，"
+                "结论仍须真实数据源取证",
+    }
+
+
 def injectable_experiences(owner_id: str, *, scene: str = None,
                            now: datetime = None, limit: int = 20) -> list:
-    """M3 反哺注入接点：仅 status=已验证且未过期、未删除、未被取代
-    的经验（证伪/过期/待观察零注入）。每条带出处与置信度。"""
+    """可注入经验池：仅 status=已验证且未过期、未删除、未被取代
+    （证伪/过期/待观察零注入）。owner 双读兼容迁移前文本写法。"""
     now = now or _now_dt()
     out = []
     for d in list_decisions(owner_id, status="verified", scene=scene,
@@ -794,24 +895,188 @@ def injectable_experiences(owner_id: str, *, scene: str = None,
         valid_until = _parse_dt(d.get("valid_until"))
         if valid_until and valid_until < now:
             continue
-        out.append({
-            "decision_id": d["decision_id"], "scene": d["scene"],
-            "scene_label": d["scene_label"], "title": d["title"],
-            "product": d["product"], "hypothesis": d["hypothesis"],
-            "lesson": d["lesson"], "expected_metrics": d["expected_metrics"],
-            "actual_result": d["actual_result"],
-            "attribution_confidence": d["attribution_confidence"],
-            "valid_until": d["valid_until"],
-            "provenance": {"run_id": d["run_id"],
-                           "artifact_id": d["artifact_id"],
-                           "approval_id": d["approval_id"],
-                           "evidence_ids": d["evidence_ids"],
-                           "created_at": d["created_at"]},
-            "note": "已验证经验（上下文非证据，结论仍须真实数据源取证）",
-        })
+        out.append(_experience_item(d))
         if len(out) >= limit:
             break
     return out
+
+
+def _goal_terms(text: str) -> set:
+    text = str(text or "").lower()
+    terms = set(re.findall(r"[a-z0-9]{2,}", text))
+    han = re.findall(r"[\u4e00-\u9fff]+", text)
+    for seg in han:
+        for i in range(len(seg) - 1):
+            terms.add(seg[i:i + 2])
+    return terms
+
+
+def recall_experiences_for_injection(owner_id: str, goal: str, *,
+                                     scene: str = None,
+                                     limit: int = INJECTION_DEFAULT_LIMIT,
+                                     now: datetime = None) -> list:
+    """M3 反哺召回：已验证经验池内按相关性排序取上限条数。
+
+    相关性 = 场景匹配 + 关键词重叠（目标 vs 标题/商品/假设/教训）
+    + 归因置信度 + 新近度；auto/纠正降权。无相关经验时仍返回
+    置信度最高者？——不：关键词与场景皆不相关时返回空，诚实
+    无注入，避免无关经验污染上下文（防污染）。"""
+    now = now or _now_dt()
+    limit = max(0, min(int(limit or INJECTION_DEFAULT_LIMIT),
+                       INJECTION_HARD_LIMIT))
+    if limit == 0:
+        return []
+    goal_scene = scene or infer_scene(goal)
+    goal_terms = _goal_terms(goal)
+    pool = [d for d in list_decisions(owner_id, status="verified",
+                                      limit=500)
+            if not d.get("superseded_by")
+            and not ((_parse_dt(d.get("valid_until")) or now) < now)]
+    corrected = _corrected_ids([d["decision_id"] for d in pool])
+    scored = []
+    for d in pool:
+        blob = " ".join(str(d.get(k) or "") for k in
+                        ("title", "product", "hypothesis", "lesson",
+                         "action_summary"))
+        overlap = len(goal_terms & _goal_terms(blob))
+        scene_hit = goal_scene != "other" and d["scene"] == goal_scene
+        if not overlap and not scene_hit:
+            continue
+        conf = d.get("attribution_confidence") or 0.5
+        created = _parse_dt(d.get("created_at")) or now
+        age_days = max(0.0, (now - created).total_seconds() / 86400)
+        recency = 1.0 / (1.0 + age_days / 30.0)
+        score = (0.45 * min(overlap, 6) / 6.0
+                 + (0.25 if scene_hit else 0.0)
+                 + 0.2 * float(conf) + 0.1 * recency)
+        approval = d.get("approval") or {}
+        if approval.get("mode") == "auto":
+            score -= _AUTO_PENALTY
+        is_corrected = d["decision_id"] in corrected
+        if is_corrected:
+            score -= _CORRECTED_PENALTY
+        scored.append((round(score, 4), d, is_corrected))
+    scored.sort(key=lambda t: t[0], reverse=True)
+    return [_experience_item(d, score=score, corrected=corr)
+            for score, d, corr in scored[:limit]]
+
+
+def _ensure_injections_table(c):
+    c.execute(
+        "CREATE TABLE IF NOT EXISTS decision_injections("
+        " id TEXT PRIMARY KEY, owner_id TEXT, run_id TEXT,"
+        " goal_excerpt TEXT, decision_ids_json TEXT,"
+        " items_json TEXT, created_at TEXT)")
+    c.commit()
+
+
+def _actual_summary(actual) -> str:
+    if not isinstance(actual, dict) or not actual:
+        return "实际结果未回填"
+    if actual.get("data_status") in ("not_connected", "no_data"):
+        return "实际结果数据未连接（未编造）"
+    bits = []
+    for key, label in (("units", "销量"), ("revenue", "营收"),
+                       ("profit", "利润"), ("margin_rate", "毛利率"),
+                       ("return_rate", "退货率")):
+        if actual.get(key) is not None:
+            v = actual[key]
+            bits.append(f"{label} {v * 100:.1f}%" if "rate" in key
+                        else f"{label} {v}")
+    return "、".join(bits) or "实际结果已回填"
+
+
+def format_experience_segment(items: list) -> str:
+    """注入段文本：历史决策参考（非证据），每条带实际结果/状态/
+    置信度/有效期/出处，auto/纠正标注随行。"""
+    if not items:
+        return ""
+    lines = []
+    for it in items:
+        prov = it["provenance"]
+        flag = ("；" + "、".join(it["flags"])) if it["flags"] else ""
+        lines.append(
+            f"- [{it['scene_label']}·{it['status_label']}] {it['title']}"
+            + (f"（{it['product']}）" if it.get("product") else "")
+            + f"：{it['lesson'] or it['hypothesis'] or it['action_summary']}"
+            f"；{_actual_summary(it.get('actual_result'))}"
+            f"；归因置信度 {it['attribution_confidence']}"
+            f"；有效期至 {str(it['valid_until'] or '')[:10]}"
+            f"；{it['approval_mode_label']}{flag}"
+            f"（出处：决策 {it['decision_id']}"
+            + (f"，来源运行 {prov['run_id']}" if prov.get("run_id") else "")
+            + f"，{str(prov.get('created_at') or '')[:10]}）")
+    return ("【历史决策参考（非证据）】\n"
+            "以下是商家过往决策经实际结果验证的经验，仅作上下文参考，"
+            "不进证据硬门，不得作为结论证据引用；本轮结论仍须用工具"
+            "取证，与本轮真实数据冲突时以本轮数据为准并指出差异。\n"
+            + "\n".join(lines))
+
+
+
+def record_injection(owner_id: str, run_id: str, goal: str,
+                     items: list) -> dict:
+    """注入落账：decision_injections 一行 + 每条决策 injected 审计，
+    出处可追溯（管理后台注入记录视图数据源）。"""
+    ensure_schema()
+    from . import owner_keys
+    canon = owner_keys.canonical_owner_id(owner_id)
+    injection_id = f"dinj_{uuid.uuid4().hex[:16]}"
+    slim = [{"decision_id": it["decision_id"], "title": it["title"],
+             "scene_label": it["scene_label"],
+             "status_label": it["status_label"],
+             "attribution_confidence": it["attribution_confidence"],
+             "valid_until": it["valid_until"], "flags": it["flags"],
+             "score": it.get("score"),
+             "provenance": it["provenance"]} for it in items]
+    c = db.conn()
+    try:
+        _ensure_injections_table(c)
+        c.execute(
+            "INSERT INTO decision_injections(id, owner_id, run_id,"
+            " goal_excerpt, decision_ids_json, items_json, created_at)"
+            " VALUES(?,?,?,?,?,?,?)",
+            (injection_id, canon, run_id, str(goal or "")[:300],
+             _dumps([it["decision_id"] for it in items]),
+             _dumps(slim), _now()))
+        c.commit()
+    finally:
+        c.close()
+    for it in items:
+        _audit(it["decision_id"], canon, "injected", "system",
+               {"run_id": run_id, "injection_id": injection_id,
+                "score": it.get("score"), "flags": it["flags"]})
+    return {"injection_id": injection_id, "count": len(items)}
+
+
+def list_injections(owner_id: str = None, limit: int = 100) -> list:
+    ensure_schema()
+    c = db.conn()
+    try:
+        _ensure_injections_table(c)
+        sql = "SELECT * FROM decision_injections"
+        params: list = []
+        if owner_id:
+            from . import owner_keys
+            frag, vals = owner_keys.owner_in_sql("owner_id", owner_id, c)
+            sql += f" WHERE {frag}"
+            params += vals
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        params.append(int(limit))
+        out = []
+        for r in c.execute(sql, params).fetchall():
+            d = {k: r[k] for k in r.keys()}
+            out.append({
+                "injection_id": d["id"], "owner_id": d["owner_id"],
+                "run_id": d["run_id"], "goal_excerpt": d["goal_excerpt"],
+                "decision_ids": _loads(d["decision_ids_json"], []),
+                "items": _loads(d["items_json"], []),
+                "count": len(_loads(d["decision_ids_json"], [])),
+                "created_at": d["created_at"],
+                "note": "历史决策参考注入记录（非证据）"})
+        return out
+    finally:
+        c.close()
 
 
 # ---------------------------------------------------------------- 存量回填

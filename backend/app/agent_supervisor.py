@@ -7049,10 +7049,15 @@ def _execute_run_impl(run_id: str) -> None:
         try:
             from . import agent_memory as _mem
             _recall = _mem.attach_recall_to_run(run)
-            if _recall.get("citations"):
+            if _recall.get("citations") or _recall.get("decision_citations"):
                 plan.scope = {**(plan.scope or {}),
-                              "memory_citations": _recall["citations"],
-                              "memory_conflicts": _recall.get("conflicts") or []}
+                              "memory_citations": _recall.get("citations") or [],
+                              "memory_conflicts": _recall.get("conflicts") or [],
+                              # M3 历史决策参考（非证据）注入段
+                              "decision_citations": _recall.get(
+                                  "decision_citations") or [],
+                              "decision_segment": _recall.get(
+                                  "decision_segment") or ""}
         except Exception:
             pass
         fresh_run = store.get_run(run_id) or run

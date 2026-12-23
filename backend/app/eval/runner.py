@@ -109,6 +109,9 @@ MODULE_MAP = {
     "eval/codex24.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
     "eval/deepeval_adapter.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
     "eval/nightly.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    # E4 失败归因模块：归因/回流候选影响评估口径，宁可多跑
+    "observability_attribution.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
+    "observability_attribution_router.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
     # Agent-first P2：协作/记忆/预算模块影响分析与客服口径，宁可多跑
     "agent_delegation.py": ["hotspot", "selection", "support", "analysis", "adversarial"],
     "agent_memory_rules.py": ["selection", "support", "analysis"],

@@ -17,6 +17,8 @@ import { DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingS
 // 客服政策库页（模块 C）：组件在 PolicyAdmin.tsx，此处最小接线导出；
 // AdminApp 增加 policies 路由与导航项后即可达（见模块汇报合并指令）。
 export { PolicyAdmin } from './PolicyAdmin';
+// E4 失败归因视图（AttributionPanel.tsx，白底默认），挂 LLM 配置页观测面板下
+import { AttributionPanel } from './AttributionPanel';
 
 function langfuseConfigured(): boolean | null {
   const value = healthInfo?.langfuse;
@@ -1230,6 +1232,9 @@ export function LlmConfig() {
             <p className="text-sm text-muted-foreground">{obsLoading ? '观测数据加载中…' : '观测数据暂未加载，可点击「刷新观测」。'}</p>
           )}
         </SectionCard>
+      </div>
+      <div className="mt-4 bg-white">
+        <AttributionPanel />
       </div>
     </PageShell>
   );

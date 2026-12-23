@@ -1,0 +1,159 @@
+{
+  "generated_at": "2026-12-23T06:45:22.152529+00:00",
+  "credits": 0,
+  "scope": "本地隔离栈真实代码路径（确定性），非试用栈、非模型真跑；种子为验收场景数据",
+  "admin_user_id": "1",
+  "register": {
+    "run_id": "run_07a78e74bfe1",
+    "artifact_id": "artifact_dea8944ebfc0405e",
+    "approval_id": "approval_a4bbe78518794006",
+    "execution_status": "succeeded",
+    "decision_id": "dec_7ac8caf0698d4742",
+    "owner_id": "1",
+    "scene": "listing",
+    "status": "pending_observation",
+    "expected_metrics": {
+      "expected_units": 100.0,
+      "expected_margin_rate": 0.3
+    }
+  },
+  "backfill_data_not_connected": {
+    "status": "pending_observation",
+    "data_status": "no_data",
+    "note": "经营数据无「宠物饮水机」销售记录，实际结果待回填（不编造）"
+  },
+  "backfill_verify": {
+    "status": "verified",
+    "attribution_confidence": 0.85,
+    "lesson": "上架决策：宠物饮水机：销量预期 100.0、实际 126（达标，实际销量≥预期 80% 达标）；毛利率预期 0.3、实际 0.34（达标，实际毛利率≥预期-5 个百分点达标），判定已验证（归因置信度 0.85）",
+    "checks": [
+      {
+        "metric": "销量",
+        "expected": 100.0,
+        "actual": 126,
+        "passed": true,
+        "basis": "实际销量≥预期 80% 达标"
+      },
+      {
+        "metric": "毛利率",
+        "expected": 0.3,
+        "actual": 0.34,
+        "passed": true,
+        "basis": "实际毛利率≥预期-5 个百分点达标"
+      }
+    ]
+  },
+  "reinject": {
+    "run_id": "run_m3_loop_next",
+    "decision_count": 1,
+    "memory_count": 1,
+    "prompt_excerpt": "【本轮任务】\n宠物饮水机再上架一款，销量预期怎么定\n\n【商家记忆（上下文，非证据）】\n以下是商家长期记忆：画像常驻项与本轮场景相关经验。记忆只作上下文参考，不进证据硬门，不得作为结论证据引用；结论仍须用工具取证并引用真实证据。与本轮取证冲突时以本轮真实数据为准并指出差异。\n- [成本] 宠物饮水机进价为 42元（出处：商家确认/纠正，2026-12-23）\n\n【历史决策参考（非证据）】\n以下是商家过往决策经实际结果验证的经验，仅作上下文参考，不进证据硬门，不得作为结论证据引用；本轮结论仍须用工具取证，与本轮真实数据冲突时以本轮数据为准并指出差异。\n- [上架·已验证] 上架决策：宠物饮水机（宠物饮水机）：上架决策：宠物饮水机：销量预期 100.0、实际 126（达标，实际销量≥预期 80% 达标）；毛利率预期 0.3、实际 0.34（达标，实际毛利率≥预期-5 个百分点达标），判定已验证（归因置信度 0.85）；销量 126、毛利率 34.0%；归因置信度 0.85；有效期至 2027-03-23；人工批准（出处：决策 dec_7ac8caf0698d4742，来源运行 run_07a78e74bfe1，2026-12-23）",
+    "injections": [
+      {
+        "injection_id": "dinj_32ef56c3ea534d6a",
+        "owner_id": "1",
+        "run_id": "run_m3_loop_next",
+        "goal_excerpt": "宠物饮水机再上架一款，销量预期怎么定",
+        "decision_ids": [
+          "dec_7ac8caf0698d4742"
+        ],
+        "items": [
+          {
+            "decision_id": "dec_7ac8caf0698d4742",
+            "title": "上架决策：宠物饮水机",
+            "scene_label": "上架",
+            "status_label": "已验证",
+            "attribution_confidence": 0.85,
+            "valid_until": "2027-03-23T06:45:25.699864+00:00",
+            "flags": [],
+            "score": 0.97,
+            "provenance": {
+              "run_id": "run_07a78e74bfe1",
+              "artifact_id": "artifact_dea8944ebfc0405e",
+              "approval_id": "approval_a4bbe78518794006",
+              "evidence_ids": [
+                "ev_m3_loop_1"
+              ],
+              "created_at": "2026-12-23T06:45:27.168863+00:00"
+            }
+          }
+        ],
+        "count": 1,
+        "created_at": "2026-12-23T06:45:28.588805+00:00",
+        "note": "历史决策参考注入记录（非证据）"
+      }
+    ]
+  },
+  "owner_migration": {
+    "dry_run_total_to_rewrite": 3,
+    "batch_id": "ownermig_7992ae58b52c",
+    "rewritten": 3,
+    "dual_read_check": "pass",
+    "tables": [
+      {
+        "table": "merchant_memories",
+        "status": "ok",
+        "scanned": 1,
+        "to_rewrite": 1,
+        "unmapped": []
+      },
+      {
+        "table": "memory_audit",
+        "status": "ok",
+        "scanned": 1,
+        "to_rewrite": 0,
+        "unmapped": []
+      },
+      {
+        "table": "decision_records",
+        "status": "ok",
+        "scanned": 1,
+        "to_rewrite": 0,
+        "unmapped": []
+      },
+      {
+        "table": "decision_audit",
+        "status": "ok",
+        "scanned": 4,
+        "to_rewrite": 0,
+        "unmapped": []
+      },
+      {
+        "table": "merchant_cost_configs",
+        "status": "ok",
+        "scanned": 1,
+        "to_rewrite": 0,
+        "unmapped": []
+      },
+      {
+        "table": "playbooks",
+        "status": "ok",
+        "scanned": 1,
+        "to_rewrite": 1,
+        "unmapped": []
+      },
+      {
+        "table": "cases",
+        "status": "ok",
+        "scanned": 1,
+        "to_rewrite": 1,
+        "unmapped": []
+      }
+    ],
+    "rollback_restored": 3,
+    "dual_read_after_rollback": true,
+    "re_migrated_rewritten": 3
+  },
+  "sweep": {
+    "checked": 0,
+    "verified": 0,
+    "falsified": 0,
+    "still_pending": 0,
+    "expired": 0,
+    "data_not_connected": 0,
+    "errors": 0,
+    "verified_expired": 0,
+    "injectable_now": 1,
+    "note": "观察窗口到期已回填；数据未连接者保持待观察并诚实标注；过期经验失效不删除；injectable_now 为当前可反哺注入的已验证经验数（全商家）"
+  }
+}

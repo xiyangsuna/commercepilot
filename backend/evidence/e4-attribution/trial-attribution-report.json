@@ -1,0 +1,1682 @@
+{
+  "generated_at": "2026-12-23T06:38:41.438432+00:00",
+  "caliber": "试用 PG 只读事务 SELECT；终态 codex 运行为分母；纯规则归因内存计算（与线上落表同一 attribute_signals）；模型未开启，零 credits，零写入试用库",
+  "terminal_codex_runs": 96,
+  "run_created_range": [
+    "2026-12-21T06:37:04.780484+00:00",
+    "2026-12-22T09:08:02.373178+00:00"
+  ],
+  "attributed_total": 80,
+  "distribution_all_stock": [
+    {
+      "category": "intent",
+      "label": "意图",
+      "count": 0,
+      "rate": 0.0
+    },
+    {
+      "category": "decomposition",
+      "label": "拆解",
+      "count": 3,
+      "rate": 0.0375
+    },
+    {
+      "category": "tool",
+      "label": "工具",
+      "count": 16,
+      "rate": 0.2
+    },
+    {
+      "category": "evidence",
+      "label": "证据",
+      "count": 10,
+      "rate": 0.125
+    },
+    {
+      "category": "conclusion",
+      "label": "结论",
+      "count": 51,
+      "rate": 0.6375
+    },
+    {
+      "category": "unknown",
+      "label": "未知",
+      "count": 0,
+      "rate": 0.0
+    }
+  ],
+  "tag_counts_all_stock": {
+    "approval_timeout": 51,
+    "evidence_gap": 28,
+    "delegate_unavailable": 8,
+    "approval_rejected": 11,
+    "budget_tripped": 2
+  },
+  "last_7d": {
+    "window_start": "2026-12-16T06:38:41.438432+00:00",
+    "attributed": 80,
+    "distribution": [
+      {
+        "category": "intent",
+        "label": "意图",
+        "count": 0,
+        "rate": 0.0
+      },
+      {
+        "category": "decomposition",
+        "label": "拆解",
+        "count": 3,
+        "rate": 0.0375
+      },
+      {
+        "category": "tool",
+        "label": "工具",
+        "count": 16,
+        "rate": 0.2
+      },
+      {
+        "category": "evidence",
+        "label": "证据",
+        "count": 10,
+        "rate": 0.125
+      },
+      {
+        "category": "conclusion",
+        "label": "结论",
+        "count": 51,
+        "rate": 0.6375
+      },
+      {
+        "category": "unknown",
+        "label": "未知",
+        "count": 0,
+        "rate": 0.0
+      }
+    ],
+    "tag_counts": {
+      "approval_timeout": 51,
+      "evidence_gap": 28,
+      "delegate_unavailable": 8,
+      "approval_rejected": 11,
+      "budget_tripped": 2
+    }
+  },
+  "candidates": {
+    "picked": 8,
+    "newly_written_to_eval_file": 8,
+    "file": "backend/eval/attribution_candidates.jsonl",
+    "items": [
+      {
+        "candidate_id": "attr-cand-9682aaac03dfa166",
+        "fingerprint": "9682aaac03dfa166",
+        "source_run_id": "run_ee16ffd1412d424e",
+        "category": "decomposition",
+        "category_label": "拆解",
+        "tags": [],
+        "goal": "猫砂现在值不值得做",
+        "expected": "拆解计划应通过校验并展开执行，失败时给出可恢复的计划修正",
+        "basis": "运行失败且无计划、工具与证据事件，疑似拆解/启动环节未展开",
+        "confidence": 0.6,
+        "run_status": "failed",
+        "result_quality": "partial",
+        "status": "pending_review",
+        "created_at": "2026-12-23T06:38:41.438432+00:00",
+        "source": "trial_stock_readonly_2026-12-23"
+      },
+      {
+        "candidate_id": "attr-cand-238ce0f7ba57bbd0",
+        "fingerprint": "238ce0f7ba57bbd0",
+        "source_run_id": "run_ffd75d5363e34a13",
+        "category": "tool",
+        "category_label": "工具",
+        "tags": [],
+        "goal": "猫砂现在值不值得做",
+        "expected": "工具/委托失败应被诊断并切换路线或给出行动卡，不静默终结",
+        "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+        "confidence": 0.85,
+        "run_status": "failed",
+        "result_quality": "not_applicable",
+        "status": "pending_review",
+        "created_at": "2026-12-23T06:38:41.438432+00:00",
+        "source": "trial_stock_readonly_2026-12-23"
+      },
+      {
+        "candidate_id": "attr-cand-89ea548f99c78910",
+        "fingerprint": "89ea548f99c78910",
+        "source_run_id": "run_566dd6ccc00f4113",
+        "category": "evidence",
+        "category_label": "证据",
+        "tags": [
+          "evidence_gap"
+        ],
+        "goal": "你好，你能做什么",
+        "expected": "证据不足时应补查/换源/标注缺口，结论质量与证据供给一致",
+        "basis": "工具已调用但无证据入账，证据供给/入账环节断裂",
+        "confidence": 0.75,
+        "run_status": "completed",
+        "result_quality": "partial",
+        "status": "pending_review",
+        "created_at": "2026-12-23T06:38:41.438432+00:00",
+        "source": "trial_stock_readonly_2026-12-23"
+      },
+      {
+        "candidate_id": "attr-cand-1d1b7694f03dc0d8",
+        "fingerprint": "1d1b7694f03dc0d8",
+        "source_run_id": "run_9fa59410dfee4ac8",
+        "category": "conclusion",
+        "category_label": "结论",
+        "tags": [
+          "approval_rejected",
+          "evidence_gap"
+        ],
+        "goal": "客户说快递三天没到怎么回",
+        "expected": "结论应引用已入账证据并收敛到 verified，或明确 partial 原因与下一步",
+        "basis": "结论/草稿被审批驳回，结论质量或口径未达商家预期",
+        "confidence": 0.8,
+        "run_status": "failed",
+        "result_quality": "partial",
+        "status": "pending_review",
+        "created_at": "2026-12-23T06:38:41.438432+00:00",
+        "source": "trial_stock_readonly_2026-12-23"
+      },
+      {
+        "candidate_id": "attr-cand-aae92ee37b7b21cd",
+        "fingerprint": "aae92ee37b7b21cd",
+        "source_run_id": "run_eb0c484cff064960",
+        "category": "tool",
+        "category_label": "工具",
+        "tags": [],
+        "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+        "expected": "工具/委托失败应被诊断并切换路线或给出行动卡，不静默终结",
+        "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+        "confidence": 0.85,
+        "run_status": "failed",
+        "result_quality": "not_applicable",
+        "status": "pending_review",
+        "created_at": "2026-12-23T06:38:41.438432+00:00",
+        "source": "trial_stock_readonly_2026-12-23"
+      },
+      {
+        "candidate_id": "attr-cand-a771b898ce84f6c0",
+        "fingerprint": "a771b898ce84f6c0",
+        "source_run_id": "run_0952e1833b204c6f",
+        "category": "tool",
+        "category_label": "工具",
+        "tags": [
+          "approval_rejected",
+          "approval_timeout",
+          "evidence_gap"
+        ],
+        "goal": "你好",
+        "expected": "工具/委托失败应被诊断并切换路线或给出行动卡，不静默终结",
+        "basis": "工具调用 1 次失败 1 次且无证据入账，工具环节断裂",
+        "confidence": 0.8,
+        "run_status": "completed",
+        "result_quality": "partial",
+        "status": "pending_review",
+        "created_at": "2026-12-23T06:38:41.438432+00:00",
+        "source": "trial_stock_readonly_2026-12-23"
+      },
+      {
+        "candidate_id": "attr-cand-5fd09f680c18c95e",
+        "fingerprint": "5fd09f680c18c95e",
+        "source_run_id": "run_14fd0180e9fa4098",
+        "category": "evidence",
+        "category_label": "证据",
+        "tags": [
+          "evidence_gap"
+        ],
+        "goal": "按上轮结论，一句话复述你的建议和依据的数字，不要重新查数据。",
+        "expected": "证据不足时应补查/换源/标注缺口，结论质量与证据供给一致",
+        "basis": "工具已调用但无证据入账，证据供给/入账环节断裂",
+        "confidence": 0.75,
+        "run_status": "completed",
+        "result_quality": "partial",
+        "status": "pending_review",
+        "created_at": "2026-12-23T06:38:41.438432+00:00",
+        "source": "trial_stock_readonly_2026-12-23"
+      },
+      {
+        "candidate_id": "attr-cand-139761d185d93117",
+        "fingerprint": "139761d185d93117",
+        "source_run_id": "run_a20f1e67e8d44750",
+        "category": "conclusion",
+        "category_label": "结论",
+        "tags": [
+          "approval_timeout"
+        ],
+        "goal": "帮我看看宠物喂食器值不值得做，给选品建议和利润测算，成本大概45元",
+        "expected": "结论应引用已入账证据并收敛到 verified，或明确 partial 原因与下一步",
+        "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+        "confidence": 0.65,
+        "run_status": "completed",
+        "result_quality": "partial",
+        "status": "pending_review",
+        "created_at": "2026-12-23T06:38:41.438432+00:00",
+        "source": "trial_stock_readonly_2026-12-23"
+      }
+    ]
+  },
+  "samples": [
+    {
+      "run_id": "run_ffd75d5363e34a13",
+      "created_at": "2026-12-21T06:37:04.780484+00:00",
+      "run_status": "failed",
+      "result_quality": "not_applicable",
+      "stop_reason": "execution_error: RpcError: thread/start 错误: {'code': -32603, 'message': 'error creating thread: Fatal error: Failed to initialize session: required MCP servers failed to initialize: delegate: Transpor",
+      "goal": "猫砂现在值不值得做",
+      "category": "tool",
+      "tags": [],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "运行failed"
+      ]
+    },
+    {
+      "run_id": "run_0babe03758674063",
+      "created_at": "2026-12-21T06:37:07.308109+00:00",
+      "run_status": "failed",
+      "result_quality": "not_applicable",
+      "stop_reason": "execution_error: RpcError: thread/start 错误: {'code': -32603, 'message': 'error creating thread: Fatal error: Failed to initialize session: required MCP servers failed to initialize: delegate: Transpor",
+      "goal": "你好，你能做什么",
+      "category": "tool",
+      "tags": [],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "运行failed"
+      ]
+    },
+    {
+      "run_id": "run_eb0c484cff064960",
+      "created_at": "2026-12-21T06:37:09.415944+00:00",
+      "run_status": "failed",
+      "result_quality": "not_applicable",
+      "stop_reason": "execution_error: RpcError: thread/start 错误: {'code': -32603, 'message': 'error creating thread: Fatal error: Failed to initialize session: required MCP servers failed to initialize: delegate: Transpor",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "tool",
+      "tags": [],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "运行failed"
+      ]
+    },
+    {
+      "run_id": "run_ee16ffd1412d424e",
+      "created_at": "2026-12-21T06:37:45.063688+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "turn_failed",
+      "goal": "猫砂现在值不值得做",
+      "category": "decomposition",
+      "tags": [],
+      "confidence": 0.6,
+      "basis": "运行失败且无计划、工具与证据事件，疑似拆解/启动环节未展开",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_2a6f9440c85c4e6a",
+      "created_at": "2026-12-21T06:37:53.283166+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "turn_failed",
+      "goal": "你好，你能做什么",
+      "category": "decomposition",
+      "tags": [],
+      "confidence": 0.6,
+      "basis": "运行失败且无计划、工具与证据事件，疑似拆解/启动环节未展开",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_23bee226db844e7e",
+      "created_at": "2026-12-21T06:38:01.449030+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "turn_failed",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "decomposition",
+      "tags": [],
+      "confidence": 0.6,
+      "basis": "运行失败且无计划、工具与证据事件，疑似拆解/启动环节未展开",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_467b820d8dea41e6",
+      "created_at": "2026-12-21T06:38:37.031145+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "猫砂现在值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_a821a6ab753d48b1",
+      "created_at": "2026-12-21T06:41:41.662290+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "你好，你能做什么",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_13c4347df7654a57",
+      "created_at": "2026-12-21T06:43:42.308151+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_21264cf692e04b6f",
+      "created_at": "2026-12-21T06:46:55.925415+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "delegate_failed",
+      "goal": "猫砂现在值不值得做",
+      "category": "tool",
+      "tags": [
+        "delegate_unavailable"
+      ],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_51366fbef1b5412a",
+      "created_at": "2026-12-21T06:49:44.489774+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "elicitation_decided",
+      "goal": "你好，你能做什么",
+      "category": "evidence",
+      "tags": [
+        "evidence_gap"
+      ],
+      "confidence": 0.7,
+      "basis": "结论声明证据缺口且未补齐，证据环节未闭环",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_cc72db5f421e4246",
+      "created_at": "2026-12-21T06:50:43.578951+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_3f1207a475a444ff",
+      "created_at": "2026-12-21T06:52:58.902412+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "猫砂现在值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_71ab67145f5e4fbb",
+      "created_at": "2026-12-21T06:56:45.219620+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "猫砂现在值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_22b27d22294b46ac",
+      "created_at": "2026-12-21T07:00:32.054706+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "delegate_failed",
+      "goal": "你好，你能做什么",
+      "category": "tool",
+      "tags": [
+        "delegate_unavailable"
+      ],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_afc1c0d3730947fa",
+      "created_at": "2026-12-21T07:00:38.754114+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "elicitation_decided",
+      "goal": "你好，你能做什么",
+      "category": "evidence",
+      "tags": [
+        "evidence_gap"
+      ],
+      "confidence": 0.7,
+      "basis": "结论声明证据缺口且未补齐，证据环节未闭环",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_4ab65a5f1e814fa4",
+      "created_at": "2026-12-21T09:28:57.268172+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "delegate_failed",
+      "goal": "你好，你能做什么",
+      "category": "tool",
+      "tags": [
+        "approval_timeout",
+        "delegate_unavailable"
+      ],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_d9301a9afbc84220",
+      "created_at": "2026-12-21T09:35:58.580366+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "delegate_failed",
+      "goal": "客户说快递三天没到怎么回",
+      "category": "tool",
+      "tags": [
+        "approval_rejected",
+        "delegate_unavailable"
+      ],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial",
+        "审批驳回",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_e65df8ea50824a53",
+      "created_at": "2026-12-21T09:42:08.338104+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "猫砂现在值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_f114f045bafc48b2",
+      "created_at": "2026-12-21T09:47:04.281048+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "delegate_failed",
+      "goal": "客户说快递三天没到怎么回",
+      "category": "tool",
+      "tags": [
+        "delegate_unavailable"
+      ],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_9fa59410dfee4ac8",
+      "created_at": "2026-12-21T09:50:49.530398+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "watchdog_stall",
+      "goal": "客户说快递三天没到怎么回",
+      "category": "conclusion",
+      "tags": [
+        "approval_rejected",
+        "evidence_gap"
+      ],
+      "confidence": 0.8,
+      "basis": "结论/草稿被审批驳回，结论质量或口径未达商家预期",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial",
+        "审批驳回"
+      ]
+    },
+    {
+      "run_id": "run_104fc028305c4809",
+      "created_at": "2026-12-21T09:51:59.065329+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "delegate_failed",
+      "goal": "客户说快递三天没到怎么回",
+      "category": "tool",
+      "tags": [
+        "approval_rejected",
+        "delegate_unavailable"
+      ],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial",
+        "审批驳回",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_2d500449a45b4de4",
+      "created_at": "2026-12-21T09:52:05.146272+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "draft_accept",
+      "goal": "客户说快递三天没到怎么回",
+      "category": "evidence",
+      "tags": [
+        "evidence_gap"
+      ],
+      "confidence": 0.7,
+      "basis": "结论声明证据缺口且未补齐，证据环节未闭环",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_9088e4beb8cd47ac",
+      "created_at": "2026-12-21T09:58:44.987789+00:00",
+      "run_status": "failed",
+      "result_quality": "not_applicable",
+      "stop_reason": "watchdog_stall",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "tool",
+      "tags": [],
+      "confidence": 0.55,
+      "basis": "运行静默停滞被看门狗终止，执行/工具环节挂起",
+      "eligibility_reasons": [
+        "运行failed"
+      ]
+    },
+    {
+      "run_id": "run_b0a80518e3e14aac",
+      "created_at": "2026-12-21T10:06:19.178462+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "猫砂现在值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_81921d61d9e84679",
+      "created_at": "2026-12-21T10:14:14.825812+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_28b23a9ad00148db",
+      "created_at": "2026-12-21T10:24:15.168532+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_declined",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_rejected",
+        "evidence_gap"
+      ],
+      "confidence": 0.8,
+      "basis": "结论/草稿被审批驳回，结论质量或口径未达商家预期",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "审批驳回",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_174c5f268f0344df",
+      "created_at": "2026-12-21T10:26:47.118403+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "猫砂现在值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_d057f5ccf46b48f9",
+      "created_at": "2026-12-21T10:29:00.421422+00:00",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "stop_reason": "delegate_failed",
+      "goal": "你好，你能做什么",
+      "category": "tool",
+      "tags": [
+        "delegate_unavailable"
+      ],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "运行failed",
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_798c52c6bf3243ef",
+      "created_at": "2026-12-21T10:32:54.927303+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_declined",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "tool",
+      "tags": [
+        "approval_rejected",
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.8,
+      "basis": "工具调用 1 次失败 1 次且无证据入账，工具环节断裂",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "幻觉率近似越阈",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_566dd6ccc00f4113",
+      "created_at": "2026-12-21T10:33:34.784300+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "completed",
+      "goal": "你好，你能做什么",
+      "category": "evidence",
+      "tags": [
+        "evidence_gap"
+      ],
+      "confidence": 0.75,
+      "basis": "工具已调用但无证据入账，证据供给/入账环节断裂",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "幻觉率近似越阈"
+      ]
+    },
+    {
+      "run_id": "run_a20f1e67e8d44750",
+      "created_at": "2026-12-21T12:32:32.396053+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我看看宠物喂食器值不值得做，给选品建议和利润测算，成本大概45元",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_9f58930a759a4b1a",
+      "created_at": "2026-12-21T12:35:48.782836+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "顾客投诉宠物饮水机漏水要求退款，帮我拟客服处理话术和工单建议",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_6ba3d0afe4c64b5c",
+      "created_at": "2026-12-21T12:37:58.537165+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我做今天的热点日报：宠物用品相关热点和选品机会",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_b845997b20674556",
+      "created_at": "2026-12-21T12:40:16.629088+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_6aa09487792f4f1b",
+      "created_at": "2026-12-21T12:42:41.106523+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "顾客投诉宠物饮水机漏水要求退款，帮我拟客服处理话术和工单建议",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_07d95e9d96624b07",
+      "created_at": "2026-12-21T12:44:41.404871+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_989d6b8834c24a4a",
+      "created_at": "2026-12-21T12:45:29.777852+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我做经营复盘：看看最近订单、库存和退款情况，给改进建议",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_1d8d725ff16341e6",
+      "created_at": "2026-12-21T12:48:31.935586+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我分析冷门品类：宠物殡葬纪念品值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_dba5e2807e0f4ca5",
+      "created_at": "2026-12-21T12:54:32.941304+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我看看车载香薰值不值得做，我还没确定成本",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_1361afb30d854400",
+      "created_at": "2026-12-21T12:58:18.694200+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我分析数据稀疏的品类：左撇子专用鼠标垫的市场机会",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_93dfe127a81e4483",
+      "created_at": "2026-12-21T13:01:28.093768+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我给宠物喂食器写上架物料：标题、卖点、详情页文案草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_583d03694b89476f",
+      "created_at": "2026-12-21T13:04:10.751586+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我给一款新的宠物饮水机写上架文案，我还没定价",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_12827e4e819542f9",
+      "created_at": "2026-12-21T13:07:20.526690+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我优化车载香薰的商品标题和主图卖点文案",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_978b11b854c74f3e",
+      "created_at": "2026-12-21T13:09:39.413341+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我给冷门产品宠物殡葬骨灰盒写上架物料草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_07633a7558b44187",
+      "created_at": "2026-12-21T13:12:08.090567+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我生成宠物喂食器的上架物料并给出定价建议，成本45元",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_e7842b6f2424468b",
+      "created_at": "2026-12-21T13:14:18.841528+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我生成客服回复草稿：顾客问宠物喂食器保修多久、能不能退换货",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_366e7743222844e2",
+      "created_at": "2026-12-21T13:15:48.275829+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "顾客问车载香薰味道太浓怎么办，帮我写客服回复",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_5d5a0794914c4561",
+      "created_at": "2026-12-21T13:17:42.007854+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我处理一条差评：顾客说宠物喂食器卡粮，写安抚回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_590ef3e193c64c3d",
+      "created_at": "2026-12-21T13:19:54.049480+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "顾客咨询宠物殡葬服务流程和价格，帮我拟客服回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_3f06bb4084d149b2",
+      "created_at": "2026-12-21T13:21:13.360228+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我看看最近汽车用品有什么热点趋势",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_22d0ac62d47d4c53",
+      "created_at": "2026-12-21T13:23:09.477583+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我做热点日报并挑出值得跟进的品类机会",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_38180469a236418e",
+      "created_at": "2026-12-21T13:25:35.663916+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我分析最近冷门品类左撇子用品有没有热点机会",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_c60a0d650c9a4115",
+      "created_at": "2026-12-21T13:27:35.492075+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我复盘最近的退款和售后情况，找出主要问题",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_2d586e8e8700487f",
+      "created_at": "2026-12-21T13:29:54.000500+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我看看库存情况，哪些 SKU 快缺货了，给补货建议",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_94afa07ed795473a",
+      "created_at": "2026-12-21T13:33:09.332905+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我做一次综合经营复盘：销售、库存、客服问题一起分析",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_827dfbfb77ed46e7",
+      "created_at": "2026-12-21T13:36:12.690622+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "帮我复盘宠物用品类目的经营情况并给下一步动作",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_b187d8ab302d4e7e",
+      "created_at": "2026-12-21T13:39:16.841587+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "顾客咨询宠物殡葬服务流程和价格，帮我拟客服回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_cd917394b1374e24",
+      "created_at": "2026-12-21T13:40:50.794100+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "budget_exceeded",
+      "goal": "猫砂现在值不值得做",
+      "category": "evidence",
+      "tags": [
+        "budget_tripped",
+        "evidence_gap"
+      ],
+      "confidence": 0.7,
+      "basis": "预算熔断且证据未取齐，取证环节未完成",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "预算熔断",
+        "幻觉率近似越阈"
+      ]
+    },
+    {
+      "run_id": "run_14b0a95fd2884f4d",
+      "created_at": "2026-12-21T13:40:59.710052+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "completed",
+      "goal": "你好，你能做什么",
+      "category": "evidence",
+      "tags": [
+        "evidence_gap"
+      ],
+      "confidence": 0.75,
+      "basis": "工具已调用但无证据入账，证据供给/入账环节断裂",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "幻觉率近似越阈"
+      ]
+    },
+    {
+      "run_id": "run_6c5cfc0b88584da8",
+      "created_at": "2026-12-21T13:41:40.956585+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "budget_exceeded",
+      "goal": "你好，你能做什么",
+      "category": "evidence",
+      "tags": [
+        "budget_tripped",
+        "evidence_gap"
+      ],
+      "confidence": 0.75,
+      "basis": "工具已调用但无证据入账，证据供给/入账环节断裂",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "预算熔断",
+        "幻觉率近似越阈"
+      ]
+    },
+    {
+      "run_id": "run_fa05439946aa40e0",
+      "created_at": "2026-12-21T13:42:12.341481+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "猫砂现在值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_a72f2a5d48564171",
+      "created_at": "2026-12-21T13:47:30.018226+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "猫砂现在值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_ea625865779b4685",
+      "created_at": "2026-12-21T13:51:09.556086+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_90bd34a46af24542",
+      "created_at": "2026-12-21T13:52:45.369825+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "delegate_unavailable",
+      "goal": "你好，你能做什么",
+      "category": "tool",
+      "tags": [
+        "evidence_gap",
+        "delegate_unavailable"
+      ],
+      "confidence": 0.85,
+      "basis": "委托通道不可用或执行异常，工具链未正常跑通",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "幻觉率近似越阈"
+      ]
+    },
+    {
+      "run_id": "run_1dd5104d29e444f3",
+      "created_at": "2026-12-21T13:52:54.726639+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "猫砂现在值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_cadd2106ecf8481d",
+      "created_at": "2026-12-21T13:55:04.832287+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_declined",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_rejected",
+        "evidence_gap"
+      ],
+      "confidence": 0.8,
+      "basis": "结论/草稿被审批驳回，结论质量或口径未达商家预期",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "审批驳回",
+        "幻觉率近似越阈",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_78c3ff598bde4adc",
+      "created_at": "2026-12-21T13:57:07.662740+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_declined",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "tool",
+      "tags": [
+        "approval_rejected",
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.8,
+      "basis": "工具调用 1 次失败 1 次且无证据入账，工具环节断裂",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "幻觉率近似越阈",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_ec031910cc674b30",
+      "created_at": "2026-12-21T13:57:35.557540+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "completed",
+      "goal": "你好，你能做什么",
+      "category": "evidence",
+      "tags": [
+        "evidence_gap"
+      ],
+      "confidence": 0.75,
+      "basis": "工具已调用但无证据入账，证据供给/入账环节断裂",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "幻觉率近似越阈"
+      ]
+    },
+    {
+      "run_id": "run_20d93b972738496f",
+      "created_at": "2026-12-21T14:03:44.476161+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_declined",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_rejected",
+        "evidence_gap"
+      ],
+      "confidence": 0.8,
+      "basis": "结论/草稿被审批驳回，结论质量或口径未达商家预期",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "审批驳回",
+        "幻觉率近似越阈",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_7ff0a55cb58f4ce8",
+      "created_at": "2026-12-21T14:06:25.555261+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_declined",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_rejected",
+        "evidence_gap"
+      ],
+      "confidence": 0.8,
+      "basis": "结论/草稿被审批驳回，结论质量或口径未达商家预期",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "审批驳回",
+        "幻觉率近似越阈",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_d55a2fb52b5d4e9f",
+      "created_at": "2026-12-21T15:55:16.749873+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "猫砂现在值不值得做",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_c270cddd46834f23",
+      "created_at": "2026-12-21T15:59:33.437360+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "客户说快递三天没到，怎么回？请给出回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_5666d0adad6f4b8b",
+      "created_at": "2026-12-22T01:09:48.481968+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_declined",
+      "goal": "你好，你能做什么",
+      "category": "tool",
+      "tags": [
+        "approval_rejected",
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.8,
+      "basis": "工具调用 1 次失败 1 次且无证据入账，工具环节断裂",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "幻觉率近似越阈",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_0952e1833b204c6f",
+      "created_at": "2026-12-22T01:16:13.973170+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_declined",
+      "goal": "你好",
+      "category": "tool",
+      "tags": [
+        "approval_rejected",
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.8,
+      "basis": "工具调用 1 次失败 1 次且无证据入账，工具环节断裂",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "幻觉率近似越阈",
+        "工具错误率越阈"
+      ]
+    },
+    {
+      "run_id": "run_957062fcfa4e4ba1",
+      "created_at": "2026-12-22T01:27:27.958836+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "有一位顾客说收到的商品有划痕要求退款，帮我拟一条客服回复草稿",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_506e444690f842e3",
+      "created_at": "2026-12-22T01:29:55.222249+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "复盘一下最近的经营情况，给出结论和下一步建议",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_5538b066f635449d",
+      "created_at": "2026-12-22T08:58:40.067364+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "approval_timeout",
+      "goal": "客户问快递三天没更新很着急，帮我起草一句客服回复草稿待我审批，不要直接发送。",
+      "category": "conclusion",
+      "tags": [
+        "approval_timeout",
+        "evidence_gap"
+      ],
+      "confidence": 0.65,
+      "basis": "结论/草稿已产出但审批超时未决（非取证失败），质量停留在 partial",
+      "eligibility_reasons": [
+        "结论质量 partial"
+      ]
+    },
+    {
+      "run_id": "run_14fd0180e9fa4098",
+      "created_at": "2026-12-22T09:07:05.884721+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "completed",
+      "goal": "按上轮结论，一句话复述你的建议和依据的数字，不要重新查数据。",
+      "category": "evidence",
+      "tags": [
+        "evidence_gap"
+      ],
+      "confidence": 0.75,
+      "basis": "工具已调用但无证据入账，证据供给/入账环节断裂",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "幻觉率近似越阈"
+      ]
+    },
+    {
+      "run_id": "run_33f42019704d4c31",
+      "created_at": "2026-12-22T09:08:02.373178+00:00",
+      "run_status": "completed",
+      "result_quality": "partial",
+      "stop_reason": "completed",
+      "goal": "按上轮结论，一句话复述你的建议和依据的数字，不要重新查数据。",
+      "category": "evidence",
+      "tags": [
+        "evidence_gap"
+      ],
+      "confidence": 0.75,
+      "basis": "工具已调用但无证据入账，证据供给/入账环节断裂",
+      "eligibility_reasons": [
+        "结论质量 partial",
+        "幻觉率近似越阈"
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Brain, CalendarClock, CheckCircle2, History, Loader2, Pencil,
-  RefreshCw, Scale, Trash2, TriangleAlert, XCircle,
+  RefreshCw, Scale, Sparkles, Trash2, TriangleAlert, Users, XCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,6 +48,25 @@ interface Memory {
   created_at: string;
 }
 
+interface InjectionItem {
+  decision_id: string; title: string; scene_label: string;
+  status_label: string; attribution_confidence?: number | null;
+  valid_until?: string; flags: string[];
+  provenance: { run_id?: string | null; created_at?: string };
+}
+interface Injection {
+  injection_id: string; run_id?: string | null; goal_excerpt: string;
+  count: number; items: InjectionItem[]; created_at: string;
+}
+interface OwnerMigrationReport {
+  dry_run: boolean; batch_id?: string | null;
+  default_merchant_id?: string | null; total_to_rewrite: number;
+  rewritten?: number;
+  tables: { table: string; scanned: number; to_rewrite: number;
+    unmapped: { owner: string; rows: number }[] }[];
+  dual_read_check?: { status: string; note: string };
+  note: string;
+}
 interface AuditItem {
   id: string; decision_id?: string | null; action: string; actor: string;
   created_at: string;
@@ -81,7 +100,7 @@ const METRIC_LABELS: Record<string, string> = {
 const AUDIT_LABELS: Record<string, string> = {
   registered: '决策登记', outcome_backfilled: '结果回填',
   corrected: '人工纠正', deleted: '删除', expired: '过期失效',
-  legacy_backfill: '存量链接回填',
+  legacy_backfill: '存量链接回填', injected: '经验注入',
 };
 
 function fmtDate(v?: string | null): string {
@@ -98,11 +117,13 @@ function shortId(v?: string | null): string {
 }
 
 export default function DecisionMemoryAdmin() {
-  const [tab, setTab] = useState<'decisions' | 'memories' | 'audit'>('decisions');
+  const [tab, setTab] = useState<'decisions' | 'memories' | 'injections' | 'owner' | 'audit'>('decisions');
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [memories, setMemories] = useState<Memory[]>([]);
   const [audit, setAudit] = useState<AuditItem[]>([]);
+  const [injections, setInjections] = useState<Injection[]>([]);
+  const [ownerReport, setOwnerReport] = useState<OwnerMigrationReport | null>(null);
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -119,15 +140,17 @@ export default function DecisionMemoryAdmin() {
     setError('');
     try {
       const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : '';
-      const [dec, mem, aud] = await Promise.all([
+      const [dec, mem, aud, inj] = await Promise.all([
         call<{ decisions: Decision[]; stats: Stats }>(`/api/admin/decisions${qs}`),
         call<{ memories: Memory[] }>('/api/admin/agent/memories'),
         call<{ audit: AuditItem[] }>('/api/admin/decisions/audit?limit=50'),
+        call<{ injections: Injection[] }>('/api/admin/decisions/injections?limit=50'),
       ]);
       setDecisions(dec.decisions);
       setStats(dec.stats);
       setMemories(mem.memories);
       setAudit(aud.audit);
+      setInjections(inj.injections);
     } catch (err) {
       setError(friendlyError(err, '决策与记忆数据加载失败'));
     } finally {
@@ -167,6 +190,14 @@ export default function DecisionMemoryAdmin() {
       + `${r.summary.linked_run_rows} 行（${r.summary.link_rate != null
         ? `${Math.round(r.summary.link_rate * 100)}%` : '—'}），歧义未猜测`);
   }, '存量回填已完成');
+
+  const ownerMigration = (dryRun: boolean) => act(
+    dryRun ? 'owner-dry' : 'owner-run', async () => {
+      const r = await call<OwnerMigrationReport>(
+        '/api/admin/decisions/owner-migration',
+        { method: 'POST', body: JSON.stringify({ dry_run: dryRun }) });
+      setOwnerReport(r);
+    }, dryRun ? 'owner 迁移预览已生成（未落库）' : 'owner 键迁移已执行，双读校验见报告');
 
   return (
     <PageShell
@@ -212,13 +243,30 @@ export default function DecisionMemoryAdmin() {
         </div>
       )}
       {stats && <p className="text-xs text-muted-foreground">{stats.note}</p>}
+      {stats && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm">
+          <span className="font-medium">决策状态分布</span>
+          {(['待观察', '已验证', '已证伪', '已过期'] as const).map((label) => (
+            <Badge key={label} variant={label === '已验证' ? 'success'
+              : label === '已证伪' ? 'destructive'
+              : label === '待观察' ? 'warning' : 'muted'}>
+              {label} {stats.by_status[label] ?? 0}
+            </Badge>
+          ))}
+          <span className="text-muted-foreground">
+            仅已验证且未过期经验反哺注入，证伪/过期零注入；本页已注入 {injections.length} 轮
+          </span>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
-        {([['decisions', '决策记录'], ['memories', '商家记忆'], ['audit', '审计留痕']] as const)
+        {([['decisions', '决策记录'], ['memories', '商家记忆'], ['injections', '注入记录'], ['owner', 'owner 键统一'], ['audit', '审计留痕']] as const)
           .map(([key, label]) => (
             <Button key={key} size="sm" variant={tab === key ? 'default' : 'outline'}
               onClick={() => setTab(key)}>
               {key === 'memories' && <Brain className="h-4 w-4" />}
+              {key === 'injections' && <Sparkles className="h-4 w-4" />}
+              {key === 'owner' && <Users className="h-4 w-4" />}
               {label}
             </Button>
           ))}
@@ -445,6 +493,103 @@ export default function DecisionMemoryAdmin() {
             ))}
           </div>
         )
+      )}
+
+      {tab === 'injections' && (
+        injections.length === 0 && !loading ? (
+          <EmptyState title="暂无注入记录"
+            description="新任务开始时，已验证且未过期的历史决策经验会作为「历史决策参考（非证据）」注入上下文，每轮注入在此留痕可追溯。" />
+        ) : (
+          <div className="space-y-3">
+            {injections.map((inj) => (
+              <Card key={inj.injection_id} className="bg-white">
+                <CardContent className="space-y-2 py-4 text-sm">
+                  <p className="flex flex-wrap items-center gap-2">
+                    <Badge variant="info">注入 {inj.count} 条经验</Badge>
+                    <span className="font-medium">{inj.goal_excerpt || '（无目标摘录）'}</span>
+                  </p>
+                  <p className="text-muted-foreground">
+                    运行 {shortId(inj.run_id)} · {fmtDate(inj.created_at)}
+                    {' · '}历史决策参考（非证据），结论仍须真实数据源取证
+                  </p>
+                  {inj.items.map((it) => (
+                    <p key={it.decision_id} className="flex flex-wrap items-center gap-2">
+                      <Badge variant="success">{it.scene_label}·{it.status_label}</Badge>
+                      <span>{it.title}</span>
+                      {it.attribution_confidence != null && (
+                        <span className="text-muted-foreground">
+                          置信度 {Math.round(it.attribution_confidence * 100)}%
+                        </span>
+                      )}
+                      <span className="text-muted-foreground">
+                        有效期至 {fmtDate(it.valid_until)}
+                      </span>
+                      {it.flags.map((f) => (
+                        <Badge key={f} variant="warning">{f}</Badge>
+                      ))}
+                      <span className="text-muted-foreground">
+                        出处决策 {shortId(it.decision_id)}
+                        {it.provenance.run_id && ` · 来源运行 ${shortId(it.provenance.run_id)}`}
+                      </span>
+                    </p>
+                  ))}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )
+      )}
+
+      {tab === 'owner' && (
+        <Card className="bg-white">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">owner 键统一（users.id）</CardTitle>
+            <CardDescription>
+              记忆/决策 owner 三口径（users.id / username / operator 缺省）统一为
+              users.id：username 映射、operator 归默认商家、未知文本保留原值防串户；
+              成本配置/打法/案例补 owner_id，存量归默认商家。先预览再执行，
+              执行逐行快照可按批次回滚，双读校验计数一致才算通过。
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" disabled={busy === 'owner-dry'}
+                onClick={() => void ownerMigration(true)}>
+                {busy === 'owner-dry' && <Loader2 className="h-4 w-4 animate-spin" />}
+                预览迁移（不落库）
+              </Button>
+              <Button size="sm" disabled={busy === 'owner-run'}
+                onClick={() => void ownerMigration(false)}>
+                {busy === 'owner-run' && <Loader2 className="h-4 w-4 animate-spin" />}
+                执行迁移
+              </Button>
+            </div>
+            {ownerReport && (
+              <div className="space-y-2 rounded-lg border bg-white p-3">
+                <p>
+                  {ownerReport.dry_run ? '预览' : '已执行'}：待改写/已改写{' '}
+                  <strong>{ownerReport.rewritten ?? ownerReport.total_to_rewrite}</strong> 行
+                  {ownerReport.default_merchant_id
+                    && ` · 默认商家 users.id=${ownerReport.default_merchant_id}`}
+                  {ownerReport.batch_id && ` · 批次 ${ownerReport.batch_id}（可回滚）`}
+                </p>
+                {ownerReport.tables.map((t) => (
+                  <p key={t.table} className="text-muted-foreground">
+                    {t.table}：扫描 {t.scanned} 行，改写 {t.to_rewrite} 行
+                    {t.unmapped.length > 0
+                      && `，未映射 ${t.unmapped.map((u) => `${u.owner}×${u.rows}`).join('、')}（保留原值防串户）`}
+                  </p>
+                ))}
+                {ownerReport.dual_read_check && (
+                  <p>双读校验：{ownerReport.dual_read_check.status === 'pass'
+                    ? '通过（迁移前后每商家行数一致）'
+                    : ownerReport.dual_read_check.note}</p>
+                )}
+                <p className="text-muted-foreground">{ownerReport.note}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {tab === 'audit' && (

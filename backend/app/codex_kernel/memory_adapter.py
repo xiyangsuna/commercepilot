@@ -22,6 +22,8 @@ from __future__ import annotations
 
 CORE_LIMIT = 8
 SCENE_K = 5
+DECISION_LIMIT = 5
+DECISION_SEGMENT_MAX_CHARS = 1600
 SCENE_CATEGORIES = ("decision", "rejected", "conclusion")
 MEMORY_SEGMENT_MAX_CHARS = 1800
 THREAD_SEGMENT_MAX_CHARS = 2600
@@ -174,6 +176,24 @@ def build_run_prompt(run: dict, continuity: dict | None = None,
                 "冲突时以本轮真实数据为准并指出差异。\n"
                 + "\n".join(lines))
             parts.append(segment[:MEMORY_SEGMENT_MAX_CHARS])
+        # M3 反哺注入：已验证决策经验（历史决策参考，非证据），
+        # 防污染在 decision_records 召回层（证伪/过期零注入、
+        # auto/纠正降权标注、条数上限）；失败隔离不阻断记忆段。
+        decision_items, decision_segment = [], ""
+        try:
+            from .. import decision_records as dr
+            decision_items = dr.recall_experiences_for_injection(
+                owner_id, goal, limit=DECISION_LIMIT)
+            if decision_items:
+                decision_segment = dr.format_experience_segment(
+                    decision_items)[:DECISION_SEGMENT_MAX_CHARS]
+                if emit:
+                    dr.record_injection(owner_id, run_id, goal,
+                                        decision_items)
+        except Exception:
+            decision_items, decision_segment = [], ""
+        if decision_segment:
+            parts.append(decision_segment)
         if thread_segment:
             parts.append(thread_segment)
         prompt = "\n\n".join(parts)
@@ -187,6 +207,8 @@ def build_run_prompt(run: dict, continuity: dict | None = None,
             _emit(run_id, "memory.recalled", {
             "memory_citations": citations,
             "count": len(citations),
+            "decision_citations": decision_items,
+            "decision_count": len(decision_items),
             "core_count": len(core),
             "scene_count": len(citations) - len(core),
             "summary": summary,
@@ -194,21 +216,28 @@ def build_run_prompt(run: dict, continuity: dict | None = None,
             "vector_status": scene.get("vector_status"),
             "quality_scope": "context_not_evidence",
             "continuity": continuity,
-            "note": "已注入商家长期记忆（上下文，非证据）" if citations
+            "note": ("已注入商家长期记忆"
+                     + (f"与 {len(decision_items)} 条历史决策参考"
+                        if decision_items else "")
+                     + "（上下文，非证据）") if citations or decision_items
                     else "暂无商家记忆，本轮无注入（诚实空状态）"})
         if conflicts and emit:
             _emit(run_id, "memory.conflict",
                   {"conflicts": conflicts, "resolution": "冲突以最新记忆为准"})
         return {"prompt": prompt, "context_segment": context_segment,
                 "citations": citations,
+                "decision_citations": decision_items,
+                "decision_count": len(decision_items),
                 "recall_method": scene.get("recall_method"),
                 "vector_status": scene.get("vector_status"),
                 "continuity": continuity,
-                "memory_count": len(citations), "injected": bool(citations)}
+                "memory_count": len(citations),
+                "injected": bool(citations or decision_items)}
     except Exception as exc:
         if emit:
             _emit(run_id, "memory.recalled", {
             "memory_citations": [], "count": 0,
+            "decision_citations": [], "decision_count": 0,
             "summary": "记忆注入失败，已降级为仅任务目标执行",
             "quality_scope": "context_not_evidence",
             "continuity": continuity,
@@ -217,7 +246,8 @@ def build_run_prompt(run: dict, continuity: dict | None = None,
         return {"prompt": goal, "context_segment": "",
                 "citations": [], "recall_method": None,
                 "vector_status": "adapter_error", "continuity": continuity,
-                "memory_count": 0, "injected": False}
+                "memory_count": 0, "decision_citations": [],
+                "decision_count": 0, "injected": False}
 
 
 def _emit(run_id: str, etype: str, payload: dict) -> None:
