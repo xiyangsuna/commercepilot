@@ -1593,7 +1593,7 @@ function noteIdOfEvent(event: { event_id: string; seq: number; type: string }): 
 }
 
 const NOTE_EVENT_TYPES = new Set([
-  'decider.decision', 'memory.recalled', 'memory.conflict',
+  'decider.decision', 'memory.recalled', 'memory.conflict', 'memory.sedimented',
   'tool.routed', 'tool.args_repaired', 'tool.result_compressed',
   'tool.budget_allocated', 'tool.parallel_started', 'tool.retry',
   'assumption.verified', 'watchdog.triggered', 'watchdog.recovered',
@@ -2261,7 +2261,7 @@ const NON_PART_EVENT_TYPES = new Set([
   'budget.updated', 'message.status', 'plan.phase', 'run.heartbeat',
   'tool.progress', 'tool.retry', 'tool.routed', 'tool.args_repaired',
   'tool.result_compressed', 'tool.budget_allocated', 'tool.parallel_started',
-  'decider.decision', 'memory.recalled', 'memory.conflict', 'assumption.verified',
+  'decider.decision', 'memory.recalled', 'memory.conflict', 'memory.sedimented', 'assumption.verified',
   'watchdog.triggered', 'watchdog.recovered', 'approval.timeout',
   'session_grant.created', 'session_grant.revoked', 'session_grant.used',
 ]);

@@ -45,6 +45,28 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
   [docs/codex-workbench-p1e-integration-plan.md](docs/codex-workbench-p1e-integration-plan.md)，
   截图 `docs/screenshots/v27-p1e-integration/`。
 
+- **Agent 测评观测接 Codex 默认路径（E1，2026-12-22 已实施）**：
+  每一次 Codex 运行都可回放、可打分、可归因——终态 run 事件消费为本地
+  trace span 树 + scores + 五指标（成功率/幻觉率近似/延迟 P50·P95/
+  结构化校验失败率/单次成本）双写，`agent_evidence.data_time` 新鲜度
+  列与 `v_run_cost` 成本统一视图补齐，观测失败隔离不阻塞主链路；
+  Langfuse 有 key 终态上报、无 key 本地落盘并诚实标注未连通。
+  试用栈已有 run 离线回放（零 credits）实测：观测覆盖率 **90/90 =
+  100%**、证据 `data_time` 6535/6535 = 100%、credits/verified 3.9059；
+  管理后台观测面板（`GET /api/observability/panel`，admin-only）可见。
+  证据 `backend/evidence/e1-codex-observability/`，设计与实施记录见
+  [docs/design-eval-observability-and-memory-2026-12-22.md](docs/design-eval-observability-and-memory-2026-12-22.md)。
+- **Agent 个人记忆接 Codex 默认路径（M1，2026-12-22 已实施）**：
+  决策记忆闭环第一期——商家记忆召回注入（core 常驻+场景相关、每条带
+  出处、明示为上下文非证据）、thread 连续性（resume 优先+摘要与近
+  2 轮注入）、终结沉淀（verified 结论/驳回/编辑信号落库带
+  `source_run_id` 与置信度，auto 审批不沉淀偏好）；向量召回真启用
+  （fastembed bge-small-zh-v1.5 + pgvector 余弦融合关键词，语义查询
+  实测首位命中否决记忆 score 0.6809）。真实三例（选品/客服/复盘）
+  每例注入 13 条、沉淀落库，选品结论显式使用记忆进价并标注待确认；
+  credits 全程 33.237（含缺陷复验，如实记录）。证据
+  `backend/evidence/codex-memory-m1/`。本轮全量测试数字为本地真实
+  PG 分片实测、**待 CI 口径确认**（不冒充 CI 实测）：本地真实 PG（15434 独立库）四分片 -n 2 首跑 1,966 passed / 16 skipped / 2 failed / 4 errors，6 个失败/错误均为并发 DDL 竞态与观测轮询线程死锁（本批放大），修复（ensure 进程锁+竞态重试、测试关轮询）后 6/6 复跑通过，修正口径 1,972 passed / 16 skipped / 0 failed。
 - **Codex 式工作台 + Freefall 集成（2026-12-16）**：工作台重做为
   Codex 式两栏（线程边栏+对话流，成果抽屉），基于 assistant-ui 原语；
   Thread/Turn 多轮续跑、运行中 steer 插话（实测生效 206ms）、协作式

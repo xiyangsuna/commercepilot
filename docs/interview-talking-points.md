@@ -10,6 +10,13 @@
 > 轮次；数字速查为最新口径。
 > 口径纪律不变：跑过的说跑过，pipeline-ready 明说，未接通的明说
 > needs_key，绝不夸大。
+> E1+M1 轮（2026-12-22 已实施，待 CI 口径）：测评观测与个人记忆双亮点
+> 接 Codex 默认路径——观测覆盖率回放 90/90=100%、credits/verified 3.9059
+> （`backend/evidence/e1-codex-observability/`）；记忆真实三例每例注入
+> 13 条、沉淀落库、向量召回实测首位命中否决记忆 0.6809，credits 全程
+> 33.237（`backend/evidence/codex-memory-m1/`）。本轮全量测试为本地真实
+> PG 分片实测 本地真实 PG（15434 独立库）四分片 -n 2 首跑 1,966 passed / 16 skipped / 2 failed / 4 errors，6 个失败/错误均为并发 DDL 竞态与观测轮询线程死锁（本批放大），修复（ensure 进程锁+竞态重试、测试关轮询）后 6/6 复跑通过，修正口径 1,972 passed / 16 skipped / 0 failed，**待 CI 确认后才更新 CI 口径数字**，
+> 上方 CI #113 数字仍为最近已确认 CI 口径。
 
 ## 30 秒开场（背这一段）
 

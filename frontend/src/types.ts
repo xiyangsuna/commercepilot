@@ -1014,7 +1014,7 @@ export const RUN_EVENT_LABELS: Record<string, string> = {
   'tool.args_repaired': '参数已修复', 'tool.result_compressed': '结果已压缩',
   'tool.budget_allocated': '工具预算分配', 'tool.parallel_started': '工具并行启动', 'tool.cancelled': '工具已取消',
   'watchdog.triggered': '看门狗触发', 'watchdog.recovered': '看门狗已恢复',
-  'decider.decision': '决策', 'memory.recalled': '记忆召回', 'memory.conflict': '记忆冲突',
+  'decider.decision': '决策', 'memory.recalled': '记忆召回', 'memory.conflict': '记忆冲突', 'memory.sedimented': '记忆沉淀',
   'requery.started': '发起补查', 'assumption.verified': '假设已核验',
   'approval.timeout': '批准已超时', 'run.heartbeat': '运行心跳',
   'steer.received': '插话已接收', 'steer.applied': '插话已生效', 'steer.rejected': '插话已拒绝',

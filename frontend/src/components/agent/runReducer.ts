@@ -2047,11 +2047,14 @@ function applyEvent(state: RunViewState, event: RunEvent): RunViewState {
       break;
     }
     case 'memory.recalled':
-    case 'memory.conflict': {
+    case 'memory.conflict':
+    case 'memory.sedimented': {
       const count = typeof p.count === 'number' ? p.count : (Array.isArray(p.memories) ? p.memories.length : null);
       const label = event.type === 'memory.recalled'
-        ? `已召回商家记忆${count != null ? ` ${count} 条` : ''}`
-        : '记忆冲突已识别，按最新事实处理';
+        ? `已召回商家记忆${count != null ? ` ${count} 条` : ''}（上下文，非证据）`
+        : event.type === 'memory.sedimented'
+          ? `记忆沉淀${typeof p.written_count === 'number' ? ` ${p.written_count} 条` : ''}`
+          : '记忆冲突已识别，按最新事实处理';
       next = {
         ...next,
         activityNotes: pushActivityNote(state, {

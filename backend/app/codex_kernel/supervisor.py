@@ -487,15 +487,39 @@ class CodexSupervisor:
         client = self.get_or_start(ctx.owner_id)
         if not client.health_probe(timeout=5):
             client = self.get_or_start(ctx.owner_id)
-        th = client.thread_start(
-            config_render.scratch_for(ctx.owner_id),
-            DEVELOPER_INSTRUCTIONS, timeout=120)
-        thread_id = (th.get("thread") or {}).get("id") or ""
+        # M1 记忆接 Codex：thread resume 优先（同 CP 线程上一轮
+        # codex_thread_id），失败回退新建并诚实标注；prompt 组装
+        # 注入商家记忆（core 常驻+场景召回，带出处，上下文非证据）
+        # 与线程上下文（摘要+近 2 轮），落 memory.recalled 事件。
+        from . import memory_adapter
+        continuity = {"mode": "new_thread"}
+        thread_id = ""
+        prev_thread = memory_adapter.previous_codex_thread_id(
+            str(run.get("task_id") or ""), exclude_run_id=run_id)
+        if prev_thread:
+            try:
+                th = client.thread_resume(
+                    prev_thread,
+                    config_render.scratch_for(ctx.owner_id),
+                    DEVELOPER_INSTRUCTIONS, timeout=60)
+                thread_id = (th.get("thread") or {}).get("id") or prev_thread
+                continuity = {"mode": "resumed",
+                              "resumed_thread_id": thread_id}
+            except Exception as exc:
+                continuity = {"mode": "resume_failed_new_thread",
+                              "resume_error":
+                              f"{type(exc).__name__}: {str(exc)[:160]}"}
+                thread_id = ""
+        if not thread_id:
+            th = client.thread_start(
+                config_render.scratch_for(ctx.owner_id),
+                DEVELOPER_INSTRUCTIONS, timeout=120)
+            thread_id = (th.get("thread") or {}).get("id") or ""
         ctx.state.thread_id = thread_id
         engine_switch.update_run_map(
             run_id, codex_thread_id=thread_id,
             codex_home=config_render.codex_home_for(ctx.owner_id))
-        prompt = run.get("goal") or ""
+        prompt = memory_adapter.build_run_prompt(run, continuity)["prompt"]
         ctx.state.started_mono = time.monotonic()
         t0 = time.monotonic()
         turn_res = client.turn_start(thread_id, prompt, timeout=120)
@@ -600,12 +624,26 @@ class CodexSupervisor:
         except Exception:
             pass
         goal = run.get("goal") or ""
-        return (
+        correction = (
             "Critic 打回：上一版结论引用了证据账本中不存在的 "
             f"evidence_ref（{'、'.join(result['invalid_refs']) or '内容护栏未过'}），"
             "该引用无效。请重做结论：只引用已入账的 [evidence_id]，"
-            "证据不足时先用工具补查再下结论，引用不存在的证据不得再出现。\n"
+            "证据不足时先用工具补查再下结论，引用不存在的证据不得再出现。"
+            "复述上轮结论/商家记忆时标注来源即可，不得把上轮或记忆中"
+            "的引用当作本轮账本证据。\n"
             f"原任务：{goal}")
+        # M1：重做委托是新会话，须带回记忆/线程上下文段，否则追问类
+        # 任务重做时丢失上轮结论（2026-12-22 真跑实测）
+        try:
+            from . import memory_adapter
+            ctx_segment = memory_adapter.build_run_prompt(
+                run, {"mode": "critic_redo"}, emit=False
+            ).get("context_segment") or ""
+            if ctx_segment:
+                correction = f"{correction}\n\n{ctx_segment}"
+        except Exception:
+            pass
+        return correction
 
     def _run_redo_turn(self, ctx: _TurnCtx, client, thread_id: str,
                        correction: str) -> None:
@@ -854,6 +892,7 @@ class CodexSupervisor:
                     "budget_tripped": budget_tripped,
                     "delegate_unavailable": delegate_unavailable,
                     "cited_valid": cited_valid,
+                    "conclusion": conclusion,
                     "evidence_count": len(evidence_ids)}
         if budget_tripped:
             # 预算缰绳硬停收尾（P1c）：partial + 预算说明，不悬空
@@ -1034,7 +1073,13 @@ class CodexSupervisor:
             ctx, "waiting_approval" if pending_approvals else "completed")
 
     def _record_terminal(self, ctx: _TurnCtx, terminal_state: str) -> None:
-        """成本账本终态回填 + 护城河状态回收（P1c）。"""
+        """成本账本终态回填 + 护城河状态回收（P1c）+ M1 记忆沉淀判定。
+
+        沉淀在全部终态路径统一触发（completed/waiting_approval/
+        interrupted/failed）：verified 结论与审批信号经门槛写入，
+        partial 不沉淀为事实；失败不改变终态。草稿决定后的二次
+        沉淀由 codex_kernel_router 钩子补（驳回信号在决定后才有）。
+        """
         try:
             from . import cost_ledger, moat
             p1c = getattr(ctx, "_p1c", {}) or {}
@@ -1048,6 +1093,16 @@ class CodexSupervisor:
                 budget_tripped=bool(p1c.get("budget_tripped")),
                 budget_trip_kind=reins.trip_kind,
                 result_quality=str(p1c.get("quality") or ""),
+                terminal_state=terminal_state)
+        except Exception:
+            pass
+        try:
+            from . import memory_adapter
+            p1c = getattr(ctx, "_p1c", {}) or {}
+            memory_adapter.sediment_run(
+                ctx.run_id, quality=str(p1c.get("quality") or ""),
+                conclusion=str(p1c.get("conclusion") or ""),
+                evidence_ids=p1c.get("cited_valid") or [],
                 terminal_state=terminal_state)
         except Exception:
             pass
@@ -1178,6 +1233,13 @@ class CodexSupervisor:
                 pass
         engine_switch.update_run_map(ctx.run_id, status="failed",
                                      terminal_state="failed")
+        # M1 沉淀判定（failed 结论不沉淀为事实，审批信号照常判定）
+        try:
+            from . import memory_adapter
+            memory_adapter.sediment_run(ctx.run_id, quality="failed",
+                                        terminal_state="failed")
+        except Exception:
+            pass
 
     def _compute_metrics(self, run_id: str,
                          state: RunEventState) -> dict:

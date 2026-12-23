@@ -256,6 +256,23 @@ def _turn_scoped_items(items) -> list:
     return items[last_user + 1:] if last_user >= 0 else items
 
 
+def _goal_and_context(user_text: str) -> tuple[str, str]:
+    """M1 prompt 分段：【本轮任务】段供意图分类（记忆/线程上下文段
+    的关键词不得污染路由，如记忆里出现「退款」误路由客服）；上下文
+    段原文附到委托任务，委托模型可见记忆与上轮摘录。无标记时
+    全文即任务（旧 prompt 兼容）。"""
+    t = user_text or ""
+    marker = "【本轮任务】"
+    if marker not in t:
+        return t, ""
+    rest = t.split(marker, 1)[1].lstrip("\n")
+    # 任务段到下一个【…】段首为止
+    idx = rest.find("\n【")
+    if idx < 0:
+        return rest.strip(), ""
+    return rest[:idx].strip(), rest[idx:].strip()
+
+
 def plan_turn(body: dict, run_id: str = "") -> tuple[str, object]:
     """路由决策（纯逻辑，单测对象）。返回 (kind, payload)。"""
     items = body.get("input") or []
@@ -282,17 +299,21 @@ def plan_turn(body: dict, run_id: str = "") -> tuple[str, object]:
     if delegate_calls >= MAX_DELEGATE_PER_TURN:
         _emit_guardrail(run_id, "delegate_limit", f"calls={delegate_calls}")
         return ("final", "本轮委托次数已达上限，已诚实收尾。")
+    goal_text, context_text = _goal_and_context(user_text)
     if "update_plan" not in called:
-        intent, steps, _task = classify_intent(user_text)
+        intent, steps, _task = classify_intent(goal_text)
         return ("plan", (intent, steps))
     t = _find_tool(tools, "delegate_qoder")
     if not t:
         return ("final", "delegate_qoder 工具不可见，Qoder 挂靠通道未接通，"
                 "已诚实收尾（请检查 MCP delegate server 状态）。")
-    intent, _steps, task = classify_intent(user_text)
+    intent, _steps, task = classify_intent(goal_text)
     marker = f"[run_id={run_id}]" if run_id else ""
     from ..mcp_servers import registry as _reg
-    domain = _reg.domain_for_task(task + " " + user_text)
+    # 域判定只看任务段（上下文段关键词不污染工具域）
+    domain = _reg.domain_for_task(task + " " + goal_text)
+    if context_text:
+        task = f"{task}\n\n{context_text}"
     return ("delegate_call", (t, {
         "task": task,
         "context": (f"经 Codex 内核 turn 委托；结论须引用证据。"

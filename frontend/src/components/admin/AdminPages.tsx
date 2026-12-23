@@ -1041,7 +1041,20 @@ export function LlmConfig() {
   const [llmError, setLlmError] = useState('');
   const [chainHealth, setChainHealth] = useState<import('../../api').ChainHealthResult | null>(null);
   const [chainChecking, setChainChecking] = useState(false);
+  const [obsPanel, setObsPanel] = useState<import('../../api').ObservabilityPanel | null>(null);
+  const [obsLoading, setObsLoading] = useState(false);
   const langfuse = langfuseConfigured();
+
+  const loadObsPanel = useCallback(async () => {
+    setObsLoading(true);
+    try {
+      setObsPanel(await api.observabilityPanel());
+    } catch {
+      // 面板接口失败时保留上次数据，页面不抛原始异常。
+    } finally {
+      setObsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     void api.evalReport().then(setEvalReport).catch(() => setEvalReport(null));
@@ -1049,7 +1062,8 @@ export function LlmConfig() {
       .then(setLlmStatus)
       .catch((err) => setLlmError(friendlyError(err, 'LLM 状态加载失败')));
     void api.chainHealth().then(setChainHealth).catch(() => setChainHealth(null));
-  }, []);
+    void loadObsPanel();
+  }, [loadObsPanel]);
 
   const runChainCheck = async () => {
     setChainChecking(true);
@@ -1164,6 +1178,56 @@ export function LlmConfig() {
             ]} />
           ) : (
             <p className="text-sm text-muted-foreground">自检结果暂未加载，可点击「立即复检」探活。</p>
+          )}
+        </SectionCard>
+      </div>
+      <div className="mt-4">
+        <SectionCard
+          title="Codex 运行观测面板"
+          description="默认引擎每次运行可回放、可打分：观测覆盖率、五指标、成本与证据新鲜度（本地双写，Langfuse 未连通时本地完整）"
+          extra={<Button size="sm" variant="outline" disabled={obsLoading} onClick={() => void loadObsPanel()}>{obsLoading ? '刷新中…' : '刷新观测'}</Button>}
+        >
+          {obsPanel ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <MetricCard title="观测覆盖率" value={obsPanel.coverage.coverage_rate == null ? '暂无终态运行' : percent(obsPanel.coverage.coverage_rate)} hint={`已观测 ${obsPanel.coverage.coverage_label} 个终态运行${obsPanel.coverage.unobserved_runs ? `，未观测 ${obsPanel.coverage.unobserved_runs} 个` : ''}`} tone={obsPanel.coverage.coverage_rate === 1 ? 'success' : 'warning'} />
+                <MetricCard title="成功率 / 幻觉率近似" value={`${percent(obsPanel.five_metrics.success_rate)} / ${percent(obsPanel.five_metrics.hallucination_rate_approx)}`} hint={`近 ${obsPanel.five_metrics.runs} 个已观测运行聚合；幻觉率为无引用断言占比（近似）`} />
+                <MetricCard title="每 verified 成本" value={obsPanel.cost.credits_per_verified == null ? '暂无 verified' : `${obsPanel.cost.credits_per_verified} credits`} hint={`累计 ${obsPanel.cost.total_credits} credits · verified ${obsPanel.cost.verified_runs} 个 · ${obsPanel.cost.cny_note}`} />
+                <MetricCard title="证据新鲜度" value={percent(obsPanel.evidence_freshness.data_time_coverage)} hint={`data_time 覆盖 ${obsPanel.evidence_freshness.with_data_time}/${obsPanel.evidence_freshness.total} 条 · 超 ${obsPanel.evidence_freshness.stale_hours} 小时 ${obsPanel.evidence_freshness.stale_count} 条`} tone={obsPanel.evidence_freshness.data_time_coverage === 1 ? 'success' : 'warning'} />
+              </div>
+              <DescriptionList columns={2} className="mt-4" items={[
+                { label: 'Langfuse 状态', value: obsPanel.langfuse.connection_label },
+                { label: '后台观测轮询', value: obsPanel.poller.running ? `运行中（每 ${obsPanel.poller.interval_s} 秒离线消费）` : obsPanel.poller.enabled ? '未运行（打开本页已同步追赶）' : '已关闭（打开本页同步追赶）' },
+                { label: '延迟 P50 / P95', value: `${obsPanel.five_metrics.latency_p50_ms ?? '—'}ms / ${obsPanel.five_metrics.latency_p95_ms ?? '—'}ms` },
+                { label: '结构化校验失败率', value: percent(obsPanel.five_metrics.structured_validation_failure_rate) },
+              ]} />
+              {obsPanel.recent_runs.length > 0 ? (
+                <div className="mt-4">
+                  <p className="mb-2 text-sm font-medium">最近运行观测明细</p>
+                  <DataTable
+                    enableSearch={false}
+                    pageSize={10}
+                    data={obsPanel.recent_runs}
+                    getRowId={(row) => row.run_id}
+                    totalLabel="个运行"
+                    columns={[
+                      { accessorKey: 'run_id_short', header: '运行', cell: ({ row }) => <span className="font-medium">{row.original.run_id_short}</span> },
+                      { accessorKey: 'run_status', header: '状态', size: 110, cell: ({ row }) => row.original.run_status },
+                      { accessorKey: 'result_quality', header: '质量', size: 90, cell: ({ row }) => row.original.result_quality === 'verified' ? <Badge variant="success">verified</Badge> : row.original.result_quality ? <Badge variant="warning">{row.original.result_quality}</Badge> : '—' },
+                      { accessorKey: 'credits', header: 'credits', size: 90, cell: ({ row }) => row.original.credits },
+                      { accessorKey: 'evidence_count', header: '证据', size: 70, cell: ({ row }) => row.original.evidence_count },
+                      { accessorKey: 'trace_event_count', header: '轨迹/分数', size: 100, cell: ({ row }) => `${row.original.trace_event_count} / ${row.original.score_count}` },
+                      { accessorKey: 'langfuse_label', header: 'Langfuse', size: 150, cell: ({ row }) => row.original.langfuse_label },
+                      { accessorKey: 'observed_at', header: '观测时间', size: 160, cell: ({ row }) => fmtTime(row.original.observed_at) },
+                    ]}
+                  />
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-muted-foreground">暂无已观测的 Codex 运行；任务到达终态后将自动进入观测（本地轨迹与分数双写）。</p>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">{obsLoading ? '观测数据加载中…' : '观测数据暂未加载，可点击「刷新观测」。'}</p>
           )}
         </SectionCard>
       </div>

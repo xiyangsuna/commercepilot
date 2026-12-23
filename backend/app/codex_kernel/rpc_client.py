@@ -216,6 +216,18 @@ class CodexRpcClient:
             "sandbox": "read-only",
             "developerInstructions": developer_instructions}, timeout=timeout)
 
+    def thread_resume(self, thread_id: str, cwd: str,
+                      developer_instructions: str,
+                      timeout: float = 60) -> dict:
+        """thread/resume（M1 thread 连续性）：复用上一轮 Codex thread；
+        线程不存在/rollout 丢失时抛 RpcError，调用方回退 thread/start
+        并诚实标注。参数形状对齐 schemas ThreadResumeParams。"""
+        return self.request("thread/resume", {
+            "threadId": thread_id, "cwd": cwd,
+            "approvalPolicy": "on-request", "sandbox": "read-only",
+            "developerInstructions": developer_instructions},
+            timeout=timeout)
+
     def thread_read(self, thread_id: str, timeout: float = 30) -> dict:
         return self.request("thread/read",
                             {"threadId": thread_id, "includeTurns": True},

@@ -9,10 +9,12 @@ threadId↔run_id 单一事实源）。
 from __future__ import annotations
 
 import os
+import threading
 import uuid
 from datetime import datetime, timezone
 
 _SCHEMA_READY = False
+_SCHEMA_LOCK = threading.Lock()  # 并发 ensure 防 PG DDL 竞态（E1 集成修复）
 
 
 def _now() -> str:
@@ -20,6 +22,11 @@ def _now() -> str:
 
 
 def ensure_schema() -> None:
+    with _SCHEMA_LOCK:
+        _ensure_schema_locked()
+
+
+def _ensure_schema_locked() -> None:
     global _SCHEMA_READY
     from .. import db
     if _SCHEMA_READY:
@@ -40,6 +47,15 @@ def ensure_schema() -> None:
             c.close()
     c = db.conn()
     try:
+        _exec_ddl(c)
+        c.commit()
+        _SCHEMA_READY = True
+    finally:
+        c.close()
+
+
+def _exec_ddl(c) -> None:
+    try:
         c.executescript("""
         CREATE TABLE IF NOT EXISTS codex_run_map(
             run_id TEXT PRIMARY KEY, task_id TEXT, owner_id TEXT,
@@ -59,10 +75,33 @@ def ensure_schema() -> None:
         CREATE INDEX IF NOT EXISTS idx_codex_run_map_owner
             ON codex_run_map(owner_id, updated_at);
         """)
-        c.commit()
-        _SCHEMA_READY = True
-    finally:
-        c.close()
+    except Exception as exc:  # 跨进程并发建表竞态：回滚后重试一次
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        if "already exists" not in str(exc).lower() \
+                and "duplicate" not in str(exc).lower():
+            raise
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS codex_run_map(
+            run_id TEXT PRIMARY KEY, task_id TEXT, owner_id TEXT,
+            engine TEXT, codex_home TEXT, codex_thread_id TEXT,
+            codex_turn_id TEXT, status TEXT, credits REAL DEFAULT 0,
+            first_content_s REAL, max_silence_s REAL,
+            terminal_state TEXT, created_at TEXT, updated_at TEXT);
+        CREATE TABLE IF NOT EXISTS codex_approval_decisions(
+            idem_key TEXT PRIMARY KEY, run_id TEXT, elicitation_id TEXT,
+            approval_id TEXT, decision TEXT, decided_by TEXT,
+            created_at TEXT);
+        CREATE TABLE IF NOT EXISTS codex_mcp_toggles(
+            server TEXT PRIMARY KEY, enabled INTEGER DEFAULT 1,
+            updated_at TEXT);
+        CREATE INDEX IF NOT EXISTS idx_codex_run_map_thread
+            ON codex_run_map(codex_thread_id);
+        CREATE INDEX IF NOT EXISTS idx_codex_run_map_owner
+            ON codex_run_map(owner_id, updated_at);
+        """)
 
 
 def codex_enabled() -> bool:

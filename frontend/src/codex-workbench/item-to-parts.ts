@@ -345,6 +345,27 @@ export function applyEvent(prev: RunState, ev: PgEvent): RunState {
       }
       break;
     }
+    case 'memory.recalled': {
+      // M1 记忆注入可见：条数 + 条目摘要（友好文案，零裸 JSON）；
+      // 零条诚实标注不伪造注入。记忆为上下文非证据。
+      const count = asNum(p.count) ?? 0;
+      const summary = asStr(p.summary);
+      const text = count > 0
+        ? `已引用商家记忆 ${count} 条（上下文，非证据）${summary ? `：${summary}` : ''}`
+        : '暂无商家记忆，本轮无记忆注入';
+      state = { ...state, blocks: upsertBlock(state.blocks, { kind: 'notice', id: `mem-recall-${ev.seq}`, tone: 'info', text }) };
+      break;
+    }
+    case 'memory.sedimented': {
+      const summary = asStr(p.summary);
+      if (summary) {
+        state = { ...state, blocks: upsertBlock(state.blocks, { kind: 'notice', id: `mem-sediment-${ev.seq}`, tone: 'info', text: `记忆沉淀：${summary}` }) };
+      }
+      break;
+    }
+    case 'memory.conflict':
+      state = { ...state, blocks: upsertBlock(state.blocks, { kind: 'notice', id: `mem-conflict-${ev.seq}`, tone: 'warn', text: '记忆冲突已识别，按最新事实处理' }) };
+      break;
     case 'gap_recovered':
       state = { ...state, blocks: upsertBlock(state.blocks, { kind: 'notice', id: `gap-${ev.seq}`, tone: 'gap', text: '连接已恢复，缺口事件已补齐' }) };
       break;

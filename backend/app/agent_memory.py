@@ -235,14 +235,17 @@ def write_memory(owner_id: str, category: str, content: str, *,
             "category": category, "mem_key": mem_key}
 
 
-def _index_vector(memory_id: str, content: str):
+def _index_vector(memory_id: str, content: str) -> bool:
+    """记忆向量索引（M1 真启用）：knowledge.embed_text 复用 fastembed
+    bge-small-zh-v1.5；非 PG / embedding 不可用返回 False（诚实降级，
+    召回走关键词并如实标注 recall_method）。"""
     if not is_postgres():
-        return
+        return False
     try:
         from .services import knowledge
-        vec = knowledge.embed_text(content) if hasattr(knowledge, "embed_text") else None
+        vec = knowledge.embed_text(content)
         if not vec:
-            return
+            return False
         literal = "[" + ",".join(f"{float(x):.6f}" for x in vec) + "]"
         c = db.conn()
         try:
@@ -255,8 +258,76 @@ def _index_vector(memory_id: str, content: str):
             c.commit()
         finally:
             c.close()
+        return True
     except Exception:
-        pass
+        return False
+
+
+def backfill_memory_vectors(owner_id: str, limit: int = 200) -> dict:
+    """存量 active 记忆向量惰性回填：缺向量或内容哈希漂移的逐条补索引。
+    返回 {checked, indexed, vector_status}，不可用时明示原因不伪造。"""
+    ensure_schema()
+    if not is_postgres():
+        return {"checked": 0, "indexed": 0, "vector_status": "not_postgres"}
+    mems = list_memories(owner_id, status="active", limit=500)
+    c = db.conn()
+    try:
+        rows = c.execute(
+            "SELECT memory_id, content_hash FROM merchant_memory_vectors").fetchall()
+        have = {r[0]: r[1] for r in rows}
+    except Exception:
+        have = {}
+    finally:
+        c.close()
+    todo = [m for m in mems
+            if have.get(m["id"]) != hashlib.sha256(
+                m["content"].encode()).hexdigest()][:max(1, int(limit))]
+    indexed = 0
+    for m in todo:
+        if _index_vector(m["id"], m["content"]):
+            indexed += 1
+        else:
+            return {"checked": len(todo), "indexed": indexed,
+                    "vector_status": "embedding_unavailable"}
+    return {"checked": len(todo), "indexed": indexed,
+            "vector_status": "used" if mems else "no_memories"}
+
+
+# 向量路单独召回下限：bge-small-zh 余弦基线偏高。2026-12-22 实测
+# 「便宜货走量行不行」vs 否决低毛利记忆 0.615、vs 客服话术 0.467、
+# vs 成本参数 0.535；0.55 起才算语义相关单独入选，低于此只作融合加分。
+VECTOR_MIN_COS = 0.55
+VECTOR_FUSION_WEIGHT = 0.6
+
+
+def _vector_scores(owner_id: str, query: str, mems: list):
+    """pgvector 余弦分 {memory_id: cos} + 状态。先回填缺失向量再查，
+    任一步不可用返回 ({}, 原因)，绝不冒充向量召回。"""
+    if not is_postgres():
+        return {}, "not_postgres"
+    if not query or not mems:
+        return {}, "no_query" if not query else "no_memories"
+    try:
+        from .services import knowledge
+        qvec = knowledge.embed_text(query, is_query=True)
+        if not qvec:
+            return {}, "embedding_unavailable"
+        backfill_memory_vectors(owner_id)
+        literal = "[" + ",".join(f"{float(x):.6f}" for x in qvec) + "]"
+        ids = [m["id"] for m in mems]
+        marks = ",".join("?" for _ in ids)
+        c = db.conn()
+        try:
+            rows = c.execute(
+                "SELECT memory_id, 1 - (embedding <=> ?::vector) AS cos"
+                f" FROM merchant_memory_vectors WHERE memory_id IN ({marks})",
+                [literal] + ids).fetchall()
+        finally:
+            c.close()
+        scores = {r[0]: round(float(r[1]), 4) for r in rows}
+        return scores, ("used" if scores else "no_vectors")
+    except Exception:
+        return {}, "vector_query_failed"
 
 
 def _row(r) -> dict:
@@ -395,16 +466,33 @@ def recall(owner_id: str, query: str, k: int = 5, *, categories=None, run_id: st
     if categories:
         mems = [m for m in mems if m["category"] in categories]
     q_terms = _terms(query)
-    scored = [(m, _score(q_terms, m)) for m in mems]
-    scored = [(m, s) for m, s in scored if s > 0 or not query]
+    # M1 向量路真启用：PG+embedding 可用时 pgvector 余弦与关键词
+    # 2-gram 融合（score = kw + 0.6*max(0, cos-0.30)），向量单独
+    # 入选下限 VECTOR_MIN_COS；不可用诚实降级，recall_method 按
+    # 实测路径标注（旧口径 "+pgvector_indexed" 名不副实，已修正）。
+    vec_scores, vector_status = _vector_scores(owner_id, query, mems)
+    scored = []
+    for m in mems:
+        kw = _score(q_terms, m)
+        cos = vec_scores.get(m["id"])
+        fused = kw + (VECTOR_FUSION_WEIGHT * max(0.0, cos - 0.30)
+                      if cos is not None else 0.0)
+        if not query or kw > 0 or (cos is not None and cos >= VECTOR_MIN_COS):
+            scored.append((m, round(fused, 4), kw, cos))
     scored.sort(key=lambda x: x[1], reverse=True)
     top = scored[:max(1, int(k))]
     citations = []
-    for m, s in top:
+    for m, s, kw, cos in top:
+        matched_by = ("vector+keyword" if cos is not None and kw > 0
+                      else "vector" if cos is not None and cos >= VECTOR_MIN_COS
+                      else "keyword")
         citations.append({
             "memory_id": m["id"], "category": m["category"],
             "category_label": m["category_label"], "content": m["content"],
             "value": m["value"], "score": s,
+            "keyword_score": kw, "vector_score": cos,
+            "matched_by": matched_by,
+            "confidence": m.get("confidence"),
             "source_run_id": m["source_run_id"],
             "source_thread_id": m["source_thread_id"],
             "source_kind": m["source_kind"], "created_at": m["created_at"],
@@ -434,20 +522,41 @@ def recall(owner_id: str, query: str, k: int = 5, *, categories=None, run_id: st
         _audit(None, owner_id, "recall", "agent",
                {"run_id": run_id, "query": str(query)[:200],
                 "memory_ids": [x["memory_id"] for x in citations], "conflicts": len(conflicts)})
-        c = db.conn()
-        try:
-            c.execute(
-                "INSERT INTO run_memory_citations(run_id, citations_json, conflicts_json, created_at)"
-                " VALUES(?,?,?,?) ON CONFLICT(run_id) DO UPDATE SET"
-                " citations_json=excluded.citations_json, conflicts_json=excluded.conflicts_json,"
-                " created_at=excluded.created_at",
-                (run_id, _dumps(citations), _dumps(conflicts), _now()))
-            c.commit()
-        finally:
-            c.close()
+        save_run_citations(run_id, citations, conflicts)
+    recall_method = ("vector_hybrid+core_boost" if vector_status == "used"
+                     else "keyword_bigram+core_boost")
     return {"citations": citations, "conflicts": conflicts,
-            "recall_method": "keyword_bigram+core_boost" + ("+pgvector_indexed" if is_postgres() else ""),
+            "recall_method": recall_method,
+            "vector_status": vector_status,
             "query": query}
+
+
+def core_memories(owner_id: str, limit: int = 8) -> list:
+    """core 画像常驻集（类目/成本/偏好 active，按类目+新近排序截断）：
+    Codex 注入段常驻部分，不依赖与本轮目标的关键词命中。"""
+    ensure_schema()
+    mems = [m for m in list_memories(owner_id, status="active", limit=500)
+            if m["category"] in CORE_CATEGORIES]
+    order = {c: i for i, c in enumerate(CORE_CATEGORIES)}
+    # 稳定排序只调类目序，同类目内保持 list_memories 的 created_at DESC
+    mems.sort(key=lambda m: order.get(m["category"], 9))
+    return mems[:max(1, int(limit))]
+
+
+def save_run_citations(run_id: str, citations: list, conflicts: list) -> None:
+    """run 记忆引用落库（Codex 适配层合并 core 常驻+场景召回后调用）。"""
+    ensure_schema()
+    c = db.conn()
+    try:
+        c.execute(
+            "INSERT INTO run_memory_citations(run_id, citations_json, conflicts_json, created_at)"
+            " VALUES(?,?,?,?) ON CONFLICT(run_id) DO UPDATE SET"
+            " citations_json=excluded.citations_json, conflicts_json=excluded.conflicts_json,"
+            " created_at=excluded.created_at",
+            (run_id, _dumps(citations), _dumps(conflicts), _now()))
+        c.commit()
+    finally:
+        c.close()
 
 
 def citations_for_run(run_id: str) -> dict:
@@ -473,7 +582,13 @@ def attach_recall_to_run(run: dict) -> dict:
         if result["citations"]:
             agent_events.emit(run_id, "memory.recalled",
                               {"memory_citations": result["citations"],
+                               "count": len(result["citations"]),
+                               "summary": "；".join(
+                                   f"[{c['category_label']}] {c['content'][:40]}"
+                                   for c in result["citations"][:5]),
                                "recall_method": result["recall_method"],
+                               "vector_status": result.get("vector_status"),
+                               "quality_scope": "context_not_evidence",
                                "note": "已引用商家长期记忆（上下文，非证据）"},
                               agent_role="Memory")
         if result["conflicts"]:
@@ -489,13 +604,27 @@ _COST_RE = re.compile(
     r"(进价|成本|采购价|出厂价|物流费|运费|平台佣金|佣金率|毛利率|毛利|退货率|广告费率|包装费|人工成本)"
     r"\s*(?:为|是|:|：|=)?\s*(\d+(?:\.\d+)?)\s*(元|%|％)?")
 _PREF_RE = re.compile(r"(偏好|优先|不要|避免|只做|只卖|不做|倾向于|希望|要求)")
+# verified 结论提取用强偏好标记：结论里的「优先处理…」是行动建议，
+# 不是商家偏好（2026-12-22 M1 真跑实测污染，收紧口径）
+_PREF_STRONG_RE = re.compile(r"(偏好|不要|避免|只做|只卖|倾向于)")
 _REJECT_RE = re.compile(r"(否决|不做|放弃|排除|不考虑|淘汰)")
 _DECISION_RE = re.compile(r"(决定|选定|采用|定为|确定为|最终选择)")
 _CATEGORY_RE = re.compile(r"(类目|品类|主营|经营)\s*(?:为|是|:|：)?\s*([^\s，。；,;]{2,20})")
+_EV_REF_RE = re.compile(r"\[ev_[0-9a-fA-F]+\]")
+_HEADING_RE = re.compile(
+    r"^(结论|缺口与风险|缺口|风险|依据|草稿全文|改进动作|三条改进动作)\s*[:：]")
+
+
+def clean_memory_text(text: str) -> str:
+    """记忆文本清洗：去证据引用标记与 markdown 强调，防上轮 ev_ref
+    被当作本轮账本引用（Critic 打回链）与裸标记污染记忆。"""
+    t = _EV_REF_RE.sub("", str(text or ""))
+    t = t.replace("**", "").replace("`", "")
+    return re.sub(r"\s+", " ", t).strip()
 
 
 def extract_candidates(text: str, *, source_kind: str = "verified", evidence_ids=None) -> list:
-    text = str(text or "")
+    text = clean_memory_text(text)
     out = []
     for m in _COST_RE.finditer(text):
         param, num, unit = m.group(1), m.group(2), m.group(3) or ""
@@ -503,24 +632,30 @@ def extract_candidates(text: str, *, source_kind: str = "verified", evidence_ids
                     "value": {"key": param, "amount": float(num), "unit": unit},
                     "source_kind": source_kind, "evidence_ids": evidence_ids,
                     "basis": "结论/纠正文本规则提取（成本参数）"})
+    pref_re = _PREF_STRONG_RE if source_kind == "verified" else _PREF_RE
     for sentence in re.split(r"[。；;\n]", text):
-        s = sentence.strip()
-        if len(s) < 4:
+        s = sentence.strip(" -*#0123456789.、")
+        if len(s) < 4 or _HEADING_RE.match(s):
             continue
+        # 「再决定/待决定」是未决事项，不是已做决策
         if _REJECT_RE.search(s) and len(s) >= 8:
             out.append({"category": "rejected", "content": s[:200], "value": {"key": s[:30]},
                         "source_kind": source_kind, "evidence_ids": evidence_ids,
                         "basis": "规则提取（否决方案及原因）"})
-        elif _DECISION_RE.search(s):
+        elif _DECISION_RE.search(s) and not re.search(
+                r"(再决定|待决定|尚未决定|需要决定|需确认.*再)", s):
             out.append({"category": "decision", "content": s[:200], "value": {"key": s[:30]},
                         "source_kind": source_kind, "evidence_ids": evidence_ids,
                         "basis": "规则提取（历史决策）"})
-        elif _PREF_RE.search(s):
+        elif pref_re.search(s):
             out.append({"category": "preference", "content": s[:200], "value": {"key": s[:30]},
                         "source_kind": source_kind, "evidence_ids": evidence_ids,
                         "basis": "规则提取（商家偏好）"})
-    cm = _CATEGORY_RE.search(text)
-    if cm and len(cm.group(2)) >= 2:
+    # 类目是画像字段：只从商家纠正/录入提取，结论提及类目不得覆盖画像
+    # （真跑实测「主营类目：宠物用品的记忆存在差异」污染）
+    cm = _CATEGORY_RE.search(text) if source_kind != "verified" else None
+    if cm and len(cm.group(2)) >= 2 and not re.search(
+            r"(的|存在|差异|记忆|冲突)", cm.group(2)):
         out.append({"category": "category", "content": f"主营类目：{cm.group(2)}",
                     "value": {"key": "主营类目", "category_name": cm.group(2)},
                     "source_kind": source_kind, "evidence_ids": evidence_ids,

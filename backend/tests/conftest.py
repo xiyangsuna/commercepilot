@@ -28,6 +28,11 @@ def _base_env(tmp_path, monkeypatch):
     # 测试期禁用自动化调度任务（后台重写 DB 与请求并发争用会引发间歇 401/锁竞争）；
     # 自动化逻辑本身由 test_automation 直调 run_once 覆盖，foundation 心跳/备份任务不受影响。
     monkeypatch.setenv("AUTOMATION_ENABLED", "0")
+    # E1 观测轮询线程在测试中关闭（后台消费与每测 TRUNCATE/DROP 隔离
+    # 并发会引发 DDL 竞态/死锁；观测逻辑由 test_observability_adapter
+    # 直调 consume/panel 覆盖，轮询本身已在试用栈实测）；
+    # 专项测试显式开启时自行 monkeypatch 覆盖。
+    monkeypatch.setenv("CP_OBS_POLLER", "0")
     try:
         from app.platform_router import reset_rate_limits
         reset_rate_limits()

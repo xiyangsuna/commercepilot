@@ -1,0 +1,159 @@
+{
+  "rounds": [
+    {
+      "consumed": 1,
+      "failed": 0,
+      "pending": 1,
+      "coverage": "90/90"
+    },
+    {
+      "consumed": 0,
+      "failed": 0,
+      "pending": 0,
+      "coverage": "90/90"
+    }
+  ],
+  "coverage": {
+    "total_terminal_codex_runs": 90,
+    "observed_runs": 90,
+    "unobserved_runs": 0,
+    "coverage_rate": 1.0,
+    "coverage_label": "90/90",
+    "note": "分母=终态（含 waiting_approval）codex run；分子=trace+scores 本地双写齐备且事件 seq 已追平"
+  },
+  "five_metrics": {
+    "runs": 90,
+    "success_rate": 0.8333,
+    "hallucination_rate_approx": 0.1444,
+    "latency_p50_ms": 80,
+    "latency_p95_ms": 30821,
+    "cost_usd_per_run_avg": 0.0,
+    "structured_validation_failure_rate": 0.1833,
+    "credits_per_run_avg": 4.2788
+  },
+  "cost": {
+    "codex_runs": 90,
+    "total_credits": 385.0939,
+    "verified_runs": 12,
+    "credits_per_verified": 3.9059,
+    "credit_cny_rate": null,
+    "cost_cny_estimate": null,
+    "cny_note": "未配置 CP_CREDIT_CNY_RATE，不估算人民币",
+    "token_note": "token 为路由层数值，不计真实成本"
+  },
+  "evidence_freshness": {
+    "total": 6535,
+    "with_data_time": 6535,
+    "data_time_coverage": 1.0,
+    "stale_hours": 24.0,
+    "stale_count": 6209,
+    "stale_rate": 0.9501
+  },
+  "langfuse_connection": "not_configured",
+  "langfuse_label": "未连通（本地观测）",
+  "v_run_cost_by_engine": [
+    {
+      "engine": "model_loop",
+      "n": 1448,
+      "credits": 1001.9725940823555
+    },
+    {
+      "engine": "codex",
+      "n": 90,
+      "credits": 385.09385090000006
+    }
+  ],
+  "agent_evidence_data_time": {
+    "total": 6535,
+    "filled": 6535
+  },
+  "runs_with_trace": 90,
+  "runs_with_scores": 90,
+  "recent_runs": [
+    {
+      "run_id": "run_8d9afce829374d71",
+      "run_status": "waiting_approval",
+      "result_quality": "not_applicable",
+      "trace_event_count": 2652,
+      "score_count": 13,
+      "langfuse_status": "not_configured_local_only",
+      "langfuse_trace_url": null,
+      "observed_at": "2026-12-22T08:53:47.278953+00:00",
+      "error": null,
+      "credits": 0.0,
+      "evidence_count": 0,
+      "credits_source": "no_cost_record",
+      "langfuse_label": "未连通（本地观测）",
+      "run_id_short": "run_8d9afce8",
+      "cost_cny_estimate": null
+    },
+    {
+      "run_id": "run_ffd75d5363e34a13",
+      "run_status": "failed",
+      "result_quality": "not_applicable",
+      "trace_event_count": 6,
+      "score_count": 12,
+      "langfuse_status": "not_configured_local_only",
+      "langfuse_trace_url": null,
+      "observed_at": "2026-12-22T08:53:16.660664+00:00",
+      "error": null,
+      "credits": 0.0,
+      "evidence_count": 0,
+      "credits_source": "no_cost_record",
+      "langfuse_label": "未连通（本地观测）",
+      "run_id_short": "run_ffd75d53",
+      "cost_cny_estimate": null
+    },
+    {
+      "run_id": "run_0babe03758674063",
+      "run_status": "failed",
+      "result_quality": "not_applicable",
+      "trace_event_count": 6,
+      "score_count": 12,
+      "langfuse_status": "not_configured_local_only",
+      "langfuse_trace_url": null,
+      "observed_at": "2026-12-22T08:53:16.615210+00:00",
+      "error": null,
+      "credits": 0.0,
+      "evidence_count": 0,
+      "credits_source": "no_cost_record",
+      "langfuse_label": "未连通（本地观测）",
+      "run_id_short": "run_0babe037",
+      "cost_cny_estimate": null
+    },
+    {
+      "run_id": "run_eb0c484cff064960",
+      "run_status": "failed",
+      "result_quality": "not_applicable",
+      "trace_event_count": 6,
+      "score_count": 12,
+      "langfuse_status": "not_configured_local_only",
+      "langfuse_trace_url": null,
+      "observed_at": "2026-12-22T08:53:16.575393+00:00",
+      "error": null,
+      "credits": 0.0,
+      "evidence_count": 0,
+      "credits_source": "no_cost_record",
+      "langfuse_label": "未连通（本地观测）",
+      "run_id_short": "run_eb0c484c",
+      "cost_cny_estimate": null
+    },
+    {
+      "run_id": "run_ee16ffd1412d424e",
+      "run_status": "failed",
+      "result_quality": "partial",
+      "trace_event_count": 26,
+      "score_count": 13,
+      "langfuse_status": "not_configured_local_only",
+      "langfuse_trace_url": null,
+      "observed_at": "2026-12-22T08:53:16.541202+00:00",
+      "error": null,
+      "credits": 0.0,
+      "evidence_count": 0,
+      "credits_source": "no_cost_record",
+      "langfuse_label": "未连通（本地观测）",
+      "run_id_short": "run_ee16ffd1",
+      "cost_cny_estimate": null
+    }
+  ]
+}

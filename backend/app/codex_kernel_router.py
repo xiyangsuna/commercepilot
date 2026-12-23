@@ -270,6 +270,13 @@ def _advance_after_draft_decision(run_id: str, decision: str) -> None:
                                      terminal_state="completed")
     except Exception:
         pass
+    # M1 记忆沉淀：草稿驳回/编辑信号决定后才产生，补一次判定
+    # （幂等，失败不影响审批结果）
+    try:
+        from .codex_kernel import memory_adapter
+        memory_adapter.sediment_after_draft_decision(run_id)
+    except Exception:
+        pass
 
 
 @router.get("/toolset")

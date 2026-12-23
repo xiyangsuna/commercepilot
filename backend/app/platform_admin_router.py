@@ -2260,6 +2260,36 @@ def observability_chain_health_run(request: Request):
     return result
 
 
+@router.get("/api/observability/panel")
+def observability_panel(request: Request, limit: int = 20):
+    """E1 观测面板：覆盖率/五指标/成本/证据新鲜度/Langfuse 状态。
+
+    打开面板时先同步追赶消费一批终态 codex run（离线消费的
+    兜底触发；常态由后台轮询线程消费），追赶失败不阻塞面板。
+    """
+    if (deny := _require_admin(request)):
+        return deny
+    from .codex_kernel import observability_adapter as obs
+    try:
+        obs.consume_pending(limit=50)
+    except Exception:
+        pass  # 观测追赶失败不阻塞面板呈现已有数据
+    return obs.panel_data(limit=max(1, min(limit, 100)))
+
+
+@router.post("/api/observability/consume")
+def observability_consume(request: Request, limit: int = 50):
+    """手动追赶消费终态 codex run 的观测（审计留痕）。"""
+    if (deny := _require_admin(request)):
+        return deny
+    from .codex_kernel import observability_adapter as obs
+    result = obs.consume_pending(limit=max(1, min(limit, 200)))
+    _audit(request, "observability_consume", "codex_runs",
+           {"consumed": result.get("consumed"),
+            "failed": result.get("failed")})
+    return result
+
+
 @router.post("/api/observability/datasets/sync")
 def observability_datasets_sync(request: Request):
     """黄金集同步为 Langfuse Dataset（未配置时 enabled=False）。"""

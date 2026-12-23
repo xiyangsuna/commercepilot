@@ -63,6 +63,66 @@ export interface ChainHealthResult {
   };
 }
 
+// E1 观测面板（/api/observability/panel，admin-only）
+export interface ObservabilityPanel {
+  coverage: {
+    total_terminal_codex_runs: number;
+    observed_runs: number;
+    unobserved_runs: number;
+    coverage_rate: number | null;
+    coverage_label: string;
+    note: string;
+  };
+  five_metrics: {
+    runs: number;
+    success_rate?: number;
+    hallucination_rate_approx?: number;
+    latency_p50_ms?: number | null;
+    latency_p95_ms?: number | null;
+    credits_per_run_avg?: number;
+    structured_validation_failure_rate?: number;
+  };
+  cost: {
+    codex_runs: number;
+    total_credits: number;
+    verified_runs: number;
+    credits_per_verified: number | null;
+    cost_cny_estimate: number | null;
+    cny_note: string;
+    token_note: string;
+  };
+  evidence_freshness: {
+    total: number;
+    with_data_time: number;
+    data_time_coverage: number | null;
+    stale_hours: number;
+    stale_count: number;
+    stale_rate: number | null;
+  };
+  langfuse: {
+    configured: boolean;
+    connection_state: string;
+    connection_label: string;
+    host: string;
+    traces_url: string;
+  };
+  poller: { running: boolean; enabled: boolean; interval_s: number; last_cycle_at: string | null };
+  recent_runs: Array<{
+    run_id: string;
+    run_id_short: string;
+    run_status: string;
+    result_quality: string;
+    trace_event_count: number;
+    score_count: number;
+    credits: number;
+    evidence_count: number;
+    langfuse_label: string;
+    langfuse_trace_url: string | null;
+    observed_at: string;
+    error: string | null;
+  }>;
+}
+
 export interface SelectionCacheMeta {
   hit: boolean;
   stale: boolean;
@@ -915,6 +975,12 @@ export const api = {
   async runChainHealth(): Promise<ChainHealthResult> {
     requireLive();
     return req('/api/observability/chain-health/run', { method: 'POST' }, 30000);
+  },
+
+  // ---- E1 观测面板（admin-only；打开时后端同步追赶消费）----
+  async observabilityPanel(limit = 20): Promise<ObservabilityPanel> {
+    requireLive();
+    return req(`/api/observability/panel?limit=${limit}`, {}, 60000);
   },
 
   // ---- 上架物料（运营端）----

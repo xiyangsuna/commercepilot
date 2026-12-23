@@ -342,6 +342,24 @@ def _encode_texts(texts: list, is_query: bool = False):
         return None, f"embedding 编码失败: {type(e).__name__}: {str(e)[:160]}"
 
 
+EMBEDDING_DIM = 512
+
+
+def embed_text(text: str, *, is_query: bool = False):
+    """单条文本 embedding（M1 记忆向量路）：复用 fastembed
+    bge-small-zh-v1.5 单例与缓存，返回 512 维 list[float]；
+    模型不可用/编码失败/维度不符返回 None（不抛异常，调用方
+    诚实降级并标注）。is_query=True 走 query_embed（bge 查询
+    指令前缀），文档侧用默认 embed。"""
+    t = str(text or "").strip()
+    if not t:
+        return None
+    vecs, _err = _encode_texts([t], is_query=is_query)
+    if not vecs or len(vecs[0]) != EMBEDDING_DIM:
+        return None
+    return [float(x) for x in vecs[0]]
+
+
 def embedding_status() -> dict:
     """embedding 路可用性状态（不触发重编码；模型已加载或注入编码器时报可用）。"""
     if _embedding_encoder_override is not None:

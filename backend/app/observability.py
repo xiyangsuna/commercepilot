@@ -24,6 +24,7 @@
 协调者接线时在启动处调用一次即可；本模块首次使用时亦会惰性调用。
 """
 import contextvars
+import threading
 import hashlib
 import json
 import os
@@ -41,6 +42,7 @@ _current_ctx: contextvars.ContextVar = contextvars.ContextVar(
     "commercepilot_trace_ctx", default=None)
 
 _schema_ready = None  # 已初始化的 DB 路径（测试换库时自动重建）
+_schema_lock = threading.Lock()  # E1: poller/请求并发 ensure 防 PG DDL 竞态
 _client = None
 _client_tried = False
 
@@ -50,7 +52,17 @@ def _now():
 
 
 def ensure_observability_schema():
-    """创建观测/评估所需的新列与新表（幂等）。协调者接线时调用。"""
+    """创建观测/评估所需的新列与新表（幂等）。协调者接线时调用。
+
+    E1 集成修复：后台观测轮询与请求路径并发调用时，PG 的
+    CREATE TABLE IF NOT EXISTS 仍可能撞 pg_class/pg_type 唯一键；
+    进程内锁串行化 + 竞态重试一次（另一连接已建好即视为成功）。
+    """
+    with _schema_lock:
+        _ensure_observability_schema_locked()
+
+
+def _ensure_observability_schema_locked():
     global _schema_ready
     from .config import db_path, db_identity
     # 缓存键含 schema 代次：核心 schema 重建后观测表/列自动补建
@@ -66,15 +78,27 @@ def ensure_observability_schema():
             except Exception as exc:  # 并发初始化竞态：另一连接已加列
                 if "duplicate column" not in str(exc):
                     raise
-    c.executescript("""
+    _ddl = """
     CREATE TABLE IF NOT EXISTS trace_scores(
         id INTEGER PRIMARY KEY AUTOINCREMENT, trace_id TEXT, run_id TEXT,
         name TEXT, value REAL, comment TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS eval_runs(
         id TEXT PRIMARY KEY, created_at TEXT, suites_json TEXT,
         metrics_json TEXT, report_json TEXT);
-    """)
-    c.commit()
+    """
+    try:
+        c.executescript(_ddl)
+        c.commit()
+    except Exception as exc:  # 跨进程并发建表竞态：回滚后重试一次
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        if "already exists" not in str(exc).lower() \
+                and "duplicate" not in str(exc).lower():
+            raise
+        c.executescript(_ddl)
+        c.commit()
     c.close()
     _schema_ready = (db_identity(), db.schema_generation())
 
@@ -154,17 +178,35 @@ def langfuse_host() -> str:
 
 
 def status() -> dict:
-    """观测状态（管理后台观测页与状态 API 用；不回显密钥）。"""
+    """观测状态（管理后台观测页与状态 API 用；不回显密钥）。
+
+    connection_state 诚实口径：未配置 key = not_configured（本地
+    观测，未连通）；已配置但客户端未就绪 = client_error；客户端
+    就绪仅代表 SDK 可构造，真实服务端连通以实际上报/回放为准
+    （configured_unverified），不冒充已连通。
+    """
     project_id = os.environ.get("LANGFUSE_PROJECT_ID") or None
     host = langfuse_host()
-    return {"configured": langfuse_enabled(), "host": host,
+    configured = langfuse_enabled()
+    client_ready = get_langfuse_client() is not None if configured else False
+    if not configured:
+        connection_state = "not_configured"
+        connection_label = "未连通（本地观测）"
+    elif not client_ready:
+        connection_state = "client_error"
+        connection_label = "已配置但客户端初始化失败（本地观测兜底）"
+    else:
+        connection_state = "configured_unverified"
+        connection_label = "已配置（服务端连通以实际上报为准）"
+    return {"configured": configured, "host": host,
             "project_id": project_id,
             "traces_url": (f"{host}/project/{project_id}/traces"
                            if project_id else host),
             "sdk": "langfuse==3.15.0",
-            "client_ready": get_langfuse_client() is not None
-            if langfuse_enabled() else False,
-            "client_error": _client_error}
+            "client_ready": client_ready,
+            "client_error": _client_error,
+            "connection_state": connection_state,
+            "connection_label": connection_label}
 
 
 def trace_url(trace_id):

@@ -184,6 +184,10 @@ def startup():
     load_seed_playbooks()
     from .observability import ensure_observability_schema
     ensure_observability_schema()
+    # E1 观测接 Codex：后台轮询离线消费终态 codex run（不侵入
+    # supervisor；CP_OBS_POLLER=0 可关，观测失败不影响任务）
+    from .codex_kernel.observability_adapter import start_observer
+    start_observer()
     # 企业级底座：初始管理员引导 + APScheduler 落库调度（心跳/备份/自动化任务）
     from .auth import bootstrap_admin
     bootstrap_admin()
