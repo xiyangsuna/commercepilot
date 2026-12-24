@@ -102,7 +102,22 @@ def _metrics(run_id: str) -> dict:
             if e["type"] in content_types:
                 first_content = round(ts - t0, 3)
                 break
+    # 审批后首进度：approval_decided → 下一条内容/心跳事件间隔
+    ack_to_progress = None
+    for i, e in enumerate(events):
+        if e["type"] == "approval_decided" and i < len(stamps):
+            for e2, ts2 in zip(events[i+1:], stamps[i+1:]):
+                if e2["type"] in content_types:
+                    ack_to_progress = round(ts2 - stamps[i], 3)
+                    break
+            break
     return {
+        "approval_to_first_progress_s": ack_to_progress,
+        "budgets": {"first_content_s_max": 2.0, "max_silence_s_max": 6.0,
+                    "approval_ack_s_max": 1.0, "heartbeat_s": 2.0},
+        "budget_pass": {
+            "first_content": None if first_content is None else first_content <= 2.0,
+            "max_silence": None if not gaps else max(gaps) <= 6.0},
         "event_count": len(events),
         "seq_monotonic": seqs == sorted(seqs) and len(seqs) == len(set(seqs)),
         "seq_contiguous": seqs == list(range(1, len(seqs) + 1)) if seqs else True,

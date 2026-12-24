@@ -127,3 +127,12 @@ def test_freeze_protocol_skip_prediction_evidence_t0():
         t2["task_id"], truth={"orders": 1, "refunds": 0},
         truth_source="链动小铺订单页原始记录", rollback_minutes=5)
     assert out["truth"]["orders"] == 1 and out["rollback_minutes"] == 5
+
+
+def test_dashboard_next_actions():
+    acts = rs.dashboard()["next_actions"]
+    assert isinstance(acts, list)
+    for a in acts:
+        assert a["action"] in ("register_draft", "approve",
+                               "register_use", "backfill")
+        assert a["label"] and a["count"] >= 0

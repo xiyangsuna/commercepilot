@@ -119,3 +119,28 @@ CP_MEASURE_BASE=http://127.0.0.1:8000 CP_MEASURE_USER=admin \
 CP_MEASURE_PASS=<试用密码> .venv/bin/python \
   backend/scripts/measure_pg_p95.py
 ```
+
+## 七、快路径+委托预热（2026-12-24 下午，本批已实现）
+
+- 简单寒暄快路径：纯寒暄/致谢/告别整句全匹配（≤20 字）路由层
+  直答，不走 plan+审批+delegate（原「你好」全程 45s → 目标
+  <10s、零 credits）；寒暄+任务不命中仍委托取证。直答明示
+  路由口径，supervisor 收尾免证据分级（不标 partial/缺口）。
+- 委托预热：plan 阶段后台预热 Qoder 温会话池，冷连接（约
+  21s）与计划呈现+审批等待重叠，消审批后 5.4–24s 静默；
+  CP_DELEGATE_PREWARM=0 可关，失败静默不伪造。
+- 增量测试：test_router_and_config + test_moat + test_heartbeat
+  35 passed（含快路径命中/不命中/SSE 无 function_call/预热
+  触发 3 条新测）。真实 run 体感以试用实测为准。
+
+## 八、审批回执+2s 心跳+量测+登记体验（2026-12-24 下午，本批已实现）
+
+- 审批回执先行：approval_decided 在决策落账前发出，带 label
+  「已批准 · 正在继续执行」/ack，目标决定后 1s 内可见。
+- running 心跳 3.5s→2s（审批等待保活仍 5s），最大静默预算 6s 内
+  至少两次可见进度。
+- 量测：_metrics 新增 approval_to_first_progress_s、budgets、
+  budget_pass（首内容≤2s/最大静默≤6s），同组任务可复测对比。
+- 草稿登记回填体验：real_store dashboard 新增 next_actions
+  下一步清单（登记→审批→落点→D+7/D+14 回填，带计数与到期）。
+- 增量测试见本批报告；真实 run 体感以试用实测为准。

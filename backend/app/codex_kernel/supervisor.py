@@ -842,6 +842,21 @@ class CodexSupervisor:
             extra_gaps=extra_gaps)
         quality = graded["quality"]
         gaps = graded["gaps"]
+        # 简单寒暄快路径（responses_router.fast_path_reply）：无取证
+        # 需求，不进证据分级口径——否则「你好」被标 partial+证据
+        # 缺口。仅当本轮确实未委托且 goal 整句命中寒暄时生效。
+        if not state.delegate and conclusion:
+            try:
+                from .responses_router import fast_path_reply
+                if fast_path_reply(str(run.get("goal") or "")):
+                    quality = "verified"
+                    gaps = []
+                    graded["confidence"] = {
+                        "level": "high",
+                        "basis": "简单寒暄快路径直答，无取证需求，"
+                                 "零 credits"}
+            except Exception:
+                pass
         cited_valid = graded["cited_valid"]
         claims_out = []
         if conclusion:

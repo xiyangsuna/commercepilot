@@ -45,6 +45,20 @@ CommercePilot 是给**单商家自用开店运营**的多智能体分析产品�
   [docs/codex-workbench-p1e-integration-plan.md](docs/codex-workbench-p1e-integration-plan.md)，
   截图 `docs/screenshots/v27-p1e-integration/`。
 
+- **性能丝滑批（2026-12-24）**：简单寒暄快路径（纯寒暄/致谢/告别
+  整句全匹配 ≤20 字路由直答，零 credits；寒暄+任务不命中仍走完整
+  委托取证，不绕审批与证据门）+ plan 阶段委托预热（冷连接与审批
+  等待重叠，`CP_DELEGATE_PREWARM=0` 可关）+ 审批回执先行
+  （`approval_decided`「已批准 · 正在继续执行」目标 1s 内可见）+
+  running 心跳 2s（审批等待保活 5s）+ 量测
+  `approval_to_first_progress_s`/budgets/budget_pass（首内容 ≤2s、
+  最大静默 ≤6s）。性能基线：核心读 P95 10–121ms、首内容 ≤2s、
+  最大静默 4.0–5.5s，见
+  [docs/perf-baseline-2026-12-24.md](docs/perf-baseline-2026-12-24.md)
+  §七/§八。真实店铺闭环系统侧已就绪（草稿登记→逐项审批→人工发布
+  登记→D+7/D+14 回填，dashboard 给 `next_actions` 下一步清单），
+  **真实样本仍为零、观察窗未起算**，不冒充已验证收益。
+
 - **Agent 测评观测接 Codex 默认路径（E1，2026-12-22 已实施）**：
   每一次 Codex 运行都可回放、可打分、可归因——终态 run 事件消费为本地
   trace span 树 + scores + 五指标（成功率/幻觉率近似/延迟 P50·P95/
@@ -173,7 +187,7 @@ flowchart TB
         subgraph RT["Agent 运行时（Thread / Turn）"]
             TT["Thread/Turn 主线<br/>多轮续跑 · Steer 插话 · 协作式取消<br/>真流式事件（保序可补发）"]
             DEC["两级模型（Freefall 模式）<br/>规划模型出计划 · 快速模型做路由/风险分级/审批分诊"]
-            LOOP["Codex 内核引擎（默认 engine=codex）<br/>app-server 原样内核 · MCP 按域工具 · delegate 挂靠<br/>证据硬门/Critic/预算缰绳在宿主层<br/>旧 model_loop 保留为回退开关"]
+            LOOP["Codex 内核引擎（默认 engine=codex）<br/>app-server 原样内核 · MCP 按域工具 · delegate 挂靠<br/>证据硬门/Critic/预算缰绳在宿主层<br/>旧 model_loop 保留为回退开关<br/>寒暄快路径 · 委托预热 · 审批回执 · 2s 心跳"]
             RULE["RuleExecutor<br/>无 key 诚实兜底（明示规则执行）"]
             DRY["dry-run 预览<br/>写动作先预览 · 批准才执行"]
         end

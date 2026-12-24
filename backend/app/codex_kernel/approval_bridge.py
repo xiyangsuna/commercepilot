@@ -227,6 +227,17 @@ class ApprovalBridge:
             base.set_bridge_healthy(True)  # 成功决定即桥恢复健康
         except Exception:
             pass
+        # 审批回执先行（目标决定后 1s 内可见）：不等决策落账慢 IO，
+        # 前端凭 label 立即显示已收到决定、正在继续/已停止。
+        _ack = {"accept": "已批准 · 正在继续执行",
+                "decline": "已拒绝 · 正在停止该动作",
+                "cancel": "已取消 · 正在停止该动作"}[decision]
+        self._emit(run_id, "approval_decided", {
+            "approval_id": approval_id, "decision": decision,
+            "status": status, "decided_by": decided_by,
+            "artifact_hash": artifact_hash,
+            "elicitation_id": elicitation_id,
+            "label": _ack, "ack": True})
         # M2 决策落账：elicitation accept（含 auto 模式）登记决策，
         # 失败隔离计数不阻塞桥应答；decline/cancel 不登记写决策
         # （驳回信号沉淀走 M1 memory_adapter）。
@@ -239,11 +250,6 @@ class ApprovalBridge:
                     source="codex_elicitation")
             except Exception:
                 pass
-        self._emit(run_id, "approval_decided", {
-            "approval_id": approval_id, "decision": decision,
-            "status": status, "decided_by": decided_by,
-            "artifact_hash": artifact_hash,
-            "elicitation_id": elicitation_id})
         return {"approval_id": approval_id, "decision": decision,
                 "replayed": False, "status": status}
 

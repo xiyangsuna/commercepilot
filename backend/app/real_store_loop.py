@@ -431,7 +431,26 @@ def dashboard(owner_id: str = None) -> dict:
             bool(rollbacks)
             and max(rollbacks) <= THRESHOLDS["rollback_minutes_max"]),
     ]
+    # 下一步清单（登记/回填体验）：按状态计数给可执行动作，不编造
+    _st = {}
+    for t in tasks:
+        _st[t["status"]] = _st.get(t["status"], 0) + 1
+    next_actions = []
+    if not tasks:
+        next_actions.append({"action": "register_draft", "count": 0,
+                             "label": "登记第一条真实草稿（盘点基线+自写耗时）"})
+    if _st.get("draft"):
+        next_actions.append({"action": "approve", "count": _st["draft"],
+                             "label": "逐项审批待审草稿（跳过/否决须登记原因）"})
+    if _st.get("approved"):
+        next_actions.append({"action": "register_use", "count": _st["approved"],
+                             "label": "人工发布/发送后登记落点（平台+ID/链接+发布时间）"})
+    if _st.get("used"):
+        next_actions.append({"action": "backfill", "count": _st["used"],
+                             "label": "D+7/D+14 回填外部真值（标注 truth_source）",
+                             "d7_due": _due(7), "d14_due": _due(14)})
     return {
+        "next_actions": next_actions,
         "thresholds": THRESHOLDS,
         "protocol": {
             "sample_definition": "登记的全部真实草稿；跳过/否决登记原因"

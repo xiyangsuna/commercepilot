@@ -138,3 +138,37 @@ def test_selection_tool_smoke():
                                    scope="smoke-test"))
     assert out["status"] in ("ok", "needs_config")
     assert out["provenance"]["content_hash"]
+
+
+def test_fast_path_greeting_no_delegate():
+    for text in ("你好", "您好！", "谢谢", "再见", "好的"):
+        kind, payload = responses_router.plan_turn(
+            _tools_body(user=text), "run_x")
+        assert kind == "fast_final" and payload, text
+    # 寒暄+任务不命中快路径，仍走 plan→委托
+    kind, _ = responses_router.plan_turn(
+        _tools_body(user="你好，猫砂值不值得做"), "run_x")
+    assert kind == "plan"
+    kind, _ = responses_router.plan_turn(
+        _tools_body(user="你好，帮我看看库存"), "run_x")
+    assert kind == "plan"
+
+
+def test_fast_path_sse_no_function_call():
+    chunks = responses_router.build_sse_chunks(
+        _tools_body(user="你好"), "run_x")
+    blob = b"".join(chunks).decode()
+    assert "function_call" not in blob
+    assert "简单寒暄" in blob and "你好，我在" in blob
+
+
+def test_plan_kicks_delegate_prewarm(monkeypatch):
+    kicked = []
+    monkeypatch.setattr(responses_router, "_kick_delegate_prewarm",
+                        lambda: kicked.append(1))
+    kind, _ = responses_router.plan_turn(_tools_body(), "run_x")
+    assert kind == "plan" and kicked == [1]
+    # 快路径不预热（零委托）
+    kind, _ = responses_router.plan_turn(
+        _tools_body(user="你好"), "run_x")
+    assert kind == "fast_final" and kicked == [1]

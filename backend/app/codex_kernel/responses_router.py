@@ -256,6 +256,59 @@ def _turn_scoped_items(items) -> list:
     return items[last_user + 1:] if last_user >= 0 else items
 
 
+import re as _re
+
+# 简单问题快路径（性能批遗留，2026-12-24）：纯寒暄/致谢/告别整句
+# 全匹配才直答，不走 plan+审批+delegate 全程（实测「你好」45s）。
+# 带任何任务内容（寒暄+问题）不命中，仍走委托取证；直答明示
+# 路由层口径、零 credits，不冒充模型推理、不编造经营结论。
+_FAST_PATH = [
+    (_re.compile(r"^(你好|您好|hi|hello|hey|在吗|在么|早上好|下午好|"
+                 r"晚上好)[呀啊哈~～!！。.\s]*$", _re.I),
+     "你好，我在。选品、上架物料、客服草稿、热点日报、经营复盘"
+     "都可以直接交给我，带上商品或问题就行。"),
+    (_re.compile(r"^(谢谢|感谢|辛苦了|多谢)[呀啊哈~～!！。.\s]*$"),
+     "不客气。有新的选品、客服或复盘任务随时发我。"),
+    (_re.compile(r"^(再见|拜拜|bye|晚安)[呀啊哈~～!！。.\s]*$", _re.I),
+     "再见，需要时随时喊我。"),
+    (_re.compile(r"^(好的|好|嗯|嗯嗯|ok|收到|知道了)[呀啊哈~～!！。.\s]*$",
+                 _re.I),
+     "收到。"),
+]
+
+
+def fast_path_reply(goal_text: str) -> str:
+    """纯寒暄整句命中返回直答文案，否则空串（走正常委托）。"""
+    t = (goal_text or "").strip()
+    if not t or len(t) > 20:
+        return ""
+    for pat, reply in _FAST_PATH:
+        if pat.match(t):
+            return reply
+    return ""
+
+
+def _kick_delegate_prewarm() -> None:
+    """计划阶段后台预热委托温会话池（消审批后冷启动静默）。
+
+    审批通过→委托首条 commentary 实测静默 5.4–24s，主因是
+    Qoder 会话冷连接（约 21s）在审批后才开始。plan 阶段即
+    后台预热，冷连接与计划呈现+审批等待重叠；池本身幂等
+    （_started 守卫），重复调用无副作用。CP_DELEGATE_PREWARM=0
+    可关；失败静默（委托时正常冷连，不伪造已预热）。
+    """
+    if os.environ.get("CP_DELEGATE_PREWARM", "1") == "0":
+        return
+    def _run():
+        try:
+            from ..agents.qoder_sdk_runner import prewarm_pool
+            prewarm_pool()
+        except Exception:
+            pass
+    threading.Thread(target=_run, daemon=True,
+                     name="delegate-prewarm").start()
+
+
 def _goal_and_context(user_text: str) -> tuple[str, str]:
     """M1 prompt 分段：【本轮任务】段供意图分类（记忆/线程上下文段
     的关键词不得污染路由，如记忆里出现「退款」误路由客服）；上下文
@@ -301,6 +354,10 @@ def plan_turn(body: dict, run_id: str = "") -> tuple[str, object]:
         return ("final", "本轮委托次数已达上限，已诚实收尾。")
     goal_text, context_text = _goal_and_context(user_text)
     if "update_plan" not in called:
+        fast = fast_path_reply(goal_text)
+        if fast:
+            return ("fast_final", fast)
+        _kick_delegate_prewarm()
         intent, steps, _task = classify_intent(goal_text)
         return ("plan", (intent, steps))
     t = _find_tool(tools, "delegate_qoder")
@@ -414,7 +471,12 @@ def build_sse_chunks(body: dict, run_id: str = "") -> list[bytes]:
     sse.send({"type": "response.in_progress", "response": base})
     kind, payload = plan_turn(body, run_id)
     outputs = []
-    if kind == "plan":
+    if kind == "fast_final":
+        outputs.append(sse.reasoning(
+            "意图识别：简单寒暄，无需取证与委托，路由层直接回答"
+            "（零 credits；带任务内容的问题仍走委托取证）。", 0))
+        outputs.append(sse.message(str(payload), 1))
+    elif kind == "plan":
         intent, steps = payload
         outputs.append(sse.reasoning(
             f"意图识别：{intent}。问题拆解见计划清单；本轮推理与工具执行"

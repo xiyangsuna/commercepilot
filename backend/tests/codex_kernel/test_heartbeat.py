@@ -1,12 +1,12 @@
-"""心跳单测：3.5s 触发/审批 15s 保活/终态停/文案真实状态。"""
+"""心跳单测：2s 触发/审批 15s 保活/终态停/文案真实状态。"""
 import time
 
 from app.codex_kernel.heartbeat import HeartbeatManager, should_emit
 
 
 def test_should_emit_rules():
-    assert should_emit(10.0, 6.0, "running") is True       # 4s ≥ 3.5
-    assert should_emit(10.0, 7.0, "running") is False      # 3s < 3.5
+    assert should_emit(10.0, 7.9, "running") is True       # 2.1s ≥ 2
+    assert should_emit(10.0, 8.5, "running") is False      # 1.5s < 2
     assert should_emit(20.0, 14.0, "waiting_approval") is True  # 6s ≥ 5
     assert should_emit(20.0, 16.0, "waiting_approval") is False  # 4s < 5
     assert should_emit(100.0, 0.0, "terminal") is False
