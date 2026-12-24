@@ -2097,12 +2097,20 @@ def list_threads(owner_id, limit=50, offset=0, q=None):
         sql += " ORDER BY created_at DESC LIMIT ?"
         params.append(int(limit) + int(offset))
         tasks = [_task_row(r) for r in c.execute(sql, params).fetchall()]
-        out = []
-        for task in tasks:
+        # 单次 IN 查询替代逐任务 N+1（2026-12-24 性能基线：50 任务
+        # 逐个查 runs 使 P95 194ms/max 738ms，行为不变只改取数方式）
+        runs_by_task: dict = {}
+        if tasks:
+            marks = ",".join("?" for _ in tasks)
             rows = c.execute(
-                "SELECT * FROM runs WHERE task_id=? ORDER BY created_at ASC",
-                (task["task_id"],)).fetchall()
-            out.append(_thread_summary(task, [_run_row(r) for r in rows]))
+                "SELECT * FROM runs WHERE task_id IN (%s)"
+                " ORDER BY created_at ASC" % marks,
+                tuple(t["task_id"] for t in tasks)).fetchall()
+            for r in rows:
+                run = _run_row(r)
+                runs_by_task.setdefault(run.get("task_id"), []).append(run)
+        out = [_thread_summary(task, runs_by_task.get(task["task_id"], []))
+               for task in tasks]
         out.sort(key=lambda t: t["updated_at"] or "", reverse=True)
         return out[int(offset):int(offset) + int(limit)]
     finally:

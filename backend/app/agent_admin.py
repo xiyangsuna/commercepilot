@@ -95,6 +95,28 @@ def _runs(limit=RUN_LIMIT) -> list:
         return []
 
 
+def _runs_light(limit=RUN_LIMIT) -> list:
+    """gate_metrics 专用轻量运行列表：只取聚合所需列，跳过
+    plan_json/payload_json 大字段的传输与逐行 JSON 解析
+    （2026-12-24 性能基线：全量 _runs 热态 209–244ms/1535 行，
+    是 agent-gate-metrics P95 762ms 的主因之一）。字段口径与
+    _run_row 对齐（run_status 回退 status）；表不存在诚实空态。"""
+    rows = _rows(
+        "SELECT run_id, run_status, status, result_quality, stop_reason,"
+        " budget_json, budget_used_json, config_snapshot_json FROM runs"
+        " WHERE run_status IS NOT NULL ORDER BY created_at DESC LIMIT ?",
+        (int(limit),))
+    return [{
+        "run_id": r.get("run_id"),
+        "run_status": r.get("run_status") or r.get("status") or "queued",
+        "result_quality": r.get("result_quality") or "not_applicable",
+        "stop_reason": r.get("stop_reason"),
+        "budget": _loads(r.get("budget_json"), {}) or {},
+        "budget_used": _loads(r.get("budget_used_json"), {}) or {},
+        "config_snapshot": _loads(r.get("config_snapshot_json"), {}) or {},
+    } for r in rows]
+
+
 def _run_brief(run: dict) -> dict:
     used = run.get("budget_used") or {}
     return {
@@ -1182,7 +1204,7 @@ def smoothness_metrics(runs=None) -> dict:
 
 def gate_metrics(run_limit=RUN_LIMIT) -> dict:
     """评测与发布门禁指标：成功率/事件完整性/credits/写动作安全。"""
-    runs = _runs(run_limit)
+    runs = _runs_light(run_limit)
     scenarios: dict = {}
     totals = {"runs": len(runs), "completed": 0, "verified": 0, "failed": 0,
               "cancelled": 0, "in_flight": 0, "insufficient_evidence": 0,

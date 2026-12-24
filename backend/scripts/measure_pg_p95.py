@@ -38,7 +38,9 @@ def pct(samples, p):
 
 
 def main():
-    with httpx.Client(base_url=BASE, timeout=30) as c:
+    # trust_env=False：本机压测不走环境代理（httpx 解析 NO_PROXY
+    # 中的 [::1] 条目会崩溃，2026-12-24 性能基线重测实锤）
+    with httpx.Client(base_url=BASE, timeout=30, trust_env=False) as c:
         r = c.post("/api/auth/login", json={"username": USER, "password": PASS})
         if r.status_code != 200:
             print(f"登录失败 {r.status_code}: {r.text[:200]}", file=sys.stderr)

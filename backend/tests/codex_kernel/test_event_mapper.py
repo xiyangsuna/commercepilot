@@ -91,6 +91,21 @@ def test_unknown_passthrough_and_gap_recovered():
     assert gap["payload"]["source"] == "thread/read"
 
 
+def test_known_noise_methods_dropped_not_persisted():
+    run_id = _make_run()
+    mapper = EventMapper()
+    state = RunEventState(run_id)
+    for method in ("deprecationNotice", "account/rateLimits/updated",
+                   "mcpServer/startupStatus/updated",
+                   "thread/status/changed"):
+        assert mapper.handle(state, method, {"x": 1}) == {}
+    mapper.handle(state, "future/unknown/method", {"foo": "bar"})
+    events = agent_events.list_events(run_id, after_seq=0, limit=100)
+    types = [e["type"] for e in events]
+    # 噪声不落库；真正未知方法仍透传（seq 无缺口由底座保证）
+    assert types.count("unknown_passthrough") == 1
+
+
 def test_reconcile_failure_raises():
     run_id = _make_run()
     mapper = EventMapper()

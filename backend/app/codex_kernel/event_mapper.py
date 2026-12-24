@@ -37,6 +37,20 @@ TYPE_MAP = {
 CONTENT_TYPES = {"reasoning_delta", "message_delta", "plan_delta",
                  "plan_updated", "item_started"}
 
+# 已知噪声通知：前端忽略渲染、无回放价值，却落库+SSE 传输并重置
+# 心跳计时（2026-12-24 性能基线：unknown_passthrough 2,669 条中
+# 以下五类占 2,555 条）。映射层直接丢弃且不 touch 心跳，让等待态
+# 心跳按真实静默触发；真正未知方法仍 unknown_passthrough 透传。
+NOISE_METHODS = {
+    "mcpServer/startupStatus/updated",
+    "deprecationNotice",
+    "thread/status/changed",
+    "account/rateLimits/updated",
+    "thread/readState/changed",
+    "configWarning",
+    "remoteControl/status/changed",
+}
+
 
 def map_type(method: str) -> str:
     return TYPE_MAP.get(method, "unknown_passthrough")
@@ -84,6 +98,8 @@ class EventMapper:
                params: dict) -> dict:
         """映射一条通知并落库，返回事件 dict。"""
         params = params or {}
+        if method in NOISE_METHODS:
+            return {}
         etype = map_type(method)
         payload: dict = {"codex_method": method, "codex_params": params}
         turn = params.get("turn") or {}
