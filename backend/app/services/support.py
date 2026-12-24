@@ -23,7 +23,12 @@ from .. import db
 from . import perf_cache
 
 RULES = [
-    ("complaint", ["投诉","太差","骗子","complaint","差劲","垃圾"], "POL-COMP-01", ["triage","complaint_specialist"]),
+    # 投诉词表含英文强投诉词（gold-3 已知缺口：英文愤怒/诈骗投诉曾误分售前，
+    # 2026-12-23 问答优化线扩充；只收强信号词，避免 price/stock 等售前词误伤）
+    ("complaint", ["投诉","太差","骗子","complaint","差劲","垃圾","诈骗","欺骗","愤怒","气死","坑人",
+                   "complain","scam","fraud","angry","furious","terrible","awful","horrible",
+                   "worst","unacceptable","disgusting","outrageous","dissatisfied","rip-off","rip off"],
+     "POL-COMP-01", ["triage","complaint_specialist"]),
     ("return", ["退货","退款","return","refund"], "POL-RETURN-01", ["triage","return_specialist"]),
     ("address_change", ["改地址","地址写错","地址","address"], "POL-ADDR-01", ["triage","address_specialist"]),
     ("order_status", ["包裹","物流","到哪","tracking","签收","package","快递"], "POL-SHIP-01", ["triage","order_specialist"]),

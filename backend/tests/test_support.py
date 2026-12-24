@@ -7,6 +7,21 @@ def test_triage_five_categories(client):
         assert r.json()["category"]==cat, text
         assert r.json()["status"]=="pending_approval"
 
+def test_english_complaint_not_pre_sale(client):
+    # gold-3 缺口回归：英文愤怒/诈骗投诉须分投诉（高优先），不得落默认售前；
+    # 英文售前/物流/退货对照组防投诉词表扩充误伤
+    for text in ("this is a scam, I am very angry",
+                 "terrible quality, I am furious",
+                 "I want to complain about this awful service"):
+        r=client.post("/api/support/triage", json={"text":text})
+        assert r.json()["category"]=="complaint", text
+        assert r.json()["priority"]=="high", text
+    for text, cat in (("what is the price? is it in stock?","pre_sale"),
+                      ("where is my package tracking","order_status"),
+                      ("I want a refund and return this item","return")):
+        r=client.post("/api/support/triage", json={"text":text})
+        assert r.json()["category"]==cat, text
+
 def test_complaint_high_priority(client):
     r=client.post("/api/support/triage", json={"text":"我要投诉，太差了骗子"})
     assert r.json()["priority"]=="high"

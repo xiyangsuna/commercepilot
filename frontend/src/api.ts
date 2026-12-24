@@ -151,6 +151,10 @@ export interface RealStoreTask {
   review_seconds: number | null; credits: number | null;
   used_at: string | null; used_location: string | null;
   outcome_note: string | null; created_at: string;
+  skip_reason?: string | null; decision_reason?: string | null;
+  model_id?: string | null; prompt_version?: string | null;
+  draft_hash?: string | null; platform?: string | null;
+  external_id?: string | null; external_url?: string | null;
 }
 export interface RealStoreDashboard {
   thresholds: Record<string, number | string>;
@@ -161,6 +165,15 @@ export interface RealStoreDashboard {
   median_diff_ratio: number | null; saved_minutes_median: number | null;
   saved_sample: number; credits_median: number | null;
   credits_p90: number | null; credits_total: number; note: string;
+  protocol?: {
+    sample_definition: string; t0: string | null;
+    d7_due: string | null; d14_due: string | null;
+    window_started: boolean; skipped_tasks: number;
+    used_with_evidence: number; backfill_rate: number | null;
+    severe_escapes: number; exit_ready: boolean;
+    exit_checks: Array<{ key: string; label: string;
+      value: number | null; threshold: number; pass: boolean | null }>;
+  };
 }
 
 export interface AttributionAggregate {
@@ -1099,9 +1112,13 @@ export const api = {
     requireLive();
     return req(`/api/real-store/tasks/${encodeURIComponent(taskId)}/approve`, { method: 'POST', body: JSON.stringify(body) }, 60000);
   },
-  async realStoreUse(taskId: string, usedLocation: string): Promise<RealStoreTask> {
+  async realStoreUse(taskId: string, usedLocation: string, evidence?: { platform?: string; external_id?: string; external_url?: string }): Promise<RealStoreTask> {
     requireLive();
-    return req(`/api/real-store/tasks/${encodeURIComponent(taskId)}/use`, { method: 'POST', body: JSON.stringify({ used_location: usedLocation }) }, 60000);
+    return req(`/api/real-store/tasks/${encodeURIComponent(taskId)}/use`, { method: 'POST', body: JSON.stringify({ used_location: usedLocation, ...(evidence ?? {}) }) }, 60000);
+  },
+  async realStoreSkip(taskId: string, reason: string): Promise<RealStoreTask> {
+    requireLive();
+    return req(`/api/real-store/tasks/${encodeURIComponent(taskId)}/skip`, { method: 'POST', body: JSON.stringify({ reason }) }, 60000);
   },
   async realStoreBackfill(taskId: string, note: string): Promise<RealStoreTask> {
     requireLive();

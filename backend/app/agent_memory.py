@@ -47,7 +47,22 @@ _SENSITIVE_PATTERNS = [
     (re.compile(r"\b\d{16,19}\b"), "疑似银行卡号"),
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "私钥内容"),
     (re.compile(r"(?i)\b[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{10,}\b"), "疑似 JWT 令牌"),
+    (re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)"), "疑似手机号"),
+    (re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"), "疑似邮箱地址"),
 ]
+
+# 单条记忆长度上限：提取路径本就 ≤300，手工/API 直写无界会挤爆注入预算
+MAX_CONTENT_CHARS = 2000
+# 新鲜度半衰期（天）：结论时效最短，画像最长；过期只降权+标注 stale，
+# 不自动删除（商家可纠正/删除），与 decision_records 过期零注入不同——
+# 记忆是画像上下文，降权保留但明示年龄，防陈旧参数被当现行事实。
+FRESHNESS_HALF_LIFE_DAYS = {"conclusion": 90, "decision": 180,
+                            "rejected": 180, "cost": 180,
+                            "preference": 365, "category": 365}
+# 召回停用词：通用 bigram 命中不构成相关性（防无关记忆污染注入）
+_STOP_TERMS = frozenset(
+    "商家 分析 帮我 一下 这个 那个 怎么 什么 请问 能否 可以 是否 进行 "
+    "相关 情况 问题 建议 看看 帮忙 我想 我们 你们 他们 现在 今天 一次".split())
 
 
 def _now() -> str:
@@ -186,7 +201,12 @@ def write_memory(owner_id: str, category: str, content: str, *,
         return {"ok": False, "written": False, "reason": reason, "op": "NOOP"}
     if not content:
         return {"ok": False, "written": False, "reason": "记忆内容为空，拒绝写入", "op": "NOOP"}
-    sensitive = detect_sensitive(content + " " + _dumps(value or {}))
+    if len(content) > MAX_CONTENT_CHARS:
+        return {"ok": False, "written": False, "op": "NOOP",
+                "reason": f"记忆内容过长（{len(content)} 字，上限"
+                          f"{MAX_CONTENT_CHARS}），请拆分或精简后写入"}
+    sensitive = detect_sensitive(
+        content + " " + _dumps(value or {}) + " " + str(basis or ""))
     if sensitive:
         reason = f"敏感字段拦截：{sensitive}，禁止写入记忆"
         _audit(None, owner_id, "blocked_sensitive", actor,
@@ -394,13 +414,34 @@ def get_memory(owner_id: str, memory_id: str):
         c.close()
 
 
+def _supersede_same_key(c, owner_id, category, mem_key, exclude_id):
+    """同键其他 active 记忆标记 superseded（纠正/复活后同键唯一
+    active 不变量，与 write_memory 冲突处理同口径）。返回被取代 id。"""
+    frag, vals = _owner_frag(c, owner_id)
+    rows = c.execute(
+        "SELECT id FROM merchant_memories"
+        f" WHERE {frag} AND category=? AND mem_key=?"
+        " AND status='active' AND id<>?",
+        vals + [category, mem_key, exclude_id]).fetchall()
+    for r in rows:
+        c.execute("UPDATE merchant_memories SET status='superseded',"
+                  " updated_at=? WHERE id=?", (_now(), r[0]))
+    return [r[0] for r in rows]
+
+
 def update_memory(owner_id: str, memory_id: str, *, content: str = None,
                   value=None, category: str = None, actor: str = "user") -> dict:
     ensure_schema()
     cur = get_memory(owner_id, memory_id)
     if not cur:
         return {"ok": False, "reason": "记忆不存在"}
+    if cur["status"] == "deleted":
+        return {"ok": False,
+                "reason": "记忆已删除，不能通过编辑复活；如需恢复请重新录入"}
     new_content = content if content is not None else cur["content"]
+    if len(str(new_content)) > MAX_CONTENT_CHARS:
+        return {"ok": False,
+                "reason": f"记忆内容过长（上限{MAX_CONTENT_CHARS}字）"}
     new_value = value if value is not None else cur["value"]
     sensitive = detect_sensitive(new_content + " " + _dumps(new_value or {}))
     if sensitive:
@@ -409,18 +450,23 @@ def update_memory(owner_id: str, memory_id: str, *, content: str = None,
     new_category = category or cur["category"]
     if new_category not in CATEGORIES:
         return {"ok": False, "reason": "记忆类别不在门槛内"}
+    new_key = _norm_key(new_category, new_content, new_value)
     c = db.conn()
     try:
+        superseded = _supersede_same_key(c, owner_id, new_category,
+                                         new_key, memory_id)
         c.execute(
             "UPDATE merchant_memories SET content=?, value_json=?, category=?,"
             " mem_key=?, status='active', owner_id=?, updated_at=? WHERE id=?",
-            (new_content, _dumps(new_value), new_category,
-             _norm_key(new_category, new_content, new_value),
+            (new_content, _dumps(new_value), new_category, new_key,
              _canon(owner_id), _now(), memory_id))
         c.commit()
     finally:
         c.close()
-    _audit(memory_id, owner_id, "update", actor, {"content": new_content[:200]})
+    _audit(memory_id, owner_id, "update", actor,
+           {"content": new_content[:200],
+            "old_content": str(cur["content"])[:200],
+            "superseded": superseded})
     _index_vector(memory_id, new_content)
     return {"ok": True, "memory": get_memory(_canon(owner_id), memory_id)}
 
@@ -433,13 +479,20 @@ def set_status(owner_id: str, memory_id: str, status: str, actor: str = "user") 
     if not cur:
         return {"ok": False, "reason": "记忆不存在"}
     c = db.conn()
+    superseded = []
     try:
+        if status == "active":
+            # 复活（disabled/superseded→active）即最新纠正：同键现行
+            # active 让位，防同键双 active 召回自相矛盾
+            superseded = _supersede_same_key(
+                c, owner_id, cur["category"], cur["mem_key"], memory_id)
         c.execute("UPDATE merchant_memories SET status=?, owner_id=?, updated_at=? WHERE id=?",
                   (status, _canon(owner_id), _now(), memory_id))
         c.commit()
     finally:
         c.close()
-    _audit(memory_id, _canon(owner_id), status, actor, {})
+    _audit(memory_id, _canon(owner_id), status, actor,
+           {"superseded": superseded} if superseded else {})
     return {"ok": True, "memory_id": memory_id, "status": status}
 
 
@@ -476,10 +529,28 @@ def _score(query_terms: list, mem: dict) -> float:
     if not query_terms:
         return 0.0
     hits = sum(1 for t in query_terms if t in hay_terms or t in hay)
+    if not hits:
+        return 0.0  # core 加成只放大真实命中，零命中不得凭类目入选
     score = hits / max(1, len(query_terms))
     if mem["category"] in CORE_CATEGORIES:
         score += 0.05
     return round(score, 4)
+
+
+def _freshness(mem: dict, now=None):
+    """(age_days, freshness 0..1, stale)：以 updated_at（纠正时点）
+    为准，半衰期按类目；解析失败按新鲜处理不误伤。"""
+    now = now or datetime.now(timezone.utc)
+    raw = mem.get("updated_at") or mem.get("created_at") or ""
+    try:
+        ts = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+        age = max(0.0, (now - ts).total_seconds() / 86400)
+    except Exception:
+        return 0.0, 1.0, False
+    half = FRESHNESS_HALF_LIFE_DAYS.get(mem.get("category"), 180)
+    return age, max(0.05, 0.5 ** (age / half)), age > half
 
 
 def recall(owner_id: str, query: str, k: int = 5, *, categories=None, run_id: str = None) -> dict:
@@ -487,7 +558,8 @@ def recall(owner_id: str, query: str, k: int = 5, *, categories=None, run_id: st
     mems = list_memories(owner_id, status="active", limit=500)
     if categories:
         mems = [m for m in mems if m["category"] in categories]
-    q_terms = _terms(query)
+    q_terms = [t for t in dict.fromkeys(_terms(query))
+               if t not in _STOP_TERMS]
     # M1 向量路真启用：PG+embedding 可用时 pgvector 余弦与关键词
     # 2-gram 融合（score = kw + 0.6*max(0, cos-0.30)），向量单独
     # 入选下限 VECTOR_MIN_COS；不可用诚实降级，recall_method 按
@@ -497,14 +569,21 @@ def recall(owner_id: str, query: str, k: int = 5, *, categories=None, run_id: st
     for m in mems:
         kw = _score(q_terms, m)
         cos = vec_scores.get(m["id"])
-        fused = kw + (VECTOR_FUSION_WEIGHT * max(0.0, cos - 0.30)
-                      if cos is not None else 0.0)
+        base = kw + (VECTOR_FUSION_WEIGHT * max(0.0, cos - 0.30)
+                     if cos is not None else 0.0)
+        age_days, fresh, stale = _freshness(m)
+        conf = m.get("confidence")
+        conf = 0.7 if conf is None else max(0.0, min(1.0, float(conf)))
+        # 相关性 × 新鲜度 × 置信度：陈旧/低置信记忆降权但不消失，
+        # stale 在 citation 明示供注入段标注（防当现行事实）
+        fused = (base if query else 1.0) * (0.65 + 0.35 * fresh) * (0.75 + 0.25 * conf)
         if not query or kw > 0 or (cos is not None and cos >= VECTOR_MIN_COS):
-            scored.append((m, round(fused, 4), kw, cos))
+            scored.append((m, round(fused, 4), kw, cos,
+                           round(age_days, 1), stale))
     scored.sort(key=lambda x: x[1], reverse=True)
     top = scored[:max(1, int(k))]
     citations = []
-    for m, s, kw, cos in top:
+    for m, s, kw, cos, age_days, stale in top:
         matched_by = ("vector+keyword" if cos is not None and kw > 0
                       else "vector" if cos is not None and cos >= VECTOR_MIN_COS
                       else "keyword")
@@ -515,6 +594,7 @@ def recall(owner_id: str, query: str, k: int = 5, *, categories=None, run_id: st
             "keyword_score": kw, "vector_score": cos,
             "matched_by": matched_by,
             "confidence": m.get("confidence"),
+            "age_days": age_days, "stale": stale,
             "source_run_id": m["source_run_id"],
             "source_thread_id": m["source_thread_id"],
             "source_kind": m["source_kind"], "created_at": m["created_at"],
@@ -560,10 +640,21 @@ def core_memories(owner_id: str, limit: int = 8) -> list:
     ensure_schema()
     mems = [m for m in list_memories(owner_id, status="active", limit=500)
             if m["category"] in CORE_CATEGORIES]
-    order = {c: i for i, c in enumerate(CORE_CATEGORIES)}
-    # 稳定排序只调类目序，同类目内保持 list_memories 的 created_at DESC
-    mems.sort(key=lambda m: order.get(m["category"], 9))
-    return mems[:max(1, int(limit))]
+    # 类目轮转防饿死：单类目条目再多也不能挤掉成本/偏好常驻位；
+    # 同类目内保持 list_memories 的 created_at DESC（新近优先）
+    by_cat = {c: [m for m in mems if m["category"] == c]
+              for c in CORE_CATEGORIES}
+    out, i = [], 0
+    while len(out) < max(1, int(limit)):
+        progressed = False
+        for c in CORE_CATEGORIES:
+            if i < len(by_cat[c]) and len(out) < max(1, int(limit)):
+                out.append(by_cat[c][i])
+                progressed = True
+        if not progressed:
+            break
+        i += 1
+    return out
 
 
 def save_run_citations(run_id: str, citations: list, conflicts: list) -> None:

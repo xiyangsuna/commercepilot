@@ -53,8 +53,10 @@ def test_gold_agreement(runner):
     # LLM Judge 缺席明示
     assert gold["llm"]["n"] == 0 and gold["llm_status"]["enabled"] is False
     assert "缺席" in gold["llm_status"]["note"]
-    # 已知分歧：英文投诉规则覆盖缺口（gold-3）
-    assert any(d["gold_id"] == "gold-3" for d in gold["disagreements"])
+    # gold-3 英文投诉覆盖缺口已修复（2026-12-23 问答优化线词表扩充）：
+    # 规则 Judge 与人工 Gold 全一致，无分歧
+    assert gold["rule"]["raw_agreement"] == 1.0
+    assert gold["disagreements"] == []
 
 
 def test_llm_judge_with_fake_transport(runner, monkeypatch):

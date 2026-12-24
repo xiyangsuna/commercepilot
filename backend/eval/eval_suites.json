@@ -1,5 +1,5 @@
 {
-  "registry_version": 1,
+  "registry_version": 2,
   "note": "文件化基线注册表（与既有 golden/baseline.json 口径一致，不建 DB 表）；基线变更须随证据更新并升 registry_version",
   "baseline_commit": "d9cc901",
   "baseline_commit_note": "注册表固化时点提交（E1+M1 CI #117 确认）；codex24 分数为 P1c 审计实测，来源见 codex24.source_evidence",
@@ -18,7 +18,7 @@
         "hit_rate": 1.0,
         "spearman": 1.0,
         "citation_coverage": 1.0,
-        "gold_agreement": 0.9286,
+        "gold_agreement": 1.0,
         "violation_rate": 0.0,
         "calibration_error": 0.083,
         "hallucination_rate_approx": 0.0
@@ -33,10 +33,10 @@
         "gold_gold.jsonl"
       ],
       "baseline_scores": {
-        "rule_agreement": 0.9286,
-        "rule_kappa": 0.8571
+        "rule_agreement": 1.0,
+        "rule_kappa": 1.0
       },
-      "note": "人工 Gold 校准集；LLM 裁判须 κ≥0.8 才可作门禁"
+      "note": "人工 Gold 校准集；LLM 裁判须 κ≥0.8 才可作门禁；2026-12-23 英文投诉词表扩充后规则 Judge 一致率 0.9286→1.0（registry v2）"
     },
     "codex24": {
       "version": 1,

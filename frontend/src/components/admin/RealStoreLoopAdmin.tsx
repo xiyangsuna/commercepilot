@@ -14,7 +14,7 @@ const GRADE_LABEL: Record<string, string> = {
 };
 const STATUS_LABEL: Record<string, string> = {
   draft: '待审批', approved: '已批准未使用', used: '已实际使用',
-  backfilled: '已回填', rejected: '已否决',
+  backfilled: '已回填', rejected: '已否决', skipped: '已跳过(登记原因)',
 };
 
 export function RealStoreLoopAdmin() {
@@ -27,6 +27,8 @@ export function RealStoreLoopAdmin() {
   });
   const [finals, setFinals] = useState<Record<string, string>>({});
   const [locations, setLocations] = useState<Record<string, string>>({});
+  const [evidence, setEvidence] = useState<Record<string, string>>({});
+  const [skipReasons, setSkipReasons] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
@@ -60,7 +62,25 @@ export function RealStoreLoopAdmin() {
             <div>已回填<br /><strong>{dash.backfilled_tasks}</strong></div>
             <div className="col-span-2 text-muted-foreground">{dash.note} 逐项审批锁定；发布/发送由你人工完成，登记后才计实际使用。</div>
           </div>
-        ) : <p className="text-sm text-muted-foreground">看板加载中…</p>}
+        ) : null}
+        {dash?.protocol && (
+          <div className="mt-3 rounded border bg-white p-3 text-sm">
+            <strong>冻结协议（首样本前置门禁）</strong>
+            <p className="text-muted-foreground">{dash.protocol.sample_definition}；草稿与事前预测登记即锁定；无落点证据不计真实使用。</p>
+            <p>观察窗：{dash.protocol.window_started
+              ? `T0 ${fmtTime(dash.protocol.t0 ?? '')} · D+7 ${fmtTime(dash.protocol.d7_due ?? '')} · D+14 ${fmtTime(dash.protocol.d14_due ?? '')}`
+              : '未起算（首个证据完整实际使用起算）'}
+              {' '}· 跳过 {dash.protocol.skipped_tasks} · 证据完整使用 {dash.protocol.used_with_evidence}
+              {' '}· 回填率 {pct(dash.protocol.backfill_rate)} · 严重逃逸 {dash.protocol.severe_escapes}</p>
+            <div className="mt-2 grid gap-1 md:grid-cols-3">
+              {dash.protocol.exit_checks.map((c) => (
+                <span key={c.key}>{c.pass === null ? '○' : c.pass ? '✓' : '✗'} {c.label}：{c.value ?? '样本不足'} / {c.threshold}</span>
+              ))}
+            </div>
+            <p className="text-muted-foreground">退出判定：{dash.protocol.exit_ready ? '全部达标' : '未达标（阈值默认·待确认）'}</p>
+          </div>
+        )}
+        {!dash && <p className="text-sm text-muted-foreground">看板加载中…</p>}
         {notice && <p className="mt-3 text-sm">{notice}</p>}
 
         <div className="mt-4 grid gap-2 md:grid-cols-2">
@@ -130,11 +150,30 @@ export function RealStoreLoopAdmin() {
                     placeholder="实际使用落点（商品页/公告/咨询）"
                     value={locations[t.task_id] ?? ''}
                     onChange={(e) => setLocations({ ...locations, [t.task_id]: e.target.value })} />
-                  <Button onClick={() => act(() =>
-                    api.realStoreUse(t.task_id, locations[t.task_id] ?? ''),
-                    '使用已登记，计入实际使用样本。')}>登记已使用</Button>
+                  <input className="flex-1 rounded border bg-white p-2"
+                    placeholder="落点证据：平台|商品或消息ID或链接（如 链动小铺|商品ID）"
+                    value={evidence[t.task_id] ?? ''}
+                    onChange={(e) => setEvidence({ ...evidence, [t.task_id]: e.target.value })} />
+                  <Button onClick={() => {
+                    const [platform, ref] = (evidence[t.task_id] ?? '').split('|').map((x) => x.trim());
+                    return act(() => api.realStoreUse(t.task_id, locations[t.task_id] ?? '',
+                      { platform, external_url: ref?.startsWith('http') ? ref : '', external_id: ref?.startsWith('http') ? '' : ref }),
+                      '使用已登记，计入实际使用样本。');
+                  }}>登记已使用</Button>
                 </div>
               )}
+              {t.status === 'draft' && (
+                <div className="mt-2 flex gap-2">
+                  <input className="flex-1 rounded border bg-white p-2"
+                    placeholder="跳过原因（必填，计入披露防挑样本）"
+                    value={skipReasons[t.task_id] ?? ''}
+                    onChange={(e) => setSkipReasons({ ...skipReasons, [t.task_id]: e.target.value })} />
+                  <Button variant="outline" onClick={() => act(() =>
+                    api.realStoreSkip(t.task_id, skipReasons[t.task_id] ?? ''),
+                    '已跳过并登记原因。')}>跳过登记</Button>
+                </div>
+              )}
+              {t.skip_reason && <p className="mt-1 text-muted-foreground">跳过原因：{t.skip_reason}</p>}
               {(t.status === 'used' || t.status === 'backfilled') && (
                 <div className="mt-2 flex gap-2">
                   <input className="flex-1 rounded border bg-white p-2"

@@ -410,3 +410,13 @@ ready-watcher / frontend / tunnel）。不用 `BindsTo` 绑死前端：
 - [ ] `CP_PROFILE=production`（演示种子默认关），生产未开 `CP_SEED_DEMO=1`
 - [ ] 备份目录已异地同步，pg_dump 恢复演练做过一次
 - [ ] 连接器 webhook 密钥只走 env，未进代码与日志
+
+### 备份恢复演练（2026-12-23 实测）
+
+脚本 `scripts/backup_restore_drill.py`：pg_dump 业务 schema →
+恢复到独立演练库（先装 vector 扩展，业务表含 public.vector 列）
+→ 校验表清单与关键表行数 → 删除演练库；不触碰试用库数据、
+不打印连接串。试用 PG（15433）实测：dump 45,092,436 字节、
+备份 11.38s、恢复+校验 RTO 45.16s、175 表一致，关键行数
+users 3 / real_store_tasks 0 / decision_records 6 /
+merchant_memories 203 恢复前后一致，演练库已删除。

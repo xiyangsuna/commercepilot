@@ -51,6 +51,13 @@ class RegisterReq(BaseModel):
     run_id: str | None = None
     baseline_minutes: float | None = None
     credits: float | None = None
+    model_id: str = ""
+    prompt_version: str = ""
+    input_snapshot: dict | None = None
+    prediction: dict | None = None
+    baseline_date: str = ""
+    baseline_source: str = ""
+    baseline_method: str = ""
 
 
 class ApproveReq(BaseModel):
@@ -59,16 +66,30 @@ class ApproveReq(BaseModel):
     review_seconds: float | None = None
     baseline_minutes: float | None = None
     credits: float | None = None
+    decision_reason: str = ""
+    edit_seconds: float | None = None
+    publish_seconds: float | None = None
 
 
 class UseReq(BaseModel):
     used_location: str
     used_at: str | None = None
+    platform: str = ""
+    external_id: str = ""
+    external_url: str = ""
+
+
+class SkipReq(BaseModel):
+    reason: str
 
 
 class BackfillReq(BaseModel):
     outcome: dict | None = None
     note: str = ""
+    truth: dict | None = None
+    truth_source: str = ""
+    severe_escape: bool = False
+    rollback_minutes: float | None = None
 
 
 @router.get("/api/real-store/dashboard")
@@ -145,4 +166,19 @@ def backfill(task_id: str, req: BackfillReq, request: Request):
     except ValueError as e:
         return _err("invalid", str(e), 400)
     _audit(request, "backfill", task_id, {"note": req.note[:120]})
+    return t
+
+
+@router.post("/api/real-store/tasks/{task_id}/skip")
+def skip(task_id: str, req: SkipReq, request: Request):
+    if (deny := _require_admin(request)):
+        return deny
+    from . import real_store_loop as rs
+    try:
+        t = rs.skip_task(task_id, reason=req.reason)
+    except KeyError:
+        return _err("not_found", "任务不存在", 404)
+    except ValueError as e:
+        return _err("invalid", str(e), 400)
+    _audit(request, "skip", task_id, {"reason": req.reason[:120]})
     return t

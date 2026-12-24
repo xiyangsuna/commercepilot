@@ -272,3 +272,25 @@
   预登记；③草稿逐项审批后人工发布/发送并登记使用落点；
   ④D+7/D+14 只读盘点回填。nightly 受控试跑一次（≤80 credits）
   系统就绪后单独报批，未跑。
+
+## 11. 冻结协议补齐（2026-12-23 企业级缺口优化，首样本前置门禁）
+
+- 样本定义：登记的全部真实草稿；跳过（skip 须原因）/否决（须
+  decision_reason）计入披露，防只挑成功样本。
+- T0/D+7/D+14：观察窗从首个证据完整实际使用的 used_at 起算，
+  看板 protocol 展示 T0 与到期日，未使用不起算。
+- 基线字段：baseline_date/source/method（盘点日期/数据源/自写
+  耗时基线量法）+ 发布前文案快照。
+- 草稿不可变：draft_hash/模型/提示词版本/输入快照/事前预测登记
+  即锁定（prediction_locked_at），amend_prediction 一律拒绝。
+- 人工环节分开记：批准/拒绝原因、review/edit/publish_seconds、
+  原稿与终稿双存、diff 分级双口径。
+- 使用落点证据：platform + external_id/external_url + 实际
+  used_at，无落点登记直接拒绝、不计真实使用。
+- 外部真值：truth（订单/退款/转化）须标注 truth_source 为平台
+  原始记录；严重逃逸与 rollback_minutes 一并登记。
+- 退出阈值判定：看板 exit_checks 九项（样本/使用/回填率≥80%/
+  修改率/节省时间中位/单次成本/批次成本/严重逃逸/回滚≤10 分钟，
+  新增三项同为默认·待确认），样本不足 pass=null 不冒充达标。
+- 测试（增量）：test_real_store_loop.py 7 passed（5s，SQLite 口径；
+  PG 口径收官门禁 CI 复核）。
