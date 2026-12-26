@@ -517,6 +517,8 @@ python -m pytest backend/tests -q   # CI #134 全量 2,048 passed / 18 skipped /
 cd frontend && npm run build        # 类型检查 + 双入口构建（dist 无 localhost:8000）
 ```
 
+协作开发前请阅读 [仓库协作规则](AGENTS.md) 与 [贡献指南](CONTRIBUTING.md)，按改动选择验证并记录证据。
+
 ## 文档索引（docs/）
 
 | 文档 | 用途 |
