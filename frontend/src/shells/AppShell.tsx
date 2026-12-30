@@ -14,6 +14,8 @@ export interface ShellNavItem {
   label: string;
   icon: ComponentType<{ className?: string }>;
   badge?: number;
+  /** 角标语义色（设计 tokens 纪律）：danger=待处理会积压，warning=临期，其余普通计数。 */
+  badgeTone?: 'danger' | 'warning';
 }
 
 export interface ShellNavGroup {
@@ -111,7 +113,7 @@ export default function AppShell({
                   <Icon className="h-4 w-4 shrink-0" />
                   {!compact && <span className="flex-1 text-left">{item.label}</span>}
                   {!compact && !!item.badge && item.badge > 0 && (
-                    <span key={item.badge} className="live-badge-pop rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary-foreground">{item.badge}</span>
+                    <span key={item.badge} className={cn('live-badge-pop rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white', item.badgeTone === 'danger' ? 'bg-destructive' : item.badgeTone === 'warning' ? 'bg-warning' : 'bg-primary')}>{item.badge}</span>
                   )}
                 </button>
               );

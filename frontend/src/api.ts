@@ -1474,6 +1474,23 @@ export async function createAgentTask(body: CreateAgentTaskRequest): Promise<Cre
   };
 }
 
+/**
+ * 「问 Agent」抽屉专用：自由提问创建运行（POST /api/codex/runs，与工作台
+ * 对话同一创建口径）。实时进度只走 live/ 的 useRunSubscription
+ * （/api/agent/runs/{id}/events 单通道）；批 1 起冻结新增对
+ * codex-workbench/event-stream.ts 的引用（openspec
+ * 2026-12-30-frontend-design-refactor-b12），新壳不得再接第二条实时通道。
+ */
+export async function createAskTask(text: string): Promise<{ run_id: string }> {
+  const raw = await req<Record<string, unknown>>('/api/codex/runs', {
+    method: 'POST',
+    body: JSON.stringify({ instruction: text, engine: 'codex' }),
+  }, 20000);
+  const runId = String(raw.run_id ?? '');
+  if (!runId) throw new ApiError('这次提问没有创建成功，请稍后重试');
+  return { run_id: runId };
+}
+
 export async function getRun(runId: string): Promise<RunSnapshot> {
   return normalizeRunSnapshot(await agentFetch(`/api/agent/runs/${encodeURIComponent(runId)}`));
 }

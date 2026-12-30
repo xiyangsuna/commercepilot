@@ -32,6 +32,8 @@ import {
   type ApprovalMode,
 } from './api-client';
 import { getApiBase } from '../api';
+import { openAdmin } from '../auth';
+import AskAgentDrawer from '../components/AskAgentDrawer';
 import { REPLAY_FIXTURES, fixtureByCase } from './replay-fixtures';
 import ThreadList, { type ModuleNavGroup } from './components/ThreadList';
 import ReasoningBlock from './components/ReasoningBlock';
@@ -195,10 +197,19 @@ function toMessages(run: RunState | null): ThreadMessageLike[] {
 }
 
 /* ---------- main ---------- */
-export default function CodexWorkbench({ userName, modules, renderModule }: {
+export default function CodexWorkbench({ userName, modules, renderModule, headerExtra, variant = 'console' }: {
   userName: string;
   modules?: ModuleNavGroup[];
   renderModule?: (key: string) => ReactNode;
+  /** 顶栏全局槽位（批 1：通知铃铛等全局能力挂这里，不占一级导航）。 */
+  headerExtra?: ReactNode;
+  /**
+   * operator（运营端壳）：对话只以「问 Agent」侧抽屉形态出现（批 1 定版，
+   * openspec 2026-12-30-frontend-design-refactor-b12）——线程列表与运行深链
+   * 都转去管理端 Lab，不再把整页对话当一级同达入口。
+   * console（管理端 Lab）：完整 Run 控制台本体，行为与既往一致。
+   */
+  variant?: 'operator' | 'console';
 }) {
   const [mode, setMode] = useState<'replay' | 'live'>((qp('cwmode') as 'replay' | 'live') || 'replay');
   const [modeProbed, setModeProbed] = useState(Boolean(qp('cwmode')));
@@ -231,14 +242,22 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
     return `基于${where}当前页面数据，帮我分析现状并给出可执行的下一步建议；需要真实数据时请先检索证据再下结论。`;
   }, [moduleLabelOf]);
   // P1e：模块态（主区打开旧业务模块页）与会话态二态切换；cwmodule/cwask 为截图定格参数。
+  // 批 1（openspec 2026-12-30-frontend-design-refactor-b12）：默认落点改为工作台首页——
+  // 无深链/无暂存模块/无截图参数时首帧打开 home 模块；运行深链（cw-open-run 暂存）
+  // 与 cwview/cwcase/cwseek 截图定格仍直达对话，对话经顶栏「问 Agent」全局可达。
   const [activeModule, setActiveModule] = useState<string | null>(() => {
-    if (qp('cwask')) return null;
+    if (qp('cwask')) return variant === 'operator' ? (qp('cwmodule') ?? 'home') : null;
     if (qp('cwmodule')) return qp('cwmodule');
     try {
       const m = sessionStorage.getItem('cw-module');
-      if (m) sessionStorage.removeItem('cw-module');
-      return m;
+      if (m) {
+        sessionStorage.removeItem('cw-module');
+        return m;
+      }
+      if (sessionStorage.getItem('cw-open-run')) return null;
     } catch { return null; }
+    if (qp('cwview') || qp('cwcase') || qp('cwseek')) return null;
+    return 'home';
   });
   const [composerText, setComposerText] = useState(() => {
     const m = qp('cwmodule');
@@ -494,11 +513,25 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
     window.setTimeout(() => composerRef.current?.focus(), 50);
   }, []);
 
+  // 「问 Agent」抽屉状态（operator 变体专用）：顶栏与模块上下文条共用。
+  // cwask 深链参数在 operator 变体下首帧即开抽屉并预填模板（不再整页切对话），
+  // 用惰性初始化承接，避免 effect 内 setState。
+  const [askOpen, setAskOpen] = useState(() => variant === 'operator' && Boolean(qp('cwask')));
+  const [askPrefill, setAskPrefill] = useState(() => (variant === 'operator' && qp('cwask') ? askTemplate(qp('cwmodule') ?? '') : ''));
+  const openAskDrawer = useCallback((prefill = '') => {
+    setAskPrefill(prefill);
+    setAskOpen(true);
+  }, []);
+
   const askWithContext = useCallback((moduleKey: string) => {
+    if (variant === 'operator') {
+      openAskDrawer(askTemplate(moduleKey));
+      return;
+    }
     newChat();
     setComposerText(askTemplate(moduleKey));
     window.setTimeout(() => composerRef.current?.focus(), 80);
-  }, [newChat, askTemplate]);
+  }, [newChat, askTemplate, variant, openAskDrawer]);
 
   const enqueueSteer = useCallback((key: string, text: string) => {
     setQueues((prev) => ({ ...prev, [key]: [...(prev[key] ?? []), { id: `q-${Date.now()}`, text, state: 'queued' }] }));
@@ -680,13 +713,13 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
       else if (mod && e.key.toLowerCase() === 'g') { e.preventDefault(); searchRef.current?.focus(); }
       else if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); setSidebarOpen((v) => !v); }
       else if (mod && e.key.toLowerCase() === 'j') { e.preventDefault(); setDrawerOpen((v) => !v); }
-      else if (mod && e.key.toLowerCase() === 'n') { e.preventDefault(); newChat(); }
+      else if (mod && e.key.toLowerCase() === 'n') { e.preventDefault(); if (variant === 'operator') openAskDrawer(); else newChat(); }
       else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'm') { e.preventDefault(); setModelOpenSignal((n) => n + 1); }
       else if (e.key === 'Escape') setPaletteOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [newChat]);
+  }, [newChat, variant, openAskDrawer]);
 
   /* ----- P1e 外部打开模块/会话（旧深链与模块页跳转） ----- */
   useEffect(() => {
@@ -698,6 +731,12 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
     const onRun = (e: Event) => {
       const runId = (e as CustomEvent<string>).detail;
       if (!runId) return;
+      if (variant === 'operator') {
+        // 运营端不留整页运行控制台：runId 已由 App 暂存 sessionStorage，
+        // 管理端 Lab 打开时按同一暂存消费并定位到该运行。
+        openAdmin('lab');
+        return;
+      }
       try { sessionStorage.removeItem('cw-open-run'); } catch { /* 忽略 */ }
       setActiveModule(null);
       setThreads((prev) => (prev.some((t) => t.runId === runId)
@@ -718,7 +757,7 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
       window.removeEventListener('cw-open-module', onModule);
       window.removeEventListener('cw-open-run', onRun);
     };
-  }, [attachStream]);
+  }, [attachStream, variant]);
 
   /* ----- assistant-ui runtime ----- */
   const messages = useMemo(() => toMessages(activeRun), [activeRun]);
@@ -745,7 +784,9 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
   const composerPlanLabel = delegatePlan.length ? '计划（执行层）' : '计划（内核）';
 
   const paletteActions = [
-    { label: '新建对话', hint: '⌘N', run: newChat },
+    variant === 'operator'
+      ? { label: '问 Agent（侧抽屉）', hint: '⌘N', run: () => openAskDrawer() }
+      : { label: '新建对话', hint: '⌘N', run: newChat },
     { label: '打开成果抽屉', hint: '⌘J', run: () => setDrawerOpen(true) },
     { label: '切换深浅主题', hint: '', run: toggleTheme },
     { label: '模型选择器', hint: 'Ctrl+Shift+M', run: () => setModelOpenSignal((n) => n + 1) },
@@ -764,8 +805,8 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
                 activeKey={activeKey}
                 query={query}
                 onQuery={setQuery}
-                onSelect={selectThread}
-                onNew={newChat}
+                onSelect={variant === 'operator' ? () => openAdmin('lab') : selectThread}
+                onNew={variant === 'operator' ? () => openAskDrawer() : newChat}
                 onTogglePin={(key) => setThreads((prev) => prev.map((t) => (t.key === key ? { ...t, pinned: !t.pinned } : t)))}
                 userName={userName}
                 modeLabel={mode === 'live' ? 'Codex 内核 · 实时' : 'P0 回放模式（P1a 待接入）'}
@@ -784,6 +825,16 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
                   <span className={`cw-mode-badge cw-${mode}`}>{mode === 'live' ? '实时' : '回放'}</span>
                 </div>
                 <span className="cw-spacer" />
+                {variant === 'operator' ? (
+                  <button className="cw-ask-btn" onClick={() => openAskDrawer()} data-testid="ask-agent" title="问 Agent（侧抽屉）">
+                    ✎ 问 Agent
+                  </button>
+                ) : activeModule && (
+                  <button className="cw-ask-btn" onClick={() => setActiveModule(null)} data-testid="ask-agent" title="打开 Agent 对话">
+                    ✎ 问 Agent
+                  </button>
+                )}
+                {headerExtra}
                 <ContextRing run={activeRun} />
                 <button className="cw-icon-btn" onClick={toggleTheme} title="切换主题">{theme === 'dark' ? '☀' : '☾'}</button>
                 <button className="cw-icon-btn" onClick={forceReconnect} title="断线重连（seq 补齐）">⟳</button>
@@ -922,6 +973,15 @@ export default function CodexWorkbench({ userName, modules, renderModule }: {
             <ArtifactDrawer run={activeRun} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
           </div>
           {notice && <div className="cw-toast" role="status">{notice}</div>}
+          {variant === 'operator' && (
+            <AskAgentDrawer
+              open={askOpen}
+              onOpenChange={setAskOpen}
+              contextLabel={activeModule ? (moduleLabelOf(activeModule) ? `${moduleLabelOf(activeModule)!.group} · ${moduleLabelOf(activeModule)!.label}` : null) : '工作台首页'}
+              prefill={askPrefill}
+              onGoApprovals={() => { setAskOpen(false); setActiveModule('agent-approvals'); }}
+            />
+          )}
           {paletteOpen && (
             <div className="cw-palette-backdrop" onClick={() => setPaletteOpen(false)}>
               <div className="cw-palette" onClick={(e) => e.stopPropagation()} data-testid="palette">

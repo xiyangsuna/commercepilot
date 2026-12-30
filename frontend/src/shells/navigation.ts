@@ -1,6 +1,6 @@
 // 运营端导航与路由定义（阶段 A 重构：自 App.tsx 抽出，行为等价）。
 // 路由键、深链解析与导航分组集中在此，App.tsx 只负责会话/连接状态与页面渲染。
-import { BarChart3, Bell, Bot, Boxes, CalendarClock, ClipboardCheck, ClipboardList, FileText, Flame, Gauge, Headphones, Inbox, LayoutDashboard, Megaphone, Package, RotateCcw, ScrollText, ShoppingBag, Star, Truck, Users } from 'lucide-react';
+import { BarChart3, Bell, Boxes, CalendarClock, ClipboardCheck, ClipboardList, FileDown, FileText, FileUp, Flame, Gauge, Headphones, Inbox, Megaphone, Package, RotateCcw, ScrollText, ShoppingBag, Star, Truck, Users } from 'lucide-react';
 import { THREAD_ID_STORAGE_KEY, stashWorkbenchFilter } from '../components/agentHandoff';
 import type { ShellNavGroup } from './AppShell';
 
@@ -117,99 +117,57 @@ export function stashThreadId(threadId: string): void {
 }
 
 /**
- * 运营端导航分组（自 App.tsx 逐字搬运，另新增「工作台」组置于首位：
- * 工作台首页 / 待我处理（闭环审批，ApprovalsQueue 提为一级入口）/ 真实闭环）。
- * 其余分组的标签、顺序、角标口径与搬运前完全一致。
+ * 运营端导航分组（批 1 收敛，openspec 2026-12-30-frontend-design-refactor-b12）：
+ * 按店主工作流排成四段——处理与闭环 / 生产工坊 / 日常运营 / 系统。
+ * 全部既有路由 key 保持可达（深链与模块内跳转不变），仅分组归属与三处文案调整：
+ * 待我处理→审批中心、真实闭环→闭环中心、在售商品→商品库。
+ * 对话（codex-workbench）降为顶栏「问 Agent」全局入口，不占一级导航；
+ * 通知中心降为顶栏铃铛、今日待办并入工作台首页，两页路由仍可深链。
+ * 角标口径与收敛前一致：审批中心 = actionCount + agentWaiting（危险红），
+ * 售后工单/客服草稿 = pendingTickets（危险红）。
  */
 export function buildNavGroups(counts: { actionCount: number; agentWaiting: number; pendingTickets: number }): ShellNavGroup[] {
   const { actionCount, agentWaiting, pendingTickets } = counts;
   return [
     {
-      label: '工作台',
+      label: '处理与闭环',
       items: [
         { key: 'home', label: '工作台首页', icon: Gauge },
-        { key: 'agent-approvals', label: '待我处理', icon: Inbox, badge: actionCount + agentWaiting },
-        { key: 'loop-center', label: '真实闭环', icon: CalendarClock },
+        { key: 'agent-approvals', label: '审批中心', icon: Inbox, badge: actionCount + agentWaiting, badgeTone: 'danger' },
+        { key: 'loop-center', label: '闭环中心', icon: CalendarClock },
       ],
     },
     {
-      label: 'Agent',
-      items: [
-        { key: 'codex-workbench', label: 'Agent 工作台', icon: Bot, badge: actionCount + agentWaiting },
-      ],
-    },
-    // 业务数据按商家生命周期拆可折叠分组（去拥挤：默认只展开含当前路由的分组）。
-    {
-      label: '今日运营',
-      collapsible: true,
-      items: [
-        { key: 'today', label: '今日待办', icon: LayoutDashboard },
-        { key: 'notifications', label: '通知中心', icon: Bell },
-      ],
-    },
-    {
-      label: '商品中心',
-      collapsible: true,
+      label: '生产工坊',
       items: [
         { key: 'selection', label: '选品决策', icon: ShoppingBag },
         { key: 'listing', label: '上架物料', icon: FileText },
-        { key: 'products', label: '在售商品', icon: Package },
-        { key: 'imports', label: '数据导入', icon: FileText },
+        { key: 'support', label: '客服草稿', icon: Headphones, badge: pendingTickets, badgeTone: 'danger' },
+        { key: 'hotspots', label: '热点日报', icon: Flame },
+        { key: 'review', label: '经营复盘', icon: BarChart3 },
+        { key: 'marketing', label: '活动策划', icon: Megaphone },
+        { key: 'products', label: '商品库', icon: Package },
+        { key: 'imports', label: '数据导入', icon: FileUp },
       ],
     },
     {
-      label: '交易中心',
-      collapsible: true,
+      label: '日常运营',
       items: [
-        { key: 'orders', label: '订单管理', icon: ClipboardList },
-        { key: 'aftersale', label: '售后工单', icon: RotateCcw, badge: pendingTickets },
-      ],
-    },
-    {
-      label: '库存履约',
-      collapsible: true,
-      items: [
+        { key: 'orders', label: '订单', icon: ClipboardList },
+        { key: 'aftersale', label: '售后工单', icon: RotateCcw, badge: pendingTickets, badgeTone: 'danger' },
         { key: 'inventory', label: '库存台账', icon: Boxes },
         { key: 'shipments', label: '发货记录', icon: Truck },
-      ],
-    },
-    {
-      label: '客户中心',
-      collapsible: true,
-      items: [
         { key: 'customers', label: '客户档案', icon: Users },
         { key: 'reviews', label: '评价管理', icon: Star },
-        { key: 'support', label: '客服处理', icon: Headphones, badge: pendingTickets },
-      ],
-    },
-    {
-      label: '营销中心',
-      collapsible: true,
-      items: [
-        { key: 'marketing', label: '活动策划', icon: Megaphone },
-      ],
-    },
-    {
-      label: '市场洞察',
-      collapsible: true,
-      items: [
-        { key: 'hotspots', label: '热点日报', icon: Flame },
         { key: 'alerts', label: '经营告警', icon: Bell },
       ],
     },
     {
-      label: '数据分析',
-      collapsible: true,
+      label: '系统',
       items: [
-        { key: 'review', label: '经营复盘', icon: BarChart3 },
-        { key: 'exports', label: '导出中心', icon: ClipboardList },
+        { key: 'team', label: '团队与知识', icon: ClipboardCheck },
+        { key: 'exports', label: '导出中心', icon: FileDown },
         { key: 'activity', label: '操作日志', icon: ScrollText },
-      ],
-    },
-    {
-      label: '辅助',
-      items: [
-        { key: 'team', label: '知识库 · 办公能力', icon: ClipboardCheck },
       ],
     },
   ];

@@ -4,40 +4,44 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
+    /* 设计 tokens（设计稿第 3 节定版，批 1 落地；Tailwind v4 时平移 @theme）：
+       主色 #2563EB / 成功 #059669 / 警告 #D97706 / 危险 #DC2626 /
+       正文 #0F172A / 次级 #64748B / 页面底 #F7F8FA / 分割线 #E5E8EE。
+       状态色只许出现在状态语境（角标、pill、进度条、检查结果）。 */
+    --background: 220 23% 97%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 217 84% 45%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
     --secondary: 210 40% 96%;
     --secondary-foreground: 222 47% 16%;
     --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
     --accent: 214 100% 97%;
-    --accent-foreground: 217 84% 35%;
-    --destructive: 4 74% 41%;
+    --accent-foreground: 221 83% 40%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 76% 28%;
+    --success: 160 84% 39%;
     --success-foreground: 0 0% 100%;
     --success-subtle: 151 81% 96%;
-    --warning: 24 92% 36%;
+    --warning: 32 95% 44%;
     --warning-foreground: 0 0% 100%;
     --warning-subtle: 43 100% 96%;
-    --border: 214 32% 91%;
+    --border: 220 22% 92%;
     --input: 214 32% 85%;
-    --ring: 217 84% 45%;
+    --ring: 221 83% 53%;
     --radius: 0.5rem;
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 222 47% 16%;
-    --sidebar-primary: 217 84% 45%;
+    --sidebar-primary: 221 83% 53%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 214 100% 97%;
-    --sidebar-accent-foreground: 217 84% 35%;
-    --sidebar-border: 214 32% 91%;
-    --sidebar-ring: 217 84% 45%;
+    --sidebar-accent-foreground: 221 83% 40%;
+    --sidebar-border: 220 22% 92%;
+    --sidebar-ring: 221 83% 53%;
   }
 
   * {
@@ -91,6 +95,18 @@
 @layer components {
   .page-shell {
     @apply mx-auto w-full max-w-[1600px] animate-fade-in;
+  }
+
+  /* 等宽数字（设计 tokens 纪律）：KPI、表格、计数里的数字跳动时不左右抖动。 */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 审批提交反馈（设计稿动效规范）：决定完成后该行滑出队列，下一条顶上。 */
+  .approval-leaving {
+    opacity: 0;
+    transform: translateX(24px);
+    transition: opacity 0.22s ease-in-out, transform 0.22s ease-in-out;
   }
 
   /* 移动端防溢出：无显式列数的 grid 默认单列 minmax(0,1fr)，子项 min-w-0，

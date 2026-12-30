@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 const DOMAIN_ORDER = ['选品', '客服', '热点', '上架', '复盘'];
 
-export interface ModuleNavGroup { label: string; items: { key: string; label: string; badge?: number }[] }
+export interface ModuleNavGroup { label: string; items: { key: string; label: string; badge?: number; badgeTone?: 'danger' | 'warning' }[] }
 
 const ThreadList = forwardRef<HTMLInputElement, {
   threads: ThreadInfo[];
@@ -70,7 +70,7 @@ const ThreadList = forwardRef<HTMLInputElement, {
                     data-testid={`module-${it.key}`}
                   >
                     <span className="cw-module-label">{it.label}</span>
-                    {Boolean(it.badge) && <span className="cw-module-badge">{it.badge}</span>}
+                    {Boolean(it.badge) && <span className={`cw-module-badge${it.badgeTone === 'danger' ? ' cw-badge-danger' : it.badgeTone === 'warning' ? ' cw-badge-warning' : ''}`}>{it.badge}</span>}
                   </button>
                 ))}
               </div>

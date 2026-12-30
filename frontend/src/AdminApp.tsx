@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, BookOpen, Bot, Building2, Coins, Cpu, Database, Globe, History, LayoutDashboard, Lock, MessageSquareText, MonitorSmartphone, Palette, PlugZap, ScrollText, ServerCog, ShieldCheck, Sparkles, Store, UserRoundSearch, Users, Wallet } from 'lucide-react';
+import { BarChart3, BookOpen, Bot, Building2, Coins, Cpu, Database, FlaskConical, Globe, History, LayoutDashboard, Lock, MessageSquareText, MonitorSmartphone, Palette, PlugZap, ScrollText, ServerCog, ShieldCheck, Sparkles, Store, UserRoundSearch, Users, Wallet } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary';
 import { UNAUTHORIZED_EVENT, api, probeHealth } from './api';
 import type { LlmStatus } from './types';
@@ -26,6 +26,9 @@ const SystemHealth = lazy(() => import('./components/admin/AdminPages').then((mo
 const LlmConfig = lazy(() => import('./components/admin/AdminPages').then((module) => ({ default: module.LlmConfig })));
 const PolicyAdmin = lazy(() => import('./components/admin/PolicyAdmin'));
 const AgentPlatform = lazy(() => import('./components/admin/AgentPlatform'));
+// 运行控制台 Lab（批 1 定版）：完整 Run 控制台（事件流/trace/工具调用/成本）
+// 只在管理端以管理员 Lab 形态出现；运营端对话只保留「问 Agent」侧抽屉。
+const CodexLab = lazy(() => import('./codex-workbench'));
 const KnowledgeAdmin = lazy(() => import('./components/admin/KnowledgeAdmin'));
 const ChannelsAdmin = lazy(() => import('./components/admin/AdminPages').then((module) => ({ default: module.ChannelsAdmin })));
 // 治理控制台（deep2-governance）：模型管理归位 L 线组件，治理新页面在 components/governance/
@@ -53,9 +56,9 @@ const SelfUpdateAdmin = lazy(() => import('./components/admin/SelfUpdateAdmin'))
 // M2 决策记忆治理：decision_records + 商家记忆可查可删可纠正
 const DecisionMemoryAdmin = lazy(() => import('./components/admin/DecisionMemoryAdmin'));
 
-type AdminRoute = 'overview' | 'sources' | 'costs' | 'users' | 'audit' | 'automation' | 'eval' | 'runs' | 'system' | 'llm' | 'policies' | 'platform' | 'knowledge' | 'channels' | 'shop-settings' | 'backups' | 'models' | 'gov-user-detail' | 'gov-personal' | 'gov-org' | 'gov-security' | 'gov-terminals' | 'gov-employees' | 'gov-assets' | 'gov-publish' | 'gov-usage' | 'gov-stats' | 'gov-open' | 'gov-integrations' | 'versions' | 'notify-connectors' | 'pm-connectors' | 'self-update' | 'decision-memory';
+type AdminRoute = 'overview' | 'sources' | 'costs' | 'users' | 'audit' | 'automation' | 'eval' | 'runs' | 'system' | 'llm' | 'policies' | 'platform' | 'knowledge' | 'channels' | 'shop-settings' | 'backups' | 'models' | 'gov-user-detail' | 'gov-personal' | 'gov-org' | 'gov-security' | 'gov-terminals' | 'gov-employees' | 'gov-assets' | 'gov-publish' | 'gov-usage' | 'gov-stats' | 'gov-open' | 'gov-integrations' | 'versions' | 'notify-connectors' | 'pm-connectors' | 'self-update' | 'decision-memory' | 'lab';
 
-const ADMIN_ROUTES: AdminRoute[] = ['overview', 'sources', 'costs', 'users', 'audit', 'automation', 'eval', 'runs', 'system', 'llm', 'policies', 'platform', 'knowledge', 'channels', 'shop-settings', 'backups', 'models', 'gov-user-detail', 'gov-personal', 'gov-org', 'gov-security', 'gov-terminals', 'gov-employees', 'gov-assets', 'gov-publish', 'gov-usage', 'gov-stats', 'gov-open', 'gov-integrations', 'versions', 'notify-connectors', 'pm-connectors', 'self-update', 'decision-memory'];
+const ADMIN_ROUTES: AdminRoute[] = ['overview', 'sources', 'costs', 'users', 'audit', 'automation', 'eval', 'runs', 'system', 'llm', 'policies', 'platform', 'knowledge', 'channels', 'shop-settings', 'backups', 'models', 'gov-user-detail', 'gov-personal', 'gov-org', 'gov-security', 'gov-terminals', 'gov-employees', 'gov-assets', 'gov-publish', 'gov-usage', 'gov-stats', 'gov-open', 'gov-integrations', 'versions', 'notify-connectors', 'pm-connectors', 'self-update', 'decision-memory', 'lab'];
 
 function initialRoute(): AdminRoute {
   const hash = window.location.hash.replace('#', '') as AdminRoute;
@@ -160,6 +163,7 @@ export default function AdminApp() {
         { key: 'gov-assets', label: 'AI 资产管理', icon: Sparkles },
         { key: 'versions', label: '版本中心', icon: History },
         { key: 'platform', label: 'Agent 平台', icon: Bot },
+        { key: 'lab', label: '运行控制台 Lab', icon: FlaskConical },
         { key: 'knowledge', label: '知识库管理', icon: BookOpen },
         { key: 'eval', label: '评估与发布门禁', icon: ShieldCheck },
         { key: 'decision-memory', label: '决策与记忆', icon: BookOpen },
@@ -227,6 +231,26 @@ export default function AdminApp() {
     );
   }
 
+  // 运行控制台 Lab：全屏接管（控制台自带边栏/顶栏），左下角浮动返回管理概览。
+  // 运营端运行深链（#/agent/runs/{id}）也落到这里：runId 经 sessionStorage
+  // 暂存（cw-open-run）由控制台首帧消费定位。
+  if (route === 'lab' && ready && live) {
+    return (
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => navigate('overview')}
+          className="fixed bottom-4 left-4 z-[90] rounded-full bg-primary px-3.5 py-2 text-[13px] font-medium text-primary-foreground shadow-lg hover:bg-primary/90"
+        >
+          ← 返回管理概览
+        </button>
+        <Suspense fallback={<LoadingState label="正在加载运行控制台…" />}>
+          <CodexLab userName={session.user.displayName || session.user.username || 'admin'} />
+        </Suspense>
+      </div>
+    );
+  }
+
   return (
     <AppShell
       title="管理后台 · 治理控制台"
@@ -276,6 +300,7 @@ export default function AdminApp() {
           {route === 'costs' && <MerchantCosts />}
           {route === 'policies' && <PolicyAdmin />}
           {route === 'platform' && <AgentPlatform />}
+          {route === 'lab' && <p className="text-sm text-muted-foreground">正在打开运行控制台 Lab…</p>}
           {route === 'knowledge' && <KnowledgeAdmin />}
           {route === 'channels' && <ChannelsAdmin />}
           {route === 'users' && <UsersRoles />}

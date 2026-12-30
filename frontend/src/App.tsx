@@ -333,17 +333,15 @@ export default function App() {
           {key === 'loop-center' && <LoopCenter />}
           {key === 'agent-approvals' && (
             <div className="page-shell">
-              <h1 className="mb-3 flex items-center gap-2 text-xl font-semibold"><Inbox className="h-5 w-5" /> 待我处理</h1>
-              {/* 定版：日常审批已并入工作台（边栏角标 + 线程内审批），本页保留批量审批与历史队列。 */}
-              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-primary/20 bg-primary/[0.03] p-3 text-sm" role="status">
-                <p className="min-w-0 flex-1">
-                  日常审批已并入 <span className="font-medium">Agent 工作台</span>：边栏角标提醒，批准在线程内完成。
-                  本页保留<span className="font-medium">批量审批</span>与<span className="font-medium">历史待批准队列</span>，深链继续可用。
-                </p>
-                <Button size="sm" onClick={() => { setRoute('codex-workbench'); window.location.hash = 'codex-workbench'; }}>
-                  去工作台处理 →
-                </Button>
-              </div>
+              {/* 批 2 定版：审批中心为一级页面（逐项审批主入口），计数与导航角标、
+                  工作台首页待我处理卡同源（actionCount + agentWaiting）。 */}
+              <h1 className="mb-1 flex items-center gap-2 text-xl font-semibold">
+                <Inbox className="h-5 w-5" /> 审批中心
+                <span className="tnum rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white">{actionCount + agentWaiting}</span>
+              </h1>
+              <p className="mb-4 text-[13px] text-muted-foreground">
+                待审批 {actionCount + agentWaiting} · 审批模式：逐项审批（写动作先落草稿，批准后才对外执行；同一草稿带版本校验，内容变化后批准自动失效）
+              </p>
               <ApprovalsQueue onOpenRun={goRun} />
             </div>
           )}
@@ -487,8 +485,10 @@ export default function App() {
     return (
       <Suspense fallback={<LoadingState label="正在加载 Codex 工作台…" />}>
         <CodexWorkbench
+          variant="operator"
           userName={session.user.displayName || session.user.username || 'sang'}
-          modules={businessNavGroups.map((g) => ({ label: g.label, items: g.items.map((it) => ({ key: it.key, label: it.label, badge: it.badge })) }))}
+          headerExtra={<NotificationBell onNavigate={(key) => navigate(key as RouteKey)} />}
+          modules={businessNavGroups.map((g) => ({ label: g.label, items: g.items.map((it) => ({ key: it.key, label: it.label, badge: it.badge, badgeTone: it.badgeTone })) }))}
           renderModule={(key) => (
             <ErrorBoundary key={key} label="业务模块">
               <Suspense fallback={<LoadingState label="正在加载模块…" />}>
