@@ -39,11 +39,13 @@ def _payloads(run_id, etype):
 
 # ---------------------------------------------------------------- 能力矩阵
 def test_capability_matrix_tiers(monkeypatch):
-    cap = model_router.capability_for("qoder", "Ultimate",
+    # qoder 定版（2026-12-30 紧急修复）：无论 SDK 是否可用都只走
+    # gateway/CLI 传输（SDK catalog 在无头 PAT 模式下未初始化会假可用）
+    cap = model_router.capability_for("qoder", "Auto",
                                       sdk_available=True)
-    assert cap == {"stream_mode": "stream_full", "tool_protocol": "mcp",
-                   "transport": "qoder_sdk"}
-    cap = model_router.capability_for("qoder", "Ultimate",
+    assert cap == {"stream_mode": "staged", "tool_protocol": "prompt_json",
+                   "transport": "gateway"}
+    cap = model_router.capability_for("qoder", "Auto",
                                       sdk_available=False)
     assert cap["stream_mode"] == "staged"
     assert cap["tool_protocol"] == "prompt_json"

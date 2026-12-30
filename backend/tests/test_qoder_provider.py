@@ -210,7 +210,7 @@ def test_local_login_status_and_config(monkeypatch):
     cfg = config.llm_config()
     assert cfg.enabled is True and cfg.provider == "qoder"
     assert cfg.api_key == ""
-    assert cfg.model == r["model"] == st["model"] == "Ultimate"
+    assert cfg.model == r["model"] == st["model"] == "Auto"
 
 
 def test_local_login_missing_cli(monkeypatch):
@@ -264,17 +264,19 @@ def test_subprocess_uses_utf8(monkeypatch):
     assert mp._run_subprocess(["qodercli"], 30)["stdout"] == "中文答复"
 
 
-def test_qoder_default_ultimate_1m_high(qoder_env):
+def test_qoder_default_auto_1m_high(qoder_env):
+    # 默认模型定版 Auto（2026-12-30：Ultimate 在 Qoder 侧当前不可用，
+    # 直调实测以 Auto 路由为准）
     cap = {}
     out = mp.call_qoder_cli(
         [{"role": "user", "content": "你好"}],
         runner=_runner_ok("你好", capture=cap))
     cmd = cap["cmd"]
     assert cmd.count("-m") == 1
-    assert cmd[cmd.index("-m") + 1] == "Ultimate"
+    assert cmd[cmd.index("-m") + 1] == "Auto"
     assert cmd[cmd.index("--context-window") + 1] == "1000000"
     assert cmd[cmd.index("--reasoning-effort") + 1] == "high"
-    assert out["usage"]["qoder_model"] == "Ultimate"
+    assert out["usage"]["qoder_model"] == "Auto"
 
 
 def test_qoder_explicit_model_preserved(qoder_env, monkeypatch):

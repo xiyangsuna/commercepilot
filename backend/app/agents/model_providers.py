@@ -283,8 +283,8 @@ PRESETS = [
      "base_url": "qoder-cli://local", "auth_env": "QODER_PERSONAL_ACCESS_TOKEN",
      "needs_key": True, "litellm_prefix": "qoder", "protocol": "cli",
      "probe": "qoder",
-     "models": [_m("Ultimate", tools=False, streaming=False, note="旗舰档（默认）"),
-                _m("Auto", tools=False, streaming=False, note="自动路由"),
+     "models": [_m("Auto", tools=False, streaming=False, note="自动路由（默认）"),
+                _m("Ultimate", tools=False, streaming=False, note="旗舰档"),
                 _m("Fast", tools=False, streaming=False, note="快速档"),
                 _m("Efficient", tools=False, streaming=False, note="经济档"),
                 _m("Qwen4-Max", tools=False, streaming=False),
@@ -1233,7 +1233,7 @@ def call_qoder_cli(messages: list, tools: list = None, model: str = "",
         raise RuntimeError("请配置 QODER_PERSONAL_ACCESS_TOKEN，或设置 "
                            "QODER_USE_LOCAL_LOGIN=1 并在本机运行 qodercli login")
     model = (model or os.environ.get("QODER_MODEL", "").strip()
-             or os.environ.get("LLM_MODEL", "").strip() or "Ultimate")
+             or os.environ.get("LLM_MODEL", "").strip() or "Auto")
     context_window = os.environ.get("QODER_CONTEXT_WINDOW", "").strip() or "1000000"
     reasoning_effort = os.environ.get("QODER_REASONING_EFFORT", "").strip() or "high"
     system_prompt, prompt = _qoder_prompt(messages, tools)

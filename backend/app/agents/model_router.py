@@ -64,18 +64,16 @@ def _preset_model_flags(provider: str, model: str):
 def capability_for(provider: str, model: str, sdk_available=None) -> dict:
     """能力矩阵：返回 {stream_mode, tool_protocol, transport}。
 
-    transport=qoder_sdk 时走官方 SDK 长会话（MCP 桥）；
     transport=gateway 时走 LiteLLM/httpx 网关（function calling 或
-    JSON 协议）。qoder 在 SDK 不可用时降为 staged+prompt_json（CLI
-    既有 JSON 工具协议），不伪装流式。
+    JSON 协议）。qoder 定版只走 gateway（staged+prompt_json，CLI 既有
+    JSON 工具协议，经 LLMClient→call_qoder_cli 子进程调用），不伪装
+    流式。SDK 长会话传输（qoder_sdk）已于 2026-12-30 紧急修复中退出
+    model_loop 选择面：无头 PAT 模式下 sdk_status 误报可用，但 SDK
+    catalog 未初始化，请求模型直接报 "not found in its catalog"，
+    run 在产出任何事件前降级（验收实测）。sdk_available 形参保留
+    兼容调用方，对 qoder 不再生效。
     """
     if provider == "qoder":
-        if sdk_available is None:
-            from .qoder_sdk_runner import sdk_status
-            sdk_available = bool(sdk_status().get("available"))
-        if sdk_available:
-            return {"stream_mode": STREAM_FULL, "tool_protocol": "mcp",
-                    "transport": "qoder_sdk"}
         return {"stream_mode": STAGED, "tool_protocol": "prompt_json",
                 "transport": "gateway"}
     if provider == "claude_code":

@@ -476,7 +476,7 @@ def _qoder_config():
     if not pat and not qoder_local_login_enabled():
         return None, "Qoder 未鉴权（无 QODER_PERSONAL_ACCESS_TOKEN 且未启用本机登录）"
     model = (os.environ.get("QODER_MODEL", "").strip()
-             or os.environ.get("LLM_MODEL", "").strip() or "Ultimate")
+             or os.environ.get("LLM_MODEL", "").strip() or "Auto")
     cfg = LLMConfig(provider="qoder", base_url="qoder-cli://local",
                     api_key=pat, model=model, timeout_s=180.0,
                     max_retries=0, max_cost_cny=100.0, rpm=0,

@@ -171,7 +171,7 @@ _PROVIDER_DEFAULTS = {
                     "price_in_per_1k": 0.0, "price_out_per_1k": 0.0},
     # Qoder：官方 qodercli 无头模式（PAT 鉴权，credits 计费，
     # token 用量不回传故单价记 0、台账记 credits）
-    "qoder": {"base_url": "qoder-cli://local", "model": "Ultimate",
+    "qoder": {"base_url": "qoder-cli://local", "model": "Auto",
               "litellm_prefix": "qoder",
               "price_in_per_1k": 0.0, "price_out_per_1k": 0.0},
 }

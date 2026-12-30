@@ -135,7 +135,7 @@ def _build_options(can_use_tool, mcp_servers=None):
     auth = sdk.AccessTokenAuthOptions(access_token=token)
     from .model_providers import find_qoder_cli
     model = (os.environ.get("QODER_MODEL", "").strip()
-             or os.environ.get("LLM_MODEL", "").strip() or "Ultimate")
+             or os.environ.get("LLM_MODEL", "").strip() or "Auto")
     kwargs = {}
     if mcp_servers:
         # MCP 服务器必须在连接/initialize 时注册：运行期
