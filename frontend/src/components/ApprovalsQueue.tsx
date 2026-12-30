@@ -160,8 +160,49 @@ export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: stri
 
   const legacyTotal = legacyGroups.reduce((sum, g) => sum + g.count, 0);
 
+  // 来源分面计数（批 2）：统一队列按运行域计数，点 chip 即走既有域过滤深链；
+  // 历史待批准区无统一域口径，不计入分面（其计数在下方历史区标题处）。
+  const facets = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of waitingInput) {
+      const d = item.domain || '其他';
+      counts.set(d, (counts.get(d) ?? 0) + 1);
+    }
+    for (const a of approvals) {
+      const d = runDomains[a.run_id] || '其他';
+      counts.set(d, (counts.get(d) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((x, y) => y[1] - x[1]);
+  }, [waitingInput, approvals, runDomains]);
+  const unifiedTotal = waitingInput.length + approvals.length;
+
+  // 提交反馈（批 2）：决定完成后该行 220ms 滑出再刷新列表，角标经实时通道
+  // （approvals.count_changed）与 App 快照同步联动，不整页刷新。
+  const [leavingIds, setLeavingIds] = useState<Set<string>>(new Set());
+  const handleApprovalDecided = useCallback((approvalId: string) => {
+    setLeavingIds((prev) => new Set(prev).add(approvalId));
+    window.setTimeout(() => { void load(); }, 230);
+  }, [load]);
+
   return (
     <div className="space-y-4">
+      {!domainFilter && unifiedTotal > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="按来源筛选统一队列">
+          <span className="mr-1 text-[13px] text-muted-foreground">队列来源</span>
+          <Badge variant="info" className="tnum">全部 {unifiedTotal}</Badge>
+          {facets.map(([domain, count]) => (
+            <button
+              key={domain}
+              type="button"
+              className="rounded-full focus:outline-none focus:ring-2 focus:ring-ring"
+              onClick={() => openRouteDeepLink('agent-approvals', { domain })}
+              title={`只看${domain}来源`}
+            >
+              <Badge variant="secondary" className="tnum hover:bg-secondary/70">{domain} · {count}</Badge>
+            </button>
+          ))}
+        </div>
+      )}
       {domainFilter && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm" role="status">
           <Badge variant="info">域过滤：{domainFilter}</Badge>
@@ -212,13 +253,13 @@ export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: stri
         ) : (
           <div className="space-y-3">
             {visibleApprovals.map((approval) => (
-              <div key={approval.approval_id}>
+              <div key={approval.approval_id} className={leavingIds.has(approval.approval_id) ? 'approval-leaving' : undefined}>
                 <ActionApprovalCard
                   approval={approval}
                   selectable
                   selected={selected.has(approval.approval_id)}
                   onToggleSelect={toggleSelect}
-                  onDecided={() => void load()}
+                  onDecided={() => handleApprovalDecided(approval.approval_id)}
                   onRefresh={() => void load()}
                 />
                 {onOpenRun && (
