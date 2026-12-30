@@ -2,7 +2,7 @@
 import asyncio
 import json
 
-from app import sse
+from app import live_router as sse
 
 
 def test_live_snapshot_real_sources():

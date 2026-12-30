@@ -429,3 +429,168 @@ export function subscribeRun(runId: string, handlers: RunSubscriptionHandlers): 
 export function getRunConnectionState(runId: string): RunConnectionState {
   return runChannels.get(runId)?.state ?? 'disconnected';
 }
+
+// ============================================================
+// 批 4 实时合一：分析 trace 事件频道（原 api.ts subscribeAnalysisEvents 迁入）。
+// 语义逐项不变：15s 无事件降级、连续 3 次连接错误降级、单条坏事件忽略。
+// api.ts 仅再导出本实现，调用方零改动。
+// ============================================================
+import { normalizeTraceEvent, type TraceEvent } from '../types';
+
+export function subscribeAnalysisEvents(
+  id: string,
+  handlers: { onEvent: (event: TraceEvent) => void; onOpen?: () => void; onFallback: (reason: string) => void },
+): () => void {
+  let closed = false;
+  let errors = 0;
+  let gotEvent = false;
+  let fallbackFired = false;
+  const fireFallback = (reason: string) => {
+    if (!closed && !fallbackFired) {
+      fallbackFired = true;
+      handlers.onFallback(reason);
+    }
+  };
+  let source: EventSource | null = null;
+  try {
+    source = new EventSource(`${getApiBase()}/api/analysis/${encodeURIComponent(id)}/events`, { withCredentials: true });
+  } catch {
+    fireFallback('浏览器不支持 EventSource');
+    return () => undefined;
+  }
+  const noEventTimer = setTimeout(() => {
+    if (!gotEvent) fireFallback('SSE 长时间无事件');
+  }, 15000);
+  source.addEventListener('open', () => {
+    errors = 0;
+    handlers.onOpen?.();
+  });
+  const onTraceMessage = (message: Event) => {
+    gotEvent = true;
+    errors = 0;
+    try {
+      const raw = JSON.parse((message as MessageEvent).data as string) as unknown;
+      const seqHint = Number((message as MessageEvent).lastEventId);
+      handlers.onEvent(normalizeTraceEvent(raw, 0, Number.isFinite(seqHint) && seqHint > 0 ? seqHint : undefined));
+    } catch {
+      // 单条坏事件忽略，不中断流。
+    }
+  };
+  for (const type of ['trace', 'plan', 'tool_call', 'judgment', 'critic_challenge', 'response', 'replan', 'decision', 'tool_audit', 'skill_loaded', 'context_assembled']) {
+    source.addEventListener(type, onTraceMessage);
+  }
+  source.onmessage = onTraceMessage;
+  source.addEventListener('error', () => {
+    errors += 1;
+    if (errors >= 3) fireFallback('SSE 连接连续失败');
+  });
+  return () => {
+    closed = true;
+    clearTimeout(noEventTimer);
+    source?.close();
+  };
+}
+
+// ============================================================
+// 批 4 实时合一：原始 Run 事件频道（原 codex-workbench/event-stream.ts
+// 的 SseEventStream 迁入，Lab 控制台专用）。
+// 与 SseEventStream 语义逐项等价：seq 去重、after_seq 续传、
+// stream.reset 游标回退校准、指数退避重连、终态事件后主动关流、
+// forceReconnect 带游标重连。帧归一化（PgEvent）由消费方负责。
+// ============================================================
+export type RawRunStreamState = 'connected' | 'reconnecting' | 'disconnected';
+
+export interface RawRunEventHandlers {
+  onEvent: (raw: Record<string, unknown>) => void;
+  onState?: (s: RawRunStreamState) => void;
+}
+
+export interface RawRunSubscription {
+  close: () => void;
+  forceReconnect: () => void;
+  readonly lastSeq: number;
+}
+
+const RAW_TERMINAL_TYPES = new Set(['run.completed', 'run.failed', 'run.interrupted']);
+
+export function subscribeRawRunEvents(
+  runId: string,
+  handlers: RawRunEventHandlers,
+  startSeq = 0,
+): RawRunSubscription {
+  let source: EventSource | null = null;
+  let retry = 0;
+  let timer: number | null = null;
+  let closed = false;
+  let lastSeq = startSeq;
+
+  const scheduleRetry = () => {
+    retry += 1;
+    handlers.onState?.(retry > 6 ? 'disconnected' : 'reconnecting');
+    const delay = Math.min(15000, 1000 * 2 ** Math.min(retry - 1, 4));
+    timer = window.setTimeout(connect, delay);
+  };
+
+  function connect() {
+    if (closed) return;
+    let es: EventSource;
+    try {
+      es = new EventSource(`${getApiBase()}/api/agent/runs/${encodeURIComponent(runId)}/events?after_seq=${lastSeq}`, { withCredentials: true });
+    } catch (e) {
+      console.error('[live] 原始 Run 事件流建立失败', e);
+      scheduleRetry();
+      return;
+    }
+    source = es;
+    es.addEventListener('open', () => {
+      retry = 0;
+      handlers.onState?.('connected');
+    });
+    es.addEventListener('message', (message) => {
+      try {
+        const raw = JSON.parse((message as MessageEvent).data) as Record<string, unknown>;
+        if (raw?.type === 'stream.reset') {
+          const p = (raw.payload ?? {}) as Record<string, unknown>;
+          lastSeq = typeof p.last_event_seq === 'number' ? p.last_event_seq : 0;
+          handlers.onState?.('reconnecting');
+          return;
+        }
+        if (typeof raw?.seq !== 'number' || typeof raw?.type !== 'string') return;
+        if (raw.seq <= lastSeq) return; // 重连补发去重
+        lastSeq = raw.seq;
+        handlers.onState?.('connected');
+        handlers.onEvent(raw);
+        if (RAW_TERMINAL_TYPES.has(raw.type)) {
+          close();
+          handlers.onState?.('connected');
+        }
+      } catch (e) {
+        console.error('[live] 原始 Run 事件解析失败（已忽略单条）', e);
+      }
+    });
+    es.addEventListener('error', () => {
+      es.close();
+      if (source === es) source = null;
+      if (!closed) scheduleRetry();
+    });
+  }
+
+  function close() {
+    closed = true;
+    if (timer) window.clearTimeout(timer);
+    source?.close();
+    source = null;
+  }
+
+  connect();
+  return {
+    close,
+    forceReconnect: () => {
+      source?.close();
+      source = null;
+      handlers.onState?.('reconnecting');
+      timer = window.setTimeout(connect, 300);
+    },
+    get lastSeq() { return lastSeq; },
+  };
+}

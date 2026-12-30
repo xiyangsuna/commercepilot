@@ -28,7 +28,7 @@ const PolicyAdmin = lazy(() => import('./components/admin/PolicyAdmin'));
 const AgentPlatform = lazy(() => import('./components/admin/AgentPlatform'));
 // 运行控制台 Lab（批 1 定版）：完整 Run 控制台（事件流/trace/工具调用/成本）
 // 只在管理端以管理员 Lab 形态出现；运营端对话只保留「问 Agent」侧抽屉。
-const CodexLab = lazy(() => import('./codex-workbench'));
+const CodexLab = lazy(() => import('./components/lab'));
 const KnowledgeAdmin = lazy(() => import('./components/admin/KnowledgeAdmin'));
 const ChannelsAdmin = lazy(() => import('./components/admin/AdminPages').then((module) => ({ default: module.ChannelsAdmin })));
 // 治理控制台（deep2-governance）：模型管理归位 L 线组件，治理新页面在 components/governance/

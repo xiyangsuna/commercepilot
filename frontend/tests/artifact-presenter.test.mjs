@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { presentArtifact, presentedMainText } from '../src/codex-workbench/artifact-presenter.ts';
+import { presentArtifact, presentedMainText } from '../src/components/lab/artifact-presenter.ts';
 
 const NO_RAW_JSON = /^\s*[{[]|"[a-z_]+":/m;
 

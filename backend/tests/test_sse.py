@@ -1,7 +1,7 @@
 import asyncio
 import json
 from app import db
-from app.sse import collect_events, event_stream, format_sse_event
+from app.live_router import collect_events, event_stream, format_sse_event
 from app.agents.analysis_graph import run_analysis
 from tests.fakes import FakeProvider, install_fake
 

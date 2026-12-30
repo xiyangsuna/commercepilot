@@ -1,7 +1,7 @@
 """B 组 router 模块冒烟（协调者接线前以独立 app 验证路由本身可用）。"""
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from app import automation_router, sse, analysis_async, skills_registry
+from app import automation_router, live_router as sse, analysis_async, skills_registry
 from app.agents.analysis_graph import run_analysis
 from tests.fakes import FakeProvider, install_fake
 

@@ -1,0 +1,2426 @@
+{
+ "case": "support",
+ "run_id": "p0-support",
+ "thread_id": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+ "title": "客户说快递三天没到，怎么回？请给出回复草稿",
+ "domain": "客服",
+ "user_text": "客户说快递三天没到，怎么回？请给出回复草稿",
+ "terminal_state": "waiting_approval",
+ "total_s": 70.0,
+ "first_content_s": 0.069,
+ "max_silence_effective_s": 3.598,
+ "heartbeat_count": 18,
+ "notification_count": 134,
+ "credits": 4.8013580131000015,
+ "final_text": "**草稿已保存，未发送。**  \n草稿编号：`art_a013cf14d8`（类型：`support_draft`）。\n\n### 草稿全文\n\n您好，很抱歉让您久等了，也理解您一直没有收到包裹的着急心情。\n\n麻烦您提供订单号或快递单号，以便我们核对包裹。收到信息后，我们会为您查询物流轨迹，并联系快递方核实未送达的原因和预计派送时间，有明确结果后及时向您反馈。\n\n目前还未核实物流情况，暂时无法确认具体送达时间，需以快递方核查结果为准，我们会继续跟进。\n\n如果核实存在符合店铺或平台规则的延误、丢件等情况，我们会协助您按适用规则申请补偿或其他售后处理；是否适用及具体方案，需要核实后确认。\n\n感谢您的理解，我们会认真跟进这件事。\n\n### 依据\n- 已取得数据源盘点记录，但不能据此确认本单物流或补偿资格。[ev_delegate_1]\n- 保存状态及未发送状态依据 `save_draft` 回执，草稿编号如上；该回执未提供独立证据编号。\n\n### 缺口与风险\n尚缺订单号或运单号、实际物流轨迹及适用补偿规则；因此草稿未承诺具体送达日期或补偿金额，实际查件仍待取得信息后开展。\n——\n（Qoder 挂靠执行：证据 1 条（ev_delegate_1）；credits 4.8013580131000015；turns 12）\n草稿状态：art_a013cf14d8（support_draft，draft_awaiting_approval）——待人工审批后发送/上架。",
+ "evidence": [
+  {
+   "id": "ev_delegate_1",
+   "source": "list_data_sources",
+   "data_time": "2026-12-21T05:50:59.823173+00:00",
+   "content_hash": "6d3eac525a5bdd5a"
+  }
+ ],
+ "drafts": [
+  {
+   "id": "art_a013cf14d8",
+   "kind": "support_draft",
+   "status": "draft_awaiting_approval",
+   "title": "快递未收到｜客服回复草稿",
+   "conclusionDetail": "麻烦您提供订单号或快递单号，以便我们核对包裹。收到信息后，我们会为您查询物流轨迹，并联系快递方核实未送达的原因和预计派送时间，有明确结果后及时向您反馈。"
+  }
+ ],
+ "token_usage": {
+  "total": {
+   "totalTokens": 1332,
+   "inputTokens": 963,
+   "cachedInputTokens": 0,
+   "cacheWriteInputTokens": 0,
+   "outputTokens": 369,
+   "reasoningOutputTokens": 135
+  },
+  "last": {
+   "totalTokens": 444,
+   "inputTokens": 321,
+   "cachedInputTokens": 0,
+   "cacheWriteInputTokens": 0,
+   "outputTokens": 123,
+   "reasoningOutputTokens": 45
+  },
+  "modelContextWindow": 996147
+ },
+ "source_files": [
+  "qoder-support.jsonl",
+  "qoder-stream-delegate_9f4d705794.jsonl",
+  "qoder-support-result.json"
+ ],
+ "events": [
+  {
+   "run_id": "p0-support",
+   "seq": 1,
+   "type": "engine_warning",
+   "ts_ms": 1797832231125,
+   "offset_ms": 0,
+   "payload": {
+    "summary": "`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled.",
+    "details": null
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 2,
+   "type": "engine_warning",
+   "ts_ms": 1797832231285,
+   "offset_ms": 160,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "message": "`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 3,
+   "type": "turn_started",
+   "ts_ms": 1797832231315,
+   "offset_ms": 190,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turn": {
+     "id": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+     "clientTurnId": null,
+     "rootTurnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+     "items": [],
+     "itemsView": "notLoaded",
+     "status": "inProgress",
+     "error": null,
+     "startedAt": 1797832231,
+     "completedAt": null,
+     "durationMs": null
+    }
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 4,
+   "type": "item_started",
+   "ts_ms": 1797832231329,
+   "offset_ms": 204,
+   "payload": {
+    "item": {
+     "type": "userMessage",
+     "id": "01a29726-c9a0-7d30-a691-12f801b69cb0",
+     "clientId": null,
+     "content": [
+      {
+       "type": "text",
+       "text": "客户说快递三天没到，怎么回？请给出回复草稿",
+       "text_elements": []
+      }
+     ],
+     "startedAtMs": 1797832231329,
+     "completedAtMs": null
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "startedAtMs": 1797832231329
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 5,
+   "type": "item_completed",
+   "ts_ms": 1797832231332,
+   "offset_ms": 207,
+   "payload": {
+    "item": {
+     "type": "userMessage",
+     "id": "01a29726-c9a0-7d30-a691-12f801b69cb0",
+     "clientId": null,
+     "content": [
+      {
+       "type": "text",
+       "text": "客户说快递三天没到，怎么回？请给出回复草稿",
+       "text_elements": []
+      }
+     ],
+     "startedAtMs": 1797832231329,
+     "completedAtMs": 1797832231329
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "contentTokenCount": null,
+    "completedAtMs": 1797832231329
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 6,
+   "type": "item_started",
+   "ts_ms": 1797832231354,
+   "offset_ms": 229,
+   "payload": {
+    "item": {
+     "type": "reasoning",
+     "id": "rs_4dbbf48ec22643bd8873701f",
+     "summary": [],
+     "content": [],
+     "startedAtMs": 1797832231353,
+     "completedAtMs": null
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "startedAtMs": 1797832231353
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 7,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832231354,
+   "offset_ms": 229,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_4dbbf48ec22643bd8873701f",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 8,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832231354,
+   "offset_ms": 229,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_4dbbf48ec22643bd8873701f",
+    "delta": "意图识别：客服处理。问题",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 9,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832231473,
+   "offset_ms": 348,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_4dbbf48ec22643bd8873701f",
+    "delta": "拆解见计划清单；本轮推理",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 10,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832231594,
+   "offset_ms": 469,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_4dbbf48ec22643bd8873701f",
+    "delta": "与工具执行委托 Qode",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 11,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832231714,
+   "offset_ms": 589,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_4dbbf48ec22643bd8873701f",
+    "delta": "r（挂靠通道），Code",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 12,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832231834,
+   "offset_ms": 709,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_4dbbf48ec22643bd8873701f",
+    "delta": "x 内核负责 turn ",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 13,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832231955,
+   "offset_ms": 830,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_4dbbf48ec22643bd8873701f",
+    "delta": "编排与审批门。",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 14,
+   "type": "item_completed",
+   "ts_ms": 1797832232077,
+   "offset_ms": 952,
+   "payload": {
+    "item": {
+     "type": "reasoning",
+     "id": "rs_4dbbf48ec22643bd8873701f",
+     "summary": [
+      "意图识别：客服处理。问题拆解见计划清单；本轮推理与工具执行委托 Qoder（挂靠通道），Codex 内核负责 turn 编排与审批门。"
+     ],
+     "content": [],
+     "startedAtMs": 1797832231353,
+     "completedAtMs": 1797832232075
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "contentTokenCount": null,
+    "completedAtMs": 1797832232075
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 15,
+   "type": "plan_updated",
+   "ts_ms": 1797832232474,
+   "offset_ms": 1349,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "explanation": "客服处理：拆解后委托 Qoder 执行",
+    "plan": [
+     {
+      "step": "委托 Qoder 起草客服回复",
+      "status": "inProgress"
+     },
+     {
+      "step": "草稿保存待人工审批（不直接发送）",
+      "status": "pending"
+     },
+     {
+      "step": "汇报草稿与依据",
+      "status": "pending"
+     }
+    ]
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 16,
+   "type": "token_usage",
+   "ts_ms": 1797832232477,
+   "offset_ms": 1352,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 444,
+      "inputTokens": 321,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 123,
+      "reasoningOutputTokens": 45
+     },
+     "last": {
+      "totalTokens": 444,
+      "inputTokens": 321,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 123,
+      "reasoningOutputTokens": 45
+     },
+     "modelContextWindow": 996147
+    }
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 17,
+   "type": "unknown_passthrough",
+   "ts_ms": 1797832232477,
+   "offset_ms": 1352,
+   "payload": {
+    "method": "account/rateLimits/updated",
+    "params": {
+     "rateLimits": {
+      "limitId": "codex",
+      "limitName": null,
+      "normalModelSlug": null,
+      "primary": null,
+      "secondary": null,
+      "credits": null,
+      "individualLimit": null,
+      "spendControlReached": null,
+      "planType": null,
+      "rateLimitReachedType": null
+     }
+    }
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 18,
+   "type": "item_started",
+   "ts_ms": 1797832232496,
+   "offset_ms": 1371,
+   "payload": {
+    "item": {
+     "type": "reasoning",
+     "id": "rs_6a41470cb84d403581716587",
+     "summary": [],
+     "content": [],
+     "startedAtMs": 1797832232496,
+     "completedAtMs": null
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "startedAtMs": 1797832232496
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 19,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832232496,
+   "offset_ms": 1371,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_6a41470cb84d403581716587",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 20,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832232496,
+   "offset_ms": 1371,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_6a41470cb84d403581716587",
+    "delta": "计划已拆解。现在调用 d",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 21,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832232616,
+   "offset_ms": 1491,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_6a41470cb84d403581716587",
+    "delta": "elegate_qode",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 22,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832232736,
+   "offset_ms": 1611,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_6a41470cb84d403581716587",
+    "delta": "r，把推理与工具执行交给",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 23,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832232856,
+   "offset_ms": 1731,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_6a41470cb84d403581716587",
+    "delta": " Qoder 模型（自身",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 24,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832232977,
+   "offset_ms": 1852,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_6a41470cb84d403581716587",
+    "delta": "循环取证/生成），写动作",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 25,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832233097,
+   "offset_ms": 1972,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_6a41470cb84d403581716587",
+    "delta": "走审批门。",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 26,
+   "type": "item_completed",
+   "ts_ms": 1797832233219,
+   "offset_ms": 2094,
+   "payload": {
+    "item": {
+     "type": "reasoning",
+     "id": "rs_6a41470cb84d403581716587",
+     "summary": [
+      "计划已拆解。现在调用 delegate_qoder，把推理与工具执行交给 Qoder 模型（自身循环取证/生成），写动作走审批门。"
+     ],
+     "content": [],
+     "startedAtMs": 1797832232496,
+     "completedAtMs": 1797832233217
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "contentTokenCount": null,
+    "completedAtMs": 1797832233217
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 27,
+   "type": "item_started",
+   "ts_ms": 1797832233497,
+   "offset_ms": 2372,
+   "payload": {
+    "item": {
+     "type": "mcpToolCall",
+     "id": "call_4d1e377aab814661a5382926",
+     "server": "selection",
+     "environmentId": null,
+     "tool": "delegate_qoder",
+     "status": "inProgress",
+     "arguments": {
+      "task": "客户说快递三天没到，请起草一封客服回复草稿（安抚情绪+查件承诺+时效说明+补偿口径如适用），用 save_draft 保存草稿，不要直接发送；完成后给出草稿全文。",
+      "context": "经 Codex 内核 turn 委托；结论须引用证据。"
+     },
+     "appContext": null,
+     "mcpAppUi": null,
+     "pluginId": null,
+     "readOnlyHint": false,
+     "result": null,
+     "error": null,
+     "durationMs": null,
+     "startedAtMs": 1797832233497,
+     "completedAtMs": null
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "startedAtMs": 1797832233497
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 28,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832233497,
+   "offset_ms": 2372,
+   "payload": {
+    "qoder_turn": 1
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 29,
+   "type": "approval_requested",
+   "ts_ms": 1797832233500,
+   "offset_ms": 2375,
+   "payload": {
+    "approval_id": "elicitation-support-delegate",
+    "kind": "delegate_allow",
+    "title": "允许本次委托执行",
+    "message": "Allow the selection MCP server to run tool \"delegate_qoder\"?",
+    "tool_name": "delegate_qoder",
+    "server_name": "selection",
+    "scopes": [
+     "once",
+     "session",
+     "deny"
+    ],
+    "p0_decision": "accept"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 30,
+   "type": "unknown_passthrough",
+   "ts_ms": 1797832233502,
+   "offset_ms": 2377,
+   "payload": {
+    "method": "serverRequest/resolved",
+    "params": {
+     "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+     "requestId": 0
+    }
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 31,
+   "type": "approval_decided",
+   "ts_ms": 1797832233900,
+   "offset_ms": 2775,
+   "payload": {
+    "approval_id": "elicitation-support-delegate",
+    "decision": "accept_once",
+    "note": "P0 真跑中宿主已放行本次委托（录制事实）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 32,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832236397,
+   "offset_ms": 5272,
+   "payload": {
+    "qoder_turn": 2
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 33,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832237099,
+   "offset_ms": 5974,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.6,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 34,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832238857,
+   "offset_ms": 7732,
+   "payload": {
+    "qoder_turn": 3
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 35,
+   "type": "delegate_tool_started",
+   "ts_ms": 1797832240597,
+   "offset_ms": 9472,
+   "payload": {
+    "tool_name": "update_plan",
+    "args_summary": "{\"steps\": [{\"step_id\": \"verify\", \"title\": \"核实客服分流、查件所需信息及可用证据\", \"status\": \"pending\"}, {\"step_id\": \"compose\", \"title\": \"起草安抚、查件承诺、时效说明及条件式补偿口径\", \"status\": \"pending\"}, {\"step_id\": \"save\", \"title\": \"保存客服草稿并返回全文及证据\", \"status\": \"pending\"}]}",
+    "qoder_turn": null,
+    "plan_steps": [
+     {
+      "step_id": "verify",
+      "title": "核实客服分流、查件所需信息及可用证据",
+      "status": "pending"
+     },
+     {
+      "step_id": "compose",
+      "title": "起草安抚、查件承诺、时效说明及条件式补偿口径",
+      "status": "pending"
+     },
+     {
+      "step_id": "save",
+      "title": "保存客服草稿并返回全文及证据",
+      "status": "pending"
+     }
+    ]
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 36,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832240603,
+   "offset_ms": 9478,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 37,
+   "type": "delegate_tool_completed",
+   "ts_ms": 1797832241397,
+   "offset_ms": 10272,
+   "payload": {
+    "tool_name": "update_plan",
+    "status": "completed",
+    "evidence_refs": []
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 38,
+   "type": "delegate_tool_completed",
+   "ts_ms": 1797832242497,
+   "offset_ms": 11372,
+   "payload": {
+    "tool_name": "update_plan",
+    "status": "completed",
+    "evidence_refs": []
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 39,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832244108,
+   "offset_ms": 12983,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 40,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832247612,
+   "offset_ms": 16487,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 41,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832248377,
+   "offset_ms": 17252,
+   "payload": {
+    "qoder_turn": 4
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 42,
+   "type": "delegate_tool_started",
+   "ts_ms": 1797832250537,
+   "offset_ms": 19412,
+   "payload": {
+    "tool_name": "update_plan",
+    "args_summary": "{\"steps\": [{\"step_id\": \"verify\", \"title\": \"核实客服分流、查件所需信息及可用证据\", \"status\": \"in_progress\"}, {\"step_id\": \"compose\", \"title\": \"起草安抚、查件承诺、时效说明及条件式补偿口径\", \"status\": \"pending\"}, {\"step_id\": \"save\", \"title\": \"保存客服草稿并返回全文及证据\", \"status\": \"pending\"}]}",
+    "qoder_turn": null,
+    "plan_steps": [
+     {
+      "step_id": "verify",
+      "title": "核实客服分流、查件所需信息及可用证据",
+      "status": "in_progress"
+     },
+     {
+      "step_id": "compose",
+      "title": "起草安抚、查件承诺、时效说明及条件式补偿口径",
+      "status": "pending"
+     },
+     {
+      "step_id": "save",
+      "title": "保存客服草稿并返回全文及证据",
+      "status": "pending"
+     }
+    ]
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 43,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832251117,
+   "offset_ms": 19992,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 44,
+   "type": "delegate_tool_completed",
+   "ts_ms": 1797832251337,
+   "offset_ms": 20212,
+   "payload": {
+    "tool_name": "update_plan",
+    "status": "completed",
+    "evidence_refs": []
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 45,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832252247,
+   "offset_ms": 21122,
+   "payload": {
+    "qoder_turn": 5
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 46,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832254622,
+   "offset_ms": 23497,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 47,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832256307,
+   "offset_ms": 25182,
+   "payload": {
+    "qoder_turn": 6
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 48,
+   "type": "delegate_tool_started",
+   "ts_ms": 1797832257337,
+   "offset_ms": 26212,
+   "payload": {
+    "tool_name": "list_data_sources",
+    "args_summary": "{\"text\": \"客户原话：快递三天没到。需要客服回复草稿：安抚情绪、查件承诺、时效说明、补偿口径（如适用）。目前未提供订单号、运单号、快递公司、物流轨迹或店铺补偿政策；请基于已知信息分流，不推定物流状态、送达时间或补偿金额。\"}",
+    "qoder_turn": null
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 49,
+   "type": "delegate_tool_started",
+   "ts_ms": 1797832257347,
+   "offset_ms": 26222,
+   "payload": {
+    "tool_name": "mcp__cp__query_connector_status",
+    "args_summary": "{}",
+    "qoder_turn": null
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 50,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832258128,
+   "offset_ms": 27003,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.51,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 51,
+   "type": "delegate_tool_completed",
+   "ts_ms": 1797832258137,
+   "offset_ms": 27012,
+   "payload": {
+    "tool_name": "mcp__cp__triage_ticket",
+    "status": "completed",
+    "evidence_refs": []
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 52,
+   "type": "delegate_tool_completed",
+   "ts_ms": 1797832258147,
+   "offset_ms": 27022,
+   "payload": {
+    "tool_name": "list_data_sources",
+    "status": "completed",
+    "evidence_refs": [
+     "ev_delegate_1"
+    ]
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 53,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832261634,
+   "offset_ms": 30509,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.51,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 54,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832265169,
+   "offset_ms": 34044,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.53,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 55,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832268677,
+   "offset_ms": 37552,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.51,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 56,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832272182,
+   "offset_ms": 41057,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 57,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832275686,
+   "offset_ms": 44561,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 58,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832278587,
+   "offset_ms": 47462,
+   "payload": {
+    "qoder_turn": 7
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 59,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832279191,
+   "offset_ms": 48066,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 60,
+   "type": "delegate_tool_started",
+   "ts_ms": 1797832281807,
+   "offset_ms": 50682,
+   "payload": {
+    "tool_name": "update_plan",
+    "args_summary": "{}",
+    "qoder_turn": null
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 61,
+   "type": "delegate_tool_completed",
+   "ts_ms": 1797832282607,
+   "offset_ms": 51482,
+   "payload": {
+    "tool_name": "mcp__cp__query_connector_status",
+    "status": "completed",
+    "evidence_refs": []
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 62,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832282695,
+   "offset_ms": 51570,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 63,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832286200,
+   "offset_ms": 55075,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 64,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832289705,
+   "offset_ms": 58580,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 65,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832293209,
+   "offset_ms": 62084,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 66,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832294227,
+   "offset_ms": 63102,
+   "payload": {
+    "qoder_turn": 8
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 67,
+   "type": "delegate_tool_started",
+   "ts_ms": 1797832295127,
+   "offset_ms": 64002,
+   "payload": {
+    "tool_name": "update_plan",
+    "args_summary": "{\"steps\": [{\"step_id\": \"verify\", \"title\": \"核实客服分流、查件所需信息及可用证据\", \"status\": \"completed\"}, {\"step_id\": \"compose\", \"title\": \"起草安抚、查件承诺、时效说明及条件式补偿口径\", \"status\": \"in_progress\"}, {\"step_id\": \"save\", \"title\": \"保存客服草稿并返回全文及证据\", \"status\": \"pending\"}], \"note\": \"已读取查件工具要求并取得数据源清单证据 ev_delegate_1；客服分流和连接状态查询被拒绝。未提供运单号，未取得物流轨迹或补偿政策，不判断是否超时，不承诺具体送达日期或补偿金额。\"}",
+    "qoder_turn": null,
+    "plan_steps": [
+     {
+      "step_id": "verify",
+      "title": "核实客服分流、查件所需信息及可用证据",
+      "status": "completed"
+     },
+     {
+      "step_id": "compose",
+      "title": "起草安抚、查件承诺、时效说明及条件式补偿口径",
+      "status": "in_progress"
+     },
+     {
+      "step_id": "save",
+      "title": "保存客服草稿并返回全文及证据",
+      "status": "pending"
+     }
+    ]
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 68,
+   "type": "delegate_tool_completed",
+   "ts_ms": 1797832295927,
+   "offset_ms": 64802,
+   "payload": {
+    "tool_name": "update_plan",
+    "status": "completed",
+    "evidence_refs": []
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 69,
+   "type": "host_heartbeat",
+   "ts_ms": 1797832296714,
+   "offset_ms": 65589,
+   "payload": {
+    "phase": "委托执行中",
+    "active_tool": "delegate_qoder",
+    "silent_for_s": 3.5,
+    "note": "宿主心跳：委托执行中（Codex 未转发 MCP progress）"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 70,
+   "type": "delegate_completed",
+   "ts_ms": 1797832297619,
+   "offset_ms": 66494,
+   "payload": {
+    "total_credits": 4.8013580131000015,
+    "num_turns": 12,
+    "artifacts": [
+     {
+      "id": "art_a013cf14d8",
+      "kind": "support_draft",
+      "status": "draft_awaiting_approval",
+      "title": "快递未收到｜客服回复草稿",
+      "conclusionDetail": "麻烦您提供订单号或快递单号，以便我们核对包裹。收到信息后，我们会为您查询物流轨迹，并联系快递方核实未送达的原因和预计派送时间，有明确结果后及时向您反馈。"
+     }
+    ],
+    "evidence_refs": [
+     "ev_delegate_1"
+    ]
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 71,
+   "type": "item_completed",
+   "ts_ms": 1797832297669,
+   "offset_ms": 66544,
+   "payload": {
+    "item": {
+     "type": "mcpToolCall",
+     "id": "call_4d1e377aab814661a5382926",
+     "tool": "delegate_qoder",
+     "server": "selection",
+     "status": "completed",
+     "durationMs": 64066,
+     "arguments": {
+      "task": "客户说快递三天没到，请起草一封客服回复草稿（安抚情绪+查件承诺+时效说明+补偿口径如适用），用 save_draft 保存草稿，不要直接发送；完成后给出草稿全文。",
+      "context": "经 Codex 内核 turn 委托；结论须引用证据。"
+     },
+     "result_preview": "{\"content\": [{\"type\": \"text\", \"text\": \"{\\\"status\\\": \\\"ok\\\", \\\"data\\\": {\\\"status\\\": \\\"ok\\\", \\\"conclusion\\\": \\\"**草稿已保存，未发送。**  \\\\n草稿编号：`art_a013cf14d8`（类型：`support_draft`）。\\\\n\\\\n### 草稿全文\\\\n\\\\n您好，很抱歉让您久等了，也理解您一直没有收到包裹的着急心情。\\\\n\\\\n麻烦您提供订单号或快递单号，以便我们核对包裹。收到信息后，我们会为您查询物流轨迹，并联系快递方核实未送达的原因和预计派送时间，有明确结果后及时向您反馈。\\\\n\\\\n目前还未核实物流情况，暂时无法确认具体送达时间，需以快递方核查结果为准，我们会继续跟进。\\\\n\\\\n如果核实存在符合店铺或平台规则的延误、丢件等情况，我们会协助您按适用规则申请补偿或其他售后处理；是否适用及具体方案，需要核实后确认。\\\\n\\\\n感谢您的理解，我们会认真跟进这件事。\\\\n\\\\n### 依据\\\\n- 已取得数据源盘点记录，但不能据此确认本单物流或补偿资格。[ev_delegate_1]\\\\n- 保存状态及未发送状态依据 `save_draft` 回执，草稿编号如上；该回执未提供独立证据编号。\\\\n\\\\n### 缺口与风险\\\\n尚缺订单号或运单号、实际物流轨迹及适用补偿规则；因此草稿未承诺具体送达日期或补偿金额，实际查件仍待取得信息后开展。\\\", \\\"evidence_refs\\\": [\\\"ev_delegate_1\\\"], \\\"evidence\\\": [{\\\"i"
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 72,
+   "type": "token_usage",
+   "ts_ms": 1797832297691,
+   "offset_ms": 66566,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 888,
+      "inputTokens": 642,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 246,
+      "reasoningOutputTokens": 90
+     },
+     "last": {
+      "totalTokens": 444,
+      "inputTokens": 321,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 123,
+      "reasoningOutputTokens": 45
+     },
+     "modelContextWindow": 996147
+    }
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 73,
+   "type": "unknown_passthrough",
+   "ts_ms": 1797832297691,
+   "offset_ms": 66566,
+   "payload": {
+    "method": "account/rateLimits/updated",
+    "params": {
+     "rateLimits": {
+      "limitId": "codex",
+      "limitName": null,
+      "normalModelSlug": null,
+      "primary": null,
+      "secondary": null,
+      "credits": null,
+      "individualLimit": null,
+      "spendControlReached": null,
+      "planType": null,
+      "rateLimitReachedType": null
+     }
+    }
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 74,
+   "type": "item_started",
+   "ts_ms": 1797832297715,
+   "offset_ms": 66590,
+   "payload": {
+    "item": {
+     "type": "reasoning",
+     "id": "rs_85a603ba7e3645aeb5ad5881",
+     "summary": [],
+     "content": [],
+     "startedAtMs": 1797832297715,
+     "completedAtMs": null
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "startedAtMs": 1797832297715
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 75,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832297716,
+   "offset_ms": 66591,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_85a603ba7e3645aeb5ad5881",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 76,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832297716,
+   "offset_ms": 66591,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_85a603ba7e3645aeb5ad5881",
+    "delta": "Qoder 委托已返回，",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 77,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832297827,
+   "offset_ms": 66702,
+   "payload": {
+    "qoder_turn": 9
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 78,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832297837,
+   "offset_ms": 66712,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_85a603ba7e3645aeb5ad5881",
+    "delta": "正在核对证据引用与草稿/",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 79,
+   "type": "reasoning_delta",
+   "ts_ms": 1797832297957,
+   "offset_ms": 66832,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "rs_85a603ba7e3645aeb5ad5881",
+    "delta": "审批状态，组织最终结论。",
+    "summaryIndex": 0
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 80,
+   "type": "item_completed",
+   "ts_ms": 1797832298080,
+   "offset_ms": 66955,
+   "payload": {
+    "item": {
+     "type": "reasoning",
+     "id": "rs_85a603ba7e3645aeb5ad5881",
+     "summary": [
+      "Qoder 委托已返回，正在核对证据引用与草稿/审批状态，组织最终结论。"
+     ],
+     "content": [],
+     "startedAtMs": 1797832297715,
+     "completedAtMs": 1797832298077
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "contentTokenCount": null,
+    "completedAtMs": 1797832298077
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 81,
+   "type": "item_started",
+   "ts_ms": 1797832298081,
+   "offset_ms": 66956,
+   "payload": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_1c0b2881f4db4a5ba946b10f",
+     "text": "",
+     "phase": null,
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1797832298081,
+     "completedAtMs": null
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "startedAtMs": 1797832298081
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 82,
+   "type": "message_delta",
+   "ts_ms": 1797832298081,
+   "offset_ms": 66956,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "**草稿已保存，未发"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 83,
+   "type": "message_delta",
+   "ts_ms": 1797832298128,
+   "offset_ms": 67003,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "送。**  \n草稿编"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 84,
+   "type": "message_delta",
+   "ts_ms": 1797832298178,
+   "offset_ms": 67053,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "号：`art_a01"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 85,
+   "type": "message_delta",
+   "ts_ms": 1797832298228,
+   "offset_ms": 67103,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "3cf14d8`（类"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 86,
+   "type": "message_delta",
+   "ts_ms": 1797832298279,
+   "offset_ms": 67154,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "型：`support"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 87,
+   "type": "message_delta",
+   "ts_ms": 1797832298329,
+   "offset_ms": 67204,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "_draft`）。\n"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 88,
+   "type": "message_delta",
+   "ts_ms": 1797832298379,
+   "offset_ms": 67254,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "\n### 草稿全文\n"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 89,
+   "type": "message_delta",
+   "ts_ms": 1797832298429,
+   "offset_ms": 67304,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "\n您好，很抱歉让您久"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 90,
+   "type": "message_delta",
+   "ts_ms": 1797832298480,
+   "offset_ms": 67355,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "等了，也理解您一直没"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 91,
+   "type": "message_delta",
+   "ts_ms": 1797832298530,
+   "offset_ms": 67405,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "有收到包裹的着急心情"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 92,
+   "type": "message_delta",
+   "ts_ms": 1797832298580,
+   "offset_ms": 67455,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "。\n\n麻烦您提供订单"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 93,
+   "type": "message_delta",
+   "ts_ms": 1797832298630,
+   "offset_ms": 67505,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "号或快递单号，以便我"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 94,
+   "type": "message_delta",
+   "ts_ms": 1797832298681,
+   "offset_ms": 67556,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "们核对包裹。收到信息"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 95,
+   "type": "message_delta",
+   "ts_ms": 1797832298731,
+   "offset_ms": 67606,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "后，我们会为您查询物"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 96,
+   "type": "message_delta",
+   "ts_ms": 1797832298781,
+   "offset_ms": 67656,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "流轨迹，并联系快递方"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 97,
+   "type": "message_delta",
+   "ts_ms": 1797832298831,
+   "offset_ms": 67706,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "核实未送达的原因和预"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 98,
+   "type": "message_delta",
+   "ts_ms": 1797832298882,
+   "offset_ms": 67757,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "计派送时间，有明确结"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 99,
+   "type": "message_delta",
+   "ts_ms": 1797832298932,
+   "offset_ms": 67807,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "果后及时向您反馈。\n"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 100,
+   "type": "message_delta",
+   "ts_ms": 1797832298982,
+   "offset_ms": 67857,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "\n目前还未核实物流情"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 101,
+   "type": "message_delta",
+   "ts_ms": 1797832299032,
+   "offset_ms": 67907,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "况，暂时无法确认具体"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 102,
+   "type": "message_delta",
+   "ts_ms": 1797832299083,
+   "offset_ms": 67958,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "送达时间，需以快递方"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 103,
+   "type": "message_delta",
+   "ts_ms": 1797832299133,
+   "offset_ms": 68008,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "核查结果为准，我们会"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 104,
+   "type": "message_delta",
+   "ts_ms": 1797832299183,
+   "offset_ms": 68058,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "继续跟进。\n\n如果核"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 105,
+   "type": "message_delta",
+   "ts_ms": 1797832299233,
+   "offset_ms": 68108,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "实存在符合店铺或平台"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 106,
+   "type": "message_delta",
+   "ts_ms": 1797832299284,
+   "offset_ms": 68159,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "规则的延误、丢件等情"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 107,
+   "type": "message_delta",
+   "ts_ms": 1797832299334,
+   "offset_ms": 68209,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "况，我们会协助您按适"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 108,
+   "type": "message_delta",
+   "ts_ms": 1797832299384,
+   "offset_ms": 68259,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "用规则申请补偿或其他"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 109,
+   "type": "message_delta",
+   "ts_ms": 1797832299434,
+   "offset_ms": 68309,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "售后处理；是否适用及"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 110,
+   "type": "message_delta",
+   "ts_ms": 1797832299485,
+   "offset_ms": 68360,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "具体方案，需要核实后"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 111,
+   "type": "message_delta",
+   "ts_ms": 1797832299535,
+   "offset_ms": 68410,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "确认。\n\n感谢您的理"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 112,
+   "type": "message_delta",
+   "ts_ms": 1797832299585,
+   "offset_ms": 68460,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "解，我们会认真跟进这"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 113,
+   "type": "message_delta",
+   "ts_ms": 1797832299635,
+   "offset_ms": 68510,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "件事。\n\n### 依"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 114,
+   "type": "message_delta",
+   "ts_ms": 1797832299686,
+   "offset_ms": 68561,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "据\n- 已取得数据源"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 115,
+   "type": "message_delta",
+   "ts_ms": 1797832299736,
+   "offset_ms": 68611,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "盘点记录，但不能据此"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 116,
+   "type": "message_delta",
+   "ts_ms": 1797832299786,
+   "offset_ms": 68661,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "确认本单物流或补偿资"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 117,
+   "type": "message_delta",
+   "ts_ms": 1797832299837,
+   "offset_ms": 68712,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "格。[ev_dele"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 118,
+   "type": "message_delta",
+   "ts_ms": 1797832299887,
+   "offset_ms": 68762,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "gate_1]\n- "
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 119,
+   "type": "message_delta",
+   "ts_ms": 1797832299937,
+   "offset_ms": 68812,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "保存状态及未发送状态"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 120,
+   "type": "message_delta",
+   "ts_ms": 1797832299987,
+   "offset_ms": 68862,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "依据 `save_d"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 121,
+   "type": "message_delta",
+   "ts_ms": 1797832300037,
+   "offset_ms": 68912,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "raft` 回执，草"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 122,
+   "type": "message_delta",
+   "ts_ms": 1797832300088,
+   "offset_ms": 68963,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "稿编号如上；该回执未"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 123,
+   "type": "message_delta",
+   "ts_ms": 1797832300138,
+   "offset_ms": 69013,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "提供独立证据编号。\n"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 124,
+   "type": "message_delta",
+   "ts_ms": 1797832300188,
+   "offset_ms": 69063,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "\n### 缺口与风险"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 125,
+   "type": "message_delta",
+   "ts_ms": 1797832300239,
+   "offset_ms": 69114,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "\n尚缺订单号或运单号"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 126,
+   "type": "message_delta",
+   "ts_ms": 1797832300289,
+   "offset_ms": 69164,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "、实际物流轨迹及适用"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 127,
+   "type": "message_delta",
+   "ts_ms": 1797832300339,
+   "offset_ms": 69214,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "补偿规则；因此草稿未"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 128,
+   "type": "message_delta",
+   "ts_ms": 1797832300389,
+   "offset_ms": 69264,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "承诺具体送达日期或补"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 129,
+   "type": "message_delta",
+   "ts_ms": 1797832300439,
+   "offset_ms": 69314,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "偿金额，实际查件仍待"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 130,
+   "type": "message_delta",
+   "ts_ms": 1797832300490,
+   "offset_ms": 69365,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "取得信息后开展。\n—"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 131,
+   "type": "message_delta",
+   "ts_ms": 1797832300540,
+   "offset_ms": 69415,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "—\n（Qoder 挂"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 132,
+   "type": "message_delta",
+   "ts_ms": 1797832300590,
+   "offset_ms": 69465,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "靠执行：证据 1 条"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 133,
+   "type": "message_delta",
+   "ts_ms": 1797832300640,
+   "offset_ms": 69515,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "（ev_delega"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 134,
+   "type": "message_delta",
+   "ts_ms": 1797832300690,
+   "offset_ms": 69565,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "te_1）；cred"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 135,
+   "type": "message_delta",
+   "ts_ms": 1797832300741,
+   "offset_ms": 69616,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "its 4.8013"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 136,
+   "type": "message_delta",
+   "ts_ms": 1797832300791,
+   "offset_ms": 69666,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "5801310000"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 137,
+   "type": "message_delta",
+   "ts_ms": 1797832300841,
+   "offset_ms": 69716,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "15；turns 1"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 138,
+   "type": "message_delta",
+   "ts_ms": 1797832300891,
+   "offset_ms": 69766,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "2）\n草稿状态：ar"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 139,
+   "type": "message_delta",
+   "ts_ms": 1797832300941,
+   "offset_ms": 69816,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "t_a013cf14"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 140,
+   "type": "message_delta",
+   "ts_ms": 1797832300992,
+   "offset_ms": 69867,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "d8（support"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 141,
+   "type": "message_delta",
+   "ts_ms": 1797832301042,
+   "offset_ms": 69917,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "_draft，dra"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 142,
+   "type": "message_delta",
+   "ts_ms": 1797832301092,
+   "offset_ms": 69967,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "ft_awaitin"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 143,
+   "type": "message_delta",
+   "ts_ms": 1797832301142,
+   "offset_ms": 70017,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "g_approval"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 144,
+   "type": "message_delta",
+   "ts_ms": 1797832301193,
+   "offset_ms": 70068,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "）——待人工审批后发"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 145,
+   "type": "message_delta",
+   "ts_ms": 1797832301243,
+   "offset_ms": 70118,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "itemId": "msg_1c0b2881f4db4a5ba946b10f",
+    "delta": "送/上架。"
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 146,
+   "type": "item_completed",
+   "ts_ms": 1797832301296,
+   "offset_ms": 70171,
+   "payload": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_1c0b2881f4db4a5ba946b10f",
+     "text": "**草稿已保存，未发送。**  \n草稿编号：`art_a013cf14d8`（类型：`support_draft`）。\n\n### 草稿全文\n\n您好，很抱歉让您久等了，也理解您一直没有收到包裹的着急心情。\n\n麻烦您提供订单号或快递单号，以便我们核对包裹。收到信息后，我们会为您查询物流轨迹，并联系快递方核实未送达的原因和预计派送时间，有明确结果后及时向您反馈。\n\n目前还未核实物流情况，暂时无法确认具体送达时间，需以快递方核查结果为准，我们会继续跟进。\n\n如果核实存在符合店铺或平台规则的延误、丢件等情况，我们会协助您按适用规则申请补偿或其他售后处理；是否适用及具体方案，需要核实后确认。\n\n感谢您的理解，我们会认真跟进这件事。\n\n### 依据\n- 已取得数据源盘点记录，但不能据此确认本单物流或补偿资格。[ev_delegate_1]\n- 保存状态及未发送状态依据 `save_draft` 回执，草稿编号如上；该回执未提供独立证据编号。\n\n### 缺口与风险\n尚缺订单号或运单号、实际物流轨迹及适用补偿规则；因此草稿未承诺具体送达日期或补偿金额，实际查件仍待取得信息后开展。\n——\n（Qoder 挂靠执行：证据 1 条（ev_delegate_1）；credits 4.8013580131000015；turns 12）\n草稿状态：art_a013cf14d8（support_draft，draft_awaiting_approval）——待人工审批后发送/上架。",
+     "phase": null,
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1797832298081,
+     "completedAtMs": 1797832301294
+    },
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "contentTokenCount": null,
+    "completedAtMs": 1797832301294
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 147,
+   "type": "token_usage",
+   "ts_ms": 1797832301302,
+   "offset_ms": 70177,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 1332,
+      "inputTokens": 963,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 369,
+      "reasoningOutputTokens": 135
+     },
+     "last": {
+      "totalTokens": 444,
+      "inputTokens": 321,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 123,
+      "reasoningOutputTokens": 45
+     },
+     "modelContextWindow": 996147
+    }
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 148,
+   "type": "unknown_passthrough",
+   "ts_ms": 1797832301302,
+   "offset_ms": 70177,
+   "payload": {
+    "method": "account/rateLimits/updated",
+    "params": {
+     "rateLimits": {
+      "limitId": "codex",
+      "limitName": null,
+      "normalModelSlug": null,
+      "primary": null,
+      "secondary": null,
+      "credits": null,
+      "individualLimit": null,
+      "spendControlReached": null,
+      "planType": null,
+      "rateLimitReachedType": null
+     }
+    }
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 149,
+   "type": "unknown_passthrough",
+   "ts_ms": 1797832301314,
+   "offset_ms": 70189,
+   "payload": {
+    "method": "thread/readState/changed",
+    "params": {
+     "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+     "readState": {
+      "firstUnread": {
+       "type": "turn",
+       "turnId": "01a29726-c976-7c93-8bb4-48a88c492a2c"
+      },
+      "revision": "875766f9-3c42-4614-bfdf-60d5284698ae"
+     }
+    }
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 150,
+   "type": "turn_completed",
+   "ts_ms": 1797832301314,
+   "offset_ms": 70189,
+   "payload": {
+    "threadId": "01a29726-c8e7-7ea1-a1d0-e0819b108099",
+    "turn": {
+     "id": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+     "clientTurnId": null,
+     "rootTurnId": "01a29726-c976-7c93-8bb4-48a88c492a2c",
+     "items": [
+      {
+       "type": "agentMessage",
+       "moderation": null,
+       "id": "msg_1c0b2881f4db4a5ba946b10f",
+       "text": "**草稿已保存，未发送。**  \n草稿编号：`art_a013cf14d8`（类型：`support_draft`）。\n\n### 草稿全文\n\n您好，很抱歉让您久等了，也理解您一直没有收到包裹的着急心情。\n\n麻烦您提供订单号或快递单号，以便我们核对包裹。收到信息后，我们会为您查询物流轨迹，并联系快递方核实未送达的原因和预计派送时间，有明确结果后及时向您反馈。\n\n目前还未核实物流情况，暂时无法确认具体送达时间，需以快递方核查结果为准，我们会继续跟进。\n\n如果核实存在符合店铺或平台规则的延误、丢件等情况，我们会协助您按适用规则申请补偿或其他售后处理；是否适用及具体方案，需要核实后确认。\n\n感谢您的理解，我们会认真跟进这件事。\n\n### 依据\n- 已取得数据源盘点记录，但不能据此确认本单物流或补偿资格。[ev_delegate_1]\n- 保存状态及未发送状态依据 `save_draft` 回执，草稿编号如上；该回执未提供独立证据编号。\n\n### 缺口与风险\n尚缺订单号或运单号、实际物流轨迹及适用补偿规则；因此草稿未承诺具体送达日期或补偿金额，实际查件仍待取得信息后开展。\n——\n（Qoder 挂靠执行：证据 1 条（ev_delegate_1）；credits 4.8013580131000015；turns 12）\n草稿状态：art_a013cf14d8（support_draft，draft_awaiting_approval）——待人工审批后发送/上架。",
+       "phase": null,
+       "memoryCitation": null,
+       "delivery": null,
+       "questions": null,
+       "startedAtMs": 1797832298081,
+       "completedAtMs": 1797832301294
+      }
+     ],
+     "itemsView": "summary",
+     "status": "completed",
+     "error": null,
+     "startedAt": 1797832231,
+     "completedAt": 1797832301,
+     "durationMs": 70015
+    }
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 151,
+   "type": "delegate_tool_started",
+   "ts_ms": 1797832304677,
+   "offset_ms": 73552,
+   "payload": {
+    "tool_name": "save_draft",
+    "args_summary": "{\"steps\": [{\"step_id\": \"verify\", \"title\": \"核实客服分流、查件所需信息及可用证据\", \"status\": \"completed\"}, {\"step_id\": \"compose\", \"title\": \"起草安抚、查件承诺、时效说明及条件式补偿口径\", \"status\": \"completed\"}, {\"step_id\": \"save\", \"title\": \"保存客服草稿并返回全文及证据\", \"status\": \"in_progress\"}]}",
+    "qoder_turn": null,
+    "plan_steps": [
+     {
+      "step_id": "verify",
+      "title": "核实客服分流、查件所需信息及可用证据",
+      "status": "completed"
+     },
+     {
+      "step_id": "compose",
+      "title": "起草安抚、查件承诺、时效说明及条件式补偿口径",
+      "status": "completed"
+     },
+     {
+      "step_id": "save",
+      "title": "保存客服草稿并返回全文及证据",
+      "status": "in_progress"
+     }
+    ]
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 152,
+   "type": "delegate_tool_completed",
+   "ts_ms": 1797832305477,
+   "offset_ms": 74352,
+   "payload": {
+    "tool_name": "update_plan",
+    "status": "completed",
+    "evidence_refs": []
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 153,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832308587,
+   "offset_ms": 77462,
+   "payload": {
+    "qoder_turn": 10
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 154,
+   "type": "delegate_tool_started",
+   "ts_ms": 1797832310777,
+   "offset_ms": 79652,
+   "payload": {
+    "tool_name": "update_plan",
+    "args_summary": "{\"kind\": \"support_draft\", \"title\": \"快递未收到｜客服回复草稿\", \"content\": \"您好，很抱歉让您久等了，也理解您一直没有收到包裹的着急心情。\\n\\n麻烦您提供订单号或快递单号，以便我们核对包裹。收到信息后，我们会为您查询物流轨迹，并联系快递方核实未送达的原因和预计派送时间，有明确结果后及时向您反馈。\\n\\n目前还未核实物流情况，暂时无法确认具体送达时间，需以快递方核查结果为准，我们会继续跟进。\\n\\n如果核实存在符合店铺或平台规则的延误、丢件等情况，我们会协助您按适用规则申请补偿或其他售后处理；是否适用及具体方案，需要核实后确认。\\n\\n感谢您的理解，我们会认真跟进这件事。\"}",
+    "qoder_turn": null
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 155,
+   "type": "delegate_tool_completed",
+   "ts_ms": 1797832311577,
+   "offset_ms": 80452,
+   "payload": {
+    "tool_name": "save_draft",
+    "status": "completed",
+    "evidence_refs": []
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 156,
+   "type": "delegate_turn_boundary",
+   "ts_ms": 1797832312427,
+   "offset_ms": 81302,
+   "payload": {
+    "qoder_turn": 11
+   }
+  },
+  {
+   "run_id": "p0-support",
+   "seq": 157,
+   "type": "approval_requested",
+   "ts_ms": 1797832312727,
+   "offset_ms": 81602,
+   "payload": {
+    "approval_id": "draft-art_a013cf14d8",
+    "kind": "draft_publish",
+    "title": "草稿待批",
+    "artifact_id": "art_a013cf14d8",
+    "artifact_kind": "support_draft",
+    "artifact_status": "draft_awaiting_approval",
+    "scopes": [
+     "once",
+     "session",
+     "deny"
+    ],
+    "evidence_refs": [
+     "ev_delegate_1"
+    ]
+   }
+  }
+ ]
+}

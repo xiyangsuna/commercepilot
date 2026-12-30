@@ -38,7 +38,7 @@ const TeamCenter = lazy(() => import('./components/TeamCenter'));
 // 组件文件保留（退役路径见 docs/module-fusion-review.md），此处不再挂载，避免双条叠加。
 const AgentWorkspace = lazy(() => import('./components/agent/AgentWorkspace'));
 // P1 验收后 Codex 内核工作台为默认入口；旧工作台保留为回退路由。
-const CodexWorkbench = lazy(() => import('./codex-workbench'));
+const CodexWorkbench = lazy(() => import('./components/lab'));
 const ApprovalsQueue = lazy(() => import('./components/ApprovalsQueue'));
 const WorkbenchHome = lazy(() => import('./components/WorkbenchHome'));
 const LoopCenter = lazy(() => import('./components/LoopCenter'));

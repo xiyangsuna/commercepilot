@@ -44,7 +44,6 @@ import {
   normalizeProposals,
   normalizeTeamRun,
   normalizeTrace,
-  normalizeTraceEvent,
 } from './types';
 // 去 Mock（enterprise-pg-demock B 线）：生产构建不注入任何模拟数据层，
 // 全部请求走真实后端；后端不可达时由连接指引与真实空状态承接。
@@ -1603,59 +1602,9 @@ export function isVersionConflict(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 409 || error.status === 412);
 }
 
-export function subscribeAnalysisEvents(
-  id: string,
-  handlers: { onEvent: (event: TraceEvent) => void; onOpen?: () => void; onFallback: (reason: string) => void },
-): () => void {
-  let closed = false;
-  let errors = 0;
-  let gotEvent = false;
-  let fallbackFired = false;
-  const fireFallback = (reason: string) => {
-    if (!closed && !fallbackFired) {
-      fallbackFired = true;
-      handlers.onFallback(reason);
-    }
-  };
-  let source: EventSource | null = null;
-  try {
-    source = new EventSource(`${getApiBase()}/api/analysis/${encodeURIComponent(id)}/events`, { withCredentials: true });
-  } catch {
-    fireFallback('浏览器不支持 EventSource');
-    return () => undefined;
-  }
-  const noEventTimer = setTimeout(() => {
-    if (!gotEvent) fireFallback('SSE 长时间无事件');
-  }, 15000);
-  source.addEventListener('open', () => {
-    errors = 0;
-    handlers.onOpen?.();
-  });
-  const onTraceMessage = (message: Event) => {
-    gotEvent = true;
-    errors = 0;
-    try {
-      const raw = JSON.parse((message as MessageEvent).data as string) as unknown;
-      const seqHint = Number((message as MessageEvent).lastEventId);
-      handlers.onEvent(normalizeTraceEvent(raw, 0, Number.isFinite(seqHint) && seqHint > 0 ? seqHint : undefined));
-    } catch {
-      // 单条坏事件忽略，不中断流。
-    }
-  };
-  for (const type of ['trace', 'plan', 'tool_call', 'judgment', 'critic_challenge', 'response', 'replan', 'decision', 'tool_audit', 'skill_loaded', 'context_assembled']) {
-    source.addEventListener(type, onTraceMessage);
-  }
-  source.onmessage = onTraceMessage;
-  source.addEventListener('error', () => {
-    errors += 1;
-    if (errors >= 3) fireFallback('SSE 连接连续失败');
-  });
-  return () => {
-    closed = true;
-    clearTimeout(noEventTimer);
-    source?.close();
-  };
-}
+// 批 4 实时合一：subscribeAnalysisEvents 实现已迁入 live/client.ts（分析频道），
+// 本门面仅再导出，调用方零改动。
+export { subscribeAnalysisEvents } from './live/client';
 
 // ---- 批 3a 接口层收编：api/ 领域模块经本门面统一再导出（唯一公开入口） ----
 export * from './api/orders';

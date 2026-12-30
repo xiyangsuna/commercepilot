@@ -266,7 +266,7 @@ db.init_db()
 from .eval.router import router as _eval_router
 from .skills_registry import router as _skills_router
 from .automation_router import router as _automation_router
-from .sse import router as _sse_router
+from .live_router import router as _sse_router
 from .analysis_async import router as _analysis_async_router
 from .async_jobs import router as _async_jobs_router
 from .integrations import router as _erp_router
