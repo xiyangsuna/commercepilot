@@ -14,6 +14,7 @@ import { DescriptionList, EmptyState, ErrorState, FormField, LoadingState, Marke
 import AgentHandoffBar from './AgentHandoffBar';
 import type { ListingSeed } from '../App';
 import ListingMaterials from './ListingMaterials';
+import WorkshopShell from './workshop/WorkshopShell';
 
 function StageIcon({ status }: { status: string }) {
   if (status === 'done' || status === 'completed') return <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-500 text-white"><Check className="h-4 w-4" /></span>;
@@ -159,6 +160,7 @@ export default function PipelineWorkbench({
   ];
 
   return (
+    <WorkshopShell chain="listing">
     <PageShell
       title="上架物料"
       description="单一工作台一条线：带入选品结论 → 生成物料与版本 → 开店计划与审批门 → 导出。真实平台注册仍由你本人完成。"
@@ -371,5 +373,6 @@ export default function PipelineWorkbench({
         </div>
       )}
     </PageShell>
+    </WorkshopShell>
   );
 }

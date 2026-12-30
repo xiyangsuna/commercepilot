@@ -6,6 +6,7 @@ import { hotspotDeepFetch } from '../api';
 import { actionableHotspots, hotspotAction, hotspotRelevance } from '../utils/hotspots';
 import BrandPanel from './BrandPanel';
 import HotspotList from './HotspotList';
+import WorkshopShell from './workshop/WorkshopShell';
 import { Badge } from '@/components/ui/badge';
 import AgentHandoffBar from './AgentHandoffBar';
 import { Button } from '@/components/ui/button';
@@ -162,6 +163,7 @@ export default function HotspotBrand({
   };
 
   return (
+    <WorkshopShell chain="hotspot">
     <PageShell
       title="热点日报"
       description="以日报和可行动条目为中心：先看今天值得投入的信号，再一键进入选品或深度分析。敏感话题与重复条目已过滤。"
@@ -261,5 +263,6 @@ export default function HotspotBrand({
         </>
       )}
     </PageShell>
+    </WorkshopShell>
   );
 }

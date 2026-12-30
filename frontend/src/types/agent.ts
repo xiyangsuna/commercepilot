@@ -81,6 +81,9 @@ export interface AgentTaskConstraints {
 
 export interface CreateAgentTaskRequest {
   instruction: string;
+  // 触发源登记（D10）：page/schedule/api/ask_agent/loop_internal；
+  // 缺省由 createAgentTask 按页面来源登记为 page，链间交接须显式传 loop_internal。
+  trigger_source?: 'page' | 'schedule' | 'api' | 'ask_agent' | 'loop_internal';
   context: AgentTaskContext;
   constraints: AgentTaskConstraints;
   budget: BudgetSpec;

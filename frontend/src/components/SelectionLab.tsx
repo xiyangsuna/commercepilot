@@ -4,9 +4,9 @@ import { Copy, Download, FlaskConical, Plus, Search, ShoppingCart, TriangleAlert
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 import { api, isRealCandidate, type SelectionSearchResult, friendlyError } from '../api';
 import { selectionDeepFetch } from '../api';
-import { loadSession } from '../auth';
 import type { Candidate, CandidateScores, ProfitInput, ProfitResult, Scores } from '../types';
 import RadarView, { SCORE_LABELS } from './RadarView';
+import WorkshopShell from './workshop/WorkshopShell';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,111 +19,9 @@ import { DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingS
 import type { SelectionSeed } from '../App';
 import AgentHandoffBar from './AgentHandoffBar';
 
-const DEFAULT_WEIGHTS: Scores = { demand: 0.25, competition: 0.2, margin: 0.25, trend: 0.15, risk: 0.15 };
-/** 利润面板的 what-if 初始假设（可调）；后端结论使用管理端商家成本配置，不受此处影响。 */
-const DEFAULT_PROFIT: ProfitInput = {
-  price_cny: 299,
-  cost_cny: 120,
-  shipping_cny: 6,
-  platform_fee_rate: 0.05,
-  ad_rate: 0.08,
-  return_rate: 0.07,
-  return_loss_rate: 0.3,
-  fixed_cost_cny: 10000,
-};
-
-const COST_BASIS_LABELS: Record<string, string> = {
-  merchant_manual: '商家手录成本',
-  merchant_default: '默认成本参数（待确认）',
-  merchant_csv: '供应商 CSV 成本',
-  factory_1688: '1688 工厂价',
-  missing: '成本缺失',
-  demo_estimate: '离线估算',
-  supplier_quote: '供应商报价',
-};
-
-const COST_MATCH_LABELS: Record<string, string> = {
-  product: '按产品匹配', category: '按类目匹配', platform_default: '平台默认配置',
-  factory_median: '工厂中位价', exact: '精确匹配',
-};
-
-const COST_PLATFORM_LABELS: Record<string, string> = {
-  taobao: '淘宝', tmall: '天猫', jd: '京东', pinduoduo: '拼多多', douyin: '抖音', '1688': '1688',
-};
-
-function formatCostDetail(detail: Record<string, unknown>): string {
-  const source = typeof detail.source === 'string' ? detail.source : null;
-  if (!source) return '未配置商家成本';
-  const parts: string[] = [];
-  if (source === '1688') {
-    parts.push('1688 工厂价');
-    if (typeof detail.count === 'number') parts.push(`样本 ${detail.count} 个`);
-  } else {
-    parts.push(source === 'csv_import' ? '供应商报价导入' : source === 'default' ? '系统默认成本（待确认）' : '商家成本配置');
-    const matched = typeof detail.matched_by === 'string' ? COST_MATCH_LABELS[detail.matched_by] : undefined;
-    if (matched) parts.push(matched);
-    if (typeof detail.supplier === 'string' && detail.supplier) parts.push(`供应商：${detail.supplier}`);
-    if (typeof detail.platform === 'string' && detail.platform) parts.push(`平台：${COST_PLATFORM_LABELS[detail.platform] ?? detail.platform}`);
-    if (typeof detail.category === 'string' && detail.category && detail.category !== '*') parts.push(`类目：${detail.category}`);
-  }
-  return parts.join(' · ');
-}
-
-function provField(candidate: Candidate, field: string): string {
-  const provenance = candidate.provenance as unknown;
-  if (provenance && typeof provenance === 'object') {
-    const value = (provenance as Record<string, unknown>)[field];
-    if (value == null) return '';
-    if (typeof value === 'object') {
-      if (field === 'cost_detail') return formatCostDetail(value as Record<string, unknown>);
-      console.warn('[selection] non-scalar provenance field suppressed:', field);
-      return '';
-    }
-    return String(value);
-  }
-  return '';
-}
-
-function costBasisLabel(candidate: Candidate): string {
-  const basis = provField(candidate, 'cost_basis');
-  return COST_BASIS_LABELS[basis] ?? (basis || '—');
-}
-
-// deep-placement：成本口径只读指示。口径来自候选 provenance.cost_basis；
-// /api/merchant/costs 为 admin-only，选品页不为指示调用该接口。
-const COST_BASIS_META: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'muted'; implication: string }> = {
-  merchant_manual: { label: '商家已确认（手录）', variant: 'success', implication: '成本来自商家手录配置，利润结论可直接采信；报价变化时请及时更新配置后重算。' },
-  merchant_default: { label: '默认参数·待确认', variant: 'warning', implication: '成本来自系统默认参数，尚未经商家确认；结论仅供参考，确认真实成本后应重算再下单。' },
-  merchant_csv: { label: '供应商 CSV', variant: 'success', implication: '成本来自供应商报价 CSV 导入，可信度较高；注意报价时效与最小起订量。' },
-  factory_1688: { label: '1688 工厂价', variant: 'info', implication: '成本来自 1688 工厂价样本；未叠加商家实际运费与费率时，利润为估算值。' },
-  supplier_quote: { label: '供应商报价', variant: 'info', implication: '手工录入的供应商报价，按录入值测算；请核对报价有效期。' },
-  missing: { label: '成本缺失', variant: 'danger', implication: '缺少成本数据，系统已拒绝或降级结论；补齐商家成本后再下结论。' },
-  demo_estimate: { label: '离线估算', variant: 'muted', implication: '离线种子估算，只能验证测算流程，不可作为下单依据。' },
-};
-
-function costBasisMeta(candidate: Candidate): { basis: string; label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'muted'; implication: string } {
-  const rawBasis = provField(candidate, 'cost_basis');
-  const basis = rawBasis === '演示供应商报价' ? 'demo_estimate' : rawBasis;
-  const meta = COST_BASIS_META[basis];
-  if (meta) return { basis, ...meta };
-  if (basis) return { basis, label: costBasisLabel(candidate), variant: 'info', implication: `成本来源已标注为「${costBasisLabel(candidate)}」，请结合该来源的时效与完整度判断利润结论可信度。` };
-  return { basis, label: '未标注', variant: 'muted', implication: '该候选未标注成本来源，利润结论请谨慎采信。' };
-}
-
-/** 成本确认入口：admin 显示去管理后台确认成本；operator 只显示位置提示。 */
-function CostConfirmAction({ onNavigateCosts }: { onNavigateCosts: () => void }) {
-  if (loadSession()?.user.role === 'admin') {
-    return <Button size="sm" onClick={onNavigateCosts}>去管理后台确认成本</Button>;
-  }
-  return <span className="text-sm text-muted-foreground">成本确认在管理后台（商家成本配置），请联系管理员确认后重算。</span>;
-}
-
-type ProvenanceKind = 'real' | 'manual' | 'seed';
-
-function provenanceKind(candidate: Candidate): ProvenanceKind {
-  if (candidate.id.startsWith('manual-') || candidate.source === '手工录入') return 'manual';
-  return isRealCandidate(candidate) ? 'real' : 'seed';
-}
+import { CostConfirmAction, NumberField, RateField } from './SelectionLabParts';
+import { DEFAULT_PROFIT, DEFAULT_WEIGHTS, EMPTY_MANUAL, OUTCOME_BADGES, clampScore, cleanTechText, costBasisLabel, costBasisMeta, provField, provenanceKind, verdictFrom, weightedTotal } from './selectionLabModel';
+import type { DeepCompare, DeepDistribution, DeepHistory, DeepSensitivity, ManualValues } from './selectionLabModel';
 
 function provenanceBadge(candidate: Candidate) {
   const kind = provenanceKind(candidate);
@@ -131,178 +29,6 @@ function provenanceBadge(candidate: Candidate) {
   if (kind === 'manual') return <Badge variant="info">手工报价</Badge>;
   return <Badge variant="muted">离线种子</Badge>;
 }
-
-function clampScore(value: number): number {
-  return Math.max(0, Math.min(100, value));
-}
-
-/**
- * 后端缺失说明净化：把数据源状态里的技术细节（环境变量名、源 ID、注册地址）
- * 转成商家语言再上屏，原始文本只进控制台。运营用户只需要知道「哪类数据未配置」，
- * 配置动作在管理后台完成。
- */
-function cleanTechText(text: string): string {
-  const cleaned = text
-    .replace(/[A-Z][A-Z0-9_]*(_KEY|_SECRET|_TOKEN|_SK|_ID)\b/g, '密钥')
-    .replace(/taobao-affiliate/g, '淘宝联盟')
-    .replace(/jd-union/g, '京东联盟')
-    .replace(/pdd-ddk/g, '多多进宝')
-    .replace(/API Key/g, '密钥')
-    .replace(/tbk\.[a-z.]+/g, '联盟接口')
-    .replace(/（[^）]*(注册|填入|pub\.|union\.)[^）]*）/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (cleaned !== text) console.warn('[selection] backend note sanitized for user:', text);
-  return cleaned;
-}
-
-/** 深度选品接口（deep-selection）：组件内 fetch 相对路径，协调者合并 api.ts 后可替换为 api 方法。 */
-
-interface DeepBucket { index: number; low: number; high: number; label: string; count: number; share: number; shop_count: number; kind: 'blank' | 'sparse' | 'occupied' }
-interface DeepBand { low: number; high: number; label: string; count: number; share: number; position?: string; note: string }
-interface DeepDistribution {
-  status: string;
-  buckets: DeepBucket[];
-  blank_bands: DeepBand[];
-  sparse_bands: DeepBand[];
-  basis: { sample_total: number; priced_count: number; note: string };
-  summary_lines?: string[];
-  insufficient_note?: string;
-  missing_items?: string[];
-  real_error?: string;
-}
-interface DeepCompareRow {
-  keyword: string;
-  rank: number | null;
-  rank_reason: string;
-  missing_items: string[];
-  sample_total: number;
-  priced_total: number;
-  best_candidate: {
-    name: string; verdict: string; total_score: number | null; confidence: number | null;
-    scores: Record<string, number | null>; margin_rate: number | null; unit_profit: number | null;
-    breakeven_units: number | null;
-  } | null;
-}
-interface DeepCompare {
-  status: string;
-  rows: DeepCompareRow[];
-  ranking: string[];
-  dimension_leaders: Record<string, { keyword: string; score?: number; margin_rate?: number }>;
-  recommendation: { keyword: string; action: string; reason: string } | null;
-  insufficient_note?: string | null;
-}
-interface DeepFlip { value: number; from_verdict: string; to_verdict: string }
-interface DeepSensitivity {
-  status: string;
-  base?: { verdict: string; total_score: number | null; profit: { margin_rate: number; unit_profit: number } };
-  scans?: {
-    return_rate: { flip: DeepFlip | null; points: { value: number; margin_rate: number; verdict: string }[] };
-    price: { flip: DeepFlip | null };
-    cost: { flip: DeepFlip | null };
-  } | null;
-  thresholds?: {
-    return_rate_max_for_go: number | null;
-    return_rate_breakeven: number | null;
-    price_floor_for_go: number | null;
-    cost_ceiling_for_go: number | null;
-  } | null;
-  summary_lines: string[];
-  insufficient_note?: string;
-  missing_items?: string[];
-}
-interface DeepHistoryCase {
-  case_id: string; verdict: string | null; created_at: string | null;
-  outcome_status: string; conclusion_excerpt: string;
-  outcome: { actual_gross_profit: number | null; listed: boolean | null } | null;
-}
-interface DeepHistory {
-  status: string;
-  matched_count: number; pending_count: number; hit_count: number; miss_count: number;
-  hit_rate: number | null;
-  badge: { label: string; tone: string; detail: string };
-  cases: DeepHistoryCase[];
-}
-
-const OUTCOME_BADGES: Record<string, { label: string; variant: 'success' | 'danger' | 'warning' | 'info' | 'muted' }> = {
-  hit: { label: '命中', variant: 'success' },
-  miss: { label: '未命中', variant: 'danger' },
-  pending_outcome: { label: '待回填', variant: 'warning' },
-  filled_no_profit: { label: '已回填未记毛利', variant: 'warning' },
-  filled_non_go: { label: '已回填（非 go）', variant: 'info' },
-};
-
-function weightedTotal(scores: CandidateScores, weights: Scores): number {
-  const keys = (Object.keys(weights) as (keyof Scores)[]).filter((key) => scores[key] != null);
-  const totalWeight = keys.reduce((sum, key) => sum + weights[key], 0) || 1;
-  return keys.reduce((sum, key) => sum + (scores[key] ?? 0) * weights[key], 0) / totalWeight;
-}
-
-function verdictFrom(total: number, profit: ProfitResult | null): 'go' | 'watch' | 'no_go' {
-  const margin = profit?.margin_rate ?? 0;
-  const unit = profit?.unit_profit ?? 0;
-  if (total >= 72 && margin >= 0.25 && unit > 0) return 'go';
-  if (total >= 62 && margin >= 0.15 && unit > 0) return 'watch';
-  return 'no_go';
-}
-
-function NumberField({ label, value, onChange, min = 0, step = 1, prefix }: { label: string; value: number; onChange: (value: number) => void; min?: number; step?: number; prefix?: string }) {
-  return (
-    <FormField label={label}>
-      <div className="relative">
-        {prefix && <span className="absolute left-3 top-2 text-sm text-muted-foreground">{prefix}</span>}
-        <Input
-          type="number"
-          min={min}
-          step={step}
-          value={Number.isFinite(value) ? value : ''}
-          className={prefix ? 'pl-7' : undefined}
-          onChange={(event) => onChange(event.target.value === '' ? 0 : Number(event.target.value))}
-        />
-      </div>
-    </FormField>
-  );
-}
-
-function RateField({ label, value, max, step, onChange }: { label: string; value: number; max: number; step: number; onChange: (value: number) => void }) {
-  return (
-    <FormField label={label} hint={percent(value)}>
-      <Slider min={0} max={max} step={step} value={[value]} onValueChange={([next]) => onChange(next)} />
-    </FormField>
-  );
-}
-
-interface ManualValues {
-  name: string;
-  category: string;
-  platform: string;
-  market: string;
-  price: number;
-  cost: number;
-  shipping: number;
-  demand: number;
-  competition: number;
-  trend: number;
-  risk: number;
-  url: string;
-  note: string;
-}
-
-const EMPTY_MANUAL: ManualValues = {
-  name: '',
-  category: '',
-  platform: '淘宝',
-  market: 'domestic',
-  price: 299,
-  cost: 120,
-  shipping: 6,
-  demand: 70,
-  competition: 65,
-  trend: 70,
-  risk: 75,
-  url: '',
-  note: '',
-};
 
 export default function SelectionLab({
   market,
@@ -805,6 +531,7 @@ export default function SelectionLab({
   ] : [];
 
   return (
+    <WorkshopShell chain="selection">
     <PageShell
       title="选品决策"
       description="一屏完成查竞品、算利润、下结论。真实商品源未接通时，页面会明确提示，并允许用供应商报价手工测算。"
@@ -1450,5 +1177,6 @@ export default function SelectionLab({
         </SheetContent>
       </Sheet>
     </PageShell>
+    </WorkshopShell>
   );
 }

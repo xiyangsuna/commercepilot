@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlarmClock, Check, Copy, History, RefreshCw, Search, Send, Sparkles, TriangleAlert, UserRound, X } from 'lucide-react';
 import { api, friendlyError } from '../api';
+import WorkshopShell from './workshop/WorkshopShell';
 import {
   policyDisplayNames, supportReApi,
   type BuyerProfile, type SimilarResult, type SupportDeepTicket, type SupportOverview, type TicketTimeline,
@@ -360,6 +361,7 @@ export default function SupportDesk() {
     : [];
 
   return (
+    <WorkshopShell chain="support">
     <div className="page-shell">
       <nav aria-label="面包屑" className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
         <span>客户中心</span>
@@ -749,5 +751,6 @@ export default function SupportDesk() {
           </div>
         )}
     </div>
+    </WorkshopShell>
   );
 }

@@ -17,10 +17,24 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from . import agent_coordinator, agent_events, agent_run_store as store
 from .agent_dto import (
     ApprovalDecision, ApprovalDecisionRequest, CommandRequest,
-    CreateTaskRequest, CreateTaskResponse, CreateThreadRequest,
+    TRIGGER_SOURCES, CreateTaskRequest, CreateTaskResponse, CreateThreadRequest,
     CreateTurnRequest, PlanConfirmRequest, RunStatus, SessionGrantRequest,
     SteerRequest, TaskMessageRequest,
 )
+
+
+def _trigger_source_error(req):
+    """D10 触发源登记 enforcement：未登记/表外来源不许建 Run。
+
+    返回 None 表示已登记可继续；否则返回 400 错误响应（友好文案，
+    不建 Run、不派发）。
+    """
+    source = getattr(req, "trigger_source", None)
+    if source in TRIGGER_SOURCES:
+        return None
+    return _err(
+        "这次请求没有登记触发来源，已被拦下；请从页面、定时任务或链间交接等已登记入口重新发起。",
+        400, "trigger_source_required")
 
 logger = logging.getLogger("commercepilot.agent_runs")
 router = APIRouter(tags=["agent-runs"])
@@ -209,6 +223,7 @@ def _snapshot(run) -> dict:
         "budget_used": run["budget_used"],
         "allowed_actions": _allowed_actions(run, approvals),
         "pending_question": _pending_question(run),
+        "trigger_source": (run.get("config_snapshot") or {}).get("trigger_source"),
         "execution_mode": _scope.get("execution_mode"),
         "execution_mode_reason": _scope.get("execution_mode_reason"),
         "current_step": _current_step(run),
@@ -242,6 +257,10 @@ def _snapshot(run) -> dict:
 # ---------------------------------------------------------------- 创建与列表
 @router.post("/api/agent/tasks", status_code=202)
 def create_task(req: CreateTaskRequest, request: Request):
+    err = _trigger_source_error(req)
+    if err is not None:
+        return err
+
     def _do():
         req.idempotency_key = _idem_key(request, req.idempotency_key)
         owner = _owner_id(request)
@@ -311,6 +330,10 @@ def list_threads(request: Request,
 @router.post("/api/agent/threads", status_code=202)
 def create_thread(req: CreateThreadRequest, request: Request):
     """建线程 + 首轮（与 POST /api/agent/tasks 同口径，响应多 thread 字段）。"""
+    err = _trigger_source_error(req)
+    if err is not None:
+        return err
+
     def _do():
         req.idempotency_key = _idem_key(request, req.idempotency_key)
         owner = _owner_id(request)

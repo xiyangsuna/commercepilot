@@ -92,7 +92,7 @@ def _complete_run(run_id):
 # ---------------------------------------------------------------- Thread/Turn
 def test_thread_api_create_list_detail(client, no_dispatch):
     r = client.post("/api/agent/threads",
-                    json={"instruction": "检查最近7天发货异常，生成处置方案"})
+                    json={"trigger_source": "page", "instruction": "检查最近7天发货异常，生成处置方案"})
     assert r.status_code == 202, r.text
     body = r.json()
     thread_id, run_id = body["thread_id"], body["run_id"]
@@ -116,7 +116,7 @@ def test_thread_api_create_list_detail(client, no_dispatch):
 
 def test_legacy_task_entry_readable_as_thread(client, no_dispatch):
     r = client.post("/api/agent/tasks",
-                    json={"instruction": "旧入口创建的任务"})
+                    json={"trigger_source": "page", "instruction": "旧入口创建的任务"})
     assert r.status_code == 202
     task_id = r.json()["task_id"]
     detail = client.get(f"/api/agent/threads/{task_id}")
@@ -130,7 +130,7 @@ def test_create_turn_inherits_context(client, no_dispatch):
                                 {"summary": "3 个异常订单"}, [])
     _complete_run(run1)
     r = client.post(f"/api/agent/threads/{task_id}/turns",
-                    json={"instruction": "基于上一轮结果继续细化处置方案"})
+                    json={"trigger_source": "page", "instruction": "基于上一轮结果继续细化处置方案"})
     assert r.status_code == 202, r.text
     body = r.json()
     assert body["turn_index"] == 2
@@ -159,7 +159,7 @@ def test_create_turn_inherits_context(client, no_dispatch):
 def test_create_turn_rejected_while_previous_active(client, no_dispatch):
     task_id, _run1 = _create()
     r = client.post(f"/api/agent/threads/{task_id}/turns",
-                    json={"instruction": "上一轮还没跑完就开新轮"})
+                    json={"trigger_source": "page", "instruction": "上一轮还没跑完就开新轮"})
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "invalid_transition"
 
@@ -595,6 +595,7 @@ def test_thread_status_from_active_run_not_completed_child(client,
 def test_thread_frontend_contract_fields(client, no_dispatch):
     """threadApi.ts 期望字段：active_run_id/run_ids/domain/turn_id 等。"""
     r = client.post("/api/agent/threads", json={
+        "trigger_source": "page",
         "instruction": "检查最近7天发货异常", "title": "发货巡检",
         "idempotency_key": "fe-thread-1"})
     assert r.status_code == 202, r.text
@@ -632,7 +633,7 @@ def test_threads_pagination_and_q(client, no_dispatch):
     ids = []
     for i in range(3):
         r = client.post("/api/agent/threads",
-                        json={"instruction": f"巡检任务编号{i}发货"})
+                        json={"trigger_source": "page", "instruction": f"巡检任务编号{i}发货"})
         ids.append(r.json()["thread_id"])
     page1 = client.get("/api/agent/threads?limit=2&offset=0").json()
     page2 = client.get("/api/agent/threads?limit=2&offset=2").json()
@@ -658,7 +659,7 @@ def test_thread_permission_isolation(client, no_dispatch):
     assert all(t["thread_id"] != task_id for t in lst["items"])
     assert client.get(f"/api/agent/threads/{task_id}").status_code == 404
     assert client.post(f"/api/agent/threads/{task_id}/turns",
-                       json={"instruction": "越权续跑"}).status_code == 404
+                       json={"trigger_source": "page", "instruction": "越权续跑"}).status_code == 404
     assert client.post(f"/api/agent/runs/{run_id}/steer",
                        json={"message": "越权转向"}).status_code == 404
     assert client.get(
@@ -727,7 +728,7 @@ def test_perf_budgets_probe(client, no_dispatch):
     for i in range(12):
         t0 = time.perf_counter()
         r = client.post("/api/agent/threads",
-                        json={"instruction": f"性能探针巡检{i}"})
+                        json={"trigger_source": "page", "instruction": f"性能探针巡检{i}"})
         accepts.append((time.perf_counter() - t0) * 1000)
         assert r.status_code == 202
         run_ids.append(r.json()["run_id"])
@@ -770,7 +771,7 @@ def test_thread_status_waiting_input_priority(client, no_dispatch):
     assert detail["thread"]["status"] == "completed"
     # 新轮次进入 waiting_input 后线程状态随活跃运行更新
     _tid, run2, _turn = store.create_turn(
-        "alice", task_id, {"instruction": "继续细化"})
+        "alice", task_id, {"trigger_source": "page", "instruction": "继续细化"})
     store.transition(run2, "planning")
     store.transition(run2, "waiting_input")
     detail = store.get_thread(task_id)

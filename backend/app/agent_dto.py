@@ -126,8 +126,17 @@ class TaskConstraints(BaseModel):
     llm_only: bool = False
 
 
+# 触发源登记表（kernel-workflow-design §1.6 契约 1 / 差异 D10）：
+# 建 Run 必须登记来源，未登记（None）或表外值一律不许建 Run。
+# page=页面手动 / schedule=定时 / api=外部 API / ask_agent=问 Agent 抽屉 /
+# loop_internal=链间交接（如热点日报点选热点交接选品链）。
+TRIGGER_SOURCES = ("page", "schedule", "api", "ask_agent", "loop_internal")
+
+
 class CreateTaskRequest(BaseModel):
     instruction: str = Field(min_length=1, max_length=8000)
+    # 触发源登记（D10）：HTTP 建 Run 入口强制校验，见 agent_runs_router。
+    trigger_source: Optional[str] = None
     # None=默认引擎（P1 验收后 codex）；model_loop 为显式回退开关。
     engine: Optional[str] = None
     # 审批模式 per_item|session|off（None=取持久化档位，默认逐项）

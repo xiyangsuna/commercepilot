@@ -608,6 +608,7 @@ def create_task_run(owner_id, req):
         now = _now()
         budget = req.budget.model_dump()
         config_snapshot = {
+            "trigger_source": getattr(req, "trigger_source", None),
             "suite_id": req.suite_id,
             "context": req.context.model_dump(),
             "constraints": req.constraints.model_dump(),

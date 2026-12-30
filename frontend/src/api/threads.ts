@@ -160,7 +160,8 @@ export async function createThread(body: {
   expected_artifacts?: string[];
   idempotency_key: string;
 }): Promise<{ thread: AgentThread; runId: string }> {
-  const raw = await post<Raw>('/api/agent/threads', body, 20000);
+  // D10：建线程即建 Run，必须登记触发源（本通道调用方均为页面交互）。
+  const raw = await post<Raw>('/api/agent/threads', { trigger_source: 'page', ...body }, 20000);
   const thread = normalizeThread(raw.thread ?? raw);
   const runId = str(raw.run_id) || thread.activeRunId;
   return { thread: { ...thread, activeRunId: runId, runIds: thread.runIds.length ? thread.runIds : (runId ? [runId] : []) }, runId };

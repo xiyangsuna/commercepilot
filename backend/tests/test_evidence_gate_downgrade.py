@@ -329,7 +329,11 @@ def test_event_contract_registration_and_frontend_registry():
     delta_fields = contract["conclusion.delta"]
     assert "claim" in delta_fields and "items" in delta_fields
     # 前端注册表同步登记（只登记，组件归前端线）
-    types_ts = FRONTEND_TYPES.read_text(encoding="utf-8")
+    # 批 3a 后 types.ts 为桶文件，注册表实体在 types/ 领域模块中，
+    # 故合并桶文件与 types/ 全部模块文本一起查（断言口径不变）。
+    types_ts = FRONTEND_TYPES.read_text(encoding="utf-8") + "\n" + "\n".join(
+        p.read_text(encoding="utf-8")
+        for p in sorted(FRONTEND_TYPES.parent.glob("types/*.ts")))
     for etype in ("plan.updated", "reasoning.delta",
                   "reasoning.completed", "step.degraded"):
         assert f"'{etype}'" in types_ts, f"前端注册表缺 {etype}"
@@ -358,7 +362,7 @@ def test_reasoning_delta_and_completed_stream(client, monkeypatch):
     monkeypatch.setattr(agent_coordinator, "run_execution",
                         lambda *a, **k: None)
     r = client.post("/api/agent/tasks",
-                    json={"instruction": "宠物喂食器选品建议"})
+                    json={"trigger_source": "page", "instruction": "宠物喂食器选品建议"})
     run_id = r.json()["run_id"]
 
     class _StreamClient:

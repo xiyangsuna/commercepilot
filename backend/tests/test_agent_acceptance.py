@@ -34,6 +34,7 @@ POLL_INTERVAL = 0.1
 TERMINAL = ("completed", "failed", "cancelled")
 
 LOOP_A_BODY = {
+    "trigger_source": "page",
     "instruction": "检查最近 7 天订单和库存异常，优先处理影响发货的问题，"
                    "给我可执行方案；先不要给客户发消息，也不要下采购单",
     "context": {"domain": "orders", "shop_id": "demo-shop-001",
@@ -43,6 +44,7 @@ LOOP_A_BODY = {
 }
 
 LOOP_B_BODY = {
+    "trigger_source": "page",
     "instruction": "帮我判断宠物喂食器是否适合进入；需要真实价格和成本依据，"
                    "通过后生成上架物料草稿，不要自动上架",
     "context": {"domain": "selection", "selection": {"market": "both"}},

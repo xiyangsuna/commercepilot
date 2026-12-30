@@ -251,7 +251,11 @@ def generate_draft(text: str, category: str, policy_ids=None, *, executor=None,
     refs = _policy_refs(policy_ids)
     primary_version = refs[0]["version"] if refs else None
     rule_draft = _rule_draft(category, policy_ids)
+    # D13：每份客服草稿随带 interrupt 审批演进契约（只落契约，不切换
+    # 现行队列式审批、不开放自动发送，见 agents/support_interrupt）。
+    from ..agents.support_interrupt import support_approval_contract
     base = {"policy_refs": refs, "policy_version": primary_version,
+            "approval_contract": support_approval_contract(),
             "policy_versions": {r["id"]: r["version"] for r in refs}}
     ex = executor if executor is not None else _discover_draft_executor()
     if ex is None:

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Inbox, Settings, TriangleAlert } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary';
-import { PENDING_CHANGED_EVENT, UNAUTHORIZED_EVENT, api, getWorkspace, hasCachedGet, probeHealth } from './api';
+import { PENDING_CHANGED_EVENT, UNAUTHORIZED_EVENT, api, createAgentTask, getWorkspace, hasCachedGet, probeHealth } from './api';
 import { isAdminLike, loadSession, logout, openAdmin, verifySession, type Session } from './auth';
 import { normalizeSourceHealth } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -289,6 +289,21 @@ export default function App() {
     navigate('selection');
   }, [market, navigate]);
 
+  // D12 热点链交接：日报页点选热点 → 以 loop_internal 交接建选品 Run
+  // （输入快照带热点关键词），再进入选品页；日报页内不直接生成选品
+  // 草稿。交接建 Run 失败不挡导航（选品页仍可手动发起），只静默降级。
+  const goSelectionFromHotspot = useCallback((keyword: string, nextMarket = market, budget = 10000) => {
+    void createAgentTask({
+      instruction: `基于热点日报点选的热点「${keyword}」做选品分析：先给出市场与利润测算，再决定是否形成选品草稿。`,
+      trigger_source: 'loop_internal',
+      context: { domain: 'selection', resource_ids: [], time_range: null, selection: { market: nextMarket, keyword } },
+      constraints: { allow_external_send: false, allow_purchase: false, allow_listing: false, forbidden_actions: ['external_send', 'purchase'] },
+      budget: { max_steps: 12, max_tool_calls: 40, max_credits: 3, max_wall_seconds: 300 },
+      expected_artifacts: ['selection_decision'],
+    }).catch(() => undefined);
+    goSelection(keyword, nextMarket, budget);
+  }, [market, goSelection]);
+
   const goListing = useCallback((category: string, nextMarket = market, budget = 10000, autoStart = true, candidate: ListingCandidateSeed | null = null) => {
     setMarket(nextMarket);
     setListingSeed({ category, market: nextMarket, budget, nonce: Date.now(), autoStart, candidate });
@@ -439,7 +454,7 @@ export default function App() {
           )}
           {key === 'hotspots' && (
             <>
-              <HotspotBrand market={market} onSelection={goSelection} onAnalysis={goAnalysis} />
+              <HotspotBrand market={market} onSelection={goSelectionFromHotspot} onAnalysis={goAnalysis} />
             </>
           )}
           {key === 'alerts' && (

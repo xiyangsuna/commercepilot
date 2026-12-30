@@ -1463,6 +1463,9 @@ const agentPost = <T,>(path: string, body: unknown, timeoutMs = 15000) =>
 export async function createAgentTask(body: CreateAgentTaskRequest): Promise<CreateAgentTaskResponse> {
   const raw = await agentPost<Record<string, unknown>>('/api/agent/tasks', {
     ...body,
+    // D10：建 Run 必须登记触发源；本门面的调用方均为页面内交互，
+    // 未显式登记者按 page 登记，链间交接（如热点→选品）显式传 loop_internal。
+    trigger_source: body.trigger_source ?? 'page',
     idempotency_key: body.idempotency_key ?? newIdempotencyKey(),
   }, 20000);
   return {
@@ -1485,7 +1488,7 @@ export async function createAgentTask(body: CreateAgentTaskRequest): Promise<Cre
 export async function createAskTask(text: string): Promise<{ run_id: string }> {
   const raw = await req<Record<string, unknown>>('/api/codex/runs', {
     method: 'POST',
-    body: JSON.stringify({ instruction: text, engine: 'model_loop' }),
+    body: JSON.stringify({ instruction: text, engine: 'model_loop', trigger_source: 'ask_agent' }),
   }, 20000);
   const runId = String(raw.run_id ?? '');
   if (!runId) throw new ApiError('这次提问没有创建成功，请稍后重试');

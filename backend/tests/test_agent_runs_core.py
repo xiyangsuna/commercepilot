@@ -97,7 +97,7 @@ def test_create_task_run_idempotent(client):
 
 
 def test_create_via_api_returns_202_and_idempotent(client, no_dispatch):
-    body = {"instruction": "检查最近7天发货异常", "idempotency_key": "api-k1"}
+    body = {"trigger_source": "page", "instruction": "检查最近7天发货异常", "idempotency_key": "api-k1"}
     r = client.post("/api/agent/tasks", json=body)
     assert r.status_code == 202, r.text
     data = r.json()
@@ -123,7 +123,7 @@ def test_invalid_transition_rejected(client):
 
 def test_version_conflict_409(client, no_dispatch, fake_supervisor):
     r = client.post("/api/agent/tasks",
-                    json={"instruction": "检查发货异常并生成方案"})
+                    json={"trigger_source": "page", "instruction": "检查发货异常并生成方案"})
     run_id = r.json()["run_id"]
     store.transition(run_id, "planning")
     run = store.set_plan(run_id, dict(PLAN), expected_version=2)
@@ -234,7 +234,7 @@ def test_lease_fencing_blocks_stale_token(client):
 # ---------------------------------------------------------------- SSE 补发
 def test_sse_after_seq_replay(client, no_dispatch):
     r = client.post("/api/agent/tasks",
-                    json={"instruction": "检查发货异常生成方案"})
+                    json={"trigger_source": "page", "instruction": "检查发货异常生成方案"})
     run_id = r.json()["run_id"]
     agent_events.emit(run_id, "plan.created", {"plan_version": 1})
     agent_events.emit(run_id, "tool.completed", {"tool": "orders.query"})
@@ -257,7 +257,7 @@ def test_sse_after_seq_replay(client, no_dispatch):
 # ---------------------------------------------------------------- 审批
 def _run_with_approval(client, no_dispatch):
     r = client.post("/api/agent/tasks",
-                    json={"instruction": "生成客服回复草稿待审批"})
+                    json={"trigger_source": "page", "instruction": "生成客服回复草稿待审批"})
     run_id = r.json()["run_id"]
     store.transition(run_id, "planning")
     store.transition(run_id, "running")
@@ -340,7 +340,7 @@ def test_approval_reject_returns_to_planning(client, no_dispatch):
 # ---------------------------------------------------------------- 所有者授权
 def test_owner_forbidden(client, no_dispatch):
     r = client.post("/api/agent/tasks",
-                    json={"instruction": "管理员的巡检任务"})
+                    json={"trigger_source": "page", "instruction": "管理员的巡检任务"})
     run_id = r.json()["run_id"]
     # 建 operator 并切换登录
     resp = client.post("/api/auth/users", json={
@@ -427,7 +427,7 @@ def test_pause_resume_cancel_retry(client, no_dispatch):
 
 
 def test_command_invalid_state_409(client, no_dispatch):
-    r = client.post("/api/agent/tasks", json={"instruction": "巡检任务一"})
+    r = client.post("/api/agent/tasks", json={"trigger_source": "page", "instruction": "巡检任务一"})
     run_id = r.json()["run_id"]
     resp = client.post(f"/api/agent/runs/{run_id}/commands",
                        json={"command": "resume"})
@@ -481,7 +481,7 @@ def test_tool_execution_atomic_claim(client):
 
 # ---------------------------------------------------------------- 消息/证据/快照
 def test_message_flow_waiting_input(client, no_dispatch):
-    r = client.post("/api/agent/tasks", json={"instruction": "选品研究任务"})
+    r = client.post("/api/agent/tasks", json={"trigger_source": "page", "instruction": "选品研究任务"})
     task_id, run_id = r.json()["task_id"], r.json()["run_id"]
     store.transition(run_id, "planning")
     store.transition(run_id, "waiting_input")
@@ -497,7 +497,7 @@ def test_message_flow_waiting_input(client, no_dispatch):
 
 
 def test_evidence_and_workspace(client, no_dispatch):
-    r = client.post("/api/agent/tasks", json={"instruction": "库存巡检任务"})
+    r = client.post("/api/agent/tasks", json={"trigger_source": "page", "instruction": "库存巡检任务"})
     run_id = r.json()["run_id"]
     eid = store.add_evidence(run_id, {
         "source": "orders_db", "domain": "orders", "resource_ref": "order_101",
@@ -598,7 +598,7 @@ def test_approval_action_diff_normalized(client):
 
 
 def test_sse_stream_reset_cursor_ahead(client, no_dispatch):
-    r = client.post("/api/agent/tasks", json={"instruction": "巡检任务重置"})
+    r = client.post("/api/agent/tasks", json={"trigger_source": "page", "instruction": "巡检任务重置"})
     run_id = r.json()["run_id"]
     resp = client.get(f"/api/agent/runs/{run_id}/events",
                       params={"after_seq": 999, "once": 1})
@@ -725,7 +725,7 @@ def test_single_emission_per_state_change(client):
 
 def test_snapshot_approval_action_old_new_passthrough(client, no_dispatch):
     r = client.post("/api/agent/tasks",
-                    json={"instruction": "更新商品标题待审批"})
+                    json={"trigger_source": "page", "instruction": "更新商品标题待审批"})
     run_id = r.json()["run_id"]
     store.transition(run_id, "planning")
     store.transition(run_id, "running")
@@ -806,7 +806,7 @@ def test_approval_double_execution_prevented(client, no_dispatch):
 
 
 def test_pause_queued_bridges_to_paused(client, no_dispatch):
-    r = client.post("/api/agent/tasks", json={"instruction": "排队中暂停任务"})
+    r = client.post("/api/agent/tasks", json={"trigger_source": "page", "instruction": "排队中暂停任务"})
     run_id = r.json()["run_id"]
     resp = client.post(f"/api/agent/runs/{run_id}/commands",
                        json={"command": "pause"})

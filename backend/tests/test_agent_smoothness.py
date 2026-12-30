@@ -38,7 +38,7 @@ def no_dispatch(monkeypatch):
 
 
 def _create_run(client, instruction="检查发货异常生成方案"):
-    r = client.post("/api/agent/tasks", json={"instruction": instruction})
+    r = client.post("/api/agent/tasks", json={"trigger_source": "page", "instruction": instruction})
     assert r.status_code == 202, r.text
     return r.json()["run_id"]
 

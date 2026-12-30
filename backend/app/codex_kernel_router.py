@@ -24,6 +24,9 @@ class CreateCodexRunRequest(BaseModel):
     engine: Optional[str] = None
     title: Optional[str] = None
     approval_mode: Optional[str] = None
+    # 触发源登记（D10）：问 Agent 抽屉传 ask_agent，工作台页面传 page；
+    # 缺省按 page 登记（本入口的调用方均为页面内交互）。
+    trigger_source: Optional[str] = None
 
 
 class ApprovalModeRequest(BaseModel):
@@ -134,8 +137,9 @@ def _metrics(run_id: str) -> dict:
 def create_run(req: CreateCodexRunRequest, request: Request):
     try:
         owner = _owner_id(request)
-        task_req = CreateTaskRequest(instruction=req.instruction,
-                                     title=req.title, engine=req.engine)
+        task_req = CreateTaskRequest(
+            instruction=req.instruction, title=req.title, engine=req.engine,
+            trigger_source=req.trigger_source or "page")
         task_id, run_id = store.create_task_run(owner, task_req)
         engine = engine_switch.ensure_run_engine(
             run_id, task_id, owner, req.engine)

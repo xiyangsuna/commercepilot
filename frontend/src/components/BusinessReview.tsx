@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import WorkshopShell from './workshop/WorkshopShell';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowRight, CheckCircle2, ClipboardList, RefreshCw, TriangleAlert } from 'lucide-react';
 import { api, friendlyError } from '../api';
@@ -440,6 +441,7 @@ export default function BusinessReview({
   ];
 
   return (
+    <WorkshopShell chain="review">
     <PageShell
       title="经营复盘"
       description="把今日经营信号收敛成结论与下一步行动：客服、热点、Agent 运行、自动化与评估门禁一屏复盘。"
@@ -552,5 +554,6 @@ export default function BusinessReview({
         </>
       )}
     </PageShell>
+    </WorkshopShell>
   );
 }
