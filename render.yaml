@@ -1,0 +1,28 @@
+# CommercePilot — Render Blueprint
+# 落点：本文件放 commercepilot 仓库根目录，与同目录 Dockerfile 一起被
+# Render 识别（New → Blueprint 选该仓库即可，或手动建 Web Service 后
+# 对照此文件核对设置）。
+# envVars 全部 sync: false —— 只声明键名，值一律在 Render 后台
+# （服务页 Environment 标签）填写，不进任何仓库文件。
+services:
+  - type: web
+    name: commercepilot
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: OWNER_USERNAME
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: QODER_PERSONAL_ACCESS_TOKEN
+        sync: false
+      - key: QODER_MODEL
+        sync: false
