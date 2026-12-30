@@ -1,8 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Bell, Bot, Boxes, ClipboardCheck, ClipboardList, FileText, Flame, Headphones, Inbox, LayoutDashboard, Megaphone, Package, RotateCcw, ScrollText, Settings, ShoppingBag, Star, TriangleAlert, Truck, Users } from 'lucide-react';
+import { Inbox, Settings, TriangleAlert } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary';
 import { PENDING_CHANGED_EVENT, UNAUTHORIZED_EVENT, api, getWorkspace, hasCachedGet, probeHealth } from './api';
-import { THREAD_ID_STORAGE_KEY, stashWorkbenchFilter } from './components/agentHandoff';
 import { isAdminLike, loadSession, logout, openAdmin, verifySession, type Session } from './auth';
 import { normalizeSourceHealth } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -13,7 +12,9 @@ import ChannelSwitcher from './components/ChannelSwitcher';
 import NotificationBell from './components/NotificationBell';
 import LoginPage from './components/LoginPage';
 import { LoadingState } from './components/shared';
-import AppShell, { type ShellNavGroup } from './shells/AppShell';
+import AppShell from './shells/AppShell';
+import { buildNavGroups, parseHashRoute, stashFilterFromHash, stashThreadId, type AnalysisSeed, type ListingCandidateSeed, type ListingSeed, type RouteKey, type SelectionSeed } from './shells/navigation';
+export type { AnalysisSeed, ListingCandidateSeed, ListingSeed, RouteKey, SelectionSeed } from './shells/navigation';
 import { LiveStatusPill, useLiveSnapshot } from './live';
 import ConnectionSettings from './components/ConnectionSettings';
 
@@ -39,120 +40,13 @@ const AgentWorkspace = lazy(() => import('./components/agent/AgentWorkspace'));
 // P1 验收后 Codex 内核工作台为默认入口；旧工作台保留为回退路由。
 const CodexWorkbench = lazy(() => import('./codex-workbench'));
 const ApprovalsQueue = lazy(() => import('./components/ApprovalsQueue'));
+const WorkbenchHome = lazy(() => import('./components/WorkbenchHome'));
+const LoopCenter = lazy(() => import('./components/LoopCenter'));
 const NotificationsCenter = lazy(() => import('./components/gap/NotificationsCenter'));
 const ExportCenter = lazy(() => import('./components/gap/ExportCenter'));
 const ImportWizard = lazy(() => import('./components/gap/ImportWizard'));
 const ActivityTimeline = lazy(() => import('./components/gap/ActivityTimeline'));
 
-export type RouteKey =
-  | 'codex-workbench'
-  | 'agent'
-  | 'agent-runs'
-  | 'agent-approvals'
-  | 'agent-results'
-  | 'agent-run'
-  | 'today'
-  | 'selection'
-  | 'listing'
-  | 'products'
-  | 'orders'
-  | 'aftersale'
-  | 'inventory'
-  | 'shipments'
-  | 'customers'
-  | 'support'
-  | 'reviews'
-  | 'marketing'
-  | 'hotspots'
-  | 'alerts'
-  | 'review'
-  | 'notifications'
-  | 'exports'
-  | 'imports'
-  | 'activity'
-  | 'team'
-  // 旧路由兼容（重定向到 Agent 团队中心对应 Tab）
-  | 'analysis'
-  | 'knowledge';
-
-export interface SelectionSeed {
-  keyword: string;
-  market: string;
-  budget: number;
-  nonce: number;
-}
-
-export interface ListingCandidateSeed {
-  name: string;
-  category: string;
-  price_cny: number | null;
-  cost_cny: number | null;
-  verdict: string;
-  total_score: number | null;
-  confidence?: number;
-  platforms: string[];
-}
-
-export interface ListingSeed {
-  category: string;
-  market: string;
-  budget: number;
-  nonce: number;
-  autoStart: boolean;
-  candidate?: ListingCandidateSeed | null;
-}
-
-export interface AnalysisSeed {
-  question: string;
-  nonce: number;
-}
-
-const ROUTE_KEYS: RouteKey[] = [
-  'codex-workbench',
-  'agent', 'agent-runs', 'agent-approvals', 'agent-results', 'agent-run',
-  'today', 'selection', 'listing', 'products', 'orders', 'aftersale',
-  'inventory', 'shipments', 'customers', 'support', 'reviews', 'marketing',
-  'hotspots', 'alerts', 'review', 'notifications', 'exports', 'imports',
-  'activity', 'team',
-];
-
-
-function hashQueryOf(raw: string): URLSearchParams {
-  const qIndex = raw.indexOf('?');
-  return new URLSearchParams(qIndex >= 0 ? raw.slice(qIndex + 1) : '');
-}
-
-/** Hash 路由解析：#/agent/runs/{run_id} 运行深链、#/agent/threads/{thread_id} 线程深链，其余沿用 #route 风格。默认进 Agent 工作台。 */
-function parseHashRoute(): { route: RouteKey; runId: string; threadId: string } {
-  const raw = window.location.hash.replace(/^#\/?/, '');
-  const runMatch = raw.match(/^agent\/runs\/([^/?#]+)/);
-  if (runMatch) {
-    try { sessionStorage.setItem('cw-open-run', decodeURIComponent(runMatch[1])); } catch { /* 忽略 */ }
-    return { route: 'codex-workbench', runId: '', threadId: '' };
-  }
-  const key = raw.split(/[/?#]/)[0] as RouteKey;
-  if (key === 'analysis' || key === 'knowledge' || (key as string) === 'office') {
-    try { sessionStorage.setItem('cw-module', 'team'); } catch { /* 忽略 */ }
-  } else if (ROUTE_KEYS.includes(key) && key !== 'codex-workbench' && !key.startsWith('agent')) {
-    try { sessionStorage.setItem('cw-module', key); } catch { /* 忽略 */ }
-  }
-  return { route: 'codex-workbench', runId: '', threadId: '' };
-}
-
-/** 工作台筛选落地：#agent?filter=&domain= 的筛选存 sessionStorage 供工作台首帧消费，hash 本身亦为真源。 */
-function stashFilterFromHash(): void {
-  const raw = window.location.hash.replace(/^#\/?/, '');
-  const head = raw.split(/[/?#]/)[0];
-  if (head !== 'agent') return;
-  const query = hashQueryOf(raw);
-  stashWorkbenchFilter(query.get('filter') ?? '', query.get('domain') ?? '');
-}
-
-/** 线程深链落地：id 存 sessionStorage 供工作台（前端线）消费，hash 本身亦为真源。 */
-function stashThreadId(threadId: string): void {
-  if (!threadId) return;
-  try { sessionStorage.setItem(THREAD_ID_STORAGE_KEY, threadId); } catch { /* 存储不可用时仅靠 hash */ }
-}
 
 function formatTime(iso?: string | null): string {
   if (!iso) return '';
@@ -410,91 +304,16 @@ export default function App() {
   }, []);
 
   // 定版导航（去拥挤）：工作台为唯一一等入口，待处理角标并到工作台项上；
-  // 任务与运行/成果中心并入工作台线程列表筛选，待我处理保留深链页（批量/历史），
-  // 三者不再一级露出。九域数据页收敛为单一「业务数据」分组二级页（按商家生命周期排序）。
+  // 任务与运行/成果中心并入工作台线程列表筛选，待我处理保留深链页（批量/历史）。
+  // 九域数据页收敛为单一「业务数据」分组二级页（按商家生命周期排序）。
   // 五大闭环的一等入口（建议卡 + 快捷 chip）在工作台主界面（前端线实现），业务页只留紧凑交接入口。
-  const navGroups: ShellNavGroup[] = useMemo(() => [
-    {
-      label: 'Agent',
-      items: [
-        { key: 'codex-workbench', label: 'Agent 工作台', icon: Bot, badge: actionCount + agentWaiting },
-      ],
-    },
-    // 业务数据按商家生命周期拆可折叠分组（去拥挤：默认只展开含当前路由的分组）。
-    {
-      label: '今日运营',
-      collapsible: true,
-      items: [
-        { key: 'today', label: '今日待办', icon: LayoutDashboard },
-        { key: 'notifications', label: '通知中心', icon: Bell },
-      ],
-    },
-    {
-      label: '商品中心',
-      collapsible: true,
-      items: [
-        { key: 'selection', label: '选品决策', icon: ShoppingBag },
-        { key: 'listing', label: '上架物料', icon: FileText },
-        { key: 'products', label: '在售商品', icon: Package },
-        { key: 'imports', label: '数据导入', icon: FileText },
-      ],
-    },
-    {
-      label: '交易中心',
-      collapsible: true,
-      items: [
-        { key: 'orders', label: '订单管理', icon: ClipboardList },
-        { key: 'aftersale', label: '售后工单', icon: RotateCcw, badge: pendingTickets },
-      ],
-    },
-    {
-      label: '库存履约',
-      collapsible: true,
-      items: [
-        { key: 'inventory', label: '库存台账', icon: Boxes },
-        { key: 'shipments', label: '发货记录', icon: Truck },
-      ],
-    },
-    {
-      label: '客户中心',
-      collapsible: true,
-      items: [
-        { key: 'customers', label: '客户档案', icon: Users },
-        { key: 'reviews', label: '评价管理', icon: Star },
-        { key: 'support', label: '客服处理', icon: Headphones, badge: pendingTickets },
-      ],
-    },
-    {
-      label: '营销中心',
-      collapsible: true,
-      items: [
-        { key: 'marketing', label: '活动策划', icon: Megaphone },
-      ],
-    },
-    {
-      label: '市场洞察',
-      collapsible: true,
-      items: [
-        { key: 'hotspots', label: '热点日报', icon: Flame },
-        { key: 'alerts', label: '经营告警', icon: Bell },
-      ],
-    },
-    {
-      label: '数据分析',
-      collapsible: true,
-      items: [
-        { key: 'review', label: '经营复盘', icon: BarChart3 },
-        { key: 'exports', label: '导出中心', icon: ClipboardList },
-        { key: 'activity', label: '操作日志', icon: ScrollText },
-      ],
-    },
-    {
-      label: '辅助',
-      items: [
-        { key: 'team', label: '知识库 · 办公能力', icon: ClipboardCheck },
-      ],
-    },
-  ], [actionCount, agentWaiting, pendingTickets]);
+  // 阶段 A（2026-12-30 重构）：导航分组定义已抽到 shells/navigation.ts 的 buildNavGroups，
+  // 并在其首位新增「工作台」组（工作台首页 / 待我处理 / 真实闭环）——待我处理由深链页提为一级入口，
+  // 其余分组与角标口径不变。
+  const navGroups = useMemo(
+    () => buildNavGroups({ actionCount, agentWaiting, pendingTickets }),
+    [actionCount, agentWaiting, pendingTickets],
+  );
 
   // 工作台统一边栏的业务数据分组（Agent 组之外全部并入工作台边栏，去双重导航）。
   const businessNavGroups = useMemo(() => navGroups.filter((g) => g.label !== 'Agent'), [navGroups]);
@@ -503,6 +322,15 @@ export default function App() {
   // P1e：旧业务模块页渲染函数——新工作台模块态与兼容壳路由共用同一份组件树，零复制。
   const renderModulePage = (key: RouteKey) => (
     <>
+          {key === 'home' && (
+            <WorkbenchHome
+              actionCount={actionCount}
+              agentWaiting={agentWaiting}
+              pendingTickets={pendingTickets}
+              onNavigate={navigate}
+            />
+          )}
+          {key === 'loop-center' && <LoopCenter />}
           {key === 'agent-approvals' && (
             <div className="page-shell">
               <h1 className="mb-3 flex items-center gap-2 text-xl font-semibold"><Inbox className="h-5 w-5" /> 待我处理</h1>
