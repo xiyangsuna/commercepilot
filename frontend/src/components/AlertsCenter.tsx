@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { BellRing, CheckCircle2, ListPlus, RefreshCw, ScanSearch, TriangleAlert } from 'lucide-react';
-import { friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { friendlyError } from '../api';
+import { alertsApi, type AlertCenterItem, type AlertCenterList, type ScanReport, type TodoResult } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,75 +10,6 @@ import { DataTable, EmptyState, ErrorState, FormField, LoadingState, MetricCard,
 import AgentHandoffBar from './AgentHandoffBar';
 import { useLiveEvent } from '../live/hooks';
 
-// ---- 经营告警本地接口封装：相对路径 + credentials。
-// 协调者合并 api.ts 后可替换为 api.* 方法（签名见模块汇报）。
-interface AlertItem {
-  id: number; rule_code: string; rule_label: string;
-  level: string; level_label: string; domain: string; domain_label: string;
-  title: string; detail: string; evidence: Record<string, unknown>;
-  suggested_action: string; entity_ref: string; status: string;
-  status_label: string; todo_ref: string | null;
-  created_at: string; updated_at: string;
-}
-interface AlertList {
-  items: AlertItem[];
-  summary: {
-    total: number; open_high: number;
-    by_status: Record<string, number>; by_level: Record<string, number>;
-    by_domain: Record<string, number>;
-  };
-  rules: { code: string; label: string; domain: string; domain_label: string }[];
-  notice: string | null;
-}
-interface RuleReport {
-  rule_code: string; rule_label: string; status: string;
-  hits: number; created: number; refreshed: number; note: string | null;
-}
-interface ScanReport {
-  scan_id: number; scanned_at: string; rules: RuleReport[];
-  created: number; refreshed: number; notice: string;
-}
-interface TodoResult {
-  alert_id: number;
-  todo: { title: string; detail: string; priority: string; domain: string };
-  written_to: string | null; notice: string;
-}
-
-async function p1Fetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      ...init,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    });
-  } catch (error) {
-    console.warn('[alerts] network error:', path, error);
-    throw new Error('网络连接不稳定，请检查网络后重试');
-  }
-  if (!response.ok) {
-    let message = '';
-    try {
-      const data = (await response.json()) as { error?: { message?: string }; detail?: string };
-      message = data.error?.message ?? data.detail ?? '';
-    } catch { /* 非 JSON 错误走状态映射 */ }
-    if (!message || !isUserFacingMessage(message)) {
-      console.warn('[alerts] error detail suppressed for user:', path, response.status, message);
-      message = statusFriendlyMessage(response.status);
-    }
-    throw new Error(message.trim());
-  }
-  return (await response.json()) as T;
-}
-
-const alertsApi = {
-  list: (status: string, level: string, domain: string) =>
-    p1Fetch<AlertList>(`/api/alerts?status=${status}&level=${level}&domain=${domain}`),
-  scan: () => p1Fetch<ScanReport>('/api/alerts/scan', { method: 'POST', body: '{}' }),
-  ack: (id: number, action: 'ack' | 'close') =>
-    p1Fetch<AlertItem>(`/api/alerts/${id}/ack`, { method: 'PUT', body: JSON.stringify({ action }) }),
-  toTodo: (id: number) => p1Fetch<TodoResult>(`/api/alerts/${id}/to-todo`, { method: 'POST', body: '{}' }),
-};
 
 const LEVEL_VARIANT: Record<string, 'danger' | 'warning' | 'muted'> = {
   high: 'danger', medium: 'warning', low: 'muted',
@@ -95,7 +27,7 @@ const RULE_DESCRIPTIONS: Record<string, string> = {
 };
 
 export default function AlertsCenter() {
-  const [data, setData] = useState<AlertList | null>(null);
+  const [data, setData] = useState<AlertCenterList | null>(null);
   const [scanReport, setScanReport] = useState<ScanReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -135,7 +67,7 @@ export default function AlertsCenter() {
     }
   };
 
-  const doAck = async (item: AlertItem, action: 'ack' | 'close') => {
+  const doAck = async (item: AlertCenterItem, action: 'ack' | 'close') => {
     try {
       await alertsApi.ack(item.id, action);
       toast.success(action === 'ack' ? '告警已确认' : '告警已关闭');
@@ -145,7 +77,7 @@ export default function AlertsCenter() {
     }
   };
 
-  const doToTodo = async (item: AlertItem) => {
+  const doToTodo = async (item: AlertCenterItem) => {
     try {
       const result = await alertsApi.toTodo(item.id);
       setTodoResult(result);
@@ -156,7 +88,7 @@ export default function AlertsCenter() {
     }
   };
 
-  const columns: ColumnDef<AlertItem, unknown>[] = useMemo(() => [
+  const columns: ColumnDef<AlertCenterItem, unknown>[] = useMemo(() => [
     {
       accessorKey: 'level_label', header: '级别', size: 64,
       cell: ({ row }) => <Badge variant={LEVEL_VARIANT[row.original.level] ?? 'muted'}>{row.original.level_label}</Badge>,

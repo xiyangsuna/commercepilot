@@ -3,7 +3,8 @@
 // 统一服务不可用时回退旧团队汇总接口，保持真实数据口径。
 import { useCallback, useEffect, useState } from 'react';
 import { Bot, CircleAlert, History, Loader2, RefreshCw } from 'lucide-react';
-import { API_BASE, friendlyError, listRuns } from '../api';
+import { friendlyError, listRuns } from '../api';
+import { teamOverviewResponse } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -35,7 +36,7 @@ const asRaw = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray
 const firstNum = (...vs: unknown[]): number | null => { for (const v of vs) { if (typeof v === 'number' && Number.isFinite(v)) return v; } return null; };
 
 async function loadLegacySummary(): Promise<StatusSummary> {
-  const resp = await fetch(`${API_BASE}/api/team/overview`, { credentials: 'include' });
+  const resp = await teamOverviewResponse();
   if (!resp.ok) throw new Error('legacy overview unavailable');
   const raw = asRaw(await resp.json());
   const summary = asRaw(raw.summary ?? raw.totals ?? raw.stats);

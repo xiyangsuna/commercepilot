@@ -1,4 +1,11 @@
-import { friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../../api';
+import { friendlyError } from '../../api';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  order_status: '订单状态', return: '退货', address_change: '改地址',
+  complaint: '投诉', pre_sale: '售前咨询',
+};
+const CATEGORIES = Object.keys(CATEGORY_LABELS);
+import { policyApi, type Policy, type PolicyVersion } from '../../api';
 import { useCallback, useEffect, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { History, RefreshCw, Save, ShieldAlert } from 'lucide-react';
@@ -13,60 +20,6 @@ import { DataTable, EmptyState, ErrorState, FormField, LoadingState, MetricCard,
 // 客服政策库管理页（模块 C）：政策 CRUD + 版本历史，admin-only。
 // 本地 fetch 封装（相对路径 + credentials）；协调者合并 api.ts 后可替换。
 
-interface Policy {
-  id: string; category: string; title: string; text: string;
-  version: number; status: string; created_by: string | null;
-  updated_by: string | null; created_at: string; updated_at: string;
-}
-
-interface PolicyVersion {
-  policy_id: string; version: number; category: string; title: string;
-  text: string; changed_by: string | null; change_note: string | null;
-  created_at: string;
-}
-
-const CATEGORY_LABELS: Record<string, string> = {
-  order_status: '订单状态', return: '退货', address_change: '改地址',
-  complaint: '投诉', pre_sale: '售前咨询',
-};
-const CATEGORIES = Object.keys(CATEGORY_LABELS);
-
-async function policyFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      ...init,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    });
-  } catch (error) {
-    console.warn('[policies] network error:', path, error);
-    throw new Error('网络连接不稳定，请检查网络后重试');
-  }
-  if (!response.ok) {
-    let message = '';
-    try {
-      const data = (await response.json()) as { error?: { message?: string }; detail?: string };
-      message = data.error?.message ?? data.detail ?? '';
-    } catch { /* 非 JSON 错误走状态映射 */ }
-    if (!message || !isUserFacingMessage(message)) {
-      console.warn('[policies] error detail suppressed for user:', path, response.status, message);
-      message = statusFriendlyMessage(response.status);
-    }
-    throw new Error(message.trim());
-  }
-  return (await response.json()) as T;
-}
-
-const policyApi = {
-  list: (includeArchived: boolean) => policyFetch<{ items: Policy[]; total: number }>(`/api/support/policies?include_archived=${includeArchived}`),
-  create: (body: { id?: string; category: string; title: string; text: string; change_note?: string }) =>
-    policyFetch<Policy>('/api/support/policies', { method: 'POST', body: JSON.stringify(body) }),
-  update: (id: string, body: { category?: string; title?: string; text?: string; change_note?: string }) =>
-    policyFetch<Policy>(`/api/support/policies/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
-  remove: (id: string) => policyFetch<{ deleted: boolean; id: string }>(`/api/support/policies/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  versions: (id: string) => policyFetch<{ items: PolicyVersion[]; total: number }>(`/api/support/policies/${encodeURIComponent(id)}/versions`),
-};
 
 interface PolicyForm { id: string; category: string; title: string; text: string; change_note: string }
 const EMPTY_FORM: PolicyForm = { id: '', category: 'return', title: '', text: '', change_note: '' };

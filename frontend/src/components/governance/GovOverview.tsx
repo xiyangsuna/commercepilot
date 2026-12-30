@@ -3,7 +3,7 @@ import { AlertTriangle, Coins, PhoneCall, ShieldAlert, Users } from 'lucide-reac
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, SectionCard, toast } from '../shared';
-import { friendlyError, govApi, type GovOverview as GovOverviewData } from './govApi';
+import { friendlyError, govApi, type GovOverview as GovOverviewData } from '../../api';
 
 /** 管理概览治理指标卡（补关键指标：用户数/今日调用/用量/待治理事项）。 */
 export function GovMetricsStrip({ onNavigate }: { onNavigate: (route: string) => void }) {

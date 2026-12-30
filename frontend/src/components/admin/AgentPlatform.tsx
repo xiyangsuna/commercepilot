@@ -1,10 +1,10 @@
 import { friendlyError } from '../../api';
-import { rdApi } from '../../api-rd';
+import { rdApi } from '../../api';
 import type {
   AgentDetail, AgentItem, ConfigItem, McpServer, McpServerDetail, McpTool,
   PromptDetail, PromptItem, Skill, SkillDetail, ToolDetail, ToolItem,
   WorkflowDetail, WorkflowItem,
-} from '../../api-rd';
+} from '../../api';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowRight, Bot, Braces, ExternalLink, Gauge, Play, Plus,
@@ -27,7 +27,7 @@ import {
 import {
   agentAdminApi, confirmConfigImpact, opsRunUrl, RUN_STATUS_LABELS,
   type ToolGovernanceItem,
-} from './agentAdminApi';
+} from '../../api';
 import { AgentGovernance, type GovernanceTab } from './AgentGovernance';
 
 // Agent 平台管理页（refactor-rd 三段式）：六模块统一

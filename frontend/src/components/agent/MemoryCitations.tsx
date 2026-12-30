@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Brain, ChevronDown, ChevronUp, TriangleAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { fmtDateTime } from './statusMeta';
-import type { MemoryCitation, MemoryConflict } from './memoryApi';
+import type { MemoryCitation, MemoryConflict } from '../../api';
 
 export function MemoryCitationBadge({ citation }: { citation: MemoryCitation }) {
   const [open, setOpen] = useState(false);

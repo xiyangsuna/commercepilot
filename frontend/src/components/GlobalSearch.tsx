@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, CornerDownLeft, FileText, Flame, Headphones, LayoutDashboard, Loader2, RefreshCw, Search, ShoppingBag, BarChart3, FlaskConical, X } from 'lucide-react';
-import { API_BASE, api } from '../api';
+import { api } from '../api';
+import { reviewCasesResponse } from '../api';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -144,7 +145,7 @@ export default function GlobalSearch({ onNavigate, onSelection, onAnalysis, mark
         }));
       }),
       settle('case', async () => {
-        const response = await fetch(`${API_BASE}/api/review/cases?limit=100`, { credentials: 'include' });
+        const response = await reviewCasesResponse();
         if (!response.ok) throw new Error('暂时不可用');
         const data = (await response.json()) as { items?: CaseRow[] };
         return (data.items ?? []).map((row) => ({

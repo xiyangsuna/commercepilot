@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable, EmptyState, ErrorState, FormField, LoadingState, PageShell, SectionCard, fmtTime, toast } from '../shared';
-import { gapApi } from '../gap/gapApi';
-import { friendlyError, govApi, withConfirm } from './govApi';
+import { gapApi } from '../../api';
+import { friendlyError, govApi, withConfirm } from '../../api';
 
 type OpenResp = Awaited<ReturnType<typeof govApi.openplatform>>;
 

@@ -5,7 +5,7 @@ import { openAdmin } from '../../auth';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, SectionCard } from '../shared';
-import { statusLabel, tcGet, tcPost, type DataSourceItem, type ImConnector } from './api';
+import { statusLabel, tcGet, tcPost, type DataSourceItem, type ImConnector } from '../../api';
 
 interface Catalog {
   im: ImConnector[]; data_sources: DataSourceItem[];

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable, EmptyState, ErrorState, FormField, LoadingState, PageShell, SectionCard, fmtTime, toast } from '../shared';
 import { API_BASE } from '../../api';
-import { friendlyError, govApi, withConfirm, type PublicationItem } from './govApi';
+import { friendlyError, govApi, withConfirm, type PublicationItem } from '../../api';
 import GateMetricsPanel from './GateMetricsPanel';
 
 const KIND_OPTIONS = [

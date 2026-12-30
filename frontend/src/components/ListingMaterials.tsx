@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Download, FileText, Gauge, Image as ImageIcon, Layers, ListChecks, PackagePlus, Save, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react';
-import { API_BASE, api, friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { api, friendlyError } from '../api';
+import { listingFetch } from '../api';
 import {
   loadDraftExtras, saveDraftExtras, writeListingPrefill,
   type ListingPrefill, type PrefillHighlight,
-} from '../api-re';
+} from '../api';
 import { loadSession } from '../auth';
 import type { ListingMaterial, LlmStatus, ProductParamsInput } from '../types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -114,38 +115,6 @@ function severityBadge(severity: string) {
 }
 
 /** 深优化端点调用封装：相对 API 基址路径 + cookie 凭据（api.ts 补齐前组件内使用）。 */
-async function listingFetch<T>(path: string, init?: RequestInit, timeoutMs = 30000): Promise<T> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const response = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      signal: ctrl.signal,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    });
-    if (!response.ok) {
-      let message = '';
-      try {
-        const body = (await response.json()) as { error?: { message?: string }; detail?: string };
-        message = body?.error?.message ?? body?.detail ?? '';
-      } catch { /* 非 JSON 错误走状态映射 */ }
-      if (!message || !isUserFacingMessage(message)) {
-        console.warn('[listing] error detail suppressed for user:', path, response.status, message);
-        message = statusFriendlyMessage(response.status);
-      }
-      throw new Error(message.trim());
-    }
-    return (await response.json()) as T;
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw new Error('请求超时，请稍后重试');
-    if (error instanceof Error && isUserFacingMessage(error.message)) throw error;
-    console.warn('[listing] network error:', path, error);
-    throw new Error('网络连接不稳定，请检查网络后重试');
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 function RuleHitsList({ hits, metrics }: { hits: RuleHit[]; metrics?: TitleMetrics }) {
   const counts = { error: 0, warning: 0, info: 0 } as Record<string, number>;

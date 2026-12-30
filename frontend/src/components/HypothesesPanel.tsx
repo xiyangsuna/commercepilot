@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { BadgeCheck, BadgeX, ClipboardList, FileBarChart, HelpCircle, RefreshCw, Sparkles } from 'lucide-react';
-import { friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { friendlyError } from '../api';
+import { hypoApi, type Hypothesis, type HypothesisList, type SyncReport, type ReportObject, type ReportObjects } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,77 +12,6 @@ import { DataTable, EmptyState, ErrorState, FormField, LoadingState, MetricCard,
 // ---- 结论事后验证面板（数据分析）：面板式组件，供协调者嵌入经营复盘页。
 // 本地接口封装：相对路径 + credentials；协调者合并 api.ts 后可替换为
 // api.* 方法（签名见模块汇报）。
-interface VerificationCheck {
-  metric: string; expected: number; actual: number; rule: string; passed: boolean;
-}
-interface Hypothesis {
-  id: number; source_type: string; source_type_label: string; source_id: string;
-  product: string; conclusion: string;
-  expected_margin_rate: number | null; expected_units: number | null;
-  verify_deadline: string; status: string; status_label: string;
-  actual_margin_rate: number | null; actual_units: number | null;
-  actual_amount: number | null; overdue: boolean;
-  verification: {
-    checks: VerificationCheck[]; missing: string[];
-    actuals: { basis: string; margin_basis?: string; cost_coverage?: number } | null;
-  } | null;
-  created_at: string; verified_at: string | null;
-}
-interface HypothesisList {
-  items: Hypothesis[]; total: number;
-  summary: Record<string, number>; notice: string | null;
-}
-interface SyncReport {
-  created: number; skipped_existing: number; skipped_invalid: number;
-  sources: { source: string; label: string; available: boolean; scanned: number; created: number; note: string }[];
-}
-interface ReportObject {
-  object_id: string; type: string; type_label: string; title: string;
-  source: string; created_at: string; summary: string;
-}
-interface ReportObjects {
-  items: ReportObject[]; total: number;
-  sources: { source: string; label: string; available: boolean; count: number; note?: string }[];
-  notice: string;
-}
-
-async function p1Fetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      ...init,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    });
-  } catch (error) {
-    console.warn('[hypotheses] network error:', path, error);
-    throw new Error('网络连接不稳定，请检查网络后重试');
-  }
-  if (!response.ok) {
-    let message = '';
-    try {
-      const data = (await response.json()) as { error?: { message?: string }; detail?: string };
-      message = data.error?.message ?? data.detail ?? '';
-    } catch { /* 非 JSON 错误走状态映射 */ }
-    if (!message || !isUserFacingMessage(message)) {
-      console.warn('[hypotheses] error detail suppressed for user:', path, response.status, message);
-      message = statusFriendlyMessage(response.status);
-    }
-    throw new Error(message.trim());
-  }
-  return (await response.json()) as T;
-}
-
-const hypoApi = {
-  list: (status: string) => p1Fetch<HypothesisList>(`/api/hypotheses?status=${status}`),
-  create: (body: Record<string, unknown>) =>
-    p1Fetch<Hypothesis>('/api/hypotheses', { method: 'POST', body: JSON.stringify(body) }),
-  sync: () => p1Fetch<SyncReport>('/api/hypotheses/sync-conclusions', { method: 'POST', body: '{}' }),
-  verify: (id: number) => p1Fetch<Hypothesis>(`/api/hypotheses/${id}/verify`, { method: 'POST', body: '{}' }),
-  expectations: (id: number, body: Record<string, unknown>) =>
-    p1Fetch<Hypothesis>(`/api/hypotheses/${id}/expectations`, { method: 'PUT', body: JSON.stringify(body) }),
-  reportObjects: () => p1Fetch<ReportObjects>('/api/reports/objects'),
-};
 
 const STATUS_VARIANT: Record<string, 'success' | 'danger' | 'warning' | 'info'> = {
   verified_true: 'success', verified_false: 'danger',

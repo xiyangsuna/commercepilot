@@ -16,7 +16,7 @@ import {
 import {
   agentAdminApi,
   type ToolHealthResp, type ToolSmokeReport,
-} from './agentAdminApi';
+} from '../../api';
 
 const HEALTH_META: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'muted' }> = {
   healthy: { label: '健康', variant: 'success' },

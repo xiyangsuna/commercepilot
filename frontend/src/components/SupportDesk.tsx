@@ -4,7 +4,7 @@ import { api, friendlyError } from '../api';
 import {
   policyDisplayNames, supportReApi,
   type BuyerProfile, type SimilarResult, type SupportDeepTicket, type SupportOverview, type TicketTimeline,
-} from '../api-re';
+} from '../api';
 import type { Sla, Ticket, TriageResult } from '../types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';

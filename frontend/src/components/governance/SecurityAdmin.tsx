@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { DataTable, DescriptionList, EmptyState, ErrorState, FormField, LoadingState, PageShell, SectionCard, toast } from '../shared';
-import { friendlyError, govApi, withConfirm, type SecurityPolicyResp } from './govApi';
+import { friendlyError, govApi, withConfirm, type SecurityPolicyResp } from '../../api';
 
 type Policy = SecurityPolicyResp['policy'];
 

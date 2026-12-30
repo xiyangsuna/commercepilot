@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ClipboardList, Link2, MessageSquarePlus, RefreshCw, Save, Send, ShieldAlert, TriangleAlert } from 'lucide-react';
-import { API_BASE, friendlyError } from '../api';
+import { friendlyError } from '../api';
+import { pmFetch } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -104,20 +105,6 @@ const ACTION_LABELS: Record<string, string> = {
   config_save: '保存配置',
 };
 
-async function pmFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  });
-  const data = (await response.json().catch(() => ({}))) as T & {
-    error?: { message?: string };
-  };
-  if (!response.ok) {
-    throw new Error(data?.error?.message || '操作失败，请稍后重试');
-  }
-  return data;
-}
 
 function statusBadge(status: string) {
   if (status === 'needs_config') return <Badge variant="warning">待配置</Badge>;

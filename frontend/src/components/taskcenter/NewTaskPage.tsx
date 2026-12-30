@@ -9,7 +9,7 @@ import { EmptyState, ErrorState, FormField, LoadingState, SectionCard, fmtTime }
 import {
   LOOP_KIND_LABELS, ROUTE_SOURCE_LABELS, statusLabel, tcGet, tcPost,
   type RouteResult, type Suite, type TcTask, type Template,
-} from './api';
+} from '../../api';
 
 interface PendingAttachment { filename: string; content_base64: string; content_type: string; size: number }
 

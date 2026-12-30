@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { ErrorState, FormField, LoadingState, PageShell, SectionCard, toast } from '../shared';
-import { friendlyError, govApi } from './govApi';
+import { friendlyError, govApi } from '../../api';
 
 const THEME_LABELS: Record<string, string> = { light: '浅色', dark: '深色', system: '跟随系统' };
 const CHANNEL_LABELS: Record<string, string> = {

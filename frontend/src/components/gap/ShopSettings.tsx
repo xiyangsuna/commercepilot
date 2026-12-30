@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   formatShopTime, friendlyError, gapApi, setShopTimezone,
   type ApiToken, type IntegrationItem, type ShopSettings as SettingsData,
-} from './gapApi';
+} from '../../api';
 
 const CHANNEL_LABELS: Record<string, string> = {
   taobao: '淘宝', tmall: '天猫', jd: '京东', pinduoduo: '拼多多',

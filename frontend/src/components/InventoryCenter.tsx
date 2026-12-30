@@ -6,10 +6,10 @@ import {
 import { friendlyError } from '../api';
 import AgentHandoffBar from './AgentHandoffBar';
 import {
-  inventoryApi, type DeductResult, type ExportRecord, type ForecastResult,
+  inventoryApi, type DeductResult, type CommerceExportRecord, type ForecastResult,
   type InventoryList, type Purchase, type Shipment, type Sku, type SkuDetail,
   type Stocktake, type Supplier, type Transfer,
-} from '../api-rb';
+} from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -81,7 +81,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
   const [editQty, setEditQty] = useState('');
   const [editThreshold, setEditThreshold] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [history, setHistory] = useState<ExportRecord[]>([]);
+  const [history, setHistory] = useState<CommerceExportRecord[]>([]);
   const cols = useColumnVisibility('inventory', COLUMNS);
 
   const [forecast, setForecast] = useState<ForecastResult | null>(null);

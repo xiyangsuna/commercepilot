@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { formatShopTime, friendlyError, gapApi, type GapNotification } from './gapApi';
+import { formatShopTime, friendlyError, gapApi, type GapNotification } from '../../api';
 
 const KIND_LABELS: Record<string, string> = {
   alert: '经营告警', approval: '待审批', support: '客服',

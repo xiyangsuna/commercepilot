@@ -8,7 +8,7 @@ import AgentHandoffBar from './AgentHandoffBar';
 import {
   RaError, productsApi, type ExportRecord, type PriceProposal,
   type ProductDetail, type ProductItem, type ProductsListResult,
-} from '../api-ra';
+} from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

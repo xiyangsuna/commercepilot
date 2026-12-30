@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { formatShopTime, friendlyError, gapApi, type ExportJob } from './gapApi';
+import { formatShopTime, friendlyError, gapApi, type ExportJob } from '../../api';
 
 /** 导出中心：统一 CSV 导出任务、下载与下载记录。 */
 export default function ExportCenter() {

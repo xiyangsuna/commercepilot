@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, FormField, LoadingState, SectionCard, fmtTime }
 import {
   statusLabel, tcDelete, tcGet, tcPost,
   type ImBinding, type ImConnector, type ImEvent, type ImOutbox, type Suite,
-} from './api';
+} from '../../api';
 
 interface CallbackResult {
   accepted: boolean; reason?: string; kind?: string; adapter?: string;

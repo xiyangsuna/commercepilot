@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { gapApi, formatShopTime, type GapNotification } from './gap/gapApi';
+import { gapApi, formatShopTime, type GapNotification } from '../api';
 import { toast } from 'sonner';
 
 const KIND_LABEL: Record<string, string> = {

@@ -3,7 +3,8 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Check, ExternalLink, Eye, Import, RefreshCw, X } from 'lucide-react';
 import type { Playbook } from '../../types';
 import { PLAYBOOK_SCENES } from '../../types';
-import { API_BASE, ApiError, api, friendlyError, statusFriendlyMessage } from '../../api';
+import { api, friendlyError } from '../../api';
+import { knowledgeFetch } from '../../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,17 +48,6 @@ function OriginBadge({ origin }: { origin: string }) {
 }
 
 /** 结论草稿/沉淀记录接口（api.ts 补齐前组件内封装，错误统一走 friendlyError）。 */
-async function knowledgeFetch<T>(path: string): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, { credentials: 'include' });
-  } catch (error) {
-    console.warn('[knowledge-admin] network error:', path, error);
-    throw new ApiError('网络连接不稳定，请检查网络后重试');
-  }
-  if (!response.ok) throw new ApiError(statusFriendlyMessage(response.status), response.status);
-  return (await response.json()) as T;
-}
 
 const EVIDENCE_KEY_LABELS: Record<string, string> = {
   count: '出现次数', high_severity_count: '高严重度次数', examples: '样本数', pattern: '失败模式',

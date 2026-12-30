@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { friendlyError } from '../../api';
 import { fmtDateTime } from './statusMeta';
-import { isThreadApiUnavailable, listGrants, revokeGrant, type SessionGrant } from './threadApi';
+import { isThreadApiUnavailable, listGrants, revokeGrant, type SessionGrant } from '../../api';
 import { toast } from '../shared';
 
 export default function GrantsPanel({ threadId, refreshKey }: { threadId: string; refreshKey?: number }) {

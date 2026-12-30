@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard, toast } from '../shared';
-import { friendlyError, govApi, withConfirm, type AssetItem } from './govApi';
+import { friendlyError, govApi, withConfirm, type AssetItem } from '../../api';
 
 const KIND_FILTERS = ['全部', 'Prompt 模板', 'Skill', '知识库条目', '评测集', '微调模型'];
 

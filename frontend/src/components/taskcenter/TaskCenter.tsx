@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, MessagesSquare, Package, Plug, Sparkles, Wand2 } from 'lucide-react';
 import { friendlyError } from '../../api';
 import { ErrorState, LoadingState, MetricCard, PageShell } from '../shared';
-import { tcGet, type Overview } from './api';
+import { tcGet, type Overview } from '../../api';
 import NewTaskPage from './NewTaskPage';
 import SuitesPage from './SuitesPage';
 import SkillsPage from './SkillsPage';

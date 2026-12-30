@@ -5,11 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { DataTable, EmptyState, ErrorState, FormField, LoadingState, PageShell, SectionCard, fmtTime } from '../shared';
-import { downloadCsv, friendlyError, govApi, type AuditItem } from './govApi';
+import { downloadCsv, friendlyError, govApi, type AuditItem } from '../../api';
 import {
   agentAdminApi, opsRunUrl, RUN_STATUS_LABELS,
   type AuditByRunItem, type AuditByRunResp,
-} from '../admin/agentAdminApi';
+} from '../../api';
 
 const ACTION_LABELS: Record<string, string> = {
   login_success: '登录成功', login_failed: '登录失败', login_rate_limited: '登录限流',

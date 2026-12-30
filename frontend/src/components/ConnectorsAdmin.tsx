@@ -8,7 +8,8 @@ import { useCallback, useEffect, useMemo, useState} from 'react';
 import {
 CheckCircle2, Copy, PlugZap, RefreshCw, RotateCcw, Save, Send, XCircle,
 } from 'lucide-react';
-import { API_BASE, ApiError, friendlyError} from '../api';
+import { friendlyError} from '../api';
+import { notifyApi, type PlatformStatus, type SendResult, type PlatformsResponse, type Delivery, type InboundItem } from '../api';
 import { Badge} from '@/components/ui/badge';
 import { Button} from '@/components/ui/button';
 import { Checkbox} from '@/components/ui/checkbox';
@@ -24,82 +25,6 @@ SectionCard, StatusBadge, fmtTime, toast,
 
 // ---------- 类型与 API（与 backend notify_router 对齐） ----------
 
-interface ConfigField {
-key: string; label: string; required: boolean; secret: boolean;
-help: string; placeholder: string; input_type: string; options: string[];
-}
-interface ConfigValue { value: string; set: boolean; source: string}
-interface PlatformStatus {
-platform: string; label: string; group: string; status: string;
-configured: boolean; missing: string[]; enabled: boolean;
-capabilities: {
-send_text: boolean; send_card: boolean; approval_mode: string;
-approval_callback: boolean; create_task: boolean; rate_limit_note: string;
-};
-borrow: { adopted?: string; license?: string; integration?: string; repo?: string};
-callback_path: string;
-config_fields: ConfigField[];
-config: Record<string, ConfigValue>;
-last_result: SendResult | null;
-}
-interface SendResult {
-ok: boolean; status: string; detail_zh: string; category_zh: string;
-platform_code: unknown; attempts: number; target: string;
-}
-interface PlatformsResponse {
-platforms: PlatformStatus[]; configured_count: number; total: number;
-rules: Record<string, { platforms: string[] | null; enabled: boolean}>;
-delivery_counts: Record<string, number>; encryption: string;
-}
-interface Delivery {
-id: string; event_kind: string; platform: string; status: string;
-attempts: number; max_attempts: number; next_retry_at: string | null;
-last_error_zh: string; category_zh: string; task_id: string;
-created_at: string; updated_at: string;
-}
-interface InboundItem {
-platform: string; event_type: string; task_id: string; decision: string;
-actor: string; handled: boolean; detail: string; created_at: string;
-}
-
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-const resp = await fetch(`${API_BASE}${path}`, {
-...init, credentials: 'include',
-headers: { 'Content-Type': 'application/json',...(init?.headers?? {})},
-});
-if (!resp.ok) {
-let msg = '请求失败，请稍后重试';
-try {
-const data = await resp.json();
-msg = data?.error?.message?? msg;
-} catch { /* 保持友好文案 */}
-throw new ApiError(msg, resp.status);
-}
-return (await resp.json()) as T;
-}
-
-const notifyApi = {
-platforms: () => call<PlatformsResponse>('/api/notify/platforms'),
-saveConfig: (id: string, config: Record<string, string>, enabled: boolean) =>
-call<PlatformStatus>(`/api/notify/platforms/${id}/config`, {
-method: 'PUT', body: JSON.stringify({ config, enabled}),
-}),
-test: (id: string) =>
-call<SendResult>(`/api/notify/platforms/${id}/test`, { method: 'POST'}),
-saveRules: (rules: PlatformsResponse['rules']) =>
-call<{ rules: PlatformsResponse['rules']}>('/api/notify/rules', {
-method: 'PUT', body: JSON.stringify({ rules}),
-}),
-deliveries: () =>
-call<{ items: Delivery[]; counts: Record<string, number>}>(
-'/api/notify/deliveries?limit=50'),
-retry: (id: string) =>
-call<{ result: SendResult}>(`/api/notify/deliveries/${id}/retry`,
-{ method: 'POST'}),
-runRetries: () =>
-call<{ retried: number}>('/api/notify/retries/run', { method: 'POST'}),
-inbound: () => call<{ items: InboundItem[]}>('/api/notify/inbound?limit=20'),
-};
 
 const EVENT_LABELS: Record<string, string> = {
 hotspot_daily: '热点日报', alert: '告警', analysis_report: '分析报告',

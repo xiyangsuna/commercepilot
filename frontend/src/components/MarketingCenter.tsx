@@ -8,7 +8,7 @@ import AgentHandoffBar from './AgentHandoffBar';
 import {
   marketingApi, type AdsDiagnosis, type CalcResult, type Campaign,
   type CampaignsList, type EffectReview, type PlanSummary, type RefNode,
-} from '../api-rb';
+} from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

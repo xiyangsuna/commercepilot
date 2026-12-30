@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard, toast } from '../shared';
-import { friendlyError, govApi, withConfirm, type EmployeeItem } from './govApi';
+import { friendlyError, govApi, withConfirm, type EmployeeItem } from '../../api';
 
 /** 数字员工：Agent 团队以员工档案形态管理（与运营端团队中心同源）。 */
 export default function EmployeesAdmin() {

@@ -3,7 +3,7 @@
 // 统一服务不可用时回退旧驻场接口，保持原有显形与一键处理行为。
 import { useCallback, useEffect, useState } from 'react';
 import { Bot, Check, CircleAlert, FileOutput, Loader2, X } from 'lucide-react';
-import { decidePending, fetchResident, runPrimaryAction, type ResidentData, type ResidentPending } from '../api-rc';
+import { decidePending, fetchResident, runPrimaryAction, type ResidentData, type ResidentPending } from '../api';
 import { friendlyError, listRuns } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

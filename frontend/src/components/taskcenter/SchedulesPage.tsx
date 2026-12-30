@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, FormField, LoadingState, SectionCard, fmtTime }
 import {
   statusLabel, tcDelete, tcGet, tcPost,
   type ImBinding, type Schedule, type ScheduleRun, type Suite, type Template,
-} from './api';
+} from '../../api';
 
 interface ReplayBody {
   run: ScheduleRun;

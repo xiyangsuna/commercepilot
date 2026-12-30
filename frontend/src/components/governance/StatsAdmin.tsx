@@ -4,7 +4,7 @@ import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, T
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard } from '../shared';
-import { downloadCsv, friendlyError, govApi } from './govApi';
+import { downloadCsv, friendlyError, govApi } from '../../api';
 
 type StatsResp = Awaited<ReturnType<typeof govApi.stats>>;
 

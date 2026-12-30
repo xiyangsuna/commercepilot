@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { RUN_STATUS_LABELS, type RunStatus } from '../../types';
 import { domainLabel } from './statusMeta';
-import type { AgentThread } from './threadApi';
+import type { AgentThread } from '../../api';
 
 export type ThreadFilter = 'all' | 'running' | 'approval' | 'done';
 

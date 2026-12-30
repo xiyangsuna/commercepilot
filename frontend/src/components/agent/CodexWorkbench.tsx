@@ -39,7 +39,7 @@ import { streamModeLabel } from '../streamMode';
 import {
   createThread, getThread, isThreadApiUnavailable, listThreads, postTurn, steerRun,
   type AgentThread, type ThreadTurn,
-} from './threadApi';
+} from '../../api';
 import { toast } from '../shared';
 import {
   HANDOFF_PRESETS, THREAD_ID_STORAGE_KEY, WORKBENCH_FILTER_DOMAIN_STORAGE_KEY,

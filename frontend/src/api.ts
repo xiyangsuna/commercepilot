@@ -1475,8 +1475,9 @@ export async function createAgentTask(body: CreateAgentTaskRequest): Promise<Cre
 }
 
 /**
- * 「问 Agent」抽屉专用：自由提问创建运行（POST /api/codex/runs，与工作台
- * 对话同一创建口径）。实时进度只走 live/ 的 useRunSubscription
+ * 「问 Agent」抽屉专用：自由提问创建运行（POST /api/codex/runs，
+ * engine: 'model_loop' 自编排路径——不走依赖 Codex app-server 二进制的
+ * codex 引擎）。实时进度只走 live/ 的 useRunSubscription
  * （/api/agent/runs/{id}/events 单通道）；批 1 起冻结新增对
  * codex-workbench/event-stream.ts 的引用（openspec
  * 2026-12-30-frontend-design-refactor-b12），新壳不得再接第二条实时通道。
@@ -1484,7 +1485,7 @@ export async function createAgentTask(body: CreateAgentTaskRequest): Promise<Cre
 export async function createAskTask(text: string): Promise<{ run_id: string }> {
   const raw = await req<Record<string, unknown>>('/api/codex/runs', {
     method: 'POST',
-    body: JSON.stringify({ instruction: text, engine: 'codex' }),
+    body: JSON.stringify({ instruction: text, engine: 'model_loop' }),
   }, 20000);
   const runId = String(raw.run_id ?? '');
   if (!runId) throw new ApiError('这次提问没有创建成功，请稍后重试');
@@ -1652,3 +1653,41 @@ export function subscribeAnalysisEvents(
     source?.close();
   };
 }
+
+// ---- 批 3a 接口层收编：api/ 领域模块经本门面统一再导出（唯一公开入口） ----
+export * from './api/orders';
+export * from './api/products';
+export * from './api/commerce';
+export * from './api/customers';
+export * from './api/inventory';
+export * from './api/marketing';
+export * from './api/resident';
+export * from './api/overview';
+export * from './api/agentPlatform';
+export * from './api/aftersale';
+export * from './api/support';
+export * from './api/listingPrefill';
+export * from './api/agentAdmin';
+export * from './api/memory';
+export * from './api/threads';
+export * from './api/gap';
+export * from './api/governance';
+export * from './api/modelProviders';
+export * from './api/taskcenter';
+export * from './api/alerts';
+export * from './api/analysis';
+export * from './api/automation';
+export * from './api/businessReview';
+export * from './api/connectors';
+export * from './api/hotspot';
+export * from './api/hypotheses';
+export * from './api/knowledge';
+export * from './api/listingMaterials';
+export * from './api/office';
+export * from './api/policy';
+export * from './api/reviews';
+export * from './api/selection';
+export * from './api/selfUpdate';
+export * from './api/team';
+export * from './api/version';
+export * from './api/decisionMemory';

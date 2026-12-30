@@ -26,7 +26,7 @@ import {
   ROUTE_GAP_LABELS, ROUTE_KIND_LABELS, ROUTE_OUTCOME_LABELS,
   type ResilienceMetrics, type ResiliencePolicyResp, type RoutePolicyValue,
   type RouteSwitchDetailResp, type RouteSwitchItem, type RouteSwitchListResp,
-} from './agentAdminApi';
+} from '../../api';
 
 type LoadState<T> = {
   data: T | null; loading: boolean; error: string; notReady: boolean;

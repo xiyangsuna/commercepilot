@@ -6,10 +6,10 @@ import {
   DataTable, EmptyState, ErrorState, LoadingState, MetricCard,
   SectionCard, fmtTime, percent,
 } from '../shared';
-import { friendlyError } from './govApi';
+import { friendlyError } from '../../api';
 import {
   agentAdminApi, opsRunUrl, type ChainMetricItem, type GateMetrics,
-} from '../admin/agentAdminApi';
+} from '../../api';
 
 function formatChainValue(item: ChainMetricItem): string {
   const v = item.measured;

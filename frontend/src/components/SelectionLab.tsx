@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Copy, Download, FlaskConical, Plus, Search, ShoppingCart, TriangleAlert } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
-import { api, isRealCandidate, type SelectionSearchResult, friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { api, isRealCandidate, type SelectionSearchResult, friendlyError } from '../api';
+import { selectionDeepFetch } from '../api';
 import { loadSession } from '../auth';
 import type { Candidate, CandidateScores, ProfitInput, ProfitResult, Scores } from '../types';
 import RadarView, { SCORE_LABELS } from './RadarView';
@@ -156,31 +157,6 @@ function cleanTechText(text: string): string {
 }
 
 /** 深度选品接口（deep-selection）：组件内 fetch 相对路径，协调者合并 api.ts 后可替换为 api 方法。 */
-async function deepFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      ...init,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    });
-  } catch (error) {
-    console.warn('[selection-deep] network error:', path, error);
-    throw new Error('网络连接不稳定，请检查网络后重试');
-  }
-  if (!response.ok) {
-    let detail = '';
-    try {
-      const data = (await response.json()) as { detail?: unknown; error?: { message?: unknown } };
-      const raw = data.error?.message ?? data.detail;
-      detail = typeof raw === 'string' ? raw : '';
-    } catch { /* 非 JSON 错误走状态映射 */ }
-    if (detail && isUserFacingMessage(detail)) throw new Error(detail.trim());
-    console.warn('[selection-deep] error detail suppressed for user:', path, response.status, detail);
-    throw new Error(response.status === 404 ? '该功能暂时不可用，请稍后重试' : statusFriendlyMessage(response.status));
-  }
-  return (await response.json()) as T;
-}
 
 interface DeepBucket { index: number; low: number; high: number; label: string; count: number; share: number; shop_count: number; kind: 'blank' | 'sparse' | 'occupied' }
 interface DeepBand { low: number; high: number; label: string; count: number; share: number; position?: string; note: string }
@@ -451,7 +427,7 @@ export default function SelectionLab({
     if (keyword.trim().length < 2) return;
     setHistoryLoading(true);
     setHistoryError('');
-    void deepFetch<DeepHistory>(`/api/selection/deep/history?keyword=${encodeURIComponent(keyword.trim())}`)
+    void selectionDeepFetch<DeepHistory>(`/api/selection/deep/history?keyword=${encodeURIComponent(keyword.trim())}`)
       .then(setHistory)
       .catch((err) => { setHistory(null); setHistoryError(friendlyError(err, '历史联动查询失败')); })
       .finally(() => setHistoryLoading(false));
@@ -468,7 +444,7 @@ export default function SelectionLab({
     setDistLoading(true);
     setDistError('');
     try {
-      const data = await deepFetch<DeepDistribution>('/api/selection/deep/distribution', {
+      const data = await selectionDeepFetch<DeepDistribution>('/api/selection/deep/distribution', {
         method: 'POST',
         body: JSON.stringify({ keyword: keyword.trim(), market: queryMarket, budget_cny: budget, weights }),
       });
@@ -490,7 +466,7 @@ export default function SelectionLab({
     setCompareLoading(true);
     setCompareError('');
     try {
-      const data = await deepFetch<DeepCompare>('/api/selection/deep/compare', {
+      const data = await selectionDeepFetch<DeepCompare>('/api/selection/deep/compare', {
         method: 'POST',
         body: JSON.stringify({ keywords, market: queryMarket, budget_cny: budget, weights }),
       });
@@ -511,7 +487,7 @@ export default function SelectionLab({
       const goEligible = selectedKind === 'manual'
         ? true
         : (selected.profit.assumptions_missing?.length ?? 0) === 0;
-      const data = await deepFetch<DeepSensitivity>('/api/selection/deep/sensitivity', {
+      const data = await selectionDeepFetch<DeepSensitivity>('/api/selection/deep/sensitivity', {
         method: 'POST',
         body: JSON.stringify({
           price_cny: profitInput.price_cny,

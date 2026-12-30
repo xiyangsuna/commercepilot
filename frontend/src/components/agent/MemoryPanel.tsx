@@ -14,7 +14,7 @@ import {
   clearMemories, createMemory, deleteMemory, listMemories, runMemoryCitations,
   setMemoryStatus, updateMemory,
   type MemoryCitation, type MemoryConflict, type MerchantMemory,
-} from './memoryApi';
+} from '../../api';
 
 const CATEGORY_ORDER = ['category', 'cost', 'preference', 'decision', 'rejected', 'conclusion'];
 const CATEGORY_LABELS: Record<string, string> = {

@@ -3,7 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Check, Copy, Eye, Headset, ImageOff, RefreshCw, Search, X } from 'lucide-react';
 import { friendlyError } from '../api';
 import AgentHandoffBar from './AgentHandoffBar';
-import { aftersaleApi, type AftersaleCase, type AftersaleDetail, type AftersaleStage } from '../api-re';
+import { aftersaleApi, type AftersaleCase, type AftersaleDetail, type AftersaleStage } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

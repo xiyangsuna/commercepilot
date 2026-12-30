@@ -9,8 +9,9 @@
 //    另存 sessionStorage 供工作台消费）。
 import {
   ApiError, PENDING_CHANGED_EVENT, UNAUTHORIZED_EVENT, createAgentTask,
-  friendlyError, getApiBase, getWorkspace, listArtifacts, newIdempotencyKey,
+  friendlyError, getWorkspace, listArtifacts, newIdempotencyKey,
 } from '../api';
+import { postAgentThreadRaw } from '../api';
 import type { AgentArtifact, AgentRunListItem } from '../types';
 
 export interface HandoffContext {
@@ -261,13 +262,7 @@ async function createViaThreads(body: Record<string, unknown>): Promise<HandoffR
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20000);
   try {
-    const response = await fetch(`${getApiBase()}/api/agent/threads`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-      signal: ctrl.signal,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-    });
+    const response = await postAgentThreadRaw(body, ctrl.signal);
     if (response.status === 404 || response.status === 405 || response.status === 501) return null;
     if (!response.ok) {
       if (response.status === 401) {

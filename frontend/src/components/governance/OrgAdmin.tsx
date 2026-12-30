@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable, EmptyState, ErrorState, FormField, LoadingState, PageShell, SectionCard, toast } from '../shared';
-import { friendlyError, govApi, withConfirm, type DeptItem, type MemberItem, type OrgResp } from './govApi';
+import { friendlyError, govApi, withConfirm, type DeptItem, type MemberItem, type OrgResp } from '../../api';
 
 const SCOPE_LABELS: Record<string, string> = { all: '全店可见', dept: '本部门可见', self: '仅本人可见' };
 

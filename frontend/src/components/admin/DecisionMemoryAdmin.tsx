@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { API_BASE, ApiError, friendlyError } from '../../api';
+import { friendlyError } from '../../api';
+import { decisionMemoryFetch } from '../../api';
 import { MetricCard, PageShell, toast } from '../shared';
 
 interface Decision {
@@ -72,21 +73,6 @@ interface AuditItem {
   created_at: string;
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const resp = await fetch(`${API_BASE}${path}`, {
-    ...init, credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-  });
-  if (!resp.ok) {
-    let msg = '请求失败，请稍后重试';
-    try {
-      const data = await resp.json();
-      msg = data?.error?.message ?? msg;
-    } catch { /* 保持友好文案 */ }
-    throw new ApiError(msg, resp.status);
-  }
-  return (await resp.json()) as T;
-}
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'destructive' | 'muted'> = {
   verified: 'success', pending_observation: 'warning',
@@ -141,10 +127,10 @@ export default function DecisionMemoryAdmin() {
     try {
       const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : '';
       const [dec, mem, aud, inj] = await Promise.all([
-        call<{ decisions: Decision[]; stats: Stats }>(`/api/admin/decisions${qs}`),
-        call<{ memories: Memory[] }>('/api/admin/agent/memories'),
-        call<{ audit: AuditItem[] }>('/api/admin/decisions/audit?limit=50'),
-        call<{ injections: Injection[] }>('/api/admin/decisions/injections?limit=50'),
+        decisionMemoryFetch<{ decisions: Decision[]; stats: Stats }>(`/api/admin/decisions${qs}`),
+        decisionMemoryFetch<{ memories: Memory[] }>('/api/admin/agent/memories'),
+        decisionMemoryFetch<{ audit: AuditItem[] }>('/api/admin/decisions/audit?limit=50'),
+        decisionMemoryFetch<{ injections: Injection[] }>('/api/admin/decisions/injections?limit=50'),
       ]);
       setDecisions(dec.decisions);
       setStats(dec.stats);
@@ -175,7 +161,7 @@ export default function DecisionMemoryAdmin() {
   };
 
   const sweep = () => act('sweep', async () => {
-    const r = await call<{ checked: number; verified: number;
+    const r = await decisionMemoryFetch<{ checked: number; verified: number;
       falsified: number; data_not_connected: number }>(
       '/api/admin/decisions/backfill-sweep', { method: 'POST' });
     toast.success(`到期回填完成：检查 ${r.checked} 条，验证 ${r.verified}、`
@@ -183,7 +169,7 @@ export default function DecisionMemoryAdmin() {
   }, '到期回填已完成');
 
   const legacy = () => act('legacy', async () => {
-    const r = await call<{ summary: { total_rows: number;
+    const r = await decisionMemoryFetch<{ summary: { total_rows: number;
       linked_run_rows: number; link_rate: number | null } }>(
       '/api/admin/decisions/backfill-legacy', { method: 'POST' });
     toast.success(`存量链接回填：共 ${r.summary.total_rows} 行，已链来源运行 `
@@ -193,7 +179,7 @@ export default function DecisionMemoryAdmin() {
 
   const ownerMigration = (dryRun: boolean) => act(
     dryRun ? 'owner-dry' : 'owner-run', async () => {
-      const r = await call<OwnerMigrationReport>(
+      const r = await decisionMemoryFetch<OwnerMigrationReport>(
         '/api/admin/decisions/owner-migration',
         { method: 'POST', body: JSON.stringify({ dry_run: dryRun }) });
       setOwnerReport(r);
@@ -372,7 +358,7 @@ export default function DecisionMemoryAdmin() {
                       </label>
                       <div className="flex gap-2">
                         <Button size="sm" disabled={busy === d.decision_id}
-                          onClick={() => void act(d.decision_id, () => call(
+                          onClick={() => void act(d.decision_id, () => decisionMemoryFetch(
                             `/api/admin/decisions/${d.decision_id}`,
                             { method: 'PUT', body: JSON.stringify({
                               hypothesis: editHypothesis, lesson: editLesson }) }),
@@ -385,7 +371,7 @@ export default function DecisionMemoryAdmin() {
                   ) : (
                     <div className="flex flex-wrap gap-2 pt-1">
                       <Button size="sm" variant="outline" disabled={busy === d.decision_id}
-                        onClick={() => void act(d.decision_id, () => call(
+                        onClick={() => void act(d.decision_id, () => decisionMemoryFetch(
                           `/api/admin/decisions/${d.decision_id}/backfill`,
                           { method: 'POST', body: JSON.stringify({}) }),
                           '结果回填已完成（数据未连接时诚实保持待观察）')}>
@@ -401,7 +387,7 @@ export default function DecisionMemoryAdmin() {
                       {confirmDelete === d.decision_id ? (
                         <>
                           <Button size="sm" variant="destructive" disabled={busy === d.decision_id}
-                            onClick={() => void act(d.decision_id, () => call(
+                            onClick={() => void act(d.decision_id, () => decisionMemoryFetch(
                               `/api/admin/decisions/${d.decision_id}`,
                               { method: 'DELETE' }), '决策已删除（软删，审计保留）')}>
                             确认删除
@@ -451,7 +437,7 @@ export default function DecisionMemoryAdmin() {
                       <Input value={editMemoryText} className="flex-1"
                         onChange={(e) => setEditMemoryText(e.target.value)} />
                       <Button size="sm" disabled={busy === m.id}
-                        onClick={() => void act(m.id, () => call(
+                        onClick={() => void act(m.id, () => decisionMemoryFetch(
                           `/api/admin/agent/memories/${m.id}`,
                           { method: 'PUT', body: JSON.stringify({
                             content: editMemoryText }) }),
@@ -472,7 +458,7 @@ export default function DecisionMemoryAdmin() {
                       {confirmDelete === m.id ? (
                         <>
                           <Button size="sm" variant="destructive" disabled={busy === m.id}
-                            onClick={() => void act(m.id, () => call(
+                            onClick={() => void act(m.id, () => decisionMemoryFetch(
                               `/api/admin/agent/memories/${m.id}`,
                               { method: 'DELETE' }), '记忆已删除，审计已留痕')}>
                             确认删除

@@ -1,8 +1,9 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { BellRing, Check, Eye, Flame, ListChecks, PackagePlus, Play, RefreshCw, Search, ShoppingCart, Truck, X } from 'lucide-react';
-import { API_BASE, ApiError, CACHE_UPDATED_EVENT, api, friendlyError, statusFriendlyMessage } from '../api';
-import { ackAlert, cleanupDemoTickets, fetchOpenAlerts, fetchOrdersMetrics, ignoreProposal, merchantize, scanAlerts, type AlertItem, type OrdersMetrics } from '../api-rc';
+import { ApiError, CACHE_UPDATED_EVENT, api, friendlyError } from '../api';
+import { decideProposalResponse, overviewDeepFetch } from '../api';
+import { ackAlert, cleanupDemoTickets, fetchOpenAlerts, fetchOrdersMetrics, ignoreProposal, merchantize, scanAlerts, type AlertItem, type OrdersMetrics } from '../api';
 import { normalizeSourceHealth, type ConnectorStatus, type EvolutionProposal, type Hotspot, type RunListItem, type SourceItem, type Summary, type TeamRun, type Ticket } from '../types';
 import { actionableHotspots, hotspotAction, hotspotRelevance } from '../utils/hotspots';
 import AgentGraph from './AgentGraph';
@@ -111,23 +112,10 @@ function RunDetail({ run, busy, onDecide }: { run: TeamRun; busy: boolean; onDec
 
 
 // ---- 模块 D 深度接口（组件内 fetch 封装，不改 api.ts） ----
-async function deepFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const { API_BASE } = await import('../api');
-  const res = await fetch(`${API_BASE}${path}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  });
-  if (!res.ok) {
-    console.warn('[overview-deep] request failed:', path, res.status);
-    throw new Error(statusFriendlyMessage(res.status));
-  }
-  return (await res.json()) as T;
-}
 
 async function seedHotspotToSelection(topic: string, market: string, onSelection: (keyword: string, market?: string) => void) {
   try {
-    await deepFetch('/api/hotspots/deep/seed', { method: 'POST', body: JSON.stringify({ topic, keyword: topic, market, source: 'overview' }) });
+    await overviewDeepFetch('/api/hotspots/deep/seed', { method: 'POST', body: JSON.stringify({ topic, keyword: topic, market, source: 'overview' }) });
   } catch { /* 记录失败不阻塞跳转 */ }
   onSelection(topic, market);
 }
@@ -412,12 +400,7 @@ export default function Overview({
   const decideProposal = async (id: string, decision: 'approve' | 'reject') => {
     setBusyKey(`proposal-${id}`);
     try {
-      const response = await fetch(`${API_BASE}/api/automation/proposals/${encodeURIComponent(id)}/decide`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision: decision === 'approve' ? 'approved' : 'rejected' }),
-      });
+      const response = await decideProposalResponse(id, decision === 'approve' ? 'approved' : 'rejected');
       if (!response.ok) {
         if (response.status === 409) throw new ApiError('提案已被处理，请刷新后重试', 409);
         throw new ApiError('提案处理失败，请稍后重试', response.status);

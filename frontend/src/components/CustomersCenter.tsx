@@ -6,9 +6,9 @@ import {
 import { friendlyError } from '../api';
 import AgentHandoffBar from './AgentHandoffBar';
 import {
-  customersApi, type CustomerDetail, type CustomersList, type ExportRecord,
+  customersApi, type CustomerDetail, type CustomersList, type CommerceExportRecord,
   type UnlinkedList,
-} from '../api-rb';
+} from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -84,7 +84,7 @@ export default function CustomersCenter({ onOpenSupport }: { onOpenSupport?: () 
   const [newTag, setNewTag] = useState('');
   const [newNote, setNewNote] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [history, setHistory] = useState<ExportRecord[]>([]);
+  const [history, setHistory] = useState<CommerceExportRecord[]>([]);
   const cols = useColumnVisibility('customers', COLUMNS);
 
   const load = useCallback(async () => {

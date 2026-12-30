@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import { API_BASE } from '../api';
+import { selfUpdateSummaryResponse } from '../api';
 import { SectionCard, fmtTime } from './shared';
 
 /**
@@ -18,7 +18,7 @@ export default function SelfUpdateSummaryCard() {
 
   useEffect(() => {
     let cancelled = false;
-    void fetch(`${API_BASE}/api/self-update/summary`, { credentials: 'include' })
+    void selfUpdateSummaryResponse()
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => { if (!cancelled && data) setSummary(data as Summary); })
       .catch(() => { /* 摘要卡静默降级，不打扰运营主流程 */ });

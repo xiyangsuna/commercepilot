@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, EmptyState, ErrorState, LoadingState, PageShell, SectionCard, fmtTime, toast } from '../shared';
-import { friendlyError, govApi, withConfirm, type TerminalItem } from './govApi';
+import { friendlyError, govApi, withConfirm, type TerminalItem } from '../../api';
 
 /** 用户终端管理：会话列表、远程踢出、异常标记。 */
 export default function TerminalsAdmin() {

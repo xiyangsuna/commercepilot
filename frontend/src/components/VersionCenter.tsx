@@ -4,7 +4,8 @@ import {
   ArrowLeft, GitCompareArrows, History, RefreshCw, RotateCcw,
   Search, ShieldCheck, ShieldAlert,
 } from 'lucide-react';
-import { API_BASE, friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { friendlyError } from '../api';
+import { vcFetch } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -67,32 +68,6 @@ const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'info' | 'muted' | 
 };
 const CHANGE_LABEL: Record<string, string> = { added: '新增', removed: '删除', changed: '变更' };
 
-async function vcFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    });
-  } catch (error) {
-    console.warn('[versioning] network error:', path, error);
-    throw new Error('网络连接不稳定，请检查网络后重试');
-  }
-  if (!response.ok) {
-    let message = '';
-    try {
-      const data = (await response.json()) as { error?: { message?: string }; detail?: string };
-      message = data.error?.message ?? data.detail ?? '';
-    } catch { /* 非 JSON 错误走状态映射 */ }
-    if (!message || !isUserFacingMessage(message)) {
-      console.warn('[versioning] error detail suppressed:', path, response.status, message);
-      message = statusFriendlyMessage(response.status);
-    }
-    throw new Error(message.trim());
-  }
-  return (await response.json()) as T;
-}
 
 function fmtValue(value: unknown): string {
   if (value === null || value === undefined) return '—';

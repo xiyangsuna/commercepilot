@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ClipboardList, MessageSquareWarning, RefreshCw, Star, Upload, Wrench } from 'lucide-react';
-import { friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { friendlyError } from '../api';
+import { reviewsApi, type ReviewItem, type ReviewList, type ImportReport, type ImproveResult, type Improvement } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,77 +15,6 @@ import AgentHandoffBar from './AgentHandoffBar';
 
 // ---- 评价管理本地接口封装：相对路径 + credentials。
 // 协调者合并 api.ts 后可替换为 api.* 方法（签名见模块汇报）。
-interface ReviewItem {
-  id: number; platform: string; platform_label: string;
-  product_name: string; product_id: string | null;
-  rating: number | null; content: string; reviewed_at: string;
-  buyer_nick: string; sentiment: string; sentiment_label: string;
-  sentiment_basis: string; attribution: string; attribution_label: string;
-  attribution_tags: { code: string; label: string; hits: string[] }[];
-  status: string; status_label: string; created_at: string;
-}
-interface Distribution { code: string; label: string; count: number; share?: number }
-interface ReviewList {
-  items: ReviewItem[]; total: number;
-  sentiment_distribution: Distribution[];
-  attribution_distribution: Distribution[];
-  status_distribution: Distribution[];
-  avg_rating: number | null; notice: string | null;
-}
-interface ImportReport {
-  total_rows: number; created: number; deduped: number;
-  failed: { line: number; reason: string }[];
-  fields_mapped: Record<string, string>;
-}
-interface ImproveAction { target: string; action: string; basis: string }
-interface ImproveResult {
-  review_id: number; needs_improvement: boolean; actions: ImproveAction[];
-  attribution_label?: string; product_name?: string; notice: string;
-  todo: { improvement_id: number; title: string; detail: string; priority: string; written_to: string; notice: string | null } | null;
-}
-interface Improvement {
-  id: number; review_id: number; attribution: string; todo_title: string;
-  todo_detail: string; status: string; created_at: string;
-}
-
-async function p1Fetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      ...init,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-    });
-  } catch (error) {
-    console.warn('[reviews] network error:', path, error);
-    throw new Error('网络连接不稳定，请检查网络后重试');
-  }
-  if (!response.ok) {
-    let message = '';
-    try {
-      const data = (await response.json()) as { error?: { message?: string }; detail?: string };
-      message = data.error?.message ?? data.detail ?? '';
-    } catch { /* 非 JSON 错误走状态映射 */ }
-    if (!message || !isUserFacingMessage(message)) {
-      console.warn('[reviews] error detail suppressed for user:', path, response.status, message);
-      message = statusFriendlyMessage(response.status);
-    }
-    throw new Error(message.trim());
-  }
-  return (await response.json()) as T;
-}
-
-const reviewsApi = {
-  list: (q: { platform: string; sentiment: string; attribution: string; status: string; keyword: string }) =>
-    p1Fetch<ReviewList>(`/api/reviews?platform=${encodeURIComponent(q.platform)}&sentiment=${q.sentiment}&attribution=${q.attribution}&status=${q.status}&keyword=${encodeURIComponent(q.keyword)}`),
-  importCsv: (csvText: string) =>
-    p1Fetch<ImportReport>('/api/reviews/import', { method: 'POST', body: JSON.stringify({ csv_text: csvText }) }),
-  update: (id: number, body: Record<string, unknown>) =>
-    p1Fetch<ReviewItem>(`/api/reviews/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-  improve: (id: number, createTodo: boolean) =>
-    p1Fetch<ImproveResult>(`/api/reviews/${id}/improve-suggestion`, { method: 'POST', body: JSON.stringify({ create_todo: createTodo }) }),
-  improvements: () => p1Fetch<{ items: Improvement[]; total: number }>('/api/reviews/improvements'),
-};
 
 const SENTIMENT_VARIANT: Record<string, 'success' | 'warning' | 'danger'> = {
   positive: 'success', neutral: 'warning', negative: 'danger',

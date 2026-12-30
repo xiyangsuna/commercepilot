@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, ClipboardList, Download, FileSpreadsheet, FileText, HelpCircle, Presentation, RefreshCw, Sparkles, XCircle } from 'lucide-react';
-import { API_BASE, friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { API_BASE, friendlyError } from '../api';
+import { officeFetch } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,23 +18,6 @@ import { EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCar
 
 type Json = Record<string, unknown>;
 
-async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const resp = await fetch(`${API_BASE}${path}`, {
-    credentials: 'include',
-    headers: init?.body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
-    ...init,
-  });
-  if (!resp.ok) {
-    let msg = statusFriendlyMessage(resp.status);
-    try {
-      const data = (await resp.clone().json()) as { error?: { message?: string } };
-      const m = data.error?.message;
-      if (m && isUserFacingMessage(m)) msg = m;
-    } catch { /* 非 JSON 错误走状态映射 */ }
-    throw new Error(msg);
-  }
-  return (await resp.json()) as T;
-}
 
 const TABS = [
   { key: 'reports', label: '报告生成', icon: FileText },
@@ -82,10 +66,10 @@ export default function OfficePack() {
     setError('');
     try {
       const [ov, conn, acts, outs] = await Promise.all([
-        req<Json>('/api/office/overview'),
-        req<{ connectors: Json[] }>('/api/office/connectors'),
-        req<{ items: Json[] }>('/api/office/actions'),
-        req<{ items: Json[] }>('/api/office/outputs'),
+        officeFetch<Json>('/api/office/overview'),
+        officeFetch<{ connectors: Json[] }>('/api/office/connectors'),
+        officeFetch<{ items: Json[] }>('/api/office/actions'),
+        officeFetch<{ items: Json[] }>('/api/office/outputs'),
       ]);
       setOverview(ov);
       setConnectors(conn.connectors || []);
@@ -113,7 +97,7 @@ export default function OfficePack() {
   };
 
   const generateReport = () => run('report', async () => {
-    const rep = await req<Json>('/api/office/reports', {
+    const rep = await officeFetch<Json>('/api/office/reports', {
       method: 'POST',
       body: JSON.stringify({ kind: reportKind, keyword, days: 7 }),
     });
@@ -125,7 +109,7 @@ export default function OfficePack() {
 
   const buildOutline = () => run('outline', async () => {
     if (!report) throw new Error('请先生成报告，再生成 PPT 大纲。');
-    const out = await req<{ outline: { title: string; bullets: string[] }[] }>(
+    const out = await officeFetch<{ outline: { title: string; bullets: string[] }[] }>(
       `/api/office/reports/${String(report.id)}/outline`, { method: 'POST', body: '{}' });
     setOutline(out.outline || []);
     setTab('ppt');
@@ -133,7 +117,7 @@ export default function OfficePack() {
 
   const createDeck = () => run('deck', async () => {
     if (!report) throw new Error('请先生成报告。');
-    const deck = await req<Json>('/api/office/decks', {
+    const deck = await officeFetch<Json>('/api/office/decks', {
       method: 'POST',
       body: JSON.stringify({ report_id: report.id, outline }),
     });
@@ -142,7 +126,7 @@ export default function OfficePack() {
   });
 
   const analyzePaste = () => run('sheet', async () => {
-    const s = await req<Json>('/api/office/sheets/text', {
+    const s = await officeFetch<Json>('/api/office/sheets/text', {
       method: 'POST',
       body: JSON.stringify({ filename: '粘贴表格.csv', csv_text: csvText }),
     });
@@ -154,7 +138,7 @@ export default function OfficePack() {
   const analyzeFile = (file: File) => run('sheet', async () => {
     const form = new FormData();
     form.append('file', file);
-    const s = await req<Json>('/api/office/sheets', { method: 'POST', body: form });
+    const s = await officeFetch<Json>('/api/office/sheets', { method: 'POST', body: form });
     setSheet(s);
     setBackfillResult('');
     setBackfillConfirmed(false);
@@ -162,7 +146,7 @@ export default function OfficePack() {
 
   const doBackfill = () => run('backfill', async () => {
     if (!sheet) throw new Error('请先分析表格。');
-    const res = await req<Json>(`/api/office/sheets/${String(sheet.id)}/backfill`, {
+    const res = await officeFetch<Json>(`/api/office/sheets/${String(sheet.id)}/backfill`, {
       method: 'POST',
       body: JSON.stringify({ confirmed: backfillConfirmed }),
     });
@@ -171,7 +155,7 @@ export default function OfficePack() {
   });
 
   const extractMinutes = () => run('minutes', async () => {
-    const m = await req<Json>('/api/office/minutes', {
+    const m = await officeFetch<Json>('/api/office/minutes', {
       method: 'POST',
       body: JSON.stringify({ text: minutesText, title: '会议纪要' }),
     });
@@ -180,40 +164,40 @@ export default function OfficePack() {
 
   const confirmActions = () => run('actions', async () => {
     if (!minutes) throw new Error('请先提取纪要。');
-    await req(`/api/office/minutes/${String(minutes.id)}/confirm-actions`, {
+    await officeFetch(`/api/office/minutes/${String(minutes.id)}/confirm-actions`, {
       method: 'POST', body: '{}',
     });
-    const acts = await req<{ items: Json[] }>('/api/office/actions');
+    const acts = await officeFetch<{ items: Json[] }>('/api/office/actions');
     setActions(acts.items || []);
     setNotice('待办已转入行动队列。');
   });
 
   const askQa = () => run('qa', async () => {
-    setQaResult(await req<Json>('/api/office/qa', {
+    setQaResult(await officeFetch<Json>('/api/office/qa', {
       method: 'POST', body: JSON.stringify({ question }),
     }));
   });
 
   const runTask = () => run('task', async () => {
-    await req('/api/office/tasks', {
+    await officeFetch('/api/office/tasks', {
       method: 'POST',
       body: JSON.stringify({ task_kind: taskKind, question: taskQuestion }),
     });
-    const outs = await req<{ items: Json[] }>('/api/office/outputs');
+    const outs = await officeFetch<{ items: Json[] }>('/api/office/outputs');
     setOutputs(outs.items || []);
     setNotice('任务已由循环引擎执行，产出已进入待批准集合。');
   });
 
   const decide = (id: string, approved: boolean) => run('decide', async () => {
-    await req(`/api/office/outputs/${id}/decide`, {
+    await officeFetch(`/api/office/outputs/${id}/decide`, {
       method: 'POST', body: JSON.stringify({ approved }),
     });
-    const outs = await req<{ items: Json[] }>('/api/office/outputs');
+    const outs = await officeFetch<{ items: Json[] }>('/api/office/outputs');
     setOutputs(outs.items || []);
   });
 
   const probe = (id: string) => run('probe', async () => {
-    const res = await req<Json>(`/api/office/connectors/${id}/probe`, { method: 'POST', body: '{}' });
+    const res = await officeFetch<Json>(`/api/office/connectors/${id}/probe`, { method: 'POST', body: '{}' });
     setNotice(String(res.message || '探活完成'));
   });
 

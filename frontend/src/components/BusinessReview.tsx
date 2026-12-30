@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowRight, CheckCircle2, ClipboardList, RefreshCw, TriangleAlert } from 'lucide-react';
-import { api, friendlyError, statusFriendlyMessage } from '../api';
+import { api, friendlyError } from '../api';
+import { businessDeepFetch } from '../api';
 import { openAdmin } from '../auth';
 import type { AutomationLog, EvalReport, Hotspot, LlmCosts, RunListItem, Summary, Ticket } from '../types';
 import { actionableHotspots, hotspotAction } from '../utils/hotspots';
@@ -122,19 +123,6 @@ function filterReport(markdown: string): string {
 
 
 // ---- 模块 D 深度接口（组件内 fetch 封装，不改 api.ts） ----
-async function deepFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const { API_BASE } = await import('../api');
-  const res = await fetch(`${API_BASE}${path}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  });
-  if (!res.ok) {
-    console.warn('[review-deep] request failed:', path, res.status);
-    throw new Error(statusFriendlyMessage(res.status));
-  }
-  return (await res.json()) as T;
-}
 
 interface Attribution {
   computable: boolean; product?: string; predicted_profit?: number;
@@ -162,14 +150,14 @@ function DeepReviewCard() {
 
   const loadCats = useCallback(async () => {
     try {
-      const r = await deepFetch<{ categories: CategoryRow[]; strength_rule: string; unmapped_cases: number }>('/api/review/deep/category-review');
+      const r = await businessDeepFetch<{ categories: CategoryRow[]; strength_rule: string; unmapped_cases: number }>('/api/review/deep/category-review');
       setCats(r.categories);
       setCatNote(`${r.strength_rule}；未映射案例 ${r.unmapped_cases}`);
     } catch (e) { setError(friendlyError(e, '类目复盘加载失败')); }
   }, []);
   const loadDrafts = useCallback(async () => {
     try {
-      const r = await deepFetch<{ items: ConclusionDraft[] }>('/api/review/deep/conclusions/draft');
+      const r = await businessDeepFetch<{ items: ConclusionDraft[] }>('/api/review/deep/conclusions/draft');
       setDrafts(r.items);
     } catch { /* 草稿为空时静默 */ }
   }, []);
@@ -179,7 +167,7 @@ function DeepReviewCard() {
     if (!product.trim()) return;
     setBusy('att'); setError('');
     try {
-      setAtt(await deepFetch<Attribution>(`/api/review/deep/attribution?product=${encodeURIComponent(product.trim())}`));
+      setAtt(await businessDeepFetch<Attribution>(`/api/review/deep/attribution?product=${encodeURIComponent(product.trim())}`));
     } catch (e) { setError(friendlyError(e, '归因失败')); } finally { setBusy(''); }
   };
   // deep-placement：沉淀审批在管理后台知识库管理（approve 接口 admin-only），
@@ -187,14 +175,14 @@ function DeepReviewCard() {
   const loadWeekly = async () => {
     setBusy('weekly');
     try {
-      const r = await deepFetch<{ markdown: string }>('/api/review/deep/weekly');
+      const r = await businessDeepFetch<{ markdown: string }>('/api/review/deep/weekly');
       setWeekly(r.markdown);
     } catch (e) { setError(friendlyError(e, '周报生成失败')); } finally { setBusy(''); }
   };
   const pushWeekly = async () => {
     setBusy('push');
     try {
-      const r = await deepFetch<{ pushed: boolean; status: string; note?: string }>('/api/review/deep/weekly/push', { method: 'POST' });
+      const r = await businessDeepFetch<{ pushed: boolean; status: string; note?: string }>('/api/review/deep/weekly/push', { method: 'POST' });
       setPushNote(r.pushed ? '周报已推送到已配置连接器' : `未推送：${r.status}${r.note ? `（${r.note}）` : ''}`);
     } catch (e) { setError(friendlyError(e, '推送失败')); } finally { setBusy(''); }
   };

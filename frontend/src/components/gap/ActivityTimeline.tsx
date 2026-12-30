@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatShopTime, friendlyError, gapApi, type ActivityEvent } from './gapApi';
+import { formatShopTime, friendlyError, gapApi, type ActivityEvent } from '../../api';
 
 const TARGETS = [
   { value: 'global', label: '全站最近操作' },

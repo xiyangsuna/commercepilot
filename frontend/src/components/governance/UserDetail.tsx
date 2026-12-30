@@ -5,7 +5,7 @@ import type { BackendUser } from '../../types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, DescriptionList, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard, fmtTime } from '../shared';
-import { friendlyError, govApi, type GovUserDetail } from './govApi';
+import { friendlyError, govApi, type GovUserDetail } from '../../api';
 
 const LOGIN_LABELS: Record<string, string> = {
   login_success: '登录成功', login_failed: '登录失败',

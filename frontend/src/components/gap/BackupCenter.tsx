@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { formatBytes, formatShopTime, friendlyError, gapApi, type BackupItem } from './gapApi';
+import { formatBytes, formatShopTime, friendlyError, gapApi, type BackupItem } from '../../api';
 
 const KIND_LABELS: Record<string, string> = {
   manual: '手动', scheduled: '定时', pre_restore: '恢复前副本',

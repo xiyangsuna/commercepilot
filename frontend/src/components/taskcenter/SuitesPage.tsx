@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState, ErrorState, FormField, LoadingState, SectionCard } from '../shared';
-import { LOOP_KIND_LABELS, tcDelete, tcGet, tcPatch, tcPost, type SkillItem, type Suite } from './api';
+import { LOOP_KIND_LABELS, tcDelete, tcGet, tcPatch, tcPost, type SkillItem, type Suite } from '../../api';
 
 interface SuiteForm {
   label: string; description: string; loop_kind: string;

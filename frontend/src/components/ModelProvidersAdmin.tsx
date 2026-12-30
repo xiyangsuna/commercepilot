@@ -19,12 +19,12 @@ import {
 import {
   modelProvidersApi, qoderPatConfigured, type CostsResponse, type PresetsResponse,
   type ProviderPreset, type StatusResponse, type TestResult,
-} from './modelProvidersApi';
+} from '../api';
 import ModelRoutingPanel, { ConnectionBadge, StreamTierBadge } from './ModelRoutingPanel';
 import {
   agentAdminApi, confirmConfigImpact, opsRunUrl, RUN_STATUS_LABELS,
   type ModelUsageResp,
-} from './admin/agentAdminApi';
+} from '../api';
 
 const SOURCE_LABELS: Record<string, string> = {
   env: '环境变量', stored: '页面保存', none: '未配置', bridge: '桥接启用', cli: '本机 CLI 登录',

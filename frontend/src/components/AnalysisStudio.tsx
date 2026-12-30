@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { CheckCircle2, ChevronDown, ChevronUp, Circle, ExternalLink, FlaskConical, Loader2, Play, Plus, RefreshCw, Search, ShoppingCart, Trash2, XCircle } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { api, subscribeAnalysisEvents, friendlyError, API_BASE, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { api, subscribeAnalysisEvents, friendlyError, statusFriendlyMessage } from '../api';
+import { analysisRawFetch, chainFetch, loopFetch } from '../api';
 import type { AnalysisEvidence, AnalysisResult, TraceEvent } from '../types';
 import { AGENT_LABELS, normalizeAnalysis } from '../types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -19,11 +20,7 @@ import { useLiveEvent } from '../live/hooks';
 const EXAMPLES = ['宠物智能喂食器现在入场晚不晚', '车载香氛跨境和国内哪个先做', '桌面静音加湿器国内做自有品牌值不值', '宠物除毛滚筒跨境测款预算怎么分'];
 
 // ---- 深度分析增强（deep-analysis）：组件内 fetch 封装（不改 api.ts）----
-const DEEP_BASE: string = API_BASE;
 
-async function deepFetch(path: string, init?: RequestInit): Promise<Response> {
-  return fetch(`${DEEP_BASE}${path}`, { credentials: 'include', ...init });
-}
 
 // ---- 六阶段深度链条（deep-analysis-chain）：组件内 fetch 封装（不改 api.ts）----
 interface ChainToolRef { name: string; description: string }
@@ -39,42 +36,8 @@ interface ChainConclusion { verdict: string; verdict_label: string; conclusion: 
 interface ChainRun { run_id: string; question: string; market: string; budget_cny: number; status: string; decision_type: string; keyword: string; understanding?: ChainUnderstanding | null; plan?: ChainPlan | null; stages: ChainStage[]; evidence: ChainEvidenceItem[]; tool_calls: ChainToolCall[]; findings: ChainFinding[]; critic_pairs: ChainPair[]; conclusion?: ChainConclusion | null; created_at?: string }
 interface ChainRunSummary { run_id: string; question: string; status: string; decision_type: string; keyword: string; verdict?: string | null; verdict_label?: string | null; created_at?: string }
 
-async function chainFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let resp: Response;
-  try {
-    resp = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...init });
-  } catch (error) {
-    console.warn('[analysis-chain] network error:', path, error);
-    throw new Error('网络连接不稳定，请检查网络后重试');
-  }
-  if (!resp.ok) {
-    let msg = '';
-    try {
-      const data = (await resp.json()) as { error?: { message?: string } };
-      msg = data.error?.message ?? '';
-    } catch { /* 非 JSON 响应走状态映射 */ }
-    if (!msg || !isUserFacingMessage(msg)) {
-      console.warn('[analysis-chain] error detail suppressed for user:', path, resp.status, msg);
-      msg = statusFriendlyMessage(resp.status);
-    }
-    throw new Error(msg.trim());
-  }
-  return (await resp.json()) as T;
-}
 
 // ---- 自主循环（deep2-loop）：组件内 fetch 封装（不改 api.ts）----
-async function loopFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const resp = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...init });
-  if (!resp.ok) {
-    let msg = '自主循环服务暂不可用，请稍后重试';
-    try {
-      const data = (await resp.json()) as { error?: { message?: string } };
-      if (data.error?.message) msg = data.error.message;
-    } catch { /* 非 JSON 响应走友好兜底 */ }
-    throw new Error(msg);
-  }
-  return (await resp.json()) as T;
-}
 
 const CHAIN_STAGE_ORDER = ['understand', 'plan', 'gather', 'experts', 'critic', 'synthesize'];
 const STANCE_LABELS: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'muted' }> = {
@@ -764,7 +727,7 @@ export default function AnalysisStudio({
   useEffect(() => {
     void (async () => {
       try {
-        const resp = await deepFetch('/api/analysis/deep/templates');
+        const resp = await analysisRawFetch('/api/analysis/deep/templates');
         if (!resp.ok) throw new Error(statusFriendlyMessage(resp.status));
         const data = (await resp.json()) as { templates: DeepTemplate[] };
         if (data.templates?.length) { setTemplates(data.templates); setTemplateSource('server'); }
@@ -779,8 +742,8 @@ export default function AnalysisStudio({
     void (async () => {
       try {
         const [chainResp, chartResp] = await Promise.all([
-          deepFetch(`/api/analysis/deep/${encodeURIComponent(result.id)}/evidence-chain`),
-          deepFetch(`/api/analysis/deep/${encodeURIComponent(result.id)}/sensitivity-chart`),
+          analysisRawFetch(`/api/analysis/deep/${encodeURIComponent(result.id)}/evidence-chain`),
+          analysisRawFetch(`/api/analysis/deep/${encodeURIComponent(result.id)}/sensitivity-chart`),
         ]);
         if (!chainResp.ok || !chartResp.ok) throw new Error('深度数据暂时不可用');
         const chainData = (await chainResp.json()) as { evidence_chain: EvidenceChain };
@@ -803,7 +766,7 @@ export default function AnalysisStudio({
     const tpl = templates.find((t) => t.id === templateId);
     if (!tpl) return;
     try {
-      const resp = await deepFetch(`/api/analysis/deep/templates/${encodeURIComponent(templateId)}/apply`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keyword: kw, market }) });
+      const resp = await analysisRawFetch(`/api/analysis/deep/templates/${encodeURIComponent(templateId)}/apply`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keyword: kw, market }) });
       if (!resp.ok) throw new Error(statusFriendlyMessage(resp.status));
       const applied = (await resp.json()) as AppliedTemplate;
       setAppliedTemplate(applied);
@@ -822,7 +785,7 @@ export default function AnalysisStudio({
     if (!result) return;
     setBusy(`export-${format}`);
     try {
-      const resp = await deepFetch(`/api/analysis/deep/${encodeURIComponent(result.id)}/export?format=${format}`);
+      const resp = await analysisRawFetch(`/api/analysis/deep/${encodeURIComponent(result.id)}/export?format=${format}`);
       if (!resp.ok) throw new Error(statusFriendlyMessage(resp.status));
       downloadBlob(await resp.blob(), `analysis-${result.id}.${format}`);
       toast.success(format === 'pdf' ? 'PDF 已导出（纯文本排版，内置 CJK 字体引用）' : '报告已导出');

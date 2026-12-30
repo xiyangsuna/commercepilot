@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { formatShopTime, friendlyError, gapApi, type ImportBatch, type ImportCommitResult, type ImportPreview } from './gapApi';
+import { formatShopTime, friendlyError, gapApi, type ImportBatch, type ImportCommitResult, type ImportPreview } from '../../api';
 
 const TARGETS = [
   { value: 'products', label: '商品建档' },

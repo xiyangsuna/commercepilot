@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable, EmptyState, ErrorState, FormField, LoadingState, MetricCard, PageShell, SectionCard, toast } from '../shared';
-import { downloadCsv, friendlyError, govApi, withConfirm, type QuotaItem, type UsageAgg } from './govApi';
+import { downloadCsv, friendlyError, govApi, withConfirm, type QuotaItem, type UsageAgg } from '../../api';
 
 type UsageResp = Awaited<ReturnType<typeof govApi.usage>>;
 

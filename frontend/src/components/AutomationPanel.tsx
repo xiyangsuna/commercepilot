@@ -3,7 +3,8 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { RefreshCw } from 'lucide-react';
 import type { AutomationLog, EvolutionProposal } from '../types';
 import { AUTOMATION_SWITCHES } from '../types';
-import { API_BASE, api, healthInfo, friendlyError, statusFriendlyMessage } from '../api';
+import { api, healthInfo, friendlyError } from '../api';
+import { automationFetch } from '../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -38,14 +39,6 @@ const EVAL_FLOOR_LABELS: Record<string, string> = {
   recall_at_5: '检索 Recall@5', citation_precision: '检索引用精确率', top1_hit_rate: '检索 Top1 命中率',
 };
 
-async function automationFetch<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, { credentials: 'include' });
-  if (!response.ok) {
-    console.warn('[automation] request failed', path, response.status);
-    throw new Error(statusFriendlyMessage(response.status));
-  }
-  return (await response.json()) as T;
-}
 
 export default function AutomationPanel() {
   const [logs, setLogs] = useState<AutomationLog[]>([]);

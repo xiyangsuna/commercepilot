@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { decideApproval, friendlyError, isVersionConflict } from '../../api';
 import type { AgentApproval, ApprovalDecision } from '../../types';
-import { createGrant } from './threadApi';
+import { createGrant } from '../../api';
 import { artifactText } from './ArtifactPreview';
 import SafeMarkdown from './SafeMarkdown';
 import { ApprovalStatusBadge, ExecutionStatusBadge, RiskBadge, artifactKindLabel, fmtDateTime, shortHash } from './statusMeta';

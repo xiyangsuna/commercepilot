@@ -19,9 +19,9 @@ import {
   effectiveModelOf, modelProvidersApi, qoderPatConfigured, resolveModelRouting, streamTierOf,
   type ModelRouteSelection, type PresetsResponse, type ProviderPreset,
   type ResolvedModelRouting, type StatusResponse,
-} from './modelProvidersApi';
+} from '../api';
 import { streamModeBadgeVariant, streamModeHint, streamModeLabel } from './streamMode';
-import { confirmConfigImpact } from './admin/agentAdminApi';
+import { confirmConfigImpact } from '../api';
 
 const SYSTEM_VALUE = '__system';
 const INHERIT_VALUE = '__inherit';

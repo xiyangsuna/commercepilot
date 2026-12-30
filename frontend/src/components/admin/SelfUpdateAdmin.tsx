@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Play, RefreshCw, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
-import { API_BASE } from '../../api';
+import { suFetch } from '../../api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,21 +38,6 @@ const CATEGORY_LABEL: Record<string, string> = {
   memory: '记忆系统', eval: '评测体系', ui_components: 'UI 组件',
 };
 
-async function suFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const resp = await fetch(`${API_BASE}${path}`, {
-    ...init, credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-  });
-  if (!resp.ok) {
-    let msg = '请求失败，请稍后重试';
-    try {
-      const data = (await resp.json()) as { error?: { message?: string } };
-      msg = data.error?.message ?? msg;
-    } catch { /* keep default */ }
-    throw new Error(msg);
-  }
-  return (await resp.json()) as T;
-}
 
 function riskBadge(risk?: string) {
   if (risk === 'low') return <Badge variant="success">{RISK_LABEL.low}</Badge>;

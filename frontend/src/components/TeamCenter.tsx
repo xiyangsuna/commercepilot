@@ -4,7 +4,8 @@ import {
   GitBranch, History, ListChecks, Pause, Play, Radio, RefreshCw, RotateCcw, StepBack,
   StepForward, Users, Wrench,
 } from 'lucide-react';
-import { API_BASE, api, friendlyError, isUserFacingMessage, statusFriendlyMessage } from '../api';
+import { api, friendlyError } from '../api';
+import { teamFetch, TeamFetchError } from '../api';
 import RunningTasks from './RunningTasks';
 import { AGENT_LABELS } from '../types';
 import type { RunListItem } from '../types';
@@ -116,45 +117,7 @@ function MigrationPanel({
 
 // ---------------- 组件内 fetch 封装（不改 api.ts） ----------------
 
-class TeamFetchError extends Error {
-  status?: number;
-  constructor(message: string, status?: number) {
-    super(message);
-    this.name = 'TeamFetchError';
-    this.status = status;
-  }
-}
 
-async function teamFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let resp: Response;
-  try {
-    resp = await fetch(`${API_BASE}${path}`, {
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-      ...init,
-    });
-  } catch (error) {
-    console.warn('[team] network error:', path, error);
-    throw new TeamFetchError('网络连接不稳定，请检查网络后重试');
-  }
-  if (!resp.ok) {
-    let msg = '';
-    try {
-      const data = (await resp.clone().json()) as { error?: { message?: string }; detail?: unknown; message?: unknown };
-      const candidate = data.error?.message ?? (typeof data.detail === 'string' ? data.detail : undefined) ?? (typeof data.message === 'string' ? data.message : undefined);
-      // 后端中文业务文案可直显；其余（英文/技术特征）走友好兜底（全站共用判定）。
-      if (candidate && isUserFacingMessage(candidate)) {
-        msg = candidate.trim();
-      } else {
-        console.warn('[team] error detail suppressed for user:', path, resp.status, candidate);
-      }
-    } catch {
-      console.warn('[team] non-json error response:', path, resp.status);
-    }
-    throw new TeamFetchError(msg || statusFriendlyMessage(resp.status), resp.status);
-  }
-  return (await resp.json()) as T;
-}
 
 const isNotReady = (error: unknown): boolean => error instanceof TeamFetchError && error.status === 404;
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, Flame, RefreshCw, Search, Target } from 'lucide-react';
 import type { Brand, Hotspot } from '../types';
-import { api, friendlyError, statusFriendlyMessage } from '../api';
+import { api, friendlyError } from '../api';
+import { hotspotDeepFetch } from '../api';
 import { actionableHotspots, hotspotAction, hotspotRelevance } from '../utils/hotspots';
 import BrandPanel from './BrandPanel';
 import HotspotList from './HotspotList';
@@ -14,19 +15,6 @@ import { useLiveEvent } from '../live/hooks';
 
 
 // ---- 模块 D 深度接口（组件内 fetch 封装，不改 api.ts） ----
-async function deepFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const { API_BASE } = await import('../api');
-  const res = await fetch(`${API_BASE}${path}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  });
-  if (!res.ok) {
-    console.warn('[hotspot-deep] request failed:', path, res.status);
-    throw new Error(statusFriendlyMessage(res.status));
-  }
-  return (await res.json()) as T;
-}
 
 interface ExplainedHotspot {
   topic: string; category?: string; heat: number; velocity: number;
@@ -44,7 +32,7 @@ function DeepHotspotPanel({ onSelection }: { onSelection: (keyword: string, mark
 
   const load = useCallback(async () => {
     try {
-      const r = await deepFetch<{ items: ExplainedHotspot[] }>('/api/hotspots/deep/explained?limit=6');
+      const r = await hotspotDeepFetch<{ items: ExplainedHotspot[] }>('/api/hotspots/deep/explained?limit=6');
       setItems(r.items);
     } catch { setNote('命中解释暂时不可用，不影响热点列表与选品带入。'); }
   }, []);
@@ -54,14 +42,14 @@ function DeepHotspotPanel({ onSelection }: { onSelection: (keyword: string, mark
     setBusy(`seed-${item.topic}`);
     try {
       const kw = item.analysis_params?.keyword ?? item.topic;
-      await deepFetch('/api/hotspots/deep/seed', { method: 'POST', body: JSON.stringify({ topic: item.topic, keyword: kw, market: item.analysis_params?.market ?? 'domestic', source: 'hotspot_brand', explanation: item.explanation?.summary ?? '' }) });
+      await hotspotDeepFetch('/api/hotspots/deep/seed', { method: 'POST', body: JSON.stringify({ topic: item.topic, keyword: kw, market: item.analysis_params?.market ?? 'domestic', source: 'hotspot_brand', explanation: item.explanation?.summary ?? '' }) });
       onSelection(kw, item.analysis_params?.market ?? 'domestic');
     } catch { onSelection(item.topic); } finally { setBusy(''); }
   };
   const genTopics = async (item: ExplainedHotspot) => {
     setBusy(`topics-${item.topic}`);
     try {
-      const r = await deepFetch<{ mode: string; mode_note: string; topics: TopicItem[] }>('/api/hotspots/deep/topics', { method: 'POST', body: JSON.stringify({ topic: item.topic, category: item.category ?? '', heat: item.heat, velocity: item.velocity }) });
+      const r = await hotspotDeepFetch<{ mode: string; mode_note: string; topics: TopicItem[] }>('/api/hotspots/deep/topics', { method: 'POST', body: JSON.stringify({ topic: item.topic, category: item.category ?? '', heat: item.heat, velocity: item.velocity }) });
       setTopics((prev) => ({ ...prev, [item.topic]: r.topics }));
       setTopicMode(r.mode_note);
     } catch { setNote('选题生成失败'); } finally { setBusy(''); }
@@ -69,7 +57,7 @@ function DeepHotspotPanel({ onSelection }: { onSelection: (keyword: string, mark
   const act = async (item: ExplainedHotspot, action: string) => {
     setBusy(`${action}-${item.topic}`);
     try {
-      await deepFetch('/api/hotspots/deep/card-action', { method: 'POST', body: JSON.stringify({ action, topic: item.topic, keyword: item.analysis_params?.keyword ?? item.topic, source: 'hotspot_brand' }) });
+      await hotspotDeepFetch('/api/hotspots/deep/card-action', { method: 'POST', body: JSON.stringify({ action, topic: item.topic, keyword: item.analysis_params?.keyword ?? item.topic, source: 'hotspot_brand' }) });
       setNote(action === 'ignore' ? `已忽略「${item.topic}」` : `已把「${item.analysis_params?.keyword ?? item.topic}」加入 watchlist`);
       if (action === 'ignore') setItems((prev) => prev.filter((x) => x.topic !== item.topic));
     } catch { setNote('动作记录失败'); } finally { setBusy(''); }

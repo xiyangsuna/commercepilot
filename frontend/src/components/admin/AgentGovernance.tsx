@@ -30,7 +30,7 @@ import {
   type GrantsGovernanceResp, type McpExposureGovernance,
   type ThreadGovernanceDetail, type ThreadGovernanceListResp,
   type TwoTierGovernance, type TwoTierTestResp,
-} from './agentAdminApi';
+} from '../../api';
 
 export type GovernanceTab = 'threads' | 'grants' | 'two-tier' | 'crawl4ai'
   | 'browser' | 'freefall' | 'mcp' | 'resilience' | 'tool-health';

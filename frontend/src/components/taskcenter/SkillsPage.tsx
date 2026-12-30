@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyState, ErrorState, FormField, LoadingState, SectionCard, fmtTime } from '../shared';
-import { tcGet, tcPost, type SkillImport, type SkillItem } from './api';
+import { tcGet, tcPost, type SkillImport, type SkillItem } from '../../api';
 
 interface TrialResult {
   skill: string; source?: string; passed: number; total: number; skipped?: number;

@@ -3,8 +3,8 @@ import { PlugZap, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard, fmtTime } from '../shared';
-import { friendlyError, govApi } from './govApi';
-import { agentAdminApi, type ConnectorRefItem } from '../admin/agentAdminApi';
+import { friendlyError, govApi } from '../../api';
+import { agentAdminApi, type ConnectorRefItem } from '../../api';
 
 const STATUS_LABELS: Record<string, { label: string; variant: 'success' | 'warning' | 'danger' | 'muted' }> = {
   connected: { label: '已连接', variant: 'success' },
