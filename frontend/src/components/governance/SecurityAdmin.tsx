@@ -77,7 +77,7 @@ export default function SecurityAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="SECURITY" subtitle="登录锁定、密码策略、会话超时、IP 白名单、异常登录告警与敏感操作二次确认。"
       title="安全管控"
       description="登录锁定、密码策略、会话超时、IP 白名单、异常登录告警与敏感操作二次确认。"
       breadcrumb={['CommercePilot', '管理后台', '组织与安全', '安全管控']}
@@ -85,9 +85,9 @@ export default function SecurityAdmin() {
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
     >
       {loading ? <LoadingState label="正在加载安全策略…" /> : error || !policy || !resp ? <ErrorState text={error || '加载失败'} onRetry={() => void load()} /> : (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid gap-6 xl:grid-cols-3">
           <SectionCard title="安全策略" description={resp.is_default ? '当前为系统默认值（待确认），保存后生效' : `最近由 ${resp.updated_by ?? '管理员'} 更新`} className="xl:col-span-2">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-6 sm:grid-cols-2">
               {numField('login_fail_limit', '登录失败锁定阈值（次）')}
               {numField('login_lock_seconds', '锁定时长（秒）')}
               {numField('password_min_length', '密码最小长度')}

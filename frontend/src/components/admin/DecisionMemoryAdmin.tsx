@@ -189,7 +189,7 @@ export default function DecisionMemoryAdmin() {
     }, dryRun ? 'owner 迁移预览已生成（未落库）' : 'owner 键迁移已执行，双读校验见报告');
 
   return (
-    <PageShell
+    <PageShell kicker="DECISION MEMORY" subtitle="决策记忆闭环治理：审批通过的写决策全登记，观察窗口到期按经营数据回填验证；已验证且未过期的经验才供后续任务反哺，证伪与过期经验零注入。记忆为上下文非证据。"
       title="决策与记忆"
       description="决策记忆闭环治理：审批通过的写决策全登记，观察窗口到期按经营数据回填验证；已验证且未过期的经验才供后续任务反哺，证伪与过期经验零注入。记忆为上下文非证据。"
       breadcrumb={['管理后台', 'AI 管理', '决策与记忆']}
@@ -219,7 +219,7 @@ export default function DecisionMemoryAdmin() {
       )}
 
       {stats && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <MetricCard title="决策登记率" value={stats.registration_rate != null
             ? `${Math.round(stats.registration_rate * 100)}%` : '暂无批准'}
             hint={`已登记 ${stats.registered_decisions} / 已批准审批 ${stats.approved_approvals}`} />
@@ -233,7 +233,7 @@ export default function DecisionMemoryAdmin() {
       )}
       {stats && <p className="text-xs text-muted-foreground">{stats.note}</p>}
       {stats && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 bx-card px-4 py-2.5 text-sm">
           <span className="font-medium">决策状态分布</span>
           {(['待观察', '已验证', '已证伪', '已过期'] as const).map((label) => (
             <Badge key={label} variant={label === '已验证' ? 'success'
@@ -316,7 +316,7 @@ export default function DecisionMemoryAdmin() {
                     )}
                   </p>
                   {d.actual_result && (
-                    <div className="rounded-lg border p-3">
+                    <div className="bx-card p-5">
                       <p className="font-medium">实际结果
                         {d.actual_result.data_status === 'connected' && '（销售记录聚合）'}
                         {d.actual_result.data_status === 'manual' && '（人工录入）'}
@@ -340,7 +340,7 @@ export default function DecisionMemoryAdmin() {
                       {(d.actual_result.checks ?? []).map((ch) => (
                         <p key={ch.metric} className="mt-1 flex items-center gap-1.5">
                           {ch.passed
-                            ? <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                            ? <CheckCircle2 className="h-4 w-4 text-success" />
                             : <XCircle className="h-4 w-4 text-destructive" />}
                           {ch.metric}对账：预期 {ch.expected}，实际 {ch.actual}
                           （{ch.basis}）→ {ch.passed ? '达标' : '未达标'}
@@ -351,7 +351,7 @@ export default function DecisionMemoryAdmin() {
                   {d.lesson && <p><span className="text-muted-foreground">经验教训：</span>{d.lesson}</p>}
 
                   {editing === d.decision_id ? (
-                    <div className="space-y-2 rounded-lg border p-3">
+                    <div className="space-y-2 bx-card p-5">
                       <label className="block text-xs text-muted-foreground">假设（纠正）
                         <Input value={editHypothesis} onChange={(e) => setEditHypothesis(e.target.value)} />
                       </label>
@@ -491,7 +491,7 @@ export default function DecisionMemoryAdmin() {
         ) : (
           <div className="space-y-3">
             {injections.map((inj) => (
-              <Card key={inj.injection_id} className="bg-white">
+              <Card key={inj.injection_id} className="bg-card">
                 <CardContent className="space-y-2 py-4 text-sm">
                   <p className="flex flex-wrap items-center gap-2">
                     <Badge variant="info">注入 {inj.count} 条经验</Badge>
@@ -530,7 +530,7 @@ export default function DecisionMemoryAdmin() {
       )}
 
       {tab === 'owner' && (
-        <Card className="bg-white">
+        <Card className="bg-card">
           <CardHeader className="pb-2">
             <CardTitle className="text-base">owner 键统一（users.id）</CardTitle>
             <CardDescription>
@@ -554,7 +554,7 @@ export default function DecisionMemoryAdmin() {
               </Button>
             </div>
             {ownerReport && (
-              <div className="space-y-2 rounded-lg border bg-white p-3">
+              <div className="space-y-2 bx-card p-5">
                 <p>
                   {ownerReport.dry_run ? '预览' : '已执行'}：待改写/已改写{' '}
                   <strong>{ownerReport.rewritten ?? ownerReport.total_to_rewrite}</strong> 行

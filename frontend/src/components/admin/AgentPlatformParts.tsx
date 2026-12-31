@@ -174,7 +174,7 @@ function TryResultView({ result }: { result: Record<string, unknown> | null }) {
     : status === 'failed' ? '试运行失败（真实执行结果）'
       : status === 'needs_config' ? '待配置（未冒充执行成功）' : `状态：${status}`;
   return (
-    <div className="space-y-2 rounded-lg border p-3">
+    <div className="space-y-2 bx-card p-5">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={status === 'ok' ? 'success' : status === 'failed' ? 'destructive' : 'warning'}>{label}</Badge>
         {executed === false && <Badge variant="muted">未执行</Badge>}
@@ -345,7 +345,7 @@ export function McpTab() {
   const items = servers.data?.items ?? [];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <SectionCard title="MCP 服务器列表" description="点行进详情：工具清单含 schema/权限域/幂等/审计标记与工具级开关，详情内可单工具试调用">
         <ListToolbar q={q} setQ={setQ} status={status} setStatus={setStatus} total={servers.data?.total ?? items.length}
           onRefresh={() => void servers.reload()} placeholder="搜索服务器名称/id"
@@ -370,7 +370,7 @@ export function McpTab() {
         />
       </SectionCard>
       <SectionCard title="添加自定义 MCP 服务器" description="密钥只保存 env 变量名；新添加服务器的工具默认停用，保存后在详情中逐项启用">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2">
           <FormField label="名称"><Input value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })} placeholder="如：我的数据 MCP" /></FormField>
           <FormField label="传输方式">
             <Select value={custom.transport} onValueChange={(v) => setCustom({ ...custom, transport: v })}>
@@ -612,7 +612,7 @@ export function SkillsTab() {
                 <span>
                   {u.total_refs > 0 ? `${u.total_refs} 次引用（${versions}）` : '暂无运行引用'}
                   {skillUsage.data && !skillUsage.data.pin_enabled && (
-                    <span className="block text-xs text-amber-600">pin 未启用</span>)}
+                    <span className="block text-xs text-warning-foreground-deep">pin 未启用</span>)}
                 </span>);
             } },
             { id: 'test_result', header: '测试结果', cell: ({ row }) => {
@@ -733,7 +733,7 @@ export function SkillsTab() {
               </FormField>
               <Button size="sm" variant="outline" onClick={() => void runCustom()} disabled={trying || !tryInput.trim()}>用样例输入试运行</Button>
               {tryResult && (
-                <div className="space-y-2 rounded-lg border p-3">
+                <div className="space-y-2 bx-card p-5">
                   <p className="text-sm">通过 {text(tryResult.passed)}/{text(tryResult.total)}（通过率 {percent(typeof tryResult.pass_rate === 'number' ? tryResult.pass_rate : 0)}）</p>
                   <p className="flex items-start gap-1 text-xs leading-5 text-muted-foreground">
                     <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />{detail.policy_note}
@@ -1153,7 +1153,7 @@ export function ToolsTab() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-4">
         <MetricCard title="工具总数" value={items.length} hint="内置 API / 连接器 MCP / 国内 MCP" icon={<Wrench />} />
         <MetricCard title="真实调用次数" value={totalCalls} hint="来自 tool_audit 审计记录" />
         <MetricCard title="健康工具" value={items.filter((t) => t.health === 'healthy').length} tone="success" hint="错误率 ≤50% 且有调用记录" />
@@ -1411,7 +1411,7 @@ export function PromptsTab() {
         />
       </SectionCard>
       <SectionCard title="新建模板" description="变量用 {{变量名}} 占位，保存时自动提取">
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-3">
           <FormField label="模板 id" hint="可留空自动生成"><Input value={createForm.id} onChange={(e) => setCreateForm({ ...createForm, id: e.target.value })} /></FormField>
           <FormField label="场景"><Input value={createForm.scene} onChange={(e) => setCreateForm({ ...createForm, scene: e.target.value })} placeholder="selection / support / hotspot…" /></FormField>
           <FormField label="名称"><Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} /></FormField>
@@ -1433,7 +1433,7 @@ export function PromptsTab() {
               { label: '最近更新', value: `${fmtTime(detail.prompt.updated_at)} · ${detail.prompt.updated_by ?? '-'}` },
             ]} />
             <DrawerSection title="编辑模板（保存后版本 +1，旧版本入历史）">
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-5 md:grid-cols-2">
                 <FormField label="场景"><Input value={form.scene} onChange={(e) => setForm({ ...form, scene: e.target.value })} /></FormField>
                 <FormField label="名称"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></FormField>
               </div>
@@ -1446,7 +1446,7 @@ export function PromptsTab() {
               <p className="flex items-start gap-1 text-xs leading-5 text-muted-foreground">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />{detail.policy_note}
               </p>
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-5 md:grid-cols-2">
                 {detail.prompt.variables.map((v) => (
                   <FormField key={v} label={v}>
                     <Input value={vars[v] ?? ''} onChange={(e) => setVars({ ...vars, [v]: e.target.value })} />
@@ -1626,7 +1626,7 @@ export function WorkflowsTab() {
             </DrawerSection>
             <DrawerSection title="手动触发">
               {detail.workflow.id === 'selection-pipeline' && (
-                <div className="grid gap-3 md:grid-cols-3">
+                <div className="grid gap-5 md:grid-cols-3">
                   <FormField label="品类/关键词"><Input value={params.category} onChange={(e) => setParams({ ...params, category: e.target.value })} placeholder="如：宠物用品" /></FormField>
                   <FormField label="市场">
                     <Select value={params.market} onValueChange={(v) => setParams({ ...params, market: v })}>
@@ -1696,7 +1696,7 @@ export function UsageTab() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-4">
         <MetricCard title="LLM 调用" value={t.llm_calls} hint="llm_usage 台账记录数" icon={<Gauge />} />
         <MetricCard title="Token（入/出）" value={`${t.tokens_in} / ${t.tokens_out}`} hint="台账累计" />
         <MetricCard title="费用" value={`¥${t.cost_cny.toFixed(4)}`} hint={`USD ${t.cost_usd.toFixed(4)}`} />
@@ -1796,7 +1796,7 @@ export function ConfigTab({ onJumpTab }: { onJumpTab: (tab: string) => void }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-3">
         <MetricCard title="配置项" value={config.data?.total ?? items.length} hint="LLM/数据源/渠道/MCP" icon={<Settings2 />} />
         <MetricCard title="待配置" value={config.data?.needs_config_count ?? missing} tone="warning" hint="未配置项的影响见列表" />
         <MetricCard title="已配置" value={(config.data?.total ?? items.length) - (config.data?.needs_config_count ?? missing)} tone="success" hint="状态来自真实 env 核查" />

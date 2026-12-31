@@ -48,7 +48,7 @@ export default function ChannelSwitcher() {
       <select
         value={value}
         onChange={(e) => change(e.target.value)}
-        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+        className="h-9 rounded-xl border border-input bg-background px-2.5 text-sm"
         aria-label="店铺渠道切换"
       >
         {channels.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}

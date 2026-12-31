@@ -334,8 +334,8 @@ export default function GlobalSearch({ onNavigate, onSelection, onAnalysis, mark
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-3 pt-[8vh] sm:pt-[12vh]" role="dialog" aria-modal="true" aria-label="全局搜索" onClick={close}>
-          <div className="w-full max-w-xl overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center gap-2 border-b px-3">
+          <div className="w-full max-w-xl overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center gap-2 border-b px-4">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <Input
                 ref={inputRef}
@@ -355,7 +355,7 @@ export default function GlobalSearch({ onNavigate, onSelection, onAnalysis, mark
               </Button>
             </div>
 
-            <div ref={listRef} className="max-h-[55vh] overflow-y-auto p-2">
+            <div ref={listRef} className="max-h-[55vh] overflow-y-auto p-3">
               {loading && !loaded ? (
                 <div className="space-y-3 p-2" role="status" aria-label="正在加载搜索数据">
                   <Skeleton className="h-4 w-24" />
@@ -381,7 +381,7 @@ export default function GlobalSearch({ onNavigate, onSelection, onAnalysis, mark
                             key={item.id}
                             type="button"
                             data-search-index={index}
-                            className={cn('flex w-full items-start justify-between gap-3 rounded-md px-2 py-2 text-left', active ? 'bg-accent text-accent-foreground' : 'hover:bg-muted/70')}
+                            className={cn('flex w-full items-start justify-between gap-3 rounded-xl px-3 py-2.5 text-left', active ? 'bg-accent text-accent-foreground' : 'hover:bg-muted/70')}
                             onMouseEnter={() => setActiveIndex(index)}
                             onClick={() => item.activate()}
                           >
@@ -411,7 +411,7 @@ export default function GlobalSearch({ onNavigate, onSelection, onAnalysis, mark
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
               <span>↑↓ 选择</span>
               <span className="inline-flex items-center gap-1"><CornerDownLeft className="h-3.5 w-3.5" /> 打开</span>
               <span>Esc 关闭</span>

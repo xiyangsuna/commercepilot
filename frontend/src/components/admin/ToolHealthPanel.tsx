@@ -152,8 +152,8 @@ export function ToolHealthPanel() {
   const reportByTool = new Map((lastReport?.results ?? []).map((r) => [r.tool, r]));
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-8">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           title="工具总数"
           value={total}
@@ -212,7 +212,7 @@ export function ToolHealthPanel() {
         </div>
 
         {lastReport && (
-          <p className="mb-3 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900/80" role="status">
+          <p className="mb-3 rounded-md bg-info-subtle px-4 py-3 text-sm text-accent-foreground" role="status">
             最近一轮冒烟（{fmtTime(lastReport.finished_at)}）：健康 {lastReport.healthy}/{lastReport.total}
             {lastReport.healthy_rate != null ? ` · 健康率 ${percent(lastReport.healthy_rate)}` : ''}
             {Object.entries(lastReport.summary).map(([k, v]) => ` · ${STATUS_LABELS[k] ?? k} ${v}`).join('')}
@@ -265,7 +265,7 @@ export function ToolHealthPanel() {
               {
                 id: 'consec', header: '连续失败', size: 90,
                 cell: ({ row }) => row.original.consecutive_failures >= 3
-                  ? <span className="font-semibold text-red-600">{row.original.consecutive_failures}</span>
+                  ? <span className="font-semibold text-danger-foreground-deep">{row.original.consecutive_failures}</span>
                   : row.original.consecutive_failures,
               },
               {
@@ -311,7 +311,7 @@ export function ToolHealthPanel() {
           if (!tool) return null;
           const report = reportByTool.get(tool.name);
           return (
-            <div className="mt-3 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm">
+            <div className="mt-3 rounded-2xl border bg-muted/30 px-4 py-3 text-sm">
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 <HeartPulse className="h-4 w-4" aria-hidden />{tool.name}
                 {healthBadge(tool.health)}

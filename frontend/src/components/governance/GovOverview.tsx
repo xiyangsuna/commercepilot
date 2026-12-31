@@ -31,8 +31,8 @@ export function GovMetricsStrip({ onNavigate }: { onNavigate: (route: string) =>
   ];
 
   return (
-    <div className="mb-4 space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="mb-8 space-y-8">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="用户数" value={`${m.active_user_count}/${m.user_count}`} hint="启用 / 全部账号" icon={<Users className="h-4 w-4" />} onClick={() => onNavigate('users')} actionLabel="看用户" />
         <MetricCard title="今日模型调用" value={m.today_calls} hint={`今日 Token ${m.today_tokens}`} icon={<PhoneCall className="h-4 w-4" />} onClick={() => onNavigate('gov-usage')} actionLabel="看用量" />
         <MetricCard title="今日用量成本" value={`¥${m.today_cost_cny.toFixed(2)}`} hint={`本月 ¥${m.month_cost_cny.toFixed(2)} · 调用 ${m.month_calls}`} icon={<Coins className="h-4 w-4" />} onClick={() => onNavigate('gov-usage')} actionLabel="看配额" />

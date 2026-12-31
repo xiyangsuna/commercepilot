@@ -88,14 +88,14 @@ export default function AgentEntry({ route, onOpenRun, context }: {
     <>
       <button
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="gradient-primary fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg transition-transform hover:scale-105 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         aria-label="打开 Agent 页面助手"
         aria-expanded={open}
       >
         {open ? <X /> : <Bot />}
       </button>
       {open && (
-        <div className="fixed bottom-20 right-5 z-40 w-[360px] max-w-[calc(100vw-2.5rem)] rounded-xl border bg-popover p-4 shadow-xl" role="dialog" aria-label="Agent 页面助手">
+        <div className="fixed bottom-20 right-5 z-40 w-[360px] max-w-[calc(100vw-2.5rem)] rounded-2xl border bg-popover p-5 shadow-xl" role="dialog" aria-label="Agent 页面助手">
           <div className="flex items-center justify-between">
             <p className="font-medium">交给 Agent</p>
             <Badge variant="secondary">{label}上下文</Badge>

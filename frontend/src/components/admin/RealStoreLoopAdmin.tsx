@@ -55,10 +55,10 @@ export function RealStoreLoopAdmin() {
     v === null || v === undefined ? '样本不足' : `${Math.round(v * 100)}%`;
 
   return (
-    <div className="bg-white">
+    <div className="bg-card">
       <SectionCard title="真实店铺最小闭环（链路 A · 默认·待确认阈值）">
         {dash ? (
-          <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-5 text-sm md:grid-cols-4">
             <div>草稿任务<br /><strong>{dash.draft_tasks}</strong> / {String(dash.thresholds.draft_tasks_min)}</div>
             <div>实际使用<br /><strong>{dash.used_tasks}</strong> / {String(dash.thresholds.used_min)}</div>
             <div>直接+小改<br /><strong>{pct(dash.direct_minor_rate)}</strong>（物料 {pct(dash.direct_minor_rate_by_surface.listing)} · 客服 {pct(dash.direct_minor_rate_by_surface.support)}）</div>
@@ -69,7 +69,7 @@ export function RealStoreLoopAdmin() {
           </div>
         ) : null}
         {dash?.protocol && (
-          <div className="mt-3 rounded border bg-white p-3 text-sm">
+          <div className="mt-3 bx-card p-5 text-sm">
             <strong>冻结协议（首样本前置门禁）</strong>
             <p className="text-muted-foreground">{dash.protocol.sample_definition}；草稿与事前预测登记即锁定；无落点证据不计真实使用。</p>
             <p>观察窗：{dash.protocol.window_started
@@ -89,28 +89,28 @@ export function RealStoreLoopAdmin() {
         {notice && <p className="mt-3 text-sm">{notice}</p>}
 
         <div className="mt-4 grid gap-2 md:grid-cols-2">
-          <select className="rounded border bg-white p-2 text-sm" value={form.surface}
+          <select className="rounded-xl border bg-card px-3 py-2 text-sm" value={form.surface}
             onChange={(e) => setForm({ ...form, surface: e.target.value })}>
             <option value="listing">上架物料面</option>
             <option value="support">客服面</option>
           </select>
-          <select className="rounded border bg-white p-2 text-sm" value={form.task_type}
+          <select className="rounded-xl border bg-card px-3 py-2 text-sm" value={form.task_type}
             onChange={(e) => setForm({ ...form, task_type: e.target.value })}>
             {['title', 'description', 'announcement', 'faq', 'aftersale_template',
               'support_reply', 'price_advice', 'stock_advice', 'other'].map((t) =>
               <option key={t} value={t}>{t}</option>)}
           </select>
-          <input className="rounded border bg-white p-2 text-sm" placeholder="任务标题"
+          <input className="rounded-xl border bg-card px-3 py-2 text-sm" placeholder="任务标题"
             value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          <input className="rounded border bg-white p-2 text-sm" placeholder="商品（可选）"
+          <input className="rounded-xl border bg-card px-3 py-2 text-sm" placeholder="商品（可选）"
             value={form.product} onChange={(e) => setForm({ ...form, product: e.target.value })} />
-          <textarea className="rounded border bg-white p-2 text-sm" placeholder="发布前现行文案快照（回滚依据）"
+          <textarea className="rounded-xl border bg-card px-3 py-2 text-sm" placeholder="发布前现行文案快照（回滚依据）"
             value={form.baseline_snapshot}
             onChange={(e) => setForm({ ...form, baseline_snapshot: e.target.value })} />
-          <textarea className="rounded border bg-white p-2 text-sm" placeholder="草稿文本（敏感词词检）"
+          <textarea className="rounded-xl border bg-card px-3 py-2 text-sm" placeholder="草稿文本（敏感词词检）"
             value={form.draft_text}
             onChange={(e) => setForm({ ...form, draft_text: e.target.value })} />
-          <input className="rounded border bg-white p-2 text-sm" placeholder="自己写大概分钟数（预登记基线）"
+          <input className="rounded-xl border bg-card px-3 py-2 text-sm" placeholder="自己写大概分钟数（预登记基线）"
             value={form.baseline_minutes}
             onChange={(e) => setForm({ ...form, baseline_minutes: e.target.value })} />
           <Button onClick={() => act(() => api.realStoreRegister({
@@ -124,7 +124,7 @@ export function RealStoreLoopAdmin() {
           {tasks.length === 0 && <EmptyState title="暂无真实草稿样本"
             description="登记第一条真实草稿后，这里逐条核对审批、使用与回填；不造假样本。" />}
           {tasks.map((t) => (
-            <div key={t.task_id} className="rounded border bg-white p-3 text-sm">
+            <div key={t.task_id} className="bx-card p-5 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <strong>{t.title}</strong>
                 <Badge>{t.surface === 'listing' ? '上架物料' : '客服'}</Badge>
@@ -136,7 +136,7 @@ export function RealStoreLoopAdmin() {
               {t.baseline_snapshot && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">发布前快照：{t.baseline_snapshot}</p>}
               {t.status === 'draft' && (
                 <div className="mt-2 flex gap-2">
-                  <input className="flex-1 rounded border bg-white p-2"
+                  <input className="flex-1 rounded border bg-card p-2"
                     placeholder="批准定稿（默认同草稿）"
                     value={finals[t.task_id] ?? t.draft_text}
                     onChange={(e) => setFinals({ ...finals, [t.task_id]: e.target.value })} />
@@ -151,11 +151,11 @@ export function RealStoreLoopAdmin() {
               )}
               {t.status === 'approved' && (
                 <div className="mt-2 flex gap-2">
-                  <input className="flex-1 rounded border bg-white p-2"
+                  <input className="flex-1 rounded border bg-card p-2"
                     placeholder="实际使用落点（商品页/公告/咨询）"
                     value={locations[t.task_id] ?? ''}
                     onChange={(e) => setLocations({ ...locations, [t.task_id]: e.target.value })} />
-                  <input className="flex-1 rounded border bg-white p-2"
+                  <input className="flex-1 rounded border bg-card p-2"
                     placeholder="落点证据：平台|商品或消息ID或链接（如 链动小铺|商品ID）"
                     value={evidence[t.task_id] ?? ''}
                     onChange={(e) => setEvidence({ ...evidence, [t.task_id]: e.target.value })} />
@@ -169,7 +169,7 @@ export function RealStoreLoopAdmin() {
               )}
               {t.status === 'draft' && (
                 <div className="mt-2 flex gap-2">
-                  <input className="flex-1 rounded border bg-white p-2"
+                  <input className="flex-1 rounded border bg-card p-2"
                     placeholder="跳过原因（必填，计入披露防挑样本）"
                     value={skipReasons[t.task_id] ?? ''}
                     onChange={(e) => setSkipReasons({ ...skipReasons, [t.task_id]: e.target.value })} />
@@ -181,7 +181,7 @@ export function RealStoreLoopAdmin() {
               {t.skip_reason && <p className="mt-1 text-muted-foreground">跳过原因：{t.skip_reason}</p>}
               {(t.status === 'used' || t.status === 'backfilled') && (
                 <div className="mt-2 flex gap-2">
-                  <input className="flex-1 rounded border bg-white p-2"
+                  <input className="flex-1 rounded border bg-card p-2"
                     placeholder="D+7/D+14 回填说明（咨询/订单/售后，无结果写原因）"
                     value={notes[t.task_id] ?? ''}
                     onChange={(e) => setNotes({ ...notes, [t.task_id]: e.target.value })} />

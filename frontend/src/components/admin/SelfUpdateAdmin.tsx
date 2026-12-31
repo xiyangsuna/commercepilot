@@ -108,7 +108,7 @@ export default function SelfUpdateAdmin() {
   if (error) return <ErrorState text={error} onRetry={() => void load()} />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <Card>
         <CardHeader>
           <CardTitle>自我更新 · GitHub 工具侦察与集成流水线</CardTitle>
@@ -205,7 +205,7 @@ export default function SelfUpdateAdmin() {
         <CardContent className="space-y-3">
           {proposals.length === 0 ? <EmptyState text="暂无提案。跑一轮侦察后，达标候选会自动生成提案卡并进入沙箱。" /> :
             proposals.map((p) => (
-              <div key={p.id} className="rounded-lg border p-3 space-y-2">
+              <div key={p.id} className="bx-card p-5 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-sm font-semibold">{p.repo_full_name}</span>
                   <Badge variant="info">{p.card.category_label ?? p.category}</Badge>
@@ -276,7 +276,7 @@ export default function SelfUpdateAdmin() {
           {integrations.length === 0 ? <EmptyState text="暂无集成记录。" /> : (
             <div className="space-y-2">
               {integrations.map((r) => (
-                <div key={r.id} className="rounded-lg border p-3 text-sm space-y-1">
+                <div key={r.id} className="bx-card p-5 text-sm space-y-1">
                   <div className="flex flex-wrap gap-2">
                     <span className="font-mono font-semibold">{r.repo_full_name}</span>
                     <Badge variant={r.status === 'integrated' ? 'success' : 'destructive'}>

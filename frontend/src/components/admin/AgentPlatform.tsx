@@ -26,7 +26,7 @@ export function AgentPlatform() {
   ], []);
 
   return (
-    <PageShell
+    <PageShell kicker="AGENT PLATFORM" subtitle="六模块统一三段式：列表筛选 → 详情抽屉看完整 schema/配置/日志 → 抽屉内试运行看真实结果（与正式运行同策略）。另有用量归集与配置状态中心。"
       title="Agent 平台"
       description="六模块统一三段式：列表筛选 → 详情抽屉看完整 schema/配置/日志 → 抽屉内试运行看真实结果（与正式运行同策略）。另有用量归集与配置状态中心。"
       breadcrumb={['管理后台', 'Agent 平台']}

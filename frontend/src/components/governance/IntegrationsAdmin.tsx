@@ -74,7 +74,7 @@ export default function IntegrationsAdmin({ onNavigate }: { onNavigate: (route: 
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="INTEGRATIONS" subtitle="平台统一入口：数据源、通知连接器与电商/协作平台适配器的状态、配置与同步记录。"
       title="集成管理"
       description="平台统一入口：数据源、通知连接器与电商/协作平台适配器的状态、配置与同步记录。"
       breadcrumb={['CommercePilot', '管理后台', '开放与集成', '集成管理']}
@@ -83,7 +83,7 @@ export default function IntegrationsAdmin({ onNavigate }: { onNavigate: (route: 
     >
       {loading ? <LoadingState label="正在加载集成状态…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
-          <div className="mb-4 grid gap-4 sm:grid-cols-3">
+          <div className="mb-4 grid gap-6 sm:grid-cols-3">
             <MetricCard title="平台总数" value={items.length} hint="数据源 + 连接器 + 适配器" icon={<PlugZap className="h-4 w-4" />} />
             <MetricCard title="已连接/可用" value={connected} hint={`待接入 ${items.length - connected}`} tone={connected ? 'success' : 'warning'} />
             <MetricCard title="配置入口" value="数据源与连接器" hint="密钥与连接器在此统一配置" onClick={() => onNavigate('sources')} actionLabel="去配置" />

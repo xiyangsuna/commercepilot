@@ -173,17 +173,17 @@ export default function AskAgentDrawer({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex w-[430px] max-w-[94vw] flex-col p-0">
-        <SheetHeader className="border-b px-4 py-3 text-left">
-          <SheetTitle className="flex items-center gap-2 text-[15px]"><Sparkles className="h-4 w-4" /> 问 Agent</SheetTitle>
+        <SheetHeader className="border-b px-5 py-4 text-left">
+          <SheetTitle className="flex items-center gap-2.5 text-card-title"><span className="bx-icon-tile h-9 w-9"><Sparkles className="h-4 w-4" /></span> 问 Agent</SheetTitle>
           <SheetDescription className="text-xs leading-5">
             随问随答与本页起草都在这里；写动作只落草稿、去审批中心批准。
             {contextLabel ? ` 当前页面：${contextLabel}。` : ''}
           </SheetDescription>
         </SheetHeader>
 
-        <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
+        <div ref={scrollRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
           {turns.length === 0 && (
-            <div className="rounded-lg border border-dashed p-4 text-sm">
+            <div className="rounded-2xl border border-dashed p-5 text-sm">
               <p className="font-medium">想让 Agent 帮你处理什么？</p>
               <p className="mt-1 leading-6 text-muted-foreground">
                 可以问经营问题、让它基于当前页面数据起草，或从模块页点「让 Agent 处理本页」带上下文提问。
@@ -193,8 +193,8 @@ export default function AskAgentDrawer({
           )}
           {turns.map((t) => (
             <div key={t.id} className="space-y-2">
-              <div className="ml-8 rounded-lg rounded-tr-sm bg-primary px-3 py-2 text-sm leading-6 text-primary-foreground">{t.question}</div>
-              <div className="mr-2 rounded-lg rounded-tl-sm border bg-card px-3 py-2.5 text-sm">
+              <div className="gradient-primary ml-8 rounded-2xl rounded-tr-md px-4 py-2.5 text-sm leading-6 text-white">{t.question}</div>
+              <div className="mr-2 rounded-2xl rounded-tl-md border bg-card px-4 py-3 text-sm shadow-xs">
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground" role="status">
                   {(t.status === 'sending' || t.status === 'running') && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {STATUS_TEXT[t.status]}
@@ -218,7 +218,7 @@ export default function AskAgentDrawer({
           ))}
         </div>
 
-        <div className="border-t px-4 py-3">
+        <div className="border-t px-5 py-4">
           <div className="flex items-end gap-2">
             <Textarea
               value={input}

@@ -106,8 +106,8 @@ export function ThreadsTab() {
   const terminalTotal = (dist.completed ?? 0) + (dist.cancelled ?? 0) + (dist.failed ?? 0);
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-8">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="线程总数" value={data.total}
           hint="线程=任务，轮次=运行（turn_index）" />
         <MetricCard title="已完成运行" value={dist.completed ?? 0}
@@ -408,7 +408,7 @@ export function TwoTierTab() {
     const t = tests[role];
     if (!t) return null;
     return (
-      <p className={`text-xs ${t.ok ? 'text-emerald-600' : 'text-amber-600'}`}>
+      <p className={`text-xs ${t.ok ? 'text-success' : 'text-warning-foreground-deep'}`}>
         {t.ok ? '连接正常' : `未通过（${t.status}）`}：{t.detail}
         {t.latency_ms != null && ` · 延迟 ${t.latency_ms} ms`}
       </p>
@@ -419,7 +419,7 @@ export function TwoTierTab() {
     <div className="space-y-4">
       <SnapshotNote version={data.config.version}
         updatedBy={data.config.updated_by} updatedAt={data.config.updated_at} />
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-2">
         <SectionCard title="规划模型（PLANNER）"
           description="负责计划与结论（大模型）；留空则使用 LLM 默认模型。">
           <div className="space-y-3">
@@ -536,7 +536,7 @@ export function Crawl4aiTab() {
     <div className="space-y-4">
       <SnapshotNote version={data.config.version}
         updatedBy={data.config.updated_by} updatedAt={data.config.updated_at} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="抽取源状态" value={data.registry?.status ?? (data.status.configured ? '已就绪' : '待配置')}
           hint={data.registry?.name ?? 'Crawl4AI 公开网页抽取'}
           tone={data.status.configured ? 'success' : 'warning'} />
@@ -643,7 +643,7 @@ export function BrowserTab() {
     <div className="space-y-4">
       <SnapshotNote version={data.config.version}
         updatedBy={data.config.updated_by} updatedAt={data.config.updated_at} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="浏览器工具" value={data.status.configured ? '已就绪' : '待配置'}
           hint={data.status.note} tone={data.status.configured ? 'success' : 'warning'} />
         <MetricCard title="生效白名单" value={data.effective_allowlist.length}
@@ -664,9 +664,9 @@ export function BrowserTab() {
         description="仅操作商家授权域名白名单内的页面；停用后生效白名单清空（工具真实停用），配置白名单保留，重新启用即恢复。">
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-6">
-            <label className="flex items-center gap-3 text-sm">
+            <label className="flex items-center gap-5 text-sm">
               <Switch checked={enabled} onCheckedChange={setEnabled} />启用浏览器工具</label>
-            <label className="flex items-center gap-3 text-sm">
+            <label className="flex items-center gap-5 text-sm">
               <Switch checked={dryRun} onCheckedChange={setDryRun} />新运行默认 dry-run（先预览零副作用）</label>
           </div>
           <FormField label="允许域名白名单（每行一个）"
@@ -813,7 +813,7 @@ export function FreefallTab() {
     <div className="space-y-4">
       <SnapshotNote version={data.config.version}
         updatedBy={data.config.updated_by} updatedAt={data.config.updated_at} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="连接状态"
           value={FREEFALL_STATUS_LABELS[st.status] ?? st.status}
           hint={st.detail_zh}
@@ -839,13 +839,13 @@ export function FreefallTab() {
         description={data.safety_note}>
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-6">
-            <label className="flex items-center gap-3 text-sm">
+            <label className="flex items-center gap-5 text-sm">
               <Switch checked={enabled} onCheckedChange={setEnabled} />启用 Freefall 连接器</label>
-            <label className="flex items-center gap-3 text-sm">
+            <label className="flex items-center gap-5 text-sm">
               <Switch checked={allowDrive} onCheckedChange={setAllowDrive} />
               允许 drive 模式（还需 Freefall 应用端同意）</label>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2">
             <FormField label="传输方式" hint="stdio：后端同机启动 freefall mcp；HTTP：连接本机回环地址的 MCP 服务。">
               <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                 value={transport}
@@ -895,7 +895,7 @@ export function FreefallTab() {
           </div>
           <div>
             <p className="mb-2 text-sm font-medium">允许模式</p>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-6">
               {data.modes.map((m) => (
                 <label key={m} className="flex items-center gap-2 text-sm">
                   <Checkbox checked={allowedModes.has(m)}
@@ -905,7 +905,7 @@ export function FreefallTab() {
               ))}
             </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2">
             <FormField label="授权应用白名单（每行一个）"
               hint="仅这些应用可被桌面写动作操作；为空时写动作全部拒绝。">
               <Textarea rows={4} value={appAllowlist}
@@ -919,7 +919,7 @@ export function FreefallTab() {
                 placeholder={'seller.example.com'} />
             </FormField>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-5">
             <Button disabled={saving} onClick={() => void save()}>
               <Save className="mr-1 h-3.5 w-3.5" />{saving ? '保存中…' : '保存配置'}</Button>
             <Button variant="outline" disabled={testing} onClick={() => void test()}>
@@ -1058,7 +1058,7 @@ export function McpExposureTab() {
                 <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                   {tools.map((tool) => (
                     <label key={tool.name}
-                      className="flex items-start gap-2 rounded-lg border p-3 text-sm">
+                      className="flex items-start gap-2 bx-card p-5 text-sm">
                       <Checkbox checked={exposed.has(tool.name)}
                         onCheckedChange={(v) => toggle(tool.name, v === true)} />
                       <span>
@@ -1074,7 +1074,7 @@ export function McpExposureTab() {
             );
           })}
           {commitSelected.length > 0 && (
-            <label className="flex items-start gap-2 rounded-lg border border-amber-300 p-3 text-sm">
+            <label className="flex items-start gap-2.5 rounded-2xl border border-warning-border bg-warning-subtle p-4 text-sm">
               <Checkbox checked={ack} onCheckedChange={(v) => setAck(v === true)} />
               <span>已确认：写工具（{commitSelected.join('、')}）对外暴露后，
                 调用仍走审批门（人工批准或同线程会话授权），暴露不等于放行。</span>

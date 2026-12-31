@@ -80,7 +80,7 @@ function ModelSlot({
   const tier = preset ? streamTierOf(preset, effectiveModel) : null;
 
   return (
-    <div className="rounded-lg border p-3">
+    <div className="bx-card p-5">
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <span className="font-medium">{title}</span>
         {!sel.provider && <Badge variant="muted">{emptyLabel}</Badge>}
@@ -154,7 +154,7 @@ function ModelSlot({
         {backendEffective && <div>后端当前生效：{backendEffective}</div>}
       </div>
       {preset && needsConfig && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50/60 px-2.5 py-2 text-xs leading-5 text-amber-800">
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-warning-border bg-warning-subtle px-2.5 py-2 text-xs leading-5 text-warning-foreground-deep">
           <span className="min-w-0 flex-1">
             {preset.id === 'qoder' ? (
               <>
@@ -316,7 +316,7 @@ export default function ModelRoutingPanel({ data, status, onConfigure, onSaved }
         />
       </div>
 
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
+      <div className="mt-3 grid gap-5 md:grid-cols-2">
         {server.roleDefs.map((def) => {
           const backendRole = status?.roles?.[def.id];
           return (

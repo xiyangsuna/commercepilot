@@ -80,14 +80,14 @@ export default function SkillsPage() {
   if (error) return <ErrorState text={error} onRetry={() => void load()} />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <SectionCard title="技能" description={sourceNote || '已装技能与管理后台 Skill 管理同源'}
         extra={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw /> 刷新</Button>}>
         {notice && <p className="mb-3 text-sm text-muted-foreground">{notice}</p>}
         {skills.length === 0 ? <EmptyState title="暂无技能" /> : (
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-2">
             {skills.map((s) => (
-              <div key={s.name} className="rounded-md border p-3">
+              <div key={s.name} className="bx-card p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{s.title || s.name}</span>
                   <Badge variant="muted">{s.name} v{s.version || '—'}</Badge>
@@ -107,7 +107,7 @@ export default function SkillsPage() {
           </div>
         )}
         {trial && (
-          <div className="mt-3 rounded-md border bg-muted/40 p-3 text-sm">
+          <div className="mt-3 rounded-2xl border bg-muted/40 p-5 text-sm">
             <p className="font-medium">
               试运行 {trial.skill}：通过 {trial.passed}/{trial.total}
               {trial.skipped ? `，跳过 ${trial.skipped}` : ''}
@@ -149,7 +149,7 @@ export default function SkillsPage() {
         {imports.length === 0 ? <EmptyState title="暂无导入记录" /> : (
           <div className="space-y-3">
             {imports.map((imp) => (
-              <div key={imp.id} className="rounded-md border p-3">
+              <div key={imp.id} className="bx-card p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{imp.name} v{imp.version}</span>
                   <Badge variant={imp.status === 'approved' ? 'success' : imp.status === 'rejected' ? 'danger' : 'warning'}>

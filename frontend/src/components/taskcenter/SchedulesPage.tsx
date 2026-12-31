@@ -109,10 +109,10 @@ export default function SchedulesPage() {
   if (error) return <ErrorState text={error} onRetry={() => void load()} />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <SectionCard title="新建定时任务" description="任务内容 + 周期 + 执行套件 + 结果推送渠道（底层 APScheduler 落库调度）">
         <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             <FormField label="任务名称">
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="例如：每日周报" />
             </FormField>
@@ -180,7 +180,7 @@ export default function SchedulesPage() {
         {schedules.length === 0 ? <EmptyState title="暂无定时任务" /> : (
           <div className="space-y-3">
             {schedules.map((s) => (
-              <div key={s.id} className="rounded-md border p-3">
+              <div key={s.id} className="bx-card p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{s.name}</span>
                   <Badge variant={s.enabled ? 'success' : 'muted'}>{s.enabled ? '已启用' : '已停用'}</Badge>
@@ -216,7 +216,7 @@ export default function SchedulesPage() {
           </div>
         )}
         {replay && (
-          <div className="mt-3 rounded-md border bg-muted/40 p-3 text-sm">
+          <div className="mt-3 rounded-2xl border bg-muted/40 p-5 text-sm">
             <p className="font-medium">运行回放（{replay.run.id}）</p>
             <p className="text-xs text-muted-foreground">{replay.replay_note}；停止原因 {replay.replay?.stop_reason || '—'}</p>
             <ul className="mt-1 space-y-1 text-xs">

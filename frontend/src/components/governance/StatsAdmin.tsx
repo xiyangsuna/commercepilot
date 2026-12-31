@@ -30,7 +30,7 @@ export default function StatsAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="STATISTICS" subtitle="后台运营统计：活跃用户、功能使用、Agent 运行与成本趋势。"
       title="数据统计"
       description="后台运营统计：活跃用户、功能使用、Agent 运行与成本趋势。"
       breadcrumb={['CommercePilot', '管理后台', '数据与运营', '数据统计']}
@@ -47,7 +47,7 @@ export default function StatsAdmin() {
     >
       {loading ? <LoadingState label="正在加载统计…" variant="chart" /> : error || !data ? <ErrorState text={error || '加载失败'} onRetry={() => void load()} /> : (
         <>
-          <div className="mb-4 grid gap-4 sm:grid-cols-3">
+          <div className="mb-4 grid gap-6 sm:grid-cols-3">
             <MetricCard title="活跃用户" value={data.active_users ?? 0} hint={`窗口内登录去重 · 全部用户 ${data.total_users ?? '—'}`} />
             <MetricCard title="Agent 运行总数" value={data.total_runs ?? 0} hint="团队运行记录" />
             <MetricCard title="窗口成本" value={`¥${data.series.reduce((s, x) => s + (x.cost_cny ?? 0), 0).toFixed(2)}`} hint={`窗口调用 ${data.series.reduce((s, x) => s + (x.calls ?? 0), 0)} 次`} />
@@ -62,9 +62,9 @@ export default function StatsAdmin() {
                   <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Legend />
-                  <Bar yAxisId="left" dataKey="calls" name="模型调用" fill="#93c5fd" />
+                  <Bar yAxisId="left" dataKey="calls" name="模型调用" fill="#A397ED" />
                   <Bar yAxisId="left" dataKey="runs" name="团队运行" fill="#a7f3d0" />
-                  <Line yAxisId="right" type="monotone" dataKey="cost_cny" name="成本 ¥" stroke="#2563eb" strokeWidth={2} />
+                  <Line yAxisId="right" type="monotone" dataKey="cost_cny" name="成本 ¥" stroke="#6C5AF1" strokeWidth={2} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

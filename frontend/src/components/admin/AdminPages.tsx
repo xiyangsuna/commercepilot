@@ -92,7 +92,7 @@ export function AdminOverview({ onNavigate }: { onNavigate: (route: string) => v
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="OVERVIEW" subtitle="系统健康、数据源、连接器、评估门禁与自动化风险一屏总览；运营问题回到运营端处理，配置与治理问题在此处理。"
       title="管理概览"
       description="系统健康、数据源、连接器、评估门禁与自动化风险一屏总览；运营问题回到运营端处理，配置与治理问题在此处理。"
       breadcrumb={['CommercePilot', '管理后台', '管理概览']}
@@ -101,13 +101,13 @@ export function AdminOverview({ onNavigate }: { onNavigate: (route: string) => v
     >
       {loading ? <LoadingState label="正在加载管理概览…" variant="kpi" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="数据源健康" value={`${connectedSources}/${sources.length}`} hint={needsKeySources.length ? `${needsKeySources.length} 个待配置密钥` : '无待配置密钥的数据源'} tone={needsKeySources.length ? 'warning' : 'success'} />
             <MetricCard title="连接器配置" value={connectors ? `${connectors.configured_count}/${connectors.total}` : '—'} hint={connectors ? `待审批 ${connectors.pending_approvals}` : '暂未加载'} tone={connectors?.configured_count ? 'success' : 'warning'} />
             <MetricCard title="评估门禁" value={evalReport ? (evalReport.baseline_pass ? '通过' : '未通过') : '—'} hint={evalReport ? `生成于 ${fmtTime(evalReport.generated_at)}` : '暂无评估报告'} tone={evalReport?.baseline_pass ? 'success' : 'danger'} />
             <MetricCard title="LLM / Langfuse" value={healthInfo?.executor ?? '—'} hint={`Langfuse ${langfuse == null ? '暂未上报' : langfuse ? '已配置' : '未配置'}`} tone={langfuse ? 'success' : 'warning'} />
           </div>
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-4 grid gap-6 xl:grid-cols-3">
             <SectionCard title="治理待办" description="按风险排序的配置与门禁事项" className="xl:col-span-2">
               {issues.length ? <DataTable columns={columns} data={issues} getRowId={(row) => row.key} enableSearch={false} pageSize={8} totalLabel="项治理待办" /> : <EmptyState compact title="暂无治理待办" description="当前没有需要处理的配置与门禁事项；出现风险时这里会按优先级列出。" />}
             </SectionCard>

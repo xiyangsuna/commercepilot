@@ -222,7 +222,7 @@ export default function KnowledgeAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="KNOWLEDGE" subtitle="知识治理集中于此：playbook 列表、经验导入与复盘结论沉淀审批。运营端知识库页只读检索，分析与客服自动引用已沉淀条目。"
       title="知识库管理"
       description="知识治理集中于此：playbook 列表、经验导入与复盘结论沉淀审批。运营端知识库页只读检索，分析与客服自动引用已沉淀条目。"
       breadcrumb={['CommercePilot', '配置中心', '知识库管理']}
@@ -231,14 +231,14 @@ export default function KnowledgeAdmin() {
     >
       {loading ? <LoadingState label="正在加载知识库管理…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="Playbook 条目" value={total} hint="当前筛选口径" />
             <MetricCard title="待审批沉淀草稿" value={drafts.length} hint="批准后写入 playbook" tone={drafts.length ? 'warning' : 'success'} />
             <MetricCard title="已沉淀结论" value={writtenCount} hint={`沉淀记录共 ${records.length} 条`} tone="success" />
             <MetricCard title="用户导入条目" value={importedCount} hint="当前列表内 origin=imported" />
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-4 grid gap-6 xl:grid-cols-3">
             <SectionCard title="Playbook 列表" description={`共 ${total} 条经验；支持场景、市场与关键词筛选`} className="xl:col-span-2">
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <Input placeholder="搜索经验关键词…" value={q} onChange={(event) => setQ(event.target.value)} className="w-[240px]" />
@@ -305,7 +305,7 @@ export default function KnowledgeAdmin() {
                 <FormField label="标题（可选）">
                   <Input value={importTitle} onChange={(event) => setImportTitle(event.target.value)} placeholder="不填则由系统生成" />
                 </FormField>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-5 sm:grid-cols-2">
                   <FormField label="场景" error={importErrors.scene}>
                     <Select value={importScene} onValueChange={setImportScene}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
@@ -329,12 +329,12 @@ export default function KnowledgeAdmin() {
             </SectionCard>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          <div className="mt-4 grid gap-6 xl:grid-cols-2">
             <SectionCard title="结论沉淀审批" description="经营复盘由归因与类目数据生成的结论草稿；批准后写入 playbook，驳回不写入">
               {drafts.length ? (
                 <ul className="space-y-3">
                   {drafts.map((draft) => (
-                    <li key={draft.title} className="rounded-lg border p-3">
+                    <li key={draft.title} className="bx-card p-5">
                       <p className="font-medium">{draft.title}</p>
                       <p className="mt-1 text-sm leading-6 text-muted-foreground">{draft.body}</p>
                       {evidenceText(draft.evidence) && <p className="mt-1 text-xs leading-5 text-muted-foreground">证据：{evidenceText(draft.evidence)}</p>}
@@ -385,7 +385,7 @@ export default function KnowledgeAdmin() {
               {detail.evidence && (
                 <div>
                   <p className="text-sm font-medium">证据</p>
-                  <p className="mt-2 rounded-lg border bg-muted/40 p-3 text-sm leading-6">{detail.evidence}</p>
+                  <p className="mt-2 rounded-2xl border bg-muted/40 p-5 text-sm leading-6">{detail.evidence}</p>
                 </div>
               )}
             </div>

@@ -100,7 +100,7 @@ export default function AuditAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="AUDIT LOG" subtitle="审计检索与导出；敏感操作（用户变更、备份恢复、治理策略等）高亮标记。"
       title="日志审计"
       description="审计检索与导出；敏感操作（用户变更、备份恢复、治理策略等）高亮标记。"
       breadcrumb={['CommercePilot', '管理后台', '数据与运营', '日志审计']}

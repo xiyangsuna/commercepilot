@@ -83,13 +83,16 @@ export default function LoginPage({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-3">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10">
+      <div aria-hidden className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
+      <Card className="relative w-full max-w-md shadow-lg">
+        <CardHeader className="space-y-4">
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">CP</span>
+            <span className="gradient-primary grid h-11 w-11 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm">CP</span>
             <div>
-              <CardTitle className="text-xl">CommercePilot {variant === 'admin' ? '管理后台' : '运营端'}</CardTitle>
+              <p className="bx-kicker">{variant === 'admin' ? 'Admin Console' : 'Operator Console'}</p>
+              <CardTitle className="text-display-lg font-bold tracking-tight"><span className="gradient-text">CommercePilot</span> {variant === 'admin' ? '管理后台' : '运营端'}</CardTitle>
               <CardDescription>{variant === 'admin' ? '仅管理员可访问数据源、成本、用户与门禁配置' : '商家日常运营：选品、上架、客服、热点与复盘'}</CardDescription>
             </div>
           </div>
@@ -103,7 +106,7 @@ export default function LoginPage({
                 : <Badge variant="danger">后端未连接</Badge>}
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-8">
           {backendLive === false && <ConnectionBanner onOpenSettings={() => setShowSettings(true)} />}
           {registeredName && (
             <Alert variant="success">
@@ -119,14 +122,14 @@ export default function LoginPage({
               <AlertDescription>{submitError}</AlertDescription>
             </Alert>
           )}
-          <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+          <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
           <FormField label="用户名" error={errors.username}>
             <Input value={username} autoComplete="username" onChange={(event) => setUsername(event.target.value)} placeholder="请输入用户名" onKeyDown={(event) => { if (event.key === 'Enter') void submit(); }} />
           </FormField>
           <FormField label="密码" error={errors.password}>
             <Input type="password" value={password} autoComplete="current-password" onChange={(event) => setPassword(event.target.value)} placeholder="请输入密码" onKeyDown={(event) => { if (event.key === 'Enter') void submit(); }} />
           </FormField>
-          <Button type="submit" className="w-full" disabled={busy}>
+          <Button type="submit" className="gradient-primary w-full text-white" disabled={busy}>
             <LogIn /> {busy ? '登录中…' : '登录'}
           </Button>
           </form>
@@ -150,7 +153,7 @@ export default function LoginPage({
               未连接后端时登录与注册均不可用，页面只呈现空状态与连接指引，不提供演示账号、不展示模拟数据。
             </AlertDescription>
           </Alert>
-          <div className="rounded-lg border p-3">
+          <div className="bx-card p-5">
             <Button type="button" variant="ghost" size="sm" className="w-full justify-start" onClick={() => setShowSettings((v) => !v)}>
               <Cable /> 连接设置{backendLive === false ? '（后端未连接，请先配置）' : ''}
             </Button>

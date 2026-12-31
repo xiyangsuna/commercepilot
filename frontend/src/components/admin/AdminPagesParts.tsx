@@ -254,7 +254,7 @@ export function MerchantCosts() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="MERCHANT COSTS" subtitle="商家真实拿货价与费率按平台+类目（可细化产品键）存后端；选品分析按产品键→类目→平台默认解析，未配置即拒绝出结论。"
       title="商家成本配置"
       description="商家真实拿货价与费率按平台+类目（可细化产品键）存后端；选品分析按产品键→类目→平台默认解析，未配置即拒绝出结论。"
       breadcrumb={['CommercePilot', '管理后台', '商家成本配置']}
@@ -282,9 +282,9 @@ export function MerchantCosts() {
         )}
       </SectionCard>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid gap-6 xl:grid-cols-3">
         <SectionCard title={form.id ? '编辑成本配置' : '新增成本配置'} description="拿货价决定利润结论；费率留空表示未配置（结论封顶为 WATCH）" className="xl:col-span-2">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2">
             <FormField label="平台" error={formErrors.platform} hint="如 taobao / jd / pinduoduo">
               <Input value={form.platform} onChange={(event) => setForm({ ...form, platform: event.target.value })} />
             </FormField>
@@ -332,7 +332,7 @@ export function MerchantCosts() {
 
         <SectionCard title="供应商报价 CSV 导入" description="粘贴报价表批量导入，逐行校验并返回错误报告">
           <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2">
               <FormField label="默认平台"><Input value={csvPlatform} onChange={(event) => setCsvPlatform(event.target.value)} /></FormField>
               <FormField label="默认类目"><Input value={csvCategory} placeholder="CSV 无类目列时使用" onChange={(event) => setCsvCategory(event.target.value)} /></FormField>
             </div>
@@ -562,21 +562,21 @@ export function UsersRoles() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="USERS & ROLES" subtitle="维护所有者、管理员与运营的角色边界：operator 只能进入运营端，admin 与 owner 可进入运营端与管理后台。用户数据为系统真实账号。"
       title="用户与角色管理"
       description="维护所有者、管理员与运营的角色边界：operator 只能进入运营端，admin 与 owner 可进入运营端与管理后台。用户数据为系统真实账号。"
       breadcrumb={['CommercePilot', '管理后台', '用户与角色']}
       workflow="查看用户与权限矩阵（0 步）→ 新建或管理账号（1 步）→ 用该账号验证权限边界"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
     >
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-6 xl:grid-cols-3">
         <SectionCard title="用户列表" description="账号与角色清单（owner 不可停用/降权）" className="xl:col-span-2">
           {loading ? <LoadingState label="正在加载用户…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : users.length ? (
             <DataTable columns={columns} data={users} getRowId={(row) => String(row.id)} searchPlaceholder="搜索用户…" pageSize={10} totalLabel="个用户" />
           ) : <EmptyState title="还没有用户账号" description="在右侧「新建用户」创建运营或管理员账号。" />}
           <p className="mt-3 text-xs leading-5 text-muted-foreground">改角色对已登录会话即时生效；停用会立即撤销该用户全部会话。管理员只能管理运营账号，管理员账号由所有者管理。</p>
           {resetTarget && (
-            <div className="mt-4 space-y-3 rounded-md border border-border p-4">
+            <div className="mt-4 space-y-3 bx-card p-6">
               <p className="text-sm font-medium">重置用户 {resetTarget.username} 的密码</p>
               <p className="text-xs text-muted-foreground">重置后该用户旧密码立即失效、全部会话被撤销，需用新密码重新登录。</p>
               <FormField label="新密码" error={resetErrors.password}>
@@ -753,7 +753,7 @@ export function AuditLog() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="AUDIT LOG" subtitle="审计记录包含登录、审批、配置变更、越权拒绝与备份操作，满足企业级可追溯要求。"
       title="审计日志"
       description="审计记录包含登录、审批、配置变更、越权拒绝与备份操作，满足企业级可追溯要求。"
       breadcrumb={['CommercePilot', '管理后台', '审计日志']}
@@ -871,20 +871,20 @@ export function SystemHealth() {
   const langfuse = langfuseConfigured();
 
   return (
-    <PageShell
+    <PageShell kicker="SYSTEM HEALTH" subtitle="后端版本、引擎、知识库、数据源、连接器与备份就绪状态；未接入项明确标注，不假装已备份。"
       title="系统健康与备份"
       description="后端版本、引擎、知识库、数据源、连接器与备份就绪状态；未接入项明确标注，不假装已备份。"
       breadcrumb={['CommercePilot', '管理后台', '系统健康与备份']}
       workflow="查看健康状态（0 步）→ 处理失败数据源 → 备份接口就绪后在此执行备份与恢复演练"
       extra={<Button variant="outline" onClick={() => void load()}><RefreshCw /> 重新检查</Button>}
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="服务状态" value={healthInfo?.status ?? '—'} hint={`版本 ${healthInfo?.version ?? '—'}`} tone={healthInfo?.status === 'ok' ? 'success' : 'warning'} />
         <MetricCard title="数据源健康" value={`${connected}/${sources.length}`} hint={`失败 ${failed} 个`} tone={failed ? 'danger' : 'success'} />
         <MetricCard title="连接器配置" value={connectors ? `${connectors.configured_count}/${connectors.total}` : '—'} hint="钉钉/飞书/企业微信/Webhook" tone={connectors?.configured_count ? 'success' : 'warning'} />
         <MetricCard title="备份状态" value={backupError ? '加载失败' : backups.length ? `${backups.length} 份` : '暂无备份'} hint={backups[0] ? `最近 ${fmtTime(backups[0].created_at)}` : '点击下方立即备份'} tone={backupError || !backups.length ? 'warning' : 'success'} />
       </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid gap-6 xl:grid-cols-3">
         <SectionCard title="系统健康详情" description={`最近检查：${checkedAt || '—'}`} className="xl:col-span-2">
           <DescriptionList items={[
             { label: '服务状态', value: healthInfo?.status ?? '—' },
@@ -1003,7 +1003,7 @@ export function LlmConfig() {
   const finetuneVersions = healthInfo?.finetune?.versions ?? [];
 
   return (
-    <PageShell
+    <PageShell kicker="LLM STATUS" subtitle="执行器、模型、Langfuse 观测、LLM Judge 与微调版本状态；密钥只在后端环境变量中配置，页面不回显。"
       title="LLM 配置状态"
       description="执行器、模型、Langfuse 观测、LLM Judge 与微调版本状态；密钥只在后端环境变量中配置，页面不回显。"
       breadcrumb={['CommercePilot', '管理后台', 'LLM 配置状态']}
@@ -1017,13 +1017,13 @@ export function LlmConfig() {
           <AlertDescription>{llmStatus.note} 缺失：{(llmStatus.missing ?? []).map((m) => LLM_MISSING_LABELS[m] ?? '模型密钥').filter((v, i, arr) => arr.indexOf(v) === i).join('、') || '模型密钥'}</AlertDescription>
         </Alert>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="运行模式" value={llmStatus?.mode_label ?? healthInfo?.engine_mode ?? '—'} hint={llmStatus ? '来自模型配置状态' : `引擎模式 ${healthInfo?.engine_mode ?? '—'}`} tone={llmStatus?.enabled ? 'success' : 'warning'} />
         <MetricCard title="Provider / 模型" value={llmStatus?.enabled ? `${llmStatus.provider ?? '—'} / ${llmStatus.model ?? '—'}` : (healthInfo?.model ?? healthInfo?.executor_detail?.model ?? '—')} hint={llmStatus?.enabled ? `网关 ${llmStatus.gateway ?? '—'} · 单次成本上限 ¥${llmStatus.max_cost_cny_per_run ?? '—'}` : '规则引擎模式下为 rule-engine'} tone={llmStatus?.enabled ? 'success' : 'warning'} />
         <MetricCard title="Langfuse" value={langfuse == null ? '暂未上报' : langfuse ? '已配置' : '未配置'} hint="配置后上报 Agent 轨迹与成本" tone={langfuse ? 'success' : 'warning'} />
         <MetricCard title="LLM Judge" value={llmJudge ? (llmJudge.available ? '可用' : '缺席') : '—'} hint={llmJudge?.note ?? '以评估报告为准'} tone={llmJudge?.available ? 'success' : 'warning'} />
       </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid gap-6 xl:grid-cols-3">
         <SectionCard title="模型与执行器" description="模型与执行器状态" className="xl:col-span-2">
           <DescriptionList items={[
             { label: '执行器', value: healthInfo?.executor ?? '—' },
@@ -1112,7 +1112,7 @@ export function LlmConfig() {
         >
           {obsPanel ? (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard title="观测覆盖率" value={obsPanel.coverage.coverage_rate == null ? '暂无终态运行' : percent(obsPanel.coverage.coverage_rate)} hint={`已观测 ${obsPanel.coverage.coverage_label} 个终态运行${obsPanel.coverage.unobserved_runs ? `，未观测 ${obsPanel.coverage.unobserved_runs} 个` : ''}`} tone={obsPanel.coverage.coverage_rate === 1 ? 'success' : 'warning'} />
                 <MetricCard title="成功率 / 幻觉率近似" value={`${percent(obsPanel.five_metrics.success_rate)} / ${percent(obsPanel.five_metrics.hallucination_rate_approx)}`} hint={`近 ${obsPanel.five_metrics.runs} 个已观测运行聚合；幻觉率为无引用断言占比（近似）`} />
                 <MetricCard title="每 verified 成本" value={obsPanel.cost.credits_per_verified == null ? '暂无 verified' : `${obsPanel.cost.credits_per_verified} credits`} hint={`累计 ${obsPanel.cost.total_credits} credits · verified ${obsPanel.cost.verified_runs} 个 · ${obsPanel.cost.cny_note}`} />
@@ -1154,10 +1154,10 @@ export function LlmConfig() {
           )}
         </SectionCard>
       </div>
-      <div className="mt-4 bg-white">
+      <div className="mt-4 bg-card">
         <AttributionPanel />
       </div>
-      <div className="mt-4 bg-white">
+      <div className="mt-4 bg-card">
         <RealStoreLoopAdmin />
       </div>
     </PageShell>
@@ -1214,7 +1214,7 @@ export function ChannelsAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="CHANNELS" subtitle="渠道是横切作用域：商品、订单、库存与成本均带渠道维度。平台直连需商家本人授权，未配置时走导出表导入同步。"
       title="店铺与渠道"
       description="渠道是横切作用域：商品、订单、库存与成本均带渠道维度。平台直连需商家本人授权，未配置时走导出表导入同步。"
       breadcrumb={['CommercePilot', '管理后台', '店铺与渠道']}

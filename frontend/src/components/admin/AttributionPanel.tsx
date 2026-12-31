@@ -12,12 +12,12 @@ import { DataTable, DescriptionList, EmptyState, SectionCard, fmtTime, percent }
 // 组件显式 bg-white，不依赖全局主题；友好呈现，零裸 JSON。
 
 const CATEGORY_TONE: Record<string, string> = {
-  intent: 'bg-violet-100 text-violet-800',
-  decomposition: 'bg-indigo-100 text-indigo-800',
+  intent: 'bg-accent text-accent-foreground',
+  decomposition: 'bg-info-subtle text-accent-foreground',
   tool: 'bg-rose-100 text-rose-800',
-  evidence: 'bg-amber-100 text-amber-800',
-  conclusion: 'bg-sky-100 text-sky-800',
-  unknown: 'bg-slate-100 text-slate-700',
+  evidence: 'bg-warning-subtle text-warning-foreground-deep',
+  conclusion: 'bg-info-subtle text-accent-foreground',
+  unknown: 'bg-muted text-muted-foreground',
 };
 
 const SIGNAL_LABELS: Record<string, string> = {
@@ -176,7 +176,7 @@ export function AttributionPanel() {
     <SectionCard
       title="失败归因（E4）"
       description="失败/低分运行自动定位根因环节（意图/拆解/工具/证据/结论），归因样本一键回流 golden 候选待人工审核"
-      className="bg-white"
+      className="bg-card"
       extra={(
         <>
           <Button size="sm" variant="outline" disabled={genBusy}
@@ -190,13 +190,13 @@ export function AttributionPanel() {
         </>
       )}
     >
-      <div className="bg-white">
+      <div className="bg-card">
         {notice && (
-          <p className="mb-3 rounded-lg border bg-white px-3 py-2 text-sm">{notice}</p>
+          <p className="mb-3 bx-card px-4 py-2.5 text-sm">{notice}</p>
         )}
         {agg ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {agg.distribution.map((d) => (
                 <button
                   key={d.category}
@@ -206,7 +206,7 @@ export function AttributionPanel() {
                     setCategory(next);
                     void load(next);
                   }}
-                  className={`rounded-lg border bg-white px-3 py-2.5 text-left transition hover:border-primary/50 ${category === d.category ? 'border-primary ring-1 ring-primary/40' : ''}`}
+                  className={`bx-card px-4 py-3 text-left transition hover:border-primary/50 ${category === d.category ? 'border-primary ring-1 ring-primary/40' : ''}`}
                   title={d.desc}
                 >
                   <span className="flex items-center justify-between">
@@ -215,7 +215,7 @@ export function AttributionPanel() {
                     </span>
                     <span className="text-lg font-semibold">{d.count}</span>
                   </span>
-                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-slate-100">
+                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted">
                     <span
                       className="block h-full rounded-full bg-primary"
                       style={{ width: `${Math.round((d.rate ?? 0) * 100)}%` }}
@@ -267,7 +267,7 @@ export function AttributionPanel() {
         )}
 
         {detail && (
-          <div className="mt-4 rounded-lg border bg-white p-4">
+          <div className="mt-4 bx-card p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold">
                 归因详情 · {detail.run_id_short}
@@ -285,7 +285,7 @@ export function AttributionPanel() {
               置信度 {percent(detail.confidence)} · 标注方式 {detail.method === 'auto_model' ? '模型复核' : detail.method === 'manual' ? '人工标注' : '规则归因'}
               {' '}· 模型状态 {detail.model_status} · 更新于 {fmtTime(detail.updated_at)}
             </p>
-            <div className="mt-3 grid gap-4 xl:grid-cols-2">
+            <div className="mt-3 grid gap-6 xl:grid-cols-2">
               <div>
                 <p className="mb-2 text-sm font-medium">信号清单</p>
                 <DescriptionList columns={2} items={Object.entries(SIGNAL_LABELS)
@@ -295,7 +295,7 @@ export function AttributionPanel() {
                 {detail.evidence_refs.length ? (
                   <ul className="space-y-1.5 text-sm">
                     {detail.evidence_refs.map((r, i) => (
-                      <li key={i} className="rounded-md border bg-white px-2.5 py-1.5">
+                      <li key={i} className="bx-card px-3 py-2">
                         <span className="font-medium">{r.kind}</span>
                         <span className="text-muted-foreground"> = {signalText(r.kind, r.value)} · {r.note}</span>
                       </li>
@@ -310,7 +310,7 @@ export function AttributionPanel() {
                 <p className="mb-2 text-xs text-muted-foreground">{detail.replay.note}</p>
                 <div className="max-h-80 space-y-1 overflow-y-auto pr-1">
                   {detail.replay.timeline.map((t) => (
-                    <div key={t.seq} className="flex items-center justify-between gap-2 rounded-md border bg-white px-2.5 py-1.5 text-sm">
+                    <div key={t.seq} className="flex items-center justify-between gap-2 bx-card px-3 py-2 text-sm">
                       <span>
                         <span className="text-muted-foreground">#{t.seq}</span>{' '}
                         <span className="font-medium">{t.event_type}</span>
@@ -349,7 +349,7 @@ export function AttributionPanel() {
           {candidates.length ? (
             <div className="space-y-2">
               {candidates.map((cand) => (
-                <div key={cand.candidate_id} className="rounded-lg border bg-white px-3 py-2.5 text-sm">
+                <div key={cand.candidate_id} className="bx-card px-4 py-3 text-sm">
                   <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${CATEGORY_TONE[cand.category] ?? CATEGORY_TONE.unknown}`}>
                     {cand.category_label}环节
                   </span>

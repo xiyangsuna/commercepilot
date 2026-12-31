@@ -164,7 +164,7 @@ export function PolicyAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="SUPPORT POLICIES" subtitle="客服回复引用的政策条目在此维护：每次修改生成新版本，新工单草稿引用当前版本并记录版本号，历史工单的引用可追溯。"
       title="客服政策库"
       description="客服回复引用的政策条目在此维护：每次修改生成新版本，新工单草稿引用当前版本并记录版本号，历史工单的引用可追溯。"
       breadcrumb={['CommercePilot', '管理后台', '客服政策库']}
@@ -177,7 +177,7 @@ export function PolicyAdmin() {
         <AlertDescription>政策修改只影响之后新建的工单；已创建工单记录其引用时的政策版本（policy_version），不会被后续修改改写。停用政策后新工单回退模板原文并在引用中标注版本缺失。</AlertDescription>
       </Alert>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="生效政策" value={activeCount} hint={`共 ${items.length} 条（含停用 ${items.length - activeCount}）`} tone="success" />
         <MetricCard title="最高版本" value={maxVersion ? `v${maxVersion}` : '—'} hint="修改一次递增一版" />
         <MetricCard title="覆盖分类" value={`${new Set(items.filter((p) => p.status === 'active').map((p) => p.category)).size}/${CATEGORIES.length}`} hint="五类工单各有默认政策" />
@@ -195,9 +195,9 @@ export function PolicyAdmin() {
         ) : <EmptyState title="还没有政策" description="在下方表单填写政策文本并创建第一条政策；默认政策会在首次使用客服功能时自动生成。" />}
       </SectionCard>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid gap-6 xl:grid-cols-3">
         <SectionCard title={editingId ? `编辑政策 ${editingId}` : '新增政策'} description="政策文本会进入对应分类的回复草稿；保存即生成新版本并记录修改人" className="xl:col-span-2">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2">
             <FormField label="政策 ID" error={formErrors.id} hint={editingId ? 'ID 不可修改' : '留空自动生成 POL-CUSTOM-XXXXXX'}>
               <Input value={form.id} disabled={!!editingId} placeholder="如 POL-RETURN-02" onChange={(event) => setForm({ ...form, id: event.target.value })} />
             </FormField>
@@ -230,7 +230,7 @@ export function PolicyAdmin() {
             versions.length ? (
               <ul className="space-y-3">
                 {versions.map((version) => (
-                  <li key={version.version} className="rounded-md border p-3">
+                  <li key={version.version} className="bx-card p-5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant={version.version === versionPolicy.version ? 'success' : 'muted'}>v{version.version}{version.version === versionPolicy.version ? '（当前）' : ''}</Badge>
                       <span className="text-xs text-muted-foreground">{version.changed_by ?? '—'} · {fmtTime(version.created_at)}</span>

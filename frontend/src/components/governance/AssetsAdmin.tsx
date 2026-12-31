@@ -55,7 +55,7 @@ export default function AssetsAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="AI ASSETS" subtitle="Prompt 模板、Skill、知识库、评测集与微调模型版本统一清单：版本、状态、引用关系与上下线。"
       title="AI 资产管理"
       description="Prompt 模板、Skill、知识库、评测集与微调模型版本统一清单：版本、状态、引用关系与上下线。"
       breadcrumb={['CommercePilot', '管理后台', 'AI 管理', 'AI 资产']}
@@ -64,7 +64,7 @@ export default function AssetsAdmin() {
     >
       {loading ? <LoadingState label="正在加载 AI 资产…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
-          <div className="mb-4 grid gap-4 sm:grid-cols-3">
+          <div className="mb-4 grid gap-6 sm:grid-cols-3">
             <MetricCard title="资产总数" value={items.length} hint={Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(' · ')} />
             <MetricCard title="已上线" value={onlineCount} hint={`已下线 ${items.length - onlineCount}`} tone="success" />
             <MetricCard title="资产来源" value="5 类" hint="Prompt/Skill/知识库/评测集/微调" />

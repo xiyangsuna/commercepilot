@@ -121,14 +121,14 @@ export default function NewTaskPage() {
   if (error) return <ErrorState text={error} onRetry={() => void load()} />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <SectionCard title="新任务" description="一句话交代任务，自动路由到合适的专家套件循环执行，产出进入待批准">
         <div className="space-y-3">
           <FormField label="任务指令">
             <Textarea value={instruction} onChange={(e) => setInstruction(e.target.value)}
               placeholder="例如：宠物智能喂食器现在入场晚不晚，利润空间如何" rows={3} />
           </FormField>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-3">
             <FormField label="任务模板（可选）">
               <select className="h-9 w-full rounded-md border bg-transparent px-2 text-sm"
                 value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
@@ -178,7 +178,7 @@ export default function NewTaskPage() {
             </div>
           )}
           {route && (
-            <div className="rounded-md border bg-muted/40 p-3 text-sm">
+            <div className="rounded-2xl border bg-muted/40 p-5 text-sm">
               <div className="flex items-center gap-2 font-medium"><Route className="h-4 w-4" />
                 路由预览：{route.suite_label}
                 <Badge variant="muted">{ROUTE_SOURCE_LABELS[route.route_source] ?? route.route_source}</Badge>
@@ -212,7 +212,7 @@ export default function NewTaskPage() {
         ) : (
           <div className="space-y-3">
             {tasks.map((t) => (
-              <div key={t.id} className="rounded-md border p-3">
+              <div key={t.id} className="bx-card p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{t.title}</span>
                   <Badge variant={t.status === 'failed' ? 'danger' : t.status === 'completed' ? 'success' : 'muted'}>

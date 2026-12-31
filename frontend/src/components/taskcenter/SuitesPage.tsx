@@ -26,7 +26,7 @@ function ChipPicker({ label, options, value, onChange }: {
           const active = value.includes(o);
           return (
             <button key={o} type="button"
-              className={`rounded-full border px-2.5 py-1 text-xs ${active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
+              className={active ? 'bx-capsule-active' : 'bx-capsule'}
               onClick={() => onChange(active ? value.filter((v) => v !== o) : [...value, o])}>
               {o}
             </button>
@@ -116,7 +116,7 @@ export default function SuitesPage() {
   if (error) return <ErrorState text={error} onRetry={() => void load()} />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <SectionCard title="专家套件" description="预置套件一键启停；可自定义套件（增删 Agent 与技能、工具权限与模型路由）"
         extra={(
           <div className="flex gap-2">
@@ -126,9 +126,9 @@ export default function SuitesPage() {
         )}>
         {notice && <p className="mb-3 text-sm text-muted-foreground">{notice}</p>}
         {suites.length === 0 ? <EmptyState title="暂无套件" /> : (
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-2">
             {suites.map((s) => (
-              <div key={s.id} className="rounded-md border p-3">
+              <div key={s.id} className="bx-card p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{s.label}</span>
                   <Badge variant={s.enabled ? 'success' : 'muted'}>{s.enabled ? '已启用' : '已停用'}</Badge>
@@ -160,7 +160,7 @@ export default function SuitesPage() {
         <SectionCard title={editing === 'new' ? '新建自定义套件' : '编辑套件组合'}
           description="Agent 组合、技能与工具权限决定套件的执行能力；循环类型决定底层 LoopEngine 任务类型">
           <div className="space-y-3">
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-5 md:grid-cols-3">
               <FormField label="套件名称">
                 <Input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="例如：周报专用套件" />
               </FormField>

@@ -50,7 +50,7 @@ export default function ConnectorsPage() {
   if (error || !catalog) return <ErrorState text={error || '连接器目录为空'} onRetry={() => void load()} />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <SectionCard title="连接器目录" description={catalog.note}
         extra={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw /> 刷新</Button>}>
         <p className="text-sm text-muted-foreground">
@@ -60,11 +60,11 @@ export default function ConnectorsPage() {
       </SectionCard>
 
       <SectionCard title="IM 平台连接器" description="钉钉/飞书/企业微信/Slack/Telegram 等：任务入口与结果出口">
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
           {catalog.im.map((c) => {
             const r = results[`im:${c.id}`];
             return (
-              <div key={c.id} className="rounded-md border p-3">
+              <div key={c.id} className="bx-card p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{c.label}</span>
                   <Badge variant={c.status === 'connected' ? 'success' : c.status === 'needs_config' || c.status === 'adapter_pending' ? 'warning' : 'muted'}>
@@ -97,7 +97,7 @@ export default function ConnectorsPage() {
             {catalog.data_sources.map((s) => {
               const r = results[`data_source:${s.id}`];
               return (
-                <div key={s.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3">
+                <div key={s.id} className="flex flex-wrap items-center gap-2 bx-card p-5">
                   <span className="font-medium">{s.label}</span>
                   <Badge variant={s.status === 'available' || s.status === 'connected' ? 'success' : 'warning'}>
                     {statusLabel(s.status)}

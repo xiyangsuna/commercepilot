@@ -156,17 +156,17 @@ export default function ModelProvidersAdmin() {
     } catch (e) { toast(friendlyError(e)); }
   }
 
-  if (loading) return <PageShell title="模型配置" description="" breadcrumb={['管理后台', '模型配置']} workflow=""><LoadingState /></PageShell>;
-  if (error) return <PageShell title="模型配置" description="" breadcrumb={['管理后台', '模型配置']} workflow=""><ErrorState text={error} onRetry={() => void load()} /></PageShell>;
-  if (!data) return <PageShell title="模型配置" description="" breadcrumb={['管理后台', '模型配置']} workflow=""><EmptyState title="暂无提供商预设" /></PageShell>;
+  if (loading) return <PageShell kicker="MODEL PROVIDERS" title="模型配置" description="" breadcrumb={['管理后台', '模型配置']} workflow=""><LoadingState /></PageShell>;
+  if (error) return <PageShell kicker="MODEL PROVIDERS" title="模型配置" description="" breadcrumb={['管理后台', '模型配置']} workflow=""><ErrorState text={error} onRetry={() => void load()} /></PageShell>;
+  if (!data) return <PageShell kicker="MODEL PROVIDERS" title="模型配置" description="" breadcrumb={['管理后台', '模型配置']} workflow=""><EmptyState title="暂无提供商预设" /></PageShell>;
 
   const filtered = data.items.filter((i) =>
     !search || i.name.includes(search) || i.id.includes(search) || i.category.includes(search));
   const configuredCount = data.items.filter((i) => i.status.configured).length;
 
   return (
-    <PageShell title="模型配置" description="全平台模型接入：预设注册表经 LiteLLM 网关调用，密钥只存服务端" breadcrumb={['管理后台', '模型配置']} workflow="选提供商 → 填 Key → 连接测试 → 场景路由">
-      <div className="grid gap-4 md:grid-cols-4">
+    <PageShell kicker="MODEL PROVIDERS" subtitle="全平台模型接入：预设注册表经 LiteLLM 网关调用，密钥只存服务端" title="模型配置" description="全平台模型接入：预设注册表经 LiteLLM 网关调用，密钥只存服务端" breadcrumb={['管理后台', '模型配置']} workflow="选提供商 → 填 Key → 连接测试 → 场景路由">
+      <div className="grid gap-6 md:grid-cols-4">
         <MetricCard title="当前生效模式" value={status?.effective_mode ?? '-'}
           hint={status?.llm.provider ? `${status.llm.provider} / ${status.llm.model ?? ''}` : '未配置 LLM 时为规则模式'} />
         <MetricCard title="提供商预设" value={String(data.counts?.providers ?? data.items.length)} hint={`代表模型 ${data.counts?.models ?? data.items.reduce((sum, i) => sum + (i.models?.length ?? 0), 0)} 个`} />
@@ -203,7 +203,7 @@ export default function ModelProvidersAdmin() {
         <div className="grid gap-2 md:grid-cols-3">
           {filtered.map((p) => (
             <button key={p.id} onClick={() => setSelectedId(p.id)}
-              className={`rounded-lg border p-3 text-left ${p.id === selectedId ? 'border-primary ring-1 ring-primary' : ''}`}>
+              className={`bx-card p-5 text-left ${p.id === selectedId ? 'border-primary ring-1 ring-primary' : ''}`}>
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{p.name}</span>
                 <span className="flex shrink-0 items-center gap-1.5">
@@ -272,7 +272,7 @@ export default function ModelProvidersAdmin() {
                 : '未检测到：npm install -g @qoder-ai/qodercli 后重试（或设 QODER_CLI_PATH）',
             }] : []),
           ]} />
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="mt-4 grid gap-6 md:grid-cols-2">
             <FormField label="API 基址" hint={selected.id === 'custom' ? '任意 OpenAI 兼容端点，如 https://example.com/v1' : '默认已按官方文档预填，可按地域/资源改'}>
               <Input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={selected.base_url} />
             </FormField>
@@ -425,13 +425,13 @@ export default function ModelProvidersAdmin() {
       )}
 
       <SectionCard title="场景路由（不同场景可用不同模型）" description="业务场景维度的路由（深度分析/客服/物料等）；全局默认与四角色模型在上方「模型选择」面板维护，两处保存互不覆盖。">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2">
           {data.scenes.map((s) => {
             const route = routes[s.id] ?? { provider: '', model: '' };
             const preset = data.items.find((i) => i.id === route.provider);
             const sceneStatus = status?.scenes[s.id];
             return (
-              <div key={s.id} className="rounded-lg border p-3">
+              <div key={s.id} className="bx-card p-5">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="font-medium">{s.label}</span>
                   <span className="text-xs text-muted-foreground">
@@ -456,7 +456,7 @@ export default function ModelProvidersAdmin() {
                     </SelectContent>
                   </Select>
                 </div>
-                {sceneStatus?.note && <div className="mt-1 text-xs text-amber-600">{sceneStatus.note}</div>}
+                {sceneStatus?.note && <div className="mt-1 text-xs text-warning-foreground-deep">{sceneStatus.note}</div>}
               </div>
             );
           })}

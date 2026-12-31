@@ -97,18 +97,18 @@ export default function Personalization() {
   );
 
   return (
-    <PageShell
+    <PageShell kicker="PERSONALIZATION" subtitle="用户级偏好由本人自助维护并在运营端生效；站点品牌由管理员维护，运营端与管理后台共同读取。"
       title="个性化配置"
       description="用户级偏好由本人自助维护并在运营端生效；站点品牌由管理员维护，运营端与管理后台共同读取。"
       breadcrumb={['CommercePilot', '管理后台', '用户与体验', '个性化配置']}
       workflow="修改偏好或品牌（1 步）→ 保存生效"
     >
       {loading ? <LoadingState label="正在加载配置…" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid gap-6 xl:grid-cols-2">
           <SectionCard title="我的偏好" description="仅影响当前登录账号" extra={prefsDefault ? <Badge variant="warning">默认·待确认</Badge> : undefined}>
             {prefs && options && (
-              <div className="space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-8">
+                <div className="grid gap-6 sm:grid-cols-2">
                   {prefSelect('theme', '主题', options.themes, THEME_LABELS)}
                   {prefSelect('language', '语言', options.languages, { 'zh-CN': '简体中文', 'en-US': 'English' })}
                   {prefSelect('timezone', '时区', options.timezones)}
@@ -126,7 +126,7 @@ export default function Personalization() {
           <SectionCard title="站点品牌" description="全站生效（运营端与管理后台）" extra={brandDefault ? <Badge variant="warning">默认·待确认</Badge> : undefined}>
             {brand && (
               <div className="space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-6 sm:grid-cols-2">
                   <FormField label="站点名称"><Input value={brand.site_name} onChange={(e) => setBrand({ ...brand, site_name: e.target.value })} /></FormField>
                   <FormField label="Logo 文案"><Input value={brand.logo_text} maxLength={8} onChange={(e) => setBrand({ ...brand, logo_text: e.target.value })} /></FormField>
                   <FormField label="主题色" hint="格式 #RRGGBB">
@@ -137,7 +137,7 @@ export default function Personalization() {
                   </FormField>
                   <FormField label="标语"><Input value={brand.slogan} onChange={(e) => setBrand({ ...brand, slogan: e.target.value })} /></FormField>
                 </div>
-                <div className="flex items-center gap-3 rounded-md border border-border p-3">
+                <div className="flex items-center gap-3 bx-card p-5">
                   <span className="flex h-10 w-10 items-center justify-center rounded-md text-sm font-bold text-white" style={{ backgroundColor: brand.theme_color }}>{brand.logo_text}</span>
                   <span><span className="block font-semibold">{brand.site_name}</span><span className="block text-xs text-muted-foreground">{brand.slogan}</span></span>
                 </div>

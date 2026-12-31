@@ -64,7 +64,7 @@ export default function TerminalsAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="TERMINALS" subtitle="全部活跃登录会话：设备、IP、时间；支持远程踢出与异常标记。"
       title="用户终端管理"
       description="全部活跃登录会话：设备、IP、时间；支持远程踢出与异常标记。"
       breadcrumb={['CommercePilot', '管理后台', '组织与安全', '用户终端']}

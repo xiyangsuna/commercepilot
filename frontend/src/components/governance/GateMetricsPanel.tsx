@@ -63,10 +63,10 @@ export default function GateMetricsPanel() {
   const latestTrend = evalPanel.trend?.[evalPanel.trend.length - 1];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Gauge className="h-4 w-4" /> Agent 发布门禁指标
+        <h2 className="flex items-center gap-3 text-card-title font-semibold">
+          <span className="bx-icon-tile h-10 w-10"><Gauge className="h-5 w-5" /></span> Agent 发布门禁指标
         </h2>
         <Button variant="outline" size="sm" onClick={() => void load()}>
           <RefreshCw className="mr-1 h-3.5 w-3.5" />刷新
@@ -78,7 +78,7 @@ export default function GateMetricsPanel() {
           description={data.note || '产生 Agent 运行后，这里自动聚合成功率、事件完整性、credits 与写动作安全指标'} />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="任务成功率（verified）"
               value={totals.success_rate === null ? '暂无样本' : percent(totals.success_rate)}
               hint={`${totals.verified}/${totals.completed} 个已完成运行结论通过校验`}
@@ -101,7 +101,7 @@ export default function GateMetricsPanel() {
           {data.smoothness?.available && (
             <SectionCard title="运行丝滑度（看门狗 / 自动填充 / 证据修复）"
               description={data.smoothness.basis}>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard title="看门狗恢复"
                   value={data.smoothness.watchdog_recovered}
                   hint={`触发 ${data.smoothness.watchdog_triggered} 次 · 停滞报错运行 ${data.smoothness.stall_failed_runs} 个`}
@@ -147,7 +147,7 @@ export default function GateMetricsPanel() {
             />
           </SectionCard>
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-6 xl:grid-cols-2">
             <SectionCard title="事件完整性抽查" description={integrity.note}>
               {integrity.broken.length === 0 ? (
                 <EmptyState title="抽查运行事件完整"
@@ -241,9 +241,9 @@ export default function GateMetricsPanel() {
               ?? '证据引用覆盖率、无证据拦截率、steer 生效延迟、dry-run 零副作用'}>
             {data.chain_metrics ? (
               <div className="space-y-3">
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-5 sm:grid-cols-2">
                   {data.chain_metrics.items.map((item) => (
-                    <div key={item.key} className="rounded-lg border p-3">
+                    <div key={item.key} className="bx-card p-5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-medium">{item.label}</span>
                         {!item.available ? (

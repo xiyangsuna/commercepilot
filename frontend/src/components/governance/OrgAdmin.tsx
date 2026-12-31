@@ -19,7 +19,7 @@ function DeptTree({ depts, parentId, depth, onDelete }: { depts: DeptItem[]; par
     <ul className="space-y-1">
       {children.map((d) => (
         <li key={d.id}>
-          <div className="flex items-center justify-between rounded-md border border-border px-3 py-2" style={{ marginLeft: depth * 20 }}>
+          <div className="flex items-center justify-between rounded-xl border border-border px-4 py-2.5" style={{ marginLeft: depth * 20 }}>
             <span className="flex items-center gap-2 text-sm"><Building2 className="h-4 w-4 text-muted-foreground" /> {d.name} <Badge variant="muted">{d.member_count} 人</Badge></span>
             <Button size="sm" variant="outline" onClick={() => onDelete(d)}><Trash2 className="h-3.5 w-3.5" /> 删除</Button>
           </div>
@@ -104,8 +104,8 @@ export default function OrgAdmin() {
     setRolePerms((prev) => checked ? [...prev, key] : prev.filter((p) => p !== key));
   };
 
-  if (loading) return <PageShell title="组织管理" description="" breadcrumb={['CommercePilot', '管理后台', '组织与安全', '组织管理']} workflow=""><LoadingState label="正在加载组织数据…" /></PageShell>;
-  if (error || !data) return <PageShell title="组织管理" description="" breadcrumb={['CommercePilot', '管理后台', '组织与安全', '组织管理']} workflow=""><ErrorState text={error || '加载失败'} onRetry={() => void load()} /></PageShell>;
+  if (loading) return <PageShell kicker="ORGANIZATION" title="组织管理" description="" breadcrumb={['CommercePilot', '管理后台', '组织与安全', '组织管理']} workflow=""><LoadingState label="正在加载组织数据…" /></PageShell>;
+  if (error || !data) return <PageShell kicker="ORGANIZATION" title="组织管理" description="" breadcrumb={['CommercePilot', '管理后台', '组织与安全', '组织管理']} workflow=""><ErrorState text={error || '加载失败'} onRetry={() => void load()} /></PageShell>;
 
   const memberColumns = [
     { accessorKey: 'username', header: '成员', cell: ({ row }: { row: { original: MemberItem } }) => <span><span className="block font-medium">{row.original.username}</span><span className="text-xs text-muted-foreground">{row.original.role}</span></span> },
@@ -138,7 +138,7 @@ export default function OrgAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="ORGANIZATION" subtitle="单商家单组织：部门归属、角色权限点与数据可见范围。"
       title="组织管理"
       description="单商家单组织：部门归属、角色权限点与数据可见范围。"
       breadcrumb={['CommercePilot', '管理后台', '组织与安全', '组织管理']}
@@ -149,7 +149,7 @@ export default function OrgAdmin() {
         <AlertTitle>单商家轻量边界</AlertTitle>
         <AlertDescription>{data.overview.boundary}。内置矩阵 owner &gt; admin &gt; operator 后端强制；自定义角色为权限点模板，指派后按权限点放行对应治理端点。</AlertDescription>
       </Alert>
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-6 xl:grid-cols-3">
         <SectionCard title={`${data.overview.org_name} · 部门树`} description={`共 ${data.overview.dept_count} 个部门 · 未分配 ${data.overview.unassigned_count} 人`}>
           {data.overview.departments.length ? <DeptTree depts={data.overview.departments} parentId={0} depth={0} onDelete={(d) => void deleteDept(d)} /> : <EmptyState compact title="暂无部门" description="在下方创建第一个部门（如运营部）。" />}
           <div className="mt-4 space-y-3">
@@ -170,11 +170,11 @@ export default function OrgAdmin() {
           <DataTable columns={memberColumns as never} data={data.members.items} getRowId={(row) => String(row.user_id)} pageSize={10} totalLabel="名成员" />
         </SectionCard>
       </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid gap-6 xl:grid-cols-3">
         <SectionCard title="角色权限矩阵" description="内置角色权限点（owner 全量锁定）" className="xl:col-span-2">
           <div className="space-y-3">
             {data.matrix.builtin_roles.map((r) => (
-              <div key={r.name} className="rounded-md border border-border p-3">
+              <div key={r.name} className="bx-card p-5">
                 <div className="flex items-center gap-2"><Badge variant={r.name === 'owner' ? 'danger' : r.name === 'admin' ? 'warning' : 'info'}>{r.name} {r.label}</Badge>{r.locked && <Badge variant="muted">不可削减</Badge>}<span className="text-xs text-muted-foreground">{r.permissions.length} 个权限点</span></div>
                 {r.note && <p className="mt-1 text-xs text-muted-foreground">{r.note}</p>}
                 <div className="mt-2 flex flex-wrap gap-1">
@@ -183,7 +183,7 @@ export default function OrgAdmin() {
               </div>
             ))}
             {data.matrix.custom_roles.map((r) => (
-              <div key={r.id} className="rounded-md border border-border p-3">
+              <div key={r.id} className="bx-card p-5">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2"><Badge variant="info">{r.name}</Badge><span className="text-xs text-muted-foreground">自定义 · {r.permissions.length} 个权限点</span></span>
                   <span className="flex gap-2">

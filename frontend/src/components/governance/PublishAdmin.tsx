@@ -100,7 +100,7 @@ export default function PublishAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="PUBLISHING" subtitle="把站内真实内容（经营日报、选品结论、活动页）一键发布为可分享链接；链接脱敏，不暴露内部 ID 与密钥。"
       title="网页发布管理"
       description="把站内真实内容（经营日报、选品结论、活动页）一键发布为可分享链接；链接脱敏，不暴露内部 ID 与密钥。"
       breadcrumb={['CommercePilot', '管理后台', '数据与运营', '网页发布']}
@@ -108,7 +108,7 @@ export default function PublishAdmin() {
     >
       {/* 发布前门禁：Agent 运行成功率/事件完整性/credits/写动作安全 */}
       <GateMetricsPanel />
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid gap-6 xl:grid-cols-3">
         <SectionCard title="一键发布" description="内容来自站内真实数据，发布时自动脱敏">
           <div className="space-y-3">
             <FormField label="内容类型">

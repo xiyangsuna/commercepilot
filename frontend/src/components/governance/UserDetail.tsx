@@ -68,7 +68,7 @@ export default function UserDetail() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="USER DETAIL" subtitle="单个用户的登录历史、模型用量与活跃会话；账号增删改在「用户管理」，部门归属在「组织管理」。"
       title="用户详情"
       description="单个用户的登录历史、模型用量与活跃会话；账号增删改在「用户管理」，部门归属在「组织管理」。"
       breadcrumb={['CommercePilot', '管理后台', '用户与体验', '用户详情']}
@@ -76,7 +76,7 @@ export default function UserDetail() {
       extra={<Button variant="outline" disabled={loading} onClick={() => void loadUsers()}><RefreshCw /> 刷新</Button>}
     >
       {loading ? <LoadingState label="正在加载用户…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void loadUsers()} /> : (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid gap-6 xl:grid-cols-3">
           <SectionCard title="用户列表" description="点击查看详情">
             {users.length ? <DataTable columns={userColumns as never} data={users} getRowId={(row) => String(row.id)} pageSize={10} totalLabel="个用户" /> : <EmptyState title="暂无用户" description="先在「用户管理」创建账号。" />}
           </SectionCard>
@@ -94,7 +94,7 @@ export default function UserDetail() {
                     { label: '治理权限点', value: detail.permission_points.length ? `${detail.permission_points.length} 个` : '无（运营账号）' },
                   ]} />
                 </SectionCard>
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-6 sm:grid-cols-3">
                   <MetricCard title="本月调用" value={detail.usage_month.calls} hint={`Token ${detail.usage_month.tokens}`} />
                   <MetricCard title="本月成本" value={`¥${detail.usage_month.cost_cny.toFixed(2)}`} hint="llm_usage 台账归集" />
                   <MetricCard title="今日调用" value={detail.usage_today.calls} hint={`Token ${detail.usage_today.tokens}`} />

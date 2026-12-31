@@ -472,7 +472,7 @@ export function PmConnectorsAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="PROJECT CONNECTORS" subtitle="把站内行动队列（选品待办、客服跟进、复盘行动项）一键落到团队的项目平台，外部状态回同步、Agent 摘要贴回任务评论。未配置平台明示待配置，不假装已接入。"
       title="项目平台"
       description="把站内行动队列（选品待办、客服跟进、复盘行动项）一键落到团队的项目平台，外部状态回同步、Agent 摘要贴回任务评论。未配置平台明示待配置，不假装已接入。"
       breadcrumb={['CommercePilot', '管理后台', '项目平台']}
@@ -491,7 +491,7 @@ export function PmConnectorsAdmin() {
         </span>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="已配置平台" value={`${configuredCount}/${configs.length || 14}`} hint="未配置平台在列表中明示待补项" tone={configuredCount ? 'success' : 'warning'} />
         <MetricCard title="同步链接" value={String(links.length)} hint="行动项与外部任务的对应关系" tone="primary" />
         <MetricCard title="同步失败记录" value={String(failedLogs.length)} hint={failedLogs.length ? '失败原因与恢复动作见同步记录' : '暂无失败记录'} tone={failedLogs.length ? 'danger' : 'success'} />
@@ -511,14 +511,14 @@ export function PmConnectorsAdmin() {
           </SectionCard>
 
           {current && (
-            <div className="mt-4 grid gap-4 xl:grid-cols-3">
+            <div className="mt-4 grid gap-6 xl:grid-cols-3">
               <SectionCard title={`${current.label} 配置`} description={`同步方式：${SYNC_MODE_LABELS[current.sync_mode] || current.sync_mode}；密钥只存服务端，页面仅显示脱敏尾号`} className="xl:col-span-2">
                 <Alert variant="info">
                   <ShieldAlert className="h-4 w-4" />
                   <AlertTitle>密钥安全</AlertTitle>
                   <AlertDescription>已保存的密钥不会回显明文；留空保存表示不修改已有密钥。同步失败会自动重试并在同步记录中给出中文原因与恢复动作。</AlertDescription>
                 </Alert>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div className="mt-4 grid gap-6 sm:grid-cols-2">
                   {current.fields.map((field) => (
                     <FormField
                       key={field.key}
@@ -659,7 +659,7 @@ export function PmConnectorsAdmin() {
                     <EmptyState compact title="行动队列暂空" description="选品、客服、提案产生待办后会出现在这里，可一键建外部任务。" />
                   ) : (
                     actions.slice(0, 8).map((a) => (
-                      <div key={a.id} className="flex items-start justify-between gap-3 rounded-md border border-border p-3">
+                      <div key={a.id} className="flex items-start justify-between gap-3 bx-card p-5">
                         <span>
                           <span className="block text-sm font-medium">{a.title}</span>
                           <span className="mt-1 block text-xs text-muted-foreground">

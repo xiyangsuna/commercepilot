@@ -70,13 +70,16 @@ export default function RegisterPage({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-3">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10">
+      <div aria-hidden className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-40 -right-24 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
+      <Card className="relative w-full max-w-md shadow-lg">
+        <CardHeader className="space-y-4">
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">CP</span>
+            <span className="gradient-primary grid h-11 w-11 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm">CP</span>
             <div>
-              <CardTitle className="text-xl">注册 CommercePilot 账号</CardTitle>
+              <p className="bx-kicker">Create Account</p>
+              <CardTitle className="text-display-lg font-bold tracking-tight">注册 <span className="gradient-text">CommercePilot</span> 账号</CardTitle>
               <CardDescription>账号由真实后端开通：注册后为运营账号，可使用选品、上架、客服、热点与复盘功能</CardDescription>
             </div>
           </div>
@@ -90,10 +93,10 @@ export default function RegisterPage({
                 : <Badge variant="danger">后端未连接</Badge>}
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-8">
           {backendLive === false && <ConnectionBanner onOpenSettings={() => setShowSettings(true)} />}
           {(showSettings || backendLive === false) && (
-            <div className="rounded-lg border p-3">
+            <div className="bx-card p-5">
               <ConnectionSettings compact />
             </div>
           )}
@@ -109,7 +112,7 @@ export default function RegisterPage({
               </AlertDescription>
             </Alert>
           )}
-          <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+          <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
           <FormField label="用户名" error={errors.username}>
             <Input value={username} autoComplete="username" onChange={(event) => setUsername(event.target.value)} placeholder="3–64 位字母、数字、下划线、点或连字符" onKeyDown={(event) => { if (event.key === 'Enter') void submit(); }} />
           </FormField>
@@ -118,7 +121,7 @@ export default function RegisterPage({
           </FormField>
           <ul className="space-y-1 text-xs">
             {checks.map((check) => (
-              <li key={check.label} className={`flex items-center gap-1.5 ${check.ok ? 'text-emerald-600' : 'text-muted-foreground'}`}>
+              <li key={check.label} className={`flex items-center gap-1.5 ${check.ok ? 'text-success' : 'text-muted-foreground'}`}>
                 <Check className="h-3.5 w-3.5" /> {check.label}
               </li>
             ))}
@@ -126,7 +129,7 @@ export default function RegisterPage({
           <FormField label="确认密码" error={errors.confirm}>
             <Input type="password" value={confirm} autoComplete="new-password" onChange={(event) => setConfirm(event.target.value)} placeholder="请再次输入密码" onKeyDown={(event) => { if (event.key === 'Enter') void submit(); }} />
           </FormField>
-          <Button type="submit" className="w-full" disabled={busy}>
+          <Button type="submit" className="gradient-primary w-full text-white" disabled={busy}>
             <UserPlus /> {busy ? '注册中…' : '注册'}
           </Button>
           </form>

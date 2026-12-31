@@ -94,7 +94,7 @@ export default function UsageAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="USAGE & BILLING" subtitle="模型调用计量（次数/Token/成本）按用户与组织归集，配额与超限策略，报表导出。"
       title="订阅与用量"
       description="模型调用计量（次数/Token/成本）按用户与组织归集，配额与超限策略，报表导出。"
       breadcrumb={['CommercePilot', '管理后台', '数据与运营', '订阅与用量']}
@@ -111,13 +111,13 @@ export default function UsageAdmin() {
     >
       {loading ? <LoadingState label="正在加载用量…" variant="kpi" /> : error || !usage ? <ErrorState text={error || '加载失败'} onRetry={() => void load()} /> : (
         <>
-          <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mb-4 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title={`${period === 'month' ? '本月' : '今日'}调用`} value={usage.total.calls} hint={`Token ${usage.total.tokens}`} />
             <MetricCard title="成本" value={`¥${usage.total.cost_cny.toFixed(2)}`} hint={`USD ${usage.total.cost_usd.toFixed(2)}`} />
             <MetricCard title="归集覆盖率" value={`${(usage.attributed_ratio * 100).toFixed(1)}%`} hint="无归属调用归「系统/未归集」" />
             <MetricCard title="超限配额" value={quotas.filter((q) => q.exceeded).length} hint={`共 ${quotas.length} 项配额`} tone={quotas.some((q) => q.exceeded) ? 'danger' : 'success'} />
           </div>
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-6 xl:grid-cols-2">
             <SectionCard title="按用户归集" description={usage.basis}>
               {usage.by_user.length ? <DataTable columns={aggColumns('username', '用户') as never} data={usage.by_user} getRowId={(row) => row.username} pageSize={8} totalLabel="个用户" /> : <EmptyState compact title="暂无用量" description="模型调用发生后，用量会归集到这里；规则引擎模式成本为 0。" />}
             </SectionCard>
@@ -131,7 +131,7 @@ export default function UsageAdmin() {
               {usage.by_model.length ? <DataTable columns={aggColumns('model', '模型') as never} data={usage.by_model} getRowId={(row) => row.model} pageSize={8} totalLabel="个模型" /> : <EmptyState compact title="暂无用量" description="同上。" />}
             </SectionCard>
           </div>
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-4 grid gap-6 xl:grid-cols-3">
             <SectionCard title="配额设置" description={quotaNote} className="xl:col-span-2">
               {quotas.length ? <DataTable columns={quotaColumns as never} data={quotas} getRowId={(row) => `${row.scope_type}:${row.scope_id}`} pageSize={8} totalLabel="项配额" /> : <EmptyState compact title="暂无配额" description="在右侧设置全店/部门/用户配额，超限后按策略提醒、限流或停用桥接。" />}
             </SectionCard>

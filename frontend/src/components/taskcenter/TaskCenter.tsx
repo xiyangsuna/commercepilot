@@ -46,17 +46,17 @@ export default function TaskCenter({ initialTab = 'new-task' }: { initialTab?: T
   useEffect(() => { setTab(initialTab); }, [initialTab]);
 
   return (
-    <PageShell
+    <PageShell kicker="TASK CENTER" subtitle="一句话交代任务，专家套件循环执行，产出待批准；定时与 IM 群聊同为任务入口"
       title="任务中心"
       description="一句话交代任务，专家套件循环执行，产出待批准；定时与 IM 群聊同为任务入口"
       breadcrumb={['Agent 团队中心', '办公', '任务中心']}
       workflow="新任务 → 自动路由 → 循环执行 → 待批准"
     >
-      <div className="space-y-4">
+      <div className="space-y-8">
         {loading ? <LoadingState label="正在加载任务中心总览…" /> : error ? (
           <ErrorState text={error} onRetry={() => void load()} />
         ) : overview && (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <MetricCard title="待批准任务" value={overview.tasks?.pending_approval ?? 0} hint={`共 ${overview.tasks?.total ?? 0} 个任务`} />
             <MetricCard title="执行中" value={overview.tasks?.running ?? 0} hint="循环执行中" />
             <MetricCard title="专家套件" value={`${overview.suites?.enabled ?? 0}/${overview.suites?.total ?? 0}`} hint="已启用/总数" />
@@ -65,10 +65,10 @@ export default function TaskCenter({ initialTab = 'new-task' }: { initialTab?: T
             <MetricCard title="IM 绑定" value={`${overview.im_bindings?.enabled ?? 0}/${overview.im_bindings?.total ?? 0}`} hint={`IM 已配置 ${overview.connectors?.im_configured ?? 0} 个`} />
           </div>
         )}
-        <div className="flex flex-wrap gap-1 border-b pb-2">
+        <div className="flex flex-wrap gap-2 pb-1">
           {TABS.map(({ key, label, icon: Icon }) => (
             <button key={key} type="button"
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm ${tab === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}
+              className={tab === key ? 'bx-capsule-active' : 'bx-capsule'}
               onClick={() => setTab(key)}>
               <Icon className="h-4 w-4" /> {label}
             </button>

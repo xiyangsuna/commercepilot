@@ -118,7 +118,7 @@ export default function OpenPlatformAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="OPEN PLATFORM" subtitle="API 令牌管理、Webhook 订阅（签名投递）与开放 API 文档。"
       title="开放平台"
       description="API 令牌管理、Webhook 订阅（签名投递）与开放 API 文档。"
       breadcrumb={['CommercePilot', '管理后台', '开放与集成', '开放平台']}
@@ -126,8 +126,8 @@ export default function OpenPlatformAdmin() {
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
     >
       {loading ? <LoadingState label="正在加载开放平台…" /> : error || !data ? <ErrorState text={error || '加载失败'} onRetry={() => void load()} /> : (
-        <div className="space-y-4">
-          <div className="grid gap-4 xl:grid-cols-3">
+        <div className="space-y-8">
+          <div className="grid gap-6 xl:grid-cols-3">
             <SectionCard title="API 令牌" description={data.note} className="xl:col-span-2">
               {newToken && (
                 <Alert variant="warning" className="mb-3">
@@ -146,7 +146,7 @@ export default function OpenPlatformAdmin() {
               </div>
             </SectionCard>
           </div>
-          <div className="grid gap-4 xl:grid-cols-3">
+          <div className="grid gap-6 xl:grid-cols-3">
             <SectionCard title="Webhook 订阅" description={data.docs.webhook_signature} className="xl:col-span-2">
               {newSecret && (
                 <Alert variant="warning" className="mb-3">
@@ -174,7 +174,7 @@ export default function OpenPlatformAdmin() {
           <SectionCard title="开放 API 文档" description={data.docs.auth}>
             <div className="space-y-3">
               {data.docs.endpoints.map((e) => (
-                <div key={`${e.method}-${e.path}`} className="rounded-md border border-border p-3">
+                <div key={`${e.method}-${e.path}`} className="bx-card p-5">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="info">{e.method}</Badge>
                     <code className="text-sm">{e.path}</code>

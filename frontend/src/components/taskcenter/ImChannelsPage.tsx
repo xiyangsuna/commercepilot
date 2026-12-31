@@ -98,14 +98,14 @@ export default function ImChannelsPage() {
   if (error) return <ErrorState text={error} onRetry={() => void load()} />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <SectionCard title="IM 频道绑定" description="群/频道 ↔ 专家套件与授权成员；仅所有者/授权成员可下任务，越权拒绝并审计"
         extra={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw /> 刷新</Button>}>
         {notice && <p className="mb-3 text-sm text-muted-foreground">{notice}</p>}
         {bindings.length === 0 ? <EmptyState title="暂无频道绑定" description="在下方新建绑定后，群内 @机器人 即可下任务" /> : (
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-2">
             {bindings.map((b) => (
-              <div key={b.id} className="rounded-md border p-3">
+              <div key={b.id} className="bx-card p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{b.channel_name || b.channel_id}</span>
                   <Badge variant="muted">{b.platform}</Badge>
@@ -127,7 +127,7 @@ export default function ImChannelsPage() {
             ))}
           </div>
         )}
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-5 md:grid-cols-3">
           <FormField label="平台">
             <select className="h-9 w-full rounded-md border bg-transparent px-2 text-sm"
               value={platform} onChange={(e) => setPlatform(e.target.value)}>
@@ -167,7 +167,7 @@ export default function ImChannelsPage() {
       </SectionCard>
 
       <SectionCard title="模拟 IM 回调" description="站内模拟群内 @机器人 下任务与卡片审批（与真实回调同一处理路径，mock 适配器回推落 outbox）">
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-3">
           <FormField label="频道绑定">
             <select className="h-9 w-full rounded-md border bg-transparent px-2 text-sm"
               value={simBinding} onChange={(e) => setSimBinding(e.target.value)}>
@@ -204,7 +204,7 @@ export default function ImChannelsPage() {
         )}
       </SectionCard>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard title="入站事件" description="回调、权限拒绝与审批决策记录">
           {events.length === 0 ? <EmptyState title="暂无入站事件" /> : (
             <ul className="space-y-2 text-xs">

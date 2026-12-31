@@ -67,7 +67,7 @@ export default function EmployeesAdmin() {
   ];
 
   return (
-    <PageShell
+    <PageShell kicker="DIGITAL EMPLOYEES" subtitle="Agent 团队以数字员工形态管理：职责、技能、模型、工具权限、工作状态与绩效；与运营端团队中心同源数据。"
       title="数字员工"
       description="Agent 团队以数字员工形态管理：职责、技能、模型、工具权限、工作状态与绩效；与运营端团队中心同源数据。"
       breadcrumb={['CommercePilot', '管理后台', 'AI 管理', '数字员工']}
@@ -76,7 +76,7 @@ export default function EmployeesAdmin() {
     >
       {loading ? <LoadingState label="正在加载数字员工…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
-          <div className="mb-4 grid gap-4 sm:grid-cols-3">
+          <div className="mb-4 grid gap-6 sm:grid-cols-3">
             <MetricCard title="员工总数" value={items.length} hint={`在岗 ${items.filter((i) => i.enabled).length} 名`} />
             <MetricCard title="团队完成任务" value={perf?.completed_runs ?? 0} hint={`总运行 ${perf?.total_runs ?? 0} 次`} />
             <MetricCard title="团队通过率" value={perf?.pass_rate == null ? '—' : `${(perf.pass_rate * 100).toFixed(1)}%`} hint="已完成 / 总运行" />

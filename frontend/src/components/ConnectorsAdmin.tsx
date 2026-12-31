@@ -176,8 +176,8 @@ const callbackUrl = selected
 ? `${window.location.origin}${selected.callback_path}`: '';
 
 return (
-<div className="space-y-4">
-<div className="grid gap-3 sm:grid-cols-4">
+<div className="space-y-8">
+<div className="grid gap-5 sm:grid-cols-4">
 <MetricCard title="已配置平台" value={`${data.configured_count}/${data.total}`}
 hint="未配置平台会明示缺失项，不假装推送"
 tone={data.configured_count? 'success': 'warning'} />
@@ -196,7 +196,7 @@ hint="重试耗尽或不可重试" tone={counts.dead? 'warning': 'success'} />
 </TabsList>
 
 <TabsContent value="platforms">
-<div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+<div className="grid gap-6 lg:grid-cols-[340px_1fr]">
 <SectionCard title="平台列表" description="国内 / 国际 / 通用共 13 家"
 extra={<Button variant="outline" size="sm" onClick={() => void load()}><RefreshCw /> 刷新</Button>}>
 <div className="space-y-2">
@@ -237,7 +237,7 @@ extra={<StatusBadge status={platformStatusLabel(selected)} />}>
 </Alert>
 )}
 
-<div className="flex items-center justify-between rounded-md border px-3 py-2">
+<div className="flex items-center justify-between rounded-2xl border px-4 py-3">
 <div>
 <p className="text-sm font-medium">启用该平台</p>
 <p className="text-xs text-muted-foreground">停用后事件不再推送到该平台，运行记录记为已跳过</p>

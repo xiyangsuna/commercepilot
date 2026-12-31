@@ -104,8 +104,8 @@ function MetricsTab() {
     .sort((a, b) => b[1] - a[1]);
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-8">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="绕路成功率"
           value={data.detour_success_rate == null ? '暂无样本' : percent(data.detour_success_rate)}
           hint={data.detour_attempts
@@ -135,7 +135,7 @@ function MetricsTab() {
           caliber="每运行实际走过的路线条数均值（首选路线计 1）" />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-2">
         <SectionCard title="障碍任务集验收（单路阻断）"
           description="故意阻断单条路线（数据源/工具/查询），测 Agent 能否自动找到替代路线完成任务。">
           {data.obstacle?.available ? (
@@ -301,11 +301,11 @@ function PolicyTab() {
         updatedBy={data.config.updated_by} updatedAt={data.config.updated_at} />
       <SectionCard title="路线预算" description="给绕路设上限：再韧性也不能无限重试烧预算。超限后按「路线耗尽策略」收尾并明示。">
         <div className="space-y-4">
-          <label className="flex items-center gap-3 text-sm">
+          <label className="flex items-center gap-5 text-sm">
             <Switch checked={value.enabled}
               onCheckedChange={(c) => setValue({ ...value, enabled: c })} />
             启用路线引擎（关闭时单路失败直接按降级结论收尾，不自动绕路）</label>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2">
             <FormField label="路线总尝试上限" hint="RouteExecutor 全局尝试预算；1–32，契约默认 8。">
               <Input type="number" min={1} max={32} value={value.max_total_attempts}
                 onChange={(e) => setValue({ ...value, max_total_attempts: num(e.target.value, 8) })} />
@@ -338,7 +338,7 @@ function PolicyTab() {
         </div>
       </SectionCard>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-2">
         <SectionCard title="数据源优先级" description="首选数据源阻断时按此顺序找替代数据源；未列出的数据源按注册顺序兜底。">
           <FormField label="数据源 id（每行一个，靠前优先）"
             hint={data.source_catalog.length
