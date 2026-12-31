@@ -17,7 +17,7 @@ export default function EvidencePanel({ evidence, total, loading, onLoadMore, on
   highlightId?: string;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-sm font-medium">
           <FileSearch className="h-4 w-4" /> 证据 {evidence.length}{total > evidence.length ? ` / ${total}` : ''} 条
@@ -35,12 +35,12 @@ export default function EvidencePanel({ evidence, total, loading, onLoadMore, on
           compact
         />
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {evidence.map((item) => (
             <li
               key={item.evidence_id}
               id={`evidence-${item.evidence_id}`}
-              className={`rounded-lg border p-3 text-sm ${highlightId && item.evidence_id === highlightId ? 'border-primary ring-2 ring-primary/30' : ''}`}
+              className={`bx-card p-4 text-sm ${highlightId && item.evidence_id === highlightId ? 'border-primary ring-2 ring-primary/30' : ''}`}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="flex items-center gap-1 font-medium"><Database className="h-3.5 w-3.5 text-muted-foreground" />{item.source}</span>

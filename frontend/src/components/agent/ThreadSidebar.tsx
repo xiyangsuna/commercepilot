@@ -48,11 +48,19 @@ const FILTER_EMPTY_TEXT: Record<ThreadFilter, string> = {
 };
 
 function statusDot(status: RunStatus): { cls: string; label: string } {
-  if (status === 'running' || status === 'planning' || status === 'queued') return { cls: 'bg-blue-500 live-breath', label: RUN_STATUS_LABELS[status] };
-  if (status === 'waiting_input' || status === 'waiting_approval' || status === 'paused' || status === 'pausing') return { cls: 'bg-amber-500', label: RUN_STATUS_LABELS[status] };
-  if (status === 'failed' || status === 'interrupted') return { cls: 'bg-red-500', label: RUN_STATUS_LABELS[status] };
-  if (status === 'completed') return { cls: 'bg-emerald-500', label: RUN_STATUS_LABELS[status] };
+  if (status === 'running' || status === 'planning' || status === 'queued') return { cls: 'bg-primary live-breath', label: RUN_STATUS_LABELS[status] };
+  if (status === 'waiting_input' || status === 'waiting_approval' || status === 'paused' || status === 'pausing') return { cls: 'bg-warning', label: RUN_STATUS_LABELS[status] };
+  if (status === 'failed' || status === 'interrupted') return { cls: 'bg-destructive', label: RUN_STATUS_LABELS[status] };
+  if (status === 'completed') return { cls: 'bg-success', label: RUN_STATUS_LABELS[status] };
   return { cls: 'bg-muted-foreground/40', label: RUN_STATUS_LABELS[status] };
+}
+
+/** 账号区状态点色（换肤规范 4.8）：由既有连接文案推导呈现，不改数据流——
+ *  含「断开」且未提重连=异常红、断开重连中/本轮结束=警示琥珀、其余（实时/已连接）=在线绿。 */
+function connectionDotCls(label: string): string {
+  if (label.includes('断开') && !label.includes('重连')) return 'bg-destructive';
+  if (label.includes('断开') || label.includes('重连') || label.includes('结束')) return 'bg-warning';
+  return 'bg-success';
 }
 
 function dayGroup(ts: string | null): '今天' | '昨天' | '更早' {
@@ -141,8 +149,8 @@ export default function ThreadSidebar({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
-      <div className="space-y-2.5 px-3 pt-3">
-        <Button className="w-full justify-start rounded-lg" onClick={onNew} aria-keyshortcuts="Meta+K Control+K">
+      <div className="space-y-3 px-4 pt-4">
+        <Button className="h-11 w-full justify-start rounded-xl" onClick={onNew} aria-keyshortcuts="Meta+K Control+K">
           <Plus /> 新建任务
           <kbd className="ml-auto rounded bg-primary-foreground/20 px-1.5 py-0.5 text-[10px] font-normal">⌘K</kbd>
         </Button>
@@ -153,10 +161,10 @@ export default function ThreadSidebar({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜索任务…"
             aria-label="搜索任务线程"
-            className="h-9 rounded-lg bg-background pl-8 text-sm"
+            className="h-10 rounded-xl bg-background pl-9 text-sm"
           />
         </div>
-        <div className="grid grid-cols-4 gap-1 rounded-lg bg-muted/60 p-1" role="tablist" aria-label="任务筛选">
+        <div className="grid grid-cols-4 gap-1 rounded-full bg-muted/60 p-1" role="tablist" aria-label="任务筛选">
           {FILTER_TABS.map((tab) => {
             const count = filterCounts[tab.key];
             const selected = filter === tab.key;
@@ -168,22 +176,22 @@ export default function ThreadSidebar({
                 aria-selected={selected}
                 onClick={() => onFilterChange(tab.key)}
                 className={cn(
-                  'flex items-center justify-center gap-1 rounded-md px-1 py-1.5 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                  selected ? 'bg-background shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                  'flex items-center justify-center gap-1 rounded-full px-1 py-1.5 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  selected ? 'gradient-primary text-white shadow-sm' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {tab.label}
                 {tab.key === 'approval' && count > 0 ? (
-                  <span className="rounded-full bg-amber-500 px-1 py-px text-[10px] font-semibold leading-none text-white">{count}</span>
+                  <span className="rounded-full bg-warning px-1 py-px text-[10px] font-semibold leading-none text-warning-foreground">{count}</span>
                 ) : count > 0 ? (
-                  <span className="text-[10px] tabular-nums text-muted-foreground">{count}</span>
+                  <span className={cn('text-[10px] tabular-nums', selected ? 'text-white/85' : 'text-muted-foreground')}>{count}</span>
                 ) : null}
               </button>
             );
           })}
         </div>
         {domainFilterLabel && (
-          <p className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] leading-4 text-amber-800" role="status">
+          <p className="flex items-center gap-1.5 rounded-md border border-warning-border bg-warning-subtle px-2 py-1.5 text-[11px] leading-4 text-warning-foreground-deep" role="status">
             <span className="min-w-0 flex-1 truncate">只看「{domainFilterLabel}」域的待处理任务</span>
             {onClearDomainFilter && (
               <button type="button" className="shrink-0 font-medium underline-offset-2 hover:underline" onClick={onClearDomainFilter}>清除</button>
@@ -203,13 +211,13 @@ export default function ThreadSidebar({
           </button>
         )}
         {derivedNote && (
-          <p className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] leading-4 text-amber-800" role="status">
+          <p className="rounded-md border border-warning-border bg-warning-subtle px-2 py-1.5 text-[11px] leading-4 text-warning-foreground-deep" role="status">
             线程服务尚未就绪，当前按真实运行列表展示；线程接口上线后自动切换。
           </p>
         )}
       </div>
 
-      <div ref={listRef} className="min-h-[160px] flex-1 overflow-y-auto px-2 py-2" onKeyDown={onListKeyDown}>
+      <div ref={listRef} className="min-h-[160px] flex-1 overflow-y-auto px-3 py-3" onKeyDown={onListKeyDown}>
         {loading && !threads.length ? (
           <div className="space-y-2 px-2 py-3" role="status" aria-label="正在加载任务">
             {[0, 1, 2, 3].map((i) => (
@@ -235,8 +243,8 @@ export default function ThreadSidebar({
           </p>
         ) : (
           groups.map((group) => (
-            <section key={group.label} aria-label={`${group.label}的任务`} className="mb-1">
-              <h3 className="sticky top-0 z-10 bg-sidebar px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group.label}</h3>
+            <section key={group.label} aria-label={`${group.label}的任务`} className="mb-3">
+              <h3 className="sticky top-0 z-10 bg-sidebar px-2 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group.label}</h3>
               <ul className="space-y-0.5">
                 {group.items.map((thread) => {
                   const dot = statusDot(thread.status);
@@ -250,12 +258,12 @@ export default function ThreadSidebar({
                         aria-current={active ? 'true' : undefined}
                         aria-label={`${thread.title}，${dot.label}`}
                         className={cn(
-                          'group flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                          'group flex w-full items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                           active ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-xs' : 'hover:bg-muted/70',
                         )}
                       >
                         {(thread.status === 'running' || thread.status === 'planning')
-                          ? <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-blue-500" aria-hidden />
+                          ? <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-primary" aria-hidden />
                           : <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', dot.cls)} aria-hidden />}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium leading-5">{thread.title}</span>
@@ -277,12 +285,12 @@ export default function ThreadSidebar({
       </div>
 
       {businessNavGroups && businessNavGroups.length > 0 && onNavigateRoute && (
-        <nav className="max-h-[42%] shrink-0 overflow-y-auto border-t px-2 py-2" aria-label="业务数据">
+        <nav className="max-h-[42%] shrink-0 overflow-y-auto border-t px-3 py-3" aria-label="业务数据">
           <button
             type="button"
             onClick={() => setBusinessOpen((o) => !o)}
             aria-expanded={businessOpen}
-            className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-muted/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex w-full items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-muted/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             {businessOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
             业务数据
@@ -295,7 +303,7 @@ export default function ThreadSidebar({
                   type="button"
                   onClick={() => setOpenGroups((prev) => ({ ...prev, [group.label]: !open }))}
                   aria-expanded={open}
-                  className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-10 w-full items-center gap-1.5 rounded-xl px-3 text-sm font-medium hover:bg-muted/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {open ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
                   <span className="flex-1 text-left">{group.label}</span>
@@ -306,7 +314,7 @@ export default function ThreadSidebar({
                   )}
                 </button>
                 {open && (
-                  <ul className="mb-1 space-y-0.5 pl-4">
+                  <ul className="mb-2 mt-1 space-y-1 pl-4">
                     {group.items.map((item) => {
                       const Icon = item.icon;
                       const active = item.key === activeRoute;
@@ -317,10 +325,14 @@ export default function ThreadSidebar({
                             onClick={() => onNavigateRoute(item.key)}
                             aria-current={active ? 'page' : undefined}
                             className={cn(
-                              'flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                              active ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : 'text-sidebar-foreground hover:bg-muted/70',
+                              'flex h-10 w-full items-center gap-2 rounded-xl px-3 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                              active ? 'bg-sidebar-accent font-medium text-sidebar-primary' : 'text-sidebar-foreground/70 hover:bg-muted/70 hover:text-sidebar-foreground',
                             )}
                           >
+                            {/* 当前项标记：6px 紫圆点，14px 槽位恒定预留（换肤规范 4.1） */}
+                            <span className="flex w-[14px] shrink-0 items-center justify-center" aria-hidden>
+                              {active && <span className="h-1.5 w-1.5 rounded-full bg-sidebar-primary" />}
+                            </span>
                             <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                             <span className="flex-1 text-left">{item.label}</span>
                             {!!item.badge && item.badge > 0 && (
@@ -338,22 +350,26 @@ export default function ThreadSidebar({
         </nav>
       )}
 
-      <div className="border-t px-3 py-2.5">
+      <div className="border-t p-4 pt-3">
         <button
           type="button"
           onClick={() => onFilterChange('approval')}
           aria-current={filter === 'approval' ? 'true' : undefined}
           className={cn(
-            'mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-muted/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+            'mb-2 flex h-10 w-full items-center gap-2 rounded-xl px-3 text-sm transition-colors hover:bg-muted/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
             filter === 'approval' && 'bg-sidebar-accent font-medium',
           )}
         >
           <Inbox className="h-4 w-4 text-muted-foreground" /> 待我处理
-          {filterCounts.approval > 0 && <span className="ml-auto rounded-full bg-amber-500 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">{filterCounts.approval}</span>}
+          {filterCounts.approval > 0 && <span className="ml-auto rounded-full bg-warning px-1.5 py-0.5 text-[11px] font-semibold leading-none text-warning-foreground">{filterCounts.approval}</span>}
         </button>
-        <div className="flex items-center gap-2 px-2 py-1">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground" aria-hidden>
-            {userLabel.slice(0, 2) || '我'}
+        <div className="flex items-center gap-2.5 rounded-2xl bg-accent/70 p-3">
+          {/* 头像：圆角方形浅紫底 + 深紫首字（换肤规范 4.8），右下角状态点带 2px 白描边 */}
+          <span className="relative shrink-0">
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-accent text-xs font-bold text-accent-foreground" aria-hidden>
+              {userLabel.slice(0, 2) || '我'}
+            </span>
+            <span className={cn('absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white', connectionDotCls(connectionLabel))} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium leading-4">{userLabel || '运营账号'}</span>

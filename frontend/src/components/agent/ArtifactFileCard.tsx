@@ -36,8 +36,8 @@ export default function ArtifactFileCard({ artifact, versions, evidenceById, onO
 
   return (
     <>
-      <div className="flex items-center gap-3 rounded-xl border bg-card p-3" aria-label={`成果文件：${artifactFileName(artifact)}`}>
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground" aria-hidden>
+      <div className="bx-card flex items-center gap-3 p-4" aria-label={`成果文件：${artifactFileName(artifact)}`}>
+        <span className="bx-icon-tile h-10 w-10" aria-hidden>
           <FileText className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">

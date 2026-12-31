@@ -104,7 +104,7 @@ function ModelWaitLine({ since }: { since: number }) {
   const now = useNow(true);
   const seconds = Math.max(0, Math.floor((now - since) / 1000));
   return (
-    <li className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm" role="status">
+    <li className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm" role="status">
       <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
       <span>模型请求处理中 · 已等待 {seconds} 秒</span>
       <span className="text-xs text-muted-foreground">（无流式输出时按真实等待计时，不模拟打字）</span>
@@ -123,9 +123,9 @@ export default function RunTimeline({ events, toolCalls, modelWaitSince, active,
     return <p className="text-sm text-muted-foreground">暂无执行事件。任务受理后，理解、计划与工具执行会按真实发生顺序出现在这里。</p>;
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {replanNotes.length > 0 && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm" role="status">
+        <div className="rounded-xl border border-info-border bg-info-subtle/60 p-4 text-sm" role="status">
           {replanNotes.slice(-2).map((note) => <p key={note} className="leading-6">{note}</p>)}
         </div>
       )}
@@ -134,7 +134,7 @@ export default function RunTimeline({ events, toolCalls, modelWaitSince, active,
           const summary = eventSummary(event, toolCalls);
           const danger = event.type === 'tool.failed' || event.type === 'run.failed' || event.type === 'tool.outcome_unknown';
           return (
-            <li key={event.event_id || `${event.seq}-${event.type}`} className={`rounded-lg border px-3 py-2 text-sm ${danger ? 'border-destructive/40 bg-destructive/5' : ''}`}>
+            <li key={event.event_id || `${event.seq}-${event.type}`} className={`rounded-xl border px-4 py-3 text-sm ${danger ? 'border-danger-border bg-danger-subtle' : ''}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className={danger ? 'text-destructive' : 'text-primary'}>{eventIcon(event.type)}</span>
                 <span className="font-medium">{RUN_EVENT_LABELS[event.type] ?? event.type}</span>
@@ -154,7 +154,7 @@ export default function RunTimeline({ events, toolCalls, modelWaitSince, active,
         })}
         {active && modelWaitSince != null && <ModelWaitLine since={modelWaitSince} />}
         {active && modelWaitSince == null && events.length === 0 && (
-          <li className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground" role="status">
+          <li className="flex items-center gap-2 rounded-xl border px-4 py-3 text-sm text-muted-foreground" role="status">
             <Loader2 className="h-4 w-4 animate-spin" /> 任务已受理，等待首个执行事件…
           </li>
         )}

@@ -30,11 +30,11 @@ export function AssumedBanner({
   return (
     <div
       id={`assumed-${notice.id}`}
-      className="my-2 rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 py-2"
+      className="my-2 rounded-xl border border-info-border/30 bg-info-subtle/5 px-4 py-2.5"
       role="status"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Sparkles className="size-3.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden />
+        <Sparkles className="size-3.5 shrink-0 text-accent-foreground" aria-hidden />
         <p className="min-w-0 flex-1 text-sm">
           {prefix}：<span className="font-medium">{label}</span>
           <span className="text-muted-foreground">，可改</span>

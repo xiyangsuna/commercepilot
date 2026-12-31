@@ -22,10 +22,10 @@ import SafeMarkdown from './SafeMarkdown';
 export function ConfidenceBadge({ level, className }: { level: ConfidenceLevel | null; className?: string }) {
   if (!level) return null;
   const tone = level === 'high'
-    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+    ? 'border-success-border bg-success-subtle text-success'
     : level === 'medium'
-      ? 'border-amber-200 bg-amber-50 text-amber-700'
-      : 'border-orange-200 bg-orange-50 text-orange-700';
+      ? 'border-warning-border bg-warning-subtle text-warning-foreground-deep'
+      : 'border-warning-border bg-warning-subtle text-warning-foreground-deep';
   return (
     <Badge variant="outline" className={cn('text-[11px]', tone, className)} title="置信度由确定性规则判定（来源数/覆盖/假设数），非模型自报">
       <Gauge className="mr-0.5 h-3 w-3" aria-hidden />{CONFIDENCE_LABELS[level]}
@@ -111,9 +111,9 @@ export const GapListView = memo(function GapListView({ gaps, onGapEntry }: {
   return (
     <ul className="space-y-2">
       {gaps.map((gap, i) => (
-        <li key={`${gap.item}-${i}`} className="rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2.5 text-sm">
+        <li key={`${gap.item}-${i}`} className="rounded-xl border border-warning-border bg-warning-subtle/60 px-4 py-3 text-sm">
           <p className="flex flex-wrap items-center gap-1.5 font-medium">
-            <CircleHelp className="h-3.5 w-3.5 text-amber-600" aria-hidden />缺：{gap.item}
+            <CircleHelp className="h-3.5 w-3.5 text-warning" aria-hidden />缺：{gap.item}
           </p>
           {gap.cause && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">缺因：{gap.cause}</p>}
           {gap.attemptedRoutes.length > 0 && (
@@ -141,9 +141,9 @@ export const RiskListView = memo(function RiskListView({ risks, onClaimJump }: {
   return (
     <ul className="space-y-2">
       {risks.map((risk, i) => (
-        <li key={i} className="rounded-lg border border-orange-200 bg-orange-50/60 px-3 py-2.5 text-sm">
+        <li key={i} className="rounded-xl border border-warning-border bg-warning-subtle/60 px-4 py-3 text-sm">
           <p className="flex flex-wrap items-center gap-1.5">
-            <ShieldAlert className="h-3.5 w-3.5 text-orange-600" aria-hidden />
+            <ShieldAlert className="h-3.5 w-3.5 text-warning-foreground-deep" aria-hidden />
             <Badge variant="warning" className="text-[11px]">{severityLabel(risk.severity)}</Badge>
             {risk.claimIndex != null && onClaimJump && (
               <button
@@ -227,7 +227,7 @@ export function ReceiptFourSections({
   };
   const totalTouch = touchpoints.input + touchpoints.approval;
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* 一、结论 */}
       <section aria-label="回执 · 结论">
         <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -253,7 +253,7 @@ export function ReceiptFourSections({
       </section>
 
       {/* 二、置信度 */}
-      <section aria-label="回执 · 置信度" className="border-t pt-3">
+      <section aria-label="回执 · 置信度" className="border-t pt-4">
         <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
           <Gauge className="h-3.5 w-3.5" aria-hidden />置信度
           <ConfidenceBadge level={confidenceLevel} />
@@ -263,7 +263,7 @@ export function ReceiptFourSections({
       </section>
 
       {/* 三、缺口 */}
-      <section aria-label="回执 · 缺口" className="border-t pt-3">
+      <section aria-label="回执 · 缺口" className="border-t pt-4">
         <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
           <CircleHelp className="h-3.5 w-3.5" aria-hidden />缺口
           {allGaps.length > 0 && <span className="font-normal">共 {allGaps.length} 项，补齐后可提升置信度</span>}
@@ -272,7 +272,7 @@ export function ReceiptFourSections({
           {allGaps.length > 0
             ? <GapListView gaps={allGaps} onGapEntry={onGapEntry} />
             : (
-              <p className="flex items-center gap-1.5 text-sm text-emerald-700">
+              <p className="flex items-center gap-1.5 text-sm text-success">
                 <CheckCircle2 className="h-4 w-4" aria-hidden />无缺口，结论所需证据齐备
               </p>
             )}
@@ -280,7 +280,7 @@ export function ReceiptFourSections({
         {allRisks.length > 0 && (
           <div className="mt-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <AlertTriangle className="h-3.5 w-3.5 text-orange-600" aria-hidden />风险提示（Critic 标注）
+              <AlertTriangle className="h-3.5 w-3.5 text-warning-foreground-deep" aria-hidden />风险提示（Critic 标注）
             </p>
             <div className="mt-1.5">
               <RiskListView risks={allRisks} onClaimJump={jumpToClaim} />
@@ -290,7 +290,7 @@ export function ReceiptFourSections({
       </section>
 
       {/* 四、触点数 */}
-      <section aria-label="回执 · 触点数" className="border-t pt-3">
+      <section aria-label="回执 · 触点数" className="border-t pt-4">
         <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
           <MousePointerClick className="h-3.5 w-3.5" aria-hidden />触点数
           <span className="font-normal">
@@ -298,9 +298,9 @@ export function ReceiptFourSections({
           </span>
         </p>
         <div className="mt-1.5 flex flex-wrap gap-2 text-sm">
-          <span className="rounded-md bg-muted/60 px-2.5 py-1">输入确认 {touchpoints.input} 次</span>
-          <span className="rounded-md bg-muted/60 px-2.5 py-1">审批 {touchpoints.approval} 次</span>
-          <span className="rounded-md bg-sky-50 px-2.5 py-1 text-sky-800">
+          <span className="rounded-full bg-muted/60 px-3 py-1">输入确认 {touchpoints.input} 次</span>
+          <span className="rounded-full bg-muted/60 px-3 py-1">审批 {touchpoints.approval} 次</span>
+          <span className="rounded-full bg-info-subtle px-3 py-1 text-accent-foreground">
             自动填充 {touchpoints.autoFilled} 次（无需你操作，可改）
           </span>
         </div>

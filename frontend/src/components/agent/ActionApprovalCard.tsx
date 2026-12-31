@@ -48,11 +48,11 @@ export function ValueDiff({ oldValue, newValue }: { oldValue: unknown; newValue:
   const adds = rows.filter((r) => r.kind === 'add').length;
   const removes = rows.filter((r) => r.kind === 'remove').length;
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="overflow-hidden rounded-xl border">
       <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-xs">
         <span className="font-medium">变更对比</span>
-        <span className="text-emerald-700">+{adds}</span>
-        <span className="text-red-700">−{removes}</span>
+        <span className="text-success">+{adds}</span>
+        <span className="text-danger-foreground-deep">−{removes}</span>
         <span className="ml-auto flex rounded-md border bg-background p-0.5" role="group" aria-label="Diff 视图切换">
           {([['unified', '统一'], ['split', '并排']] as const).map(([key, label]) => (
             <button
@@ -72,11 +72,11 @@ export function ValueDiff({ oldValue, newValue }: { oldValue: unknown; newValue:
           <table className="w-full border-collapse font-mono">
             <tbody>
               {rows.map((row, i) => (
-                <tr key={i} className={row.kind === 'add' ? 'bg-emerald-50' : row.kind === 'remove' ? 'bg-red-50' : ''}>
+                <tr key={i} className={row.kind === 'add' ? 'bg-success-subtle' : row.kind === 'remove' ? 'bg-danger-subtle' : ''}>
                   <td className="w-10 select-none px-1.5 text-right align-top tabular-nums text-muted-foreground/70">{row.oldNo ?? ''}</td>
                   <td className="w-10 select-none px-1.5 text-right align-top tabular-nums text-muted-foreground/70">{row.newNo ?? ''}</td>
-                  <td className={`w-5 select-none text-center align-top ${row.kind === 'add' ? 'text-emerald-700' : row.kind === 'remove' ? 'text-red-700' : 'text-muted-foreground/50'}`}>{row.kind === 'add' ? '+' : row.kind === 'remove' ? '−' : ' '}</td>
-                  <td className={`whitespace-pre-wrap break-all pr-2 align-top ${row.kind === 'add' ? 'text-emerald-900' : row.kind === 'remove' ? 'text-red-900' : 'text-muted-foreground'}`}>{row.text || ' '}</td>
+                  <td className={`w-5 select-none text-center align-top ${row.kind === 'add' ? 'text-success' : row.kind === 'remove' ? 'text-danger-foreground-deep' : 'text-muted-foreground/50'}`}>{row.kind === 'add' ? '+' : row.kind === 'remove' ? '−' : ' '}</td>
+                  <td className={`whitespace-pre-wrap break-all pr-2 align-top ${row.kind === 'add' ? 'text-success' : row.kind === 'remove' ? 'text-danger-foreground-deep' : 'text-muted-foreground'}`}>{row.text || ' '}</td>
                 </tr>
               ))}
             </tbody>
@@ -84,19 +84,19 @@ export function ValueDiff({ oldValue, newValue }: { oldValue: unknown; newValue:
         </div>
       ) : (
         <div className="grid gap-0 md:grid-cols-2">
-          <div className="border-red-100 bg-red-50/50 p-3 md:border-r">
-            <p className="text-xs font-medium text-red-700">改前</p>
+          <div className="border-danger-border bg-danger-subtle/50 p-3 md:border-r">
+            <p className="text-xs font-medium text-danger-foreground-deep">改前</p>
             <div className="mt-1 max-h-64 overflow-auto text-xs leading-5">
               {parts.filter((p) => !p.added).map((p, i) => (
-                <pre key={i} className={`whitespace-pre-wrap font-mono ${p.removed ? 'bg-red-100 text-red-900' : 'text-muted-foreground'}`}>{p.value.replace(/\n$/, '')}</pre>
+                <pre key={i} className={`whitespace-pre-wrap font-mono ${p.removed ? 'bg-danger-subtle text-danger-foreground-deep' : 'text-muted-foreground'}`}>{p.value.replace(/\n$/, '')}</pre>
               ))}
             </div>
           </div>
-          <div className="bg-emerald-50/50 p-3">
-            <p className="text-xs font-medium text-emerald-700">改后</p>
+          <div className="bg-success-subtle/50 p-3">
+            <p className="text-xs font-medium text-success">改后</p>
             <div className="mt-1 max-h-64 overflow-auto text-xs leading-5">
               {parts.filter((p) => !p.removed).map((p, i) => (
-                <pre key={i} className={`whitespace-pre-wrap font-mono ${p.added ? 'bg-emerald-100 text-emerald-900' : 'text-muted-foreground'}`}>{p.value.replace(/\n$/, '')}</pre>
+                <pre key={i} className={`whitespace-pre-wrap font-mono ${p.added ? 'bg-success-subtle text-success' : 'text-muted-foreground'}`}>{p.value.replace(/\n$/, '')}</pre>
               ))}
             </div>
           </div>
@@ -188,7 +188,7 @@ export default function ActionApprovalCard({ approval, onDecided, onRefresh, sel
 
   return (
     <article
-      className="rounded-xl border bg-card p-4 shadow-xs transition-shadow focus-within:shadow-sm"
+      className="bx-card p-5 transition-shadow focus-within:shadow-md"
       aria-label={`待批准：${approval.title}`}
       tabIndex={pending ? 0 : undefined}
       onKeyDown={onCardKeyDown}
@@ -204,7 +204,7 @@ export default function ActionApprovalCard({ approval, onDecided, onRefresh, sel
         )}
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 font-medium">
-            <ShieldAlert className="h-4 w-4 text-amber-600" />
+            <ShieldAlert className="h-4 w-4 text-warning" />
             {approval.title}
             <Badge variant="secondary">{artifactKindLabel(approval.kind)}</Badge>
             <RiskBadge risk={approval.risk_level} />
@@ -234,7 +234,7 @@ export default function ActionApprovalCard({ approval, onDecided, onRefresh, sel
             <ValueDiff oldValue={approval.old_value} newValue={approval.new_value} />
           )}
           {approval.old_value === undefined && approval.new_value === undefined && contentText && (
-            <div className="max-h-72 overflow-auto rounded-lg border p-3">
+            <div className="max-h-72 overflow-auto rounded-xl border p-3">
               <SafeMarkdown text={contentText} />
             </div>
           )}
@@ -245,14 +245,14 @@ export default function ActionApprovalCard({ approval, onDecided, onRefresh, sel
       )}
 
       {conflict && (
-        <div className="mt-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm" role="alert">
+        <div className="mt-3 rounded-xl border border-danger-border bg-danger-subtle p-4 text-sm" role="alert">
           <p className="font-medium text-destructive">内容已变化，需要重新确认</p>
           <p className="mt-1 text-muted-foreground">{conflict}</p>
           {onRefresh && <Button size="sm" variant="outline" className="mt-2" onClick={onRefresh}><RefreshCw /> 查看最新内容</Button>}
         </div>
       )}
       {error && <p className="mt-3 text-sm text-destructive" role="alert">{error}</p>}
-      {grantNote && <p className="mt-3 text-sm text-emerald-700" role="status">{grantNote}</p>}
+      {grantNote && <p className="mt-3 text-sm text-success" role="status">{grantNote}</p>}
 
       {pending && !editing && !rejecting && !confirmingApprove && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -264,7 +264,7 @@ export default function ActionApprovalCard({ approval, onDecided, onRefresh, sel
       )}
 
       {pending && confirmingApprove && (
-        <div className="mt-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm" role="group" aria-label="确认批准">
+        <div className="mt-3 space-y-2 rounded-xl border border-warning-border bg-warning-subtle/60 p-4 text-sm" role="group" aria-label="确认批准">
           <p className="font-medium">第一步：批准这份内容</p>
           <p className="leading-6 text-muted-foreground">
             批准后{isExternal ? '系统将执行对外动作（发送/采购/上架以动作对象为准）并回传回执；执行范围严格限于上方授权范围。' : '系统将把内容写入站内草稿/工单并回传回执。'}

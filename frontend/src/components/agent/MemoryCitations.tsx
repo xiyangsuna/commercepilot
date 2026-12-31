@@ -13,7 +13,7 @@ export function MemoryCitationBadge({ citation }: { citation: MemoryCitation }) 
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-800 hover:bg-violet-100"
+        className="inline-flex items-center gap-1 rounded-full border border-info-border bg-accent px-1.5 py-0.5 text-[11px] font-medium text-accent-foreground hover:bg-accent"
         title="商家长期记忆引用（上下文，非业务证据）"
       >
         <Brain className="h-3 w-3" />
@@ -21,14 +21,14 @@ export function MemoryCitationBadge({ citation }: { citation: MemoryCitation }) 
         {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
       </button>
       {open && (
-        <span className="block max-w-[320px] rounded-md border border-violet-100 bg-violet-50/60 p-2 text-[11px] leading-relaxed text-violet-900">
+        <span className="block max-w-[320px] rounded-md border border-info-border bg-accent/60 p-2 text-[11px] leading-relaxed text-accent-foreground">
           {citation.content}
-          <span className="mt-1 block text-violet-700/80">
+          <span className="mt-1 block text-accent-foreground/80">
             出处：{citation.source_thread_id ? `线程 ${citation.source_thread_id.slice(0, 12)}…` : '运营端录入'}
             {' · '}{fmtDateTime(citation.created_at)}
             {citation.basis ? ` · ${citation.basis}` : ''}
           </span>
-          <span className="block text-violet-700/70">记忆为上下文引用，结论证据仍需真实数据源。</span>
+          <span className="block text-accent-foreground/70">记忆为上下文引用，结论证据仍需真实数据源。</span>
         </span>
       )}
     </span>
@@ -46,7 +46,7 @@ export default function MemoryCitations({ citations, conflicts }: { citations: M
         </div>
       )}
       {(conflicts ?? []).map((cf, i) => (
-        <p key={i} className="flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50/70 p-2 text-xs text-amber-900">
+        <p key={i} className="flex items-start gap-1.5 rounded-md border border-warning-border bg-warning-subtle/70 p-2 text-xs text-warning-foreground-deep">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>记忆冲突：旧「{cf.old_content}」（{fmtDateTime(cf.old_created_at)}）已被新「{cf.new_content}」（{fmtDateTime(cf.new_created_at)}）取代，{cf.resolution}。</span>
         </p>

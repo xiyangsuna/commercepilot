@@ -23,7 +23,7 @@ function StepSubStatus({ state, toolCalls }: { state?: StepState; toolCalls?: Re
     .filter((c): c is ToolCallState => Boolean(c) && c!.status === 'running');
   const now = useNow(running.length > 0);
   if (state?.status === 'waiting') {
-    return <p className="mt-0.5 text-xs leading-5 text-amber-700">这一步在等你的回答或批准，处理后自动继续。</p>;
+    return <p className="mt-0.5 text-xs leading-5 text-warning-foreground-deep">这一步在等你的回答或批准，处理后自动继续。</p>;
   }
   if (!running.length) return null;
   const call = running[running.length - 1];
@@ -62,7 +62,7 @@ function StepRow({ step, state, editable, disabled, onToggle }: {
 }) {
   const meta = STEP_STATUS_META[state?.status ?? 'pending'];
   return (
-    <li className={`rounded-lg border p-3 ${disabled ? 'opacity-50' : ''}`}>
+    <li className={`bx-card p-4 ${disabled ? 'opacity-50' : ''}`}>
       <div className="flex flex-wrap items-start gap-2">
         {editable && (
           <Checkbox
@@ -101,11 +101,11 @@ function StepRow({ step, state, editable, disabled, onToggle }: {
 }
 
 function ChecklistIcon({ status }: { status: string }) {
-  if (status === 'completed') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white" aria-hidden><Check className="h-3 w-3" /></span>;
-  if (status === 'degraded') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-amber-500 text-white" aria-hidden><TriangleAlert className="h-3 w-3" /></span>;
+  if (status === 'completed') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-success text-white" aria-hidden><Check className="h-3 w-3" /></span>;
+  if (status === 'degraded') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-warning text-white" aria-hidden><TriangleAlert className="h-3 w-3" /></span>;
   if (status === 'running') return <Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary" aria-hidden />;
-  if (status === 'failed') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-red-500 text-white" aria-hidden><X className="h-3 w-3" /></span>;
-  if (status === 'waiting') return <CircleHelp className="h-5 w-5 shrink-0 text-amber-500" aria-hidden />;
+  if (status === 'failed') return <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-destructive text-white" aria-hidden><X className="h-3 w-3" /></span>;
+  if (status === 'waiting') return <CircleHelp className="h-5 w-5 shrink-0 text-warning" aria-hidden />;
   return <Circle className="h-5 w-5 shrink-0 text-muted-foreground/50" aria-hidden />;
 }
 
@@ -157,7 +157,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
 
   if (!plan) {
     return (
-      <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground" role="status">
+      <div className="rounded-2xl border border-dashed p-5 text-sm text-muted-foreground" role="status">
         问题拆解中：Agent 正在理解目标并拆解子问题，拆解出现后可在这里修改时间窗、范围与子问题。
       </div>
     );
@@ -191,7 +191,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
         ].filter(Boolean)
       : [];
     return (
-      <div className="rounded-xl border bg-card p-3.5" aria-label={`问题拆解，已拆解为 ${totalSteps} 个子问题，已完成 ${doneCount} / ${totalSteps}`}>
+      <div className="bx-card p-5" aria-label={`问题拆解，已拆解为 ${totalSteps} 个子问题，已完成 ${doneCount} / ${totalSteps}`}>
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
           <GitBranch className="h-4 w-4 text-muted-foreground" /> 问题拆解
           <Badge variant="outline" className="text-[11px]">v{plan.plan_version}</Badge>
@@ -206,7 +206,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
           <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${totalSteps ? Math.round((doneCount / totalSteps) * 100) : 0}%` }} />
         </div>
         {lastPlanDiff && (diffParts.length > 0 || lastPlanDiff.humanSummary) && (
-          <p className="mt-2 rounded-md bg-sky-50 px-2.5 py-1.5 text-xs leading-5 text-sky-900/80" role="status">
+          <p className="mt-2 rounded-md bg-info-subtle px-2.5 py-1.5 text-xs leading-5 text-accent-foreground/80" role="status">
             计划已调整到 v{lastPlanDiff.version}
             {diffParts.length > 0 ? `：${diffParts.join(' · ')}` : ''}
             {lastPlanDiff.humanSummary
@@ -230,7 +230,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
             const isCurrent = status === 'running' || status === 'waiting';
             const isDegraded = status === 'degraded';
             return (
-              <li key={step.step_id} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${disabled ? 'opacity-45' : ''} ${isCurrent ? 'border-l-2 border-primary bg-primary/5' : isDegraded ? 'border-l-2 border-amber-400 bg-amber-50/50' : 'border-l-2 border-transparent'}`}>
+              <li key={step.step_id} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${disabled ? 'opacity-45' : ''} ${isCurrent ? 'border-l-2 border-primary bg-primary/5' : isDegraded ? 'border-l-2 border-warning-border bg-warning-subtle/50' : 'border-l-2 border-transparent'}`}>
                 {canEdit ? (
                   <Checkbox
                     checked={!disabled}
@@ -262,7 +262,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
             );
           })}
           {liveOnlySteps.map((ls) => (
-            <li key={ls.stepId} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${ls.status === 'degraded' ? 'border-l-2 border-amber-400 bg-amber-50/50' : livePlanChanges?.[ls.stepId] ? 'border-l-2 border-sky-400 bg-sky-50/50' : 'border-l-2 border-transparent'}`}>
+            <li key={ls.stepId} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${ls.status === 'degraded' ? 'border-l-2 border-warning-border bg-warning-subtle/50' : livePlanChanges?.[ls.stepId] ? 'border-l-2 border-info-border bg-info-subtle/50' : 'border-l-2 border-transparent'}`}>
               <ChecklistIcon status={ls.status} />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
@@ -284,7 +284,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
           ))}
         </ol>
         {(plan.unknowns.length > 0 || plan.clarifications.length > 0) && (
-          <p className="mt-2 rounded-md border border-amber-200 bg-amber-50/60 px-2.5 py-2 text-xs leading-5 text-amber-900/80">
+          <p className="mt-2 rounded-md border border-warning-border bg-warning-subtle/60 px-2.5 py-2 text-xs leading-5 text-warning-foreground-deep/80">
             尚不明确：{[...plan.clarifications, ...plan.unknowns].join('；')}
           </p>
         )}
@@ -312,7 +312,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
             ) : (
               <div className="space-y-1.5">
                 {questionPending && (
-                  <p className="text-xs leading-5 text-amber-700">先回答上面的问题，Agent 会按你的答复调整计划；计划确认在回答后进行。</p>
+                  <p className="text-xs leading-5 text-warning-foreground-deep">先回答上面的问题，Agent 会按你的答复调整计划；计划确认在回答后进行。</p>
                 )}
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant={questionPending ? 'outline' : 'default'} disabled={confirming} onClick={() => onConfirm?.(plan)}><Check /> {confirming ? '确认中…' : '确认计划并开始'}</Button>
@@ -328,7 +328,7 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
 
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+      <div className="rounded-xl border bg-muted/40 p-4 text-sm">
         <p className="flex flex-wrap items-center gap-2 font-medium">
           <GitBranch className="h-4 w-4" /> 问题拆解 v{plan.plan_version}
           <Badge variant="outline">已拆解为 {plan.steps.length} 个子问题</Badge>
@@ -342,9 +342,9 @@ function PlanViewInner({ plan, stepStates, editable, confirming, conflict, onCon
       </div>
 
       {(plan.unknowns.length > 0 || plan.clarifications.length > 0) && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm">
-          <p className="flex items-center gap-1.5 font-medium text-amber-800"><CircleHelp className="h-4 w-4" />尚不明确 / 需要你补充</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-amber-900/80">
+        <div className="rounded-xl border border-warning-border bg-warning-subtle/60 p-4 text-sm">
+          <p className="flex items-center gap-1.5 font-medium text-warning-foreground-deep"><CircleHelp className="h-4 w-4" />尚不明确 / 需要你补充</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-warning-foreground-deep/80">
             {[...plan.clarifications, ...plan.unknowns].map((u) => <li key={u}>{u}</li>)}
           </ul>
         </div>
@@ -434,7 +434,7 @@ export const LivePlanView = memo(function LivePlanView({ liveSteps, liveVersion,
       ].filter(Boolean)
     : [];
   return (
-    <div className="rounded-xl border bg-card p-3.5" aria-label={`问题拆解，已拆解为 ${liveSteps.length} 个子问题，已完成 ${doneCount} / ${liveSteps.length}`}>
+    <div className="bx-card p-5" aria-label={`问题拆解，已拆解为 ${liveSteps.length} 个子问题，已完成 ${doneCount} / ${liveSteps.length}`}>
       <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
         <GitBranch className="h-4 w-4 text-muted-foreground" /> 问题拆解
         <Badge variant="info" className="text-[11px]" title="模型在执行中维护的子问题清单，可随证据调整">模型实时维护</Badge>
@@ -449,7 +449,7 @@ export const LivePlanView = memo(function LivePlanView({ liveSteps, liveVersion,
         <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${liveSteps.length ? Math.round((doneCount / liveSteps.length) * 100) : 0}%` }} />
       </div>
       {changeSummary.length > 0 && (
-        <p className="mt-2 rounded-md bg-sky-50 px-2.5 py-1.5 text-xs leading-5 text-sky-900/80" role="status">
+        <p className="mt-2 rounded-md bg-info-subtle px-2.5 py-1.5 text-xs leading-5 text-accent-foreground/80" role="status">
           模型已调整计划：{changeSummary.join(' · ')}。已完成步骤保留。
         </p>
       )}
@@ -458,7 +458,7 @@ export const LivePlanView = memo(function LivePlanView({ liveSteps, liveVersion,
           const change = changes?.[ls.stepId];
           const isCurrent = ls.status === 'running' || ls.status === 'waiting';
           return (
-            <li key={ls.stepId} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${isCurrent ? 'border-l-2 border-primary bg-primary/5' : ls.status === 'degraded' ? 'border-l-2 border-amber-400 bg-amber-50/50' : change ? 'border-l-2 border-sky-400 bg-sky-50/50' : 'border-l-2 border-transparent'}`}>
+            <li key={ls.stepId} className={`flex animate-in items-start gap-2.5 rounded-md px-1.5 py-1.5 fade-in duration-500 ${isCurrent ? 'border-l-2 border-primary bg-primary/5' : ls.status === 'degraded' ? 'border-l-2 border-warning-border bg-warning-subtle/50' : change ? 'border-l-2 border-info-border bg-info-subtle/50' : 'border-l-2 border-transparent'}`}>
               <ChecklistIcon status={ls.status} />
               <div className="min-w-0 flex-1">
                 <p className={`flex flex-wrap items-center gap-1.5 text-sm ${ls.status === 'completed' ? 'text-muted-foreground' : 'font-medium'}`}>
@@ -493,7 +493,7 @@ export const LivePlanView = memo(function LivePlanView({ liveSteps, liveVersion,
  */
 export const PlanPreviewView = memo(function PlanPreviewView({ preview }: { preview: PlanPreview }) {
   return (
-    <div className="rounded-xl border border-dashed bg-card p-3.5" aria-label={`问题拆解草稿，已生成 ${preview.steps.length} / ${preview.total} 个子问题`}>
+    <div className="rounded-2xl border border-dashed bg-card p-5 shadow-xs" aria-label={`问题拆解草稿，已生成 ${preview.steps.length} / ${preview.total} 个子问题`}>
       <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
         <GitBranch className="h-4 w-4 text-muted-foreground" /> 问题拆解
         <Badge variant="outline" className="text-[11px]">草稿 · 拆解中</Badge>

@@ -115,20 +115,20 @@ function AssistantComposer({
                 onCapabilityPick?.(chip);
                 document.getElementById('agent-composer-input')?.focus();
               }}
-              className="rounded-full border bg-card px-2.5 py-1 text-xs transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              className="bx-capsule focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
               {chip.label}
             </button>
           ))}
         </div>
       )}
-    <ComposerPrimitive.Root className="rounded-[24px] border bg-card shadow-sm transition-shadow focus-within:shadow-md focus-within:ring-2 focus-within:ring-ring/30">
+    <ComposerPrimitive.Root className="rounded-2xl border bg-card shadow-md transition-shadow focus-within:shadow-lg focus-within:ring-2 focus-within:ring-ring/30">
       <ComposerPrimitive.Input
         id="agent-composer-input"
         submitMode="none"
         placeholder={placeholder ?? defaultPlaceholder}
         aria-label={mode === 'steer' ? '插话输入' : mode === 'answer' ? '回答输入' : '任务输入'}
-        className="max-h-[180px] min-h-[56px] w-full resize-none rounded-t-[24px] bg-transparent px-4 pt-3.5 text-[15px] leading-6 outline-hidden placeholder:text-muted-foreground"
+        className="max-h-[180px] min-h-[56px] w-full resize-none rounded-t-2xl bg-transparent px-5 pt-4 text-[15px] leading-6 outline-hidden placeholder:text-muted-foreground"
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
@@ -140,7 +140,7 @@ function AssistantComposer({
           }
         }}
       />
-      <ComposerPrimitive.DictationTranscript className="px-4 text-xs text-red-600" />
+      <ComposerPrimitive.DictationTranscript className="px-4 text-xs text-danger-foreground-deep" />
       <div className="flex flex-wrap items-center gap-1.5 px-2.5 pb-2.5">
         <Select value={options.modelPreference} onValueChange={(v) => onOptionsChange({ ...options, modelPreference: v })}>
           <SelectTrigger className="h-8 w-auto gap-1 rounded-full border-0 bg-muted/60 px-2.5 text-xs shadow-none" aria-label="模型选择" title="本任务的模型偏好（随任务发送）；全局与角色模型在管理端「模型选择」维护">
@@ -161,7 +161,7 @@ function AssistantComposer({
           <Cpu className="h-3.5 w-3.5" aria-hidden />模型设置
         </button>
         {isStagedStream(modelStreamMode ?? '') && (
-          <span className="px-1 text-xs text-amber-700" title="当前模型不支持流式，思考将分阶段呈现">分阶段呈现</span>
+          <span className="px-1 text-xs text-warning-foreground-deep" title="当前模型不支持流式，思考将分阶段呈现">分阶段呈现</span>
         )}
         {mode === 'new' && (
           <>
@@ -180,7 +180,7 @@ function AssistantComposer({
           </>
         )}
         {mode === 'steer' && <span className="px-1 text-xs text-muted-foreground">插话只影响后续步骤 · Esc 停止</span>}
-        {mode === 'answer' && <span className="px-1 text-xs text-amber-700">正在等你回答 · 点选项或在此回复</span>}
+        {mode === 'answer' && <span className="px-1 text-xs text-warning-foreground-deep">正在等你回答 · 点选项或在此回复</span>}
         <span className="ml-auto flex items-center gap-1.5">
           {dictationSupported ? (
             <>
@@ -195,7 +195,7 @@ function AssistantComposer({
               )}
               {dictating && (
                 <ComposerPrimitive.StopDictation
-                  className="grid h-8 w-8 animate-pulse place-items-center rounded-full bg-red-50 text-red-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="grid h-8 w-8 animate-pulse place-items-center rounded-full bg-danger-subtle text-danger-foreground-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label="停止语音输入"
                   title="停止语音输入"
                 >
@@ -427,10 +427,10 @@ export default function AssistantChat(props: AssistantChatProps) {
             scrollToBottomOnRunStart
             scrollToBottomOnThreadSwitch
             onScroll={onViewportScroll}
-            className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6"
+            className="relative min-h-0 flex-1 overflow-y-auto px-4 py-8 sm:px-8"
             aria-label="对话流"
           >
-            <div className="mx-auto w-full max-w-[820px] space-y-6">
+            <div className="mx-auto w-full max-w-[820px] space-y-8">
               {loading && !ctxValue.state.snapshot ? (
                 <div className="space-y-3" role="status" aria-label="正在恢复运行现场">
                   <Skeleton className="ml-auto h-10 w-2/3 rounded-2xl" />
@@ -439,7 +439,7 @@ export default function AssistantChat(props: AssistantChatProps) {
                   <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> 正在恢复运行现场…</p>
                 </div>
               ) : loadError && !ctxValue.state.snapshot ? (
-                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm" role="alert">
+                <div className="rounded-2xl border border-danger-border bg-danger-subtle p-5 text-sm" role="alert">
                   <p className="font-medium text-destructive">运行详情暂时不可用</p>
                   <p className="mt-1 text-muted-foreground">{loadError}。运行本身不会因页面刷新而重新执行；服务恢复后用同一链接即可回到现场。</p>
                   <Button size="sm" className="mt-2" onClick={props.onRetryLoad}>重试</Button>
@@ -463,7 +463,7 @@ export default function AssistantChat(props: AssistantChatProps) {
               </button>
             )}
           </ThreadPrimitive.Viewport>
-          <div className="border-t px-4 py-3 sm:px-6">
+          <div className="border-t bg-card/60 px-4 py-4 sm:px-8">
             <div className="mx-auto w-full max-w-[820px] space-y-2">
               {runId && (
                 <RunStatusLine

@@ -106,7 +106,11 @@ const ThreadList = forwardRef<HTMLInputElement, {
       </div>
       <div className="cw-side-bottom">
         <div className="cw-account">
-          <span className="cw-avatar">{(userName || 's').slice(0, 1)}</span>
+          {/* 头像：圆角方形浅紫底 + 状态点（实时=在线绿，其余=异常红，2px 侧栏底色描边由 CSS 边框实现） */}
+          <span className="cw-avatar-wrap">
+            <span className="cw-avatar">{(userName || 's').slice(0, 1)}</span>
+            <span className={`cw-avatar-dot${modeLabel.includes('实时') ? '' : ' cw-offline'}`} aria-hidden />
+          </span>
           <div className="cw-account-info">
             <div className="cw-account-name">{userName || 'sang'}</div>
             <div className="cw-account-sub">{modeLabel}</div>

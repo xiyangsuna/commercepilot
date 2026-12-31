@@ -154,9 +154,9 @@ const ToolCardView = memo(function ToolCardView(props: ToolCardViewProps) {
     <div
       id={`tool-${props.toolCallId}`}
       className={cn(
-        'group/tool rounded-lg border bg-card shadow-xs transition-colors',
+        'group/tool bx-card transition-colors',
         failed && 'border-destructive/40 bg-destructive/5',
-        unknown && 'border-amber-300 bg-amber-50/60',
+        unknown && 'border-warning-border bg-warning-subtle/60',
       )}
     >
       <button
@@ -164,7 +164,7 @@ const ToolCardView = memo(function ToolCardView(props: ToolCardViewProps) {
         onClick={() => expandable && setOpen((o) => !o)}
         aria-expanded={expandable ? open : undefined}
         aria-label={`${title}${running ? '，执行中' : failed ? '，失败' : '，已完成'}${expandable ? '，点击展开详情' : ''}`}
-        className={cn('flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm', expandable && 'hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring')}
+        className={cn('flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-left text-sm', expandable && 'hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring')}
       >
         <span className="text-muted-foreground" aria-hidden>{toolIcon(props.toolName)}</span>
         <span className="font-medium">{title}</span>
@@ -182,8 +182,8 @@ const ToolCardView = memo(function ToolCardView(props: ToolCardViewProps) {
           : failed
             ? <XCircle className="h-4 w-4 text-destructive" aria-hidden />
             : unknown
-              ? <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden />
-              : <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden />}
+              ? <AlertTriangle className="h-4 w-4 text-warning" aria-hidden />
+              : <CheckCircle2 className="h-4 w-4 text-success" aria-hidden />}
         <span className="min-w-0 flex-1 truncate text-muted-foreground">
           {running ? (resultLine || '执行中…') : resultLine}
         </span>
@@ -232,7 +232,7 @@ const ToolCardView = memo(function ToolCardView(props: ToolCardViewProps) {
             <p className="text-xs leading-5 text-muted-foreground">浏览器帧证据 {call!.framesCount} 帧（帧序与哈希链见证据抽屉）。</p>
           )}
           {(call?.retryCount ?? 0) > 0 && (
-            <p className="text-xs leading-5 text-amber-700">网关已重试 {call!.retryCount} 次{call?.lastRetryReason ? `，原因：${call.lastRetryReason}` : ''}。</p>
+            <p className="text-xs leading-5 text-warning-foreground-deep">网关已重试 {call!.retryCount} 次{call?.lastRetryReason ? `，原因：${call.lastRetryReason}` : ''}。</p>
           )}
           {call?.errorKind && (
             <p className="text-xs leading-5 text-muted-foreground">
@@ -329,7 +329,7 @@ function ReasoningBlock({ text: rawText, status }: { text: string; status?: { ty
   const firstLine = text.split('\n').find((l) => l.trim())?.trim() ?? '';
   const summaryLine = firstLine.length > 60 ? `${firstLine.slice(0, 60)}…` : firstLine;
   return (
-    <div className="rounded-lg border bg-muted/20 px-3 py-2 text-sm">
+    <div className="rounded-xl border bg-muted/20 px-4 py-3 text-sm">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -343,7 +343,7 @@ function ReasoningBlock({ text: rawText, status }: { text: string; status?: { ty
         <span className="ml-auto">{open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}</span>
       </button>
       {open && staged && (
-        <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50/60 px-2.5 py-1.5 text-xs leading-5 text-amber-800" role="note">
+        <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-warning-border bg-warning-subtle/60 px-2.5 py-1.5 text-xs leading-5 text-warning-foreground-deep" role="note">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           当前模型不支持流式，分阶段呈现思考摘要（阶段完成时整段出现，非逐字输出）。
         </p>
@@ -447,7 +447,7 @@ function ThoughtGroup({ part, children }: { part: GroupPartLike; children: React
     : null;
 
   return (
-    <div className="rounded-xl border bg-muted/10">
+    <div className="rounded-2xl border bg-muted/10">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -510,7 +510,7 @@ function WaitingIndicator() {
   const runStatus = ctx.state.snapshot?.run_status;
   if (runStatus === 'waiting_input') {
     return (
-      <p className="flex flex-wrap items-center gap-2 text-sm text-amber-700" role="status">
+      <p className="flex flex-wrap items-center gap-2 text-sm text-warning-foreground-deep" role="status">
         <CircleHelp className="h-4 w-4" aria-hidden /> 任务已暂停，等待你的回答。
         {ctx.state.pendingQuestion && (
           <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={scrollToQuestionCard}>查看问题</button>
@@ -520,7 +520,7 @@ function WaitingIndicator() {
   }
   if (runStatus === 'waiting_approval') {
     return (
-      <p className="flex items-center gap-2 text-sm text-amber-700" role="status">
+      <p className="flex items-center gap-2 text-sm text-warning-foreground-deep" role="status">
         <ShieldAlert className="h-4 w-4" aria-hidden /> 任务已暂停，等待你批准上面的动作。
       </p>
     );
@@ -556,7 +556,7 @@ function IntentDataUI() {
   const fast = info.route === 'fast_path';
   const pct = info.confidence != null ? Math.round(info.confidence * 100) : null;
   return (
-    <div className="rounded-xl border bg-card p-3.5" aria-label={`意图识别：${info.label}，${fast ? '快速直答' : '完整分析'}`}>
+    <div className="bx-card p-5" aria-label={`意图识别：${info.label}，${fast ? '快速直答' : '完整分析'}`}>
       <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
         <Compass className="h-4 w-4 text-primary" aria-hidden /> 意图识别
         <Badge variant="info" className="text-[11px]" title={`后端意图：${info.intent}`}>{info.label}</Badge>
@@ -640,7 +640,7 @@ function ActivityDataUI() {
   const [showDetail, setShowDetail] = useState(false);
   if (!ctx.state.events.length) return null;
   return (
-    <div className="rounded-lg border bg-muted/30 px-3 py-2">
+    <div className="rounded-xl border bg-muted/30 px-4 py-3">
       <button
         type="button"
         onClick={() => setShowDetail((s) => !s)}
@@ -761,7 +761,7 @@ function ReflectionDataUI({ data }: { data: { round: number } }) {
   const r = ctx.state.reflections.find((x) => x.round === data.round);
   if (!r) return null;
   return (
-    <div className="rounded-lg border bg-card px-3 py-2 text-sm" aria-label={`第 ${r.round} 轮反思`}>
+    <div className="bx-card px-4 py-3 text-sm" aria-label={`第 ${r.round} 轮反思`}>
       <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <RefreshCcw className="h-3.5 w-3.5" aria-hidden /> 第 {r.round} 轮反思
         {r.requeryStatus === 'requested' && <Badge variant="info" className="text-[11px]">补查中</Badge>}
@@ -787,7 +787,7 @@ function PlanRoundDataUI({ data }: { data: { round: number } }) {
   const r = ctx.state.planRounds.find((x) => x.round === data.round);
   if (!r) return null;
   return (
-    <div className="rounded-lg border bg-card px-3 py-2 text-sm" aria-label={`第 ${r.round} 轮规划`}>
+    <div className="bx-card px-4 py-3 text-sm" aria-label={`第 ${r.round} 轮规划`}>
       <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <Sparkles className="h-3.5 w-3.5" aria-hidden /> {r.label}
       </p>
@@ -827,7 +827,7 @@ function ReasoningStreamDataUI({ data }: { data: { itemId: string } }) {
         <span className="ml-auto">{open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}</span>
       </button>
       {open && staged && isFirstReasoning && (
-        <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50/60 px-2.5 py-1.5 text-xs leading-5 text-amber-800" role="note">
+        <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-warning-border bg-warning-subtle/60 px-2.5 py-1.5 text-xs leading-5 text-warning-foreground-deep" role="note">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           当前模型不支持流式，分阶段呈现思考摘要（阶段完成时整段出现，非逐字输出）。
         </p>
@@ -874,7 +874,7 @@ function StageSummaryDataUI() {
         {staged && <Badge variant="warning" className="text-[10px]">分阶段摘要</Badge>}
       </p>
       {staged && (
-        <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50/60 px-2.5 py-1.5 text-xs leading-5 text-amber-800" role="note">
+        <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-warning-border bg-warning-subtle/60 px-2.5 py-1.5 text-xs leading-5 text-warning-foreground-deep" role="note">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           当前模型不支持流式，分阶段呈现思考摘要（阶段完成时整段出现，非逐字输出）。
         </p>
@@ -905,12 +905,12 @@ const RouteSwitchRow = memo(function RouteSwitchRow({ sw }: { sw: RouteSwitch })
   const exhausted = sw.outcome === 'exhausted';
   return (
     <div
-      className={cn('rounded-lg border px-3 py-2 text-sm', exhausted ? 'border-amber-300 bg-amber-50/70' : 'border-sky-200 bg-sky-50/60')}
+      className={cn('rounded-xl border px-4 py-3 text-sm', exhausted ? 'border-warning-border bg-warning-subtle/70' : 'border-info-border bg-info-subtle/60')}
       role="status"
       aria-label={`路线切换：${title}`}
     >
       <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
-        <Route className={cn('h-3.5 w-3.5', exhausted ? 'text-amber-600' : 'text-sky-600')} aria-hidden />
+        <Route className={cn('h-3.5 w-3.5', exhausted ? 'text-warning' : 'text-accent-foreground')} aria-hidden />
         {title}
         {sw.outcome === 'repaired' && <Badge variant="success" className="text-[11px]">已走通</Badge>}
         {sw.outcome === 'pending' && <Badge variant="info" className="text-[11px]">绕路中</Badge>}
@@ -941,7 +941,7 @@ function RouteGroupDataUI({ data }: { data: { groupId: string } }) {
     : `路线组 · 已规划 ${plannedCount || members.length} 条替代路线`;
   return (
     <div
-      className={cn('rounded-lg border px-3 py-2 text-sm', exhausted ? 'border-amber-300 bg-amber-50/70' : 'border-sky-200 bg-sky-50/60')}
+      className={cn('rounded-xl border px-4 py-3 text-sm', exhausted ? 'border-warning-border bg-warning-subtle/70' : 'border-info-border bg-info-subtle/60')}
       role="status"
       aria-label={headline}
     >
@@ -951,7 +951,7 @@ function RouteGroupDataUI({ data }: { data: { groupId: string } }) {
         aria-expanded={open}
         className="flex w-full flex-wrap items-center gap-1.5 text-left text-xs font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Route className={cn('h-3.5 w-3.5', exhausted ? 'text-amber-600' : 'text-sky-600')} aria-hidden />
+        <Route className={cn('h-3.5 w-3.5', exhausted ? 'text-warning' : 'text-accent-foreground')} aria-hidden />
         {headline}
         {pending && <Badge variant="info" className="text-[11px]">绕路中</Badge>}
         {succeeded > 0 && <Badge variant="success" className="text-[11px]">已走通</Badge>}
@@ -990,18 +990,18 @@ function CriticDataUI({ data }: { data: { challengeId: string } }) {
   const revised = c.status === 'revised';
   return (
     <div
-      className={cn('rounded-lg border px-3 py-2 text-sm', revised ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-300 bg-amber-50/70')}
+      className={cn('rounded-xl border px-4 py-3 text-sm', revised ? 'border-success-border bg-success-subtle/50' : 'border-warning-border bg-warning-subtle/70')}
       role={revised ? 'status' : 'alert'}
       aria-label={revised ? 'Critic 质疑已修正' : 'Critic 质疑'}
     >
       <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
-        <ShieldAlert className={cn('h-3.5 w-3.5', revised ? 'text-emerald-600' : 'text-amber-600')} aria-hidden />
+        <ShieldAlert className={cn('h-3.5 w-3.5', revised ? 'text-success' : 'text-warning')} aria-hidden />
         {revised ? 'Critic 质疑 · 已修正' : 'Critic 质疑'}
         {c.severity && <Badge variant="warning" className="text-[11px]">{c.severity}</Badge>}
       </p>
       {c.target && <p className="mt-1 text-xs leading-5 text-muted-foreground">针对：{c.target}</p>}
       {c.issue && <p className="mt-0.5 leading-6">{c.issue}</p>}
-      {revised && c.revision && <p className="mt-0.5 text-xs leading-5 text-emerald-800">修正：{c.revision}</p>}
+      {revised && c.revision && <p className="mt-0.5 text-xs leading-5 text-success">修正：{c.revision}</p>}
     </div>
   );
 }
@@ -1087,7 +1087,7 @@ const ConclusionBody = memo(function ConclusionBody({ conclusion, sections }: {
         {conclusion.evidenceIds.length > 0 ? (
           <EvidenceChips ids={conclusion.evidenceIds} />
         ) : (
-          <p className="text-xs text-amber-700">该结论未附证据引用，请结合上方工具证据核验后再使用。</p>
+          <p className="text-xs text-warning-foreground-deep">该结论未附证据引用，请结合上方工具证据核验后再使用。</p>
         )}
       </div>
       {conclusion.gaps.length > 0 && (
@@ -1115,13 +1115,13 @@ function ConclusionDataUI() {
   return (
     <div
       className={cn(
-        'rounded-xl border p-4 shadow-xs',
-        partial ? 'border-amber-300 bg-amber-50/40' : 'border-primary/25 bg-primary/5',
+        'p-6',
+        partial ? 'rounded-2xl border border-warning-border bg-warning-subtle/40 shadow-xs' : 'bx-card-feature',
       )}
       aria-label={partial ? '降级结论' : '结论'}
     >
       <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-        <CheckCircle2 className={cn('h-4 w-4', partial ? 'text-amber-600' : 'text-primary')} aria-hidden />
+        <CheckCircle2 className={cn('h-4 w-4', partial ? 'text-warning' : 'text-primary')} aria-hidden />
         {partial ? '降级结论' : '结论'}
         {!conclusion && sections.length > 0 && <Badge variant="info" className="text-[11px]">生成中 · 已产出 {sections.length} 节</Badge>}
         <QualityBadge quality={conclusion?.quality ?? ''} />
@@ -1134,12 +1134,12 @@ function ConclusionDataUI() {
         {ctx.ruleEngine && <Badge variant="info" className="text-[11px]">规则执行</Badge>}
       </p>
       {partial && (
-        <p className="mt-1 text-xs leading-5 text-amber-800/80">
+        <p className="mt-1 text-xs leading-5 text-warning-foreground-deep/80">
           部分证据未齐备，已按现有证据给出最佳结论；缺口与补齐入口见下方，补齐后置信度可提升。
         </p>
       )}
       {isPlanFallbackRun(ctx.state) && (
-        <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-amber-800" role="note">
+        <p className="mt-1 flex items-start gap-1.5 text-xs leading-5 text-warning-foreground-deep" role="note">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           模型流式不可用，已走规划模式；结论口径不变。
         </p>
@@ -1289,14 +1289,14 @@ function CompletionDataUI() {
   return (
     <div
       className={cn(
-        'rounded-xl border p-4 shadow-xs',
-        quality === 'partial' ? 'border-amber-300 bg-amber-50/40' : 'border-emerald-200 bg-emerald-50/50',
+        'rounded-2xl border p-6 shadow-xs',
+        quality === 'partial' ? 'border-warning-border bg-warning-subtle/40' : 'border-success-border bg-success-subtle/50',
       )}
       role="status"
       aria-label="本轮回执"
     >
       <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-        <CheckCircle2 className={cn('h-4 w-4', quality === 'partial' ? 'text-amber-600' : 'text-emerald-600')} aria-hidden /> 本轮回执
+        <CheckCircle2 className={cn('h-4 w-4', quality === 'partial' ? 'text-warning' : 'text-success')} aria-hidden /> 本轮回执
         {fastPath && <Badge variant="info" className="text-[11px]" title="闲聊/能力问答走模型直答快速通道，未套闭环全流程">快速通道 · 模型直答</Badge>}
         {planFallback && <Badge variant="warning" className="text-[11px]">规划模式（回退）</Badge>}
         <QualityBadge quality={quality} />
@@ -1309,13 +1309,13 @@ function CompletionDataUI() {
         <StreamModeBadge mode={streamMode} />
       </p>
       {planFallback && (
-        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-amber-800" role="note">
+        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-warning-foreground-deep" role="note">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           模型流式不可用，已走规划模式完成本轮；结论与证据口径不变，思考过程以阶段摘要呈现。
         </p>
       )}
       {staged && !planFallback && (
-        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-amber-800" role="note">
+        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-warning-foreground-deep" role="note">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           当前模型不支持流式，本轮思考以分阶段摘要呈现；结论与证据口径不变。可在管理端「模型选择」切换为真流式模型。
         </p>

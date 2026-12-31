@@ -28,7 +28,7 @@ export function filterRuns(items: AgentRunListItem[], filter: RunFilter): AgentR
 
 export function RunListItemRow({ item, onOpenRun }: { item: AgentRunListItem; onOpenRun?: (runId: string) => void }) {
   return (
-    <li className="rounded-lg border p-3">
+    <li className="bx-card p-4">
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
@@ -101,7 +101,7 @@ export default function RunList({ onOpenRun, initialFilter = 'all', limit = 50, 
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {!compact && FILTERS.map((f) => (
           <Button key={f.key} size="sm" variant={filter === f.key ? 'default' : 'outline'} onClick={() => setFilter(f.key)} aria-pressed={filter === f.key}>
@@ -115,7 +115,7 @@ export default function RunList({ onOpenRun, initialFilter = 'all', limit = 50, 
       {loading && !items.length ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" /> 正在加载运行列表…</p>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm" role="alert">
+        <div className="rounded-2xl border border-danger-border bg-danger-subtle p-5 text-sm" role="alert">
           <p className="text-destructive">{error}</p>
           <p className="mt-1 text-muted-foreground">统一运行服务暂时不可用时，这里保持真实空状态，不展示模拟运行。</p>
           <Button size="sm" variant="outline" className="mt-2" onClick={() => void load()}>重试</Button>
@@ -123,7 +123,7 @@ export default function RunList({ onOpenRun, initialFilter = 'all', limit = 50, 
       ) : !visible.length ? (
         <EmptyState title="暂无运行" description="在 Agent 工作台交代一个经营目标后，运行会按真实状态出现在这里。" compact />
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {visible.map((item) => <RunListItemRow key={item.run_id} item={item} onOpenRun={onOpenRun} />)}
         </ul>
       )}

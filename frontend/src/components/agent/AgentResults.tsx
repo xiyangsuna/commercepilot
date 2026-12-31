@@ -43,9 +43,9 @@ export default function AgentResults({ onOpenRun }: { onOpenRun: (runId: string)
   useEffect(() => { void load(); }, [load]);
 
   return (
-    <div className="page-shell space-y-4">
+    <div className="page-shell space-y-8">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="flex items-center gap-2 text-xl font-semibold"><FileOutput className="h-5 w-5" /> 成果中心</h1>
+        <h1 className="flex items-center gap-2 text-display font-bold"><FileOutput className="h-6 w-6 text-primary" /> 成果中心</h1>
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={loading ? 'animate-spin' : ''} /> 刷新
         </Button>
@@ -53,7 +53,7 @@ export default function AgentResults({ onOpenRun }: { onOpenRun: (runId: string)
       {loading && !items.length && !runs.length ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin" /> 正在汇总已交付成果…</p>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm" role="alert">
+        <div className="rounded-2xl border border-danger-border bg-danger-subtle p-5 text-sm" role="alert">
           <p className="text-destructive">{error}</p>
           <Button size="sm" variant="outline" className="mt-2" onClick={() => void load()}>重试</Button>
         </div>
@@ -62,10 +62,10 @@ export default function AgentResults({ onOpenRun }: { onOpenRun: (runId: string)
       ) : (
         <>
           {items.length > 0 && (
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid gap-6 xl:grid-cols-2">
               {items.map(({ runId, goal, artifact }) => (
                 <Card key={`${runId}-${artifact.artifact_id}@${artifact.version}`}>
-                  <CardContent className="space-y-3 p-4">
+                  <CardContent className="space-y-3 p-6">
                     <p className="truncate text-xs text-muted-foreground">来自任务：{goal}</p>
                     <ArtifactPreview artifact={artifact} versions={items.filter((i) => i.artifact.artifact_id === artifact.artifact_id).map((i) => i.artifact)} />
                     <Button variant="link" size="sm" className="px-0" onClick={() => onOpenRun(runId)}>进入运行现场查看证据与回执</Button>
@@ -77,7 +77,7 @@ export default function AgentResults({ onOpenRun }: { onOpenRun: (runId: string)
           {runs.length > 0 && (
             <section aria-label="已交付任务">
               <h2 className="mb-2 text-sm font-medium">已交付任务</h2>
-              <ul className="space-y-2">
+              <ul className="space-y-3">
                 {runs.map((run) => <RunListItemRow key={run.run_id} item={run} onOpenRun={onOpenRun} />)}
               </ul>
             </section>

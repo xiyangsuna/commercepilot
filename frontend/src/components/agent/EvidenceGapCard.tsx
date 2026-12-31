@@ -58,9 +58,9 @@ function EvidenceGapCardInner({
 
   if (gap.status === 'repaired') {
     return (
-      <div className="my-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2" role="status">
+      <div className="my-2 rounded-xl border border-success-border/30 bg-success/5 px-4 py-2.5" role="status">
         <p className="flex flex-wrap items-center gap-1.5 text-sm">
-          <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+          <CheckCircle2 className="size-4 text-success" aria-hidden />
           <span className="font-medium">已补到</span>
           {gap.repairedSource && <span className="text-muted-foreground">来源：{gap.repairedSource}</span>}
           <span className="text-muted-foreground">· 继续推进</span>
@@ -74,9 +74,9 @@ function EvidenceGapCardInner({
 
   if (gap.status === 'repairing') {
     return (
-      <div className="my-2 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3.5" role="status" aria-label="证据补查中">
+      <div className="my-2 rounded-2xl border border-info-border/30 bg-info-subtle/5 p-5 shadow-xs" role="status" aria-label="证据补查中">
         <div className="flex flex-wrap items-center gap-2">
-          <Loader2 className="size-4 animate-spin text-sky-600 dark:text-sky-400" aria-hidden />
+          <Loader2 className="size-4 animate-spin text-accent-foreground" aria-hidden />
           <span className="text-sm font-medium">证据补查中</span>
           <Badge variant="outline" className="text-muted-foreground">Agent 正在自动修复，无需你操作</Badge>
           <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">已用 {elapsed}s</span>
@@ -86,7 +86,7 @@ function EvidenceGapCardInner({
         )}
         {gap.cause && <p className="mt-1 text-xs text-muted-foreground">缺因：{gap.cause}</p>}
         <p className="mt-2 flex items-center gap-1.5 text-sm">
-          <Search className="size-3.5 text-sky-600 dark:text-sky-400" aria-hidden />
+          <Search className="size-3.5 text-accent-foreground" aria-hidden />
           正在：{gap.repairAction || '自动补查真实证据'}
         </p>
         {gap.attempts.length > 1 && (
@@ -122,9 +122,9 @@ function EvidenceGapCardInner({
     { key: 'bounded', label: '按现有证据给有界结论', desc: '不补充，按已有证据给出带边界的结论并明示缺失', recommended: false },
   ];
   return (
-    <div className="my-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3.5" role="group" aria-label="待你一步">
+    <div className="my-2 rounded-2xl border border-warning-border/40 bg-warning/5 p-5 shadow-xs" role="group" aria-label="待你一步">
       <div className="flex flex-wrap items-center gap-2">
-        <Sparkles className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
+        <Sparkles className="size-4 text-warning" aria-hidden />
         <span className="text-sm font-medium">待你一步</span>
         <Badge variant="outline" className="text-muted-foreground">自动补查已尽力，只差你这一步</Badge>
       </div>
@@ -147,7 +147,7 @@ function EvidenceGapCardInner({
                 } else onBoundedConclusion();
               }}
               className={cn(
-                'flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors',
+                'flex w-full items-start gap-2.5 rounded-xl border px-4 py-3 text-left transition-colors',
                 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50',
                 filling && opt.key === 'fill' ? 'border-primary/60 bg-primary/5' : 'border-border hover:border-primary/40 hover:bg-muted/50',
               )}

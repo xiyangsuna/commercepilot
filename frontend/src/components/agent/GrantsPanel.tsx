@@ -56,7 +56,7 @@ export default function GrantsPanel({ threadId, refreshKey }: { threadId: string
   const revoked = grants.filter((g) => g.status === 'revoked');
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-sm font-medium"><KeyRound className="h-4 w-4" /> 本线程授权 {active.length}</p>
         <Button variant="ghost" size="sm" onClick={() => void load()} disabled={loading}>
@@ -71,7 +71,7 @@ export default function GrantsPanel({ threadId, refreshKey }: { threadId: string
       ) : unavailable ? (
         <EmptyState title="会话授权服务尚未就绪" description="授权接口上线前，所有写动作都会逐次请你批准，不会静默放行。" compact />
       ) : error ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm" role="alert">
+        <div className="rounded-xl border border-danger-border bg-danger-subtle p-4 text-sm" role="alert">
           <p className="text-destructive">{error}</p>
           <Button size="sm" variant="outline" className="mt-2" onClick={() => void load()}>重试</Button>
         </div>
@@ -81,9 +81,9 @@ export default function GrantsPanel({ threadId, refreshKey }: { threadId: string
         <>
           <ul className="space-y-2">
             {active.map((g) => (
-              <li key={g.toolName} className="rounded-lg border p-3 text-sm">
+              <li key={g.toolName} className="bx-card p-4 text-sm">
                 <p className="flex flex-wrap items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <ShieldCheck className="h-4 w-4 text-success" />
                   <span className="font-mono text-[13px] font-medium">{g.toolName}</span>
                   <Badge variant="success" className="text-[11px]">已授权</Badge>
                   {g.usedCount != null && <span className="text-xs text-muted-foreground">已使用 {g.usedCount} 次</span>}

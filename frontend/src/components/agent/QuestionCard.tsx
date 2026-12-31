@@ -172,7 +172,7 @@ function QuestionCardInner({
   };
 
   const rowClass = (active: boolean) => cn(
-    'flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors',
+    'flex w-full items-start gap-2.5 rounded-xl border px-4 py-3 text-left transition-colors',
     'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50',
     active ? 'border-primary/60 bg-primary/5' : 'border-border hover:border-primary/40 hover:bg-muted/50',
     answering && 'pointer-events-none opacity-60',
@@ -187,9 +187,9 @@ function QuestionCardInner({
         id={QUESTION_CARD_ID}
         role="status"
         aria-label="已按推荐值继续，可改"
-        className="my-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-sm"
+        className="my-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-info-border bg-info-subtle/70 px-4 py-2.5 text-sm"
       >
-        <Sparkles className="size-3.5 shrink-0 text-sky-600" aria-hidden />
+        <Sparkles className="size-3.5 shrink-0 text-accent-foreground" aria-hidden />
         <span className="min-w-0 flex-1 truncate">
           已按推荐值「{recommendedLabelOf(question)}」继续
           {question.autoFillReason ? <span className="text-muted-foreground"> · {question.autoFillReason}</span> : null}
@@ -215,10 +215,10 @@ function QuestionCardInner({
       role="group"
       aria-label="Agent 提问"
       onKeyDown={onKeyDown}
-      className="my-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3.5"
+      className="my-2 rounded-2xl border border-warning-border/40 bg-warning/5 p-5 shadow-xs"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <HelpCircle className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
+        <HelpCircle className="size-4 text-warning" aria-hidden />
         <span className="text-sm font-medium">{question.autoFilled ? '已自动填充 · 可改' : '需要你确认'}</span>
         {question.header && <Badge variant="secondary">{question.header}</Badge>}
         {question.autoFilled
@@ -226,7 +226,7 @@ function QuestionCardInner({
           : <Badge variant="outline" className="text-muted-foreground">Agent 已暂停，回答后继续</Badge>}
       </div>
       {question.autoFilled && (question.autoFillReason || question.autoFillValue) && (
-        <p className="mt-2 rounded-md bg-sky-500/10 px-2.5 py-1.5 text-xs text-sky-800 dark:text-sky-200">
+        <p className="mt-2 rounded-md bg-info-subtle/10 px-2.5 py-1.5 text-xs text-accent-foreground">
           已按推荐值「{recommendedLabelOf(question)}」继续{question.autoFillReason ? `：${question.autoFillReason}` : ''}。想改就选其他选项或填 Other。
         </p>
       )}
@@ -361,11 +361,11 @@ export const QuestionCard = memo(QuestionCardInner);
 /** 已回答条目：答后固化（Codex request_user_input 历史格同构：问题+答复+answered 计数）。 */
 export function AnsweredQuestionCard({ entry }: { entry: AnsweredQuestion }) {
   return (
-    <div className="my-2 rounded-lg border border-border/70 bg-muted/30 px-3 py-2">
+    <div className="my-2 rounded-xl border border-border/70 bg-muted/30 px-4 py-3">
       <div className="flex items-start gap-2">
         {entry.autoAssumed
-          ? <Timer className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
-          : <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />}
+          ? <Timer className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+          : <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />}
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">{entry.question}</p>
           <p className="mt-0.5 text-sm">

@@ -92,7 +92,7 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
   } else if (connectionState !== 'connected' && active) {
     const downSec = disconnectedSince != null ? (now - disconnectedSince) / 1000 : 0;
     text = `连接中断，正在重连 · 已断 ${fmtElapsed(downSec)} · 任务仍在后台执行`;
-    dotClass = 'live-breath bg-amber-500';
+    dotClass = 'live-breath bg-warning';
   } else {
     switch (runStatus) {
       case 'queued':
@@ -127,12 +127,12 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
       }
       case 'waiting_input':
         text = `等你回答上面的问题${sinceEventSec != null ? ` · 已等待 ${fmtElapsed(sinceEventSec)}` : ''}`;
-        dotClass = 'live-breath bg-amber-500';
+        dotClass = 'live-breath bg-warning';
         if (state.pendingQuestion) action = { label: '去回答', onClick: scrollToQuestionCard };
         break;
       case 'waiting_approval':
         text = `等你批准${pendingApproval ? `：${pendingApproval.title}` : ''}${sinceEventSec != null ? ` · 已等待 ${fmtElapsed(sinceEventSec)}` : ''}`;
-        dotClass = 'live-breath bg-amber-500';
+        dotClass = 'live-breath bg-warning';
         action = {
           label: '去批准',
           onClick: () => document.getElementById('agent-approval-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
@@ -140,21 +140,21 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
         break;
       case 'pausing':
         text = '正在安全边界停下…';
-        dotClass = 'live-breath bg-amber-500';
+        dotClass = 'live-breath bg-warning';
         break;
       case 'paused':
         text = `已暂停 · 已完成 ${progress.done}/${progress.total} 步，可继续执行`;
         break;
       case 'cancelling':
         text = '正在停止，后续动作不会再执行…';
-        dotClass = 'live-breath bg-amber-500';
+        dotClass = 'live-breath bg-warning';
         break;
       case 'cancelled':
         text = `已停止 · 已完成 ${progress.done}/${progress.total} 步 · 成果保留，可继续追问恢复`;
         break;
       case 'completed':
         text = `本轮已完成${elapsedSec != null ? ` · 共用时 ${fmtElapsed(elapsedSec)}` : ''}`;
-        dotClass = 'bg-emerald-500';
+        dotClass = 'bg-success';
         break;
       case 'failed':
         text = `本轮失败 · 停在已完成 ${progress.done}/${progress.total} 步，可查看失败原因后重试`;
@@ -180,7 +180,7 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
 
   return (
     <div
-      className="flex min-h-9 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border bg-muted/40 px-3 py-1.5 text-[13px]"
+      className="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border bg-muted/40 px-4 py-2 text-[13px]"
       role="status"
       aria-live="polite"
       aria-label={`运行状态：${text}`}
@@ -194,7 +194,7 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
         <button
           type="button"
           onClick={action.onClick}
-          className="flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex shrink-0 items-center gap-1 rounded-full border border-warning-border bg-warning-subtle px-2 py-0.5 text-xs font-medium text-warning-foreground-deep transition-colors hover:bg-warning-subtle focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {runStatus === 'waiting_input' ? <CircleHelp className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
           {action.label}

@@ -56,9 +56,9 @@ function VersionDiff({ a, b }: { a: AgentArtifact; b: AgentArtifact }) {
     return <p className="text-sm text-muted-foreground">两个版本内容一致。</p>;
   }
   return (
-    <div className="max-h-96 overflow-auto rounded-lg border text-xs leading-5" role="region" aria-label="版本差异">
+    <div className="max-h-96 overflow-auto rounded-xl border text-xs leading-5" role="region" aria-label="版本差异">
       {parts.map((part, i) => (
-        <pre key={i} className={`whitespace-pre-wrap px-3 py-1 ${part.added ? 'bg-emerald-50 text-emerald-900' : part.removed ? 'bg-red-50 text-red-900 line-through' : 'text-muted-foreground'}`}>
+        <pre key={i} className={`whitespace-pre-wrap px-3 py-1 ${part.added ? 'bg-success-subtle text-success' : part.removed ? 'bg-danger-subtle text-danger-foreground-deep line-through' : 'text-muted-foreground'}`}>
           {(part.added ? '+ ' : part.removed ? '- ' : '  ') + part.value.replace(/\n$/, '')}
         </pre>
       ))}
@@ -86,7 +86,7 @@ export default function ArtifactPreview({ artifact, versions, evidenceById, onOp
   const receipt = artifact.receipt;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="flex items-center gap-1.5 font-medium"><FileOutput className="h-4 w-4" />{artifact.title || artifactKindLabel(artifact.kind)}</span>
         <Badge variant="outline">v{artifact.version}</Badge>
@@ -110,10 +110,10 @@ export default function ArtifactPreview({ artifact, versions, evidenceById, onOp
       </p>
 
       {artifact.summary && artifact.summary !== text && (
-        <p className="rounded-lg border bg-muted/40 p-3 text-sm leading-6">{artifact.summary}</p>
+        <p className="rounded-xl border bg-muted/40 p-4 text-sm leading-6">{artifact.summary}</p>
       )}
       {text ? (
-        <div className="max-h-[480px] overflow-auto rounded-lg border p-3">
+        <div className="max-h-[480px] overflow-auto rounded-xl border p-3">
           <SafeMarkdown text={text} />
         </div>
       ) : (
@@ -155,9 +155,9 @@ export default function ArtifactPreview({ artifact, versions, evidenceById, onOp
       )}
 
       {receipt && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm">
-          <p className="font-medium text-emerald-800">业务回执</p>
-          <p className="mt-1 leading-6 text-emerald-900/80">
+        <div className="rounded-xl border border-success-border bg-success-subtle/60 p-4 text-sm">
+          <p className="font-medium text-success">业务回执</p>
+          <p className="mt-1 leading-6 text-success/80">
             {typeof receipt.summary === 'string' ? receipt.summary : '动作已执行并收到业务回执。'}
             {typeof receipt.ref_id === 'string' && ` 回执对象：${receipt.ref_id}`}
           </p>
@@ -167,7 +167,7 @@ export default function ArtifactPreview({ artifact, versions, evidenceById, onOp
         </div>
       )}
       {artifact.execution_status === 'unknown' && (
-        <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+        <p className="rounded-xl border border-danger-border bg-danger-subtle p-4 text-sm text-danger-foreground-deep" role="alert">
           该动作已提交但未收到回执，结果未知。系统不会自动重发，请先核对业务对象当前状态。
         </p>
       )}

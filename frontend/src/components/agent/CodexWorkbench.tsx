@@ -835,23 +835,23 @@ export default function CodexWorkbench({
 
   const rightRail = (
     <Tabs value={rightTab} onValueChange={(v) => setRightTab(v as typeof rightTab)} className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-2 px-3 pt-3">
+      <div className="flex items-center gap-2 px-5 pt-5">
         <p className="flex items-center gap-1.5 text-sm font-semibold"><FileOutput className="h-4 w-4" /> 成果与证据</p>
         <Button variant="ghost" size="icon" className="ml-auto h-8 w-8" onClick={() => setResultsOpen(false)} aria-label="收起成果抽屉">
           <X className="h-4 w-4" />
         </Button>
       </div>
-      <TabsList className="mx-3 mt-2 w-auto" aria-label="成果与证据分区">
+      <TabsList className="mx-5 mt-3 w-auto" aria-label="成果与证据分区">
         <TabsTrigger value="results" className="flex-1">成果{pendingApprovals.length ? ` · 待批 ${pendingApprovals.length}` : ''}</TabsTrigger>
         <TabsTrigger value="evidence" className="flex-1">证据{state.evidenceTotal ? ` ${state.evidenceTotal}` : ''}</TabsTrigger>
         <TabsTrigger value="grants" className="flex-1">授权</TabsTrigger>
         <TabsTrigger value="memory" className="flex-1">记忆</TabsTrigger>
       </TabsList>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        <TabsContent value="results" className="mt-0 space-y-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+        <TabsContent value="results" className="mt-0 space-y-4">
           {pendingApprovals.length > 0 && (
             <div className="space-y-3">
-              <p className="flex items-center gap-2 text-sm font-medium"><ShieldAlert className="h-4 w-4 text-amber-600" />待批准动作 {pendingApprovals.length}</p>
+              <p className="flex items-center gap-2 text-sm font-medium"><ShieldAlert className="h-4 w-4 text-warning" />待批准动作 {pendingApprovals.length}</p>
               {pendingApprovals.map((approval) => (
                 <ActionApprovalCard key={approval.approval_id} approval={approval} threadId={activeThreadId || undefined} onDecided={() => refreshAll()} onRefresh={refreshAll} />
               ))}
@@ -871,9 +871,9 @@ export default function CodexWorkbench({
             <EmptyState title="暂无成果" description="成果生成后以文件卡出现在这里，可预览、对比版本并下载；未批准的草稿不会对外执行。" compact />
           )}
           {state.criticNotes.length > 0 && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm">
-              <p className="flex items-center gap-1.5 font-medium text-amber-800"><ShieldAlert className="h-4 w-4" />审查质疑</p>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-amber-900/80">
+            <div className="rounded-xl border border-warning-border bg-warning-subtle/60 p-4 text-sm">
+              <p className="flex items-center gap-1.5 font-medium text-warning-foreground-deep"><ShieldAlert className="h-4 w-4" />审查质疑</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-warning-foreground-deep/80">
                 {state.criticNotes.map((n, i) => <li key={i}>{n}</li>)}
               </ul>
             </div>
@@ -900,8 +900,8 @@ export default function CodexWorkbench({
   );
 
   const welcome = (
-    <div className="mx-auto flex w-full max-w-[820px] flex-col items-center gap-5 px-1 py-8 text-center">
-      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary" aria-hidden><Bot className="h-6 w-6" /></span>
+    <div className="mx-auto flex w-full max-w-[820px] flex-col items-center gap-6 px-1 py-10 text-center">
+      <span className="bx-icon-tile h-12 w-12 rounded-2xl" aria-hidden><Bot className="h-6 w-6" /></span>
       <div>
         <p className="text-xl font-semibold">把事情交给 Agent</p>
         <p className="mx-auto mt-1.5 max-w-xl text-sm leading-6 text-muted-foreground">
@@ -923,7 +923,7 @@ export default function CodexWorkbench({
                 setDraftArtifacts(cap.artifacts);
                 void handleSend(cap.instruction);
               }}
-              className="rounded-xl border bg-card p-4 shadow-xs transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              className="bx-card p-5 transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
               <span className="flex items-center gap-1.5 text-sm font-semibold"><Icon className="h-4 w-4 text-primary" />{cap.title}</span>
               <span className="mt-1 block text-xs leading-5 text-muted-foreground">{cap.description}</span>
@@ -966,7 +966,7 @@ export default function CodexWorkbench({
 
   const chatArea = (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
+      <header className="flex flex-wrap items-center gap-2 border-b bg-card px-6 py-3.5">
         <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileThreadsOpen(true)} aria-label="打开任务列表">
           <PanelLeft />
         </Button>
@@ -976,7 +976,7 @@ export default function CodexWorkbench({
             <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               {snapshot?.domain && <span>{domainLabel(snapshot.domain)}</span>}
               {healthInfo?.engine_mode === 'rules' && (
-                <span className="rounded-full border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-800" title="当前为规则引擎执行，步骤与证据均来自真实事件">规则执行</span>
+                <span className="rounded-full border border-info-border bg-info-subtle px-1.5 py-0.5 text-[11px] font-medium text-accent-foreground" title="当前为规则引擎执行，步骤与证据均来自真实事件">规则执行</span>
               )}
               <span>运行状态见下方状态行</span>
             </p>
@@ -999,7 +999,7 @@ export default function CodexWorkbench({
           >
             <PanelRight /> 成果
             {resultsBadgeCount > 0 && (
-              <span className={cn('rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none', pendingApprovals.length ? 'bg-amber-500 text-white' : 'bg-primary text-primary-foreground')}>
+              <span className={cn('rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none', pendingApprovals.length ? 'bg-warning text-white' : 'bg-primary text-primary-foreground')}>
                 {resultsBadgeCount}
               </span>
             )}
@@ -1062,7 +1062,7 @@ export default function CodexWorkbench({
   );
 
   return (
-    <div className="flex h-full min-h-0 overflow-hidden bg-card">
+    <div className="flex h-full min-h-0 overflow-hidden bg-background">
       {/* 桌面统一边栏：线程筛选 + 业务数据分组 + 用户区（默认两栏之一） */}
       <aside className="hidden w-[288px] shrink-0 border-r lg:block" aria-label="任务线程与业务导航">
         {sidebar}
@@ -1103,7 +1103,7 @@ export default function CodexWorkbench({
             aria-modal="true"
             aria-labelledby="stop-confirm-title"
             aria-describedby="stop-confirm-desc"
-            className="w-full max-w-md rounded-xl border bg-card p-5 shadow-xl"
+            className="bx-card w-full max-w-md p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <p id="stop-confirm-title" className="flex items-center gap-2 font-semibold"><Square className="h-4 w-4 text-destructive" />有写入动作正在执行，确认停止？</p>

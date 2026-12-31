@@ -89,7 +89,7 @@ export default function MemoryPanel({ runId }: { runId?: string }) {
     .filter((g) => g.items.length > 0);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-sm font-medium"><Brain className="h-4 w-4" />商家记忆</p>
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => void load()} aria-label="刷新记忆">
@@ -103,7 +103,7 @@ export default function MemoryPanel({ runId }: { runId?: string }) {
 
       <MemoryCitations citations={citations} conflicts={conflicts} />
 
-      <div className="space-y-2 rounded-lg border p-3">
+      <div className="bx-card space-y-3 p-4">
         <p className="text-xs font-medium">手动添加记忆</p>
         <div className="flex gap-2">
           <select
@@ -121,7 +121,7 @@ export default function MemoryPanel({ runId }: { runId?: string }) {
         </div>
       </div>
 
-      {error && <p className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-800">{error}</p>}
+      {error && <p className="rounded-xl border border-danger-border bg-danger-subtle px-3 py-2 text-xs text-danger-foreground-deep">{error}</p>}
       {!loading && memories.length === 0 && (
         <EmptyState title="暂无商家记忆" description="任务结论、你的纠正与手动添加的事实会沉淀到这里，后续任务自动引用。" compact />
       )}
@@ -130,7 +130,7 @@ export default function MemoryPanel({ runId }: { runId?: string }) {
         <div key={cat} className="space-y-2">
           <p className="text-xs font-semibold text-muted-foreground">{CATEGORY_LABELS[cat]} · {items.length}</p>
           {items.map((m) => (
-            <div key={m.id} className="space-y-1.5 rounded-lg border p-2.5 text-sm">
+            <div key={m.id} className="bx-card space-y-1.5 p-4 text-sm">
               <div className="flex items-start gap-2">
                 <span className="flex-1 leading-relaxed">{m.content}</span>
                 {m.status === 'disabled'
@@ -167,7 +167,7 @@ export default function MemoryPanel({ runId }: { runId?: string }) {
                       <Power className="h-3 w-3" /> 停用
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" className="h-7 px-2 text-xs text-red-700" disabled={busy === m.id}
+                  <Button size="sm" variant="outline" className="h-7 px-2 text-xs text-danger-foreground-deep" disabled={busy === m.id}
                     onClick={() => void act(m.id, () => deleteMemory(m.id), '记忆已删除，后续任务不再引用')}>
                     <Trash2 className="h-3 w-3" /> 删除
                   </Button>
@@ -180,8 +180,8 @@ export default function MemoryPanel({ runId }: { runId?: string }) {
 
       {memories.length > 0 && (
         confirmClear ? (
-          <div className="space-y-2 rounded-lg border border-red-200 bg-red-50/70 p-3">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-red-800">
+          <div className="space-y-2 rounded-xl border border-danger-border bg-danger-subtle/70 p-4">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-danger-foreground-deep">
               <TriangleAlert className="h-4 w-4" /> 确定清空全部 {memories.length} 条商家记忆？清空后后续任务不再引用任何记忆，此操作不可恢复。
             </p>
             <div className="flex gap-2">
@@ -193,7 +193,7 @@ export default function MemoryPanel({ runId }: { runId?: string }) {
             </div>
           </div>
         ) : (
-          <Button size="sm" variant="outline" className="text-red-700" onClick={() => setConfirmClear(true)}>
+          <Button size="sm" variant="outline" className="text-danger-foreground-deep" onClick={() => setConfirmClear(true)}>
             <Trash2 className="h-3.5 w-3.5" /> 一键清空全部记忆
           </Button>
         )
