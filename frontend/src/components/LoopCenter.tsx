@@ -7,9 +7,10 @@
 // 状态词只进 pill、不占数据位；缺失值用灰色虚线占位，与真实数值明确区分。
 // 注：LoopRoundsView 是自主循环单次运行的轮次视图（由 AnalysisStudio 以
 // LoopRunData 挂载），没有独立页面的数据入口，故本页不强行挂载它。
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { BookOpenCheck, CalendarClock, ChevronDown, Coins, ExternalLink } from 'lucide-react';
-import { api, type RealStoreDashboard, type RealStoreTask } from '../api';
+import { api } from '../api';
 import { openAdmin } from '../auth';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -55,27 +56,24 @@ function CheckValue({ value, threshold }: { value: number | null; threshold: num
 }
 
 export default function LoopCenter() {
-  const [dash, setDash] = useState<RealStoreDashboard | null>(null);
-  const [tasks, setTasks] = useState<RealStoreTask[]>([]);
-  const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  // 批 6：拉取改 react-query；dashboard 与工作台首页共享 ['real-store','dashboard'] 缓存（数字同源）。
+  const dashQuery = useQuery({
+    queryKey: ['real-store', 'dashboard'],
+    queryFn: () => api.realStoreDashboard(),
+  });
+  const tasksQuery = useQuery({
+    queryKey: ['real-store', 'tasks'],
+    queryFn: () => api.realStoreTasks(),
+  });
+  const dash = dashQuery.data ?? null;
+  const tasks = tasksQuery.data?.tasks ?? [];
+  const failed = dashQuery.isError || tasksQuery.isError;
+  const loaded = !dashQuery.isPending && !tasksQuery.isPending;
+  const load = () => { void dashQuery.refetch(); void tasksQuery.refetch(); };
   const [showSkeleton, setShowSkeleton] = useState(false);
   const [definitionOpen, setDefinitionOpen] = useState(false);
   const [ledgerView, setLedgerView] = useState<'evidence' | 'cost' | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const [d, t] = await Promise.all([api.realStoreDashboard(), api.realStoreTasks()]);
-      setDash(d);
-      setTasks(t.tasks);
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    } finally {
-      setLoaded(true);
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     const t = window.setTimeout(() => setShowSkeleton(true), 300);
     return () => window.clearTimeout(t);
@@ -121,7 +119,7 @@ export default function LoopCenter() {
         <EmptyState
           title="闭环看板未接通"
           description="真实闭环看板为管理端数据（admin-only 接口），当前账号无权限或后端未连接，未展示任何模拟数字。接通后此处自动呈现真实样本数据。"
-          action={<Button size="sm" variant="outline" onClick={() => void load()}>重试</Button>}
+          action={<Button size="sm" variant="outline" onClick={() => load()}>重试</Button>}
         />
       ) : (
         <div className="space-y-4">

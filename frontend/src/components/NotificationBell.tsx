@@ -1,65 +1,69 @@
 // 顶栏通知铃铛（deep2-gap 集成）：未读数与列表走服务端通知中心
 // （/api/gap/notifications），已读状态落库，不再用 localStorage。
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { gapApi, formatShopTime, type GapNotification } from '../api';
 import { toast } from 'sonner';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 const KIND_LABEL: Record<string, string> = {
   alert: '经营告警', approval: '待批准', support: '客服草稿',
   price: '调价提议', export: '导出', system: '系统',
 };
 
+const LIST_KEY = ['gap', 'notifications', 'list'] as const;
+const COUNT_KEY = ['gap', 'notifications', 'unread-count'] as const;
+
 export default function NotificationBell({ onNavigate }: { onNavigate: (route: string) => void }) {
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<GapNotification[]>([]);
-  const [unread, setUnread] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
+  const queryClient = useQueryClient();
 
-  const loadCount = useCallback(async () => {
-    try {
-      const r = await gapApi.unreadCount();
-      setUnread(r.unread_count ?? 0);
-    } catch { /* 通知接口不可用时静默，不打扰主流程 */ }
-  }, []);
+  // 通知接口不可用时静默（不打扰主流程）：查询失败时按空数据呈现。
+  const countQuery = useQuery({
+    queryKey: COUNT_KEY,
+    queryFn: () => gapApi.unreadCount(),
+    retry: 0,
+  });
+  const listQuery = useQuery({
+    queryKey: LIST_KEY,
+    queryFn: () => gapApi.notifications(),
+    enabled: open,
+    retry: 0,
+  });
+  const items: GapNotification[] = listQuery.data?.items ?? [];
+  const unread = listQuery.data?.unread_count ?? countQuery.data?.unread_count ?? 0;
 
-  const loadList = useCallback(async () => {
-    try {
-      const r = await gapApi.notifications();
-      setItems(r.items ?? []);
-      setUnread(r.unread_count ?? 0);
-    } catch { /* 静默 */ }
-  }, []);
-
-  useEffect(() => { void loadCount(); }, [loadCount]);
   useEffect(() => {
     if (!open) return;
-    void loadList();
     const onDoc = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
-  }, [open, loadList]);
+  }, [open ]);
 
-  const markAll = async () => {
-    try {
-      await gapApi.markAllRead();
-      setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-      setUnread(0);
+  const markAllMutation = useMutation({
+    mutationFn: () => gapApi.markAllRead(),
+    onSuccess: () => {
+      queryClient.setQueryData<{ items: GapNotification[]; unread_count?: number }>(LIST_KEY, (prev) =>
+        prev ? { ...prev, items: prev.items.map((n) => ({ ...n, read: true })), unread_count: 0 } : prev);
+      queryClient.setQueryData(COUNT_KEY, { unread_count: 0 });
       toast.success('已全部标记已读');
-    } catch {
-      toast.error('标记失败，请稍后重试');
-    }
-  };
+    },
+    onError: () => toast.error('标记失败，请稍后重试'),
+  });
+  const markAll = () => markAllMutation.mutate();
 
   const go = async (n: GapNotification) => {
     if (!n.read) {
       try { await gapApi.markRead(n.id); } catch { /* 已读回写失败不阻断跳转 */ }
-      setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
-      setUnread((u) => Math.max(0, u - 1));
+      queryClient.setQueryData<{ items: GapNotification[]; unread_count?: number }>(LIST_KEY, (prev) =>
+        prev ? { ...prev, items: prev.items.map((x) => (x.id === n.id ? { ...x, read: true } : x)), unread_count: Math.max(0, (prev.unread_count ?? 0) - 1) } : prev);
+      queryClient.setQueryData<{ unread_count?: number }>(COUNT_KEY, (prev) =>
+        prev ? { unread_count: Math.max(0, (prev.unread_count ?? 0) - 1) } : prev);
     }
     setOpen(false);
     onNavigate('notifications');

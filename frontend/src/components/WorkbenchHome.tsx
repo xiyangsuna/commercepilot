@@ -5,9 +5,9 @@
 // 样本数据走现有 api.realStoreDashboard（管理端接口）：运营端无权限/未接通时
 // 明示占位，绝不展示模拟数字。状态词只进 pill，不占数据位；数字 tabular-nums。
 import { useEffect, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, ClipboardCheck, Inbox, RotateCcw } from 'lucide-react';
-import { api, getWorkspace, type RealStoreDashboard } from '../api';
-import type { AgentRunListItem } from '../types';
+import { api, getWorkspace } from '../api';
 import type { RouteKey } from '../shells/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -88,32 +88,25 @@ export default function WorkbenchHome({
   pendingTickets: number;
   onNavigate: (key: RouteKey) => void;
 }) {
-  const [dash, setDash] = useState<RealStoreDashboard | null>(null);
-  const [dashFailed, setDashFailed] = useState(false);
-  const [preview, setPreview] = useState<AgentRunListItem[] | null>(null);
-  const [previewFailed, setPreviewFailed] = useState(false);
+  // 批 6：聚合拉取改 react-query（与闭环中心共享 ['real-store','dashboard'] 缓存，数字同源）。
+  const dashQuery = useQuery({
+    queryKey: ['real-store', 'dashboard'],
+    queryFn: () => api.realStoreDashboard(),
+  });
+  const dash = dashQuery.data ?? null;
+  const dashFailed = dashQuery.isError;
+  const previewQuery = useQuery({
+    queryKey: ['agent', 'workspace'],
+    queryFn: () => getWorkspace(),
+  });
+  const preview = previewQuery.data ? previewQuery.data.waiting_approval.slice(0, 3) : null;
+  const previewFailed = previewQuery.isError;
   // 骨架延迟 300ms 出现防闪烁（设计稿动效规范）；数据先到则永不显示。
   const [showSkeleton, setShowSkeleton] = useState(false);
 
   useEffect(() => {
     const t = window.setTimeout(() => setShowSkeleton(true), 300);
     return () => window.clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void api.realStoreDashboard()
-      .then((d) => { if (!cancelled) setDash(d); })
-      .catch(() => { if (!cancelled) setDashFailed(true); });
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void getWorkspace()
-      .then((ws) => { if (!cancelled) setPreview(ws.waiting_approval.slice(0, 3)); })
-      .catch(() => { if (!cancelled) setPreviewFailed(true); });
-    return () => { cancelled = true; };
   }, []);
 
   const total = actionCount + agentWaiting;

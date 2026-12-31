@@ -2,6 +2,7 @@
 // 批量处理仅限同类同风险；409/412 明确提示内容已变化。
 // 旧团队待批准队列保留为历史区（统一服务未就绪时兜底展示真实数据）。
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CircleHelp, Loader2, RefreshCw, ShieldAlert, X } from 'lucide-react';
 import { useLiveEvent } from '../live/hooks';
 import { Button } from './ui/button';
@@ -19,81 +20,100 @@ type LegacyGroup = {
   items: { id: string; title: string; detail: string; agent: string; created_at: string | null; age_days: number | null; expired: boolean }[];
 };
 
+type QueueData = {
+  approvals: AgentApproval[];
+  waitingInput: AgentRunListItem[];
+  runDomains: Record<string, string>;
+  legacyGroups: LegacyGroup[];
+  agentError: string;
+};
+
+/** 批 6：原 load() 的收集逻辑整体迁入 queryFn（workspace → 逐 run 快照收集待批 → 历史队列）。 */
+async function fetchApprovalsQueue(): Promise<QueueData> {
+  let agentError = '';
+  let waitingInput: AgentRunListItem[] = [];
+  let approvals: AgentApproval[] = [];
+  const runDomains: Record<string, string> = {};
+  try {
+    const ws = await getWorkspace();
+    waitingInput = ws.waiting_input;
+    for (const run of [...ws.waiting_input, ...ws.waiting_approval]) runDomains[run.run_id] = run.domain ?? '';
+    const collected: AgentApproval[] = [];
+    for (const run of ws.waiting_approval.slice(0, 12)) {
+      try {
+        const snap = await getRun(run.run_id);
+        for (const a of snap.approvals ?? []) {
+          if (a.status === 'pending') collected.push(a);
+        }
+        const covered = new Set(collected.map((a) => a.artifact_id).filter(Boolean));
+        for (const artifact of snap.artifacts) {
+          if (artifact.approval_status === 'pending' && artifact.approval_id && !covered.has(artifact.artifact_id)) {
+            collected.push({
+              approval_id: artifact.approval_id,
+              run_id: run.run_id,
+              artifact_id: artifact.artifact_id,
+              artifact_version: artifact.version,
+              artifact_hash: artifact.content_hash,
+              kind: artifact.kind,
+              title: artifact.title || run.goal,
+              content: artifact.content,
+              risk_level: 'medium',
+              status: 'pending',
+              execution_status: artifact.execution_status,
+              created_at: artifact.created_at,
+              business_ref: artifact.business_ref,
+            });
+          }
+        }
+      } catch {
+        // 单个运行拉取失败不阻塞其余待批项。
+      }
+    }
+    approvals = collected;
+  } catch (err) {
+    agentError = friendlyError(err, '统一待批列表加载失败');
+  }
+  let legacyGroups: LegacyGroup[] = [];
+  try {
+    const legacy = await api.teamApprovals();
+    legacyGroups = legacy.groups.filter((g) => g.count > 0);
+  } catch {
+    legacyGroups = [];
+  }
+  return { approvals, waitingInput, runDomains, legacyGroups, agentError };
+}
+
+const EMPTY_APPROVALS: AgentApproval[] = [];
+const EMPTY_WAITING: AgentRunListItem[] = [];
+const EMPTY_LEGACY: LegacyGroup[] = [];
+const EMPTY_DOMAINS: Record<string, string> = {};
+
 export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: string) => void }) {
-  const [approvals, setApprovals] = useState<AgentApproval[]>([]);
-  const [waitingInput, setWaitingInput] = useState<AgentRunListItem[]>([]);
-  const [legacyGroups, setLegacyGroups] = useState<LegacyGroup[]>([]);
+  const queryClient = useQueryClient();
+  const queueQuery = useQuery({ queryKey: ['approvals', 'queue'], queryFn: fetchApprovalsQueue });
+  const approvals = queueQuery.data?.approvals ?? EMPTY_APPROVALS;
+  const waitingInput = queueQuery.data?.waitingInput ?? EMPTY_WAITING;
+  const legacyGroups = queueQuery.data?.legacyGroups ?? EMPTY_LEGACY;
+  const runDomains = queueQuery.data?.runDomains ?? EMPTY_DOMAINS;
+  const agentError = queueQuery.data?.agentError ?? '';
+  const loaded = !queueQuery.isPending;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState('');
-  const [loaded, setLoaded] = useState(false);
-  const [agentError, setAgentError] = useState('');
+  // 每次队列数据刷新后清空勾选（与原 load() 行为一致）。
+  useEffect(() => { if (queueQuery.data) setSelected(new Set()); }, [queueQuery.data]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['approvals'] }),
+    [queryClient],
+  );
   // 域过滤：业务页融入条以 #agent-approvals?domain=xxx 深链进入，只看本域统一待批；
   // 历史待批准区不按域过滤（旧队列无统一域口径），过滤 chip 明示。
   const [domainFilter, setDomainFilter] = useState(() => hashQueryParam('domain'));
-  const [runDomains, setRunDomains] = useState<Record<string, string>>({});
   useEffect(() => {
     const onHash = () => setDomainFilter(hashQueryParam('domain'));
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const load = useCallback(async () => {
-    setAgentError('');
-    try {
-      const ws = await getWorkspace();
-      setWaitingInput(ws.waiting_input);
-      const domains: Record<string, string> = {};
-      for (const run of [...ws.waiting_input, ...ws.waiting_approval]) domains[run.run_id] = run.domain ?? '';
-      setRunDomains(domains);
-      const collected: AgentApproval[] = [];
-      for (const run of ws.waiting_approval.slice(0, 12)) {
-        try {
-          const snap = await getRun(run.run_id);
-          for (const a of snap.approvals ?? []) {
-            if (a.status === 'pending') collected.push(a);
-          }
-          const covered = new Set(collected.map((a) => a.artifact_id).filter(Boolean));
-          for (const artifact of snap.artifacts) {
-            if (artifact.approval_status === 'pending' && artifact.approval_id && !covered.has(artifact.artifact_id)) {
-              collected.push({
-                approval_id: artifact.approval_id,
-                run_id: run.run_id,
-                artifact_id: artifact.artifact_id,
-                artifact_version: artifact.version,
-                artifact_hash: artifact.content_hash,
-                kind: artifact.kind,
-                title: artifact.title || run.goal,
-                content: artifact.content,
-                risk_level: 'medium',
-                status: 'pending',
-                execution_status: artifact.execution_status,
-                created_at: artifact.created_at,
-                business_ref: artifact.business_ref,
-              });
-            }
-          }
-        } catch {
-          // 单个运行拉取失败不阻塞其余待批项。
-        }
-      }
-      setApprovals(collected);
-      setSelected(new Set());
-    } catch (err) {
-      setApprovals([]);
-      setWaitingInput([]);
-      setAgentError(friendlyError(err, '统一待批列表加载失败'));
-    }
-    try {
-      const legacy = await api.teamApprovals();
-      setLegacyGroups(legacy.groups.filter((g) => g.count > 0));
-    } catch {
-      setLegacyGroups([]);
-    } finally {
-      setLoaded(true);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
   useLiveEvent('approvals.count_changed', () => { void load(); });
 
   const visibleWaitingInput = useMemo(
