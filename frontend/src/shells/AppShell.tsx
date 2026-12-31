@@ -175,7 +175,7 @@ export default function AppShell({
       )}
 
       <div className={cn('min-w-0 transition-[padding]', workbench ? 'flex min-h-0 flex-1 flex-col' : cn('min-h-screen', collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'))}>
-        <header className={cn('z-30 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background/95 px-4 py-2 backdrop-blur lg:px-6', !workbench && 'sticky top-0')}>
+        <header className={cn('z-30 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background/95 px-4 py-2 backdrop-blur-sm lg:px-6', !workbench && 'sticky top-0')}>
           {workbench && (
             <span className="flex items-center gap-2.5">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">CP</span>

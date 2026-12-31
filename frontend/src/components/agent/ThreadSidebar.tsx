@@ -168,7 +168,7 @@ export default function ThreadSidebar({
                 aria-selected={selected}
                 onClick={() => onFilterChange(tab.key)}
                 className={cn(
-                  'flex items-center justify-center gap-1 rounded-md px-1 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex items-center justify-center gap-1 rounded-md px-1 py-1.5 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   selected ? 'bg-background shadow-xs' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -197,7 +197,7 @@ export default function ThreadSidebar({
           <button
             type="button"
             onClick={onOpenLegacyApprovals}
-            className="w-full rounded-md border bg-background px-2 py-1.5 text-left text-[11px] leading-4 text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full rounded-md border bg-background px-2 py-1.5 text-left text-[11px] leading-4 text-muted-foreground transition-colors hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             历史待批准队列（工单 / 提案等旧队列）→
           </button>
@@ -250,7 +250,7 @@ export default function ThreadSidebar({
                         aria-current={active ? 'true' : undefined}
                         aria-label={`${thread.title}，${dot.label}`}
                         className={cn(
-                          'group flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          'group flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                           active ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-xs' : 'hover:bg-muted/70',
                         )}
                       >
@@ -282,7 +282,7 @@ export default function ThreadSidebar({
             type="button"
             onClick={() => setBusinessOpen((o) => !o)}
             aria-expanded={businessOpen}
-            className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-muted/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             {businessOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
             业务数据
@@ -295,7 +295,7 @@ export default function ThreadSidebar({
                   type="button"
                   onClick={() => setOpenGroups((prev) => ({ ...prev, [group.label]: !open }))}
                   aria-expanded={open}
-                  className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {open ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
                   <span className="flex-1 text-left">{group.label}</span>
@@ -317,7 +317,7 @@ export default function ThreadSidebar({
                             onClick={() => onNavigateRoute(item.key)}
                             aria-current={active ? 'page' : undefined}
                             className={cn(
-                              'flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                              'flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                               active ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground' : 'text-sidebar-foreground hover:bg-muted/70',
                             )}
                           >
@@ -344,7 +344,7 @@ export default function ThreadSidebar({
           onClick={() => onFilterChange('approval')}
           aria-current={filter === 'approval' ? 'true' : undefined}
           className={cn(
-            'mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-muted/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
             filter === 'approval' && 'bg-sidebar-accent font-medium',
           )}
         >

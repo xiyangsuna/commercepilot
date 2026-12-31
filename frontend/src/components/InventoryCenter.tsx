@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import PlatformLinkBadge from './PlatformLinkBadge';
 import {
   ArrowLeftRight, ClipboardCheck, Download, History, PackagePlus,
   RefreshCw, Search, Truck, Upload, X,
@@ -243,6 +244,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
         totalLabel="个 SKU"
         actions={(
           <>
+            <PlatformLinkBadge />
             <Button variant="outline" onClick={() => setFilters({ tab: 'import' })}><PackagePlus /> 新建 SKU</Button>
             <Button onClick={() => void doExport()}><Download /> 导出库存</Button>
           </>
@@ -369,7 +371,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
                         )}
                         {cols.visible('channel') && <TableCell>{channelLabel(s.channel)}</TableCell>}
                         {cols.visible('on_hand') && <TableCell className="text-right tabular-nums">{s.on_hand}</TableCell>}
-                        {cols.visible('available') && <TableCell className={`text-right tabular-nums ${s.available < 0 ? 'text-red-600' : ''}`}>{s.available}</TableCell>}
+                        {cols.visible('available') && <TableCell className={`text-right tabular-nums ${s.available < 0 ? 'text-destructive' : ''}`}>{s.available}</TableCell>}
                         {cols.visible('committed') && <TableCell className="text-right tabular-nums">{s.committed}</TableCell>}
                         {cols.visible('in_transit') && <TableCell className="text-right tabular-nums">{s.in_transit}</TableCell>}
                         {cols.visible('threshold') && <TableCell className="text-right tabular-nums">{s.alert_threshold}</TableCell>}
@@ -723,7 +725,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
                 <div className="mt-3 rounded-lg border p-3 text-sm leading-6">
                   <p>共 {importReport.imported + importReport.updated + importReport.deduped + importReport.failed.length} 行：新增 {importReport.imported} · 更新 {importReport.updated} · 去重 {importReport.deduped} · 失败 {importReport.failed.length}</p>
                   {importReport.failed.slice(0, 5).map((f) => (
-                    <p key={f.line} className="text-red-600">第 {f.line} 行：{f.reason}</p>
+                    <p key={f.line} className="text-destructive">第 {f.line} 行：{f.reason}</p>
                   ))}
                 </div>
               )}
@@ -864,7 +866,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
                   <ol className="space-y-3 border-l pl-4">
                     {detail.timeline.map((e, i) => (
                       <li key={i} className="relative text-sm">
-                        <span className="absolute -left-[21px] top-1 h-2 w-2 rounded-full bg-primary" />
+                        <span className="absolute left-[-21px] top-1 h-2 w-2 rounded-full bg-primary" />
                         <p className="font-medium">
                           {e.type_label}
                           <span className="ml-2 font-normal text-muted-foreground">{fmtTime(e.at)}</span>

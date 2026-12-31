@@ -94,7 +94,7 @@ export default function ActivityTimeline({
         <ol className="relative space-y-4 border-l pl-5">
           {items.map((ev, i) => (
             <li key={`${ev.at}-${i}`} className="relative">
-              <span className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full bg-primary" />
+              <span className="absolute left-[-25px] top-1 h-2.5 w-2.5 rounded-full bg-primary" />
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{ev.action_label}</span>
                 <Badge variant="outline">{ev.source}</Badge>

@@ -90,7 +90,7 @@ export function EvidenceBadgeRow({ ids, onEvidenceClick, evidenceById, label = '
             key={id}
             type="button"
             onClick={() => onEvidenceClick?.(id)}
-            className="rounded-full border bg-background px-2 py-0.5 text-[11px] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-full border bg-background px-2 py-0.5 text-[11px] transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             title={ev ? `${ev.source} · ${ev.summary}` : `查看证据 ${id}`}
             aria-label={`查看证据：${ev ? ev.source : id}`}
           >
@@ -148,7 +148,7 @@ export const RiskListView = memo(function RiskListView({ risks, onClaimJump }: {
             {risk.claimIndex != null && onClaimJump && (
               <button
                 type="button"
-                className="text-xs text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="text-xs text-primary underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => onClaimJump(risk.claimIndex!)}
               >
                 关联第 {risk.claimIndex + 1} 条主张

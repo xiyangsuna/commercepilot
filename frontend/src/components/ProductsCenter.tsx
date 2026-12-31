@@ -1318,7 +1318,7 @@ export default function ProductsCenter() {
                           {e.internal && <Badge variant="warning" className="ml-1">内部</Badge>}
                           <span className="ml-2 text-xs text-muted-foreground">{e.actor} · {fmtTime(e.created_at)}</span>
                         </p>
-                        {e.detail && <p className="mt-0.5 break-words text-sm text-muted-foreground">{e.detail}</p>}
+                        {e.detail && <p className="mt-0.5 wrap-break-word text-sm text-muted-foreground">{e.detail}</p>}
                       </div>
                     </div>
                   ))}

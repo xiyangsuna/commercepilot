@@ -82,7 +82,7 @@ export default function AgentHandoffBar(props: AgentHandoffBarProps) {
   };
 
   return (
-    <div className={cn('mb-3 rounded-lg border border-primary/20 bg-primary/[0.03] px-3 py-2', props.className)}>
+    <div className={cn('mb-3 rounded-lg border border-primary/20 bg-primary/3 px-3 py-2', props.className)}>
       {/* 紧凑一行：默认常驻高度只有这一行 */}
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold">

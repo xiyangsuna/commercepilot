@@ -5,6 +5,7 @@ import { friendlyError } from '../api';
 import AgentHandoffBar from './AgentHandoffBar';
 import { aftersaleApi, type AftersaleCase, type AftersaleDetail, type AftersaleStage } from '../api';
 import { Badge } from '@/components/ui/badge';
+import PlatformLinkBadge from './PlatformLinkBadge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -250,7 +251,7 @@ export default function AftersaleCenter({ onTransferToSupport }: {
         title="售后工单"
         total={views.all}
         totalLabel="待处理售后"
-        actions={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
+        actions={<><PlatformLinkBadge /><Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button></>}
       />
       <p className="mt-1 text-sm text-muted-foreground">交易中心 · 按订单聚合退款/退货协商，与客服咨询分开处理。</p>
 
@@ -400,7 +401,7 @@ export default function AftersaleCenter({ onTransferToSupport }: {
                   <ol className="space-y-3 border-l pl-4">
                     {detail.timeline.map((event, index) => (
                       <li key={index} className="relative text-sm">
-                        <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-primary" />
+                        <span className="absolute left-[-21px] top-1.5 h-2.5 w-2.5 rounded-full bg-primary" />
                         <span className="flex flex-wrap items-center gap-2">
                           <Badge variant={event.kind === 'buyer_request' ? 'warning' : event.kind === 'send_receipt' ? 'success' : 'secondary'}>
                             {event.kind === 'buyer_request' ? '买家诉求' : event.kind === 'send_receipt' ? '发送回执' : event.kind === 'order_status' ? '订单状态' : '处理记录'}

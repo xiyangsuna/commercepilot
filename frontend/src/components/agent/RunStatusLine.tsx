@@ -194,7 +194,7 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
         <button
           type="button"
           onClick={action.onClick}
-          className="flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {runStatus === 'waiting_input' ? <CircleHelp className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
           {action.label}
@@ -234,7 +234,7 @@ export default function RunStatusLine({ state, connectionState, active, onStop, 
           type="button"
           onClick={onStop}
           disabled={stopping}
-          className="shrink-0 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          className="shrink-0 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           aria-label="停止运行（Esc）"
         >
           {stopping ? '中断中…' : 'Esc 停止'}

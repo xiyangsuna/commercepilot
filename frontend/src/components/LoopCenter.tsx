@@ -61,6 +61,7 @@ export default function LoopCenter() {
   const [loaded, setLoaded] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(false);
   const [definitionOpen, setDefinitionOpen] = useState(false);
+  const [ledgerView, setLedgerView] = useState<'evidence' | 'cost' | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -101,8 +102,8 @@ export default function LoopCenter() {
       <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
         <span>草稿登记 → 逐项审批 → 人工发布后使用登记 → D+7 / D+14 回填。登记与回填在管理后台完成。</span>
         <Button size="sm" onClick={() => openAdmin('overview')}>去管理后台登记样本 <ExternalLink className="h-3.5 w-3.5" /></Button>
-        <Button size="sm" variant="outline" onClick={() => openAdmin('decision-memory')}><BookOpenCheck className="h-3.5 w-3.5" /> 证据账本</Button>
-        <Button size="sm" variant="outline" onClick={() => openAdmin('overview')}><Coins className="h-3.5 w-3.5" /> 成本账本</Button>
+        <Button size="sm" variant={ledgerView === 'evidence' ? 'default' : 'outline'} onClick={() => setLedgerView((v) => (v === 'evidence' ? null : 'evidence'))}><BookOpenCheck className="h-3.5 w-3.5" /> 证据账本</Button>
+        <Button size="sm" variant={ledgerView === 'cost' ? 'default' : 'outline'} onClick={() => setLedgerView((v) => (v === 'cost' ? null : 'cost'))}><Coins className="h-3.5 w-3.5" /> 成本账本</Button>
       </p>
 
       {!loaded ? (
@@ -124,6 +125,32 @@ export default function LoopCenter() {
         />
       ) : (
         <div className="space-y-4">
+          {ledgerView && (
+            <SectionCard
+              title={ledgerView === 'evidence' ? '证据账本（闭环中心二级）' : '成本账本（闭环中心二级）'}
+              description={ledgerView === 'evidence'
+                ? '证据完整度与样本状态在本页内查看；逐条证据明细与登记在管理端决策记忆中维护。'
+                : '成本口径与样本任务同源（credits）；逐条成本明细在管理端总览中维护。'}
+              extra={<Button size="sm" variant="outline" onClick={() => openAdmin(ledgerView === 'evidence' ? 'decision-memory' : 'overview')}>管理端完整账本 <ExternalLink className="h-3.5 w-3.5" /></Button>}
+            >
+              {ledgerView === 'evidence' ? (
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  <div><p className="text-[13px] text-muted-foreground">证据完整的使用记录</p><p className="tnum mt-1 text-xl font-bold">{protocol ? protocol.used_with_evidence : '—'}<span className="ml-1 text-sm font-medium text-muted-foreground">/ 使用 {dash.used_tasks}</span></p></div>
+                  <div><p className="text-[13px] text-muted-foreground">已回填样本</p><p className="tnum mt-1 text-xl font-bold">{dash.backfilled_tasks}</p></div>
+                  <div><p className="text-[13px] text-muted-foreground">回填率</p><p className="tnum mt-1 text-xl font-bold">{pct(protocol?.backfill_rate)}</p></div>
+                  <div><p className="text-[13px] text-muted-foreground">严重逃逸</p><p className="tnum mt-1 text-xl font-bold">{protocol?.severe_escapes ?? '—'}</p></div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  <div><p className="text-[13px] text-muted-foreground">单次成本中位（credits）</p><p className="tnum mt-1 text-xl font-bold">{dash.credits_median ?? '—'}</p></div>
+                  <div><p className="text-[13px] text-muted-foreground">单次成本 P90（credits）</p><p className="tnum mt-1 text-xl font-bold">{dash.credits_p90 ?? '—'}</p></div>
+                  <div><p className="text-[13px] text-muted-foreground">批次总成本（credits）</p><p className="tnum mt-1 text-xl font-bold">{dash.credits_total}</p></div>
+                  <div><p className="text-[13px] text-muted-foreground">节省时间中位（分钟）</p><p className="tnum mt-1 text-xl font-bold">{dash.saved_minutes_median ?? '—'}</p></div>
+                </div>
+              )}
+            </SectionCard>
+          )}
+
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <div className="rounded-lg border bg-card p-3 shadow-xs">
               <p className="text-[13px] text-muted-foreground">草稿任务</p>

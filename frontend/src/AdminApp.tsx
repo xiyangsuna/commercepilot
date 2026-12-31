@@ -240,7 +240,7 @@ export default function AdminApp() {
         <button
           type="button"
           onClick={() => navigate('overview')}
-          className="fixed bottom-4 left-4 z-[90] rounded-full bg-primary px-3.5 py-2 text-[13px] font-medium text-primary-foreground shadow-lg hover:bg-primary/90"
+          className="fixed bottom-4 left-4 z-90 rounded-full bg-primary px-3.5 py-2 text-[13px] font-medium text-primary-foreground shadow-lg hover:bg-primary/90"
         >
           ← 返回管理概览
         </button>

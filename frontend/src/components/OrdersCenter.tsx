@@ -11,6 +11,7 @@ import {
 } from '../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import PlatformLinkBadge from './PlatformLinkBadge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -444,6 +445,7 @@ export default function OrdersCenter() {
         totalLabel="共"
         actions={(
           <>
+            <PlatformLinkBadge />
             <Button size="sm" onClick={() => setPanel(panel === 'create' ? '' : 'create')}>
               <Plus /> 手工补录
             </Button>
@@ -775,7 +777,7 @@ export default function OrdersCenter() {
                     {visible('deadline') && (
                       <TableCell>
                         {cd
-                          ? <span className={cd.overdue ? 'font-medium text-red-600' : 'text-muted-foreground'}>{cd.text}</span>
+                          ? <span className={cd.overdue ? 'font-medium text-destructive' : 'text-muted-foreground'}>{cd.text}</span>
                           : <span className="text-muted-foreground">-</span>}
                       </TableCell>
                     )}
@@ -902,7 +904,7 @@ export default function OrdersCenter() {
                   <p key={r.order_id} className="flex items-center gap-2 text-sm">
                     {r.ok
                       ? <Check className="h-4 w-4 text-emerald-600" />
-                      : <AlertTriangle className="h-4 w-4 text-red-600" />}
+                      : <AlertTriangle className="h-4 w-4 text-destructive" />}
                     <span>{r.order_no || `#${r.order_id}`}</span>
                     <span className="text-muted-foreground">
                       {r.ok ? (r.note ? `已发货（${r.note}）` : '已发货') : r.error}
@@ -1027,7 +1029,7 @@ export default function OrdersCenter() {
                           <Button size="sm" disabled={busy} onClick={() => void doShipOne()}>登记发货</Button>
                         </div>
                         {countdownText(detail) && (
-                          <p className={`mt-2 text-xs ${countdownText(detail)!.overdue ? 'text-red-600' : 'text-muted-foreground'}`}>
+                          <p className={`mt-2 text-xs ${countdownText(detail)!.overdue ? 'text-destructive' : 'text-muted-foreground'}`}>
                             发货时限：{countdownText(detail)!.text}（下单后 48 小时）
                           </p>
                         )}
@@ -1114,7 +1116,7 @@ export default function OrdersCenter() {
                           {e.internal && <Badge variant="warning" className="ml-1">内部</Badge>}
                           <span className="ml-2 text-xs text-muted-foreground">{e.actor} · {fmtTime(e.created_at)}</span>
                         </p>
-                        {e.note && <p className="mt-0.5 break-words text-sm text-muted-foreground">{e.note}</p>}
+                        {e.note && <p className="mt-0.5 wrap-break-word text-sm text-muted-foreground">{e.note}</p>}
                       </div>
                     </div>
                   ))}

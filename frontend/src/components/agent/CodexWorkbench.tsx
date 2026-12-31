@@ -921,7 +921,7 @@ export default function CodexWorkbench({
                 setDraftArtifacts(cap.artifacts);
                 void handleSend(cap.instruction);
               }}
-              className="rounded-xl border bg-card p-4 shadow-xs transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              className="rounded-xl border bg-card p-4 shadow-xs transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
               <span className="flex items-center gap-1.5 text-sm font-semibold"><Icon className="h-4 w-4 text-primary" />{cap.title}</span>
               <span className="mt-1 block text-xs leading-5 text-muted-foreground">{cap.description}</span>

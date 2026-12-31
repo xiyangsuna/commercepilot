@@ -115,7 +115,7 @@ function AssistantComposer({
                 onCapabilityPick?.(chip);
                 document.getElementById('agent-composer-input')?.focus();
               }}
-              className="rounded-full border bg-card px-2.5 py-1 text-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              className="rounded-full border bg-card px-2.5 py-1 text-xs transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
               {chip.label}
             </button>
@@ -128,7 +128,7 @@ function AssistantComposer({
         submitMode="none"
         placeholder={placeholder ?? defaultPlaceholder}
         aria-label={mode === 'steer' ? '插话输入' : mode === 'answer' ? '回答输入' : '任务输入'}
-        className="max-h-[180px] min-h-[56px] w-full resize-none rounded-t-[24px] bg-transparent px-4 pt-3.5 text-[15px] leading-6 outline-none placeholder:text-muted-foreground"
+        className="max-h-[180px] min-h-[56px] w-full resize-none rounded-t-[24px] bg-transparent px-4 pt-3.5 text-[15px] leading-6 outline-hidden placeholder:text-muted-foreground"
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
@@ -154,7 +154,7 @@ function AssistantComposer({
         <button
           type="button"
           onClick={() => window.open('admin.html#models', '_blank', 'noopener')}
-          className="flex h-8 items-center gap-1 rounded-full px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-8 items-center gap-1 rounded-full px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           title="在管理端选择全局默认与四角色模型（新开页面，保存后新任务生效）"
           aria-label="打开管理端模型选择"
         >
@@ -186,7 +186,7 @@ function AssistantComposer({
             <>
               {!dictating && (
                 <ComposerPrimitive.Dictate
-                  className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label="语音输入"
                   title="语音输入（浏览器识别）"
                 >
@@ -195,7 +195,7 @@ function AssistantComposer({
               )}
               {dictating && (
                 <ComposerPrimitive.StopDictation
-                  className="grid h-8 w-8 animate-pulse place-items-center rounded-full bg-red-50 text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="grid h-8 w-8 animate-pulse place-items-center rounded-full bg-red-50 text-red-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label="停止语音输入"
                   title="停止语音输入"
                 >
@@ -221,7 +221,7 @@ function AssistantComposer({
               onClick={onStop}
               aria-label={stopping ? '中断中…' : '停止运行（Esc）'}
               title={stopping ? '中断中…' : '停止运行（Esc）'}
-              className="grid h-8 w-8 place-items-center rounded-full bg-destructive text-destructive-foreground transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="grid h-8 w-8 place-items-center rounded-full bg-destructive text-destructive-foreground transition-opacity hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               {stopping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-3.5 w-3.5" />}
             </button>
@@ -233,7 +233,7 @@ function AssistantComposer({
               aria-label={mode === 'steer' ? '发送插话' : mode === 'answer' ? '发送回答' : '发送'}
               title={mode === 'steer' ? '发送插话' : mode === 'answer' ? '发送回答' : '发送'}
               className={cn(
-                'relative grid h-8 place-items-center rounded-full bg-foreground text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-30',
+                'relative grid h-8 place-items-center rounded-full bg-foreground text-background transition-opacity hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-30',
                 mode === 'answer' ? 'w-auto gap-1 px-3' : 'w-8',
               )}
             >
@@ -455,7 +455,7 @@ export default function AssistantChat(props: AssistantChatProps) {
               <button
                 type="button"
                 onClick={scrollBackToBottom}
-                className="sticky bottom-3 left-1/2 z-10 mx-auto flex -translate-x-0 items-center gap-1 rounded-full border bg-card px-3 py-1.5 text-xs shadow-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="sticky bottom-3 left-1/2 z-10 mx-auto flex translate-x-0 items-center gap-1 rounded-full border bg-card px-3 py-1.5 text-xs shadow-md hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="回到底部并恢复跟随"
               >
                 <ArrowDown className="h-3.5 w-3.5" /> 回到底部

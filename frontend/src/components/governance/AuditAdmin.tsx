@@ -184,7 +184,7 @@ export default function AuditAdmin() {
                   </span>) },
               ] as never}
               renderExpanded={(row) => (
-                <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-xs leading-5">
+                <pre className="max-h-48 overflow-auto whitespace-pre-wrap wrap-break-word rounded-md bg-muted p-3 text-xs leading-5">
                   {JSON.stringify(row.detail, null, 2)}
                 </pre>
               )}

@@ -636,7 +636,7 @@ export default function SupportDesk() {
                           const meta = TIMELINE_KIND_LABELS[event.kind] ?? TIMELINE_KIND_LABELS.event;
                           return (
                             <li key={index} className="relative text-sm">
-                              <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-primary" />
+                              <span className="absolute left-[-21px] top-1.5 h-2.5 w-2.5 rounded-full bg-primary" />
                               <span className="flex flex-wrap items-center gap-2">
                                 <Badge variant={meta.variant}>{meta.label}</Badge>
                                 <span className="text-xs text-muted-foreground">{fmtTime(event.at)} · {event.actor}</span>

@@ -139,7 +139,7 @@ export function MetricCard({
   }[tone];
   return (
     <Card
-      className={onClick ? 'cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring' : undefined}
+      className={onClick ? 'cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring' : undefined}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -191,7 +191,7 @@ export function DescriptionList({ items, columns = 2, className }: { items: { la
       {items.map((item) => (
         <div key={item.label} className={cn('bg-card px-3 py-2.5', item.span && 'sm:col-span-full')}>
           <dt className="text-xs text-muted-foreground">{item.label}</dt>
-          <dd className="mt-1 break-words font-medium">{item.value}</dd>
+          <dd className="mt-1 wrap-break-word font-medium">{item.value}</dd>
         </div>
       ))}
     </dl>

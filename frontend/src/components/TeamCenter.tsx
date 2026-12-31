@@ -68,6 +68,11 @@ const PRIMARY_TABS: { key: TeamTabKey; label: string }[] = [
   { key: 'office', label: '办公能力包' },
 ];
 
+// 批 5 O7 归位清单（呈现层已收敛：下列均为「兼容旧入口（已迁移）」，逐项点开为
+// MigrationPanel 指明去向，不再承载独立功能）：
+// overview 团队总览→Agent 工作台边栏；tasks 任务→工作台；approvals 审批→审批中心；
+// pipelines 流水线→工作台；graph 协作图→工作台；replay 回放→工作台 Lab；
+// analysis 分析→经营复盘；runs 运行→Agent 运行。结论：全部保留深链、功能已归位，不新增一级导航。
 const LEGACY_TABS: { key: TeamTabKey; label: string }[] = [
   { key: 'overview', label: '团队总览' },
   { key: 'tasks', label: '任务中心' },
@@ -94,7 +99,7 @@ function MigrationPanel({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border border-primary/20 bg-primary/[0.03] p-3.5" role="status">
+      <div className="rounded-lg border border-primary/20 bg-primary/3 p-3.5" role="status">
         <p className="text-sm font-medium">{title}已迁移</p>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
         <div className="mt-2.5 flex flex-wrap gap-2">
@@ -396,7 +401,7 @@ function OverviewTab({ onOpenWorkbench, onOpenRun }: { onOpenWorkbench: (agent: 
                 {overview.agents.map((agent) => (
                   <Card
                     key={agent.id}
-                    className="cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     role="button"
                     tabIndex={0}
                     aria-label={`打开 ${agent.name} 工作台`}
@@ -668,7 +673,7 @@ function AgentWorkbench({
                   <ol className="relative space-y-3 border-l pl-4">
                     {bench.records.map((record) => (
                       <li key={record.id} className="relative">
-                        <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-blue-500" />
+                        <span className="absolute left-[-21px] top-1.5 h-2.5 w-2.5 rounded-full bg-blue-500" />
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-medium">{record.action}</p>
                           <StatusBadge status={record.status} />
@@ -1464,7 +1469,7 @@ function ReplayTab({ initialRunId }: { initialRunId?: string }) {
                   return (
                     <li key={step.id} className="relative">
                       <span className={cn(
-                        'absolute -left-[27px] top-3 h-3 w-3 rounded-full border-2 border-white',
+                        'absolute left-[-27px] top-3 h-3 w-3 rounded-full border-2 border-white',
                         state === 'done' ? 'bg-emerald-500' : state === 'current' ? 'bg-blue-500 animate-pulse' : 'bg-slate-300',
                       )} />
                       <div className={cn(
@@ -1627,7 +1632,7 @@ export default function TeamCenter({
               onClick={() => switchTab(item.key)}
               className={cn(
                 'shrink-0 rounded-md border px-2 py-1 transition-colors',
-                tab === item.key ? 'border-primary/40 bg-primary/[0.05] text-foreground' : 'hover:text-foreground',
+                tab === item.key ? 'border-primary/40 bg-primary/5 text-foreground' : 'hover:text-foreground',
               )}
             >
               {item.label}

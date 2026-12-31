@@ -82,7 +82,7 @@ function EvidenceChips({ ids }: { ids: string[] }) {
             key={id}
             type="button"
             onClick={() => ctx.onEvidenceClick?.(id)}
-            className="rounded-full border bg-background px-2 py-0.5 text-[11px] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-full border bg-background px-2 py-0.5 text-[11px] transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             title={ev ? `${ev.source} · ${ev.summary}` : `查看证据 ${id}`}
           >
             {ev ? ev.source : id}
@@ -164,7 +164,7 @@ const ToolCardView = memo(function ToolCardView(props: ToolCardViewProps) {
         onClick={() => expandable && setOpen((o) => !o)}
         aria-expanded={expandable ? open : undefined}
         aria-label={`${title}${running ? '，执行中' : failed ? '，失败' : '，已完成'}${expandable ? '，点击展开详情' : ''}`}
-        className={cn('flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm', expandable && 'hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}
+        className={cn('flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm', expandable && 'hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring')}
       >
         <span className="text-muted-foreground" aria-hidden>{toolIcon(props.toolName)}</span>
         <span className="font-medium">{title}</span>
@@ -335,7 +335,7 @@ function ReasoningBlock({ text: rawText, status }: { text: string; status?: { ty
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-busy={streaming}
-        className="flex w-full items-center gap-1.5 text-left text-[13px] font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-1.5 text-left text-[13px] font-medium text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Sparkles className={cn('h-3.5 w-3.5', streaming && 'animate-pulse text-primary')} aria-hidden />
         {streaming ? (staged ? '思考摘要生成中…' : '思考中…') : `思考 · ${summaryLine}`}
@@ -453,7 +453,7 @@ function ThoughtGroup({ part, children }: { part: GroupPartLike; children: React
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-busy={running}
-        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] text-muted-foreground transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[13px] text-muted-foreground transition-colors hover:bg-muted/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         {running
           ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden />
@@ -645,7 +645,7 @@ function ActivityDataUI() {
         type="button"
         onClick={() => setShowDetail((s) => !s)}
         aria-expanded={showDetail}
-        className="flex w-full items-center gap-2 text-left text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-2 text-left text-xs text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         {showDetail ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         执行详情（事件时间线 · {ctx.state.events.length} 个事件）
@@ -819,7 +819,7 @@ function ReasoningStreamDataUI({ data }: { data: { itemId: string } }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-busy={!item.done}
-        className="flex w-full items-center gap-1.5 text-left text-[13px] font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-1.5 text-left text-[13px] font-medium text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Sparkles className={cn('h-3.5 w-3.5', !item.done && 'animate-pulse text-primary')} aria-hidden />
         {item.done ? `思考 · ${summaryLine}` : staged ? '思考摘要生成中…' : '思考中…'}
@@ -949,7 +949,7 @@ function RouteGroupDataUI({ data }: { data: { groupId: string } }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full flex-wrap items-center gap-1.5 text-left text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full flex-wrap items-center gap-1.5 text-left text-xs font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Route className={cn('h-3.5 w-3.5', exhausted ? 'text-amber-600' : 'text-sky-600')} aria-hidden />
         {headline}
@@ -1359,7 +1359,7 @@ function CompletionDataUI() {
             key={s.label}
             type="button"
             onClick={() => ctx.onFollowup(s.text)}
-            className="rounded-full border bg-background px-2.5 py-1 text-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="rounded-full border bg-background px-2.5 py-1 text-xs transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             {s.label}
           </button>

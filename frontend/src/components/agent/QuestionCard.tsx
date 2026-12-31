@@ -173,7 +173,7 @@ function QuestionCardInner({
 
   const rowClass = (active: boolean) => cn(
     'flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+    'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/50',
     active ? 'border-primary/60 bg-primary/5' : 'border-border hover:border-primary/40 hover:bg-muted/50',
     answering && 'pointer-events-none opacity-60',
   );
@@ -200,7 +200,7 @@ function QuestionCardInner({
           type="button"
           disabled={answering}
           onClick={() => setExpanded(true)}
-          className="shrink-0 rounded-full border bg-background px-2.5 py-0.5 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+          className="shrink-0 rounded-full border bg-background px-2.5 py-0.5 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         >
           改一下
         </button>

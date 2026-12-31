@@ -68,7 +68,7 @@ function JsonBlock({ value }: { value: unknown }) {
     catch { rendered = '-'; }
   }
   return (
-    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 text-xs leading-5">
+    <pre className="max-h-64 overflow-auto whitespace-pre-wrap wrap-break-word rounded-md bg-muted p-3 text-xs leading-5">
       {rendered}
     </pre>
   );

@@ -478,7 +478,7 @@ export default function CustomersCenter({ onOpenSupport }: { onOpenSupport?: () 
                   <ol className="space-y-3 border-l pl-4">
                     {detail.timeline.map((e, i) => (
                       <li key={`${e.type}-${e.ref_id}-${i}`} className="relative text-sm">
-                        <span className="absolute -left-[21px] top-0.5 rounded-full bg-background p-0.5">
+                        <span className="absolute left-[-21px] top-0.5 rounded-full bg-background p-0.5">
                           {e.type === 'order' ? <Package className="h-3.5 w-3.5" />
                             : e.type === 'note' ? <NotebookPen className="h-3.5 w-3.5" />
                             : <MessageSquare className="h-3.5 w-3.5" />}

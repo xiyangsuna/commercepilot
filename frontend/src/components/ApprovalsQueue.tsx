@@ -194,7 +194,7 @@ export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: stri
             <button
               key={domain}
               type="button"
-              className="rounded-full focus:outline-none focus:ring-2 focus:ring-ring"
+              className="rounded-full focus:outline-hidden focus:ring-2 focus:ring-ring"
               onClick={() => openRouteDeepLink('agent-approvals', { domain })}
               title={`只看${domain}来源`}
             >

@@ -611,7 +611,7 @@ export default function SelectionLab({
               <p className="text-sm">
                 聚类候选 {result.candidates.length} 个（真实 {result.real_count} 个），样本 {result.sample_total} 条、带价 {result.priced_total} 条，手工候选 {manualCandidates.length} 条。
                 {result.selection_status === 'insufficient_data' && result.missing_items.length > 0 && (
-                  <>缺失：{result.missing_items.map((item) => <Badge key={item} variant="warning" className="mx-0.5 max-w-full whitespace-normal break-words text-left">{cleanTechText(item)}</Badge>)}</>
+                  <>缺失：{result.missing_items.map((item) => <Badge key={item} variant="warning" className="mx-0.5 max-w-full whitespace-normal wrap-break-word text-left">{cleanTechText(item)}</Badge>)}</>
                 )}
               </p>
               {result.data_notes.length > 0 && <p className="text-xs text-muted-foreground">{result.data_notes.map(cleanTechText).join('；')}</p>}

@@ -1,6 +1,251 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+/* ===== tailwindcss-animate 退场自维护（批 5）：原插件仅 13 处 animate-in/out 用量，
+   按其 CSS 变量语义等价复刻 enter/exit 关键帧与修饰类，不引新依赖。 ===== */
+@keyframes cp-enter {
+  from {
+    opacity: var(--tw-enter-opacity, 1);
+    transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0)
+      scale3d(var(--tw-enter-scale, 1), var(--tw-enter-scale, 1), 1);
+  }
+}
+@keyframes cp-exit {
+  to {
+    opacity: var(--tw-exit-opacity, 1);
+    transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0)
+      scale3d(var(--tw-exit-scale, 1), var(--tw-exit-scale, 1), 1);
+  }
+}
+/* 裸 shadow 等价兜底：v4 裸 shadow 走 --shadow-sm 槽（本仓为自定义 sm 值），
+   与 v3 默认 shadow 值不同；此处按 v3 默认值显式定义，保证按钮/徽标阴影不变。 */
+@utility shadow {
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+@utility animate-in {
+  animation: cp-enter 0.15s ease both;
+}
+@utility animate-out {
+  animation: cp-exit 0.15s ease both;
+}
+@utility fade-in-0 { --tw-enter-opacity: 0; }
+@utility fade-out-0 { --tw-exit-opacity: 0; }
+@utility zoom-in-95 { --tw-enter-scale: 0.95; }
+@utility zoom-out-95 { --tw-exit-scale: 0.95; }
+@utility slide-in-from-top { --tw-enter-translate-y: -100%; }
+@utility slide-in-from-bottom { --tw-enter-translate-y: 100%; }
+@utility slide-in-from-left { --tw-enter-translate-x: -100%; }
+@utility slide-in-from-right { --tw-enter-translate-x: 100%; }
+@utility slide-in-from-top-2 { --tw-enter-translate-y: -0.5rem; }
+@utility slide-in-from-bottom-2 { --tw-enter-translate-y: 0.5rem; }
+@utility slide-in-from-left-2 { --tw-enter-translate-x: -0.5rem; }
+@utility slide-in-from-right-2 { --tw-enter-translate-x: 0.5rem; }
+@utility slide-out-to-top { --tw-exit-translate-y: -100%; }
+@utility slide-out-to-bottom { --tw-exit-translate-y: 100%; }
+@utility slide-out-to-left { --tw-exit-translate-x: -100%; }
+@utility slide-out-to-right { --tw-exit-translate-x: 100%; }
+
+
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 2rem;
+  @media (width >= --theme(--breakpoint-sm)) {
+    max-width: none;
+  }
+  @media (width >= 1400px) {
+    max-width: 1400px;
+  }
+}
+
+@theme {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-success-subtle: hsl(var(--success-subtle));
+
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+  --color-warning-subtle: hsl(var(--warning-subtle));
+
+  --color-sidebar: hsl(var(--sidebar-background));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --font-sans:
+    Inter, -apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC,
+    Hiragino Sans GB, Microsoft YaHei, sans-serif;
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-fade-in: fade-in 0.25s ease-out;
+
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-sm:
+    0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@utility page-shell {
+  @apply mx-auto w-full max-w-[1600px] animate-fade-in;
+}
+
+@utility tnum {
+  /* 等宽数字（设计 tokens 纪律）：KPI、表格、计数里的数字跳动时不左右抖动。 */
+  font-variant-numeric: tabular-nums;
+}
+
+@utility approval-leaving {
+  /* 审批提交反馈（设计稿动效规范）：决定完成后该行滑出队列，下一条顶上。 */
+  opacity: 0;
+  transform: translateX(24px);
+  transition:
+    opacity 0.22s ease-in-out,
+    transform 0.22s ease-in-out;
+}
+
+@utility grid {
+  /* 移动端防溢出：无显式列数的 grid 默认单列 minmax(0,1fr)，子项 min-w-0，
+     避免隐式 auto 列被宽表格/长文本撑宽导致整页缩放挤压（375px 实测）。
+     Tailwind grid-cols-* 工具类在 utilities 层，优先级高于此处组件层规则。 */
+  grid-template-columns: minmax(0, 1fr);
+
+  & > * {
+    min-width: 0;
+  }
+}
+
+@utility enterprise-table-wrap {
+  @apply overflow-hidden rounded-lg border bg-card shadow-xs;
+
+  /* 移动端（375px）防护：宽表在容器内横向滚动，页面本身不横向溢出 */
+  & > div {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+}
+
+@utility recharts-responsive-container {
+  min-width: 0 !important;
+}
+
+@utility recharts-wrapper {
+  max-width: 100%;
+}
+
+@utility truncate-2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@utility markdown-report {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.75;
+}
+
+@utility agent-node-active {
+  filter: drop-shadow(0 0 5px rgba(23, 92, 211, 0.45));
+}
+
+@utility edge-flow {
+  stroke-dasharray: 5 5;
+  animation: dashflow 1.2s linear infinite;
+}
+
+@utility recharts-default-tooltip {
+  border-radius: 6px !important;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12) !important;
+}
+
+@utility recharts-cartesian-axis-tick {
+  & text {
+    fill: #667085;
+  }
+}
 
 @layer base {
   :root {
@@ -89,84 +334,6 @@
 
   ::-webkit-scrollbar-track {
     background: transparent;
-  }
-}
-
-@layer components {
-  .page-shell {
-    @apply mx-auto w-full max-w-[1600px] animate-fade-in;
-  }
-
-  /* 等宽数字（设计 tokens 纪律）：KPI、表格、计数里的数字跳动时不左右抖动。 */
-  .tnum {
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* 审批提交反馈（设计稿动效规范）：决定完成后该行滑出队列，下一条顶上。 */
-  .approval-leaving {
-    opacity: 0;
-    transform: translateX(24px);
-    transition: opacity 0.22s ease-in-out, transform 0.22s ease-in-out;
-  }
-
-  /* 移动端防溢出：无显式列数的 grid 默认单列 minmax(0,1fr)，子项 min-w-0，
-     避免隐式 auto 列被宽表格/长文本撑宽导致整页缩放挤压（375px 实测）。
-     Tailwind grid-cols-* 工具类在 utilities 层，优先级高于此处组件层规则。 */
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .grid > * {
-    min-width: 0;
-  }
-
-  .enterprise-table-wrap {
-    @apply overflow-hidden rounded-lg border bg-card shadow-xs;
-  }
-
-  /* 移动端（375px）防护：宽表在容器内横向滚动，页面本身不横向溢出 */
-  .enterprise-table-wrap > div {
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-  }
-
-  .recharts-responsive-container {
-    min-width: 0 !important;
-  }
-
-  .recharts-wrapper {
-    max-width: 100%;
-  }
-
-  .truncate-2 {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
-  .markdown-report {
-    white-space: pre-wrap;
-    word-break: break-word;
-    line-height: 1.75;
-  }
-
-  .agent-node-active {
-    filter: drop-shadow(0 0 5px rgba(23, 92, 211, 0.45));
-  }
-
-  .edge-flow {
-    stroke-dasharray: 5 5;
-    animation: dashflow 1.2s linear infinite;
-  }
-
-  .recharts-default-tooltip {
-    border-radius: 6px !important;
-    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12) !important;
-  }
-
-  .recharts-cartesian-axis-tick text {
-    fill: #667085;
   }
 }
 
