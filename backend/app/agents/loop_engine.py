@@ -1492,13 +1492,20 @@ def run_loop_core(state, tools, planner, reflect_fn, conclude_fn, config,
                 "execution_mode": state.mode}
 
     def _control_stop():
-        """轮次边界控制检查：返回 stop_reason 或 None。"""
+        """轮次边界控制检查：返回 stop_reason 或 None。
+
+        D6：经 agent_cancel 统一查询（令牌优先、store 镜像兜底），
+        不再自查 store 标志位。
+        """
         if hooks is None:
             return None
         try:
-            if hooks["store"].is_cancel_requested(hooks["run_id"]):
+            from .. import agent_cancel
+            state = agent_cancel.control_state(hooks["run_id"],
+                                               store=hooks["store"])
+            if state == "cancel":
                 return "cancelled"
-            if hooks["store"].is_pause_requested(hooks["run_id"]):
+            if state == "pause":
                 return "paused"
         except Exception:
             pass
@@ -2314,6 +2321,11 @@ def ensure_loop_schema():
         cost_cny REAL, cost_cap_cny REAL, rounds_json TEXT,
         evidence_json TEXT, conclusion_json TEXT, gate_json TEXT,
         error TEXT, created_at TEXT, finished_at TEXT)""")
+    # D2：root_run_id 由 payload 弱回挂升为结构化列（迁移式补列，
+    # SQLite/PG 双口径：PRAGMA table_info 经 db 适配层翻译）。
+    cols = {r[1] for r in c.execute("PRAGMA table_info(loop_runs)").fetchall()}
+    if "root_run_id" not in cols:
+        c.execute("ALTER TABLE loop_runs ADD COLUMN root_run_id TEXT")
     c.commit()
     c.close()
 
@@ -2354,6 +2366,8 @@ def _execute(state, tools, planner, reflect, conclude, config):
         trace_ctx.end(status="failed", output={"error": f"{type(e).__name__}: {e}"})
         _loop_write(state.run_id, status="failed",
                     error=f"{type(e).__name__}: {str(e)[:300]}", finished_at=_now())
+        _finish_root_run(state, result_status="failed",
+                         stop_reason="loop_failed")
         raise
     duration_ms = int((time.time() - t0) * 1000)
     result["duration_ms"] = duration_ms
@@ -2368,6 +2382,9 @@ def _execute(state, tools, planner, reflect, conclude, config):
                 conclusion_json=json.dumps(_jsonable(result["conclusion"]), ensure_ascii=False),
                 gate_json=json.dumps(_jsonable(result["gate"]), ensure_ascii=False),
                 finished_at=_now())
+    _emit_conclusion_to_root(state, result)
+    _finish_root_run(state, result_status=result["status"],
+                     stop_reason=result["stop_reason"])
     return result
 
 
@@ -2377,12 +2394,119 @@ def _create_run_row(state, config):
     c.execute(
         "INSERT INTO loop_runs(id,task_kind,question,status,mode,stop_reason,steps,"
         "max_steps,cost_cny,cost_cap_cny,rounds_json,evidence_json,conclusion_json,"
-        "gate_json,error,created_at,finished_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "gate_json,error,created_at,finished_at,root_run_id)"
+        " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (state.run_id, state.task_kind, state.question, "running", state.mode,
          None, 0, config.max_steps, 0.0, config.cost_cap(), "[]", "[]", None, None,
-         None, _now(), None))
+         None, _now(), None, (state.payload or {}).get("root_run_id")))
     c.commit()
     c.close()
+
+
+def _ensure_root_run(state, config):
+    """D2/D6 联动：loop 启动前关联统一 Run。
+
+    payload 已带 root_run_id（Supervisor 等上游已建 Run）时直接用；
+    直跑路径（/api/loop/* 等）未带时在此建统一 Run
+    （trigger_source=loop_internal 已登记口径）、迁移到 running 并
+    由 loop 自持租约（防协调器把该 Run 当普通任务重复派发），
+    loop 的取消从此可经统一 commands 路径（agent_controls）发出、
+    在轮次边界经统一查询生效。建 Run 失败时不静默假装关联：
+    payload.root_run_error 留痕，loop 按旧弱回挂口径继续（直跑
+    取消入口随之不可用，属明示降级）。
+    """
+    if (state.payload or {}).get("root_run_id"):
+        return state.payload["root_run_id"]
+    try:
+        from .. import agent_run_store as _store
+        owner = str((state.payload or {}).get("owner_id") or "loop_direct")
+        _task_id, run_id = _store.create_task_run(owner, {
+            "instruction": str(state.question or state.task_kind)[:2000],
+            "trigger_source": "loop_internal",
+            "budget": {
+                "max_steps": int(config.max_steps),
+                "max_tool_calls": int(config.max_steps) * 2 + 10,
+                "max_credits": max(12.0, float(config.max_steps) * 0.5 + 1.0),
+                "max_wall_seconds": int(config.wall_cap_s()) + 60,
+            }})
+        state.payload["root_run_id"] = run_id
+        _store.transition(run_id, "planning")
+        _store.transition(run_id, "running")
+        token = _store.acquire_lease(run_id, f"loop:{state.run_id}",
+                                     ttl_s=int(config.wall_cap_s()) + 120)
+        state._root_owned = True
+        state._root_lease_token = token
+        return run_id
+    except Exception as e:
+        state.payload["root_run_error"] = f"{type(e).__name__}: {str(e)[:200]}"
+        return None
+
+
+def _finish_root_run(state, result_status=None, stop_reason=None):
+    """loop 自建统一 Run 的终态对账：与 loop_runs 终态一致落 runs。
+
+    仅处理 _ensure_root_run 自建的 Run（上游传入的 root_run_id 由
+    上游执行线收尾，本函数不越权）。取消中 → finalize_cancel；
+    其余 → completed/failed 迁移后释放租约。
+    """
+    if not getattr(state, "_root_owned", False):
+        return
+    run_id = (state.payload or {}).get("root_run_id")
+    if not run_id:
+        return
+    try:
+        from .. import agent_run_store as _store
+        run = _store.get_run(run_id) or {}
+        status = run.get("run_status") or ""
+        token = getattr(state, "_root_lease_token", None)
+        if status == "cancelling" or stop_reason == "cancelled":
+            try:
+                _store.release_lease(run_id, token)
+            except Exception:
+                pass
+            from .. import agent_controls
+            agent_controls.finalize_cancel(run_id, actor="loop_engine",
+                                           reason="cancelled_by_user")
+            return
+        if status == "running":
+            target = "failed" if result_status == "failed" else "completed"
+            try:
+                _store.transition(run_id, target, fencing_token=token,
+                                  stop_reason=stop_reason or target)
+            except Exception:
+                pass
+        try:
+            _store.release_lease(run_id, token)
+        except Exception:
+            pass
+    except Exception:
+        pass
+
+
+def _emit_conclusion_to_root(state, result):
+    """D2 双写对账点：结论摘要回写统一 Run 事件（agent_events）。
+
+    loop_runs 仍是轮次/证据/结论明细真源；统一 Run 侧只落摘要事件
+    （loop.concluded），对账以 loop_run_id + status + verdict 核对。
+    """
+    run_id = (state.payload or {}).get("root_run_id")
+    if not run_id:
+        return
+    try:
+        from .. import agent_events
+        conclusion = result.get("conclusion") or {}
+        agent_events.emit(run_id, "loop.concluded", {
+            "loop_run_id": state.run_id,
+            "task_kind": state.task_kind,
+            "status": result.get("status"),
+            "stop_reason": result.get("stop_reason"),
+            "verdict": conclusion.get("verdict"),
+            "rounds": len(state.rounds or []),
+            "evidence_count": len(state.evidence or []),
+            "cost_cny": round(state.cost_cny, 6),
+        }, agent_role="LoopEngine")
+    except Exception:
+        pass
 
 
 def run_loop_task(task_kind, payload, config=None):
@@ -2395,6 +2519,7 @@ def run_loop_task(task_kind, payload, config=None):
     state, tools, planner, reflect, conclude = _build_task(task_kind, payload, config)
     if (payload or {}).get("root_run_id"):
         state.payload["root_run_id"] = payload["root_run_id"]
+    _ensure_root_run(state, config)
     _create_run_row(state, config)
     _execute(state, tools, planner, reflect, conclude, config)
     return get_loop_run(state.run_id)
@@ -2407,6 +2532,7 @@ def run_loop_custom(tools, planner, reflect_fn, conclude_fn, config=None,
     state = LoopState(run_id or f"loop-{uuid.uuid4().hex[:12]}", task_kind,
                       question, payload or {})
     state.mode = planner.mode
+    _ensure_root_run(state, config)
     _create_run_row(state, config)
     _execute(state, tools, planner, reflect_fn, conclude_fn, config)
     return get_loop_run(state.run_id)
@@ -2416,6 +2542,9 @@ def start_loop_task(task_kind, payload, config=None, wait=False):
     """启动循环任务：wait=False 后台执行立即返回 run_id（前端轮询）。"""
     config = config or LoopConfig()
     state, tools, planner, reflect, conclude = _build_task(task_kind, payload, config)
+    if (payload or {}).get("root_run_id"):
+        state.payload["root_run_id"] = payload["root_run_id"]
+    _ensure_root_run(state, config)
     _create_run_row(state, config)
     if wait:
         _execute(state, tools, planner, reflect, conclude, config)
@@ -2435,7 +2564,8 @@ def start_loop_task(task_kind, payload, config=None, wait=False):
 
     threading.Thread(target=lambda: _ctx.run(_bg), daemon=True).start()
     return {"run_id": state.run_id, "task_kind": task_kind, "status": "running",
-            "mode": state.mode}
+            "mode": state.mode,
+            "root_run_id": (state.payload or {}).get("root_run_id")}
 
 
 def get_loop_run(run_id):
@@ -2448,8 +2578,12 @@ def get_loop_run(run_id):
     cols = ["id", "task_kind", "question", "status", "mode", "stop_reason",
             "steps", "max_steps", "cost_cny", "cost_cap_cny", "rounds_json",
             "evidence_json", "conclusion_json", "gate_json", "error",
-            "created_at", "finished_at"]
-    d = dict(zip(cols, row))
+            "created_at", "finished_at", "root_run_id"]
+    # SELECT * 列序以表结构为准：按行键读取（PG/SQLite 同口径）
+    try:
+        d = {k: row[k] for k in row.keys()}
+    except Exception:
+        d = dict(zip(cols, row))
 
     def _load(v, default):
         try:
@@ -2467,6 +2601,7 @@ def get_loop_run(run_id):
             "evidence": _load(d["evidence_json"], []),
             "conclusion": _load(d["conclusion_json"], None),
             "gate": _load(d["gate_json"], None), "error": d["error"],
+            "root_run_id": d.get("root_run_id"),
             "created_at": d["created_at"], "finished_at": d["finished_at"]}
 
 
@@ -2476,17 +2611,18 @@ def list_loop_runs(limit=20, task_kind=None):
     if task_kind:
         rows = c.execute(
             "SELECT id,task_kind,question,status,mode,stop_reason,steps,cost_cny,"
-            "created_at FROM loop_runs WHERE task_kind=? ORDER BY created_at DESC LIMIT ?",
+            "created_at,root_run_id FROM loop_runs WHERE task_kind=?"
+            " ORDER BY created_at DESC LIMIT ?",
             (task_kind, int(limit))).fetchall()
     else:
         rows = c.execute(
             "SELECT id,task_kind,question,status,mode,stop_reason,steps,cost_cny,"
-            "created_at FROM loop_runs ORDER BY created_at DESC LIMIT ?",
+            "created_at,root_run_id FROM loop_runs ORDER BY created_at DESC LIMIT ?",
             (int(limit),)).fetchall()
     c.close()
     return [{"run_id": r[0], "task_kind": r[1], "question": r[2], "status": r[3],
              "mode": r[4], "stop_reason": r[5], "steps": r[6], "cost_cny": r[7],
-             "created_at": r[8]} for r in rows]
+             "created_at": r[8], "root_run_id": r[9]} for r in rows]
 
 
 def build_replay(run_id):

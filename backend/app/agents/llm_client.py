@@ -640,6 +640,13 @@ def record_usage(run_id: str, agent: str, usage: dict,
     """把一次运行的 LLM 用量落 trace_events（llm_usage 事件）。
 
     台账失败不阻断主流程（复盘侧以缺失标注，不静默伪造）。
+
+    D5 去向（批 7 成本合一账，字段映射见 batch7 cost-mapping.md）：
+    本函数是合一账的「明细来源」写入点，不是独立账本——落入
+    trace_events 的 tokens_in/out 与 cost_usd/cost_cny 由
+    v_run_cost 视图（cost_usd 列）与 agent_budget_panel 的 provider
+    分桶消费，run 级成本真源仍是 agent_run_store 的 reserve/settle
+    credits 口径；本台账不许再被单独当作一本账查询/对账。
     """
     try:
         from .. import db

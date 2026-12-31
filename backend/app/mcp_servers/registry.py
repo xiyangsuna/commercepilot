@@ -92,6 +92,25 @@ def _fallback_domain(name: str) -> str:
     return "review"
 
 
+def _approval_mode_for(spec) -> str:
+    """D8 派生：approval_mode 只许从 ToolSpec 的唯一审批声明字段
+    approval_required 派生（定版见 tools_robust 文件头 D8 节；
+    needs_approval 不采用）。
+
+    映射口径（与既有行为等价）：approval_required=True → "prompt"
+    （调用前须人工批准/elicitation）；其余 → "approve"（自动通过）。
+    catalog 内 commit 规格均以 approval_required=True 声明；连接器
+    send 类存量规格的 ToolSpec 未回填该字段、其审批声明由
+    side_effect="commit" 蕴含（connectors 描述符层 approval_required
+    =is_send 与 commit 同源），派生时等价读取，保证 commit→prompt
+    的既有映射行为不变。"""
+    if bool(getattr(spec, "approval_required", False)):
+        return "prompt"
+    if (getattr(spec, "side_effect", "") or "") == "commit":
+        return "prompt"
+    return "approve"
+
+
 def all_tools() -> dict[str, dict]:
     """全量工具登记：name -> {server, approval_mode, timeout_s,
     readonly, side_effect, quota_per_run, description, input_schema,
@@ -120,7 +139,8 @@ def all_tools() -> dict[str, dict]:
             600, max(60, int(float(getattr(spec, "timeout_s", 15) or 15) * 10)))
         tools[name] = {
             "server": server,
-            "approval_mode": "prompt" if side == "commit" else "approve",
+            # D8：不再自设审批声明，从 ToolSpec.approval_required 派生
+            "approval_mode": _approval_mode_for(spec),
             "timeout_s": timeout,
             "readonly": readonly,
             "side_effect": side,
@@ -131,6 +151,9 @@ def all_tools() -> dict[str, dict]:
             "mcp_name": visible_name(name),
         }
     tools["delegate_qoder"] = {
+        # 桥内工具无 ToolSpec：委托本身即 commit 级动作，按派生口径
+        # 的 commit→prompt 等价映射写死 prompt（非第二声明点，其
+        # ToolSpec 化随 delegate 通道收编，见批 7 待收敛清单）。
         "server": "delegate", "approval_mode": "prompt", "timeout_s": 900,
         "readonly": False, "side_effect": "commit", "quota_per_run": 3,
         "description": "委托 Qoder Agent 执行子任务（推理与工具执行挂靠通道）",

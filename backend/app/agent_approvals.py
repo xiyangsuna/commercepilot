@@ -697,6 +697,89 @@ def edit_action(approval_id: str, actor: Any, edited_content: Any,
             "approval_status": "pending"}
 
 
+# ------------------------------------------------------------ 批 7 D7/D9
+# 决策记录统一落点：plan 确认（confirm_plan）与 waiting_input 答复
+# （input_reply）以 action 类型双写 agent_approvals（agent_messages /
+# plan 事件保留原流水与响应形态）。waiting_input 往返计数同落此表。
+
+WAITING_INPUT_MAX_ROUNDS = 3
+
+
+def waiting_input_max_rounds() -> int:
+    """waiting_input 追问上限（D9）：默认 3，env 可配置调大/调小。"""
+    import os
+    try:
+        return max(1, int(os.environ.get(
+            "CP_WAITING_INPUT_MAX_ROUNDS", WAITING_INPUT_MAX_ROUNDS)))
+    except ValueError:
+        return WAITING_INPUT_MAX_ROUNDS
+
+
+def record_run_decision(run_id: str, action_type: str, *,
+                        decision: str = "approved",
+                        decided_by: Any = "",
+                        step_id: Optional[str] = None,
+                        payload: Optional[dict] = None) -> Optional[dict]:
+    """把一次非草稿类决策（confirm_plan / input_reply 等）落 approvals。
+
+    以已决策终态直接落账（status=approved/rejected 等由 decision
+    给出），decided_by/decided_at 与草稿审批同口径。create_approval
+    的副作用（runs.approval_status 置 pending + approval.required
+    事件）在此收口恢复：无其他 pending 审批时还原 run 的
+    approval_status，避免决策记录污染草稿审批状态口径。
+    """
+    if not run_id:
+        return None
+    run = store.get_run(run_id)
+    if run is None:
+        return None
+    prev_status = run.get("approval_status")
+    action = {"action": action_type, "kind": action_type,
+              "decision": decision, **dict(payload or {})}
+    approval = store.create_approval(run_id, step_id or "", None, action,
+                                     risk_level="low")
+    if not approval:
+        return None
+    aid = approval.get("id") or approval.get("approval_id")
+    status = "approved" if decision in ("approved", "confirm", "reply",
+                                        "approve") else str(decision)
+    out = store.update_approval(aid, status=status,
+                                decided_by=_actor_name(decided_by),
+                                decided_at=_now_iso())
+    try:
+        pending = [a for a in store.list_approvals(run_id) or []
+                   if (a.get("status") or "") == "pending"]
+        if not pending:
+            store.update_run_meta(run_id, approval_status=prev_status)
+    except Exception:
+        pass
+    return out
+
+
+def waiting_input_rounds(run_id: str) -> int:
+    """waiting_input 往返计数：input_reply 类 approvals 记录条数。"""
+    if not run_id:
+        return 0
+    n = 0
+    for a in store.list_approvals(run_id) or []:
+        action = _action_of(a)
+        if str(action.get("kind") or action.get("action") or "") == "input_reply":
+            n += 1
+    return n
+
+
+def record_input_reply(run_id: str, *, decided_by: Any = "",
+                       message_id: str = "", text: str = "") -> dict:
+    """waiting_input 答复落 approvals 并返回最新往返计数（D7+D9）。"""
+    approval = record_run_decision(
+        run_id, "input_reply", decision="reply", decided_by=decided_by,
+        payload={"message_id": message_id, "text": str(text or "")[:500]})
+    rounds = waiting_input_rounds(run_id)
+    return {"approval": approval, "rounds": rounds,
+            "max_rounds": waiting_input_max_rounds(),
+            "exhausted": rounds >= waiting_input_max_rounds()}
+
+
 def _stale_candidates(run_id: Optional[str]) -> list[dict]:
     if run_id:
         return list(store.list_approvals(run_id) or [])

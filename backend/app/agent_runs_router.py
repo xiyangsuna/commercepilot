@@ -551,6 +551,16 @@ def plan_confirm(run_id: str, req: PlanConfirmRequest, request: Request):
                     "请刷新后重试")
             if not run.get("plan"):
                 return _err("当前运行尚无计划可确认", 422, "plan_missing")
+        # D7：plan 确认决策双写 agent_approvals（action=confirm_plan），
+        # 原 plan.confirmed 事件与响应形态不变。
+        try:
+            from . import agent_approvals as _approvals_mod
+            _approvals_mod.record_run_decision(
+                run_id, "confirm_plan", decision="confirm",
+                decided_by=_owner_id(request),
+                payload={"plan_version": run.get("plan_version")})
+        except Exception:
+            pass
         st = run["run_status"]
         if st == "planning":
             run = store.transition(run_id, RunStatus.running,
@@ -799,6 +809,17 @@ def _post_message(task_id: str, req: TaskMessageRequest, request: Request):
         if run_id:
             run = store.get_run(run_id)
             if run and run["run_status"] == "waiting_input":
+                # D7/D9：waiting_input 答复双写 approvals（action=
+                # input_reply，agent_messages 保留原流水），往返计数
+                # 同步落账；达上限仍缺项的降级收尾由 supervisor 在
+                # 续跑时按计数判定（input.gave_up 事件）。
+                try:
+                    from . import agent_approvals as _approvals_mod
+                    _approvals_mod.record_input_reply(
+                        run_id, decided_by=_owner_id(request),
+                        message_id=msg.get("id") or "", text=req.text)
+                except Exception:
+                    pass
                 run = store.transition(run_id, RunStatus.planning,
                                        event_type="input.received",
                                        event_payload={"message_id": msg["id"]})

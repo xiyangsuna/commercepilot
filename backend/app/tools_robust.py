@@ -12,6 +12,7 @@
 import asyncio
 import hashlib
 import json
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
@@ -26,6 +27,159 @@ CATEGORY_COLLABORATION = "collaboration"  # 协作：委派/交接
 CATEGORIES = {CATEGORY_PERCEPTION, CATEGORY_EXECUTION, CATEGORY_COLLABORATION}
 CATEGORY_LABELS = {CATEGORY_PERCEPTION: "感知", CATEGORY_EXECUTION: "执行",
                    CATEGORY_COLLABORATION: "协作"}
+
+
+# ---------------------------------------------------------------- D8 护栏
+# 批 7 D8 定版（openspec/changes/2026-12-31-batch7-kernel-convergence）：
+#
+# 1) 审批声明单一字段：ToolSpec.approval_required 是全仓唯一的工具审批
+#    声明字段。定稿词 needs_approval 不采用——approval_required 已被
+#    网关审批门、计划校验（plan_validation）、连接器/浏览器规格与存量
+#    测试全量消费，改名无语义增益，只会制造双名并存期与全仓 churn；
+#    MCP registry 的 approval_mode、codex 审批模式等只许从本字段派生，
+#    不许再自设第二声明。
+# 2) 强制点下沉 execute_tool：fencing_token 校验、provenance 强制、
+#    caps 自查（步数/工具数/credits）三项在执行器内闭环，不再只依赖
+#    调用方回调。三项统一走模式开关 CP_TOOL_GUARD_MODE：
+#    audit（默认，只记录不拦截）/ enforce（拦截）。每项先 audit 跑一轮
+#    统计命中，再转 enforce（迁移口径见 spec.md 场景 7）。
+GUARD_MODE_AUDIT = "audit"
+GUARD_MODE_ENFORCE = "enforce"
+
+# 进程内护栏审计记录（audit 与 enforce 命中均留痕；测试/面板可读）。
+GUARD_AUDIT_LOG: list = []
+
+
+def tool_guard_mode() -> str:
+    """当前护栏模式：env CP_TOOL_GUARD_MODE，非法值回退 audit。"""
+    mode = os.environ.get("CP_TOOL_GUARD_MODE", "").strip().lower()
+    return mode if mode in (GUARD_MODE_AUDIT, GUARD_MODE_ENFORCE) \
+        else GUARD_MODE_AUDIT
+
+
+def guard_audit_records(check: str = "") -> list:
+    """护栏命中记录（可按 check=fencing/provenance/caps 过滤）。"""
+    if check:
+        return [r for r in GUARD_AUDIT_LOG if r.get("check") == check]
+    return list(GUARD_AUDIT_LOG)
+
+
+def _guard_record(check: str, tool: str, run_id, detail: str,
+                  enforced: bool) -> dict:
+    rec = {"check": check, "tool": tool, "run_id": run_id or "",
+           "detail": str(detail or "")[:240],
+           "mode": tool_guard_mode(), "enforced": bool(enforced),
+           "at": _now()}
+    GUARD_AUDIT_LOG.append(rec)
+    if len(GUARD_AUDIT_LOG) > 2000:  # 进程内留痕有界，防长跑膨胀
+        del GUARD_AUDIT_LOG[:1000]
+    return rec
+
+
+def _store_run(run_id):
+    """经既有 store 接口读 run（避免循环导入：惰性导入，失败返回 None）。"""
+    if not run_id:
+        return None
+    try:
+        from . import agent_run_store as _store
+        return _store.get_run(run_id)
+    except Exception:
+        return None
+
+
+def _check_fencing(run_id, fencing_token, tool: str = "") -> str:
+    """fencing 校验：调用方传入 run fencing 时须与 store 当前值一致。
+
+    未传 fencing_token → 不查（兼容无租约调用方，audit 记 skipped）；
+    拿不到 store/run → 降级为记录（degraded），不拦截。
+    返回 "" 表示通过，否则为违规说明。
+    """
+    if fencing_token is None:
+        return ""
+    run = _store_run(run_id)
+    if run is None:
+        _guard_record("fencing", tool, run_id,
+                      "store 不可用/run 不存在，fencing 校验降级为记录",
+                      enforced=False)
+        return ""
+    current = run.get("fencing_token")
+    if current is None:
+        return ""
+    if int(current) != int(fencing_token):
+        return (f"fencing_token 与当前 Run 租约不一致"
+                f"（run 当前 fencing 已前进，迟到执行拒绝）")
+    return ""
+
+
+def _check_caps(spec, run_id, run_budget) -> str:
+    """caps 自查：按 run 预算核步数/工具数/credits 上限。
+
+    预算来源优先级：显式参数 run_budget（{max_credits, max_steps,
+    max_tool_calls, credits_used/reserved, steps_used/reserved,
+    tool_calls_used/reserved}）> store get_budget(run_id) > 无来源
+    时降级记录跳过。本次调用按 1 次工具调用计入 tool_calls 维度；
+    credits 维度只核已用量是否已达上限（单次调用的事前 credits
+    估价不在执行器职责内，仍由 budget_check 回调/调用方预留承担）。
+    返回 "" 表示通过，否则为违规说明。
+    """
+    budget = None
+    used = None
+    if isinstance(run_budget, dict) and run_budget:
+        budget = run_budget
+        used = run_budget
+    elif run_id:
+        try:
+            from . import agent_run_store as _store
+            state = _store.get_budget(run_id)
+            budget = state.get("budget") or {}
+            used = state.get("used") or {}
+        except Exception:
+            budget = None
+    if not budget:
+        _guard_record("caps", spec.name, run_id,
+                      "无预算来源（未传 run_budget 且 store 不可读），"
+                      "caps 自查降级为记录", enforced=False)
+        return ""
+    max_tools = int(budget.get("max_tool_calls") or 0)
+    if max_tools:
+        used_tools = int(used.get("tool_calls_used") or 0) \
+            + int(used.get("tool_calls_reserved") or 0)
+        if used_tools + 1 > max_tools:
+            return (f"caps 超限：工具调用数已用 {used_tools}，"
+                    f"上限 {max_tools}")
+    max_steps = int(budget.get("max_steps") or 0)
+    if max_steps:
+        used_steps = int(used.get("steps_used") or 0) \
+            + int(used.get("steps_reserved") or 0)
+        if used_steps > max_steps:
+            return f"caps 超限：步数已用 {used_steps}，上限 {max_steps}"
+    max_credits = float(budget.get("max_credits") or 0)
+    if max_credits:
+        used_credits = float(used.get("credits_used") or 0) \
+            + float(used.get("credits_reserved") or 0)
+        if used_credits >= max_credits:
+            return (f"caps 超限：credits 已用 {used_credits}，"
+                    f"上限 {max_credits}")
+    return ""
+
+
+def result_provenance_of(spec, value) -> dict:
+    """结果 provenance 判定：值内 provenance 元数据优先（MCP 层 gate
+    包装的 {source, data_time, content_hash} 或 JSON 字符串形态），
+    其次 ToolSpec.result_provenance 声明。都没有 → {}（缺失）。"""
+    candidate = value
+    if isinstance(candidate, str):
+        try:
+            candidate = json.loads(candidate)
+        except Exception:
+            candidate = None
+    if isinstance(candidate, dict):
+        prov = candidate.get("provenance")
+        if isinstance(prov, dict) and prov.get("source"):
+            return prov
+    if getattr(spec, "result_provenance", ""):
+        return {"source": spec.result_provenance, "declared": True}
+    return {}
 
 
 def _now():
@@ -49,6 +203,9 @@ class ToolSpec:
     # 向后兼容既有注册；新工具应显式声明。
     side_effect: str = ""              # read | draft | commit（空=推导）
     risk_level: str = "low"            # low | medium | high
+    # D8 定版：approval_required 是全仓唯一的工具审批声明字段（见文件
+    # 头 D8 节）；needs_approval 不采用。MCP registry approval_mode 与
+    # supervisor 校验只许从本字段派生，不许自设第二声明。
     approval_required: bool = False    # True=执行前须人工批准
     idempotency_policy: str = ""       # atomic | legacy | none（空=推导）
     result_provenance: str = ""        # 结果来源口径（如 orders.anomaly_scan）
@@ -340,6 +497,12 @@ class ToolResult:
     retryable: bool = False
     suggested_action: str = ""
     fallback_tools: tuple = ()
+    # D8 provenance 强制的执行器出口标注：provenance 为结果附带的来源
+    # 元数据（无则 {}）；provenance_missing=True 表示结果不得进入
+    # evidence/结论（enforce 模式下 dict 结果另带 _provenance_missing
+    # 值内标记，供下游证据门拦截）。
+    provenance: dict = field(default_factory=dict)
+    provenance_missing: bool = False
 
     def error_detail(self) -> dict:
         """结构化错误详情（回喂推理层/前端/审计的统一形态）。"""
@@ -364,6 +527,8 @@ class ToolResult:
                 "error_kind": self.error_kind, "retryable": bool(self.retryable),
                 "suggested_action": self.suggested_action,
                 "fallback_tools": list(self.fallback_tools),
+                "provenance": self.provenance,
+                "provenance_missing": bool(self.provenance_missing),
                 "error_detail": self.error_detail()}
 
 
@@ -530,9 +695,11 @@ def _run_with_timeout(fn, kwargs, timeout_s):
 def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
                  idempotency_key: str = None, use_cache_fallback: bool = True,
                  authorized_tools=None, approved=None, budget_check=None,
-                 step_id: str = None, **kwargs) -> ToolResult:
-    """统一工具网关：schema 校验 → 授权交集 → 预算回调 → 审批检查 →
-    原子幂等占位 → 执行 → 结果校验/落账。
+                 step_id: str = None, fencing_token=None, run_budget=None,
+                 **kwargs) -> ToolResult:
+    """统一工具网关：D8 执行器护栏（fencing/caps）→ schema 校验 →
+    授权交集 → 预算回调 → 审批检查 → 原子幂等占位 → 执行 →
+    provenance 强制 → 结果校验/落账。
 
     Agent-first 语义（方案 §8.1）：
     - authorized_tools 非 None 时工具须在交集内（见 authorize()）；
@@ -543,6 +710,11 @@ def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
       succeeded 返回缓存结果，已 running/unknown 不重复执行；
     - 写工具（commit）超时 → status=unknown 且不重试；只读工具按
       既有退避重试与降级策略。
+    - D8 护栏（批 7）：fencing_token 由调用方在持有 run 租约时传入，
+      执行器校验其与 store 当前值一致；caps 按 run_budget 参数或
+      store 预算自查，不再只依赖 budget_check 回调；结果 provenance
+      在出口统一判定与标注。三项按 CP_TOOL_GUARD_MODE 模式开关
+      （audit 只记录 / enforce 拦截）执行。
     """
     spec = name_or_spec if isinstance(name_or_spec, ToolSpec) else get_spec(name_or_spec)
     t0 = time.time()
@@ -563,6 +735,23 @@ def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
                           retryable=cls["retryable"],
                           suggested_action=cls["suggested_action"],
                           fallback_tools=tuple(cls["fallback_tools"]))
+
+    # 0a) D8 执行器护栏：fencing 校验 + caps 自查（模式开关统一口径）。
+    #     audit 模式只留痕不拦截；enforce 模式命中即拒绝执行。
+    _guard_enforce = tool_guard_mode() == GUARD_MODE_ENFORCE
+    _fencing_err = _check_fencing(run_id, fencing_token, tool=spec.name)
+    if _fencing_err:
+        _guard_record("fencing", spec.name, run_id, _fencing_err,
+                      enforced=_guard_enforce)
+        if _guard_enforce:
+            return _fail(f"blocked: {_fencing_err}", outcome="fencing_rejected")
+    _caps_err = _check_caps(spec, run_id, run_budget)
+    if _caps_err:
+        _guard_record("caps", spec.name, run_id, _caps_err,
+                      enforced=_guard_enforce)
+        if _guard_enforce:
+            return _fail(f"budget_exceeded: {_caps_err}",
+                         outcome="budget_exceeded")
 
     # 0) schema 校验
     schema_err = _validate_args_schema(spec, kwargs)
@@ -682,9 +871,23 @@ def execute_tool(name_or_spec, agent: str = "Supervisor", run_id: str = None,
             # 值内诚实不可用（needs_key 等）：ok 保持 True（工具没崩），
             # 但结构化标出 error_kind，推理层据此换路线而非当证据用。
             vcls = classify_value_status(value)
+            # D8 provenance 强制（出口判定）：无 provenance 元数据时
+            # 标记结果；enforce 模式下 dict 结果另打值内拦截标记，
+            # 下游证据门据此不许其进入 evidence/结论。audit 只留痕。
+            prov = result_provenance_of(spec, value)
+            prov_missing = not prov
+            if prov_missing:
+                _guard_record("provenance", spec.name, run_id,
+                              "工具结果无 provenance 元数据，已标记"
+                              " provenance_missing", enforced=_guard_enforce)
+                if _guard_enforce and isinstance(value, dict):
+                    value = {**value, "_provenance_missing": True,
+                             "_evidence_blocked": True}
             return ToolResult(ok=True, tool=spec.name, agent=agent, value=value,
                               retries=retries, duration_ms=duration,
                               status="succeeded", external_ref=external_ref,
+                              provenance=prov,
+                              provenance_missing=prov_missing,
                               error_kind=vcls.get("error_kind", ""),
                               retryable=bool(vcls.get("retryable")),
                               suggested_action=vcls.get("suggested_action", ""),
@@ -788,14 +991,18 @@ async def execute_tool_async(name_or_spec, agent: str = "Supervisor",
                              run_id: str = None, idempotency_key: str = None,
                              authorized_tools=None, approved=None,
                              budget_check=None, step_id: str = None,
+                             fencing_token=None, run_budget=None,
                              **kwargs) -> ToolResult:
-    """异步版：asyncio 超时 + 退避（内部复用同步包装器的语义，线程池隔离）。"""
+    """异步版：asyncio 超时 + 退避（内部复用同步包装器的语义，线程池隔离）。
+
+    D8 护栏参数（fencing_token/run_budget）透传同步网关，口径同效。"""
     spec = name_or_spec if isinstance(name_or_spec, ToolSpec) else get_spec(name_or_spec)
     total_timeout = spec.timeout_s * (spec.max_retries + 1) + spec.backoff_base_s * (2 ** spec.max_retries) + 5
     try:
         return await asyncio.wait_for(
             asyncio.to_thread(execute_tool, spec, agent, run_id, idempotency_key, True,
-                              authorized_tools, approved, budget_check, step_id, **kwargs),
+                              authorized_tools, approved, budget_check, step_id,
+                              fencing_token, run_budget, **kwargs),
             timeout=total_timeout)
     except asyncio.TimeoutError:
         _audit(run_id, agent, {"tool": spec.name, "agent": agent, "outcome": "failed",

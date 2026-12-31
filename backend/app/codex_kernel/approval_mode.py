@@ -1,5 +1,11 @@
 """审批模式三档（2026-12-22 用户定版）：
 
+批 7 D7 口径：本模块的 per-run 模式登记只是 agent_approvals 决策
+的「策略来源标注」（policy source），不是独立审批状态——决策记录
+真源是 agent_approvals（decided_by=auto_approval_mode 的自动批准
+记录同落该表）。本模块不改自动批准行为，只登记模式来源。
+
+
 - per_item 逐项审批（默认）：elicitation 与草稿发布都停卡等人工决定。
 - session 本会话免审批：前端会话内选择，随任务创建下发，仅该 run
   自动批准（不持久化，关页面即失效）。
@@ -118,3 +124,13 @@ def auto_approve(run_id: str) -> bool:
     if is_real_store_run(run_id):
         return False
     return run_mode(run_id) in ("session", "off")
+
+
+# D7：策略来源标注（approvals 记录据此标注自动批准的策略出处）
+POLICY_SOURCE = "codex_kernel.approval_mode"
+
+
+def policy_source(run_id: str) -> dict:
+    """返回该 run 审批模式的策略来源标注（供 approvals 记录引用）。"""
+    return {"source": POLICY_SOURCE, "mode": run_mode(run_id),
+            "real_store_locked": is_real_store_run(run_id)}

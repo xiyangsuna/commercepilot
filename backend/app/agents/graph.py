@@ -15,26 +15,8 @@ def _lg_saver():
     return SqliteSaver
 _saver_cache = {}
 
-def _make_checkpointer():
-    """PG 模式借用 langgraph-checkpoint-postgres 官方 PostgresSaver；否则 SqliteSaver。
-
-    PostgresSaver 按 DATABASE_URL 缓存复用（其内部连接池不可反复创建，
-    否则连接泄漏耗尽 PG 连接数）。
-    """
-    from ..config import database_url, is_postgres
-    if is_postgres():
-        url = database_url()
-        if url not in _saver_cache:
-            from langgraph.checkpoint.postgres import PostgresSaver
-            from psycopg_pool import ConnectionPool
-            pool = ConnectionPool(url, min_size=1, max_size=int(os.environ.get("CP_SAVER_POOL_MAX", "5")), open=True,
-                                  kwargs={"autocommit": True})
-            saver = PostgresSaver(pool)
-            saver.setup()
-            _saver_cache[url] = saver
-        return _saver_cache[url]
-    conn = sqlite3.connect(str(checkpoint_path()), check_same_thread=False)
-    return _lg_saver()(conn)
+from .graph_common import make_checkpointer as _make_checkpointer
+from .graph_common import save_graph_pause_checkpoint
 from ..config import checkpoint_path, engine_mode, executor_name
 from .. import db
 from .runtime import get_executor
@@ -106,6 +88,11 @@ def approval_node(state: TeamState):
     pending=[a for a in state.get("approvals",[]) if a["status"]=="pending"]
     if not pending:
         return {"status":"completed"}
+    # D3 桥接：interrupt 暂停前同步落内核 checkpoint（waiting_approval），
+    # 产品级恢复凭 run_id + 内核 checkpoint 判定，不依赖 thread_id。
+    save_graph_pause_checkpoint(state.get("run_id"), "waiting_approval",
+                                {"approvals": pending,
+                                 "thread_id": state.get("thread_id")})
     interrupt, _Command = _lg_types()
     decision=interrupt({"approvals":pending,"message":"等待人工审批"})
     dec = decision.get("decision") if isinstance(decision, dict) else str(decision)
@@ -188,6 +175,9 @@ def _pin_versions(run_id):
     return versions
 
 def resume_team(run_id: str, decision: str):
+    """历史团队运行恢复（图内续跑）：入口只认 run_id，thread_id 仅
+    在图内部由 run 记录解析，不对外暴露 thread 级恢复入口（D3）。
+    统一 Run 的产品级恢复走 agent_checkpoint.restore_point。"""
     payload=db.get_run(run_id)
     if not payload: return None
     graph=get_graph()

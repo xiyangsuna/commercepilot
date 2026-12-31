@@ -127,6 +127,11 @@ def sweep(now=None, store=None, events=None, dispatch=None,
         try:
             if status in ("waiting_input", "waiting_approval"):
                 if status == "waiting_input":
+                    # D9 优先级：计数（approvals input_reply）未达上限
+                    # 时不按超时擅自推进——supervisor 的
+                    # handle_clarification_timeout 内有同口径守卫，
+                    # 此处先判避免无谓调用（handled=False 时落到下方
+                    # 等待心跳分支，运行保持挂起等待答复）。
                     out = sup.handle_clarification_timeout(run_id, now=now)
                     if out.get("handled"):
                         report["clarification_timeouts"] += 1

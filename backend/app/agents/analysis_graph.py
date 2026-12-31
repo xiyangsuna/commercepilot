@@ -639,7 +639,12 @@ def build_report_pdf(result):
             f"startxref\n{xref_at}\n%%EOF\n").encode()
     return bytes(out)
 
-def build_analysis_graph(recorder: TraceRecorder):
+def build_analysis_graph(recorder: TraceRecorder, checkpointer=None):
+    """分析图构建（D3 定稿补查结论）：本图无 interrupt 节点、原实现
+    无独立 checkpointer 注入（g.compile() 无参）——与 team/pipeline
+    两图口径不同属实。现统一收敛：checkpointer 显式传入时经共享
+    graph_common.make_checkpointer 构造的实例注入；缺省仍无
+    checkpointer（无暂停点，不需要图内续跑凭据）。"""
     def plan_node(state):
         t0 = time.time()
         plan = svc.build_plan(state["question"], state.get("market", "both"))
@@ -1035,6 +1040,8 @@ def build_analysis_graph(recorder: TraceRecorder):
     g.add_conditional_edges("critic", route_after_critic, {"replan": "replan", "synthesize": "synthesize"})
     g.add_edge("replan", "gather")
     g.add_edge("synthesize", END)
+    if checkpointer is not None:
+        return g.compile(checkpointer=checkpointer)
     return g.compile()
 
 def run_analysis(question: str, market: str = "both", parent: dict = None,

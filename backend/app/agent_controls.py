@@ -206,13 +206,13 @@ def cancel_run(run_id: str, actor: Any, reason: str = "") -> dict:
         return _result(run, "cancel", effective="cancelled")
     if st in (RunStatus.completed, RunStatus.failed):
         raise store.InvalidTransition(f"当前状态 {st.value} 不能取消")
-    _set_cancel(run_id, True)
-    # 取消信号沿令牌树传播：在途工具/流式 LLM 尽快收场
+    # D6：取消写入口收敛——令牌信号 + 镜像标志经 agent_cancel.request_cancel
     try:
         from . import agent_cancel
-        agent_cancel.cancel_run(run_id, reason or "cancelled_by_user")
+        agent_cancel.request_cancel(run_id, reason or "cancelled_by_user",
+                                    store=store)
     except Exception:
-        pass
+        _set_cancel(run_id, True)
     if st != RunStatus.cancelling:
         run = store.transition(
             run_id, RunStatus.cancelling,
@@ -268,12 +268,12 @@ def finalize_cancel(run_id: str, actor: Any = "", reason: str = "",
         return _result(run, "cancel", effective="cancelled")
     if st in (RunStatus.completed, RunStatus.failed):
         raise store.InvalidTransition(f"当前状态 {st.value} 不能取消收尾")
-    _set_cancel(run_id, True)
     try:
         from . import agent_cancel
-        agent_cancel.cancel_run(run_id, reason or "cancelled_by_user")
+        agent_cancel.request_cancel(run_id, reason or "cancelled_by_user",
+                                    store=store)
     except Exception:
-        pass
+        _set_cancel(run_id, True)
     if st != RunStatus.cancelling:
         run = store.transition(run_id, RunStatus.cancelling,
                                event_payload={"actor": _actor_name(actor),
@@ -358,21 +358,19 @@ def guard_late_result(run_id: str, fencing_token: Optional[int] = None,
 
 
 def check_control(run_id: str) -> str:
-    """执行线每步调用：返回 continue / pause / cancel。"""
+    """执行线每步调用：返回 continue / pause / cancel。
+
+    D6：取消/暂停判定经 agent_cancel 统一查询（令牌优先、镜像兜底），
+    本函数只保留终态短路，不再自查标志位。
+    """
     run = store.get_run(run_id)
     if run is None:
         return "cancel"
     st = _status(run)
-    if st in (RunStatus.cancelling, RunStatus.cancelled,
-              RunStatus.completed, RunStatus.failed):
+    if st in (RunStatus.completed, RunStatus.failed):
         return "cancel"
-    if run.get("cancel_requested") or store.is_cancel_requested(run_id):
-        return "cancel"
-    if st in (RunStatus.pausing, RunStatus.paused):
-        return "pause"
-    if run.get("pause_requested") or store.is_pause_requested(run_id):
-        return "pause"
-    return "continue"
+    from . import agent_cancel
+    return agent_cancel.control_state(run_id, store=store)
 
 
 def apply_control_boundary(run_id: str,

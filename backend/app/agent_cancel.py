@@ -131,7 +131,97 @@ def unregister_run(run_id: str) -> None:
         _registry.pop(run_id, None)
 
 
+# ------------------------------------------------------------ 统一取消查询（批 7 D6）
+# 语义真源 = CancelToken 树；store 的 cancel_requested/pause_requested
+# 标志只是令牌状态的持久化镜像。执行侧只许经本节函数读取消/暂停
+# 状态，不许各路径自查令牌或自查标志位。
+
+def _store_or_default(store):
+    if store is not None:
+        return store
+    from . import agent_run_store
+    return agent_run_store
+
+
+def is_cancel_requested(run_id: str, store=None, token=None) -> bool:
+    """统一取消查询：令牌优先，store 标志镜像兜底。
+
+    store 可注入（supervisor 的 STORE 替身、loop hooks 的 store）；
+    token 可传执行线已持有的根令牌，缺省查进程内注册表。
+    """
+    tok = token if token is not None else get_run_token(run_id)
+    if tok is not None and tok.is_cancelled():
+        return True
+    st = _store_or_default(store)
+    try:
+        fn = getattr(st, "is_cancel_requested", None)
+        if callable(fn) and fn(run_id):
+            return True
+    except Exception:
+        pass
+    try:
+        run = st.get_run(run_id) or {}
+        if run.get("cancel_requested"):
+            return True
+        if str(run.get("run_status") or run.get("status") or "") in (
+                "cancelling", "cancelled"):
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def is_pause_requested(run_id: str, store=None) -> bool:
+    """统一暂停查询：store 镜像标志（暂停无令牌语义，沿用镜像口径）。"""
+    st = _store_or_default(store)
+    try:
+        fn = getattr(st, "is_pause_requested", None)
+        if callable(fn) and fn(run_id):
+            return True
+    except Exception:
+        pass
+    try:
+        run = st.get_run(run_id) or {}
+        if run.get("pause_requested"):
+            return True
+        if str(run.get("run_status") or run.get("status") or "") in (
+                "pausing", "paused"):
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def control_state(run_id: str, store=None, token=None) -> str:
+    """执行线统一控制查询：返回 "cancel" / "pause" / "continue"。"""
+    if is_cancel_requested(run_id, store=store, token=token):
+        return "cancel"
+    if is_pause_requested(run_id, store=store):
+        return "pause"
+    return "continue"
+
+
+def request_cancel(run_id: str, reason: str = "cancelled_by_user",
+                   store=None) -> bool:
+    """取消命令的唯一写入口：先发令牌信号，再单向写 store 镜像标志。
+
+    cancel_requested 的直写收敛于此（与 agent_controls 的命令路径）：
+    其他模块不许直接写该标志。返回令牌是否首次取消。
+    """
+    first = cancel_run(run_id, reason)
+    st = _store_or_default(store)
+    try:
+        fn = getattr(st, "set_cancel_requested", None)
+        if callable(fn):
+            fn(run_id, True)
+    except Exception:
+        pass
+    return first
+
+
 __all__ = [
     "CancelToken", "CancelledError", "register_run", "get_run_token",
     "ensure_run_token", "cancel_run", "unregister_run",
+    "is_cancel_requested", "is_pause_requested", "control_state",
+    "request_cancel",
 ]

@@ -22,27 +22,8 @@ def _lg_saver():
 
 _saver_cache = {}
 
-def _make_checkpointer():
-    """PG 模式借用 langgraph-checkpoint-postgres 官方 PostgresSaver；否则 SqliteSaver。
-
-    PostgresSaver 按 DATABASE_URL 缓存复用（其内部连接池不可反复创建，
-    否则连接泄漏耗尽 PG 连接数）。
-    """
-    from ..config import database_url, is_postgres
-    if is_postgres():
-        url = database_url()
-        if url not in _saver_cache:
-            from langgraph.checkpoint.postgres import PostgresSaver
-            from psycopg_pool import ConnectionPool
-            pool = ConnectionPool(url, min_size=1, max_size=int(os.environ.get("CP_SAVER_POOL_MAX", "5")), open=True,
-                                  kwargs={"autocommit": True})
-            saver = PostgresSaver(pool)
-            saver.setup()
-            _saver_cache[url] = saver
-        return _saver_cache[url]
-    conn = sqlite3.connect(str(checkpoint_path()), check_same_thread=False)
-    return _lg_saver()(conn)
-
+from .graph_common import make_checkpointer as _make_checkpointer
+from .graph_common import save_graph_pause_checkpoint
 from ..config import checkpoint_path, engine_mode
 from .. import db
 from ..services.selection import analyze as selection_analyze
@@ -178,6 +159,10 @@ def launch_stage(state):
 
 def _make_gate(gate_name, stage_name, next_stage):
     def gate(state):
+        # D3 桥接：interrupt 暂停前同步落内核 checkpoint（waiting_approval）
+        save_graph_pause_checkpoint(state.get("pipeline_id"), "waiting_approval",
+                                    {"gate": gate_name, "stage": stage_name,
+                                     "thread_id": state.get("thread_id")})
         interrupt, _Command = _lg_types()
         decision = interrupt({"gate": gate_name, "gate_label": GATES[gate_name],
                               "stage": stage_name, "message": f"等待审批：{GATES[gate_name]}"})

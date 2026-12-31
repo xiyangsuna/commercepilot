@@ -442,66 +442,10 @@ def _user_task_tools(run: dict, authorized_tools=None) -> set:
     return _registered_tools()
 
 
-def validate_plan(plan, run: dict = None, authorized_tools: set = None,
-                  authorized_resource_ids: set = None) -> list:
-    """计划服务端校验（方案 §6.3）：返回错误列表，空=通过。
-
-    - DAG 无环/依赖可满足（Plan 模型已校验，此处复检工具存在性）；
-    - 工具 ∈ 用户权限∩任务范围∩套件∩Agent 白名单；
-    - resource_ids ⊆ 受权资源（用户选择 ∪ 受权查询结果）；
-    - commit 步骤必须 approval_required=True；
-    - 预算分配总和不超 run 预算。
-
-    plan 可为 Plan 或 dict（路由层传 dict）；authorized_* 缺省时
-    从 run 推导（用户/任务工具集与受权资源）。
-    """
-    errors = []
-    run = run or {}
-    if isinstance(plan, dict):
-        try:
-            plan = Plan.model_validate(plan)
-        except Exception as e:
-            return [f"计划结构不合规：{str(e)[:200]}"]
-    if authorized_tools is None:
-        authorized_tools = _user_task_tools(run)
-    if authorized_resource_ids is None:
-        authorized_resource_ids = _authorized_resources(run)
-    from .tools_robust import authorize
-    registered = _registered_tools()
-    suite_tools = _suite_tools(run)
-    budget = _budget(run)
-    alloc_credits = alloc_steps = alloc_tools = 0.0
-    for step in plan.steps:
-        inter = authorize(user_tools=set(authorized_tools),
-                          suite_tools=suite_tools,
-                          agent_tools=_agent_whitelist(step.agent_role))
-        for tool in step.allowed_tools:
-            if tool not in registered:
-                errors.append(f"步骤 {step.step_id} 引用未注册工具 {tool}")
-            elif inter is not None and tool not in inter:
-                errors.append(
-                    f"步骤 {step.step_id} 工具 {tool} 不在授权交集内"
-                    f"（角色 {step.agent_role}）")
-        for rid in step.resource_ids:
-            if str(rid) not in {str(x) for x in authorized_resource_ids}:
-                errors.append(
-                    f"步骤 {step.step_id} 资源 {rid} 未受权"
-                    "（不在用户选择/受权查询结果内，疑似编造）")
-        if step.side_effect == SideEffect.commit and not step.approval_required:
-            errors.append(f"步骤 {step.step_id} 为 commit 副作用但未声明审批")
-        alloc = step.budget_allocation or {}
-        alloc_credits += float(alloc.get("credits") or 0)
-        alloc_steps += float(alloc.get("steps") or 0)
-        alloc_tools += float(alloc.get("tool_calls") or 0)
-    if alloc_credits > budget.max_credits:
-        errors.append(f"计划 credits 分配 {alloc_credits} 超预算 {budget.max_credits}")
-    if alloc_steps > budget.max_steps:
-        errors.append(f"计划步数分配 {alloc_steps} 超预算 {budget.max_steps}")
-    if alloc_tools > budget.max_tool_calls:
-        errors.append(f"计划工具调用分配 {alloc_tools} 超预算 {budget.max_tool_calls}")
-    if not plan.steps:
-        errors.append("计划无步骤")
-    return errors
+# 批 7 D15 前置：计划校验唯一实现已抽到 agents/plan_validation.py，
+# Supervisor 与图代码共用同一份；此处导入并 re-export，既有
+# `agent_supervisor.validate_plan` 导入路径不变。
+from .agents.plan_validation import validate_plan  # noqa: F401,E402
 
 
 # ---------------------------------------------------------------- 计划构建
@@ -2358,20 +2302,17 @@ class _Ctx:
         self.store.save_checkpoint(self.run_id, "step_done", payload)
 
     def _check_control(self):
-        # 以本运行绑定的 store 为准（真实 store 与测试替身同口径）；
-        # agent_controls.check_control 的终态语义在此等价实现，避免
-        # 跨 store 读取导致误判。取消令牌为内存快路径，store 标志兜底。
-        if self.cancel_token.is_cancelled():
+        # D6：统一取消查询（agent_cancel.control_state）——令牌优先、
+        # store 标志镜像兜底；以本运行绑定的 store 为准（真实 store
+        # 与测试替身同口径），并把命中的取消同步回本运行令牌。
+        from . import agent_cancel
+        state = agent_cancel.control_state(
+            self.run_id, store=self.store, token=self.cancel_token)
+        if state == "cancel":
+            if not self.cancel_token.is_cancelled():
+                self.cancel_token.cancel("cancel_requested")
             raise _CancelRequested()
-        if self.store.is_cancel_requested(self.run_id):
-            self.cancel_token.cancel("cancel_requested")
-            raise _CancelRequested()
-        run = self.store.get_run(self.run_id) or {}
-        if _status(run) in (RunStatus.cancelling, RunStatus.cancelled):
-            raise _CancelRequested()
-        if self.store.is_pause_requested(self.run_id):
-            raise _PauseRequested()
-        if _status(run) in (RunStatus.pausing, RunStatus.paused):
+        if state == "pause":
             raise _PauseRequested()
 
     def _reserve(self, credits=0.0, steps=0, tool_calls=0):
@@ -4414,6 +4355,38 @@ def _raise_clarification(run_id, clarifications, *, missing_items=None,
         "touchpoint": {"type": "clarification", "required": False,
                        "one_click": True, "label": "已自动填充"},
         "execution_mode": payload["execution_mode"]})
+    # D9：往返计数已达上限且本次仍缺项（missing_items 非空或
+    # auto_action 本为降级）→ 不再按假设续跑，改降级收尾并落
+    # input.gave_up 事件（事件契约增补见 batch7 spec.md）。
+    try:
+        from . import agent_approvals as _appr
+        _rounds = _appr.waiting_input_rounds(run_id)
+        _max = _appr.waiting_input_max_rounds()
+    except Exception:
+        _rounds, _max = 0, 3
+    if _rounds >= _max and (missing_items or
+                            payload["auto_action"] == "conclude_insufficient"):
+        _emit(run_id, "input.gave_up", {
+            "rounds": _rounds, "max_rounds": _max,
+            "missing_items": [str(m.get("item") or m) if isinstance(m, dict)
+                              else str(m) for m in (missing_items or [])],
+            "clarifications": [str(c) for c in (clarifications or [])],
+            "action": "conclude_insufficient",
+            "assumption": payload.get("default_assumption") or "",
+            "note": "追问达上限仍缺项，按缺失项降级收尾（明示假设），不再挂起"})
+        merged = dict(checkpoint)
+        merged.update({
+            "completed_steps": completed,
+            "step_cache": step_cache if step_cache is not None
+            else (checkpoint.get("step_cache") or {}),
+            "pending_action": checkpoint.get("pending_action"),
+            "needs_input": None,
+            "pending_question": payload,
+            "input_gave_up": {"rounds": _rounds, "max_rounds": _max},
+        })
+        store.save_checkpoint(run_id, "step_done", merged)
+        return {"action": "conclude_insufficient", "payload": payload,
+                "plan": plan, "gave_up": True}
     merged = dict(checkpoint)
     merged.update({
         "completed_steps": completed,
@@ -4587,6 +4560,18 @@ def handle_clarification_timeout(run_id, now=None) -> dict:
     run = store.get_run(run_id)
     if run is None or _status(run) != RunStatus.waiting_input:
         return {"handled": False, "reason": "not_waiting_input"}
+    # D9 优先级（计数 > 超时）：新口径运行（已有 input_reply 计数
+    # 记录）计数未达上限时，看门狗不许仅凭超时按默认假设推进；
+    # 存量遗留运行（零计数记录）仍按旧超时口径即时收尾。
+    try:
+        from . import agent_approvals as _appr
+        _rounds = _appr.waiting_input_rounds(run_id)
+        if 0 < _rounds < _appr.waiting_input_max_rounds():
+            return {"handled": False,
+                    "reason": "waiting_input_rounds_below_max",
+                    "rounds": _rounds}
+    except Exception:
+        pass
     checkpoint = _load_checkpoint(store, run_id)
     plan_data = _as_dict(run.get("plan") or run.get("plan_json"))
     plan = None
