@@ -4,7 +4,8 @@
 // 任何业务动作。接口 /api/admin/agent-resilience/* 由协调者集成线1-3
 // 后定版；接口未就绪（404）或无样本时诚实空状态，不造假数字。
 // 指标口径与路线引擎设计见 docs/agent-resilience.md。
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight, Gauge, History, Plus, RefreshCw, Route, Save,
   ShieldCheck, Trash2, TriangleAlert,
@@ -28,35 +29,8 @@ import {
   type RouteSwitchDetailResp, type RouteSwitchItem, type RouteSwitchListResp,
 } from '../../api';
 
-type LoadState<T> = {
-  data: T | null; loading: boolean; error: string; notReady: boolean;
-  reload: () => Promise<void>;
-};
-
-function useResilienceLoader<T>(load: () => Promise<T>, fallback: string): LoadState<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [notReady, setNotReady] = useState(false);
-  const reload = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    setNotReady(false);
-    try {
-      setData(await load());
-    } catch (err) {
-      // 404 = 韧性接口尚未上线（协调者集成中），诚实空状态而非报错。
-      if (err instanceof ApiError && err.status === 404) setNotReady(true);
-      else setError(friendlyError(err, fallback));
-    } finally {
-      setLoading(false);
-    }
-    // load 由调用方以 useCallback 稳定化
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => { void reload(); }, [reload]);
-  return { data, loading, error, notReady, reload };
-}
+// 批 6：原自研 useResilienceLoader 已退场；三个 Tab 一律直用 useQuery。
+// 404 = 韧性接口尚未上线，在各 queryFn 内承接为 notReady 诚实空态而非报错（原口径）。
 
 function NotReadyState({ what }: { what: string }) {
   return (
@@ -95,8 +69,23 @@ function outcomeBadge(outcome: string) {
 
 // ------------------------------------------------------------ 指标
 function MetricsTab() {
-  const m = useResilienceLoader<ResilienceMetrics>(
-    useCallback(() => agentAdminApi.resilienceMetrics(), []), '韧性指标加载失败');
+  const mQuery = useQuery({
+    queryKey: ['admin', 'resilience-metrics'],
+    queryFn: async (): Promise<{ data: ResilienceMetrics | null; notReady: boolean }> => {
+      try { return { data: await agentAdminApi.resilienceMetrics(), notReady: false }; }
+      catch (err) {
+        if (err instanceof ApiError && err.status === 404) return { data: null, notReady: true };
+        throw err;
+      }
+    },
+  });
+  const m = {
+    data: mQuery.data?.data ?? null,
+    loading: mQuery.isPending,
+    error: mQuery.error ? friendlyError(mQuery.error, '韧性指标加载失败') : '',
+    notReady: mQuery.data?.notReady ?? false,
+    reload: async () => { await mQuery.refetch(); },
+  };
 
   if (m.loading && !m.data) return <LoadingState label="正在加载韧性指标…" variant="table" />;
   if (m.notReady) return <NotReadyState what="韧性指标" />;
@@ -219,8 +208,23 @@ function linesOf(text: string): string[] {
 }
 
 function PolicyTab() {
-  const gov = useResilienceLoader<ResiliencePolicyResp>(
-    useCallback(() => agentAdminApi.resiliencePolicy(), []), '路线策略加载失败');
+  const govQuery = useQuery({
+    queryKey: ['admin', 'resilience-policy'],
+    queryFn: async (): Promise<{ data: ResiliencePolicyResp | null; notReady: boolean }> => {
+      try { return { data: await agentAdminApi.resiliencePolicy(), notReady: false }; }
+      catch (err) {
+        if (err instanceof ApiError && err.status === 404) return { data: null, notReady: true };
+        throw err;
+      }
+    },
+  });
+  const gov = {
+    data: govQuery.data?.data ?? null,
+    loading: govQuery.isPending,
+    error: govQuery.error ? friendlyError(govQuery.error, '路线策略加载失败') : '',
+    notReady: govQuery.data?.notReady ?? false,
+    reload: async () => { await govQuery.refetch(); },
+  };
   const [value, setValue] = useState<RoutePolicyValue>(CONTRACT_DEFAULT_POLICY);
   const [sourceText, setSourceText] = useState('');
   const [weightRows, setWeightRows] = useState<{ key: string; weight: string }[]>([]);
@@ -387,21 +391,50 @@ function AuditTab() {
   const [q, setQ] = useState('');
   const [detail, setDetail] = useState<RouteSwitchItem | null>(null);
   const [detailNote, setDetailNote] = useState('');
-  const list = useResilienceLoader<RouteSwitchListResp>(
-    useCallback(() => agentAdminApi.resilienceSwitches({ page, pageSize: 20, q }), [page, q]),
-    '绕路审计加载失败');
+  const listQuery = useQuery({
+    queryKey: ['admin', 'resilience-switches', page, q],
+    queryFn: async (): Promise<{ data: RouteSwitchListResp | null; notReady: boolean }> => {
+      try { return { data: await agentAdminApi.resilienceSwitches({ page, pageSize: 20, q }), notReady: false }; }
+      catch (err) {
+        if (err instanceof ApiError && err.status === 404) return { data: null, notReady: true };
+        throw err;
+      }
+    },
+  });
+  const list = {
+    data: listQuery.data?.data ?? null,
+    loading: listQuery.isPending,
+    error: listQuery.error ? friendlyError(listQuery.error, '绕路审计加载失败') : '',
+    notReady: listQuery.data?.notReady ?? false,
+    reload: async () => { await listQuery.refetch(); },
+  };
+
+  // 批 6：决策详情改 query（key 带 switch_id）；详情接口不可用时在 queryFn 内
+  // 回退列表行同源字段呈现（不编造），与原 catch 口径一致。
+  const [detailItem, setDetailItem] = useState<RouteSwitchItem | null>(null);
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'resilience-switch-detail', detailItem?.switch_id ?? ''],
+    queryFn: async (): Promise<{ item: RouteSwitchItem; note: string }> => {
+      const clicked = detailItem as RouteSwitchItem;
+      try {
+        const d: RouteSwitchDetailResp = await agentAdminApi.resilienceSwitchDetail(clicked.switch_id);
+        return { item: d.item, note: d.note };
+      } catch {
+        return { item: clicked, note: '详情接口暂不可用，以下为列表行同源字段。' };
+      }
+    },
+    enabled: detailItem != null,
+  });
+  const detailData = detailQuery.data;
+  useEffect(() => {
+    if (detailData) { setDetail(detailData.item); setDetailNote(detailData.note); }
+  }, [detailData]);
 
   const openDetail = async (item: RouteSwitchItem) => {
     setDetail(item);
     setDetailNote('');
-    try {
-      const d: RouteSwitchDetailResp = await agentAdminApi.resilienceSwitchDetail(item.switch_id);
-      setDetail(d.item);
-      setDetailNote(d.note);
-    } catch {
-      // 详情接口不可用时用列表行数据呈现（同源字段，不编造）。
-      setDetailNote('详情接口暂不可用，以下为列表行同源字段。');
-    }
+    if (detailItem?.switch_id === item.switch_id) { await detailQuery.refetch(); return; }
+    setDetailItem(item);
   };
 
   if (list.loading && !list.data) return <LoadingState label="正在加载绕路审计…" variant="table" />;

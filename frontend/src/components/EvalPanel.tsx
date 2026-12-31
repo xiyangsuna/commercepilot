@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { CheckCircle2, RefreshCw, TriangleAlert } from 'lucide-react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -13,27 +14,22 @@ import GateMetricsPanel from './governance/GateMetricsPanel';
 
 const SUITE_COLORS: Record<string, string> = { hotspot: '#175cd3', selection: '#027a48', support: '#b54708', analysis: '#7a5af8' };
 
+const EMPTY_TRENDS: EvalTrendPoint[] = [];
+
+async function fetchEvalPanel(): Promise<{ report: EvalReport; trends: EvalTrendPoint[] }> {
+  const [report, trends] = await Promise.all([api.evalReport(), api.evalTrends()]);
+  return { report, trends };
+}
+
 export default function EvalPanel() {
-  const [report, setReport] = useState<EvalReport | null>(null);
-  const [trends, setTrends] = useState<EvalTrendPoint[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const evalQuery = useQuery({ queryKey: ['eval', 'report'], queryFn: fetchEvalPanel });
+  const report: EvalReport | null = evalQuery.data?.report ?? null;
+  const trends = evalQuery.data?.trends ?? EMPTY_TRENDS;
+  const loading = evalQuery.isPending;
+  const error = evalQuery.isError ? friendlyError(evalQuery.error, '评估报告加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const [reportResult, trendResult] = await Promise.all([api.evalReport(), api.evalTrends()]);
-      setReport(reportResult);
-      setTrends(trendResult);
-    } catch (err) {
-      setError(friendlyError(err, '评估报告加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['eval'] });
 
   const trendData = useMemo(() => {
     const byTs = new Map<string, Record<string, number | string>>();

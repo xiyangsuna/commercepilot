@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { diffLines } from 'diff';
 import {
   ArrowLeft, GitCompareArrows, History, RefreshCw, RotateCcw,
@@ -125,20 +126,18 @@ function GateView({ gate }: { gate: GateResult }) {
   );
 }
 
+const EMPTY_TYPES: AssetTypeMeta[] = [];
+const EMPTY_ASSETS: AssetItem[] = [];
+const EMPTY_APPROVALS: ApprovalItem[] = [];
+
 export default function VersionCenter() {
-  const [types, setTypes] = useState<AssetTypeMeta[]>([]);
-  const [assets, setAssets] = useState<AssetItem[]>([]);
+  const queryClient = useQueryClient();
   const [typeFilter, setTypeFilter] = useState('all');
   const [query, setQuery] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [tab, setTab] = useState<'assets' | 'approvals'>('assets');
-  const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
-  const [detail, setDetail] = useState<AssetDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailTarget, setDetailTarget] = useState<{ assetType: string; assetId: string } | null>(null);
   const [diffFrom, setDiffFrom] = useState<number | null>(null);
   const [diffTo, setDiffTo] = useState<number | null>(null);
-  const [diff, setDiff] = useState<DiffResult | null>(null);
   const [draftJson, setDraftJson] = useState('');
   const [draftNote, setDraftNote] = useState('');
   const [busy, setBusy] = useState('');
@@ -146,85 +145,80 @@ export default function VersionCenter() {
   const [runId, setRunId] = useState('');
   const [runVersions, setRunVersions] = useState<Record<string, unknown> | null>(null);
 
-  const loadAssets = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
+  const assetsQuery = useQuery({
+    queryKey: ['versioning', 'assets', typeFilter, query],
+    queryFn: async () => {
       const params = new URLSearchParams();
       if (typeFilter !== 'all') params.set('type', typeFilter);
       if (query.trim()) params.set('q', query.trim());
-      const data = await vcFetch<{ items: AssetItem[]; types: AssetTypeMeta[] }>(
+      return vcFetch<{ items: AssetItem[]; types: AssetTypeMeta[] }>(
         `/api/versioning/assets?${params.toString()}`);
-      setAssets(data.items);
-      setTypes(data.types);
-    } catch (err) {
-      setError(friendlyError(err, '版本中心数据加载失败，请稍后重试'));
-    } finally {
-      setLoading(false);
-    }
-  }, [typeFilter, query]);
+    },
+  });
+  const types = assetsQuery.data?.types ?? EMPTY_TYPES;
+  const assets = assetsQuery.data?.items ?? EMPTY_ASSETS;
+  const loading = assetsQuery.isPending;
+  const error = assetsQuery.isError ? friendlyError(assetsQuery.error, '版本中心数据加载失败，请稍后重试') : '';
+  const loadAssets = () => queryClient.invalidateQueries({ queryKey: ['versioning', 'assets'] });
 
-  const loadApprovals = useCallback(async () => {
-    try {
-      const data = await vcFetch<{ items: ApprovalItem[] }>('/api/versioning/approvals?status=pending');
-      setApprovals(data.items);
-    } catch (err) {
-      console.warn('[versioning] approvals load failed:', err);
-    }
-  }, []);
+  // 审批队列拉取失败静默（原 console.warn 口径）：失败时按空队列呈现。
+  const approvalsQuery = useQuery({
+    queryKey: ['versioning', 'approvals', 'pending'],
+    queryFn: () => vcFetch<{ items: ApprovalItem[] }>('/api/versioning/approvals?status=pending'),
+  });
+  const approvals = approvalsQuery.data?.items ?? EMPTY_APPROVALS;
+  const loadApprovals = () => queryClient.invalidateQueries({ queryKey: ['versioning', 'approvals'] });
 
-  useEffect(() => { void loadAssets(); }, [loadAssets]);
-  useEffect(() => { void loadApprovals(); }, [loadApprovals]);
+  const detailQuery = useQuery({
+    queryKey: ['versioning', 'asset', detailTarget?.assetType, detailTarget?.assetId],
+    queryFn: () => vcFetch<AssetDetail>(
+      `/api/versioning/assets/${detailTarget?.assetType}/${encodeURIComponent(detailTarget?.assetId ?? '')}`),
+    enabled: detailTarget != null,
+    placeholderData: keepPreviousData,
+  });
+  const detail: AssetDetail | null = detailQuery.data ?? null;
+  const detailLoading = detailTarget != null && detailQuery.isFetching;
+  useEffect(() => {
+    if (detailQuery.isError) toast.error(friendlyError(detailQuery.error, '资产详情加载失败'));
+  }, [detailQuery.isError, detailQuery.error]);
 
-  const openDetail = useCallback(async (assetType: string, assetId: string) => {
-    setDetailLoading(true);
-    setDiff(null);
+  // 详情数据到达后回填草稿与默认对比版本（与原 openDetail 成功分支一致）。
+  useEffect(() => {
+    const data = detailQuery.data;
+    if (!data) return;
+    setDraftJson(JSON.stringify(data.current?.content ?? data.source_content ?? {}, null, 2));
+    setDraftNote('');
+    const versions = data.versions.map((v) => v.version);
+    setDiffFrom(versions.length > 1 ? versions[1] : versions[0] ?? null);
+    setDiffTo(versions[0] ?? null);
+  }, [detailQuery.data]);
+
+  const openDetail = (assetType: string, assetId: string) => {
     setGateResult(null);
-    try {
-      const data = await vcFetch<AssetDetail>(
-        `/api/versioning/assets/${assetType}/${encodeURIComponent(assetId)}`);
-      setDetail(data);
-      setDraftJson(JSON.stringify(data.current?.content ?? data.source_content ?? {}, null, 2));
-      setDraftNote('');
-      const versions = data.versions.map((v) => v.version);
-      setDiffFrom(versions.length > 1 ? versions[1] : versions[0] ?? null);
-      setDiffTo(versions[0] ?? null);
-    } catch (err) {
-      toast.error(friendlyError(err, '资产详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
-  }, []);
+    setDetailTarget({ assetType, assetId });
+  };
 
-  const refreshDetail = useCallback(async () => {
+  const refreshDetail = async () => {
     if (!detail) return;
-    await openDetail(detail.asset_type, detail.asset_id);
-    await loadAssets();
-    await loadApprovals();
-  }, [detail, openDetail, loadAssets, loadApprovals]);
+    await queryClient.invalidateQueries({ queryKey: ['versioning'] });
+  };
 
-  const runDiff = useCallback(async () => {
-    if (!detail || diffFrom === null || diffTo === null) return;
-    setBusy('diff');
-    try {
+  const diffQuery = useQuery({
+    queryKey: ['versioning', 'diff', detail?.asset_type, detail?.asset_id, diffFrom, diffTo],
+    queryFn: async () => {
       const params = new URLSearchParams({
-        asset_type: detail.asset_type, asset_id: detail.asset_id,
+        asset_type: detail?.asset_type ?? '', asset_id: detail?.asset_id ?? '',
         from_version: String(diffFrom), to_version: String(diffTo),
       });
-      setDiff(await vcFetch<DiffResult>(`/api/versioning/diff?${params.toString()}`));
-    } catch (err) {
-      toast.error(friendlyError(err, '版本对比失败'));
-    } finally {
-      setBusy('');
-    }
-  }, [detail, diffFrom, diffTo]);
-
+      return vcFetch<DiffResult>(`/api/versioning/diff?${params.toString()}`);
+    },
+    enabled: !!detail && diffFrom !== null && diffTo !== null && diffFrom !== diffTo,
+  });
+  const diff: DiffResult | null = diffQuery.data ?? null;
+  const runDiff = () => queryClient.invalidateQueries({ queryKey: ['versioning', 'diff'] });
   useEffect(() => {
-    if (detail && diffFrom !== null && diffTo !== null && diffFrom !== diffTo) {
-      void runDiff();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detail?.asset_id, diffFrom, diffTo]);
+    if (diffQuery.isError) toast.error(friendlyError(diffQuery.error, '版本对比失败'));
+  }, [diffQuery.isError, diffQuery.error]);
 
   const createDraft = async () => {
     if (!detail) return;
@@ -474,7 +468,7 @@ export default function VersionCenter() {
 
       {tab === 'assets' && detail && (
         <div className="mt-4 space-y-4">
-          <Button variant="outline" size="sm" onClick={() => setDetail(null)}>
+          <Button variant="outline" size="sm" onClick={() => setDetailTarget(null)}>
             <ArrowLeft className="mr-1 h-4 w-4" /> 返回资产总览
           </Button>
           {detailLoading ? <LoadingState label="正在加载资产详情…" /> : (
@@ -561,7 +555,7 @@ export default function VersionCenter() {
                 title={diff ? `版本对比 v${diff.from_version} → v${diff.to_version}` : '版本对比'}
                 description="字段级差异逐项列示，文本字段带行级高亮（jsdiff 渲染）"
                 extra={(
-                  <Button size="sm" variant="outline" disabled={busy === 'diff'} onClick={() => void runDiff()}>
+                  <Button size="sm" variant="outline" disabled={diffQuery.isFetching} onClick={() => void runDiff()}>
                     <GitCompareArrows className="mr-1 h-4 w-4" /> 重新对比
                   </Button>
                 )}

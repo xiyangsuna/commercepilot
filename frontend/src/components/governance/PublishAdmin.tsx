@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, ExternalLink, Globe } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,8 @@ import { API_BASE } from '../../api';
 import { friendlyError, govApi, withConfirm, type PublicationItem } from '../../api';
 import GateMetricsPanel from './GateMetricsPanel';
 
+const EMPTY_ITEMS: PublicationItem[] = [];
+
 const KIND_OPTIONS = [
   { value: 'daily_report', label: '经营日报' },
   { value: 'selection', label: '选品结论页' },
@@ -17,30 +20,23 @@ const KIND_OPTIONS = [
 
 /** 网页发布管理：站内真实内容一键发布为可分享链接（脱敏）。 */
 export default function PublishAdmin() {
-  const [items, setItems] = useState<PublicationItem[]>([]);
-  const [note, setNote] = useState('');
   const [kind, setKind] = useState('daily_report');
   const [title, setTitle] = useState('');
   const [days, setDays] = useState('30');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [publishing, setPublishing] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await govApi.publishList();
-      setItems(result.items);
-      setNote(result.note);
-    } catch (err) {
-      setError(friendlyError(err, '发布列表加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // 批 6：拉取改 react-query。
+  const queryClient = useQueryClient();
+  const publishQuery = useQuery({ queryKey: ['governance', 'publish-list'], queryFn: () => govApi.publishList() });
+  const items: PublicationItem[] = publishQuery.data?.items ?? EMPTY_ITEMS;
+  const note = publishQuery.data?.note ?? '';
+  const loading = publishQuery.isPending;
+  const error = publishQuery.error ? friendlyError(publishQuery.error, '发布列表加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'publish-list'] }),
+    [queryClient],
+  );
 
   const publish = async () => {
     setPublishing(true);

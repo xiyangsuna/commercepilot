@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { api } from '../../api';
 import type { AttributionAggregate, AttributionCandidate, AttributionDetail, AttributionItem } from '../../api';
@@ -46,47 +47,60 @@ function signalText(_key: string, value: unknown): string {
   return String(value);
 }
 
+const EMPTY_CANDIDATES: AttributionCandidate[] = [];
+
 export function AttributionPanel() {
-  const [agg, setAgg] = useState<AttributionAggregate | null>(null);
-  const [loading, setLoading] = useState(false);
   const [category, setCategory] = useState('');
-  const [detail, setDetail] = useState<AttributionDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [candidates, setCandidates] = useState<AttributionCandidate[]>([]);
-  const [candidateTotal, setCandidateTotal] = useState(0);
   const [genBusy, setGenBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
-  const load = useCallback(async (cat: string) => {
-    setLoading(true);
-    try {
+  // 批 6：拉取改 react-query（聚合 key 带分类参数；原口径：接口失败保留上次数据、
+  // 页面不抛原始异常——query 失败时 data 保持上次缓存值，呈现不变）。
+  const queryClient = useQueryClient();
+  const attrQuery = useQuery({
+    queryKey: ['admin', 'attribution', category],
+    queryFn: async () => {
       const [a, c] = await Promise.all([
-        api.attributionAggregate(50, cat),
+        api.attributionAggregate(50, category),
         api.attributionCandidates(20),
       ]);
-      setAgg(a);
-      setCandidates(c.items);
-      setCandidateTotal(c.total);
-    } catch {
-      // 接口失败保留上次数据，页面不抛原始异常。
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      return { agg: a, candidates: c.items, candidateTotal: c.total };
+    },
+  });
+  const agg: AttributionAggregate | null = attrQuery.data?.agg ?? null;
+  const candidates: AttributionCandidate[] = attrQuery.data?.candidates ?? EMPTY_CANDIDATES;
+  const candidateTotal = attrQuery.data?.candidateTotal ?? 0;
+  const loading = attrQuery.isFetching;
 
+  const load = useCallback(
+    (_cat: string) => queryClient.invalidateQueries({ queryKey: ['admin', 'attribution'] }),
+    [queryClient],
+  );
+
+  // 归因详情：点击后启用的 query（key 带 run_id）；失败在 queryFn 内承接为 failed 标记 → 友好提示。
+  const [detailRunId, setDetailRunId] = useState('');
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'attribution-detail', detailRunId],
+    queryFn: async (): Promise<{ detail: AttributionDetail | null; failed: boolean }> => {
+      try {
+        return { detail: await api.attributionDetail(detailRunId), failed: false };
+      } catch {
+        return { detail: null, failed: true };
+      }
+    },
+    enabled: Boolean(detailRunId),
+  });
+  const [detail, setDetail] = useState<AttributionDetail | null>(null);
+  const detailLoading = Boolean(detailRunId) && detailQuery.isFetching;
   useEffect(() => {
-    void load('');
-  }, [load]);
+    if (!detailQuery.data) return;
+    if (detailQuery.data.failed) setNotice('归因详情加载失败，请稍后重试。');
+    else setDetail(detailQuery.data.detail);
+  }, [detailQuery.data]);
 
   const openDetail = async (runId: string) => {
-    setDetailLoading(true);
-    try {
-      setDetail(await api.attributionDetail(runId));
-    } catch {
-      setNotice('归因详情加载失败，请稍后重试。');
-    } finally {
-      setDetailLoading(false);
-    }
+    if (runId === detailRunId) { await detailQuery.refetch(); return; }
+    setDetailRunId(runId);
   };
 
   const generate = async (runIds?: string[]) => {

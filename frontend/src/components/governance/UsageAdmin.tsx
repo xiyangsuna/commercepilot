@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Save } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,8 @@ import { DataTable, EmptyState, ErrorState, FormField, LoadingState, MetricCard,
 import { downloadCsv, friendlyError, govApi, withConfirm, type QuotaItem, type UsageAgg } from '../../api';
 
 type UsageResp = Awaited<ReturnType<typeof govApi.usage>>;
+
+const EMPTY_QUOTAS: QuotaItem[] = [];
 
 function aggColumns(key: string, label: string) {
   return [
@@ -21,34 +24,32 @@ function aggColumns(key: string, label: string) {
 /** 订阅与用量：计量归集、配额与超限策略、报表导出。 */
 export default function UsageAdmin() {
   const [period, setPeriod] = useState('month');
-  const [usage, setUsage] = useState<UsageResp | null>(null);
-  const [quotas, setQuotas] = useState<QuotaItem[]>([]);
-  const [quotaNote, setQuotaNote] = useState('');
   const [scopeType, setScopeType] = useState('user');
   const [scopeId, setScopeId] = useState('');
   const [monthlyCalls, setMonthlyCalls] = useState('');
   const [monthlyTokens, setMonthlyTokens] = useState('');
   const [monthlyCost, setMonthlyCost] = useState('');
   const [overAction, setOverAction] = useState('warn');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
+  // 批 6：拉取改 react-query（key 带周期参数；用量与配额合并一条 queryFn，与原 load 的 Promise.all 同口径）。
+  const queryClient = useQueryClient();
+  const usageQuery = useQuery({
+    queryKey: ['governance', 'usage', period],
+    queryFn: async () => {
       const [u, q] = await Promise.all([govApi.usage(period), govApi.quotas()]);
-      setUsage(u);
-      setQuotas(q.items);
-      setQuotaNote(q.note);
-    } catch (err) {
-      setError(friendlyError(err, '用量数据加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [period]);
+      return { usage: u, quotasResp: q };
+    },
+  });
+  const usage: UsageResp | null = usageQuery.data?.usage ?? null;
+  const quotas: QuotaItem[] = usageQuery.data?.quotasResp.items ?? EMPTY_QUOTAS;
+  const quotaNote = usageQuery.data?.quotasResp.note ?? '';
+  const loading = usageQuery.isPending;
+  const error = usageQuery.error ? friendlyError(usageQuery.error, '用量数据加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'usage'] }),
+    [queryClient],
+  );
 
   const saveQuota = async () => {
     try {

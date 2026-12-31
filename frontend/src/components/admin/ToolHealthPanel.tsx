@@ -3,7 +3,8 @@
 // 数据：GET /api/admin/tool-health（每工具状态/最近冒烟/成功率带分母/连续失败/
 // 平均延迟/最近错误/替代工具）；操作：POST /api/admin/tool-health/smoke/run
 // （单工具/全量立即冒烟，写工具默认不真执行）。无样本诚实空状态，不伪装 0%。
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { HeartPulse, Play, RefreshCw } from 'lucide-react';
 import { ApiError, friendlyError } from '../../api';
 import { Badge } from '@/components/ui/badge';
@@ -52,31 +53,35 @@ function healthBadge(health: string) {
 }
 
 export function ToolHealthPanel() {
-  const [data, setData] = useState<ToolHealthResp | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [notReady, setNotReady] = useState(false);
   const [q, setQ] = useState('');
   const [healthFilter, setHealthFilter] = useState('all');
   const [running, setRunning] = useState('');
   const [lastReport, setLastReport] = useState<ToolSmokeReport | null>(null);
   const [expanded, setExpanded] = useState<string>('');
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    setNotReady(false);
-    try {
-      setData(await agentAdminApi.toolHealth(50));
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 404) setNotReady(true);
-      else setError(friendlyError(err, '工具健康加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // 批 6：拉取改 react-query。原口径：接口 404 → 「尚未上线」诚实空态（非错误态），
+  // 在 queryFn 内承接为 notReady 标记；其余失败走友好错误态。
+  const queryClient = useQueryClient();
+  const healthQuery = useQuery({
+    queryKey: ['admin', 'tool-health', 50],
+    queryFn: async (): Promise<{ resp: ToolHealthResp | null; notReady: boolean }> => {
+      try {
+        return { resp: await agentAdminApi.toolHealth(50), notReady: false };
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return { resp: null, notReady: true };
+        throw err;
+      }
+    },
+  });
+  const data: ToolHealthResp | null = healthQuery.data?.resp ?? null;
+  const notReady = healthQuery.data?.notReady ?? false;
+  const loading = healthQuery.isPending;
+  const error = healthQuery.error ? friendlyError(healthQuery.error, '工具健康加载失败') : '';
 
-  useEffect(() => { void reload(); }, [reload]);
+  const reload = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'tool-health'] }),
+    [queryClient],
+  );
 
   const runSmoke = async (tools?: string[]) => {
     const key = tools?.length ? tools[0] : 'all';

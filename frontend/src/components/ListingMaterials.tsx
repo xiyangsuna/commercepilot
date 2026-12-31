@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Download, FileText, Gauge, Image as ImageIcon, Layers, ListChecks, PackagePlus, Save, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react';
 import { api, friendlyError } from '../api';
 import { listingFetch } from '../api';
@@ -46,8 +47,19 @@ const commas = (text: string) => text.split(/[,，、\n]/).map((item) => item.tr
 /** 深优化端点调用封装：相对 API 基址路径 + cookie 凭据（api.ts 补齐前组件内使用）。 */
 
 export default function ListingMaterials({ initialCategory, candidate, onMaterialChange, onPrefillToProducts }: { initialCategory: string; candidate?: ListingCandidateSeed | null; onMaterialChange?: (info: { materialId: string; status: string } | null) => void; onPrefillToProducts?: () => void }) {
-  const [llmStatus, setLlmStatus] = useState<LlmStatus | null>(null);
-  const [llmStatusNote, setLlmStatusNote] = useState('');
+  // 批 6：LLM 状态挂载拉取迁 useQuery（admin 才发请求，口径见下方 note 派生）。
+  const isAdmin = loadSession()?.user.role === 'admin';
+  const llmStatusQuery = useQuery({
+    queryKey: ['listing', 'llm-status'],
+    queryFn: () => api.llmStatus(),
+    enabled: isAdmin,
+  });
+  const llmStatus: LlmStatus | null = llmStatusQuery.data ?? null;
+  const llmStatusNote = !isAdmin
+    ? 'LLM 状态接口仅管理员可见；生成结果会如实标注是否需配置 LLM。'
+    : llmStatusQuery.isError
+      ? 'LLM 状态未取到，生成结果会如实标注模式。'
+      : '';
   const [productName, setProductName] = useState(candidate?.name ?? initialCategory);
   const [category, setCategory] = useState(candidate?.category ?? initialCategory);
   const [materialText, setMaterialText] = useState('');
@@ -84,19 +96,6 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
   const [shipFrom, setShipFrom] = useState('');
   const [channels, setChannels] = useState<Record<string, string>>({ taobao: 'ready' });
   const [prefilledAt, setPrefilledAt] = useState('');
-
-  useEffect(() => {
-    // /api/llm/status 为 admin-only：operator 不发请求，生成结果本身会标注模式。
-    if (loadSession()?.user.role !== 'admin') {
-      setLlmStatusNote('LLM 状态接口仅管理员可见；生成结果会如实标注是否需配置 LLM。');
-      return;
-    }
-    let cancelled = false;
-    void api.llmStatus()
-      .then((status) => { if (!cancelled) setLlmStatus(status); })
-      .catch(() => { if (!cancelled) setLlmStatusNote('LLM 状态未取到，生成结果会如实标注模式。'); });
-    return () => { cancelled = true; };
-  }, []);
 
   useEffect(() => {
     setProductName(candidate?.name ?? initialCategory);

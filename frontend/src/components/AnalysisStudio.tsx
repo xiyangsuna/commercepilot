@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { CheckCircle2, ChevronDown, ChevronUp, Circle, ExternalLink, FlaskConical, Loader2, Play, Plus, RefreshCw, Search, ShoppingCart, Trash2, XCircle } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -26,6 +27,8 @@ import {
   type ChainSubQuestion, type ChainUnderstanding, type DeepTemplate, type EvidenceChain, type SensitivityChart,
 } from './analysisStudioModel';
 import { AgentStrip, DetailValue, EvidenceChainGraph, confidenceLabel, polishConclusion } from './AnalysisStudioParts';
+const EMPTY_CHAIN_HISTORY: ChainRunSummary[] = [];
+
 export default function AnalysisStudio({
   market,
   seed,
@@ -48,9 +51,18 @@ export default function AnalysisStudio({
   const [followup, setFollowup] = useState('');
   const [followupError, setFollowupError] = useState('');
   const [busy, setBusy] = useState('');
-  // 深度分析增强状态
-  const [templates, setTemplates] = useState<DeepTemplate[]>(FALLBACK_TEMPLATES);
-  const [templateSource, setTemplateSource] = useState<'server' | 'fallback'>('fallback');
+  // 深度分析增强状态。批 6：模板库挂载拉取迁 useQuery，失败/为空回退内置模板并明示来源。
+  const templatesQuery = useQuery({
+    queryKey: ['analysis', 'deep-templates'],
+    queryFn: async () => {
+      const resp = await analysisRawFetch('/api/analysis/deep/templates');
+      if (!resp.ok) throw new Error(statusFriendlyMessage(resp.status));
+      const data = (await resp.json()) as { templates: DeepTemplate[] };
+      return data.templates?.length ? data.templates : null;
+    },
+  });
+  const templates = templatesQuery.data ?? FALLBACK_TEMPLATES;
+  const templateSource: 'server' | 'fallback' = templatesQuery.data ? 'server' : 'fallback';
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
   const [templateKeyword, setTemplateKeyword] = useState('');
   const [appliedTemplate, setAppliedTemplate] = useState<AppliedTemplate | null>(null);
@@ -73,9 +85,7 @@ export default function AnalysisStudio({
   const [chainError, setChainError] = useState('');
   const [expandedEv, setExpandedEv] = useState<Record<string, boolean>>({});
   const [highlightEv, setHighlightEv] = useState('');
-  const [chainHistory, setChainHistory] = useState<ChainRunSummary[]>([]);
   const [nowTick, setNowTick] = useState(Date.now());
-  const chainPollRef = useRef<number | null>(null);
   const chainRunning = Boolean(chainRunId) && (!chainRun || ['running', 'pending'].includes(chainRun.status));
 
   // 自主循环（deep2-loop）状态：与六阶段链条并行可选的推理路径
@@ -107,33 +117,30 @@ export default function AnalysisStudio({
   }, [question, chainBudget]);
 
   // deep2-dynamic：SSE loop.round 到达时立即拉取最新轮次（轮询兜底保留）。
-  const loopPollRef = useRef<(() => Promise<void>) | null>(null);
-  useLiveEvent('loop.round', () => { void loopPollRef.current?.(); });
+  useLiveEvent('loop.round', () => { void loopRunQuery.refetch(); });
 
-  // 循环轮询：以服务端轮次状态为准
+  // 批 6：循环真实轮询迁 useQuery（refetchInterval 1.5s 与原值一致，终态自动停）；
+  // 数据同步回 loopRun 状态，终态副作用（清 runId + toast/错误）与原轮询一致。
+  const loopRunQuery = useQuery({
+    queryKey: ['analysis', 'loop-run', loopRunId],
+    queryFn: () => loopFetch<LoopRunData>(`/api/loop/runs/${encodeURIComponent(loopRunId)}`),
+    enabled: Boolean(loopRunId),
+    refetchInterval: (query) => (query.state.data && query.state.data.status !== 'running' ? false : 1500),
+  });
   useEffect(() => {
-    if (!loopRunId) return undefined;
-    let cancelled = false;
-    const poll = async () => {
-      try {
-        const run = await loopFetch<LoopRunData>(`/api/loop/runs/${encodeURIComponent(loopRunId)}`);
-        if (cancelled) return;
-        setLoopRun(run);
-        if (run.status !== 'running') {
-          setLoopRunId('');
-          if (run.status === 'completed') toast.success('自主循环已完成');
-          else if (run.status === 'blocked_by_critic') toast.success('自主循环已结束：结论被 Critic 门禁拦截');
-          else setLoopError('自主循环执行失败，可重试');
-        }
-      } catch (err) {
-        if (!cancelled) console.warn('[loop] poll failed:', err);
-      }
-    };
-    loopPollRef.current = poll;
-    void poll();
-    const t = window.setInterval(() => void poll(), 1500);
-    return () => { cancelled = true; loopPollRef.current = null; window.clearInterval(t); };
-  }, [loopRunId]);
+    const run = loopRunQuery.data;
+    if (!run) return;
+    setLoopRun(run);
+    if (run.status !== 'running') {
+      setLoopRunId('');
+      if (run.status === 'completed') toast.success('自主循环已完成');
+      else if (run.status === 'blocked_by_critic') toast.success('自主循环已结束：结论被 Critic 门禁拦截');
+      else setLoopError('自主循环执行失败，可重试');
+    }
+  }, [loopRunQuery.data]);
+  useEffect(() => {
+    if (loopRunQuery.error) console.warn('[loop] poll failed:', loopRunQuery.error);
+  }, [loopRunQuery.error]);
 
   const stopReplay = useCallback(() => {
     if (replayTimer.current) window.clearInterval(replayTimer.current);
@@ -253,12 +260,16 @@ export default function AnalysisStudio({
     }
   }, [chainBudget, market]);
 
+  // 批 6：链条历史挂载拉取迁 useQuery；失败静默（chainHistory 保持空，不打扰主流程，与原口径一致）。
+  const queryClient = useQueryClient();
+  const chainHistoryQuery = useQuery({
+    queryKey: ['analysis', 'chain-history'],
+    queryFn: async () => (await chainFetch<{ runs: ChainRunSummary[] }>('/api/analysis/chain/runs?limit=10')).runs ?? EMPTY_CHAIN_HISTORY,
+  });
+  const chainHistory = chainHistoryQuery.data ?? EMPTY_CHAIN_HISTORY;
   const loadChainHistory = useCallback(async () => {
-    try {
-      const data = await chainFetch<{ runs: ChainRunSummary[] }>('/api/analysis/chain/runs?limit=10');
-      setChainHistory(data.runs ?? []);
-    } catch { /* 历史加载失败不打扰主流程 */ }
-  }, []);
+    await queryClient.invalidateQueries({ queryKey: ['analysis', 'chain-history'] });
+  }, [queryClient]);
 
   const startChainRun = useCallback(async () => {
     if (!editableSubs.length) {
@@ -301,33 +312,29 @@ export default function AnalysisStudio({
     }
   }, []);
 
-  // 真实轮询：以服务端阶段状态为准，禁止假进度
+  // 批 6：真实轮询迁 useQuery（refetchInterval 1.5s 与原值一致，终态自动停，禁止假进度）；
+  // 数据同步回 chainRun 状态，终态副作用（清 runId + 刷新历史 + toast/错误）与原轮询一致。
+  const chainRunQuery = useQuery({
+    queryKey: ['analysis', 'chain-run', chainRunId],
+    queryFn: () => chainFetch<ChainRun>(`/api/analysis/chain/${encodeURIComponent(chainRunId)}`),
+    enabled: Boolean(chainRunId),
+    refetchInterval: (query) => (query.state.data && ['completed', 'failed', 'blocked_by_critic'].includes(query.state.data.status) ? false : 1500),
+  });
   useEffect(() => {
-    if (!chainRunId) return undefined;
-    let cancelled = false;
-    const poll = async () => {
-      try {
-        const run = await chainFetch<ChainRun>(`/api/analysis/chain/${encodeURIComponent(chainRunId)}`);
-        if (cancelled) return;
-        setChainRun(run);
-        if (['completed', 'failed', 'blocked_by_critic'].includes(run.status)) {
-          setChainRunId('');
-          void loadChainHistory();
-          if (run.status === 'completed') toast.success('深度链条已完成');
-          else if (run.status === 'blocked_by_critic') toast.success('深度链条已结束：结论被 Critic 门禁拦截，缺失项见结论区');
-          else setChainError('深度链条执行失败：某阶段未跑完，可重新生成计划后重试');
-        }
-      } catch (err) {
-        if (!cancelled) console.warn('[chain] poll failed:', err);
-      }
-    };
-    void poll();
-    chainPollRef.current = window.setInterval(() => void poll(), 1500);
-    return () => {
-      cancelled = true;
-      if (chainPollRef.current) window.clearInterval(chainPollRef.current);
-    };
-  }, [chainRunId, loadChainHistory]);
+    const run = chainRunQuery.data;
+    if (!run) return;
+    setChainRun(run);
+    if (['completed', 'failed', 'blocked_by_critic'].includes(run.status)) {
+      setChainRunId('');
+      void loadChainHistory();
+      if (run.status === 'completed') toast.success('深度链条已完成');
+      else if (run.status === 'blocked_by_critic') toast.success('深度链条已结束：结论被 Critic 门禁拦截，缺失项见结论区');
+      else setChainError('深度链条执行失败：某阶段未跑完，可重新生成计划后重试');
+    }
+  }, [chainRunQuery.data, loadChainHistory]);
+  useEffect(() => {
+    if (chainRunQuery.error) console.warn('[chain] poll failed:', chainRunQuery.error);
+  }, [chainRunQuery.error]);
 
   // 运行中阶段的真实已用时计时（非进度条）
   useEffect(() => {
@@ -335,8 +342,6 @@ export default function AnalysisStudio({
     const t = window.setInterval(() => setNowTick(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, [chainRunning]);
-
-  useEffect(() => { void loadChainHistory(); }, [loadChainHistory]);
 
   const updateSub = (id: string, text: string) => setEditableSubs((subs) => subs.map((s) => (s.id === id ? { ...s, question: text } : s)));
   const removeSub = (id: string) => setEditableSubs((subs) => subs.filter((s) => s.id !== id));
@@ -360,42 +365,36 @@ export default function AnalysisStudio({
     window.setTimeout(() => document.getElementById(`chain-ev-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   };
 
-  // 模板库加载（服务端优先，失败回退内置模板并明示）
+  // 批 6：结果就绪后拉取证据链与敏感度图表迁 useQuery（按 result.id 缓存）；
+  // 成功同步回 deepChain/deepChart 状态，失败本地派生并明示（与原口径一致）。
+  const deepQuery = useQuery({
+    queryKey: ['analysis', 'deep', result?.id],
+    queryFn: async () => {
+      const [chainResp, chartResp] = await Promise.all([
+        analysisRawFetch(`/api/analysis/deep/${encodeURIComponent(result!.id)}/evidence-chain`),
+        analysisRawFetch(`/api/analysis/deep/${encodeURIComponent(result!.id)}/sensitivity-chart`),
+      ]);
+      if (!chainResp.ok || !chartResp.ok) throw new Error('深度数据暂时不可用');
+      const chainData = (await chainResp.json()) as { evidence_chain: EvidenceChain };
+      const chartData = (await chartResp.json()) as { sensitivity_chart: SensitivityChart | null };
+      return { chain: chainData.evidence_chain, chart: chartData.sensitivity_chart };
+    },
+    enabled: Boolean(result?.id) && !!result && !['running', 'pending'].includes(result.status),
+  });
   useEffect(() => {
-    void (async () => {
-      try {
-        const resp = await analysisRawFetch('/api/analysis/deep/templates');
-        if (!resp.ok) throw new Error(statusFriendlyMessage(resp.status));
-        const data = (await resp.json()) as { templates: DeepTemplate[] };
-        if (data.templates?.length) { setTemplates(data.templates); setTemplateSource('server'); }
-      } catch { /* 保持 fallback 模板，UI 明示 */ }
-    })();
-  }, []);
-
-  // 结果就绪后拉取证据链与敏感度图表（失败本地派生并明示）
+    if (deepQuery.data) {
+      setDeepChain(deepQuery.data.chain);
+      setDeepChart(deepQuery.data.chart);
+    }
+  }, [deepQuery.data]);
+  const deepQueryError = deepQuery.error;
   useEffect(() => {
-    if (!result?.id || ['running', 'pending'].includes(result.status)) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const [chainResp, chartResp] = await Promise.all([
-          analysisRawFetch(`/api/analysis/deep/${encodeURIComponent(result.id)}/evidence-chain`),
-          analysisRawFetch(`/api/analysis/deep/${encodeURIComponent(result.id)}/sensitivity-chart`),
-        ]);
-        if (!chainResp.ok || !chartResp.ok) throw new Error('深度数据暂时不可用');
-        const chainData = (await chainResp.json()) as { evidence_chain: EvidenceChain };
-        const chartData = (await chartResp.json()) as { sensitivity_chart: SensitivityChart | null };
-        if (cancelled) return;
-        setDeepChain(chainData.evidence_chain);
-        setDeepChart(chartData.sensitivity_chart);
-      } catch {
-        if (cancelled) return;
-        setDeepChain(deriveChainLocally(result));
-        setDeepNote((prev) => prev || '证据链已按断言引用本地整理，敏感度仅展示售价曲线。');
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [result]);
+    if (deepQueryError && result) {
+      setDeepChain(deriveChainLocally(result));
+      setDeepNote((prev) => prev || '证据链已按断言引用本地整理，敏感度仅展示售价曲线。');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deepQueryError]);
 
   const applyTemplateUi = async (templateId: string) => {
     setSelectedTemplate(templateId);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import PlatformLinkBadge from './PlatformLinkBadge';
 import {
   ArrowLeftRight, ClipboardCheck, Download, History, PackagePlus,
@@ -33,6 +34,12 @@ const CHANNEL_LABELS: Record<string, string> = {
 };
 const channelLabel = (c: string) => (c ? (CHANNEL_LABELS[c] ?? c) : '通用');
 const PAGE_SIZE = 20;
+
+const EMPTY_SUPPLIERS: Supplier[] = [];
+const EMPTY_PURCHASES: Purchase[] = [];
+const EMPTY_STOCKTAKES: Stocktake[] = [];
+const EMPTY_TRANSFERS: Transfer[] = [];
+const EMPTY_SHIPMENTS: Shipment[] = [];
 
 const COLUMNS = [
   { key: 'sku', label: 'SKU', locked: true },
@@ -72,31 +79,19 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
   const defaults = useMemo(() => ({ tab: initialTab, view: 'all', q: '', channel: '', sort: 'sku', page: '1' }), [initialTab]);
   const { filters, setFilters, clearFilters, hasActive } = useUrlFilters(defaults);
   const page = Math.max(1, Number(filters.page) || 1);
-  const [data, setData] = useState<InventoryList | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkThreshold, setBulkThreshold] = useState('');
-  const [detail, setDetail] = useState<SkuDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [editQty, setEditQty] = useState('');
   const [editThreshold, setEditThreshold] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<CommerceExportRecord[]>([]);
   const cols = useColumnVisibility('inventory', COLUMNS);
 
-  const [forecast, setForecast] = useState<ForecastResult | null>(null);
   const [fcParams, setFcParams] = useState({ days: 30, lead: 7, review: 7 });
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [purchases, setPurchases] = useState<Purchase[]>([]);
-  const [stocktakes, setStocktakes] = useState<Stocktake[]>([]);
   const [activeStocktake, setActiveStocktake] = useState<Stocktake | null>(null);
   const [countedDraft, setCountedDraft] = useState<Record<string, string>>({});
-  const [transfers, setTransfers] = useState<Transfer[]>([]);
-  const [transferNotice, setTransferNotice] = useState<string | null>(null);
   const [transferForm, setTransferForm] = useState({ sku_id: '', quantity: '', to_channel: '' });
-  const [shipments, setShipments] = useState<Shipment[]>([]);
-  const [shipmentsNotice, setShipmentsNotice] = useState<string | null>(null);
   const [deductResult, setDeductResult] = useState<DeductResult | null>(null);
   const [skuForm, setSkuForm] = useState({ sku_code: '', product_name: '', spec: '', quantity: '0', alert_threshold: '0', warehouse: '', channel: '' });
   const [csvText, setCsvText] = useState('');
@@ -104,89 +99,106 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
   const [supplierForm, setSupplierForm] = useState({ name: '', contact: '', categories: '', payment_terms: '' });
   const [purchaseForm, setPurchaseForm] = useState({ sku_id: '', quantity: '', unit_price: '', supplier_id: '' });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setData(await inventoryApi.list({
-        q: filters.q, low_only: filters.view === 'low', channel: filters.channel,
-        page, page_size: PAGE_SIZE, sort: filters.sort,
-      }));
-    } catch (err) {
-      setError(friendlyError(err, '库存台账加载失败，请稍后重试'));
-    } finally {
-      setLoading(false);
-    }
-  }, [filters, page]);
+  const queryClient = useQueryClient();
+  // 批 6：台账列表迁 useQuery，key 带搜索/视图/渠道/排序/分页；刷新统一走领域前缀失效。
+  const listQuery = useQuery({
+    queryKey: ['inventory', 'list', {
+      q: filters.q, view: filters.view, channel: filters.channel, sort: filters.sort, page,
+    }],
+    queryFn: () => inventoryApi.list({
+      q: filters.q, low_only: filters.view === 'low', channel: filters.channel,
+      page, page_size: PAGE_SIZE, sort: filters.sort,
+    }),
+  });
+  const data: InventoryList | null = listQuery.data ?? null;
+  const loading = listQuery.isPending;
+  const error = listQuery.error ? friendlyError(listQuery.error, '库存台账加载失败，请稍后重试') : '';
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['inventory'] }),
+    [queryClient],
+  );
 
-  useEffect(() => { void load(); }, [load]);
-
-  const loadForecast = useCallback(async () => {
-    try {
-      setForecast(await inventoryApi.forecast(fcParams.days, fcParams.lead, fcParams.review));
-    } catch (err) {
-      toast.error(friendlyError(err, '补货建议加载失败'));
-    }
-  }, [fcParams]);
-
-  const loadPurchases = useCallback(async () => {
-    try {
+  // 批 6：各页签拉取迁 useQuery(enabled: 当前页签)，替代原按页签分发的 effect；失败仍以原友好文案 toast 提示。
+  const forecastQuery = useQuery({
+    queryKey: ['inventory', 'forecast', fcParams],
+    queryFn: () => inventoryApi.forecast(fcParams.days, fcParams.lead, fcParams.review),
+    enabled: filters.tab === 'forecast',
+  });
+  const forecast: ForecastResult | null = forecastQuery.data ?? null;
+  const purchasesQuery = useQuery({
+    queryKey: ['inventory', 'purchases'],
+    queryFn: async () => {
       const [s, p] = await Promise.all([inventoryApi.suppliers(), inventoryApi.purchases()]);
-      setSuppliers(s.items);
-      setPurchases(p.items);
-    } catch (err) {
-      toast.error(friendlyError(err, '采购数据加载失败'));
-    }
-  }, []);
+      return { suppliers: s.items, purchases: p.items };
+    },
+    enabled: filters.tab === 'purchases',
+  });
+  const suppliers = purchasesQuery.data?.suppliers ?? EMPTY_SUPPLIERS;
+  const purchases = purchasesQuery.data?.purchases ?? EMPTY_PURCHASES;
+  const stocktakesQuery = useQuery({
+    queryKey: ['inventory', 'stocktakes'],
+    queryFn: () => inventoryApi.stocktakes(),
+    enabled: filters.tab === 'stocktake',
+  });
+  const stocktakes = stocktakesQuery.data?.items ?? EMPTY_STOCKTAKES;
+  const transfersQuery = useQuery({
+    queryKey: ['inventory', 'transfers'],
+    queryFn: () => inventoryApi.transfers(),
+    enabled: filters.tab === 'transfer',
+  });
+  const transfers = transfersQuery.data?.items ?? EMPTY_TRANSFERS;
+  const transferNotice: string | null = transfersQuery.data?.notice ?? null;
+  const shipmentsQuery = useQuery({
+    queryKey: ['inventory', 'shipments'],
+    queryFn: () => inventoryApi.shipments(),
+    enabled: filters.tab === 'shipments',
+  });
+  const shipments = shipmentsQuery.data?.items ?? EMPTY_SHIPMENTS;
+  const shipmentsNotice: string | null = shipmentsQuery.data?.notice ?? null;
 
-  const loadStocktakes = useCallback(async () => {
-    try {
-      setStocktakes((await inventoryApi.stocktakes()).items);
-    } catch (err) {
-      toast.error(friendlyError(err, '盘点单加载失败'));
-    }
-  }, []);
-
-  const loadTransfers = useCallback(async () => {
-    try {
-      const r = await inventoryApi.transfers();
-      setTransfers(r.items);
-      setTransferNotice(r.notice);
-    } catch (err) {
-      toast.error(friendlyError(err, '调拨记录加载失败'));
-    }
-  }, []);
-
-  const loadShipments = useCallback(async () => {
-    try {
-      const r = await inventoryApi.shipments();
-      setShipments(r.items);
-      setShipmentsNotice(r.notice);
-    } catch (err) {
-      toast.error(friendlyError(err, '发货记录加载失败'));
-    }
-  }, []);
+  const loadForecast = load;
+  const loadPurchases = load;
+  const loadStocktakes = load;
+  const loadTransfers = load;
 
   useEffect(() => {
-    if (filters.tab === 'forecast') void loadForecast();
-    if (filters.tab === 'purchases') void loadPurchases();
-    if (filters.tab === 'stocktake') void loadStocktakes();
-    if (filters.tab === 'transfer') void loadTransfers();
-    if (filters.tab === 'shipments') void loadShipments();
-  }, [filters.tab, loadForecast, loadPurchases, loadStocktakes, loadTransfers, loadShipments]);
+    if (forecastQuery.error) toast.error(friendlyError(forecastQuery.error, '补货建议加载失败'));
+  }, [forecastQuery.error]);
+  useEffect(() => {
+    if (purchasesQuery.error) toast.error(friendlyError(purchasesQuery.error, '采购数据加载失败'));
+  }, [purchasesQuery.error]);
+  useEffect(() => {
+    if (stocktakesQuery.error) toast.error(friendlyError(stocktakesQuery.error, '盘点单加载失败'));
+  }, [stocktakesQuery.error]);
+  useEffect(() => {
+    if (transfersQuery.error) toast.error(friendlyError(transfersQuery.error, '调拨记录加载失败'));
+  }, [transfersQuery.error]);
+  useEffect(() => {
+    if (shipmentsQuery.error) toast.error(friendlyError(shipmentsQuery.error, '发货记录加载失败'));
+  }, [shipmentsQuery.error]);
 
-  const openDetail = async (id: string) => {
-    setDetailLoading(true);
-    try {
-      const d = await inventoryApi.detail(id);
-      setDetail(d);
-      setEditQty(String(d.sku.quantity));
-      setEditThreshold(String(d.sku.alert_threshold));
-    } catch (err) {
-      toast.error(friendlyError(err, 'SKU 详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
+  // 批 6：详情迁 useQuery(enabled: !!id)；数据到达后回填调整表单（原 openDetail 的回填逻辑）。
+  const detailQuery = useQuery({
+    queryKey: ['inventory', 'detail', detailId],
+    queryFn: () => inventoryApi.detail(detailId!),
+    enabled: !!detailId,
+  });
+  const detail: SkuDetail | null = detailQuery.data ?? null;
+  const detailLoading = !!detailId && detailQuery.isPending;
+  useEffect(() => {
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, 'SKU 详情加载失败'));
+  }, [detailQuery.error]);
+  useEffect(() => {
+    const d = detailQuery.data;
+    if (!d) return;
+    setEditQty(String(d.sku.quantity));
+    setEditThreshold(String(d.sku.alert_threshold));
+  }, [detailQuery.data]);
+
+  const openDetail = (id: string) => {
+    setDetailId(id);
+    // 与原命令式拉取一致：每次打开都拉最新详情。
+    void queryClient.invalidateQueries({ queryKey: ['inventory', 'detail', id] });
   };
 
   const saveSkuEdit = async () => {
@@ -805,7 +817,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
         </SheetContent>
       </Sheet>
 
-      <Sheet open={detail !== null || detailLoading} onOpenChange={(open) => { if (!open) setDetail(null); }}>
+      <Sheet open={detail !== null || detailLoading} onOpenChange={(open) => { if (!open) setDetailId(null); }}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
           <SheetHeader>
             <SheetTitle>SKU 详情{detail ? `：${detail.sku.product_name}` : ''}</SheetTitle>
@@ -844,7 +856,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
                   {detail.restock.suggested_reorder_qty != null && detail.restock.suggested_reorder_qty > 0 && (
                     <Button size="sm" className="mt-2"
                       onClick={() => void inventoryApi.forecastDraft(detail.sku.id, detail.restock.suggested_reorder_qty ?? undefined)
-                        .then(() => { toast.success('已生成采购草稿'); setDetail(null); setFilters({ tab: 'purchases' }); })
+                        .then(() => { toast.success('已生成采购草稿'); setDetailId(null); setFilters({ tab: 'purchases' }); })
                         .catch((e) => toast.error(friendlyError(e, '生成采购草稿失败')))}>
                       按建议生成采购草稿
                     </Button>

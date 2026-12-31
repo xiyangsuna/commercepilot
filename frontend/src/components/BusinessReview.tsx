@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import WorkshopShell from './workshop/WorkshopShell';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowRight, CheckCircle2, ClipboardList, RefreshCw, TriangleAlert } from 'lucide-react';
@@ -28,24 +29,16 @@ interface ReviewAction {
 const SENSITIVE_LINE_TERMS = ['公祭日', '南京大屠杀', '政治', '军事', '战争', '台湾', '香港', '新疆', '西藏', '宗教'];
 
 function LlmCostsCard() {
-  const [costs, setCosts] = useState<LlmCosts | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const costsQuery = useQuery({
+    queryKey: ['business-review', 'llm-costs', 200],
+    queryFn: () => api.llmCosts(200),
+  });
+  const costs: LlmCosts | null = costsQuery.data ?? null;
+  const loading = costsQuery.isPending;
+  const error = costsQuery.isError ? friendlyError(costsQuery.error, 'LLM 成本台账加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setCosts(await api.llmCosts(200));
-    } catch (err) {
-      setError(friendlyError(err, 'LLM 成本台账加载失败'));
-      setCosts(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['business-review', 'llm-costs'] });
 
   const bucketColumns: ColumnDef<{ name: string; prompt_tokens: number; completion_tokens: number; cost_cny: number; calls: number }, unknown>[] = [
     { accessorKey: 'name', header: '名称', cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
@@ -138,31 +131,34 @@ interface CategoryRow {
 }
 interface ConclusionDraft { title: string; body: string; category?: string; evidence?: Record<string, unknown> }
 
+const EMPTY_CATS: CategoryRow[] = [];
+const EMPTY_DRAFTS: ConclusionDraft[] = [];
+
 function DeepReviewCard() {
   const [product, setProduct] = useState('');
   const [att, setAtt] = useState<Attribution | null>(null);
-  const [cats, setCats] = useState<CategoryRow[]>([]);
-  const [catNote, setCatNote] = useState('');
-  const [drafts, setDrafts] = useState<ConclusionDraft[]>([]);
   const [weekly, setWeekly] = useState('');
   const [pushNote, setPushNote] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
-  const loadCats = useCallback(async () => {
-    try {
-      const r = await businessDeepFetch<{ categories: CategoryRow[]; strength_rule: string; unmapped_cases: number }>('/api/review/deep/category-review');
-      setCats(r.categories);
-      setCatNote(`${r.strength_rule}；未映射案例 ${r.unmapped_cases}`);
-    } catch (e) { setError(friendlyError(e, '类目复盘加载失败')); }
-  }, []);
-  const loadDrafts = useCallback(async () => {
-    try {
-      const r = await businessDeepFetch<{ items: ConclusionDraft[] }>('/api/review/deep/conclusions/draft');
-      setDrafts(r.items);
-    } catch { /* 草稿为空时静默 */ }
-  }, []);
-  useEffect(() => { void loadCats(); void loadDrafts(); }, [loadCats, loadDrafts]);
+  const catsQuery = useQuery({
+    queryKey: ['business-review', 'deep', 'category-review'],
+    queryFn: () => businessDeepFetch<{ categories: CategoryRow[]; strength_rule: string; unmapped_cases: number }>('/api/review/deep/category-review'),
+  });
+  const cats = catsQuery.data?.categories ?? EMPTY_CATS;
+  const catNote = catsQuery.data ? `${catsQuery.data.strength_rule}；未映射案例 ${catsQuery.data.unmapped_cases}` : '';
+  useEffect(() => {
+    if (catsQuery.isError) setError(friendlyError(catsQuery.error, '类目复盘加载失败'));
+  }, [catsQuery.isError, catsQuery.error]);
+
+  // 草稿拉取失败静默（原口径）：失败时按无草稿呈现。
+  const draftsQuery = useQuery({
+    queryKey: ['business-review', 'deep', 'conclusion-drafts'],
+    queryFn: () => businessDeepFetch<{ items: ConclusionDraft[] }>('/api/review/deep/conclusions/draft'),
+    retry: 0,
+  });
+  const drafts = draftsQuery.data?.items ?? EMPTY_DRAFTS;
 
   const runAttribution = async () => {
     if (!product.trim()) return;
@@ -256,26 +252,23 @@ function DeepReviewCard() {
   );
 }
 
+type FinanceSummary = {
+  order_count: number; total_amount: number; settlement_amount: number;
+  paid_count?: number; paid_amount?: number;
+  by_status_label: Record<string, number>;
+  by_platform: Array<{ platform: string; count: number; amount: number; paid_count?: number; paid_amount?: number }>;
+};
+
 function FinanceViewCard() {
-  const [summary, setSummary] = useState<{
-    order_count: number; total_amount: number; settlement_amount: number;
-    paid_count?: number; paid_amount?: number;
-    by_status_label: Record<string, number>;
-    by_platform: Array<{ platform: string; count: number; amount: number; paid_count?: number; paid_amount?: number }>;
-  } | null>(null);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const financeQuery = useQuery({
+    queryKey: ['business-review', 'finance'],
+    queryFn: () => api.ordersList({}),
+  });
+  const summary: FinanceSummary | null = (financeQuery.data?.summary as FinanceSummary | undefined) ?? null;
+  const error = financeQuery.isError ? friendlyError(financeQuery.error, '财务视图加载失败') : '';
 
-  const loadFinance = useCallback(async () => {
-    setError('');
-    try {
-      const data = await api.ordersList({});
-      setSummary(data.summary ?? null);
-    } catch (e) {
-      setError(friendlyError(e, '财务视图加载失败'));
-    }
-  }, []);
-
-  useEffect(() => { void loadFinance(); }, [loadFinance]);
+  const loadFinance = () => queryClient.invalidateQueries({ queryKey: ['business-review', 'finance'] });
 
   const refundCount = summary ? (summary.by_status_label['退款中'] ?? 0) + (summary.by_status_label['已退款'] ?? 0) : 0;
   // 销售收入与退款率统一已付口径（排除待付款/已取消），与周报一致
@@ -311,6 +304,48 @@ function FinanceViewCard() {
   );
 }
 
+const EMPTY_RUNS: RunListItem[] = [];
+const EMPTY_TICKETS: Ticket[] = [];
+const EMPTY_LOGS: AutomationLog[] = [];
+const EMPTY_HOTSPOTS: Hotspot[] = [];
+
+interface BusinessReviewData {
+  summary: Summary | null;
+  daily: { date: string; markdown: string } | null;
+  runs: RunListItem[];
+  tickets: Ticket[];
+  logs: AutomationLog[];
+  evalReport: EvalReport | null;
+  hotspots: Hotspot[];
+  error: string;
+}
+
+/** 主聚合拉取：七路 allSettled 并发，单路失败降级为空；四路核心全失败才出整页错误（原口径）。 */
+async function fetchBusinessReview(market: string): Promise<BusinessReviewData> {
+  const [summaryR, dailyR, runsR, ticketsR, logsR, evalR, hotspotsR] = await Promise.allSettled([
+    api.summary(market),
+    api.dailyReport(),
+    api.runs(),
+    api.tickets(),
+    api.automationLogs(),
+    api.evalReport(),
+    api.hotspots(market, 1, 100),
+  ]);
+  const coreFailures = [summaryR, runsR, ticketsR, hotspotsR].filter((result) => result.status === 'rejected');
+  return {
+    summary: summaryR.status === 'fulfilled' ? summaryR.value : null,
+    daily: dailyR.status === 'fulfilled' ? dailyR.value : null,
+    runs: runsR.status === 'fulfilled' ? runsR.value.items : EMPTY_RUNS,
+    tickets: ticketsR.status === 'fulfilled' ? ticketsR.value.items : EMPTY_TICKETS,
+    logs: logsR.status === 'fulfilled' ? logsR.value : EMPTY_LOGS,
+    evalReport: evalR.status === 'fulfilled' ? evalR.value : null,
+    hotspots: hotspotsR.status === 'fulfilled' ? hotspotsR.value.items : EMPTY_HOTSPOTS,
+    error: coreFailures.length === 4
+      ? friendlyError((coreFailures[0] as PromiseRejectedResult).reason, '经营复盘加载失败')
+      : '',
+  };
+}
+
 export default function BusinessReview({
   market,
   onNavigate,
@@ -322,51 +357,31 @@ export default function BusinessReview({
   onSelection: (keyword: string, market?: string, budget?: number) => void;
   onAnalysis: (question: string) => void;
 }) {
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [loadSeconds, setLoadSeconds] = useState(0);
-  const [error, setError] = useState('');
-  const [summary, setSummary] = useState<Summary | null>(null);
-  const [daily, setDaily] = useState<{ date: string; markdown: string } | null>(null);
-  const [runs, setRuns] = useState<RunListItem[]>([]);
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [logs, setLogs] = useState<AutomationLog[]>([]);
-  const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
-  const [hotspots, setHotspots] = useState<Hotspot[]>([]);
 
+  const reviewQuery = useQuery({
+    queryKey: ['business-review', 'overview', market],
+    queryFn: () => fetchBusinessReview(market),
+  });
+  const loading = reviewQuery.isPending;
+  const error = reviewQuery.data?.error ?? '';
+  const summary: Summary | null = reviewQuery.data?.summary ?? null;
+  const daily = reviewQuery.data?.daily ?? null;
+  const runs = reviewQuery.data?.runs ?? EMPTY_RUNS;
+  const tickets = reviewQuery.data?.tickets ?? EMPTY_TICKETS;
+  const logs = reviewQuery.data?.logs ?? EMPTY_LOGS;
+  const evalReport: EvalReport | null = reviewQuery.data?.evalReport ?? null;
+  const hotspots = reviewQuery.data?.hotspots ?? EMPTY_HOTSPOTS;
+
+  // loadSeconds 只是加载耗时显示（展示型计时，非数据轮询），保持原样不迁。
   useEffect(() => {
     if (!loading) { setLoadSeconds(0); return; }
     const timer = window.setInterval(() => setLoadSeconds((v) => v + 1), 1000);
     return () => window.clearInterval(timer);
   }, [loading]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    const [summaryR, dailyR, runsR, ticketsR, logsR, evalR, hotspotsR] = await Promise.allSettled([
-      api.summary(market),
-      api.dailyReport(),
-      api.runs(),
-      api.tickets(),
-      api.automationLogs(),
-      api.evalReport(),
-      api.hotspots(market, 1, 100),
-    ]);
-    if (summaryR.status === 'fulfilled') setSummary(summaryR.value);
-    if (dailyR.status === 'fulfilled') setDaily(dailyR.value);
-    if (runsR.status === 'fulfilled') setRuns(runsR.value.items);
-    if (ticketsR.status === 'fulfilled') setTickets(ticketsR.value.items);
-    if (logsR.status === 'fulfilled') setLogs(logsR.value);
-    if (evalR.status === 'fulfilled') setEvalReport(evalR.value);
-    if (hotspotsR.status === 'fulfilled') setHotspots(hotspotsR.value.items);
-    const coreFailures = [summaryR, runsR, ticketsR, hotspotsR].filter((result) => result.status === 'rejected');
-    if (coreFailures.length === 4) {
-      const first = coreFailures[0] as PromiseRejectedResult;
-      setError(friendlyError(first.reason, '经营复盘加载失败'));
-    }
-    setLoading(false);
-  }, [market]);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['business-review', 'overview'] });
 
   const actionable = useMemo(() => actionableHotspots(hotspots), [hotspots]);
   const realPendingTickets = tickets.filter((ticket) => !ticket.is_demo && ticket.status === 'pending_approval');

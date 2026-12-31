@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ import {
   type AuditByRunItem, type AuditByRunResp,
 } from '../../api';
 
+const EMPTY_ITEMS: AuditItem[] = [];
+
 const ACTION_LABELS: Record<string, string> = {
   login_success: '登录成功', login_failed: '登录失败', login_rate_limited: '登录限流',
   logout: '登出', 'access.denied': '越权访问被拒',
@@ -18,35 +21,14 @@ const ACTION_LABELS: Record<string, string> = {
 
 /** 日志审计（增强）：检索、导出、敏感操作高亮。 */
 export default function AuditAdmin() {
-  const [items, setItems] = useState<AuditItem[]>([]);
-  const [sensitiveCount, setSensitiveCount] = useState(0);
   const [action, setAction] = useState('');
   const [actor, setActor] = useState('');
   const [since, setSince] = useState('');
   const [until, setUntil] = useState('');
   const [sensitiveOnly, setSensitiveOnly] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   // Agent 治理同步：按 run_id 追溯（治理动作 + 运行事件合并时间线）
   const [runId, setRunId] = useState('');
-  const [byRun, setByRun] = useState<AuditByRunResp | null>(null);
-  const [byRunLoading, setByRunLoading] = useState(false);
-  const [byRunError, setByRunError] = useState('');
-
-  const searchByRun = async () => {
-    const id = runId.trim();
-    if (!id) return;
-    setByRunLoading(true);
-    setByRunError('');
-    setByRun(null);
-    try {
-      setByRun(await agentAdminApi.auditByRun(id));
-    } catch (err) {
-      setByRunError(friendlyError(err, '按运行追溯失败'));
-    } finally {
-      setByRunLoading(false);
-    }
-  };
+  const [submittedRunId, setSubmittedRunId] = useState('');
 
   const params = useCallback((): Record<string, string> => {
     const p: Record<string, string> = { limit: '200' };
@@ -58,21 +40,40 @@ export default function AuditAdmin() {
     return p;
   }, [action, actor, since, until, sensitiveOnly]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await govApi.auditSearch(params());
-      setItems(result.items);
-      setSensitiveCount(result.sensitive_count ?? result.items.filter((a) => a.sensitive).length);
-    } catch (err) {
-      setError(friendlyError(err, '审计日志加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [params]);
+  // 批 6：拉取改 react-query（审计检索 key 带筛选参数；按运行追溯为提交后启用的 query）。
+  const queryClient = useQueryClient();
+  const searchParams = params();
+  const auditQuery = useQuery({
+    queryKey: ['governance', 'audit', searchParams],
+    queryFn: () => govApi.auditSearch(searchParams),
+  });
+  const items: AuditItem[] = auditQuery.data?.items ?? EMPTY_ITEMS;
+  const sensitiveCount = auditQuery.data
+    ? (auditQuery.data.sensitive_count ?? auditQuery.data.items.filter((a) => a.sensitive).length)
+    : 0;
+  const loading = auditQuery.isPending;
+  const error = auditQuery.error ? friendlyError(auditQuery.error, '审计日志加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'audit'] }),
+    [queryClient],
+  );
+
+  const byRunQuery = useQuery({
+    queryKey: ['admin', 'audit-by-run', submittedRunId],
+    queryFn: () => agentAdminApi.auditByRun(submittedRunId),
+    enabled: Boolean(submittedRunId),
+  });
+  const byRun: AuditByRunResp | null = byRunQuery.data ?? null;
+  const byRunLoading = Boolean(submittedRunId) && byRunQuery.isPending;
+  const byRunError = byRunQuery.error ? friendlyError(byRunQuery.error, '按运行追溯失败') : '';
+
+  const searchByRun = async () => {
+    const id = runId.trim();
+    if (!id) return;
+    if (id === submittedRunId) { await byRunQuery.refetch(); return; }
+    setSubmittedRunId(id);
+  };
 
   const exportCsv = () => {
     const p = params();

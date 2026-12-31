@@ -5,7 +5,8 @@ import type {
   PromptDetail, PromptItem, Skill, SkillDetail, ToolDetail, ToolItem,
   WorkflowDetail, WorkflowItem,
 } from '../../api';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight, Bot, ExternalLink, Gauge, Play, Plus,
   RefreshCw, Save, Settings2, ShieldCheck, Sparkles, Upload,
@@ -74,25 +75,9 @@ function JsonBlock({ value }: { value: unknown }) {
   );
 }
 
-function useLoader<T>(load: () => Promise<T>, fallback: string, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const reload = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setData(await load());
-    } catch (err) {
-      setError(friendlyError(err, fallback));
-    } finally {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  useEffect(() => { void reload(); }, [reload]);
-  return { data, loading, error, reload };
-}
+// 批 6：自研 useLoader 已退场（全仓同名 loader 定义归零）；
+// 本文件各 Tab 拉取一律直用 useQuery（key 规范 ['admin', <资源>, ...参数]），
+// 视图层沿用 { data, loading, error, reload } 形态承接原三态呈现，文案不变。
 
 function ListToolbar({ q, setQ, status, setStatus, statusOptions, total, onRefresh, placeholder }: {
   q: string; setQ: (v: string) => void; status: string; setStatus: (v: string) => void;
@@ -274,28 +259,41 @@ const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
 export function McpTab() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('all');
-  const servers = useLoader(
-    useCallback(() => rdApi.mcpServers(q, status === 'all' ? '' : status), [q, status]),
-    'MCP 服务器列表加载失败', [q, status]);
+  const serversQuery = useQuery({
+    queryKey: ['admin', 'mcp-servers', q, status],
+    queryFn: () => rdApi.mcpServers(q, status === 'all' ? '' : status),
+  });
+  const servers = {
+    data: serversQuery.data ?? null,
+    loading: serversQuery.isPending,
+    error: serversQuery.error ? friendlyError(serversQuery.error, 'MCP 服务器列表加载失败') : '',
+    reload: async () => { await serversQuery.refetch(); },
+  };
   const [selected, setSelected] = useState<McpServer | null>(null);
   const [detail, setDetail] = useState<McpServerDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
   const [tryTool, setTryTool] = useState<McpTool | null>(null);
   const [custom, setCustom] = useState({ name: '', transport: 'http', endpoint: '', command: '', env_names: '', tools: '[]' });
   const [creating, setCreating] = useState(false);
+
+  // 批 6：详情改 query（key 带服务器 id，选中后启用）；失败走 toast 友好文案（原口径）。
+  const [detailId, setDetailId] = useState('');
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'mcp-server-detail', detailId],
+    queryFn: () => rdApi.mcpServerDetail(detailId),
+    enabled: Boolean(detailId),
+  });
+  const detailLoading = Boolean(detailId) && detailQuery.isFetching;
+  useEffect(() => { if (detailQuery.data) setDetail(detailQuery.data); }, [detailQuery.data]);
+  useEffect(() => {
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, '服务器详情加载失败'));
+  }, [detailQuery.error]);
 
   const openDetail = async (server: McpServer) => {
     setSelected(server);
     setDetail(null);
     setTryTool(null);
-    setDetailLoading(true);
-    try {
-      setDetail(await rdApi.mcpServerDetail(server.id));
-    } catch (err) {
-      toast.error(friendlyError(err, '服务器详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
+    if (server.id === detailId) { await detailQuery.refetch(); return; }
+    setDetailId(server.id);
   };
 
   const toggleServer = async (server: McpServer, enabled: boolean) => {
@@ -463,18 +461,32 @@ export function McpTab() {
 export function SkillsTab() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('all');
-  const skills = useLoader(
-    useCallback(() => rdApi.skills(q, status === 'all' ? '' : status), [q, status]),
-    'Skill 列表加载失败', [q, status]);
+  const skillsQuery = useQuery({
+    queryKey: ['admin', 'skills', q, status],
+    queryFn: () => rdApi.skills(q, status === 'all' ? '' : status),
+  });
+  const skills = {
+    data: skillsQuery.data ?? null,
+    loading: skillsQuery.isPending,
+    error: skillsQuery.error ? friendlyError(skillsQuery.error, 'Skill 列表加载失败') : '',
+    reload: async () => { await skillsQuery.refetch(); },
+  };
   // Agent 治理同步：技能 pin 版本与运行引用、评估测试结果
-  const skillUsage = useLoader(
-    useCallback(() => agentAdminApi.skillUsage(), []), '技能运行引用加载失败');
+  const skillUsageQuery = useQuery({
+    queryKey: ['admin', 'skill-usage'],
+    queryFn: () => agentAdminApi.skillUsage(),
+  });
+  const skillUsage = {
+    data: skillUsageQuery.data ?? null,
+    loading: skillUsageQuery.isPending,
+    error: skillUsageQuery.error ? friendlyError(skillUsageQuery.error, '技能运行引用加载失败') : '',
+    reload: async () => { await skillUsageQuery.refetch(); },
+  };
   const usageByName = useMemo(() => Object.fromEntries(
     (skillUsage.data?.items ?? []).map((i) => [i.skill_name, i])),
     [skillUsage.data]);
   const [selected, setSelected] = useState<Skill | null>(null);
   const [detail, setDetail] = useState<SkillDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
   const [tryResult, setTryResult] = useState<Record<string, unknown> | null>(null);
   const [tryInput, setTryInput] = useState('');
   const [trying, setTrying] = useState(false);
@@ -483,18 +495,25 @@ export function SkillsTab() {
   const [overwrite, setOverwrite] = useState(false);
   const [importing, setImporting] = useState(false);
 
+  // 批 6：详情改 query（key 带 Skill 名，选中后启用）；失败走 toast 友好文案（原口径）。
+  const [detailName, setDetailName] = useState('');
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'skill-detail', detailName],
+    queryFn: () => rdApi.skillDetail(detailName),
+    enabled: Boolean(detailName),
+  });
+  const detailLoading = Boolean(detailName) && detailQuery.isFetching;
+  useEffect(() => { if (detailQuery.data) setDetail(detailQuery.data); }, [detailQuery.data]);
+  useEffect(() => {
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, 'Skill 详情加载失败'));
+  }, [detailQuery.error]);
+
   const openDetail = async (skill: Skill) => {
     setSelected(skill);
     setDetail(null);
     setTryResult(null);
-    setDetailLoading(true);
-    try {
-      setDetail(await rdApi.skillDetail(skill.name));
-    } catch (err) {
-      toast.error(friendlyError(err, 'Skill 详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
+    if (skill.name === detailName) { await detailQuery.refetch(); return; }
+    setDetailName(skill.name);
   };
 
   const toggle = async (skill: Skill, enabled: boolean) => {
@@ -754,13 +773,37 @@ export function SkillsTab() {
 export function AgentsTab() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('all');
-  const agents = useLoader(
-    useCallback(() => rdApi.agents(q, status === 'all' ? '' : status), [q, status]),
-    'Agent 名册加载失败', [q, status]);
-  const allTools = useLoader(useCallback(() => rdApi.tools(), []), '工具目录加载失败');
+  const agentsQuery = useQuery({
+    queryKey: ['admin', 'agents', q, status],
+    queryFn: () => rdApi.agents(q, status === 'all' ? '' : status),
+  });
+  const agents = {
+    data: agentsQuery.data ?? null,
+    loading: agentsQuery.isPending,
+    error: agentsQuery.error ? friendlyError(agentsQuery.error, 'Agent 名册加载失败') : '',
+    reload: async () => { await agentsQuery.refetch(); },
+  };
+  const allToolsQuery = useQuery({
+    queryKey: ['admin', 'tools-all'],
+    queryFn: () => rdApi.tools(),
+  });
+  const allTools = {
+    data: allToolsQuery.data ?? null,
+    loading: allToolsQuery.isPending,
+    error: allToolsQuery.error ? friendlyError(allToolsQuery.error, '工具目录加载失败') : '',
+    reload: async () => { await allToolsQuery.refetch(); },
+  };
   // Agent 治理同步：角色/套件配置版本运行引用
-  const agentUsage = useLoader(
-    useCallback(() => agentAdminApi.agentUsage(), []), 'Agent 运行引用加载失败');
+  const agentUsageQuery = useQuery({
+    queryKey: ['admin', 'agent-usage'],
+    queryFn: () => agentAdminApi.agentUsage(),
+  });
+  const agentUsage = {
+    data: agentUsageQuery.data ?? null,
+    loading: agentUsageQuery.isPending,
+    error: agentUsageQuery.error ? friendlyError(agentUsageQuery.error, 'Agent 运行引用加载失败') : '',
+    reload: async () => { await agentUsageQuery.refetch(); },
+  };
   const usageByRole = useMemo(() => {
     const map: Record<string, { runCount: number; inFlight: number }> = {};
     (agentUsage.data?.agents ?? []).forEach((g) => {
@@ -773,27 +816,36 @@ export function AgentsTab() {
   }, [agentUsage.data]);
   const [selected, setSelected] = useState<AgentItem | null>(null);
   const [detail, setDetail] = useState<AgentDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
   const [allowlist, setAllowlist] = useState<string[]>([]);
   const [modelPref, setModelPref] = useState('');
   const [saving, setSaving] = useState(false);
   const [tryToolName, setTryToolName] = useState('');
 
+  // 批 6：详情改 query（key 带 Agent id，选中后启用）；数据到达后同步抽屉编辑态（原 openDetail 口径）。
+  const [detailId, setDetailId] = useState('');
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'agent-detail', detailId],
+    queryFn: () => rdApi.agentDetail(detailId),
+    enabled: Boolean(detailId),
+  });
+  const detailLoading = Boolean(detailId) && detailQuery.isFetching;
+  useEffect(() => {
+    if (!detailQuery.data) return;
+    const d = detailQuery.data;
+    setDetail(d);
+    setAllowlist(d.agent.tools);
+    setModelPref(d.agent.model_pref);
+    setTryToolName(d.triable_tools[0]?.name ?? '');
+  }, [detailQuery.data]);
+  useEffect(() => {
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, 'Agent 详情加载失败'));
+  }, [detailQuery.error]);
+
   const openDetail = async (agent: AgentItem) => {
     setSelected(agent);
     setDetail(null);
-    setDetailLoading(true);
-    try {
-      const d = await rdApi.agentDetail(agent.id);
-      setDetail(d);
-      setAllowlist(d.agent.tools);
-      setModelPref(d.agent.model_pref);
-      setTryToolName(d.triable_tools[0]?.name ?? '');
-    } catch (err) {
-      toast.error(friendlyError(err, 'Agent 详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
+    if (agent.id === detailId) { await detailQuery.refetch(); return; }
+    setDetailId(agent.id);
   };
 
   const save = async () => {
@@ -1047,30 +1099,51 @@ export function AgentsTab() {
 export function ToolsTab() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('all');
-  const tools = useLoader(
-    useCallback(() => rdApi.tools(q, status === 'all' ? '' : status), [q, status]),
-    '工具目录加载失败', [q, status]);
+  const toolsQuery = useQuery({
+    queryKey: ['admin', 'tools', q, status],
+    queryFn: () => rdApi.tools(q, status === 'all' ? '' : status),
+  });
+  const tools = {
+    data: toolsQuery.data ?? null,
+    loading: toolsQuery.isPending,
+    error: toolsQuery.error ? friendlyError(toolsQuery.error, '工具目录加载失败') : '',
+    reload: async () => { await toolsQuery.refetch(); },
+  };
   // Agent 治理同步：工具治理元数据（副作用/风险/审批/运行引用）
-  const governance = useLoader(
-    useCallback(() => agentAdminApi.toolGovernance(), []), '工具治理数据加载失败');
+  const governanceQuery = useQuery({
+    queryKey: ['admin', 'tool-governance'],
+    queryFn: () => agentAdminApi.toolGovernance(),
+  });
+  const governance = {
+    data: governanceQuery.data ?? null,
+    loading: governanceQuery.isPending,
+    error: governanceQuery.error ? friendlyError(governanceQuery.error, '工具治理数据加载失败') : '',
+    reload: async () => { await governanceQuery.refetch(); },
+  };
   const govByName = useMemo(() => Object.fromEntries(
     (governance.data?.items ?? []).map((t) => [t.name, t])),
     [governance.data]);
   const [selected, setSelected] = useState<ToolItem | null>(null);
   const [detail, setDetail] = useState<ToolDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+
+  // 批 6：详情改 query（key 带工具名，选中后启用）；失败走 toast 友好文案（原口径）。
+  const [detailName, setDetailName] = useState('');
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'tool-detail', detailName],
+    queryFn: () => rdApi.toolDetail(detailName),
+    enabled: Boolean(detailName),
+  });
+  const detailLoading = Boolean(detailName) && detailQuery.isFetching;
+  useEffect(() => { if (detailQuery.data) setDetail(detailQuery.data); }, [detailQuery.data]);
+  useEffect(() => {
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, '工具详情加载失败'));
+  }, [detailQuery.error]);
 
   const openDetail = async (tool: ToolItem) => {
     setSelected(tool);
     setDetail(null);
-    setDetailLoading(true);
-    try {
-      setDetail(await rdApi.toolDetail(tool.name));
-    } catch (err) {
-      toast.error(friendlyError(err, '工具详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
+    if (tool.name === detailName) { await detailQuery.refetch(); return; }
+    setDetailName(tool.name);
   };
 
   if (tools.loading && !tools.data) return <LoadingState label="正在加载工具目录…" variant="table" />;
@@ -1217,12 +1290,18 @@ export function ToolsTab() {
 export function PromptsTab() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('all');
-  const prompts = useLoader(
-    useCallback(() => rdApi.prompts(q, status === 'all' ? '' : status), [q, status]),
-    'Prompt 模板加载失败', [q, status]);
+  const promptsQuery = useQuery({
+    queryKey: ['admin', 'prompts', q, status],
+    queryFn: () => rdApi.prompts(q, status === 'all' ? '' : status),
+  });
+  const prompts = {
+    data: promptsQuery.data ?? null,
+    loading: promptsQuery.isPending,
+    error: promptsQuery.error ? friendlyError(promptsQuery.error, 'Prompt 模板加载失败') : '',
+    reload: async () => { await promptsQuery.refetch(); },
+  };
   const [selected, setSelected] = useState<PromptItem | null>(null);
   const [detail, setDetail] = useState<PromptDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
   const [form, setForm] = useState({ scene: 'general', name: '', template: '' });
   const [saving, setSaving] = useState(false);
   const [vars, setVars] = useState<Record<string, string>>({});
@@ -1231,21 +1310,31 @@ export function PromptsTab() {
   const [createForm, setCreateForm] = useState({ id: '', scene: 'general', name: '', template: '' });
   const [creating, setCreating] = useState(false);
 
+  // 批 6：详情改 query（key 带模板 id，选中后启用）；数据到达后同步表单/变量编辑态（原 openDetail 口径）。
+  const [detailId, setDetailId] = useState('');
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'prompt-detail', detailId],
+    queryFn: () => rdApi.promptDetail(detailId),
+    enabled: Boolean(detailId),
+  });
+  const detailLoading = Boolean(detailId) && detailQuery.isFetching;
+  useEffect(() => {
+    if (!detailQuery.data) return;
+    const d = detailQuery.data;
+    setDetail(d);
+    setForm({ scene: d.prompt.scene, name: d.prompt.name, template: d.prompt.template });
+    setVars(Object.fromEntries(d.prompt.variables.map((v) => [v, ''])));
+  }, [detailQuery.data]);
+  useEffect(() => {
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, '模板详情加载失败'));
+  }, [detailQuery.error]);
+
   const openDetail = async (p: PromptItem) => {
     setSelected(p);
     setDetail(null);
     setPreview(null);
-    setDetailLoading(true);
-    try {
-      const d = await rdApi.promptDetail(p.id);
-      setDetail(d);
-      setForm({ scene: d.prompt.scene, name: d.prompt.name, template: d.prompt.template });
-      setVars(Object.fromEntries(d.prompt.variables.map((v) => [v, ''])));
-    } catch (err) {
-      toast.error(friendlyError(err, '模板详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
+    if (p.id === detailId) { await detailQuery.refetch(); return; }
+    setDetailId(p.id);
   };
 
   const save = async () => {
@@ -1415,28 +1504,41 @@ export function PromptsTab() {
 export function WorkflowsTab() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('all');
-  const workflows = useLoader(
-    useCallback(() => rdApi.workflows(q, status === 'all' ? '' : status), [q, status]),
-    '工作流列表加载失败', [q, status]);
+  const workflowsQuery = useQuery({
+    queryKey: ['admin', 'workflows', q, status],
+    queryFn: () => rdApi.workflows(q, status === 'all' ? '' : status),
+  });
+  const workflows = {
+    data: workflowsQuery.data ?? null,
+    loading: workflowsQuery.isPending,
+    error: workflowsQuery.error ? friendlyError(workflowsQuery.error, '工作流列表加载失败') : '',
+    reload: async () => { await workflowsQuery.refetch(); },
+  };
   const [selected, setSelected] = useState<WorkflowItem | null>(null);
   const [detail, setDetail] = useState<WorkflowDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
   const [params, setParams] = useState({ category: '', market: 'both', budget_cny: '10000' });
   const [triggering, setTriggering] = useState('');
   const [lastResult, setLastResult] = useState<Record<string, unknown> | null>(null);
+
+  // 批 6：详情改 query（key 带工作流 id，选中后启用）；失败走 toast 友好文案（原口径）。
+  const [detailId, setDetailId] = useState('');
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'workflow-detail', detailId],
+    queryFn: () => rdApi.workflowDetail(detailId),
+    enabled: Boolean(detailId),
+  });
+  const detailLoading = Boolean(detailId) && detailQuery.isFetching;
+  useEffect(() => { if (detailQuery.data) setDetail(detailQuery.data); }, [detailQuery.data]);
+  useEffect(() => {
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, '工作流详情加载失败'));
+  }, [detailQuery.error]);
 
   const openDetail = async (w: WorkflowItem) => {
     setSelected(w);
     setDetail(null);
     setLastResult(null);
-    setDetailLoading(true);
-    try {
-      setDetail(await rdApi.workflowDetail(w.id));
-    } catch (err) {
-      toast.error(friendlyError(err, '工作流详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
+    if (w.id === detailId) { await detailQuery.refetch(); return; }
+    setDetailId(w.id);
   };
 
   const trigger = async (w: WorkflowItem) => {
@@ -1450,8 +1552,8 @@ export function WorkflowsTab() {
       toast.success(`工作流「${w.name}」已触发`);
       await workflows.reload();
       if (selected?.id === w.id) {
-        const d = await rdApi.workflowDetail(w.id);
-        setDetail(d);
+        // 批 6：触发后详情刷新走 detailQuery.refetch（原为命令式重拉详情）。
+        await detailQuery.refetch();
       }
     } catch (err) {
       toast.error(friendlyError(err, '工作流触发失败'));
@@ -1575,9 +1677,16 @@ export function WorkflowsTab() {
 export function UsageTab() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('all');
-  const usage = useLoader(
-    useCallback(() => rdApi.usage(q, status === 'all' ? '' : status), [q, status]),
-    '用量数据加载失败', [q, status]);
+  const usageQuery = useQuery({
+    queryKey: ['admin', 'platform-usage', q, status],
+    queryFn: () => rdApi.usage(q, status === 'all' ? '' : status),
+  });
+  const usage = {
+    data: usageQuery.data ?? null,
+    loading: usageQuery.isPending,
+    error: usageQuery.error ? friendlyError(usageQuery.error, '用量数据加载失败') : '',
+    reload: async () => { await usageQuery.refetch(); },
+  };
 
   if (usage.loading && !usage.data) return <LoadingState label="正在加载用量…" variant="kpi" />;
   if (usage.error && !usage.data) return <ErrorState text={usage.error} onRetry={() => void usage.reload()} />;
@@ -1660,9 +1769,16 @@ export function UsageTab() {
 export function ConfigTab({ onJumpTab }: { onJumpTab: (tab: string) => void }) {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('all');
-  const config = useLoader(
-    useCallback(() => rdApi.configStatus(q, status === 'all' ? '' : status), [q, status]),
-    '配置状态加载失败', [q, status]);
+  const configQuery = useQuery({
+    queryKey: ['admin', 'config-status', q, status],
+    queryFn: () => rdApi.configStatus(q, status === 'all' ? '' : status),
+  });
+  const config = {
+    data: configQuery.data ?? null,
+    loading: configQuery.isPending,
+    error: configQuery.error ? friendlyError(configQuery.error, '配置状态加载失败') : '',
+    reload: async () => { await configQuery.refetch(); },
+  };
 
   const jump = (item: ConfigItem) => {
     if (item.entry.kind === 'platform_tab') {

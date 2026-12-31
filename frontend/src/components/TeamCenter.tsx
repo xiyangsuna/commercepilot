@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bot, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Coins, FileOutput,
   GitBranch, History, ListChecks, Pause, Play, Radio, RefreshCw, RotateCcw, StepBack,
@@ -315,51 +316,55 @@ function NotReadyState({ what, onRetry }: { what: string; onRetry: () => void })
   );
 }
 
+interface OverviewData {
+  overview: TeamOverview | null;
+  todos: SupervisorTodo[] | null;
+  channels: TeamChannel[] | null;
+  sideNote: string;
+  notReady: boolean;
+}
+
+/** 总览主拉取；侧栏数据（待办/频道）失败不阻塞总览，降级明示（原口径）。 */
+async function fetchTeamOverview(): Promise<OverviewData> {
+  let overview: TeamOverview;
+  try {
+    overview = normalizeOverview(await teamFetch<unknown>('/api/team/overview'));
+  } catch (err) {
+    if (isNotReady(err)) {
+      return { overview: null, todos: null, channels: null, sideNote: '', notReady: true };
+    }
+    throw err;
+  }
+  const notes: string[] = [];
+  let todos: SupervisorTodo[] | null = null;
+  try {
+    todos = normalizeTodos(await teamFetch<unknown>('/api/team/supervisor/todos'));
+  } catch (err) {
+    console.warn('[team] supervisor todos unavailable:', err);
+    notes.push(isNotReady(err) ? 'Supervisor 待办汇总暂时不可用' : 'Supervisor 待办暂时加载失败');
+  }
+  let channels: TeamChannel[] | null = null;
+  try {
+    channels = normalizeChannels(await teamFetch<unknown>('/api/team/channels'));
+  } catch (err) {
+    console.warn('[team] channels unavailable:', err);
+    notes.push(isNotReady(err) ? '通知频道状态暂时不可用' : '通知频道状态暂时加载失败');
+  }
+  return { overview, todos, channels, sideNote: notes.join('；'), notReady: false };
+}
+
 function OverviewTab({ onOpenWorkbench, onOpenRun }: { onOpenWorkbench: (agent: TeamAgent) => void; onOpenRun?: (runId: string) => void }) {
-  const [overview, setOverview] = useState<TeamOverview | null>(null);
-  const [todos, setTodos] = useState<SupervisorTodo[] | null>(null);
-  const [channels, setChannels] = useState<TeamChannel[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [notReady, setNotReady] = useState(false);
-  const [sideNote, setSideNote] = useState('');
+  const queryClient = useQueryClient();
+  const overviewQuery = useQuery({ queryKey: ['team', 'overview'], queryFn: fetchTeamOverview });
+  const overview = overviewQuery.data?.overview ?? null;
+  const todos = overviewQuery.data?.todos ?? null;
+  const channels = overviewQuery.data?.channels ?? null;
+  const sideNote = overviewQuery.data?.sideNote ?? '';
+  const notReady = overviewQuery.data?.notReady ?? false;
+  const loading = overviewQuery.isPending;
+  const error = overviewQuery.isError ? friendlyError(overviewQuery.error, '团队总览加载失败，请稍后重试') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    setNotReady(false);
-    setSideNote('');
-    try {
-      const raw = await teamFetch<unknown>('/api/team/overview');
-      setOverview(normalizeOverview(raw));
-    } catch (err) {
-      if (isNotReady(err)) setNotReady(true);
-      else setError(friendlyError(err, '团队总览加载失败，请稍后重试'));
-      setOverview(null);
-      setLoading(false);
-      return;
-    }
-    // 侧栏数据（待办/频道）失败不阻塞总览，降级明示。
-    const notes: string[] = [];
-    try {
-      setTodos(normalizeTodos(await teamFetch<unknown>('/api/team/supervisor/todos')));
-    } catch (err) {
-      console.warn('[team] supervisor todos unavailable:', err);
-      setTodos(null);
-      notes.push(isNotReady(err) ? 'Supervisor 待办汇总暂时不可用' : 'Supervisor 待办暂时加载失败');
-    }
-    try {
-      setChannels(normalizeChannels(await teamFetch<unknown>('/api/team/channels')));
-    } catch (err) {
-      console.warn('[team] channels unavailable:', err);
-      setChannels(null);
-      notes.push(isNotReady(err) ? '通知频道状态暂时不可用' : '通知频道状态暂时加载失败');
-    }
-    setSideNote(notes.join('；'));
-    setLoading(false);
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['team', 'overview'] });
 
   if (loading) return <LoadingState label="正在加载团队总览…" variant="cards" />;
   if (notReady) return <NotReadyState what="团队总览" onRetry={() => void load()} />;
@@ -601,32 +606,29 @@ function AgentWorkbench({
   onOpenChange: (open: boolean) => void;
   onReplayRun: (runId: string) => void;
 }) {
-  const [bench, setBench] = useState<Workbench | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [notReady, setNotReady] = useState(false);
   const [expandedArtifact, setExpandedArtifact] = useState('');
+  const queryClient = useQueryClient();
 
-  const load = useCallback(async () => {
-    if (!agent) return;
-    setLoading(true);
-    setError('');
-    setNotReady(false);
-    try {
-      const raw = await teamFetch<unknown>(`/api/team/agents/${encodeURIComponent(agent.id)}/workbench`);
-      setBench(normalizeWorkbench(raw, agent));
-    } catch (err) {
-      if (isNotReady(err)) setNotReady(true);
-      else setError(friendlyError(err, '工作台加载失败，请稍后重试'));
-      setBench(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [agent]);
+  const benchQuery = useQuery({
+    queryKey: ['team', 'workbench', agent?.id],
+    queryFn: async (): Promise<{ bench: Workbench | null; notReady: boolean }> => {
+      if (!agent) return { bench: null, notReady: false };
+      try {
+        const raw = await teamFetch<unknown>(`/api/team/agents/${encodeURIComponent(agent.id)}/workbench`);
+        return { bench: normalizeWorkbench(raw, agent), notReady: false };
+      } catch (err) {
+        if (isNotReady(err)) return { bench: null, notReady: true };
+        throw err;
+      }
+    },
+    enabled: open && !!agent,
+  });
+  const bench = benchQuery.data?.bench ?? null;
+  const notReady = benchQuery.data?.notReady ?? false;
+  const loading = open && !!agent && benchQuery.isPending;
+  const error = benchQuery.isError ? friendlyError(benchQuery.error, '工作台加载失败，请稍后重试') : '';
 
-  useEffect(() => {
-    if (open && agent) void load();
-  }, [open, agent, load]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['team', 'workbench'] });
 
   const shown = bench?.agent ?? agent;
 
@@ -847,28 +849,26 @@ const STEP_STATUS_STYLE: Record<string, { card: string; dot: string }> = {
 };
 
 function PipelinesTab() {
-  const [pipelines, setPipelines] = useState<TeamPipeline[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [notReady, setNotReady] = useState(false);
+  const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    setNotReady(false);
-    try {
-      setPipelines(normalizePipelines(await teamFetch<unknown>('/api/team/pipelines')));
-    } catch (err) {
-      if (isNotReady(err)) setNotReady(true);
-      else setError(friendlyError(err, '协作流水线加载失败，请稍后重试'));
-      setPipelines(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const pipelinesQuery = useQuery({
+    queryKey: ['team', 'pipelines'],
+    queryFn: async (): Promise<{ pipelines: TeamPipeline[] | null; notReady: boolean }> => {
+      try {
+        return { pipelines: normalizePipelines(await teamFetch<unknown>('/api/team/pipelines')), notReady: false };
+      } catch (err) {
+        if (isNotReady(err)) return { pipelines: null, notReady: true };
+        throw err;
+      }
+    },
+  });
+  const pipelines = pipelinesQuery.data?.pipelines ?? null;
+  const notReady = pipelinesQuery.data?.notReady ?? false;
+  const loading = pipelinesQuery.isPending;
+  const error = pipelinesQuery.isError ? friendlyError(pipelinesQuery.error, '协作流水线加载失败，请稍后重试') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['team', 'pipelines'] });
 
   if (loading) return <LoadingState label="正在加载协作流水线…" variant="list" />;
   if (notReady) return <NotReadyState what="协作流水线" onRetry={() => void load()} />;
@@ -1049,30 +1049,31 @@ const GRAPH_NODE_STYLE: Record<string, { fill: string; stroke: string; text: str
 };
 
 function GraphTab({ onOpenWorkbenchById }: { onOpenWorkbenchById: (agentId: string) => void }) {
-  const [graph, setGraph] = useState<{ nodes: GraphNode[]; edges: GraphEdge[] } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [notReady, setNotReady] = useState(false);
+  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    setNotReady(false);
-    try {
-      const normalized = normalizeGraph(await teamFetch<unknown>('/api/team/graph'));
-      setGraph(normalized);
-      setSelectedId((prev) => prev || normalized.nodes[0]?.id || '');
-    } catch (err) {
-      if (isNotReady(err)) setNotReady(true);
-      else setError(friendlyError(err, '协作图加载失败，请稍后重试'));
-      setGraph(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const graphQuery = useQuery({
+    queryKey: ['team', 'graph'],
+    queryFn: async (): Promise<{ graph: { nodes: GraphNode[]; edges: GraphEdge[] } | null; notReady: boolean }> => {
+      try {
+        return { graph: normalizeGraph(await teamFetch<unknown>('/api/team/graph')), notReady: false };
+      } catch (err) {
+        if (isNotReady(err)) return { graph: null, notReady: true };
+        throw err;
+      }
+    },
+  });
+  const graph = graphQuery.data?.graph ?? null;
+  const notReady = graphQuery.data?.notReady ?? false;
+  const loading = graphQuery.isPending;
+  const error = graphQuery.isError ? friendlyError(graphQuery.error, '协作图加载失败，请稍后重试') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['team', 'graph'] });
+
+  // 数据到达后默认选中首个节点（与原 load 成功分支一致）。
+  useEffect(() => {
+    if (graph) setSelectedId((prev) => prev || graph.nodes[0]?.id || '');
+  }, [graph]);
 
   const layout = useMemo(() => (graph ? layoutGraph(graph.nodes, graph.edges) : null), [graph]);
   const selected = graph?.nodes.find((n) => n.id === selectedId) ?? null;
@@ -1242,37 +1243,68 @@ function normalizeReplay(rawIn: unknown): ReplayStep[] {
   return list.map(normalizeReplayStep).sort((a, b) => a.seq - b.seq);
 }
 
+const EMPTY_RUNS: RunListItem[] = [];
+const EMPTY_STEPS: ReplayStep[] = [];
+
+interface ReplayData {
+  steps: ReplayStep[];
+  stepsError: string;
+  fallbackNote: string;
+}
+
+/** 回放拉取：接口未就绪（404）时回退运行详情 steps 构造步骤级回放并明示口径（原口径）。 */
+async function fetchReplay(id: string): Promise<ReplayData> {
+  try {
+    const raw = await teamFetch<unknown>(`/api/team/runs/${encodeURIComponent(id)}/replay`);
+    const normalized = normalizeReplay(raw);
+    if (normalized.length === 0) {
+      return { steps: EMPTY_STEPS, stepsError: '', fallbackNote: '该运行暂无步骤记录。' };
+    }
+    return { steps: normalized, stepsError: '', fallbackNote: '' };
+  } catch (err) {
+    if (isNotReady(err)) {
+      try {
+        const detail = await api.runDetail(id);
+        return {
+          steps: detail.steps.map((s, i) => normalizeReplayStep({
+            agent: s.agent, action: s.action, duration_ms: s.duration_ms,
+            output: s.conclusion, evidence: s.evidence, status: 'completed', seq: i + 1,
+          } as unknown as Raw, i)),
+          stepsError: '',
+          fallbackNote: '当前为步骤级回放：工具调用与单步成本未记录，显示为「—」。',
+        };
+      } catch (detailErr) {
+        return { steps: EMPTY_STEPS, stepsError: friendlyError(detailErr, '运行详情加载失败，请稍后重试'), fallbackNote: '' };
+      }
+    }
+    return { steps: EMPTY_STEPS, stepsError: friendlyError(err, '运行回放加载失败，请稍后重试'), fallbackNote: '' };
+  }
+}
+
 function ReplayTab({ initialRunId }: { initialRunId?: string }) {
-  const [runs, setRuns] = useState<RunListItem[]>([]);
-  const [runsLoading, setRunsLoading] = useState(true);
-  const [runsError, setRunsError] = useState('');
+  const queryClient = useQueryClient();
   const [runId, setRunId] = useState(initialRunId ?? '');
-  const [steps, setSteps] = useState<ReplayStep[]>([]);
-  const [stepsLoading, setStepsLoading] = useState(false);
   const [rerunning, setRerunning] = useState(false);
   const [rerunNote, setRerunNote] = useState('');
-  const [stepsError, setStepsError] = useState('');
-  const [fallbackNote, setFallbackNote] = useState('');
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const timerRef = useRef<number | null>(null);
 
-  const loadRuns = useCallback(async () => {
-    setRunsLoading(true);
-    setRunsError('');
-    try {
-      const result = await api.runs();
-      setRuns(result.items);
-      setRunId((prev) => prev || result.items[0]?.run_id || '');
-    } catch (err) {
-      setRunsError(friendlyError(err, '运行列表加载失败，请稍后重试'));
-    } finally {
-      setRunsLoading(false);
-    }
-  }, []);
+  const runsQuery = useQuery({
+    queryKey: ['team', 'runs'],
+    queryFn: async () => (await api.runs()).items,
+  });
+  const runs = runsQuery.data ?? EMPTY_RUNS;
+  const runsLoading = runsQuery.isPending;
+  const runsError = runsQuery.isError ? friendlyError(runsQuery.error, '运行列表加载失败，请稍后重试') : '';
 
-  useEffect(() => { void loadRuns(); }, [loadRuns]);
+  const loadRuns = () => queryClient.invalidateQueries({ queryKey: ['team', 'runs'] });
+
+  // 运行列表到达后默认选中首个运行（与原 loadRuns 成功分支一致）。
+  useEffect(() => {
+    if (runsQuery.data) setRunId((prev) => prev || runsQuery.data[0]?.run_id || '');
+  }, [runsQuery.data]);
 
   // 一键重跑：旧同步接口 /api/team/run 已下线，改走 POST /api/agent/tasks 异步受理，
   // 受理后跳转工作台运行现场订阅新任务事件流（思考/工具/计划实时呈现）。
@@ -1293,47 +1325,26 @@ function ReplayTab({ initialRunId }: { initialRunId?: string }) {
   }, [runs, runId, rerunning]);
   useEffect(() => { if (initialRunId) setRunId(initialRunId); }, [initialRunId]);
 
-  const loadReplay = useCallback(async (id: string) => {
-    if (!id) return;
-    setStepsLoading(true);
-    setStepsError('');
-    setFallbackNote('');
+  const replayQuery = useQuery({
+    queryKey: ['team', 'replay', runId],
+    queryFn: () => fetchReplay(runId),
+    enabled: !!runId,
+  });
+  const steps = replayQuery.data?.steps ?? EMPTY_STEPS;
+  const stepsError = replayQuery.data?.stepsError ?? '';
+  const fallbackNote = replayQuery.data?.fallbackNote ?? '';
+  const stepsLoading = !!runId && replayQuery.isPending;
+
+  const loadReplay = (id: string) => {
+    if (id) void queryClient.invalidateQueries({ queryKey: ['team', 'replay', id] });
+  };
+
+  // 切换运行即重置回放播放态（原 loadReplay 起始分支）；播放定时器本身不动。
+  useEffect(() => {
     setPlaying(false);
     setCursor(0);
     setExpanded({});
-    try {
-      const raw = await teamFetch<unknown>(`/api/team/runs/${encodeURIComponent(id)}/replay`);
-      const normalized = normalizeReplay(raw);
-      if (normalized.length === 0) {
-        setSteps([]);
-        setFallbackNote('该运行暂无步骤记录。');
-      } else {
-        setSteps(normalized);
-      }
-    } catch (err) {
-      if (isNotReady(err)) {
-        // 回放接口未就绪：回退既有运行详情 steps，构造步骤级回放并明示口径。
-        try {
-          const detail = await api.runDetail(id);
-          setSteps(detail.steps.map((s, i) => normalizeReplayStep({
-            agent: s.agent, action: s.action, duration_ms: s.duration_ms,
-            output: s.conclusion, evidence: s.evidence, status: 'completed', seq: i + 1,
-          } as unknown as Raw, i)));
-          setFallbackNote('当前为步骤级回放：工具调用与单步成本未记录，显示为「—」。');
-        } catch (detailErr) {
-          setStepsError(friendlyError(detailErr, '运行详情加载失败，请稍后重试'));
-          setSteps([]);
-        }
-      } else {
-        setStepsError(friendlyError(err, '运行回放加载失败，请稍后重试'));
-        setSteps([]);
-      }
-    } finally {
-      setStepsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { if (runId) void loadReplay(runId); }, [runId, loadReplay]);
+  }, [runId]);
 
   useEffect(() => {
     if (!playing) return;

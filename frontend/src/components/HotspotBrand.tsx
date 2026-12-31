@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Flame, RefreshCw, Search, Target } from 'lucide-react';
 import type { Brand, Hotspot } from '../types';
 import { api, friendlyError } from '../api';
@@ -24,20 +25,27 @@ interface ExplainedHotspot {
 }
 interface TopicItem { platform_label: string; angle: string; title_angle: string; hook: string; outline: string[] }
 
+const EMPTY_EXPLAINED: ExplainedHotspot[] = [];
+const EMPTY_HOTSPOTS: Hotspot[] = [];
+const EMPTY_BRANDS: Brand[] = [];
+
 function DeepHotspotPanel({ onSelection }: { onSelection: (keyword: string, market?: string) => void }) {
-  const [items, setItems] = useState<ExplainedHotspot[]>([]);
+  const queryClient = useQueryClient();
   const [topics, setTopics] = useState<Record<string, TopicItem[]>>({});
   const [topicMode, setTopicMode] = useState('');
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
 
-  const load = useCallback(async () => {
-    try {
-      const r = await hotspotDeepFetch<{ items: ExplainedHotspot[] }>('/api/hotspots/deep/explained?limit=6');
-      setItems(r.items);
-    } catch { setNote('命中解释暂时不可用，不影响热点列表与选品带入。'); }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+  // 批 6：挂载拉取迁 useQuery；失败口径与原 load() 一致（仅提示，不影响热点列表）。
+  const explainedQuery = useQuery({
+    queryKey: ['hotspot', 'deep-explained'],
+    queryFn: async () => (await hotspotDeepFetch<{ items: ExplainedHotspot[] }>('/api/hotspots/deep/explained?limit=6')).items,
+  });
+  const items = explainedQuery.data ?? EMPTY_EXPLAINED;
+  const explainedFailed = explainedQuery.isError;
+  useEffect(() => {
+    if (explainedFailed) setNote('命中解释暂时不可用，不影响热点列表与选品带入。');
+  }, [explainedFailed]);
 
   const seed = async (item: ExplainedHotspot) => {
     setBusy(`seed-${item.topic}`);
@@ -60,7 +68,9 @@ function DeepHotspotPanel({ onSelection }: { onSelection: (keyword: string, mark
     try {
       await hotspotDeepFetch('/api/hotspots/deep/card-action', { method: 'POST', body: JSON.stringify({ action, topic: item.topic, keyword: item.analysis_params?.keyword ?? item.topic, source: 'hotspot_brand' }) });
       setNote(action === 'ignore' ? `已忽略「${item.topic}」` : `已把「${item.analysis_params?.keyword ?? item.topic}」加入 watchlist`);
-      if (action === 'ignore') setItems((prev) => prev.filter((x) => x.topic !== item.topic));
+      if (action === 'ignore') {
+        queryClient.setQueryData<ExplainedHotspot[]>(['hotspot', 'deep-explained'], (prev) => (prev ?? EMPTY_EXPLAINED).filter((x) => x.topic !== item.topic));
+      }
     } catch { setNote('动作记录失败'); } finally { setBusy(''); }
   };
 
@@ -106,28 +116,27 @@ export default function HotspotBrand({
   onSelection: (keyword: string, market?: string, budget?: number) => void;
   onAnalysis: (question: string) => void;
 }) {
-  const [hotspots, setHotspots] = useState<Hotspot[]>([]);
-  const [brands, setBrands] = useState<Brand[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
   const [view, setView] = useState('daily');
 
-  const load = useCallback(async (silent = false) => {
-    // deep2-dynamic：热点流变化时静默刷新，不闪 loading。
-    if (!silent) setLoading(true);
-    setError('');
-    try {
+  // 批 6：日报拉取（热点 + 品牌同批）迁 useQuery，key 按市场区分。
+  const dailyQuery = useQuery({
+    queryKey: ['hotspot', 'daily', market],
+    queryFn: async () => {
       const [hotspotResult, brandResult] = await Promise.all([api.hotspots(market, 1, 100), api.brands(market)]);
-      setHotspots(hotspotResult.items);
-      setBrands(brandResult.items);
-    } catch (err) {
-      setError(friendlyError(err, '热点日报加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [market]);
+      return { hotspots: hotspotResult.items, brands: brandResult.items };
+    },
+  });
+  const hotspots = dailyQuery.data?.hotspots ?? EMPTY_HOTSPOTS;
+  const brands = dailyQuery.data?.brands ?? EMPTY_BRANDS;
+  const loading = dailyQuery.isPending;
+  const error = dailyQuery.isError ? friendlyError(dailyQuery.error, '热点日报加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  // 刷新 = 按领域资源前缀失效（silent 与否同路径：失效重拉不回退到 isPending 闪屏）。
+  const load = async (_silent = false) => {
+    void _silent;
+    await queryClient.invalidateQueries({ queryKey: ['hotspot', 'daily'] });
+  };
 
   // deep2-dynamic：热点流实时更新（SSE hotspots.changed）。
   useLiveEvent('hotspots.changed', () => { void load(true); });

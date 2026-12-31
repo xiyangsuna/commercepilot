@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, Archive, Check, Download, FileUp, History, MoreHorizontal,
   PackagePlus, RefreshCw, Search, Sparkles, X,
@@ -73,6 +74,11 @@ const STATUS_VARIANT: Record<string, 'success' | 'muted' | 'warning'> = {
   on_sale: 'success', off_sale: 'muted', draft: 'warning',
 };
 
+const EMPTY_ITEMS: ProductItem[] = [];
+const EMPTY_PROPOSALS: PriceProposal[] = [];
+const EMPTY_HISTORY: Record<string, any>[] = [];
+const EMPTY_ADAPTERS: Record<string, any>[] = [];
+
 interface HistoryCase {
   case_id: string; keyword: string; verdict: string | null;
   created_at: string | null; conclusion_excerpt: string;
@@ -99,10 +105,6 @@ function ProductThumb({ p }: { p: ProductItem }) {
 export default function ProductsCenter() {
   const { filters, setFilters, clearFilters, hasActive } = useUrlFilters(FILTER_DEFAULTS);
   const [searchText, setSearchText] = useState(filters.q);
-  const [data, setData] = useState<ProductsListResult | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [noPermission, setNoPermission] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const { hidden, toggle, visible } = useColumnVisibility('products', COLUMNS);
@@ -144,15 +146,12 @@ export default function ProductsCenter() {
   const [selCases, setSelCases] = useState<HistoryCase[] | null>(null);
   const [selError, setSelError] = useState('');
   const [exports, setExports] = useState<ExportRecord[]>([]);
-  const [adapters, setAdapters] = useState<Record<string, any>[]>([]);
-  const [adaptersNote, setAdaptersNote] = useState('');
 
   const [bulkPriceMode, setBulkPriceMode] = useState(false);
   const [priceEdits, setPriceEdits] = useState<Record<string, { price: string; cost: string }>>({});
   const [bulkResults, setBulkResults] = useState<{ product_id: string; ok: boolean; name?: string; error?: string }[] | null>(null);
 
-  const [detail, setDetail] = useState<ProductDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [edit, setEdit] = useState({
     name: '', category: '', platform: 'taobao', price: '', cost: '', stock: '',
     image_url: '', url: '', status: 'on_sale', lifecycle: 'new',
@@ -162,10 +161,8 @@ export default function ProductsCenter() {
   const [noteText, setNoteText] = useState('');
 
   // 价格管理
-  const [proposals, setProposals] = useState<PriceProposal[]>([]);
   const [scanInfo, setScanInfo] = useState<Record<string, any> | null>(null);
   const [decidingId, setDecidingId] = useState('');
-  const [priceHistory, setPriceHistory] = useState<Record<string, any>[]>([]);
   const [pricingProductId, setPricingProductId] = useState('');
   const [targetMargin, setTargetMargin] = useState('30');
   const [pricingResult, setPricingResult] = useState<Record<string, any> | null>(null);
@@ -175,44 +172,77 @@ export default function ProductsCenter() {
   const pageSize = Math.max(1, Number(filters.pageSize) || 20);
   const tab = filters.tab === 'pricing' ? 'pricing' : 'list';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    setNoPermission(false);
-    try {
-      const res = await productsApi.list({
-        view: filters.view, q: filters.q, channel: filters.channel,
-        lifecycle: filters.lifecycle, sort: filters.sort, page, pageSize,
-      });
-      setData(res);
-    } catch (err) {
-      if (err instanceof RaError && err.status === 403) setNoPermission(true);
-      setError(friendlyError(err, '在售商品加载失败'));
-    } finally { setLoading(false); }
-  }, [filters, page, pageSize]);
+  const queryClient = useQueryClient();
+  // 批 6：列表迁 useQuery，key 带视图/搜索/渠道/生命周期/排序/分页全部参数。
+  const listQuery = useQuery({
+    queryKey: ['products', 'list', {
+      view: filters.view, q: filters.q, channel: filters.channel,
+      lifecycle: filters.lifecycle, sort: filters.sort, page, pageSize,
+    }],
+    queryFn: () => productsApi.list({
+      view: filters.view, q: filters.q, channel: filters.channel,
+      lifecycle: filters.lifecycle, sort: filters.sort, page, pageSize,
+    }),
+  });
+  const data: ProductsListResult | null = listQuery.data ?? null;
+  const loading = listQuery.isPending;
+  const error = listQuery.error ? friendlyError(listQuery.error, '在售商品加载失败') : '';
+  const noPermission = listQuery.error instanceof RaError && listQuery.error.status === 403;
+  // 调价提议 / 适配器为挂载拉取；价格历史原仅在价格管理页签挂载拉取（enabled 对齐），失败各自回落空态（原口径）。
+  const proposalsQuery = useQuery({ queryKey: ['products', 'proposals'], queryFn: () => productsApi.proposals() });
+  const proposals = proposalsQuery.data?.items ?? EMPTY_PROPOSALS;
+  const priceHistoryQuery = useQuery({
+    queryKey: ['products', 'price-history', 50],
+    queryFn: () => productsApi.priceHistory(50),
+    enabled: tab === 'pricing',
+  });
+  const priceHistory = priceHistoryQuery.data?.items ?? EMPTY_HISTORY;
+  const adaptersQuery = useQuery({ queryKey: ['products', 'adapters'], queryFn: () => productsApi.adapters() });
+  const adapters = adaptersQuery.data?.items ?? EMPTY_ADAPTERS;
+  const adaptersNote = adaptersQuery.data?.note ?? '';
 
-  const loadProposals = useCallback(async () => {
-    try {
-      const res = await productsApi.proposals();
-      setProposals(res.items);
-    } catch { setProposals([]); }
-  }, []);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['products'] }),
+    [queryClient],
+  );
+  const loadProposals = load;
+  const loadPriceHistory = load;
 
-  const loadPriceHistory = useCallback(async () => {
-    try {
-      const res = await productsApi.priceHistory(50);
-      setPriceHistory(res.items);
-    } catch { setPriceHistory([]); }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
-  useEffect(() => { void loadProposals(); }, [loadProposals]);
-  useEffect(() => { if (tab === 'pricing') void loadPriceHistory(); }, [tab, loadPriceHistory]);
+  // 批 6：详情迁 useQuery(enabled: !!id)；数据到达后回填编辑表单与 SKU 编辑矩阵（原 openDetail 的回填逻辑）。
+  const detailQuery = useQuery({
+    queryKey: ['products', 'detail', detailId],
+    queryFn: () => productsApi.detail(detailId!),
+    enabled: !!detailId,
+  });
+  const detail: ProductDetail | null = detailQuery.data ?? null;
+  const detailLoading = !!detailId && detailQuery.isPending;
   useEffect(() => {
-    void productsApi.adapters()
-      .then((res) => { setAdapters(res.items); setAdaptersNote(res.note); })
-      .catch(() => undefined);
-  }, []);
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, '商品详情加载失败'));
+  }, [detailQuery.error]);
+  useEffect(() => {
+    const d = detailQuery.data;
+    if (!d) return;
+    setEdit({
+      name: d.name, category: d.category, platform: d.platform,
+      price: d.price_cny != null ? String(d.price_cny) : '',
+      cost: d.cost_cny != null ? String(d.cost_cny) : '',
+      stock: d.stock != null ? String(d.stock) : '',
+      image_url: d.image_url, url: d.url,
+      status: d.status, lifecycle: d.lifecycle,
+    });
+    const edits: typeof skuEdits = {};
+    d.skus.forEach((s) => {
+      edits[s.id] = {
+        sku_code: s.sku_code, spec: s.spec, price: String(s.price_cny),
+        cost: s.cost_cny != null ? String(s.cost_cny) : '',
+        stock: s.stock != null ? String(s.stock) : '',
+      };
+    });
+    setSkuEdits(edits);
+    // skuEdits 仅作回填目标，不入依赖。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailQuery.data]);
+
   useEffect(() => { setSelected(new Set()); setBulkPriceMode(false); },
     [filters.view, filters.q, filters.channel, page]);
 
@@ -221,7 +251,7 @@ export default function ProductsCenter() {
     tone: (v.key === 'low_stock' || v.key === 'needs_price') && v.count > 0
       ? 'warning' as const : 'default' as const,
   })), [data]);
-  const items = data?.items ?? [];
+  const items = data?.items ?? EMPTY_ITEMS;
   const totalAll = data?.total_all ?? 0;
   const selectedProducts = useMemo(
     () => items.filter((p) => selected.has(p.id)), [items, selected]);
@@ -234,33 +264,12 @@ export default function ProductsCenter() {
     });
   };
 
-  const openDetail = useCallback(async (id: string) => {
-    setDetailLoading(true);
+  const openDetail = useCallback((id: string) => {
     setNoteText('');
-    try {
-      const d = await productsApi.detail(id);
-      setDetail(d);
-      setEdit({
-        name: d.name, category: d.category, platform: d.platform,
-        price: d.price_cny != null ? String(d.price_cny) : '',
-        cost: d.cost_cny != null ? String(d.cost_cny) : '',
-        stock: d.stock != null ? String(d.stock) : '',
-        image_url: d.image_url, url: d.url,
-        status: d.status, lifecycle: d.lifecycle,
-      });
-      const edits: typeof skuEdits = {};
-      d.skus.forEach((s) => {
-        edits[s.id] = {
-          sku_code: s.sku_code, spec: s.spec, price: String(s.price_cny),
-          cost: s.cost_cny != null ? String(s.cost_cny) : '',
-          stock: s.stock != null ? String(s.stock) : '',
-        };
-      });
-      setSkuEdits(edits);
-    } catch (err) {
-      toast.error(friendlyError(err, '商品详情加载失败'));
-    } finally { setDetailLoading(false); }
-  }, []);
+    setDetailId(id);
+    // 与原命令式拉取一致：每次打开都拉最新详情（失效该详情 key，挂载/已挂载均会 refetch）。
+    void queryClient.invalidateQueries({ queryKey: ['products', 'detail', id] });
+  }, [queryClient]);
 
   const submitManual = async () => {
     setBusy(true);
@@ -413,8 +422,7 @@ export default function ProductsCenter() {
         stock: edit.stock === '' ? null : Number(edit.stock),
       };
       if (edit.price !== '') body.price_cny = Number(edit.price);
-      const updated = await productsApi.update(detail.id, body);
-      setDetail(updated);
+      await productsApi.update(detail.id, body);
       toast.success('档案已保存（改价已写入价格历史）');
       await load();
     } catch (err) {
@@ -1154,7 +1162,7 @@ export default function ProductsCenter() {
 
       {/* 商品详情抽屉 */}
       <Sheet open={detailLoading || Boolean(detail)}
-        onOpenChange={(open) => { if (!open) setDetail(null); }}>
+        onOpenChange={(open) => { if (!open) setDetailId(null); }}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
           <SheetHeader>
             <SheetTitle>{detail?.name ?? '商品详情'}</SheetTitle>

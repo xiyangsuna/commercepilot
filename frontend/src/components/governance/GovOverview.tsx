@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Coins, PhoneCall, ShieldAlert, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,23 +8,17 @@ import { friendlyError, govApi, type GovOverview as GovOverviewData } from '../.
 
 /** 管理概览治理指标卡（补关键指标：用户数/今日调用/用量/待治理事项）。 */
 export function GovMetricsStrip({ onNavigate }: { onNavigate: (route: string) => void }) {
-  const [data, setData] = useState<GovOverviewData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // 批 6：拉取改 react-query。
+  const queryClient = useQueryClient();
+  const overviewQuery = useQuery({ queryKey: ['governance', 'overview'], queryFn: () => govApi.overview() });
+  const data: GovOverviewData | null = overviewQuery.data ?? null;
+  const loading = overviewQuery.isPending;
+  const error = overviewQuery.error ? friendlyError(overviewQuery.error, '治理指标加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setData(await govApi.overview());
-    } catch (err) {
-      setError(friendlyError(err, '治理指标加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'overview'] }),
+    [queryClient],
+  );
 
   if (loading) return <LoadingState label="正在加载治理指标…" variant="kpi" />;
   if (error || !data) return <ErrorState text={error || '治理指标加载失败'} onRetry={() => void load()} />;

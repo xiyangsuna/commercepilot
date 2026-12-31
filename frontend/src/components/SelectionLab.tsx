@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Copy, Download, FlaskConical, Plus, Search, ShoppingCart, TriangleAlert } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
@@ -45,22 +46,52 @@ export default function SelectionLab({
   onNavigateSources: () => void;
   onNavigateCosts: () => void;
 }) {
+  const queryClient = useQueryClient();
   const [keyword, setKeyword] = useState(seed.keyword);
   const [queryMarket, setQueryMarket] = useState(seed.market || market);
   const [budget, setBudget] = useState(seed.budget);
   const [queryError, setQueryError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
   const [result, setResult] = useState<SelectionSearchResult | null>(null);
+  // 批 6：主搜索迁 useQuery。每次 runSearch 生成新 seq 入 key（保证点击必拉取，
+  // 与原命令式每次调用门面一致）；取消以 cancelledSeq 标记，派生 error/loading。
+  type SearchRequest = { keyword: string; market: string; budget: number; weights: Scores; forceRefresh: boolean; seq: number };
+  const [searchRequest, setSearchRequest] = useState<SearchRequest | null>(null);
+  const [cancelledSeq, setCancelledSeq] = useState(0);
+  const searchSeq = useRef(0);
+  const searchQuery = useQuery({
+    queryKey: ['selection', 'search', searchRequest?.keyword, searchRequest?.market, searchRequest?.budget, searchRequest?.weights, searchRequest?.forceRefresh, searchRequest?.seq],
+    queryFn: () => api.selectionSearch(searchRequest!.keyword, searchRequest!.market, searchRequest!.budget, searchRequest!.weights, searchRequest!.forceRefresh),
+    enabled: Boolean(searchRequest),
+  });
+  const searchCancelled = Boolean(searchRequest) && cancelledSeq === searchRequest!.seq;
+  const loading = Boolean(searchRequest) && !searchCancelled && searchQuery.isFetching;
+  const error = searchCancelled
+    ? '已取消本次查询，可修改条件后重新查询。'
+    : searchQuery.isError
+      ? friendlyError(searchQuery.error, '选品搜索失败')
+      : '';
+  // 搜索成功副作用（选首个真实候选/勾选/回填预算）与原 runSearch 成功分支一致；取消后丢弃结果。
+  useEffect(() => {
+    if (!searchQuery.data || !searchRequest || cancelledSeq === searchRequest.seq) return;
+    const searchResult = searchQuery.data;
+    setResult(searchResult);
+    const firstReal = searchResult.candidates.find(isRealCandidate) ?? searchResult.candidates[0];
+    setSelectedId(firstReal?.id ?? '');
+    setCheckedIds(firstReal ? [firstReal.id] : []);
+    setProfitInput((current) => ({ ...current, fixed_cost_cny: searchRequest.budget }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery.data]);
+  const searchFailed = searchQuery.isError;
+  useEffect(() => {
+    if (searchFailed && !searchCancelled) setResult(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchFailed]);
   const [manualCandidates, setManualCandidates] = useState<Candidate[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [weights, setWeights] = useState<Scores>(DEFAULT_WEIGHTS);
   const [showWeights, setShowWeights] = useState(false);
   const [profitInput, setProfitInput] = useState<ProfitInput>(DEFAULT_PROFIT);
-  const [profit, setProfit] = useState<ProfitResult | null>(null);
-  const [profitLoading, setProfitLoading] = useState(false);
-  const [profitError, setProfitError] = useState('');
   const [manualOpen, setManualOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [manual, setManual] = useState<ManualValues>(EMPTY_MANUAL);
@@ -78,11 +109,15 @@ export default function SelectionLab({
   const [sensitivity, setSensitivity] = useState<DeepSensitivity | null>(null);
   const [sensLoading, setSensLoading] = useState(false);
   const [sensError, setSensError] = useState('');
-  const [history, setHistory] = useState<DeepHistory | null>(null);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyError, setHistoryError] = useState('');
-  const profitTimer = useRef<number | null>(null);
-  const searchToken = useRef(0);
+  // 批 6：历史联动迁 useQuery（result 就绪后按关键词拉取，key 含关键词）。
+  const historyQuery = useQuery({
+    queryKey: ['selection', 'history', keyword.trim()],
+    queryFn: () => selectionDeepFetch<DeepHistory>(`/api/selection/deep/history?keyword=${encodeURIComponent(keyword.trim())}`),
+    enabled: Boolean(result) && keyword.trim().length >= 2,
+  });
+  const history = historyQuery.data ?? null;
+  const historyLoading = Boolean(result) && historyQuery.isFetching;
+  const historyError = historyQuery.isError ? friendlyError(historyQuery.error, '历史联动查询失败') : '';
 
   const candidates = useMemo(() => [...manualCandidates, ...(result?.candidates ?? [])], [manualCandidates, result]);
   const selected = useMemo(() => candidates.find((candidate) => candidate.id === selectedId) ?? candidates[0] ?? null, [candidates, selectedId]);
@@ -111,32 +146,15 @@ export default function SelectionLab({
       return;
     }
     setQueryError('');
-    setLoading(true);
-    setError('');
-    const token = ++searchToken.current;
-    try {
-      const searchResult = await api.selectionSearch(nextKeyword.trim(), nextMarket, nextBudget, nextWeights, forceRefresh);
-      if (token !== searchToken.current) return; // 已取消：丢弃过期结果
-      setResult(searchResult);
-      const firstReal = searchResult.candidates.find(isRealCandidate) ?? searchResult.candidates[0];
-      setSelectedId(firstReal?.id ?? '');
-      setCheckedIds(firstReal ? [firstReal.id] : []);
-      setProfitInput((current) => ({ ...current, fixed_cost_cny: nextBudget }));
-    } catch (err) {
-      if (token !== searchToken.current) return;
-      setError(friendlyError(err, '选品搜索失败'));
-      setResult(null);
-    } finally {
-      if (token === searchToken.current) setLoading(false);
-    }
+    const seq = ++searchSeq.current;
+    setCancelledSeq(0);
+    setSearchRequest({ keyword: nextKeyword.trim(), market: nextMarket, budget: nextBudget, weights: nextWeights, forceRefresh, seq });
   }, [weights]);
 
   // perf-2026-12-14：骨架屏超时兜底——取消丢弃在途结果；重试强制刷新绕过缓存。
   const cancelSearch = useCallback(() => {
-    searchToken.current += 1;
-    setLoading(false);
-    setError('已取消本次查询，可修改条件后重新查询。');
-  }, []);
+    if (searchRequest) setCancelledSeq(searchRequest.seq);
+  }, [searchRequest]);
 
   useEffect(() => {
     setKeyword(seed.keyword);
@@ -148,32 +166,28 @@ export default function SelectionLab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed.nonce]);
 
-  // 历史联动：每次选品查询后自动查该关键词历史结论回填状态（只读）。
+  // 历史联动重试：失效 history 领域重拉（拉取本体见上方 historyQuery）。
   const loadHistory = useCallback(() => {
     if (keyword.trim().length < 2) return;
-    setHistoryLoading(true);
-    setHistoryError('');
-    void selectionDeepFetch<DeepHistory>(`/api/selection/deep/history?keyword=${encodeURIComponent(keyword.trim())}`)
-      .then(setHistory)
-      .catch((err) => { setHistory(null); setHistoryError(friendlyError(err, '历史联动查询失败')); })
-      .finally(() => setHistoryLoading(false));
-  }, [keyword]);
+    void queryClient.invalidateQueries({ queryKey: ['selection', 'history'] });
+  }, [keyword, queryClient]);
 
-  useEffect(() => {
-    if (!result) return;
-    loadHistory();
-    // result 变化即新一轮查询完成。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result]);
+  // 批 6：深度选品三个 POST 计算迁 useMutation（处理函数走 mutateAsync，保持原 loading/error 口径）。
+  const distributionMutation = useMutation({
+    mutationFn: (body: unknown) => selectionDeepFetch<DeepDistribution>('/api/selection/deep/distribution', { method: 'POST', body: JSON.stringify(body) }),
+  });
+  const compareMutation = useMutation({
+    mutationFn: (body: unknown) => selectionDeepFetch<DeepCompare>('/api/selection/deep/compare', { method: 'POST', body: JSON.stringify(body) }),
+  });
+  const sensitivityMutation = useMutation({
+    mutationFn: (body: unknown) => selectionDeepFetch<DeepSensitivity>('/api/selection/deep/sensitivity', { method: 'POST', body: JSON.stringify(body) }),
+  });
 
   const runDistribution = useCallback(async () => {
     setDistLoading(true);
     setDistError('');
     try {
-      const data = await selectionDeepFetch<DeepDistribution>('/api/selection/deep/distribution', {
-        method: 'POST',
-        body: JSON.stringify({ keyword: keyword.trim(), market: queryMarket, budget_cny: budget, weights }),
-      });
+      const data = await distributionMutation.mutateAsync({ keyword: keyword.trim(), market: queryMarket, budget_cny: budget, weights });
       setDistribution(data);
     } catch (err) {
       setDistribution(null);
@@ -192,10 +206,7 @@ export default function SelectionLab({
     setCompareLoading(true);
     setCompareError('');
     try {
-      const data = await selectionDeepFetch<DeepCompare>('/api/selection/deep/compare', {
-        method: 'POST',
-        body: JSON.stringify({ keywords, market: queryMarket, budget_cny: budget, weights }),
-      });
+      const data = await compareMutation.mutateAsync({ keywords, market: queryMarket, budget_cny: budget, weights });
       setCompareResult(data);
     } catch (err) {
       setCompareResult(null);
@@ -213,22 +224,19 @@ export default function SelectionLab({
       const goEligible = selectedKind === 'manual'
         ? true
         : (selected.profit.assumptions_missing?.length ?? 0) === 0;
-      const data = await selectionDeepFetch<DeepSensitivity>('/api/selection/deep/sensitivity', {
-        method: 'POST',
-        body: JSON.stringify({
-          price_cny: profitInput.price_cny,
-          cost_cny: profitInput.cost_cny,
-          shipping_cny: profitInput.shipping_cny,
-          platform_fee_rate: profitInput.platform_fee_rate,
-          ad_rate: profitInput.ad_rate,
-          return_rate: profitInput.return_rate,
-          return_loss_rate: profitInput.return_loss_rate,
-          fixed_cost_cny: profitInput.fixed_cost_cny,
-          scores: selected.scores,
-          weights,
-          confidence: selected.confidence ?? null,
-          go_eligible: goEligible,
-        }),
+      const data = await sensitivityMutation.mutateAsync({
+        price_cny: profitInput.price_cny,
+        cost_cny: profitInput.cost_cny,
+        shipping_cny: profitInput.shipping_cny,
+        platform_fee_rate: profitInput.platform_fee_rate,
+        ad_rate: profitInput.ad_rate,
+        return_rate: profitInput.return_rate,
+        return_loss_rate: profitInput.return_loss_rate,
+        fixed_cost_cny: profitInput.fixed_cost_cny,
+        scores: selected.scores,
+        weights,
+        confidence: selected.confidence ?? null,
+        go_eligible: goEligible,
       });
       setSensitivity(data);
     } catch (err) {
@@ -256,24 +264,20 @@ export default function SelectionLab({
     }));
   }, [selected?.id, budget]);
 
+  // 批 6：利润测算迁 useQuery；350ms 防抖以稳定后的 profitInput 入 key（防抖为输入稳定，非展示计时器）。
+  const [debouncedProfitInput, setDebouncedProfitInput] = useState<ProfitInput>(DEFAULT_PROFIT);
   useEffect(() => {
-    if (!selected) {
-      setProfit(null);
-      return;
-    }
-    if (profitTimer.current) window.clearTimeout(profitTimer.current);
-    profitTimer.current = window.setTimeout(() => {
-      setProfitLoading(true);
-      setProfitError('');
-      void api.profit(profitInput)
-        .then(setProfit)
-        .catch((err) => setProfitError(friendlyError(err, '利润测算失败')))
-        .finally(() => setProfitLoading(false));
-    }, 350);
-    return () => {
-      if (profitTimer.current) window.clearTimeout(profitTimer.current);
-    };
-  }, [profitInput, selected]);
+    const t = window.setTimeout(() => setDebouncedProfitInput(profitInput), 350);
+    return () => window.clearTimeout(t);
+  }, [profitInput]);
+  const profitQuery = useQuery({
+    queryKey: ['selection', 'profit', debouncedProfitInput],
+    queryFn: () => api.profit(debouncedProfitInput),
+    enabled: Boolean(selected),
+  });
+  const profit: ProfitResult | null = selected ? (profitQuery.data ?? null) : null;
+  const profitLoading = Boolean(selected) && profitQuery.isFetching;
+  const profitError = profitQuery.isError ? friendlyError(profitQuery.error, '利润测算失败') : '';
 
   const effectiveScores = useMemo<CandidateScores | null>(() => {
     if (!selected) return null;
@@ -580,7 +584,7 @@ export default function SelectionLab({
           </FormField>
           <div className="w-[170px]"><NumberField label="启动预算" value={budget} min={100} step={1000} prefix="¥" onChange={setBudget} /></div>
           <Button disabled={loading} onClick={() => void runSearch(keyword, queryMarket, budget)}><Search /> 查竞品</Button>
-          {loading && <Button variant="outline" onClick={() => { searchToken.current += 1; setLoading(false); }}>取消查询</Button>}
+          {loading && <Button variant="outline" onClick={cancelSearch}>取消查询</Button>}
           <Button variant="ghost" onClick={() => setShowWeights((value) => !value)}>{showWeights ? '收起权重' : '评分权重'}</Button>
         </div>
         {showWeights && (

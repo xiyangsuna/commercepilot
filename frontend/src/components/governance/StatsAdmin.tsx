@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
@@ -11,23 +12,17 @@ type StatsResp = Awaited<ReturnType<typeof govApi.stats>>;
 /** 数据统计：活跃用户、功能使用、Agent 运行与成本趋势（Recharts）。 */
 export default function StatsAdmin() {
   const [days, setDays] = useState('14');
-  const [data, setData] = useState<StatsResp | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // 批 6：拉取改 react-query（key 带窗口天数参数）。
+  const queryClient = useQueryClient();
+  const statsQuery = useQuery({ queryKey: ['governance', 'stats', Number(days)], queryFn: () => govApi.stats(Number(days)) });
+  const data: StatsResp | null = statsQuery.data ?? null;
+  const loading = statsQuery.isPending;
+  const error = statsQuery.error ? friendlyError(statsQuery.error, '统计数据加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setData(await govApi.stats(Number(days)));
-    } catch (err) {
-      setError(friendlyError(err, '统计数据加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [days]);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'stats'] }),
+    [queryClient],
+  );
 
   const featureColumns = [
     { accessorKey: 'action', header: '功能动作' },

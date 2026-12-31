@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Download, Headset, History, MessageSquare, NotebookPen, Package,
   RefreshCw, Search, Tag, X,
@@ -73,56 +74,63 @@ export default function CustomersCenter({ onOpenSupport }: { onOpenSupport?: () 
   const defaults = useMemo(() => ({ view: 'all', q: '', sort: 'recent', risk: '', page: '1' }), []);
   const { filters, setFilters, clearFilters, hasActive } = useUrlFilters(defaults);
   const page = Math.max(1, Number(filters.page) || 1);
-  const [data, setData] = useState<CustomersList | null>(null);
-  const [unlinked, setUnlinked] = useState<UnlinkedList | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkTag, setBulkTag] = useState('');
-  const [detail, setDetail] = useState<CustomerDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailKey, setDetailKey] = useState<string | null>(null);
   const [newTag, setNewTag] = useState('');
   const [newNote, setNewNote] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<CommerceExportRecord[]>([]);
   const cols = useColumnVisibility('customers', COLUMNS);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
+  const queryClient = useQueryClient();
+  // 批 6：列表迁 useQuery，key 带视图/搜索/排序/风险/分页；unlinked 视图的双拉取（未关联列表 + 计数用列表）保留在同一 queryFn。
+  const listQuery = useQuery({
+    queryKey: ['customers', 'list', {
+      view: filters.view, q: filters.q, sort: filters.sort, risk: filters.risk, page,
+    }],
+    queryFn: async (): Promise<{ data: CustomersList; unlinked: UnlinkedList | null }> => {
       if (filters.view === 'unlinked') {
-        setUnlinked(await customersApi.unlinked(page, PAGE_SIZE));
-        setData(await customersApi.list({ page: 1, page_size: 1 }));
-      } else {
-        setData(await customersApi.list({
-          q: filters.q, page, page_size: PAGE_SIZE, sort: filters.sort,
-          risk: filters.risk, segment: filters.view === 'all' ? '' : filters.view,
-        }));
+        const unlinkedRes = await customersApi.unlinked(page, PAGE_SIZE);
+        const listRes = await customersApi.list({ page: 1, page_size: 1 });
+        return { data: listRes, unlinked: unlinkedRes };
       }
-    } catch (err) {
-      setError(friendlyError(err, '客户档案加载失败，请稍后重试'));
-    } finally {
-      setLoading(false);
-    }
-  }, [filters, page]);
+      const listRes = await customersApi.list({
+        q: filters.q, page, page_size: PAGE_SIZE, sort: filters.sort,
+        risk: filters.risk, segment: filters.view === 'all' ? '' : filters.view,
+      });
+      return { data: listRes, unlinked: null };
+    },
+  });
+  const data: CustomersList | null = listQuery.data?.data ?? null;
+  const unlinked: UnlinkedList | null = listQuery.data?.unlinked ?? null;
+  const loading = listQuery.isPending;
+  const error = listQuery.error ? friendlyError(listQuery.error, '客户档案加载失败，请稍后重试') : '';
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['customers'] }),
+    [queryClient],
+  );
 
-  useEffect(() => { void load(); }, [load]);
+  // 批 6：详情迁 useQuery(enabled: !!key)。
+  const detailQuery = useQuery({
+    queryKey: ['customers', 'detail', detailKey],
+    queryFn: () => customersApi.detail(detailKey!),
+    enabled: !!detailKey,
+  });
+  const detail: CustomerDetail | null = detailQuery.data ?? null;
+  const detailLoading = !!detailKey && detailQuery.isPending;
+  useEffect(() => {
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, '客户详情加载失败'));
+  }, [detailQuery.error]);
 
-  const openDetail = async (key: string) => {
-    setDetailLoading(true);
-    try {
-      setDetail(await customersApi.detail(key));
-    } catch (err) {
-      toast.error(friendlyError(err, '客户详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
+  const openDetail = (key: string) => {
+    setDetailKey(key);
+    // 与原命令式拉取一致：每次打开都拉最新详情。
+    void queryClient.invalidateQueries({ queryKey: ['customers', 'detail', key] });
   };
 
   const refreshDetail = async () => {
-    if (detail) setDetail(await customersApi.detail(detail.key));
-    void load();
+    await load();
   };
 
   const views: SavedView[] = [
@@ -408,7 +416,7 @@ export default function CustomersCenter({ onOpenSupport }: { onOpenSupport?: () 
         </SheetContent>
       </Sheet>
 
-      <Sheet open={detail !== null || detailLoading} onOpenChange={(open) => { if (!open) setDetail(null); }}>
+      <Sheet open={detail !== null || detailLoading} onOpenChange={(open) => { if (!open) setDetailKey(null); }}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
           <SheetHeader>
             <SheetTitle>客户档案{detail ? `：${detail.label}` : ''}</SheetTitle>

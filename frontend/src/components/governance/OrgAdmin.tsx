@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Plus, Trash2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -31,28 +32,23 @@ function DeptTree({ depts, parentId, depth, onDelete }: { depts: DeptItem[]; par
 
 /** 组织管理（单商家轻量）：部门树/成员归属/角色权限矩阵。 */
 export default function OrgAdmin() {
-  const [data, setData] = useState<OrgResp | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [deptName, setDeptName] = useState('');
   const [deptParent, setDeptParent] = useState('0');
   const [roleName, setRoleName] = useState('');
   const [rolePerms, setRolePerms] = useState<string[]>([]);
   const [editingRole, setEditingRole] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setData(await govApi.org());
-    } catch (err) {
-      setError(friendlyError(err, '组织数据加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // 批 6：拉取改 react-query。
+  const queryClient = useQueryClient();
+  const orgQuery = useQuery({ queryKey: ['governance', 'org'], queryFn: () => govApi.org() });
+  const data: OrgResp | null = orgQuery.data ?? null;
+  const loading = orgQuery.isPending;
+  const error = orgQuery.error ? friendlyError(orgQuery.error, '组织数据加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'org'] }),
+    [queryClient],
+  );
 
   const createDept = async () => {
     try {

@@ -1,32 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, EmptyState, ErrorState, LoadingState, PageShell, SectionCard, fmtTime, toast } from '../shared';
 import { friendlyError, govApi, withConfirm, type TerminalItem } from '../../api';
 
+const EMPTY_ITEMS: TerminalItem[] = [];
+
 /** 用户终端管理：会话列表、远程踢出、异常标记。 */
 export default function TerminalsAdmin() {
-  const [items, setItems] = useState<TerminalItem[]>([]);
-  const [note, setNote] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // 批 6：拉取改 react-query。
+  const queryClient = useQueryClient();
+  const terminalsQuery = useQuery({ queryKey: ['governance', 'terminals'], queryFn: () => govApi.terminals() });
+  const items: TerminalItem[] = terminalsQuery.data?.items ?? EMPTY_ITEMS;
+  const note = terminalsQuery.data?.note ?? '';
+  const loading = terminalsQuery.isPending;
+  const error = terminalsQuery.error ? friendlyError(terminalsQuery.error, '终端列表加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await govApi.terminals();
-      setItems(result.items);
-      setNote(result.note);
-    } catch (err) {
-      setError(friendlyError(err, '终端列表加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'terminals'] }),
+    [queryClient],
+  );
 
   const kick = async (t: TerminalItem) => {
     try {

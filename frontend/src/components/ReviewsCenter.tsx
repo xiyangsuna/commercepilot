@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ClipboardList, MessageSquareWarning, RefreshCw, Star, Upload, Wrench } from 'lucide-react';
 import { friendlyError } from '../api';
@@ -26,11 +27,9 @@ const STATUS_OPTIONS = [
 ];
 const SAMPLE_CSV = '平台,商品名称,评分,评价内容,评价时间,买家昵称\n淘宝,车载香氛固体香薰,5,味道很好闻物流也快,2026-12-10,小明\n淘宝,车载香氛固体香薰,1,和图片完全不一样色差严重,2026-12-11,阿丽';
 
+const EMPTY_IMPROVEMENTS: Improvement[] = [];
+
 export default function ReviewsCenter() {
-  const [data, setData] = useState<ReviewList | null>(null);
-  const [improvements, setImprovements] = useState<Improvement[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [filters, setFilters] = useState({ platform: '', sentiment: '', attribution: '', status: '', keyword: '' });
   const [csvText, setCsvText] = useState('');
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
@@ -38,21 +37,23 @@ export default function ReviewsCenter() {
   const [detail, setDetail] = useState<ReviewItem | null>(null);
   const [improve, setImprove] = useState<ImproveResult | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
+  const queryClient = useQueryClient();
+  // 批 6：列表 + 修补待办合并为一个 query（原 load() 的 Promise.all 收集逻辑），key 带全部筛选参数。
+  const listQuery = useQuery({
+    queryKey: ['reviews', 'list', filters],
+    queryFn: async () => {
       const [list, imps] = await Promise.all([reviewsApi.list(filters), reviewsApi.improvements()]);
-      setData(list);
-      setImprovements(imps.items);
-    } catch (err) {
-      setError(friendlyError(err, '评价数据加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
-
-  useEffect(() => { void load(); }, [load]);
+      return { list, improvements: imps.items };
+    },
+  });
+  const data: ReviewList | null = listQuery.data?.list ?? null;
+  const improvements = listQuery.data?.improvements ?? EMPTY_IMPROVEMENTS;
+  const loading = listQuery.isPending;
+  const error = listQuery.error ? friendlyError(listQuery.error, '评价数据加载失败') : '';
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['reviews'] }),
+    [queryClient],
+  );
 
   const doImport = async () => {
     if (!csvText.trim()) { toast.error('请先粘贴评价 CSV 内容'); return; }

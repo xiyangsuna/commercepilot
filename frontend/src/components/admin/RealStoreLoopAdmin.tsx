@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api';
 import type { RealStoreDashboard, RealStoreTask } from '../../api';
 import { Badge } from '@/components/ui/badge';
@@ -17,9 +18,9 @@ const STATUS_LABEL: Record<string, string> = {
   backfilled: '已回填', rejected: '已否决', skipped: '已跳过(登记原因)',
 };
 
+const EMPTY_TASKS: RealStoreTask[] = [];
+
 export function RealStoreLoopAdmin() {
-  const [dash, setDash] = useState<RealStoreDashboard | null>(null);
-  const [tasks, setTasks] = useState<RealStoreTask[]>([]);
   const [notice, setNotice] = useState('');
   const [form, setForm] = useState({
     surface: 'listing', task_type: 'title', title: '', product: '',
@@ -31,14 +32,18 @@ export function RealStoreLoopAdmin() {
   const [skipReasons, setSkipReasons] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
 
+  // 批 6：拉取改 react-query（dashboard/tasks 与运营端首页/闭环中心共享同 key，数字同源）。
+  // 原口径：拉取失败保留上次数据、不抛原始异常——query 失败时 data 保持上次缓存值，呈现不变。
+  const queryClient = useQueryClient();
+  const dashQuery = useQuery({ queryKey: ['real-store', 'dashboard'], queryFn: () => api.realStoreDashboard() });
+  const tasksQuery = useQuery({ queryKey: ['real-store', 'tasks'], queryFn: () => api.realStoreTasks() });
+  const dash: RealStoreDashboard | null = dashQuery.data ?? null;
+  const tasks: RealStoreTask[] = tasksQuery.data?.tasks ?? EMPTY_TASKS;
+
   const load = useCallback(async () => {
-    try {
-      const [d, t] = await Promise.all([
-        api.realStoreDashboard(), api.realStoreTasks()]);
-      setDash(d); setTasks(t.tasks);
-    } catch { /* 保留上次数据，不抛原始异常 */ }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+    await queryClient.invalidateQueries({ queryKey: ['real-store', 'dashboard'] });
+    await queryClient.invalidateQueries({ queryKey: ['real-store', 'tasks'] });
+  }, [queryClient]);
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     setNotice('');

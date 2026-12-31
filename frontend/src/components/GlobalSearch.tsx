@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { BookOpen, CornerDownLeft, FileText, Flame, Headphones, LayoutDashboard, Loader2, RefreshCw, Search, ShoppingBag, BarChart3, FlaskConical, X } from 'lucide-react';
 import { api } from '../api';
 import { reviewCasesResponse } from '../api';
@@ -55,6 +56,46 @@ interface CaseRow {
   outcome?: { product?: string | null } | null;
 }
 
+/** 聚合拉取的原始数据（条目组装在组件内 useMemo 完成，activate 闭包不进缓存）。 */
+interface SearchRawData {
+  tickets: Awaited<ReturnType<typeof api.tickets>>['items'];
+  hotspots: Awaited<ReturnType<typeof api.hotspots>>['items'];
+  cases: CaseRow[];
+  runs: Awaited<ReturnType<typeof api.runs>>['items'];
+  playbooks: Awaited<ReturnType<typeof api.playbooks>>['items'];
+  brands: Awaited<ReturnType<typeof api.brands>>['items'];
+  errors: Partial<Record<GroupKey, string>>;
+}
+
+const EMPTY_GROUP_ERRORS: Partial<Record<GroupKey, string>> = {};
+
+/** 六组数据源并发拉取，单组失败只标记该组「暂时不可用」，不阻塞其余组（原 settle 口径）。 */
+async function fetchSearchRaw(market: string): Promise<SearchRawData> {
+  const errors: Partial<Record<GroupKey, string>> = {};
+  const settle = async <T,>(group: GroupKey, task: () => Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await task();
+    } catch {
+      errors[group] = '暂时不可用';
+      return fallback;
+    }
+  };
+  const [tickets, hotspots, cases, runs, playbooks, brands] = await Promise.all([
+    settle('ticket', async () => (await api.tickets()).items, []),
+    settle('hotspot', async () => (await api.hotspots(market, 1, 100)).items, []),
+    settle('case', async () => {
+      const response = await reviewCasesResponse();
+      if (!response.ok) throw new Error('暂时不可用');
+      const data = (await response.json()) as { items?: CaseRow[] };
+      return data.items ?? [];
+    }, []),
+    settle('run', async () => (await api.runs()).items, []),
+    settle('playbook', async () => (await api.playbooks('', '全部', market)).items, []),
+    settle('brand', async () => (await api.brands(market)).items, []),
+  ]);
+  return { tickets, hotspots, cases, runs, playbooks, brands, errors };
+}
+
 function scoreOf(item: SearchItem, query: string): number {
   const q = query.toLowerCase();
   const title = item.title.toLowerCase();
@@ -75,14 +116,10 @@ function scoreOf(item: SearchItem, query: string): number {
 export default function GlobalSearch({ onNavigate, onSelection, onAnalysis, market = 'both' }: GlobalSearchProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [items, setItems] = useState<SearchItem[]>([]);
-  const [groupErrors, setGroupErrors] = useState<Partial<Record<GroupKey, string>>>({});
-  const [loading, setLoading] = useState(false);
-  const [loaded, setLoaded] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const materialTimer = useRef<number | null>(null);
+  const [materialCandidate, setMaterialCandidate] = useState('');
 
   const close = useCallback(() => {
     setOpen(false);
@@ -106,132 +143,113 @@ export default function GlobalSearch({ onNavigate, onSelection, onAnalysis, mark
     { id: 'page-knowledge', group: 'page', title: '知识库', detail: '运营 playbook', activate: () => go('knowledge') },
   ], [go]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const errors: Partial<Record<GroupKey, string>> = {};
-    const collected: SearchItem[] = [];
-    const settle = async (group: GroupKey, task: () => Promise<SearchItem[]>) => {
-      try {
-        collected.push(...await task());
-      } catch {
-        errors[group] = '暂时不可用';
-      }
-    };
-    await Promise.all([
-      settle('ticket', async () => {
-        const { items: tickets } = await api.tickets();
-        return tickets.map((ticket) => ({
-          id: `ticket-${ticket.id}`,
-          group: 'ticket' as const,
-          title: `${ticket.customer ?? ticket.id} · ${ticket.category}`,
-          detail: ticket.text.slice(0, 90),
-          badge: ticket.status === 'pending_approval' ? '待批准' : ticket.status === 'approved' ? '已批准' : ticket.status === 'rejected' ? '已拒绝' : ticket.status === 'resolved' || ticket.status === 'closed' ? '已解决' : '工单',
-          activate: () => go('support'),
-        }));
-      }),
-      settle('hotspot', async () => {
-        const { items: hotspots } = await api.hotspots(market, 1, 100);
-        return hotspots.map((hotspot) => ({
-          id: `hotspot-${hotspot.id}`,
-          group: 'hotspot' as const,
-          title: hotspot.topic,
-          detail: `${hotspot.category} · 热度 ${Math.round(hotspot.heat)} · 速度 ${hotspot.velocity.toFixed(2)}`,
-          badge: hotspot.is_demo ? '演示' : undefined,
-          activate: () => {
-            close();
-            if (onSelection) onSelection(hotspot.topic);
-            else onNavigate('hotspots');
-          },
-        }));
-      }),
-      settle('case', async () => {
-        const response = await reviewCasesResponse();
-        if (!response.ok) throw new Error('暂时不可用');
-        const data = (await response.json()) as { items?: CaseRow[] };
-        return (data.items ?? []).map((row) => ({
-          id: `case-${row.id}`,
-          group: 'case' as const,
-          title: row.keyword || row.question || row.id,
-          detail: (row.conclusion || row.question || '').slice(0, 90),
-          badge: row.verdict,
-          activate: () => go('review'),
-        }));
-      }),
-      settle('run', async () => {
-        const { items: runs } = await api.runs();
-        return runs.map((run) => ({
-          id: `run-${run.run_id}`,
-          group: 'run' as const,
-          title: run.goal,
-          detail: `状态：${run.status === 'awaiting_approval' ? '待审批' : run.status === 'running' ? '运行中' : run.status === 'completed' || run.status === 'done' ? '已完成' : run.status === 'failed' ? '失败' : '运行记录'}${run.engine_mode ? ` · ${run.engine_mode === 'llm' ? '智能分析' : '规则分析'}` : ''}`,
-          badge: run.status === 'awaiting_approval' ? '待审批' : undefined,
-          activate: () => {
-            close();
-            if (onAnalysis) onAnalysis(run.goal);
-            else onNavigate('analysis');
-          },
-        }));
-      }),
-      settle('playbook', async () => {
-        const { items: playbooks } = await api.playbooks('', '全部', market);
-        return playbooks.map((playbook) => ({
-          id: `playbook-${playbook.id}`,
-          group: 'playbook' as const,
-          title: playbook.title,
-          detail: `${playbook.scene} · ${playbook.steps[0] ?? ''}`.slice(0, 90),
-          activate: () => go('knowledge'),
-        }));
-      }),
-      settle('brand', async () => {
-        const { items: brands } = await api.brands(market);
-        return brands.map((brand) => ({
-          id: `brand-${brand.name}`,
-          group: 'brand' as const,
-          title: brand.name,
-          detail: `${brand.category} · 声量 ${brand.volume} · 价格带 ${brand.price_band}`,
-          activate: () => {
-            close();
-            if (onSelection) onSelection(brand.category || brand.name);
-            else onNavigate('hotspots');
-          },
-        }));
-      }),
-    ]);
-    setItems(collected);
-    setGroupErrors(errors);
-    setLoading(false);
-    setLoaded(true);
-  }, [close, go, market, onAnalysis, onNavigate, onSelection]);
+  // 打开面板才拉取聚合数据（原 load 的懒加载口径由 enabled 承接）。
+  const aggregateQuery = useQuery({
+    queryKey: ['search', 'aggregate', market],
+    queryFn: () => fetchSearchRaw(market),
+    enabled: open,
+  });
+  const loading = aggregateQuery.isFetching;
+  const loaded = aggregateQuery.data != null;
+  const groupErrors = aggregateQuery.data?.errors ?? EMPTY_GROUP_ERRORS;
 
-  // 物料按 ID 精确查询：输入形似物料 ID 时防抖查询单条。
+  const dataItems = useMemo<SearchItem[]>(() => {
+    const raw = aggregateQuery.data;
+    if (!raw) return [];
+    const collected: SearchItem[] = [];
+    collected.push(...raw.tickets.map((ticket) => ({
+      id: `ticket-${ticket.id}`,
+      group: 'ticket' as const,
+      title: `${ticket.customer ?? ticket.id} · ${ticket.category}`,
+      detail: ticket.text.slice(0, 90),
+      badge: ticket.status === 'pending_approval' ? '待批准' : ticket.status === 'approved' ? '已批准' : ticket.status === 'rejected' ? '已拒绝' : ticket.status === 'resolved' || ticket.status === 'closed' ? '已解决' : '工单',
+      activate: () => go('support'),
+    })));
+    collected.push(...raw.hotspots.map((hotspot) => ({
+      id: `hotspot-${hotspot.id}`,
+      group: 'hotspot' as const,
+      title: hotspot.topic,
+      detail: `${hotspot.category} · 热度 ${Math.round(hotspot.heat)} · 速度 ${hotspot.velocity.toFixed(2)}`,
+      badge: hotspot.is_demo ? '演示' : undefined,
+      activate: () => {
+        close();
+        if (onSelection) onSelection(hotspot.topic);
+        else onNavigate('hotspots');
+      },
+    })));
+    collected.push(...raw.cases.map((row) => ({
+      id: `case-${row.id}`,
+      group: 'case' as const,
+      title: row.keyword || row.question || row.id,
+      detail: (row.conclusion || row.question || '').slice(0, 90),
+      badge: row.verdict,
+      activate: () => go('review'),
+    })));
+    collected.push(...raw.runs.map((run) => ({
+      id: `run-${run.run_id}`,
+      group: 'run' as const,
+      title: run.goal,
+      detail: `状态：${run.status === 'awaiting_approval' ? '待审批' : run.status === 'running' ? '运行中' : run.status === 'completed' || run.status === 'done' ? '已完成' : run.status === 'failed' ? '失败' : '运行记录'}${run.engine_mode ? ` · ${run.engine_mode === 'llm' ? '智能分析' : '规则分析'}` : ''}`,
+      badge: run.status === 'awaiting_approval' ? '待审批' : undefined,
+      activate: () => {
+        close();
+        if (onAnalysis) onAnalysis(run.goal);
+        else onNavigate('analysis');
+      },
+    })));
+    collected.push(...raw.playbooks.map((playbook) => ({
+      id: `playbook-${playbook.id}`,
+      group: 'playbook' as const,
+      title: playbook.title,
+      detail: `${playbook.scene} · ${playbook.steps[0] ?? ''}`.slice(0, 90),
+      activate: () => go('knowledge'),
+    })));
+    collected.push(...raw.brands.map((brand) => ({
+      id: `brand-${brand.name}`,
+      group: 'brand' as const,
+      title: brand.name,
+      detail: `${brand.category} · 声量 ${brand.volume} · 价格带 ${brand.price_band}`,
+      activate: () => {
+        close();
+        if (onSelection) onSelection(brand.category || brand.name);
+        else onNavigate('hotspots');
+      },
+    })));
+    return collected;
+  }, [aggregateQuery.data, close, go, onAnalysis, onNavigate, onSelection]);
+
+  // 物料按 ID 精确查询：输入形似物料 ID 时 450ms 防抖后查询单条（防抖为输入节流，非数据轮询）。
   useEffect(() => {
     if (!open) return;
     const candidate = query.trim();
-    if (materialTimer.current) window.clearTimeout(materialTimer.current);
     if (!/^[A-Za-z0-9_-]{6,}$/.test(candidate)) return;
-    materialTimer.current = window.setTimeout(() => {
-      void api.getListingMaterial(candidate)
-        .then((material) => {
-          setItems((current) => {
-            const rest = current.filter((item) => item.id !== `material-${material.material_id}`);
-            return [...rest, {
-              id: `material-${material.material_id}`,
-              group: 'material' as const,
-              title: material.title_cn || material.keyword || material.material_id,
-              detail: `物料 ${material.material_id} · ${material.target_platform} · 状态 ${material.status}`,
-              badge: material.status,
-              activate: () => go('listing'),
-            }];
-          });
-        })
-        .catch(() => {
-          // 非物料 ID 时静默无结果，不把 404 当错误刷屏。
-        });
-    }, 450);
-    return () => {
-      if (materialTimer.current) window.clearTimeout(materialTimer.current);
-    };
-  }, [go, open, query]);
+    const timer = window.setTimeout(() => setMaterialCandidate(candidate), 450);
+    return () => window.clearTimeout(timer);
+  }, [open, query]);
+
+  // 非物料 ID 时静默无结果，不把 404 当错误刷屏（retry 0、错误不渲染）。
+  const materialQuery = useQuery({
+    queryKey: ['search', 'material', materialCandidate],
+    queryFn: () => api.getListingMaterial(materialCandidate),
+    enabled: open && materialCandidate.length > 0,
+    retry: 0,
+  });
+
+  const items = useMemo<SearchItem[]>(() => {
+    const material = materialQuery.data;
+    if (!material) return dataItems;
+    const rest = dataItems.filter((item) => item.id !== `material-${material.material_id}`);
+    return [...rest, {
+      id: `material-${material.material_id}`,
+      group: 'material' as const,
+      title: material.title_cn || material.keyword || material.material_id,
+      detail: `物料 ${material.material_id} · ${material.target_platform} · 状态 ${material.status}`,
+      badge: material.status,
+      activate: () => go('listing'),
+    }];
+  }, [dataItems, materialQuery.data, go]);
+
+  const load = useCallback(() => { void aggregateQuery.refetch(); }, [aggregateQuery]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -248,8 +266,7 @@ export default function GlobalSearch({ onNavigate, onSelection, onAnalysis, mark
     if (!open) return;
     setActiveIndex(0);
     window.setTimeout(() => inputRef.current?.focus(), 30);
-    if (!loaded && !loading) void load();
-  }, [load, loaded, loading, open]);
+  }, [open ]);
 
   const results = useMemo(() => {
     const q = query.trim();

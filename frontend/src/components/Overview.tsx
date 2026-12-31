@@ -1,7 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { BellRing, Check, Eye, Flame, ListChecks, PackagePlus, Play, RefreshCw, Search, ShoppingCart, Truck, X } from 'lucide-react';
-import { ApiError, CACHE_UPDATED_EVENT, api, friendlyError } from '../api';
+import { ApiError, api, friendlyError } from '../api';
 import { decideProposalResponse, overviewDeepFetch } from '../api';
 import { ackAlert, cleanupDemoTickets, fetchOpenAlerts, fetchOrdersMetrics, ignoreProposal, merchantize, scanAlerts, type AlertItem, type OrdersMetrics } from '../api';
 import { normalizeSourceHealth, type ConnectorStatus, type EvolutionProposal, type Hotspot, type RunListItem, type SourceItem, type Summary, type TeamRun, type Ticket } from '../types';
@@ -40,6 +41,10 @@ interface ActionItem {
 }
 
 const IGNORE_REASONS = ['不适合我的店铺', '时机不对', '证据不足', '已用其他方式处理', '其他'];
+const EMPTY_TICKETS: Ticket[] = [];
+const EMPTY_RUNS: RunListItem[] = [];
+const EMPTY_HOTSPOTS: Hotspot[] = [];
+const EMPTY_ALERTS: AlertItem[] = [];
 
 type QueueFilter = 'all' | 'run' | 'ticket' | 'hotspot' | 'proposal';
 
@@ -138,14 +143,8 @@ export default function Overview({
   onRunsChanged: () => void;
   onOpenAdmin: () => void;
 }) {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [goal, setGoal] = useState('评估宠物智能喂食器的选品机会并给出客服话术要点');
   const [goalError, setGoalError] = useState('');
-  const [summary, setSummary] = useState<Summary | null>(null);
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [runs, setRuns] = useState<RunListItem[]>([]);
-  const [hotspots, setHotspots] = useState<Hotspot[]>([]);
   const [proposals, setProposals] = useState<EvolutionProposal[]>([]);
   const [connectors, setConnectors] = useState<ConnectorStatus | null>(null);
   const [sources, setSources] = useState<SourceItem[]>([]);
@@ -160,51 +159,65 @@ export default function Overview({
   const [queueFilter, setQueueFilter] = useState<QueueFilter>('all');
   const queueRef = useRef<HTMLDivElement | null>(null);
 
-  const load = useCallback(async (silent = false) => {
-    // 静默刷新（缓存后台更新后）不闪 loading，数据原地替换。
-    if (!silent) setLoading(true);
-    setError('');
-    // 状态聚合接口在服务端按角色隐藏管理段（operator 的 connectors/sources 为 null）。
-    // 首屏聚合：核心四件套一次请求渲染 KPI；状态类数据随后一次请求空闲加载。
-    try {
-      const boot = await api.overviewBootstrap(market);
-      setSummary(boot.summary);
-      setTickets(boot.tickets.items);
-      setRuns(boot.runs.items);
-      setHotspots(boot.hotspots.items);
-    } catch (error) {
-      setError(friendlyError(error, '今日行动数据加载失败'));
-    }
-    setLoading(false);
-    // 经营指标条与告警流独立加载，失败不阻塞待办首屏。
-    void (async () => {
-      try {
-        setOrdersMetrics(await fetchOrdersMetrics());
-        setOrdersMetricsError('');
-      } catch (err) {
-        setOrdersMetricsError(friendlyError(err, '经营指标加载失败'));
-      }
-      try {
-        setAlerts(await fetchOpenAlerts());
-      } catch {
-        setAlerts([]);
-      } finally {
-        setAlertsLoaded(true);
-      }
-    })();
-    window.setTimeout(() => {
-      void (async () => {
-        try {
-          const status = await api.overviewStatus();
-          setProposals(status.proposals);
-          if (status.connectors) setConnectors(status.connectors);
-          if (status.sources) setSources(status.sources.items);
-        } catch {
-          // 状态卡片加载失败不阻塞首屏，保持未上报态。
-        }
-      })();
-    }, 1200);
+  // 批 6：拉取改 react-query（首屏四件套 bootstrap / 经营指标 / 告警 / 状态四条 query）。
+  // 首屏呈现语义不变：bootstrap 先渲染 KPI 与待办，指标与告警独立加载互不阻塞，
+  // 状态类数据仍延迟 1200ms 空闲加载（statusReady 门控），失败不阻塞首屏。
+  // proposals/connectors/sources/alerts/ordersMetrics 保留本地态承接原条件式替换口径
+  // （如 decide/ignore 后以 automationProposals 结果原地替换 proposals、告警本地过滤）。
+  const queryClient = useQueryClient();
+  const bootQuery = useQuery({
+    queryKey: ['overview', 'bootstrap', market],
+    queryFn: () => api.overviewBootstrap(market),
+  });
+  const summary: Summary | null = bootQuery.data?.summary ?? null;
+  const tickets: Ticket[] = bootQuery.data?.tickets.items ?? EMPTY_TICKETS;
+  const runs: RunListItem[] = bootQuery.data?.runs.items ?? EMPTY_RUNS;
+  const hotspots: Hotspot[] = bootQuery.data?.hotspots.items ?? EMPTY_HOTSPOTS;
+  const loading = bootQuery.isPending;
+  const error = bootQuery.error ? friendlyError(bootQuery.error, '今日行动数据加载失败') : '';
+
+  const metricsQuery = useQuery({ queryKey: ['overview', 'orders-metrics'], queryFn: () => fetchOrdersMetrics() });
+  useEffect(() => { if (metricsQuery.data) { setOrdersMetrics(metricsQuery.data); setOrdersMetricsError(''); } }, [metricsQuery.data]);
+  useEffect(() => {
+    if (metricsQuery.error) setOrdersMetricsError(friendlyError(metricsQuery.error, '经营指标加载失败'));
+  }, [metricsQuery.error]);
+
+  const alertsQuery = useQuery({
+    queryKey: ['overview', 'alerts'],
+    queryFn: async (): Promise<AlertItem[]> => {
+      try { return await fetchOpenAlerts(); } catch { return EMPTY_ALERTS; }
+    },
+  });
+  useEffect(() => {
+    if (alertsQuery.data) { setAlerts(alertsQuery.data); setAlertsLoaded(true); }
+  }, [alertsQuery.data]);
+
+  const [statusReady, setStatusReady] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setStatusReady(true), 1200);
+    return () => window.clearTimeout(t);
   }, [market]);
+  const statusQuery = useQuery({
+    queryKey: ['overview', 'status'],
+    queryFn: async () => {
+      try { return await api.overviewStatus(); } catch { return null; }
+    },
+    enabled: statusReady,
+  });
+  useEffect(() => {
+    const status = statusQuery.data;
+    if (!status) return;
+    setProposals(status.proposals);
+    if (status.connectors) setConnectors(status.connectors);
+    if (status.sources) setSources(status.sources.items);
+  }, [statusQuery.data]);
+
+  // 静默刷新（实时事件驱动）不闪 loading：invalidate 后台重拉、数据原地替换。
+  // silent 参数保留原签名（调用方含实时事件处理不变），react-query 重拉天然不闪首屏骨架。
+  const load = useCallback(async (_silent = false) => {
+    void _silent;
+    await queryClient.invalidateQueries({ queryKey: ['overview'] });
+  }, [queryClient]);
 
   /** 直达过滤队列：URL 带筛选参数后跳转对应业务域。 */
   const goQueue = useCallback((route: RouteKey, params?: Record<string, string>) => {
@@ -229,15 +242,9 @@ export default function Overview({
   useLiveEvent('alerts.changed', () => { void load(true); });
   useLiveEvent('hotspots.changed', () => { void load(true); });
 
-  // 缓存后台刷新完成后静默重载（首屏先渲染缓存，刷新到货原地替换）。
-  useEffect(() => {
-    const onCache = (event: Event) => {
-      const path = (event as CustomEvent<string>).detail ?? '';
-      if (path.startsWith('/api/overview/bootstrap')) void load(true);
-    };
-    window.addEventListener(CACHE_UPDATED_EVENT, onCache);
-    return () => window.removeEventListener(CACHE_UPDATED_EVENT, onCache);
-  }, [load]);
+  // 批 6：原 CACHE_UPDATED_EVENT 监听已摘除（本组件是全仓唯一监听方；
+  // 门面手写缓存层本批保留不摘）。缓存新鲜度由 react-query staleTime 与
+  // 实时事件驱动的 load(true) 静默重拉承接，首屏呈现语义不变。
 
   const actionable = useMemo(() => actionableHotspots(hotspots), [hotspots]);
   const pendingRealTickets = useMemo(() => tickets.filter((ticket) => ticket.status === 'pending_approval' && !ticket.is_demo), [tickets]);
@@ -470,15 +477,27 @@ export default function Overview({
     }
   };
 
-  const openRunDetail = async (id: string) => {
-    setBusyKey(`detail-${id}`);
-    try {
-      setDetailRun(await api.runDetail(id));
-    } catch (err) {
-      toast.error(friendlyError(err, '运行详情加载失败'));
-    } finally {
+  // 批 6：运行详情改 query（key 带 run id，点击后启用）；失败走 toast 友好文案（原口径）。
+  const [detailRunId, setDetailRunId] = useState('');
+  const detailRunQuery = useQuery({
+    queryKey: ['overview', 'run-detail', detailRunId],
+    queryFn: () => api.runDetail(detailRunId),
+    enabled: Boolean(detailRunId),
+  });
+  useEffect(() => {
+    if (detailRunQuery.data) { setDetailRun(detailRunQuery.data); setBusyKey(''); }
+  }, [detailRunQuery.data]);
+  useEffect(() => {
+    if (detailRunQuery.error) {
+      toast.error(friendlyError(detailRunQuery.error, '运行详情加载失败'));
       setBusyKey('');
     }
+  }, [detailRunQuery.error]);
+
+  const openRunDetail = async (id: string) => {
+    setBusyKey(`detail-${id}`);
+    if (id === detailRunId) { await detailRunQuery.refetch(); return; }
+    setDetailRunId(id);
   };
 
   const actionButtons = (item: ActionItem) => {

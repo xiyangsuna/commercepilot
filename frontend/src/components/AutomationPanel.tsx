@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { RefreshCw } from 'lucide-react';
 import type { AutomationLog, EvolutionProposal } from '../types';
@@ -40,45 +41,52 @@ const EVAL_FLOOR_LABELS: Record<string, string> = {
 };
 
 
+const EMPTY_LOGS: AutomationLog[] = [];
+const EMPTY_PROPOSALS: EvolutionProposal[] = [];
+
+async function fetchAutomationMain(): Promise<{ logs: AutomationLog[]; proposals: EvolutionProposal[] }> {
+  const [logs, proposals] = await Promise.all([api.automationLogs(), api.automationProposals()]);
+  return { logs, proposals };
+}
+
+interface GateDriftData {
+  gateStats: GateStats | null;
+  gateError: string;
+  drift: DriftReport | null;
+  driftError: string;
+}
+
+/** 门禁与漂移各自降级：单侧失败只出该侧友好错误，不阻塞另一侧（原 allSettled 口径）。 */
+async function fetchGateDrift(): Promise<GateDriftData> {
+  const [gateResult, driftResult] = await Promise.allSettled([
+    automationFetch<GateStats>('/api/automation/proposals/gate-stats'),
+    automationFetch<DriftReport>('/api/automation/drift'),
+  ]);
+  return {
+    gateStats: gateResult.status === 'fulfilled' ? gateResult.value : null,
+    gateError: gateResult.status === 'rejected' ? friendlyError(gateResult.reason, '门禁统计加载失败') : '',
+    drift: driftResult.status === 'fulfilled' ? driftResult.value : null,
+    driftError: driftResult.status === 'rejected' ? friendlyError(driftResult.reason, '漂移告警加载失败') : '',
+  };
+}
+
 export default function AutomationPanel() {
-  const [logs, setLogs] = useState<AutomationLog[]>([]);
-  const [proposals, setProposals] = useState<EvolutionProposal[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('all');
-  const [gateStats, setGateStats] = useState<GateStats | null>(null);
-  const [gateError, setGateError] = useState('');
-  const [drift, setDrift] = useState<DriftReport | null>(null);
-  const [driftError, setDriftError] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const [logResult, proposalResult] = await Promise.all([api.automationLogs(), api.automationProposals()]);
-      setLogs(logResult);
-      setProposals(proposalResult);
-    } catch (err) {
-      setError(friendlyError(err, '自动化数据加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const mainQuery = useQuery({ queryKey: ['automation', 'panel'], queryFn: fetchAutomationMain });
+  const gateDriftQuery = useQuery({ queryKey: ['automation', 'gate-drift'], queryFn: fetchGateDrift });
+  const logs = mainQuery.data?.logs ?? EMPTY_LOGS;
+  const proposals = mainQuery.data?.proposals ?? EMPTY_PROPOSALS;
+  const loading = mainQuery.isPending;
+  const error = mainQuery.isError ? friendlyError(mainQuery.error, '自动化数据加载失败') : '';
+  const gateStats = gateDriftQuery.data?.gateStats ?? null;
+  const gateError = gateDriftQuery.data?.gateError ?? '';
+  const drift = gateDriftQuery.data?.drift ?? null;
+  const driftError = gateDriftQuery.data?.driftError ?? '';
 
-  const loadGateDrift = useCallback(async () => {
-    setGateError('');
-    setDriftError('');
-    const [gateResult, driftResult] = await Promise.allSettled([
-      automationFetch<GateStats>('/api/automation/proposals/gate-stats'),
-      automationFetch<DriftReport>('/api/automation/drift'),
-    ]);
-    if (gateResult.status === 'fulfilled') setGateStats(gateResult.value);
-    else { setGateStats(null); setGateError(friendlyError(gateResult.reason, '门禁统计加载失败')); }
-    if (driftResult.status === 'fulfilled') setDrift(driftResult.value);
-    else { setDrift(null); setDriftError(friendlyError(driftResult.reason, '漂移告警加载失败')); }
-  }, []);
-
-  useEffect(() => { void load(); void loadGateDrift(); }, [load, loadGateDrift]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['automation', 'panel'] });
+  const loadGateDrift = () => queryClient.invalidateQueries({ queryKey: ['automation', 'gate-drift'] });
 
   const switches = healthInfo?.automation?.switches ?? {};
   const automationEnabled = healthInfo?.automation?.enabled;

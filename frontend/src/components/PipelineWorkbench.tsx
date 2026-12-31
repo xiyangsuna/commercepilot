@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { Check, ChevronRight, Copy, Download, FileText, Play, RotateCcw, TriangleAlert, X } from 'lucide-react';
 import { api, friendlyError } from '../api';
 import type { PipelineRun } from '../types';
@@ -50,6 +51,17 @@ export default function PipelineWorkbench({
   // deep-placement 单一工作台：物料区段（第②步）回报状态，驱动步骤指示。
   const [materialInfo, setMaterialInfo] = useState<{ materialId: string; status: string } | null>(null);
 
+  // 批 6：本页无挂载拉取（run 为启动后本地状态）；写操作统一迁 useMutation，
+  // 处理函数仍走 mutateAsync 保持原 busy/loading/toast 口径，成功后以返回值 setRun。
+  const startMutation = useMutation({
+    mutationFn: (args: { category: string; market: string; budget: number }) => api.startPipeline(args.category, args.market, args.budget),
+  });
+  const advanceMutation = useMutation({ mutationFn: (id: string) => api.advancePipeline(id) });
+  const gateMutation = useMutation({
+    mutationFn: (args: { id: string; gateKey: string; ok: boolean; reason: string }) => api.approvePipeline(args.id, args.gateKey, args.ok, args.reason),
+  });
+  const exportMutation = useMutation({ mutationFn: (id: string) => api.exportPipeline(id) });
+
   const start = useCallback(async (nextCategory: string, nextMarket: string, nextBudget: number) => {
     if (nextCategory.trim().length < 2) {
       setFormError('品类至少 2 个字');
@@ -64,7 +76,7 @@ export default function PipelineWorkbench({
     setError('');
     setExportText('');
     try {
-      const result = await api.startPipeline(nextCategory.trim(), nextMarket, nextBudget);
+      const result = await startMutation.mutateAsync({ category: nextCategory.trim(), market: nextMarket, budget: nextBudget });
       setRun(result);
       toast.success('开店计划流水线已启动');
     } catch (err) {
@@ -87,7 +99,7 @@ export default function PipelineWorkbench({
     if (!run) return;
     setBusy('advance');
     try {
-      setRun(await api.advancePipeline(run.id));
+      setRun(await advanceMutation.mutateAsync(run.id));
       toast.success('已推进到下一阶段');
     } catch (err) {
       toast.error(friendlyError(err, '推进失败'));
@@ -107,7 +119,7 @@ export default function PipelineWorkbench({
     setGateError('');
     setBusy('gate');
     try {
-      setRun(await api.approvePipeline(run.id, pendingGate.key, ok, gateReason.trim()));
+      setRun(await gateMutation.mutateAsync({ id: run.id, gateKey: pendingGate.key, ok, reason: gateReason.trim() }));
       setGateReason('');
       toast.success(ok ? '审批已通过' : '已拒绝并记录理由');
     } catch (err) {
@@ -121,7 +133,7 @@ export default function PipelineWorkbench({
     if (!run) return;
     setBusy('export');
     try {
-      const text = await api.exportPipeline(run.id);
+      const text = await exportMutation.mutateAsync(run.id);
       setExportText(text);
       const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
       const link = document.createElement('a');

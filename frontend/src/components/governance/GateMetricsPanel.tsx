@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Gauge, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,23 +36,17 @@ function formatChainValue(item: ChainMetricItem): string {
  * 协调者可将本组件挂入 EvalPanel（评估与发布门禁页）顶部。
  */
 export default function GateMetricsPanel() {
-  const [data, setData] = useState<GateMetrics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // 批 6：拉取改 react-query。
+  const queryClient = useQueryClient();
+  const gateQuery = useQuery({ queryKey: ['admin', 'gate-metrics'], queryFn: () => agentAdminApi.gateMetrics() });
+  const data: GateMetrics | null = gateQuery.data ?? null;
+  const loading = gateQuery.isPending;
+  const error = gateQuery.error ? friendlyError(gateQuery.error, '门禁指标加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setData(await agentAdminApi.gateMetrics());
-    } catch (err) {
-      setError(friendlyError(err, '门禁指标加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'gate-metrics'] }),
+    [queryClient],
+  );
 
   if (loading) return <LoadingState label="正在聚合门禁指标…" variant="table" />;
   if (error) return <ErrorState text={error} onRetry={() => void load()} />;

@@ -1,5 +1,6 @@
 // 店铺/渠道切换（refactor-framework P0-2）：渠道为横切作用域，切换写入 localStorage 并广播。
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Store } from 'lucide-react';
 import { api } from '../api';
 
@@ -19,21 +20,21 @@ const FALLBACK = [
 ];
 
 export default function ChannelSwitcher() {
-  const [channels, setChannels] = useState(FALLBACK);
   const [value, setValue] = useState(currentChannel);
 
-  useEffect(() => {
-    let cancelled = false;
-    api.teamChannels()
-      .then((r) => {
-        const items = (r.channels ?? r.items ?? []) as { key?: string; id?: string; label?: string; name?: string }[];
-        if (!cancelled && items.length) {
-          setChannels([{ key: 'all', label: '全部渠道' }, ...items.map((c) => ({ key: c.key ?? c.id ?? '', label: c.label ?? c.name ?? c.key ?? '' })).filter((c) => c.key)]);
-        }
-      })
-      .catch(() => { /* 渠道接口不可用时用内置四渠道 */ });
-    return () => { cancelled = true; };
-  }, []);
+  // 渠道接口不可用时用内置四渠道（查询失败/无条目时回落 FALLBACK）。
+  const channelsQuery = useQuery({
+    queryKey: ['team', 'channels'],
+    queryFn: () => api.teamChannels(),
+    retry: 0,
+  });
+  const channels = useMemo(() => {
+    const r = channelsQuery.data;
+    if (!r) return FALLBACK;
+    const items = (r.channels ?? r.items ?? []) as { key?: string; id?: string; label?: string; name?: string }[];
+    if (!items.length) return FALLBACK;
+    return [{ key: 'all', label: '全部渠道' }, ...items.map((c) => ({ key: c.key ?? c.id ?? '', label: c.label ?? c.name ?? c.key ?? '' })).filter((c) => c.key)];
+  }, [channelsQuery.data]);
 
   const change = (next: string) => {
     setValue(next);

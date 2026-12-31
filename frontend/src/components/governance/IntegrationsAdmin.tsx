@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PlugZap, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,39 +18,38 @@ const STATUS_LABELS: Record<string, { label: string; variant: 'success' | 'warni
   failed: { label: '不可用', variant: 'danger' },
 };
 
+const EMPTY_ITEMS: { id: string; name: string; platform: string; kind: string; status: string; config_entry: string; sync_record: string }[] = [];
+const EMPTY_REFS: ConnectorRefItem[] = [];
+
 /** 集成管理：平台聚合入口（适配器由 M/O 线提供，协调者对齐）。 */
 export default function IntegrationsAdmin({ onNavigate }: { onNavigate: (route: string) => void }) {
-  const [items, setItems] = useState<{ id: string; name: string; platform: string; kind: string; status: string; config_entry: string; sync_record: string }[]>([]);
-  const [note, setNote] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // 批 6：拉取改 react-query（主列表 + 连接器运行引用两条 query）。
+  const queryClient = useQueryClient();
+  const integrationsQuery = useQuery({ queryKey: ['governance', 'integrations'], queryFn: () => govApi.integrations() });
+  const items = integrationsQuery.data?.items ?? EMPTY_ITEMS;
+  const note = integrationsQuery.data?.note ?? '';
+  const loading = integrationsQuery.isPending;
+  const error = integrationsQuery.error ? friendlyError(integrationsQuery.error, '集成状态加载失败') : '';
   // Agent 治理同步：连接器运行引用（tool_executions + 事件标记聚合）
-  const [refs, setRefs] = useState<ConnectorRefItem[]>([]);
-  const [refsNote, setRefsNote] = useState('');
+  // 原口径：引用拉取失败不阻塞主列表，refs 给空、note 给友好兜底文案——queryFn 内承接。
+  const refsQuery = useQuery({
+    queryKey: ['admin', 'connector-run-refs'],
+    queryFn: async () => {
+      try { return await agentAdminApi.connectorRunRefs(); } catch { return null; }
+    },
+  });
+  const refs: ConnectorRefItem[] = refsQuery.data?.items ?? EMPTY_REFS;
+  const refsNote = refsQuery.data?.note ?? (refsQuery.isPending ? '' : '连接器运行引用暂不可用');
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await govApi.integrations();
-      setItems(result.items);
-      setNote(result.note);
-      agentAdminApi.connectorRunRefs()
-        .then((r) => { setRefs(r.items); setRefsNote(r.note); })
-        .catch(() => { setRefs([]); setRefsNote('连接器运行引用暂不可用'); });
-    } catch (err) {
-      setError(friendlyError(err, '集成状态加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    await queryClient.invalidateQueries({ queryKey: ['governance', 'integrations'] });
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'connector-run-refs'] });
+  }, [queryClient]);
 
   const refFor = (item: { id: string; platform: string }) =>
     refs.find((r) => r.connector_id === item.id
       || r.connector_id === item.platform
       || r.aliases.includes(item.id) || r.aliases.includes(item.platform));
-
-  useEffect(() => { void load(); }, [load]);
 
   const connected = items.filter((i) => ['connected', 'available'].includes(i.status)).length;
 

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { RefreshCw } from 'lucide-react';
 import type { ConnectorItem, ConnectorStatus, DomesticMcpItem } from '../types';
@@ -14,24 +15,25 @@ const CONNECTOR_LABELS: Record<string, string> = {
   webhook: '通用 Webhook',
 };
 
+const STATUS_KEY = ['connectors', 'status'] as const;
+
 export default function ConnectorStatusCard({ refreshKey = 0 }: { refreshKey?: number }) {
-  const [status, setStatus] = useState<ConnectorStatus | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const statusQuery = useQuery({
+    queryKey: STATUS_KEY,
+    queryFn: () => api.connectorsStatus(),
+  });
+  const status: ConnectorStatus | null = statusQuery.data ?? null;
+  const loading = statusQuery.isPending;
+  const error = statusQuery.isError ? friendlyError(statusQuery.error, '连接器状态加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setStatus(await api.connectorsStatus());
-    } catch (err) {
-      setError(friendlyError(err, '连接器状态加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['connectors'] });
 
-  useEffect(() => { void load(); }, [load, refreshKey]);
+  // 父级 refreshKey 变化时失效重拉（替代原 effect 依赖 refreshKey 的 load）。
+  useEffect(() => {
+    if (refreshKey > 0) void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
 
   const connectorColumns: ColumnDef<ConnectorItem, unknown>[] = [
     { accessorKey: 'platform', header: '连接器', cell: ({ row }) => <span className="font-medium">{CONNECTOR_LABELS[row.original.id] ?? row.original.platform}</span> },

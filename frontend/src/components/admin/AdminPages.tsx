@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { RefreshCw } from 'lucide-react';
 import { api, healthInfo } from '../../api';
@@ -20,39 +21,51 @@ function langfuseConfigured(): boolean | null {
   return value.configured ?? value.enabled ?? null;
 }
 
+const EMPTY_SOURCES: SourceItem[] = [];
+const EMPTY_LOGS: AutomationLog[] = [];
+const EMPTY_PROPOSALS: EvolutionProposal[] = [];
+const EMPTY_RUNS: RunListItem[] = [];
+
 export function AdminOverview({ onNavigate }: { onNavigate: (route: string) => void }) {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [sources, setSources] = useState<SourceItem[]>([]);
-  const [connectors, setConnectors] = useState<ConnectorStatus | null>(null);
-  const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
-  const [logs, setLogs] = useState<AutomationLog[]>([]);
-  const [proposals, setProposals] = useState<EvolutionProposal[]>([]);
-  const [runs, setRuns] = useState<RunListItem[]>([]);
+  // 批 6：拉取改 react-query。原 load 的 allSettled 容错口径整体进 queryFn：
+  // 单项失败不阻塞其余项，仅四项核心拉取全失败时才呈现整页错误。
+  const queryClient = useQueryClient();
+  const overviewQuery = useQuery({
+    queryKey: ['admin', 'overview'],
+    queryFn: async () => {
+      const [sourcesR, connectorsR, evalR, logsR, proposalsR, runsR] = await Promise.allSettled([
+        api.sources(),
+        api.connectorsStatus(),
+        api.evalReport(),
+        api.automationLogs(),
+        api.automationProposals(),
+        api.runs(),
+      ]);
+      const failures = [sourcesR, connectorsR, evalR, logsR].filter((result) => result.status === 'rejected');
+      return {
+        sources: sourcesR.status === 'fulfilled' ? sourcesR.value.items : EMPTY_SOURCES,
+        connectors: connectorsR.status === 'fulfilled' ? connectorsR.value : null,
+        evalReport: evalR.status === 'fulfilled' ? evalR.value : null,
+        logs: logsR.status === 'fulfilled' ? logsR.value : EMPTY_LOGS,
+        proposals: proposalsR.status === 'fulfilled' ? proposalsR.value : EMPTY_PROPOSALS,
+        runs: runsR.status === 'fulfilled' ? runsR.value.items : EMPTY_RUNS,
+        allFailed: failures.length === 4,
+      };
+    },
+  });
+  const sources = overviewQuery.data?.sources ?? EMPTY_SOURCES;
+  const connectors: ConnectorStatus | null = overviewQuery.data?.connectors ?? null;
+  const evalReport: EvalReport | null = overviewQuery.data?.evalReport ?? null;
+  const logs = overviewQuery.data?.logs ?? EMPTY_LOGS;
+  const proposals = overviewQuery.data?.proposals ?? EMPTY_PROPOSALS;
+  const runs = overviewQuery.data?.runs ?? EMPTY_RUNS;
+  const loading = overviewQuery.isPending;
+  const error = overviewQuery.data?.allFailed ? '管理概览数据加载失败，请检查后端连接' : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    const [sourcesR, connectorsR, evalR, logsR, proposalsR, runsR] = await Promise.allSettled([
-      api.sources(),
-      api.connectorsStatus(),
-      api.evalReport(),
-      api.automationLogs(),
-      api.automationProposals(),
-      api.runs(),
-    ]);
-    if (sourcesR.status === 'fulfilled') setSources(sourcesR.value.items);
-    if (connectorsR.status === 'fulfilled') setConnectors(connectorsR.value);
-    if (evalR.status === 'fulfilled') setEvalReport(evalR.value);
-    if (logsR.status === 'fulfilled') setLogs(logsR.value);
-    if (proposalsR.status === 'fulfilled') setProposals(proposalsR.value);
-    if (runsR.status === 'fulfilled') setRuns(runsR.value.items);
-    const failures = [sourcesR, connectorsR, evalR, logsR].filter((result) => result.status === 'rejected');
-    if (failures.length === 4) setError('管理概览数据加载失败，请检查后端连接');
-    setLoading(false);
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'overview'] }),
+    [queryClient],
+  );
 
   const connectedSources = sources.filter((source) => normalizeSourceHealth(source) === 'connected').length;
   const needsKeySources = sources.filter((source) => normalizeSourceHealth(source) === 'needs_key');

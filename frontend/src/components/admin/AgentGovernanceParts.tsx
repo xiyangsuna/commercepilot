@@ -3,7 +3,8 @@
 // 管理端只做治理：只读审计 + 配置变更（只影响新运行，在途运行固定
 // 快照，保存前影响预检）；所有写操作后端落审计。接口未就绪/无数据
 // 时诚实空状态，不造假。
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, Save, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { friendlyError } from '../../api';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -32,26 +33,9 @@ export type GovernanceTab = 'threads' | 'grants' | 'two-tier' | 'crawl4ai'
 // 批 4 巨型文件拆分：AgentGovernance 的七个治理 Tab 子视图迁入本文件，
 // AgentGovernance.tsx 只留壳组件（Tabs 编排）与 GovernanceTab 类型，行为不变。
 
-function useLoader<T>(load: () => Promise<T>, fallback: string) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const reload = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setData(await load());
-    } catch (err) {
-      setError(friendlyError(err, fallback));
-    } finally {
-      setLoading(false);
-    }
-    // load 由调用方以 useCallback 稳定化
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => { void reload(); }, [reload]);
-  return { data, loading, error, reload, setData };
-}
+// 批 6：自研 useLoader 已退场（全仓同名 loader 定义归零）；
+// 本文件各 Tab 的拉取一律直用 useQuery（key 规范 ['admin', <资源>, ...参数]），
+// 视图层沿用 { data, loading, error, reload } 形态承接原三态呈现，文案不变。
 
 function SnapshotNote({ version, updatedBy, updatedAt }: {
   version?: number; updatedBy?: string | null; updatedAt?: string | null;
@@ -84,20 +68,34 @@ export function ThreadsTab() {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [detail, setDetail] = useState<ThreadGovernanceDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const list = useLoader<ThreadGovernanceListResp>(
-    useCallback(() => agentAdminApi.govThreads({ page, pageSize: 20, q }), [page, q]),
-    '线程审计加载失败');
+  const queryClient = useQueryClient();
+  const listQuery = useQuery({
+    queryKey: ['admin', 'gov-threads', page, q],
+    queryFn: () => agentAdminApi.govThreads({ page, pageSize: 20, q }),
+  });
+  const list = {
+    data: (listQuery.data ?? null) as ThreadGovernanceListResp | null,
+    loading: listQuery.isPending,
+    error: listQuery.error ? friendlyError(listQuery.error, '线程审计加载失败') : '',
+    reload: () => queryClient.invalidateQueries({ queryKey: ['admin', 'gov-threads'] }),
+  };
+
+  // 线程详情：点击后启用的 query（key 带 thread_id）；失败走 toast 友好文案（原口径）。
+  const [detailId, setDetailId] = useState('');
+  const detailQuery = useQuery({
+    queryKey: ['admin', 'gov-thread-detail', detailId],
+    queryFn: () => agentAdminApi.govThreadDetail(detailId),
+    enabled: Boolean(detailId),
+  });
+  const detailLoading = Boolean(detailId) && detailQuery.isFetching;
+  useEffect(() => { if (detailQuery.data) setDetail(detailQuery.data); }, [detailQuery.data]);
+  useEffect(() => {
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, '线程详情加载失败'));
+  }, [detailQuery.error]);
 
   const openDetail = async (threadId: string) => {
-    setDetailLoading(true);
-    try {
-      setDetail(await agentAdminApi.govThreadDetail(threadId));
-    } catch (err) {
-      toast.error(friendlyError(err, '线程详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
+    if (threadId === detailId) { await detailQuery.refetch(); return; }
+    setDetailId(threadId);
   };
 
   if (list.loading && !list.data) return <LoadingState label="正在加载线程审计…" variant="table" />;
@@ -235,12 +233,27 @@ export function ThreadsTab() {
 export function GrantsTab() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
-  const grants = useLoader<GrantsGovernanceResp>(
-    useCallback(() => agentAdminApi.govGrants({ page, pageSize: 20, status }), [page, status]),
-    '会话授权加载失败');
-  const usage = useLoader<GrantUsageResp>(
-    useCallback(() => agentAdminApi.govGrantsUsage(100), []),
-    '授权使用审计加载失败');
+  const queryClient = useQueryClient();
+  const grantsQuery = useQuery({
+    queryKey: ['admin', 'gov-grants', page, status],
+    queryFn: () => agentAdminApi.govGrants({ page, pageSize: 20, status }),
+  });
+  const grants = {
+    data: (grantsQuery.data ?? null) as GrantsGovernanceResp | null,
+    loading: grantsQuery.isPending,
+    error: grantsQuery.error ? friendlyError(grantsQuery.error, '会话授权加载失败') : '',
+    reload: () => queryClient.invalidateQueries({ queryKey: ['admin', 'gov-grants'] }),
+  };
+  const usageQuery = useQuery({
+    queryKey: ['admin', 'gov-grants-usage'],
+    queryFn: () => agentAdminApi.govGrantsUsage(100),
+  });
+  const usage = {
+    data: (usageQuery.data ?? null) as GrantUsageResp | null,
+    loading: usageQuery.isPending,
+    error: usageQuery.error ? friendlyError(usageQuery.error, '授权使用审计加载失败') : '',
+    reload: () => queryClient.invalidateQueries({ queryKey: ['admin', 'gov-grants-usage'] }),
+  };
 
   const revoke = async (threadId: string, toolName: string) => {
     if (!window.confirm(`确认撤销线程 ${threadId} 对工具 ${toolName} 的会话授权？\n撤销后同线程 commit 工具恢复逐次审批，操作将落审计。`)) return;
@@ -331,8 +344,17 @@ export function GrantsTab() {
 
 // ------------------------------------------------------------ 两级模型
 export function TwoTierTab() {
-  const gov = useLoader<TwoTierGovernance>(
-    useCallback(() => agentAdminApi.govTwoTier(), []), '两级模型配置加载失败');
+  const queryClient = useQueryClient();
+  const govQuery = useQuery({
+    queryKey: ['admin', 'gov-two-tier'],
+    queryFn: () => agentAdminApi.govTwoTier(),
+  });
+  const gov = {
+    data: (govQuery.data ?? null) as TwoTierGovernance | null,
+    loading: govQuery.isPending,
+    error: govQuery.error ? friendlyError(govQuery.error, '两级模型配置加载失败') : '',
+    reload: () => queryClient.invalidateQueries({ queryKey: ['admin', 'gov-two-tier'] }),
+  };
   const [planner, setPlanner] = useState('');
   const [decider, setDecider] = useState('');
   const [saving, setSaving] = useState(false);
@@ -459,8 +481,17 @@ function linesOf(text: string): string[] {
 }
 
 export function Crawl4aiTab() {
-  const gov = useLoader<Crawl4aiGovernance>(
-    useCallback(() => agentAdminApi.govCrawl4ai(), []), 'Crawl4AI 配置加载失败');
+  const queryClient = useQueryClient();
+  const govQuery = useQuery({
+    queryKey: ['admin', 'gov-crawl4ai'],
+    queryFn: () => agentAdminApi.govCrawl4ai(),
+  });
+  const gov = {
+    data: (govQuery.data ?? null) as Crawl4aiGovernance | null,
+    loading: govQuery.isPending,
+    error: govQuery.error ? friendlyError(govQuery.error, 'Crawl4AI 配置加载失败') : '',
+    reload: () => queryClient.invalidateQueries({ queryKey: ['admin', 'gov-crawl4ai'] }),
+  };
   const [enabled, setEnabled] = useState(true);
   const [allowlist, setAllowlist] = useState('');
   const [templates, setTemplates] = useState('');
@@ -561,8 +592,17 @@ export function Crawl4aiTab() {
 
 // ------------------------------------------------------------ 浏览器工具
 export function BrowserTab() {
-  const gov = useLoader<BrowserGovernance>(
-    useCallback(() => agentAdminApi.govBrowser(), []), '浏览器工具配置加载失败');
+  const queryClient = useQueryClient();
+  const govQuery = useQuery({
+    queryKey: ['admin', 'gov-browser'],
+    queryFn: () => agentAdminApi.govBrowser(),
+  });
+  const gov = {
+    data: (govQuery.data ?? null) as BrowserGovernance | null,
+    loading: govQuery.isPending,
+    error: govQuery.error ? friendlyError(govQuery.error, '浏览器工具配置加载失败') : '',
+    reload: () => queryClient.invalidateQueries({ queryKey: ['admin', 'gov-browser'] }),
+  };
   const [enabled, setEnabled] = useState(true);
   const [allowlist, setAllowlist] = useState('');
   const [dryRun, setDryRun] = useState(false);
@@ -669,8 +709,17 @@ const FREEFALL_MODE_LABELS: Record<string, string> = {
 };
 
 export function FreefallTab() {
-  const gov = useLoader<FreefallGovernance>(
-    useCallback(() => agentAdminApi.govFreefall(), []), 'Freefall 连接器配置加载失败');
+  const queryClient = useQueryClient();
+  const govQuery = useQuery({
+    queryKey: ['admin', 'gov-freefall'],
+    queryFn: () => agentAdminApi.govFreefall(),
+  });
+  const gov = {
+    data: (govQuery.data ?? null) as FreefallGovernance | null,
+    loading: govQuery.isPending,
+    error: govQuery.error ? friendlyError(govQuery.error, 'Freefall 连接器配置加载失败') : '',
+    reload: () => queryClient.invalidateQueries({ queryKey: ['admin', 'gov-freefall'] }),
+  };
   const [enabled, setEnabled] = useState(true);
   const [transport, setTransport] = useState<'stdio' | 'http'>('stdio');
   const [command, setCommand] = useState('freefall mcp');
@@ -918,8 +967,17 @@ const MCP_GROUPS: { key: string; label: string; hint: string }[] = [
 ];
 
 export function McpExposureTab() {
-  const gov = useLoader<McpExposureGovernance>(
-    useCallback(() => agentAdminApi.govMcpExposure(), []), 'MCP 暴露配置加载失败');
+  const queryClient = useQueryClient();
+  const govQuery = useQuery({
+    queryKey: ['admin', 'gov-mcp-exposure'],
+    queryFn: () => agentAdminApi.govMcpExposure(),
+  });
+  const gov = {
+    data: (govQuery.data ?? null) as McpExposureGovernance | null,
+    loading: govQuery.isPending,
+    error: govQuery.error ? friendlyError(govQuery.error, 'MCP 暴露配置加载失败') : '',
+    reload: () => queryClient.invalidateQueries({ queryKey: ['admin', 'gov-mcp-exposure'] }),
+  };
   const [enabled, setEnabled] = useState(false);
   const [exposed, setExposed] = useState<Set<string>>(new Set());
   const [ack, setAck] = useState(false);

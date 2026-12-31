@@ -1,5 +1,6 @@
 import { friendlyError } from '../../api';
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { CheckCircle2, DatabaseBackup, RefreshCw, Save, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { api, healthInfo } from '../../api';
@@ -87,10 +88,9 @@ function OptionalRateField({ label, value, onChange, error }: { label: string; v
   );
 }
 
+const EMPTY_COSTS: MerchantCostConfig[] = [];
+
 export function MerchantCosts() {
-  const [items, setItems] = useState<MerchantCostConfig[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [form, setForm] = useState<CostForm>(EMPTY_COST_FORM);
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof CostForm, string>>>({});
   const [saving, setSaving] = useState(false);
@@ -102,21 +102,20 @@ export function MerchantCosts() {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<MerchantCostImportResult | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await api.merchantCosts(filterPlatform.trim(), filterCategory.trim());
-      setItems(result.items);
-    } catch (err) {
-      setError(friendlyError(err, '商家成本配置加载失败'));
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [filterPlatform, filterCategory]);
+  // 批 6：拉取改 react-query（key 带平台/类目筛选参数）。
+  const queryClient = useQueryClient();
+  const costsQuery = useQuery({
+    queryKey: ['admin', 'merchant-costs', filterPlatform.trim(), filterCategory.trim()],
+    queryFn: () => api.merchantCosts(filterPlatform.trim(), filterCategory.trim()),
+  });
+  const items: MerchantCostConfig[] = costsQuery.data?.items ?? EMPTY_COSTS;
+  const loading = costsQuery.isPending;
+  const error = costsQuery.error ? friendlyError(costsQuery.error, '商家成本配置加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'merchant-costs'] }),
+    [queryClient],
+  );
 
   const edit = (item: MerchantCostConfig) => {
     setForm({
@@ -377,16 +376,14 @@ export function MerchantCosts() {
   );
 }
 
+const EMPTY_USERS: BackendUser[] = [];
+
 export function UsersRoles() {
-  const [users, setUsers] = useState<BackendUser[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState<'admin' | 'operator'>('operator');
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
-  const [registrationEnabled, setRegistrationEnabled] = useState<boolean | null>(null);
   const [togglingRegistration, setTogglingRegistration] = useState(false);
   const [resetTarget, setResetTarget] = useState<BackendUser | null>(null);
   const [resetPassword, setResetPassword] = useState('');
@@ -398,27 +395,32 @@ export function UsersRoles() {
   const actorName = session?.user.username;
   const isOwner = actorRole === 'owner';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
+  // 批 6：拉取改 react-query（用户列表 + 注册开关合并一条 queryFn；
+  // 注册开关拉取失败静默给 null 的原口径在 queryFn 内承接）。
+  const queryClient = useQueryClient();
+  const usersQuery = useQuery({
+    queryKey: ['admin', 'users'],
+    queryFn: async () => {
       const result = await api.users();
-      setUsers(result.items);
-    } catch (err) {
-      setError(friendlyError(err, '用户列表加载失败'));
-      setUsers([]);
-    } finally {
-      setLoading(false);
-    }
-    try {
-      const setting = await api.registrationSetting();
-      setRegistrationEnabled(setting.registration_enabled);
-    } catch {
-      setRegistrationEnabled(null);
-    }
-  }, []);
+      let registrationEnabled: boolean | null = null;
+      try {
+        const setting = await api.registrationSetting();
+        registrationEnabled = setting.registration_enabled;
+      } catch {
+        registrationEnabled = null;
+      }
+      return { items: result.items, registrationEnabled };
+    },
+  });
+  const users: BackendUser[] = usersQuery.data?.items ?? EMPTY_USERS;
+  const registrationEnabled: boolean | null = usersQuery.data?.registrationEnabled ?? null;
+  const loading = usersQuery.isPending;
+  const error = usersQuery.error ? friendlyError(usersQuery.error, '用户列表加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'users'] }),
+    [queryClient],
+  );
 
   const create = async () => {
     const errors: Record<string, string> = {};
@@ -456,7 +458,10 @@ export function UsersRoles() {
     setTogglingRegistration(true);
     try {
       const setting = await api.setRegistrationSetting(!registrationEnabled);
-      setRegistrationEnabled(setting.registration_enabled);
+      queryClient.setQueryData<{ items: BackendUser[]; registrationEnabled: boolean | null }>(
+        ['admin', 'users'],
+        (prev) => (prev ? { ...prev, registrationEnabled: setting.registration_enabled } : prev),
+      );
       toast.success(setting.registration_enabled ? '注册已开启，新用户可在运营端自助注册' : '注册已关闭，新用户需由管理员开通账号');
     } catch (err) {
       toast.error(friendlyError(err, '注册开关更新失败，请稍后重试'));
@@ -698,28 +703,26 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   'backup.restore': '恢复备份',
 };
 
+const EMPTY_AUDIT: AuditLogItem[] = [];
+
 export function AuditLog() {
-  const [events, setEvents] = useState<AuditLogItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [actionFilter, setActionFilter] = useState('');
   const [actorFilter, setActorFilter] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await api.auditLogs(actionFilter.trim(), actorFilter.trim(), 200);
-      setEvents(result.items);
-    } catch (err) {
-      setError(friendlyError(err, '审计日志加载失败'));
-      setEvents([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [actionFilter, actorFilter]);
+  // 批 6：拉取改 react-query（key 带动作/操作者筛选参数）。
+  const queryClient = useQueryClient();
+  const auditQuery = useQuery({
+    queryKey: ['admin', 'audit-logs', actionFilter.trim(), actorFilter.trim()],
+    queryFn: () => api.auditLogs(actionFilter.trim(), actorFilter.trim(), 200),
+  });
+  const events: AuditLogItem[] = auditQuery.data?.items ?? EMPTY_AUDIT;
+  const loading = auditQuery.isPending;
+  const error = auditQuery.error ? friendlyError(auditQuery.error, '审计日志加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'audit-logs'] }),
+    [queryClient],
+  );
 
   const columns: ColumnDef<AuditLogItem, unknown>[] = [
     { accessorKey: 'created_at', header: '时间', size: 170, cell: ({ row }) => fmtTime(row.original.created_at) },
@@ -786,42 +789,55 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
 
+const EMPTY_SOURCES: SourceItem[] = [];
+const EMPTY_BACKUPS: BackupItem[] = [];
+const EMPTY_PROBES: Array<{ name: string; status: string; detail?: string; latency_ms?: number }> = [];
+
 export function SystemHealth() {
-  const [sources, setSources] = useState<SourceItem[]>([]);
-  const [connectors, setConnectors] = useState<ConnectorStatus | null>(null);
-  const [backups, setBackups] = useState<BackupItem[]>([]);
-  const [backupKeep, setBackupKeep] = useState<number | null>(null);
-  const [backupError, setBackupError] = useState('');
   const [backupBusy, setBackupBusy] = useState(false);
-  const [checkedAt, setCheckedAt] = useState('');
-  const [probes, setProbes] = useState<Array<{ name: string; status: string; detail?: string; latency_ms?: number }>>([]);
 
-  const load = useCallback(async () => {
-    const [sourcesR, connectorsR, backupsR, healthR] = await Promise.allSettled([api.sources(), api.connectorsStatus(), api.backups(), api.healthDetail()]);
-    if (healthR.status === 'fulfilled') {
-      const raw = (healthR.value as { components?: unknown }).components;
-      if (raw && typeof raw === 'object') {
-        setProbes(Object.entries(raw as Record<string, { status?: string; detail?: unknown; latency_ms?: number }>).map(([name, v]) => ({
-          name,
-          status: v?.status ?? 'unknown',
-          detail: typeof v?.detail === 'string' ? v.detail : undefined,
-          latency_ms: v?.latency_ms,
-        })));
+  // 批 6：拉取改 react-query。原 load 的 allSettled 容错口径整体进 queryFn
+  // （单项失败不阻塞其余项；仅备份失败单独给 backupError 呈现）。
+  const queryClient = useQueryClient();
+  const healthQuery = useQuery({
+    queryKey: ['admin', 'system-health'],
+    queryFn: async () => {
+      const [sourcesR, connectorsR, backupsR, healthR] = await Promise.allSettled([api.sources(), api.connectorsStatus(), api.backups(), api.healthDetail()]);
+      let probes: Array<{ name: string; status: string; detail?: string; latency_ms?: number }> = EMPTY_PROBES;
+      if (healthR.status === 'fulfilled') {
+        const raw = (healthR.value as { components?: unknown }).components;
+        if (raw && typeof raw === 'object') {
+          probes = Object.entries(raw as Record<string, { status?: string; detail?: unknown; latency_ms?: number }>).map(([name, v]) => ({
+            name,
+            status: v?.status ?? 'unknown',
+            detail: typeof v?.detail === 'string' ? v.detail : undefined,
+            latency_ms: v?.latency_ms,
+          }));
+        }
       }
-    }
-    if (sourcesR.status === 'fulfilled') setSources(sourcesR.value.items);
-    if (connectorsR.status === 'fulfilled') setConnectors(connectorsR.value);
-    if (backupsR.status === 'fulfilled') {
-      setBackups(backupsR.value.items);
-      setBackupKeep(backupsR.value.keep);
-      setBackupError('');
-    } else {
-      setBackupError(friendlyError(backupsR.reason, '备份列表加载失败'));
-    }
-    setCheckedAt(new Date().toLocaleString('zh-CN', { hour12: false }));
-  }, []);
+      return {
+        sources: sourcesR.status === 'fulfilled' ? sourcesR.value.items : EMPTY_SOURCES,
+        connectors: connectorsR.status === 'fulfilled' ? connectorsR.value : null,
+        backups: backupsR.status === 'fulfilled' ? backupsR.value.items : EMPTY_BACKUPS,
+        backupKeep: backupsR.status === 'fulfilled' ? backupsR.value.keep : null,
+        backupError: backupsR.status === 'fulfilled' ? '' : friendlyError(backupsR.reason, '备份列表加载失败'),
+        probes,
+        checkedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+      };
+    },
+  });
+  const sources: SourceItem[] = healthQuery.data?.sources ?? EMPTY_SOURCES;
+  const connectors: ConnectorStatus | null = healthQuery.data?.connectors ?? null;
+  const backups: BackupItem[] = healthQuery.data?.backups ?? EMPTY_BACKUPS;
+  const backupKeep: number | null = healthQuery.data?.backupKeep ?? null;
+  const backupError = healthQuery.data?.backupError ?? '';
+  const probes = healthQuery.data?.probes ?? EMPTY_PROBES;
+  const checkedAt = healthQuery.data?.checkedAt ?? '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'system-health'] }),
+    [queryClient],
+  );
 
   const runBackup = async () => {
     setBackupBusy(true);
@@ -946,34 +962,31 @@ export function SystemHealth() {
 }
 
 export function LlmConfig() {
-  const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
-  const [llmStatus, setLlmStatus] = useState<import('../../types').LlmStatus | null>(null);
-  const [llmError, setLlmError] = useState('');
   const [chainHealth, setChainHealth] = useState<import('../../api').ChainHealthResult | null>(null);
   const [chainChecking, setChainChecking] = useState(false);
   const [obsPanel, setObsPanel] = useState<import('../../api').ObservabilityPanel | null>(null);
-  const [obsLoading, setObsLoading] = useState(false);
   const langfuse = langfuseConfigured();
 
-  const loadObsPanel = useCallback(async () => {
-    setObsLoading(true);
-    try {
-      setObsPanel(await api.observabilityPanel());
-    } catch {
-      // 面板接口失败时保留上次数据，页面不抛原始异常。
-    } finally {
-      setObsLoading(false);
-    }
-  }, []);
+  // 批 6：拉取改 react-query（评估报告/LLM 状态/链路健康/观测面板四条 query）。
+  // 原口径：evalReport、chainHealth 失败静默给 null；llmStatus 失败给友好错误；
+  // 观测面板失败保留上次数据不抛异常——chainHealth/obsPanel 仍以本地态承接
+  // （runChainCheck 会命令式更新 chainHealth），query 数据到达后同步。
+  const queryClient = useQueryClient();
+  const evalQuery = useQuery({ queryKey: ['admin', 'eval-report'], queryFn: () => api.evalReport() });
+  const evalReport: EvalReport | null = evalQuery.data ?? null;
+  const llmQuery = useQuery({ queryKey: ['admin', 'llm-status'], queryFn: () => api.llmStatus() });
+  const llmStatus: import('../../types').LlmStatus | null = llmQuery.data ?? null;
+  const llmError = llmQuery.error ? friendlyError(llmQuery.error, 'LLM 状态加载失败') : '';
+  const chainQuery = useQuery({ queryKey: ['admin', 'chain-health'], queryFn: () => api.chainHealth() });
+  useEffect(() => { if (chainQuery.data) setChainHealth(chainQuery.data); }, [chainQuery.data]);
+  const obsQuery = useQuery({ queryKey: ['admin', 'observability-panel'], queryFn: () => api.observabilityPanel() });
+  const obsLoading = obsQuery.isFetching;
+  useEffect(() => { if (obsQuery.data) setObsPanel(obsQuery.data); }, [obsQuery.data]);
 
-  useEffect(() => {
-    void api.evalReport().then(setEvalReport).catch(() => setEvalReport(null));
-    void api.llmStatus()
-      .then(setLlmStatus)
-      .catch((err) => setLlmError(friendlyError(err, 'LLM 状态加载失败')));
-    void api.chainHealth().then(setChainHealth).catch(() => setChainHealth(null));
-    void loadObsPanel();
-  }, [loadObsPanel]);
+  const loadObsPanel = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'observability-panel'] }),
+    [queryClient],
+  );
 
   const runChainCheck = async () => {
     setChainChecking(true);
@@ -1161,26 +1174,20 @@ interface ChannelItem {
   orders?: number;
 }
 
+const EMPTY_CHANNEL_ITEMS: never[] = [];
+
 export function ChannelsAdmin() {
-  const [items, setItems] = useState<ChannelItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // 批 6：拉取改 react-query。
+  const queryClient = useQueryClient();
+  const channelsQuery = useQuery({ queryKey: ['admin', 'channels'], queryFn: () => api.teamChannels() });
+  const items = (channelsQuery.data?.items ?? EMPTY_CHANNEL_ITEMS) as ChannelItem[];
+  const loading = channelsQuery.isPending;
+  const error = channelsQuery.error ? friendlyError(channelsQuery.error, '渠道列表加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await api.teamChannels();
-      setItems((data.items ?? []) as ChannelItem[]);
-    } catch (err) {
-      setError(friendlyError(err, '渠道列表加载失败'));
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] }),
+    [queryClient],
+  );
 
   const columns: ColumnDef<ChannelItem, unknown>[] = [
     { accessorKey: 'label', header: '渠道', cell: ({ row }) => <span className="font-medium">{row.original.label}</span> },

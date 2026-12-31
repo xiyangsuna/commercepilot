@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Save } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,28 +22,33 @@ export default function Personalization() {
   const [options, setOptions] = useState<{ themes: string[]; languages: string[]; timezones: string[]; channels: string[] } | null>(null);
   const [brand, setBrand] = useState<{ site_name: string; logo_text: string; theme_color: string; slogan: string } | null>(null);
   const [brandDefault, setBrandDefault] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [saving, setSaving] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
+  // 批 6：拉取改 react-query；prefs/brand 是可编辑表单，query 数据到达后同步进本地编辑态（原 load 口径）。
+  const queryClient = useQueryClient();
+  const personalQuery = useQuery({
+    queryKey: ['governance', 'personalization'],
+    queryFn: async () => {
       const [p, b] = await Promise.all([govApi.prefs(), govApi.brand()]);
-      setPrefs(p.prefs);
-      setPrefsDefault(p.is_default);
-      setOptions(p.options);
-      setBrand(b.brand);
-      setBrandDefault(b.is_default);
-    } catch (err) {
-      setError(friendlyError(err, '个性化配置加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      return { prefsResp: p, brandResp: b };
+    },
+  });
+  const loading = personalQuery.isPending;
+  const error = personalQuery.error ? friendlyError(personalQuery.error, '个性化配置加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!personalQuery.data) return;
+    setPrefs(personalQuery.data.prefsResp.prefs);
+    setPrefsDefault(personalQuery.data.prefsResp.is_default);
+    setOptions(personalQuery.data.prefsResp.options);
+    setBrand(personalQuery.data.brandResp.brand);
+    setBrandDefault(personalQuery.data.brandResp.is_default);
+  }, [personalQuery.data]);
+
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'personalization'] }),
+    [queryClient],
+  );
 
   const savePrefs = async () => {
     if (!prefs) return;

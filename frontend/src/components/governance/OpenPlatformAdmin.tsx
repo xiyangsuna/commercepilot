@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, KeyRound, RefreshCw, Webhook } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -13,29 +14,24 @@ type OpenResp = Awaited<ReturnType<typeof govApi.openplatform>>;
 
 /** 开放平台：API 令牌（复用 J 线）、Webhook 订阅、开放 API 文档。 */
 export default function OpenPlatformAdmin() {
-  const [data, setData] = useState<OpenResp | null>(null);
   const [tokenName, setTokenName] = useState('');
   const [newToken, setNewToken] = useState('');
   const [whName, setWhName] = useState('');
   const [whEvent, setWhEvent] = useState('report.daily');
   const [whUrl, setWhUrl] = useState('');
   const [newSecret, setNewSecret] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setData(await govApi.openplatform());
-    } catch (err) {
-      setError(friendlyError(err, '开放平台数据加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // 批 6：拉取改 react-query。
+  const queryClient = useQueryClient();
+  const openQuery = useQuery({ queryKey: ['governance', 'openplatform'], queryFn: () => govApi.openplatform() });
+  const data: OpenResp | null = openQuery.data ?? null;
+  const loading = openQuery.isPending;
+  const error = openQuery.error ? friendlyError(openQuery.error, '开放平台数据加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'openplatform'] }),
+    [queryClient],
+  );
 
   const createToken = async () => {
     try {

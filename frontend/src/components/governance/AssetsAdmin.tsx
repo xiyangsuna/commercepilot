@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -6,34 +7,26 @@ import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, PageShell,
 import { friendlyError, govApi, withConfirm, type AssetItem } from '../../api';
 
 const KIND_FILTERS = ['全部', 'Prompt 模板', 'Skill', '知识库条目', '评测集', '微调模型'];
+const EMPTY_ITEMS: AssetItem[] = [];
+const EMPTY_KINDS: Record<string, number> = {};
 
 /** AI 资产管理：Prompt/Skill/知识库/评测集/微调版本统一清单与上下线。 */
 export default function AssetsAdmin() {
-  const [items, setItems] = useState<AssetItem[]>([]);
-  const [kinds, setKinds] = useState<Record<string, number>>({});
-  const [onlineCount, setOnlineCount] = useState(0);
-  const [basis, setBasis] = useState('');
   const [filter, setFilter] = useState('全部');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // 批 6：拉取改 react-query。
+  const queryClient = useQueryClient();
+  const assetsQuery = useQuery({ queryKey: ['governance', 'assets'], queryFn: () => govApi.assets() });
+  const items: AssetItem[] = assetsQuery.data?.items ?? EMPTY_ITEMS;
+  const kinds: Record<string, number> = assetsQuery.data?.kinds ?? EMPTY_KINDS;
+  const onlineCount = assetsQuery.data?.online_count ?? 0;
+  const basis = assetsQuery.data?.basis ?? '';
+  const loading = assetsQuery.isPending;
+  const error = assetsQuery.error ? friendlyError(assetsQuery.error, 'AI 资产加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await govApi.assets();
-      setItems(result.items);
-      setKinds(result.kinds);
-      setOnlineCount(result.online_count);
-      setBasis(result.basis);
-    } catch (err) {
-      setError(friendlyError(err, 'AI 资产加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'assets'] }),
+    [queryClient],
+  );
 
   const toggle = async (a: AssetItem) => {
     try {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Check, Copy, Eye, Headset, ImageOff, RefreshCw, Search, X } from 'lucide-react';
 import { friendlyError } from '../api';
@@ -41,54 +42,60 @@ const COLUMN_DEFS = [
 
 const URL_DEFAULTS = { stage: 'all', platform: 'all', keyword: '', demo: 'show' };
 
+const EMPTY_ITEMS: AftersaleCase[] = [];
+const EMPTY_VIEWS: Record<string, number> = { all: 0, refund: 0, return: 0, negotiating: 0 };
+
 export default function AftersaleCenter({ onTransferToSupport }: {
   /** 转客服后跳客服处理（协调者在 App.tsx 接线；缺省仅提示）。 */
   onTransferToSupport?: (ticketId: string) => void;
 }) {
   const { filters, setFilters, clearFilters, hasActive } = useUrlFilters(URL_DEFAULTS);
-  const [items, setItems] = useState<AftersaleCase[]>([]);
-  const [views, setViews] = useState<Record<string, number>>({ all: 0, refund: 0, return: 0, negotiating: 0 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [detail, setDetail] = useState<AftersaleDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [decideNote, setDecideNote] = useState('');
   const { hidden, toggle, visible } = useColumnVisibility('aftersale', COLUMN_DEFS);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await aftersaleApi.list({
-        stage: filters.stage,
-        platform: filters.platform === 'all' ? undefined : filters.platform,
-        keyword: filters.keyword || undefined,
-        includeDemo: filters.demo !== 'hide',
-      });
-      setItems(result.items);
-      setViews(result.views);
-    } catch (err) {
-      setError(friendlyError(err, '售后列表加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [filters.demo, filters.keyword, filters.platform, filters.stage]);
+  const queryClient = useQueryClient();
+  // 批 6：列表迁 useQuery，key 带全部 URL 筛选参数；刷新统一走领域前缀失效。
+  const listQuery = useQuery({
+    queryKey: ['aftersale', 'list', {
+      stage: filters.stage, platform: filters.platform, keyword: filters.keyword, demo: filters.demo,
+    }],
+    queryFn: () => aftersaleApi.list({
+      stage: filters.stage,
+      platform: filters.platform === 'all' ? undefined : filters.platform,
+      keyword: filters.keyword || undefined,
+      includeDemo: filters.demo !== 'hide',
+    }),
+  });
+  const items = listQuery.data?.items ?? EMPTY_ITEMS;
+  const views = listQuery.data?.views ?? EMPTY_VIEWS;
+  const loading = listQuery.isPending;
+  const error = listQuery.error ? friendlyError(listQuery.error, '售后列表加载失败') : '';
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['aftersale'] }),
+    [queryClient],
+  );
 
-  useEffect(() => { void load(); }, [load]);
+  // 批 6：详情迁 useQuery(enabled: !!id)，点开行/详情按钮时只记 id。
+  const detailQuery = useQuery({
+    queryKey: ['aftersale', 'detail', detailId],
+    queryFn: () => aftersaleApi.detail(detailId!),
+    enabled: !!detailId,
+  });
+  const detail: AftersaleDetail | null = detailQuery.data ?? null;
+  const detailLoading = !!detailId && detailQuery.isPending;
+  useEffect(() => {
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, '售后详情加载失败'));
+  }, [detailQuery.error]);
 
-  const openDetail = useCallback(async (item: AftersaleCase) => {
-    setDetailLoading(true);
+  const openDetail = useCallback((item: AftersaleCase) => {
     setDecideNote('');
-    try {
-      setDetail(await aftersaleApi.detail(item.id));
-    } catch (err) {
-      toast.error(friendlyError(err, '售后详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
-  }, []);
+    setDetailId(item.id);
+    // 与原命令式拉取一致：每次打开都拉最新详情。
+    void queryClient.invalidateQueries({ queryKey: ['aftersale', 'detail', item.id] });
+  }, [queryClient]);
 
   const decide = useCallback(async (item: AftersaleCase, decision: 'agree' | 'reject' | 'transfer') => {
     setBusy(`${item.id}:${decision}`);
@@ -98,11 +105,7 @@ export default function AftersaleCenter({ onTransferToSupport }: {
       if (decision === 'transfer' && result.ticket_id) {
         onTransferToSupport?.(result.ticket_id);
       }
-      if (detail?.id === item.id && decision !== 'transfer') {
-        try { setDetail(await aftersaleApi.detail(item.id)); } catch { setDetail(null); }
-      } else if (detail?.id === item.id) {
-        try { setDetail(await aftersaleApi.detail(item.id)); } catch { /* 保持旧详情 */ }
-      }
+      // 详情若正打开同一件，领域失效会连带 refetch 详情 query（失败时保留旧详情展示）。
       await load();
     } catch (err) {
       toast.error(friendlyError(err, '售后处理失败'));
@@ -344,7 +347,7 @@ export default function AftersaleCenter({ onTransferToSupport }: {
         </Button>
       </BatchBar>
 
-      <Sheet open={!!detail || detailLoading} onOpenChange={(open) => { if (!open) setDetail(null); }}>
+      <Sheet open={!!detail || detailLoading} onOpenChange={(open) => { if (!open) setDetailId(null); }}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
           <SheetHeader>
             <SheetTitle>售后详情</SheetTitle>

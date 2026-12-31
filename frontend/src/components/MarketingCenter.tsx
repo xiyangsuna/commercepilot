@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Calculator, CalendarDays, Gift, Megaphone, Percent, Plus, RefreshCw,
   Save, Search, ShoppingBag, Trash2, Truck, X,
@@ -42,6 +43,7 @@ const CAMPAIGN_STATUSES = [
 ];
 const platformLabel = (p: string) => PLATFORMS.find((x) => x.value === p)?.label ?? p;
 const PAGE_SIZE = 20;
+const EMPTY_PLANS: PlanSummary[] = [];
 
 const COLUMNS = [
   { key: 'name', label: '活动', locked: true },
@@ -157,12 +159,31 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
   }), []);
   const { filters, setFilters, clearFilters, hasActive } = useUrlFilters(defaults);
   const page = Math.max(1, Number(filters.page) || 1);
-  const [data, setData] = useState<CampaignsList | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const campaignsQuery = useQuery({
+    queryKey: ['marketing', 'campaigns', filters.view, filters.platform, filters.type, filters.q, page, filters.sort],
+    queryFn: () => marketingApi.campaigns({
+      status: filters.view === 'all' ? '' : filters.view,
+      platform: filters.platform, campaign_type: filters.type, q: filters.q,
+      page, page_size: PAGE_SIZE, sort: filters.sort,
+    }),
+  });
+  const data: CampaignsList | null = campaignsQuery.data ?? null;
+  const loading = campaignsQuery.isPending;
+  const error = campaignsQuery.isError ? friendlyError(campaignsQuery.error, '活动列表加载失败，请稍后重试') : '';
+  const load = () => queryClient.invalidateQueries({ queryKey: ['marketing', 'campaigns'] });
   const [selected, setSelected] = useState<string[]>([]);
-  const [detail, setDetail] = useState<Campaign | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const detailQuery = useQuery({
+    queryKey: ['marketing', 'campaign', detailId],
+    queryFn: () => marketingApi.campaign(detailId as string),
+    enabled: detailId != null,
+  });
+  const detail: Campaign | null = detailQuery.data ?? null;
+  const detailLoading = detailId != null && detailQuery.isPending;
+  useEffect(() => {
+    if (detailQuery.isError) toast.error(friendlyError(detailQuery.error, '活动详情加载失败'));
+  }, [detailQuery.isError, detailQuery.error]);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Campaign | null>(null);
   const [form, setForm] = useState({
@@ -181,67 +202,44 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
   });
   const [calc, setCalc] = useState<CalcResult | null>(null);
   const [calcBusy, setCalcBusy] = useState(false);
-  const [plans, setPlans] = useState<PlanSummary[]>([]);
+
+  // 方案/广告/日历按 tab 启用拉取（替代原 tab 切换 effect 命令式拉取）。
+  const plansQuery = useQuery({
+    queryKey: ['marketing', 'plans'],
+    queryFn: async () => (await marketingApi.plans()).items,
+    enabled: filters.tab === 'promo',
+  });
+  const plans: PlanSummary[] = plansQuery.data ?? EMPTY_PLANS;
+  const loadPlans = () => queryClient.invalidateQueries({ queryKey: ['marketing', 'plans'] });
+  useEffect(() => {
+    if (plansQuery.isError) toast.error(friendlyError(plansQuery.error, '方案列表加载失败'));
+  }, [plansQuery.isError, plansQuery.error]);
 
   // 广告诊断 / 日历
   const [adsCsv, setAdsCsv] = useState('');
-  const [ads, setAds] = useState<AdsDiagnosis | null>(null);
   const [adsBusy, setAdsBusy] = useState(false);
-  const [calendar, setCalendar] = useState<{ items: RefNode[]; note: string } | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setData(await marketingApi.campaigns({
-        status: filters.view === 'all' ? '' : filters.view,
-        platform: filters.platform, campaign_type: filters.type, q: filters.q,
-        page, page_size: PAGE_SIZE, sort: filters.sort,
-      }));
-    } catch (err) {
-      setError(friendlyError(err, '活动列表加载失败，请稍后重试'));
-    } finally {
-      setLoading(false);
-    }
-  }, [filters, page]);
-
-  useEffect(() => { void load(); }, [load]);
-
-  const loadPlans = useCallback(async () => {
-    try {
-      setPlans((await marketingApi.plans()).items);
-    } catch (err) {
-      toast.error(friendlyError(err, '方案列表加载失败'));
-    }
-  }, []);
-
-  const loadAds = useCallback(async () => {
-    try {
-      setAds(await marketingApi.adsDiagnosis());
-    } catch (err) {
-      toast.error(friendlyError(err, '广告诊断加载失败'));
-    }
-  }, []);
-
+  const adsQuery = useQuery({
+    queryKey: ['marketing', 'ads-diagnosis'],
+    queryFn: () => marketingApi.adsDiagnosis(),
+    enabled: filters.tab === 'ads',
+  });
+  const ads: AdsDiagnosis | null = adsQuery.data ?? null;
+  const loadAds = () => queryClient.invalidateQueries({ queryKey: ['marketing', 'ads-diagnosis'] });
   useEffect(() => {
-    if (filters.tab === 'promo') void loadPlans();
-    if (filters.tab === 'ads') void loadAds();
-    if (filters.tab === 'calendar' && !calendar) {
-      void marketingApi.referenceCalendar().then(setCalendar)
-        .catch((e) => toast.error(friendlyError(e, '参考日历加载失败')));
-    }
-  }, [filters.tab, loadPlans, loadAds, calendar]);
+    if (adsQuery.isError) toast.error(friendlyError(adsQuery.error, '广告诊断加载失败'));
+  }, [adsQuery.isError, adsQuery.error]);
 
-  const openDetail = async (id: string) => {
-    setDetailLoading(true);
-    try {
-      setDetail(await marketingApi.campaign(id));
-    } catch (err) {
-      toast.error(friendlyError(err, '活动详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
-  };
+  const calendarQuery = useQuery({
+    queryKey: ['marketing', 'reference-calendar'],
+    queryFn: () => marketingApi.referenceCalendar(),
+    enabled: filters.tab === 'calendar',
+  });
+  const calendar: { items: RefNode[]; note: string } | null = calendarQuery.data ?? null;
+  useEffect(() => {
+    if (calendarQuery.isError) toast.error(friendlyError(calendarQuery.error, '参考日历加载失败'));
+  }, [calendarQuery.isError, calendarQuery.error]);
+
+  const openDetail = (id: string) => { setDetailId(id); };
 
   const openCreate = () => {
     setEditing(null);
@@ -281,7 +279,9 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
       }
       setFormOpen(false);
       void load();
-      if (detail && editing && detail.id === editing.id) void openDetail(editing.id);
+      if (detail && editing && detail.id === editing.id) {
+        void queryClient.invalidateQueries({ queryKey: ['marketing', 'campaign', editing.id] });
+      }
     } catch (err) {
       toast.error(friendlyError(err, '保存活动失败'));
     }
@@ -291,7 +291,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
     try {
       await marketingApi.deleteCampaign(c.id);
       toast.success('活动已删除，其优惠方案保留但已解除关联');
-      setDetail(null);
+      setDetailId(null);
       void load();
     } catch (err) {
       toast.error(friendlyError(err, '删除活动失败'));
@@ -784,7 +784,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
         </SheetContent>
       </Sheet>
 
-      <Sheet open={detail !== null || detailLoading} onOpenChange={(open) => { if (!open) setDetail(null); }}>
+      <Sheet open={detail !== null || detailLoading} onOpenChange={(open) => { if (!open) setDetailId(null); }}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
           <SheetHeader>
             <SheetTitle>活动详情{detail ? `：${detail.name}` : ''}</SheetTitle>
@@ -807,7 +807,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
                 ]} />
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={() => openEdit(detail)}>编辑活动</Button>
-                  <Button size="sm" variant="outline" onClick={() => { setPromo({ ...promo, campaign_id: detail.id }); setDetail(null); setFilters({ tab: 'promo' }); }}>
+                  <Button size="sm" variant="outline" onClick={() => { setPromo({ ...promo, campaign_id: detail.id }); setDetailId(null); setFilters({ tab: 'promo' }); }}>
                     为本活动配优惠
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => void deleteCampaign(detail)}><Trash2 /> 删除</Button>

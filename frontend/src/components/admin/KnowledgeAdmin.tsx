@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Check, ExternalLink, Eye, Import, RefreshCw, X } from 'lucide-react';
 import type { Playbook } from '../../types';
@@ -70,14 +71,14 @@ function evidenceText(evidence?: Record<string, unknown>): string {
     .join('；');
 }
 
+const EMPTY_PLAYBOOKS: Playbook[] = [];
+const EMPTY_DRAFTS: ConclusionDraft[] = [];
+const EMPTY_RECORDS: ConclusionRecord[] = [];
+
 export default function KnowledgeAdmin() {
-  const [items, setItems] = useState<Playbook[]>([]);
-  const [total, setTotal] = useState(0);
   const [q, setQ] = useState('');
   const [scene, setScene] = useState('全部');
   const [market, setMarket] = useState('both');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [detail, setDetail] = useState<Playbook | null>(null);
   const [importUrl, setImportUrl] = useState('');
   const [importText, setImportText] = useState('');
@@ -86,38 +87,45 @@ export default function KnowledgeAdmin() {
   const [importMarket, setImportMarket] = useState('both');
   const [importErrors, setImportErrors] = useState<Record<string, string>>({});
   const [importing, setImporting] = useState(false);
-  const [drafts, setDrafts] = useState<ConclusionDraft[]>([]);
-  const [records, setRecords] = useState<ConclusionRecord[]>([]);
   const [deciding, setDeciding] = useState('');
 
-  const loadPlaybooks = useCallback(async () => {
-    const result = await api.playbooks(q, scene, market);
-    setItems(result.items);
-    setTotal(result.total);
-  }, [market, q, scene]);
+  // 批 6：拉取改 react-query（playbook 列表 key 带筛选参数；结论草稿/记录合并一条 query，
+  // queryFn 只调 api.ts 门面既有 knowledgeFetch，不新写 fetch）。
+  const queryClient = useQueryClient();
+  const playbooksQuery = useQuery({
+    queryKey: ['admin', 'playbooks', q, scene, market],
+    queryFn: () => api.playbooks(q, scene, market),
+  });
+  const items: Playbook[] = playbooksQuery.data?.items ?? EMPTY_PLAYBOOKS;
+  const total = playbooksQuery.data?.total ?? 0;
+  const conclusionsQuery = useQuery({
+    queryKey: ['admin', 'conclusions'],
+    queryFn: async () => {
+      const [draftResult, recordResult] = await Promise.all([
+        knowledgeFetch<{ items: ConclusionDraft[] }>('/api/review/deep/conclusions/draft'),
+        knowledgeFetch<{ items: ConclusionRecord[] }>('/api/review/deep/conclusions'),
+      ]);
+      return { drafts: draftResult.items ?? EMPTY_DRAFTS, records: recordResult.items ?? EMPTY_RECORDS };
+    },
+  });
+  const drafts: ConclusionDraft[] = conclusionsQuery.data?.drafts ?? EMPTY_DRAFTS;
+  const records: ConclusionRecord[] = conclusionsQuery.data?.records ?? EMPTY_RECORDS;
+  const loading = playbooksQuery.isPending || conclusionsQuery.isPending;
+  const loadError = playbooksQuery.error ?? conclusionsQuery.error;
+  const error = loadError ? friendlyError(loadError, '知识库管理数据加载失败') : '';
 
-  const loadConclusions = useCallback(async () => {
-    const [draftResult, recordResult] = await Promise.all([
-      knowledgeFetch<{ items: ConclusionDraft[] }>('/api/review/deep/conclusions/draft'),
-      knowledgeFetch<{ items: ConclusionRecord[] }>('/api/review/deep/conclusions'),
-    ]);
-    setDrafts(draftResult.items ?? []);
-    setRecords(recordResult.items ?? []);
-  }, []);
-
+  const loadPlaybooks = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'playbooks'] }),
+    [queryClient],
+  );
+  const loadConclusions = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'conclusions'] }),
+    [queryClient],
+  );
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      await Promise.all([loadPlaybooks(), loadConclusions()]);
-    } catch (err) {
-      setError(friendlyError(err, '知识库管理数据加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [loadConclusions, loadPlaybooks]);
-
-  useEffect(() => { void load(); }, [load]);
+    await loadPlaybooks();
+    await loadConclusions();
+  }, [loadPlaybooks, loadConclusions]);
 
   const importPlaybook = async () => {
     const errors: Record<string, string> = {};

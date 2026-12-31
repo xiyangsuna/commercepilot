@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { api } from '../../api';
 import type { BackendUser } from '../../types';
@@ -7,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { DataTable, DescriptionList, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard, fmtTime } from '../shared';
 import { friendlyError, govApi, type GovUserDetail } from '../../api';
 
+const EMPTY_USERS: BackendUser[] = [];
+
 const LOGIN_LABELS: Record<string, string> = {
   login_success: '登录成功', login_failed: '登录失败',
   login_rate_limited: '登录限流', logout: '登出',
@@ -14,36 +17,33 @@ const LOGIN_LABELS: Record<string, string> = {
 
 /** 用户详情：登录历史、用量、会话（治理控制台）。 */
 export default function UserDetail() {
-  const [users, setUsers] = useState<BackendUser[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
-  const [detail, setDetail] = useState<GovUserDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+
+  // 批 6：拉取改 react-query（用户列表 + 详情，详情 key 带用户 id）。
+  const queryClient = useQueryClient();
+  const usersQuery = useQuery({ queryKey: ['governance', 'users'], queryFn: () => api.users() });
+  const users: BackendUser[] = usersQuery.data?.items ?? EMPTY_USERS;
+  const loading = usersQuery.isPending;
+
+  // 原口径：列表到达且未选人时默认选中第一个用户。
+  useEffect(() => {
+    if (usersQuery.data?.items.length && selected == null) setSelected(usersQuery.data.items[0].id);
+  }, [usersQuery.data, selected]);
+
+  const detailQuery = useQuery({
+    queryKey: ['governance', 'user-detail', selected],
+    queryFn: () => govApi.userDetail(selected as number),
+    enabled: selected != null,
+  });
+  const detail: GovUserDetail | null = detailQuery.data ?? null;
+  const error = usersQuery.error
+    ? friendlyError(usersQuery.error, '用户列表加载失败')
+    : detailQuery.error ? friendlyError(detailQuery.error, '用户详情加载失败') : '';
 
   const loadUsers = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await api.users();
-      setUsers(result.items);
-      if (result.items.length && selected == null) setSelected(result.items[0].id);
-    } catch (err) {
-      setError(friendlyError(err, '用户列表加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [selected]);
-
-  const loadDetail = useCallback(async (id: number) => {
-    try {
-      setDetail(await govApi.userDetail(id));
-    } catch (err) {
-      setError(friendlyError(err, '用户详情加载失败'));
-    }
-  }, []);
-
-  useEffect(() => { void loadUsers(); }, [loadUsers]);
-  useEffect(() => { if (selected != null) void loadDetail(selected); }, [selected, loadDetail]);
+    await queryClient.invalidateQueries({ queryKey: ['governance', 'users'] });
+    await queryClient.invalidateQueries({ queryKey: ['governance', 'user-detail'] });
+  }, [queryClient]);
 
   const userColumns = [
     { accessorKey: 'username', header: '账号', cell: ({ row }: { row: { original: BackendUser } }) => <span className="font-medium">{row.original.username}</span> },

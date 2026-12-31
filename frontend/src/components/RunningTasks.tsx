@@ -1,6 +1,7 @@
 // 进行中任务（Agent-first 收敛）：统一运行列表的执行中视图，
 // 数据来自 listRuns；点击进入运行现场。旧团队运行接口保留兜底。
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useLiveEvent } from '../live/hooks';
 import { Loader2 } from 'lucide-react';
@@ -17,54 +18,59 @@ interface RunningItem {
   elapsedSeconds: number | null;
 }
 
+const EMPTY_TASKS: RunningItem[] = [];
+
+/** 统一运行列表优先，失败兜底旧团队运行接口，再失败按空列表呈现。 */
+async function fetchRunningTasks(): Promise<RunningItem[]> {
+  try {
+    const { items } = await listRuns({ limit: 50 });
+    return items
+      .filter((i) => ACTIVE_RUN_STATUSES.includes(i.run_status))
+      .map((i) => ({
+        id: i.run_id,
+        title: i.goal,
+        agent: i.current_role ?? '',
+        stage: i.current_step ?? '',
+        elapsedSeconds: i.created_at ? Math.max(0, Math.floor((Date.now() - new Date(i.created_at).getTime()) / 1000)) : null,
+      }));
+  } catch {
+    // 统一服务不可用：兜底旧接口。
+  }
+  try {
+    const r = await api.teamRunning();
+    return r.tasks.map((t) => ({
+      id: t.id,
+      title: t.title,
+      agent: t.agent,
+      stage: t.current_stage,
+      elapsedSeconds: t.elapsed_ms == null ? null : Math.floor(t.elapsed_ms / 1000),
+    }));
+  } catch {
+    return EMPTY_TASKS;
+  }
+}
+
 export default function RunningTasks({ compact = false, onOpenRun }: {
   compact?: boolean;
   onOpenRun?: (runId: string) => void;
 }) {
-  const [tasks, setTasks] = useState<RunningItem[]>([]);
+  const queryClient = useQueryClient();
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const prevIds = useRef<Set<string>>(new Set());
   const parentRef = useRef<HTMLUListElement>(null);
+  const tasksQuery = useQuery({ queryKey: ['agent', 'runs', 'running'], queryFn: fetchRunningTasks });
+  const tasks = tasksQuery.data ?? EMPTY_TASKS;
   const virtualizer = useVirtualizer({ count: tasks.length, getScrollElement: () => parentRef.current, estimateSize: () => 30, overscan: 4 });
 
-  const apply = useCallback((next: RunningItem[]) => {
-    const ids = new Set(next.map((x) => x.id));
+  // 新任务行高亮：每次查询数据刷新后与上一批 id 对比（与原 apply() 行为一致）。
+  useEffect(() => {
+    if (!tasksQuery.data) return;
+    const ids = new Set(tasksQuery.data.map((x) => x.id));
     setNewIds(new Set([...ids].filter((id) => !prevIds.current.has(id))));
     prevIds.current = ids;
-    setTasks(next);
-  }, []);
+  }, [tasksQuery.data]);
 
-  const load = useCallback(async () => {
-    try {
-      const { items } = await listRuns({ limit: 50 });
-      apply(items
-        .filter((i) => ACTIVE_RUN_STATUSES.includes(i.run_status))
-        .map((i) => ({
-          id: i.run_id,
-          title: i.goal,
-          agent: i.current_role ?? '',
-          stage: i.current_step ?? '',
-          elapsedSeconds: i.created_at ? Math.max(0, Math.floor((Date.now() - new Date(i.created_at).getTime()) / 1000)) : null,
-        })));
-      return;
-    } catch {
-      // 统一服务不可用：兜底旧接口。
-    }
-    try {
-      const r = await api.teamRunning();
-      apply(r.tasks.map((t) => ({
-        id: t.id,
-        title: t.title,
-        agent: t.agent,
-        stage: t.current_stage,
-        elapsedSeconds: t.elapsed_ms == null ? null : Math.floor(t.elapsed_ms / 1000),
-      })));
-    } catch {
-      setTasks([]);
-    }
-  }, [apply]);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['agent', 'runs'] });
   useLiveEvent('tasks.changed', () => { void load(); });
   useLiveEvent('agent.progress', () => { void load(); });
   useLiveEvent('loop.round', () => { void load(); });

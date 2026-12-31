@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlarmClock, Check, Copy, History, RefreshCw, Search, Send, Sparkles, TriangleAlert, UserRound, X } from 'lucide-react';
 import { api, friendlyError } from '../api';
 import WorkshopShell from './workshop/WorkshopShell';
@@ -62,11 +63,10 @@ function buyerLabelOf(ticket: Ticket, profile?: BuyerProfile | null): string {
   return ticket.customer ?? '未标识联系人';
 }
 
+const EMPTY_TICKETS: Ticket[] = [];
+
 export default function SupportDesk() {
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [sla, setSla] = useState<Sla | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
   const [scope, setScope] = useState<SourceScope>('real');
   const [statusView, setStatusView] = useState('pending_approval');
   const [search, setSearch] = useState('');
@@ -76,8 +76,6 @@ export default function SupportDesk() {
   const [triageText, setTriageText] = useState('我的订单三天了还没发货，到底什么情况？');
   const [triageError, setTriageError] = useState('');
   const [triageResult, setTriageResult] = useState<TriageResult | null>(null);
-  const [overview, setOverview] = useState<SupportOverview | null>(null);
-  const [deepError, setDeepError] = useState('');
   const [deepDetail, setDeepDetail] = useState<SupportDeepTicket | null>(null);
   const [profile, setProfile] = useState<BuyerProfile | null>(null);
   const [timeline, setTimeline] = useState<TicketTimeline | null>(null);
@@ -86,32 +84,27 @@ export default function SupportDesk() {
   const [recatCategory, setRecatCategory] = useState('');
   const [draftEdit, setDraftEdit] = useState('');
 
+  // 批 6：工单列表/SLA 与客服 overview 两路挂载拉取迁 useQuery；
+  // 三态映射回既有口径（loading 仅首拉、error/deepError 走 friendlyError 友好文案）。
+  const ticketsQuery = useQuery({ queryKey: ['support', 'tickets'], queryFn: () => api.tickets() });
+  const overviewQuery = useQuery({ queryKey: ['support', 'overview'], queryFn: () => supportReApi.overview() });
+  const tickets = ticketsQuery.data?.items ?? EMPTY_TICKETS;
+  const sla: Sla | null = ticketsQuery.data?.sla ?? null;
+  const loading = ticketsQuery.isPending;
+  const error = ticketsQuery.isError ? friendlyError(ticketsQuery.error, '加载工单失败') : '';
+  const overview: SupportOverview | null = overviewQuery.data ?? null;
+  const deepError = overviewQuery.isError ? friendlyError(overviewQuery.error, '客服数据加载失败') : '';
+
   const loadDeep = useCallback(async () => {
-    try {
-      setOverview(await supportReApi.overview());
-      setDeepError('');
-    } catch (err) {
-      setDeepError(friendlyError(err, '客服数据加载失败'));
-    }
-  }, []);
+    await queryClient.invalidateQueries({ queryKey: ['support', 'overview'] });
+  }, [queryClient]);
 
+  // 刷新 = 按 'support' 领域前缀失效（列表与 overview 一并重拉），写操作成功后同路径。
   const load = useCallback(async (keepActive = true) => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await api.tickets();
-      setTickets(result.items);
-      setSla(result.sla);
-      if (!keepActive) setActiveId(null);
-    } catch (err) {
-      setError(friendlyError(err, '加载工单失败'));
-    } finally {
-      setLoading(false);
-    }
-    void loadDeep();
-  }, [loadDeep]);
+    if (!keepActive) setActiveId(null);
+    await queryClient.invalidateQueries({ queryKey: ['support'] });
+  }, [queryClient]);
 
-  useEffect(() => { void load(false); }, [load]);
   useEffect(() => {
     const onPending = () => { void load(false); };
     window.addEventListener('cp:pending-changed', onPending);
@@ -189,14 +182,14 @@ export default function SupportDesk() {
         toast.success(ok ? '草稿已批准，请发送后点「确认已发送」' : '工单已拒绝');
       }
       await load();
-      const refreshed = (await api.tickets()).items.find((t) => t.id === ticket.id);
-      if (refreshed) { setTickets((prev) => prev.map((t) => t.id === refreshed.id ? refreshed : t)); void loadActiveDetail(refreshed); }
+      const refreshed = queryClient.getQueryData<{ items: Ticket[]; sla: Sla }>(['support', 'tickets'])?.items.find((t) => t.id === ticket.id);
+      if (refreshed) { void loadActiveDetail(refreshed); }
     } catch (err) {
       toast.error(friendlyError(err, '工单处理失败'));
     } finally {
       setBusy('');
     }
-  }, [activeTicket?.id, draftEdit, load, loadActiveDetail]);
+  }, [activeTicket?.id, draftEdit, load, loadActiveDetail, queryClient]);
 
   const confirmSent = useCallback(async (ticket: Ticket) => {
     setBusy(`sent-${ticket.id}`);

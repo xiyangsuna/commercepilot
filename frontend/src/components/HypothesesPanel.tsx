@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { BadgeCheck, BadgeX, ClipboardList, FileBarChart, HelpCircle, RefreshCw, Sparkles } from 'lucide-react';
 import { friendlyError } from '../api';
@@ -22,32 +23,29 @@ function pct(v: number | null | undefined): string {
   return v == null ? '—' : `${(v * 100).toFixed(1)}%`;
 }
 
+async function fetchHypothesesPanel(statusFilter: string): Promise<{ list: HypothesisList; objects: ReportObjects }> {
+  const [list, objects] = await Promise.all([hypoApi.list(statusFilter), hypoApi.reportObjects()]);
+  return { list, objects };
+}
+
 export default function HypothesesPanel() {
-  const [data, setData] = useState<HypothesisList | null>(null);
-  const [objects, setObjects] = useState<ReportObjects | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const [syncReport, setSyncReport] = useState<SyncReport | null>(null);
   const [form, setForm] = useState({ product: '', conclusion: '', margin: '', units: '', deadline: '' });
   const [expectEdits, setExpectEdits] = useState<Record<number, { margin: string; units: string }>>({});
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const [list, objs] = await Promise.all([hypoApi.list(statusFilter), hypoApi.reportObjects()]);
-      setData(list);
-      setObjects(objs);
-    } catch (err) {
-      setError(friendlyError(err, '结论验证数据加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter]);
+  const panelQuery = useQuery({
+    queryKey: ['hypotheses', 'panel', statusFilter],
+    queryFn: () => fetchHypothesesPanel(statusFilter),
+  });
+  const data: HypothesisList | null = panelQuery.data?.list ?? null;
+  const objects: ReportObjects | null = panelQuery.data?.objects ?? null;
+  const loading = panelQuery.isPending;
+  const error = panelQuery.isError ? friendlyError(panelQuery.error, '结论验证数据加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['hypotheses'] });
 
   const doCreate = async () => {
     if (!form.product.trim() || !form.conclusion.trim()) {

@@ -7,6 +7,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 const CATEGORIES = Object.keys(CATEGORY_LABELS);
 import { policyApi, type Policy, type PolicyVersion } from '../../api';
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { History, RefreshCw, Save, ShieldAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -24,34 +25,43 @@ import { DataTable, EmptyState, ErrorState, FormField, LoadingState, MetricCard,
 interface PolicyForm { id: string; category: string; title: string; text: string; change_note: string }
 const EMPTY_FORM: PolicyForm = { id: '', category: 'return', title: '', text: '', change_note: '' };
 
+const EMPTY_POLICIES: Policy[] = [];
+const EMPTY_VERSIONS: PolicyVersion[] = [];
+
 export function PolicyAdmin() {
-  const [items, setItems] = useState<Policy[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
   const [form, setForm] = useState<PolicyForm>(EMPTY_FORM);
   const [editingId, setEditingId] = useState('');
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof PolicyForm, string>>>({});
   const [saving, setSaving] = useState(false);
   const [versionPolicy, setVersionPolicy] = useState<Policy | null>(null);
-  const [versions, setVersions] = useState<PolicyVersion[]>([]);
-  const [versionsLoading, setVersionsLoading] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await policyApi.list(includeArchived);
-      setItems(result.items);
-    } catch (err) {
-      setError(friendlyError(err, '政策库加载失败'));
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [includeArchived]);
+  // 批 6：拉取改 react-query（列表 key 带 includeArchived；版本历史为选中政策后启用的 query，key 带政策 id）。
+  const queryClient = useQueryClient();
+  const policiesQuery = useQuery({
+    queryKey: ['admin', 'policies', includeArchived],
+    queryFn: () => policyApi.list(includeArchived),
+  });
+  const items: Policy[] = policiesQuery.data?.items ?? EMPTY_POLICIES;
+  const loading = policiesQuery.isPending;
+  const error = policiesQuery.error ? friendlyError(policiesQuery.error, '政策库加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'policies'] }),
+    [queryClient],
+  );
+
+  const versionsQuery = useQuery({
+    queryKey: ['admin', 'policy-versions', versionPolicy?.id ?? ''],
+    queryFn: () => policyApi.versions((versionPolicy as Policy).id),
+    enabled: versionPolicy != null,
+  });
+  const versions: PolicyVersion[] = versionsQuery.data?.items ?? EMPTY_VERSIONS;
+  const versionsLoading = versionPolicy != null && versionsQuery.isPending;
+
+  useEffect(() => {
+    if (versionsQuery.error) toast.error(friendlyError(versionsQuery.error, '版本历史加载失败'));
+  }, [versionsQuery.error]);
 
   const edit = (policy: Policy) => {
     setEditingId(policy.id);
@@ -108,17 +118,9 @@ export function PolicyAdmin() {
   };
 
   const showVersions = async (policy: Policy) => {
+    // 批 6：版本历史改由 versionsQuery 承接（选中即启用，key 带政策 id）；同政策重复点击走 refetch。
+    if (versionPolicy?.id === policy.id) { await versionsQuery.refetch(); return; }
     setVersionPolicy(policy);
-    setVersionsLoading(true);
-    try {
-      const result = await policyApi.versions(policy.id);
-      setVersions(result.items);
-    } catch (err) {
-      toast.error(friendlyError(err, '版本历史加载失败'));
-      setVersions([]);
-    } finally {
-      setVersionsLoading(false);
-    }
   };
 
   const activeCount = items.filter((policy) => policy.status === 'active').length;

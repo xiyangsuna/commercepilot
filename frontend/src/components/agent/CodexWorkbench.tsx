@@ -3,6 +3,7 @@
 // 状态真源：运行快照 + 单运行 SSE 事件流（seq 保序、event_id 去重、断线重连补发）。
 // 线程接口未就绪时回退到既有运行列表的真实数据并明示，不造假数据。
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3, Bot, Coins, FileOutput, FileText, Flame, Headphones, Loader2, PanelLeft, PanelRight, Pause, Play, RefreshCw,
   ShieldAlert, ShoppingBag, Square, X,
@@ -54,6 +55,7 @@ function stashThread(threadId: string) {
 }
 
 const TERMINAL = ['completed', 'failed', 'cancelled'];
+const EMPTY_THREADS: AgentThread[] = [];
 const BUDGET_PRESETS: Record<string, { max_steps: number; max_credits: number; max_wall_seconds: number }> = {
   light: { max_steps: 8, max_credits: 1, max_wall_seconds: 180 },
   standard: { max_steps: 12, max_credits: 3, max_wall_seconds: 300 },
@@ -149,10 +151,7 @@ export default function CodexWorkbench({
   activeRoute?: string;
   onNavigateRoute?: (key: string) => void;
 }) {
-  const [threads, setThreads] = useState<AgentThread[]>([]);
-  const [threadsLoading, setThreadsLoading] = useState(true);
-  const [threadsError, setThreadsError] = useState('');
-  const [derivedNote, setDerivedNote] = useState(false);
+  // 批 6：线程列表拉取改 react-query（见下方 threadsQuery；状态由 query 派生）。
   const [activeThreadId, setActiveThreadId] = useState('');
   const [activeRunId, setActiveRunId] = useState(initialRunId ?? '');
   const [turns, setTurns] = useState<ThreadTurn[]>([]);
@@ -198,6 +197,49 @@ export default function CodexWorkbench({
   const snapshotLoadedAtRef = useRef(0);
   const lastReconcileAtRef = useRef(0);
 
+  // 批 6：线程列表改 useQuery（key 带 refreshKey，外部刷新信号变化即重拉）。
+  // 原 fallback 语义整体进 queryFn：线程接口未就绪时回退运行列表真实数据并明示 derived，
+  // 回退再失败/其他失败走友好错误且列表清空（派生层按 error 清空，与原 setThreads([]) 一致）。
+  const queryClient = useQueryClient();
+  const threadsQuery = useQuery({
+    queryKey: ['agent', 'threads', refreshKey],
+    queryFn: async (): Promise<{ items: AgentThread[]; derived: boolean }> => {
+      try {
+        const items = await listThreads({ limit: 100 });
+        return { items, derived: false };
+      } catch (err) {
+        if (!isThreadApiUnavailable(err)) throw err;
+        const runs = await listRuns({ limit: 100 });
+        return {
+          derived: true,
+          items: runs.items.map((r) => ({
+            threadId: r.task_id || r.run_id,
+            title: r.goal,
+            status: r.run_status,
+            activeRunId: r.run_id,
+            runIds: [r.run_id],
+            domain: r.domain ?? '',
+            turnCount: 1,
+            createdAt: r.created_at,
+            updatedAt: r.updated_at ?? r.created_at,
+            derivedFromRun: true,
+          })),
+        };
+      }
+    },
+  });
+  const threads: AgentThread[] = threadsQuery.error ? EMPTY_THREADS : (threadsQuery.data?.items ?? EMPTY_THREADS);
+  const derivedNote = threadsQuery.error ? false : (threadsQuery.data?.derived ?? false);
+  const threadsLoading = threadsQuery.isPending;
+  const threadsError = threadsQuery.error ? friendlyError(threadsQuery.error, '任务列表加载失败') : '';
+
+  const loadThreads = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: ['agent', 'threads'] });
+  }, [queryClient]);
+
+  useLiveEvent('agent.progress', () => { void loadThreads(); });
+  useLiveEvent('tasks.changed', () => { void loadThreads(); });
+
   const snapshot = state.snapshot;
   const runStatus = snapshot?.run_status ?? 'queued';
   const active = Boolean(activeRunId) && !TERMINAL.includes(runStatus);
@@ -242,58 +284,18 @@ export default function CodexWorkbench({
     return items;
   }, [threads, threadFilter, domainFilter]);
 
-  const loadThreads = useCallback(async () => {
-    setThreadsLoading(true);
-    setThreadsError('');
-    try {
-      const items = await listThreads({ limit: 100 });
-      setThreads(items);
-      setDerivedNote(false);
-    } catch (err) {
-      if (isThreadApiUnavailable(err)) {
-        try {
-          const runs = await listRuns({ limit: 100 });
-          setThreads(runs.items.map((r) => ({
-            threadId: r.task_id || r.run_id,
-            title: r.goal,
-            status: r.run_status,
-            activeRunId: r.run_id,
-            runIds: [r.run_id],
-            domain: r.domain ?? '',
-            turnCount: 1,
-            createdAt: r.created_at,
-            updatedAt: r.updated_at ?? r.created_at,
-            derivedFromRun: true,
-          })));
-          setDerivedNote(true);
-        } catch (fallbackErr) {
-          setThreads([]);
-          setThreadsError(friendlyError(fallbackErr, '任务列表加载失败'));
-        }
-      } else {
-        setThreads([]);
-        setThreadsError(friendlyError(err, '任务列表加载失败'));
-      }
-    } finally {
-      setThreadsLoading(false);
-    }
-  }, []);
 
-  useEffect(() => { void loadThreads(); }, [loadThreads, refreshKey]);
-  useLiveEvent('agent.progress', () => { void loadThreads(); });
-  useLiveEvent('tasks.changed', () => { void loadThreads(); });
-
+  // 批 6：数据源状态改 useQuery；文案口径（已连接计数/失败友好提示）经 effect 同步进 sourceNote。
+  const sourcesQuery = useQuery({ queryKey: ['agent', 'sources'], queryFn: () => api.sources() });
   useEffect(() => {
-    let cancelled = false;
-    api.sources()
-      .then((r) => {
-        if (cancelled) return;
-        const connected = r.items.filter((i) => normalizeSourceHealth(i) === 'connected').length;
-        setSourceNote(`数据源 ${connected}/${r.items.length} 已连接${connected < r.items.length ? '；未连接的来源会在任务中明确标为缺失条件，不会用模拟数据补齐' : ''}`);
-      })
-      .catch(() => { if (!cancelled) setSourceNote('数据源状态暂时不可用，任务执行时会按真实可用性标注缺失条件'); });
-    return () => { cancelled = true; };
-  }, []);
+    if (!sourcesQuery.data) return;
+    const r = sourcesQuery.data;
+    const connected = r.items.filter((i) => normalizeSourceHealth(i) === 'connected').length;
+    setSourceNote(`数据源 ${connected}/${r.items.length} 已连接${connected < r.items.length ? '；未连接的来源会在任务中明确标为缺失条件，不会用模拟数据补齐' : ''}`);
+  }, [sourcesQuery.data]);
+  useEffect(() => {
+    if (sourcesQuery.error) setSourceNote('数据源状态暂时不可用，任务执行时会按真实可用性标注缺失条件');
+  }, [sourcesQuery.error]);
 
   const loadSnapshot = useCallback(async (runId: string) => {
     const snap = await getRun(runId);

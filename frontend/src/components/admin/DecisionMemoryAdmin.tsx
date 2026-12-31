@@ -1,7 +1,8 @@
 // M2 决策与记忆治理页（管理后台）：决策记录可查（出处/置信度/有效期/
 // 预期 vs 实际）可删可纠正，商家记忆可查可删可纠正，全部审计留痕。
 // 呈现口径：友好中文、零裸 JSON——结构化字段逐项标注渲染。
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Brain, CalendarClock, CheckCircle2, History, Loader2, Pencil,
   RefreshCw, Scale, Sparkles, Trash2, TriangleAlert, Users, XCircle,
@@ -74,6 +75,11 @@ interface AuditItem {
 }
 
 
+const EMPTY_DECISIONS: Decision[] = [];
+const EMPTY_MEMORIES: Memory[] = [];
+const EMPTY_AUDIT: AuditItem[] = [];
+const EMPTY_INJECTIONS: Injection[] = [];
+
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'destructive' | 'muted'> = {
   verified: 'success', pending_observation: 'warning',
   falsified: 'destructive', expired: 'muted',
@@ -104,15 +110,8 @@ function shortId(v?: string | null): string {
 
 export default function DecisionMemoryAdmin() {
   const [tab, setTab] = useState<'decisions' | 'memories' | 'injections' | 'owner' | 'audit'>('decisions');
-  const [decisions, setDecisions] = useState<Decision[]>([]);
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [memories, setMemories] = useState<Memory[]>([]);
-  const [audit, setAudit] = useState<AuditItem[]>([]);
-  const [injections, setInjections] = useState<Injection[]>([]);
   const [ownerReport, setOwnerReport] = useState<OwnerMigrationReport | null>(null);
   const [statusFilter, setStatusFilter] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [editing, setEditing] = useState('');
   const [editLesson, setEditLesson] = useState('');
@@ -121,10 +120,12 @@ export default function DecisionMemoryAdmin() {
   const [editMemoryText, setEditMemoryText] = useState('');
   const [confirmDelete, setConfirmDelete] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
+  // 批 6：拉取改 react-query（四路拉取合并一条 queryFn，key 带状态筛选参数；
+  // queryFn 只调 api.ts 门面既有 decisionMemoryFetch，不新写 fetch）。
+  const queryClient = useQueryClient();
+  const dmQuery = useQuery({
+    queryKey: ['admin', 'decision-memory', statusFilter],
+    queryFn: async () => {
       const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : '';
       const [dec, mem, aud, inj] = await Promise.all([
         decisionMemoryFetch<{ decisions: Decision[]; stats: Stats }>(`/api/admin/decisions${qs}`),
@@ -132,19 +133,21 @@ export default function DecisionMemoryAdmin() {
         decisionMemoryFetch<{ audit: AuditItem[] }>('/api/admin/decisions/audit?limit=50'),
         decisionMemoryFetch<{ injections: Injection[] }>('/api/admin/decisions/injections?limit=50'),
       ]);
-      setDecisions(dec.decisions);
-      setStats(dec.stats);
-      setMemories(mem.memories);
-      setAudit(aud.audit);
-      setInjections(inj.injections);
-    } catch (err) {
-      setError(friendlyError(err, '决策与记忆数据加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter]);
+      return { dec, mem, aud, inj };
+    },
+  });
+  const decisions: Decision[] = dmQuery.data?.dec.decisions ?? EMPTY_DECISIONS;
+  const stats: Stats | null = dmQuery.data?.dec.stats ?? null;
+  const memories: Memory[] = dmQuery.data?.mem.memories ?? EMPTY_MEMORIES;
+  const audit: AuditItem[] = dmQuery.data?.aud.audit ?? EMPTY_AUDIT;
+  const injections: Injection[] = dmQuery.data?.inj.injections ?? EMPTY_INJECTIONS;
+  const loading = dmQuery.isPending;
+  const error = dmQuery.error ? friendlyError(dmQuery.error, '决策与记忆数据加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'decision-memory'] }),
+    [queryClient],
+  );
 
   const act = async (id: string, fn: () => Promise<unknown>, okMsg: string) => {
     setBusy(id);

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Paperclip, Play, RefreshCw, Route, X } from 'lucide-react';
 import { createAgentTask, friendlyError } from '../../api';
 import { Badge } from '@/components/ui/badge';
@@ -25,52 +26,47 @@ function readFile(file: File): Promise<PendingAttachment> {
   });
 }
 
+const EMPTY_TEMPLATES: Template[] = [];
+const EMPTY_SUITES: Suite[] = [];
+const EMPTY_TASKS: TcTask[] = [];
+
+async function fetchBootstrap(): Promise<{ templates: Template[]; suites: Suite[] }> {
+  const [tpl, suiteBody] = await Promise.all([
+    tcGet<{ items: Template[] }>('/api/taskcenter/templates'),
+    tcGet<{ items: Suite[] }>('/api/taskcenter/suites'),
+  ]);
+  return { templates: tpl.items, suites: suiteBody.items };
+}
+
 export default function NewTaskPage() {
+  const queryClient = useQueryClient();
   const [instruction, setInstruction] = useState('');
   const [templateId, setTemplateId] = useState('');
   const [suiteId, setSuiteId] = useState('');
-  const [templates, setTemplates] = useState<Template[]>([]);
-  const [suites, setSuites] = useState<Suite[]>([]);
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
-  const [tasks, setTasks] = useState<TcTask[]>([]);
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const loadTasks = useCallback(async () => {
-    const body = await tcGet<{ items: TcTask[] }>('/api/taskcenter/tasks?limit=30');
-    setTasks(body.items);
-  }, []);
+  const bootstrapQuery = useQuery({ queryKey: ['taskcenter', 'bootstrap'], queryFn: fetchBootstrap });
+  // 执行中任务轮询：原 2.5s setInterval 改 refetchInterval 函数式——
+  // 存在 queued/running 任务时 2500ms 轮询，全部到达终态后自动停。
+  const tasksQuery = useQuery({
+    queryKey: ['taskcenter', 'tasks'],
+    queryFn: async () => (await tcGet<{ items: TcTask[] }>('/api/taskcenter/tasks?limit=30')).items,
+    refetchInterval: (query) => ((query.state.data ?? EMPTY_TASKS).some((t) => t.status === 'queued' || t.status === 'running') ? 2500 : false),
+  });
+  const templates = bootstrapQuery.data?.templates ?? EMPTY_TEMPLATES;
+  const suites = bootstrapQuery.data?.suites ?? EMPTY_SUITES;
+  const tasks = tasksQuery.data ?? EMPTY_TASKS;
+  const loading = bootstrapQuery.isPending || tasksQuery.isPending;
+  // 轮询刷新失败静默保留旧数据（原 setInterval 拉取 catch 吞错口径）：已有数据时不翻整页错误态。
+  const loadError = bootstrapQuery.error ?? (tasksQuery.data ? null : tasksQuery.error);
+  const error = loadError ? friendlyError(loadError, '任务中心加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const [tpl, suiteBody] = await Promise.all([
-        tcGet<{ items: Template[] }>('/api/taskcenter/templates'),
-        tcGet<{ items: Suite[] }>('/api/taskcenter/suites'),
-      ]);
-      setTemplates(tpl.items);
-      setSuites(suiteBody.items);
-      await loadTasks();
-    } catch (err) {
-      setError(friendlyError(err, '任务中心加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [loadTasks]);
-
-  useEffect(() => { void load(); }, [load]);
-
-  // 执行中任务轮询
-  useEffect(() => {
-    if (!tasks.some((t) => t.status === 'queued' || t.status === 'running')) return;
-    const timer = setInterval(() => { void loadTasks().catch(() => undefined); }, 2500);
-    return () => clearInterval(timer);
-  }, [tasks, loadTasks]);
+  const loadTasks = () => queryClient.invalidateQueries({ queryKey: ['taskcenter', 'tasks'] });
+  const load = () => queryClient.invalidateQueries({ queryKey: ['taskcenter'] });
 
   const previewRoute = useCallback(async () => {
     if (instruction.trim().length < 4) { setRoute(null); return; }

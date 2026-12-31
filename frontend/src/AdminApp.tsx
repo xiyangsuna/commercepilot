@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { BarChart3, BookOpen, Bot, Building2, Coins, Cpu, Database, FlaskConical, Globe, History, LayoutDashboard, Lock, MessageSquareText, MonitorSmartphone, Palette, PlugZap, ScrollText, ServerCog, ShieldCheck, Sparkles, Store, UserRoundSearch, Users, Wallet } from 'lucide-react';
 import ErrorBoundary from './components/ErrorBoundary';
 import { UNAUTHORIZED_EVENT, api, probeHealth } from './api';
@@ -71,16 +72,15 @@ export default function AdminApp() {
   const [live, setLive] = useState(false);
   const [route, setRoute] = useState<AdminRoute>(() => initialRoute());
   const [runsKey] = useState(0);
-  const [llmStatus, setLlmStatus] = useState<LlmStatus | null>(null);
 
-  useEffect(() => {
-    if (!live || !isAdminLike(session?.user.role)) return;
-    let cancelled = false;
-    void api.llmStatus()
-      .then((status) => { if (!cancelled) setLlmStatus(status); })
-      .catch(() => { if (!cancelled) setLlmStatus(null); });
-    return () => { cancelled = true; };
-  }, [live, session?.user.username, session?.user.role]);
+  // 批 6：仅数据拉取部分改 react-query（LLM 状态徽标）；会话校验 effect 与
+  // 10s 连接重试 effect 一行不动。原口径：未连通/非管理员不拉取，失败静默给 null。
+  const llmStatusQuery = useQuery({
+    queryKey: ['admin', 'llm-status', session?.user.username ?? '', session?.user.role ?? ''],
+    queryFn: () => api.llmStatus(),
+    enabled: live && isAdminLike(session?.user.role),
+  });
+  const llmStatus: LlmStatus | null = llmStatusQuery.data ?? null;
 
   const connect = useCallback(async () => {
     // 去 Mock：只连接真实后端；未连通时进入真实空状态 + 连接指引。

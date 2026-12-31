@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -13,29 +14,31 @@ type Policy = SecurityPolicyResp['policy'];
 
 /** 安全管控：锁定/密码/会话/IP 白名单/异常告警/敏感操作二次确认。 */
 export default function SecurityAdmin() {
-  const [resp, setResp] = useState<SecurityPolicyResp | null>(null);
   const [policy, setPolicy] = useState<Policy | null>(null);
-  const [alerts, setAlerts] = useState<{ items: { kind: string; level: string; actor: string; ip: string; count: number; detail: string }[]; enabled: boolean; total: number } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
+  // 批 6：拉取改 react-query；policy 是可编辑表单，query 数据到达后同步进本地编辑态（原 load 的 setPolicy 口径）。
+  const queryClient = useQueryClient();
+  const securityQuery = useQuery({
+    queryKey: ['governance', 'security'],
+    queryFn: async () => {
       const [p, a] = await Promise.all([govApi.policy(), govApi.alerts()]);
-      setResp(p);
-      setPolicy(p.policy);
-      setAlerts(a);
-    } catch (err) {
-      setError(friendlyError(err, '安全策略加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      return { resp: p, alerts: a };
+    },
+  });
+  const resp: SecurityPolicyResp | null = securityQuery.data?.resp ?? null;
+  const alerts = securityQuery.data?.alerts ?? null;
+  const loading = securityQuery.isPending;
+  const error = securityQuery.error ? friendlyError(securityQuery.error, '安全策略加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (securityQuery.data) setPolicy(securityQuery.data.resp.policy);
+  }, [securityQuery.data]);
+
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'security'] }),
+    [queryClient],
+  );
 
   const save = async () => {
     if (!policy) return;

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { BookOpen, ExternalLink, Eye, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { Playbook } from '../types';
@@ -22,32 +23,26 @@ function OriginBadge({ origin }: { origin: string }) {
   return <Badge variant={meta.variant}>{meta.label}</Badge>;
 }
 
+const EMPTY_ITEMS: Playbook[] = [];
+
 export default function KnowledgePanel() {
-  const [items, setItems] = useState<Playbook[]>([]);
-  const [total, setTotal] = useState(0);
+  const queryClient = useQueryClient();
   const [q, setQ] = useState('');
   const [scene, setScene] = useState('全部');
   const [market, setMarket] = useState('both');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [detail, setDetail] = useState<Playbook | null>(null);
   // deep-placement：运营端知识库只读检索；导入与沉淀审批在管理后台知识库管理。
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await api.playbooks(q, scene, market);
-      setItems(result.items);
-      setTotal(result.total);
-    } catch (err) {
-      setError(friendlyError(err, '知识库加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, [market, q, scene]);
+  const playbooksQuery = useQuery({
+    queryKey: ['knowledge', 'playbooks', q, scene, market],
+    queryFn: () => api.playbooks(q, scene, market),
+  });
+  const items = playbooksQuery.data?.items ?? EMPTY_ITEMS;
+  const total = playbooksQuery.data?.total ?? 0;
+  const loading = playbooksQuery.isPending;
+  const error = playbooksQuery.isError ? friendlyError(playbooksQuery.error, '知识库加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  const load = () => queryClient.invalidateQueries({ queryKey: ['knowledge'] });
 
   const columns: ColumnDef<Playbook, unknown>[] = [
     {

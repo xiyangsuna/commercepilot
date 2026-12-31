@@ -1,34 +1,28 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, SectionCard, toast } from '../shared';
 import { friendlyError, govApi, withConfirm, type EmployeeItem } from '../../api';
 
+const EMPTY_ITEMS: EmployeeItem[] = [];
+
 /** 数字员工：Agent 团队以员工档案形态管理（与运营端团队中心同源）。 */
 export default function EmployeesAdmin() {
-  const [items, setItems] = useState<EmployeeItem[]>([]);
-  const [perf, setPerf] = useState<{ total_runs: number; completed_runs: number; pass_rate: number | null } | null>(null);
-  const [basis, setBasis] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // 批 6：拉取改 react-query。
+  const queryClient = useQueryClient();
+  const employeesQuery = useQuery({ queryKey: ['governance', 'employees'], queryFn: () => govApi.employees() });
+  const items: EmployeeItem[] = employeesQuery.data?.items ?? EMPTY_ITEMS;
+  const perf = employeesQuery.data?.team_performance ?? null;
+  const basis = employeesQuery.data?.basis ?? '';
+  const loading = employeesQuery.isPending;
+  const error = employeesQuery.error ? friendlyError(employeesQuery.error, '数字员工加载失败') : '';
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await govApi.employees();
-      setItems(result.items);
-      setPerf(result.team_performance);
-      setBasis(result.basis);
-    } catch (err) {
-      setError(friendlyError(err, '数字员工加载失败'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['governance', 'employees'] }),
+    [queryClient],
+  );
 
   const toggle = async (e: EmployeeItem) => {
     try {

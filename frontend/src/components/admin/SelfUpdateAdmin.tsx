@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Play, RefreshCw, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
 import { suFetch } from '../../api';
 import { Badge } from '@/components/ui/badge';
@@ -45,36 +46,47 @@ function riskBadge(risk?: string) {
   return <Badge variant="warning">{RISK_LABEL.medium}</Badge>;
 }
 
+const EMPTY_RUNS: ScoutRun[] = [];
+const EMPTY_CANDIDATES: Candidate[] = [];
+const EMPTY_PROPOSALS: Proposal[] = [];
+const EMPTY_INTEGRATIONS: Integration[] = [];
+
 export default function SelfUpdateAdmin() {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [runs, setRuns] = useState<ScoutRun[]>([]);
-  const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [proposals, setProposals] = useState<Proposal[]>([]);
-  const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [config, setConfig] = useState<SuConfig | null>(null);
   const [selected, setSelected] = useState<Proposal | null>(null);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
+  // 批 6：拉取改 react-query（四路拉取合并一条 queryFn，与原 load 的 Promise.all 同口径；
+  // queryFn 只调 api.ts 门面既有 suFetch，不新写 fetch）。config 是可编辑态，数据到达后同步（原 setConfig 口径）。
+  const queryClient = useQueryClient();
+  const suQuery = useQuery({
+    queryKey: ['admin', 'self-update'],
+    queryFn: async () => {
       const [ov, cand, prop, integ] = await Promise.all([
         suFetch<{ runs: ScoutRun[]; config: SuConfig }>('/api/admin/self-update/overview'),
         suFetch<{ candidates: Candidate[] }>('/api/admin/self-update/candidates?limit=60'),
         suFetch<{ proposals: Proposal[] }>('/api/admin/self-update/proposals'),
         suFetch<{ integrations: Integration[] }>('/api/admin/self-update/integrations'),
       ]);
-      setRuns(ov.runs); setConfig(ov.config);
-      setCandidates(cand.candidates); setProposals(prop.proposals);
-      setIntegrations(integ.integrations); setError('');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败');
-    } finally { setLoading(false); }
-  }, []);
+      return { ov, cand, prop, integ };
+    },
+  });
+  const runs: ScoutRun[] = suQuery.data?.ov.runs ?? EMPTY_RUNS;
+  const candidates: Candidate[] = suQuery.data?.cand.candidates ?? EMPTY_CANDIDATES;
+  const proposals: Proposal[] = suQuery.data?.prop.proposals ?? EMPTY_PROPOSALS;
+  const integrations: Integration[] = suQuery.data?.integ.integrations ?? EMPTY_INTEGRATIONS;
+  const loading = suQuery.isPending;
+  const error = suQuery.error ? (suQuery.error instanceof Error ? suQuery.error.message : '加载失败') : '';
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (suQuery.data) setConfig(suQuery.data.ov.config);
+  }, [suQuery.data]);
+
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['admin', 'self-update'] }),
+    [queryClient],
+  );
 
   const act = async (key: string, fn: () => Promise<unknown>, okMsg: string) => {
     setBusy(key); setNotice('');

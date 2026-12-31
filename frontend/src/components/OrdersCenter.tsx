@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle, Archive, ArchiveRestore, Check, Copy, Download, FileUp,
   MoreHorizontal, Plus, Printer, RefreshCw, Search, TicketPlus, Truck,
@@ -78,6 +79,10 @@ const PLATFORMS = [
   { value: 'manual', label: '手工' },
 ];
 
+const EMPTY_ITEMS: OrderItem[] = [];
+const EMPTY_ANOMALIES: Anomaly[] = [];
+const EMPTY_REASONS: { code: string; label: string }[] = [];
+
 interface Anomaly {
   type: string; type_label: string; severity: string;
   order_id: number | null; order_no: string; platform_label: string;
@@ -96,10 +101,6 @@ function countdownText(o: OrderItem): { text: string; overdue: boolean } | null 
 export default function OrdersCenter() {
   const { filters, setFilters, clearFilters, hasActive } = useUrlFilters(FILTER_DEFAULTS);
   const [searchText, setSearchText] = useState(filters.q);
-  const [data, setData] = useState<OrdersListResult | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [noPermission, setNoPermission] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const { hidden, toggle, visible } = useColumnVisibility('orders', COLUMNS);
@@ -115,13 +116,7 @@ export default function OrdersCenter() {
     province: '', city: '', status: 'pending_ship',
   });
   const [exports, setExports] = useState<ExportRecord[]>([]);
-  const [adaptersNote, setAdaptersNote] = useState('');
-
-  const [anomalies, setAnomalies] = useState<Anomaly[]>([]);
-  const [scanBasis, setScanBasis] = useState('');
   const [ticketed, setTicketed] = useState<Record<string, string>>({});
-  const [reasons, setReasons] = useState<{ code: string; label: string }[]>([]);
-  const [reasonStats, setReasonStats] = useState<Record<string, any> | null>(null);
   const [newReason, setNewReason] = useState('');
 
   const [shipOpen, setShipOpen] = useState(false);
@@ -129,8 +124,7 @@ export default function OrdersCenter() {
   const [shipTrackings, setShipTrackings] = useState<Record<number, string>>({});
   const [shipResults, setShipResults] = useState<{ order_id: number; ok: boolean; order_no: string; error?: string; note?: string }[] | null>(null);
 
-  const [detail, setDetail] = useState<OrderDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailId, setDetailId] = useState<number | null>(null);
   const [carrier, setCarrier] = useState('');
   const [trackingNo, setTrackingNo] = useState('');
   const [noteText, setNoteText] = useState('');
@@ -141,52 +135,59 @@ export default function OrdersCenter() {
   const page = Math.max(1, Number(filters.page) || 1);
   const pageSize = Math.max(1, Number(filters.pageSize) || 20);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    setNoPermission(false);
-    try {
-      const res = await ordersApi.list({
-        view: filters.view, q: filters.q, platform: filters.platform,
-        sort: filters.sort, page, pageSize,
-        dateFrom: filters.from, dateTo: filters.to,
-      });
-      setData(res);
-    } catch (err) {
-      if (err instanceof RaError && err.status === 403) setNoPermission(true);
-      setError(friendlyError(err, '订单列表加载失败，请稍后重试'));
-    } finally {
-      setLoading(false);
-    }
-  }, [filters, page, pageSize]);
-
-  const runScan = useCallback(async () => {
-    try {
-      const res = await ordersApi.anomalyScan(48);
-      setAnomalies((res.anomalies as Anomaly[]) ?? []);
-      setScanBasis(String(res.basis_note ?? ''));
-    } catch {
-      setAnomalies([]);
-    }
-  }, []);
-
-  const loadReasons = useCallback(async () => {
-    try {
+  const queryClient = useQueryClient();
+  // 批 6：列表迁 useQuery，key 带视图/搜索/渠道/排序/日期/分页全部参数。
+  const listQuery = useQuery({
+    queryKey: ['orders', 'list', {
+      view: filters.view, q: filters.q, platform: filters.platform, sort: filters.sort,
+      page, pageSize, from: filters.from, to: filters.to,
+    }],
+    queryFn: () => ordersApi.list({
+      view: filters.view, q: filters.q, platform: filters.platform,
+      sort: filters.sort, page, pageSize,
+      dateFrom: filters.from, dateTo: filters.to,
+    }),
+  });
+  const data: OrdersListResult | null = listQuery.data ?? null;
+  const loading = listQuery.isPending;
+  const error = listQuery.error ? friendlyError(listQuery.error, '订单列表加载失败，请稍后重试') : '';
+  const noPermission = listQuery.error instanceof RaError && listQuery.error.status === 403;
+  // 异常巡检 / 原因字典+统计 / 适配器说明均为挂载拉取，一并迁 query；失败时各自回落空态，不阻塞主列表（原口径）。
+  const scanQuery = useQuery({ queryKey: ['orders', 'anomaly-scan', 48], queryFn: () => ordersApi.anomalyScan(48) });
+  const anomalies = (scanQuery.data?.anomalies as Anomaly[] | undefined) ?? EMPTY_ANOMALIES;
+  const scanBasis = String(scanQuery.data?.basis_note ?? '');
+  const reasonsQuery = useQuery({
+    queryKey: ['orders', 'reasons'],
+    queryFn: async () => {
       const [dict, stats] = await Promise.all([
         ordersApi.reasonDictionary(), ordersApi.reasonStats()]);
-      setReasons(dict.items ?? []);
-      setReasonStats(stats);
-    } catch { /* 原因区失败不阻塞主列表 */ }
-  }, []);
+      return { reasons: dict.items ?? EMPTY_REASONS, stats };
+    },
+  });
+  const reasons = reasonsQuery.data?.reasons ?? EMPTY_REASONS;
+  const reasonStats: Record<string, any> | null = reasonsQuery.data?.stats ?? null;
+  const adaptersQuery = useQuery({ queryKey: ['orders', 'adapters'], queryFn: () => ordersApi.adapters() });
+  const adaptersNote = adaptersQuery.data?.note ?? '';
 
-  useEffect(() => { void load(); }, [load]);
-  useEffect(() => { void runScan(); }, [runScan]);
-  useEffect(() => { void loadReasons(); }, [loadReasons]);
+  const load = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['orders'] }),
+    [queryClient],
+  );
+  const runScan = load;
+  const loadReasons = load;
+
+  // 批 6：详情迁 useQuery(enabled: !!id)。
+  const detailQuery = useQuery({
+    queryKey: ['orders', 'detail', detailId],
+    queryFn: () => ordersApi.detail(detailId!),
+    enabled: detailId != null,
+  });
+  const detail: OrderDetail | null = detailQuery.data ?? null;
+  const detailLoading = detailId != null && detailQuery.isPending;
   useEffect(() => {
-    void ordersApi.adapters()
-      .then((d) => setAdaptersNote(d.note))
-      .catch(() => undefined);
-  }, []);
+    if (detailQuery.error) toast.error(friendlyError(detailQuery.error, '订单详情加载失败'));
+  }, [detailQuery.error]);
+
   useEffect(() => { setSelected(new Set()); }, [filters.view, filters.q, filters.platform, page]);
 
   const views = useMemo(() => (data?.views ?? []).map((v) => ({
@@ -201,7 +202,7 @@ export default function OrdersCenter() {
     () => data?.views.find((v) => v.key === 'anomaly')?.count ?? anomalies.length,
     [data, anomalies]);
 
-  const items = data?.items ?? [];
+  const items = data?.items ?? EMPTY_ITEMS;
   const selectedOrders = useMemo(
     () => items.filter((o) => selected.has(o.id)), [items, selected]);
   const shippable = selectedOrders.filter((o) => o.status === 'pending_ship');
@@ -226,23 +227,18 @@ export default function OrdersCenter() {
     }
   };
 
-  const openDetail = useCallback(async (id: number) => {
-    setDetailLoading(true);
+  const openDetail = useCallback((id: number) => {
     setTrackingNo('');
     setNoteText('');
-    try {
-      setDetail(await ordersApi.detail(id));
-    } catch (err) {
-      toast.error(friendlyError(err, '订单详情加载失败'));
-    } finally {
-      setDetailLoading(false);
-    }
-  }, []);
+    setDetailId(id);
+    // 与原命令式拉取一致：每次打开都拉最新详情。
+    void queryClient.invalidateQueries({ queryKey: ['orders', 'detail', id] });
+  }, [queryClient]);
 
-  const refreshDetail = useCallback(async (id: number) => {
+  // 领域失效会连带 refetch 列表、原因与（打开中的）详情 query。
+  const refreshDetail = useCallback(async (_id: number) => {
     await load();
     await loadReasons();
-    try { setDetail(await ordersApi.detail(id)); } catch { setDetail(null); }
   }, [load, loadReasons]);
 
   const doImport = async () => {
@@ -919,7 +915,7 @@ export default function OrdersCenter() {
 
       {/* 订单详情抽屉：双列 + 时间线 */}
       <Sheet open={detailLoading || Boolean(detail)}
-        onOpenChange={(open) => { if (!open) setDetail(null); }}>
+        onOpenChange={(open) => { if (!open) setDetailId(null); }}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-4xl">
           <SheetHeader>
             <SheetTitle>
