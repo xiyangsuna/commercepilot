@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { DataTable, DescriptionList, EmptyState, ErrorState, LoadingState, MetricCard, PageShell, ProvenanceBadge, ScoreBar, SectionCard, fmtTime, percent } from './shared';
 import GateMetricsPanel from './governance/GateMetricsPanel';
 
-const SUITE_COLORS: Record<string, string> = { hotspot: '#175cd3', selection: '#027a48', support: '#b54708', analysis: '#7a5af8' };
+const SUITE_COLORS: Record<string, string> = { hotspot: '#6C5AF1', selection: '#027a48', support: '#b54708', analysis: '#6C5AF1' };
 
 const EMPTY_TRENDS: EvalTrendPoint[] = [];
 
@@ -53,6 +53,8 @@ export default function EvalPanel() {
   return (
     <PageShell
       title="评估中心"
+      kicker="EVALUATION"
+      subtitle="用黄金集、Judge 一致率、归因与趋势门禁守住 Agent 质量；LLM Judge 缺席时明确标注，不用规则结果冒充。"
       description="用黄金集、Judge 一致率、归因与趋势门禁守住 Agent 质量；LLM Judge 缺席时明确标注，不用规则结果冒充。"
       breadcrumb={['CommercePilot', '系统治理', '评估中心']}
       workflow="查看门禁状态（0 步）→ 定位低分套件与归因 → 回到对应工作流修复并重跑评估"
@@ -69,7 +71,7 @@ export default function EvalPanel() {
             </AlertDescription>
           </Alert>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {EVAL_SUITES.map((suite) => {
               const result = report.suites[suite.key];
               return (
@@ -84,13 +86,13 @@ export default function EvalPanel() {
             })}
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-8 grid gap-5 xl:grid-cols-3">
             <SectionCard title="套件明细" description="命中率之外的排序、违规、引用与校准指标" className="xl:col-span-2">
               <div className="grid gap-3 md:grid-cols-2">
                 {EVAL_SUITES.map((suite) => {
                   const result = report.suites[suite.key];
                   return (
-                    <div key={suite.key} className="rounded-lg border p-4">
+                    <div key={suite.key} className="bx-card p-6">
                       <div className="flex items-center justify-between gap-3">
                         <p className="font-medium">{suite.label}</p>
                         <Badge variant={result.hit_rate != null && result.hit_rate >= 0.9 ? 'success' : 'warning'}>{percent(result.hit_rate)}</Badge>
@@ -133,7 +135,7 @@ export default function EvalPanel() {
             </SectionCard>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-8 grid gap-5 xl:grid-cols-3">
             <SectionCard title="Judge 一致率" description="规则、Trace 与 LLM Judge 与 Gold 的一致性" className="xl:col-span-2">
               {report.judges.length ? <DataTable columns={judgeColumns} data={report.judges} getRowId={(row) => row.name} enableSearch={false} pageSize={10} totalLabel="个 Judge" /> : <EmptyState compact title="暂无 Judge 结果" description="本次评估未产生 Judge 一致率结果，重跑评估后查看。" />}
             </SectionCard>
@@ -154,13 +156,13 @@ export default function EvalPanel() {
             </SectionCard>
           </div>
 
-          <SectionCard title="评估趋势" description="四类套件指标随时间的走势" className="mt-4">
+          <SectionCard title="评估趋势" description="四类套件指标随时间的走势" className="mt-8">
             {trendData.length ? (
               <ResponsiveContainer width="100%" height={280}>
                 <LineChart data={trendData} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
-                  <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
-                  <XAxis dataKey="ts" tick={{ fill: '#667085', fontSize: 11 }} />
-                  <YAxis tick={{ fill: '#667085', fontSize: 11 }} />
+                  <CartesianGrid stroke="#E7E8F0" strokeDasharray="3 3" />
+                  <XAxis dataKey="ts" tick={{ fill: '#5B5E75', fontSize: 11 }} />
+                  <YAxis tick={{ fill: '#5B5E75', fontSize: 11 }} />
                   <Tooltip />
                   <Legend />
                   {EVAL_SUITES.map((suite) => <Line key={suite.key} type="monotone" dataKey={suite.key} name={suite.label} stroke={SUITE_COLORS[suite.key]} strokeWidth={2} dot={false} />)}

@@ -18,10 +18,10 @@ import ListingMaterials from './ListingMaterials';
 import WorkshopShell from './workshop/WorkshopShell';
 
 function StageIcon({ status }: { status: string }) {
-  if (status === 'done' || status === 'completed') return <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-500 text-white"><Check className="h-4 w-4" /></span>;
+  if (status === 'done' || status === 'completed') return <span className="grid h-7 w-7 place-items-center rounded-full bg-success text-white"><Check className="h-4 w-4" /></span>;
   if (status === 'running') return <span className="grid h-7 w-7 place-items-center rounded-full bg-primary text-white"><Play className="h-3.5 w-3.5" /></span>;
-  if (status === 'awaiting_approval') return <span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500 text-white"><TriangleAlert className="h-4 w-4" /></span>;
-  if (status === 'rejected' || status === 'blocked') return <span className="grid h-7 w-7 place-items-center rounded-full bg-red-500 text-white"><X className="h-4 w-4" /></span>;
+  if (status === 'awaiting_approval') return <span className="grid h-7 w-7 place-items-center rounded-full bg-warning text-white"><TriangleAlert className="h-4 w-4" /></span>;
+  if (status === 'rejected' || status === 'blocked') return <span className="grid h-7 w-7 place-items-center rounded-full bg-destructive text-white"><X className="h-4 w-4" /></span>;
   return <span className="grid h-7 w-7 place-items-center rounded-full border bg-background text-muted-foreground"><ChevronRight className="h-4 w-4" /></span>;
 }
 
@@ -175,6 +175,8 @@ export default function PipelineWorkbench({
     <WorkshopShell chain="listing">
     <PageShell
       title="上架物料"
+      kicker="LISTING MATERIALS"
+      subtitle="单一工作台一条线：带入选品结论 → 生成物料与版本 → 开店计划与审批门 → 导出。真实平台注册仍由你本人完成。"
       description="单一工作台一条线：带入选品结论 → 生成物料与版本 → 开店计划与审批门 → 导出。真实平台注册仍由你本人完成。"
       breadcrumb={['商品中心', '上架物料']}
       workflow="① 带入选品结论 → ② 生成物料与版本 → ③ 开店计划与审批门 → ④ 导出"
@@ -201,8 +203,8 @@ export default function PipelineWorkbench({
       />
       <ol className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="上架物料工作台步骤">
         {steps.map((step, index) => (
-          <li key={step.label} className={`flex items-start gap-3 rounded-lg border p-3 ${step.done ? 'border-emerald-200 bg-emerald-50' : 'bg-card'}`}>
-            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${step.done ? 'bg-emerald-500 text-white' : 'bg-primary text-white'}`}>{step.done ? <Check className="h-4 w-4" /> : index + 1}</span>
+          <li key={step.label} className={`flex items-start gap-3 rounded-xl border p-4 ${step.done ? 'border-success-border bg-success-subtle' : 'bg-card'}`}>
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold ${step.done ? 'bg-success text-white' : 'bg-primary text-white'}`}>{step.done ? <Check className="h-4 w-4" /> : index + 1}</span>
             <span className="min-w-0">
               <span className="block font-medium">{step.label}</span>
               <span className="block truncate text-xs text-muted-foreground">{step.hint}</span>
@@ -211,11 +213,11 @@ export default function PipelineWorkbench({
         ))}
       </ol>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-5 xl:grid-cols-3">
         <SectionCard title="第①步 · 带入选品结论与参数" description="通常从选品决策页带入 GO/WATCH 候选，也可手动填写品类；参数同时供第③步开店计划使用">
           <div className="space-y-4">
             {seed.candidate ? (
-              <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-blue-800">
+              <div className="rounded-lg border border-info-border bg-info-subtle p-3 text-sm leading-6 text-accent-foreground">
                 <p className="font-medium">已带入选品候选：{seed.candidate.name}</p>
                 <p className="mt-1">结论 {seed.candidate.verdict.toUpperCase()} · 总分 {seed.candidate.total_score == null ? '无信号' : seed.candidate.total_score.toFixed(1)} · 售价 {money(seed.candidate.price_cny)} · 拿货价 {money(seed.candidate.cost_cny)}</p>
                 <p className="mt-1">下一步在右侧第②步点「从选品候选生成」。</p>
@@ -294,7 +296,7 @@ export default function PipelineWorkbench({
                     <li key={definition.key} className="relative flex gap-3 pb-5 last:pb-0">
                       {index < PIPELINE_STAGES.length - 1 && <span className="absolute left-[13px] top-8 h-[calc(100%-28px)] w-px bg-border" />}
                       <StageIcon status={stage.status} />
-                      <div className="min-w-0 flex-1 rounded-lg border p-3">
+                      <div className="min-w-0 flex-1 rounded-xl border p-4">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">{stage.label}</span>
                           <StatusBadge status={stage.status} />
@@ -329,7 +331,7 @@ export default function PipelineWorkbench({
       </div>
 
       {run && (
-        <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <div className="mt-8 grid gap-5 xl:grid-cols-3">
           <SectionCard title="审批门" description="关键阶段需人工确认后才能继续；拒绝必须写理由">
             {pendingGate ? (
               <div className="space-y-4">
@@ -361,7 +363,7 @@ export default function PipelineWorkbench({
             {artifacts.length ? (
               <div className="space-y-3">
                 {artifacts.map((stage) => (
-                  <div key={stage.key} className="rounded-lg border p-4">
+                  <div key={stage.key} className="bx-card p-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="flex items-center gap-2 font-medium"><FileText className="h-4 w-4 text-primary" /> {stage.artifact!.title}</p>
                       {stage.artifact!.markdown && <Button variant="outline" size="sm" onClick={() => void copyText(stage.artifact!.markdown!, stage.artifact!.title)}><Copy /> 复制</Button>}

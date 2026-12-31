@@ -80,7 +80,7 @@ export default function RunningTasks({ compact = false, onOpenRun }: {
   const visible = tasks.length > 8 ? virtualizer.getVirtualItems().map((vi) => tasks[vi.index]) : tasks;
 
   return (
-    <div className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2.5">
+    <div className="rounded-xl border border-info-border bg-info-subtle px-4 py-3">
       <p className="flex items-center gap-2 text-sm font-medium">
         <Loader2 className="h-4 w-4 animate-spin text-primary" /> 正在执行 {tasks.length}
       </p>

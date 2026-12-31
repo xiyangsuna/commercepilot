@@ -361,6 +361,7 @@ export default function SupportDesk() {
         <span aria-hidden>/</span>
         <span className="font-medium text-foreground">客服处理</span>
       </nav>
+      <p className="bx-kicker mb-2">SUPPORT</p>
       <PageHeader
         title="客服处理"
         total={counts.pending}
@@ -417,7 +418,7 @@ export default function SupportDesk() {
 
       {loading ? <div className="mt-4"><LoadingState label="正在加载客服工单…" variant="table" /></div>
         : error ? <div className="mt-4"><ErrorState text={error} onRetry={() => void load()} /></div> : (
-          <div className="mt-4 grid items-start gap-4 xl:grid-cols-[330px_minmax(0,1fr)_310px]">
+          <div className="mt-6 grid items-start gap-5 xl:grid-cols-[330px_minmax(0,1fr)_310px]">
             {/* 左：会话队列 */}
             <SectionCard title="会话队列" contentClassName="p-3">
               <div className="space-y-3">
@@ -458,7 +459,7 @@ export default function SupportDesk() {
                     const isActive = activeTicket?.id === ticket.id;
                     return (
                       <div key={ticket.id}
-                        className={`rounded-lg border p-3 ${isActive ? 'border-primary bg-blue-50/70' : 'bg-background hover:bg-muted/40'}`}>
+                        className={`rounded-xl border p-4 ${isActive ? 'border-primary bg-info-subtle/70' : 'bg-background hover:bg-muted/40'}`}>
                         <div className="flex items-start gap-2">
                           <Checkbox
                             checked={selectedIds.includes(ticket.id)}
@@ -492,7 +493,7 @@ export default function SupportDesk() {
                     />
                   )}
                 </div>
-                <div className="rounded-lg border p-3">
+                <div className="rounded-xl border p-4">
                   <p className="text-sm font-medium">新消息分流</p>
                   <FormField label="客户消息" error={triageError} hint={`${triageText.length}/500`}>
                     <Textarea rows={3} maxLength={500} value={triageText} onChange={(event) => setTriageText(event.target.value)} />
@@ -540,7 +541,7 @@ export default function SupportDesk() {
                       value={draftEdit}
                       readOnly={activeTicket.status !== 'pending_approval'}
                       onChange={(event) => setDraftEdit(event.target.value)}
-                      className="mt-2 border-blue-200 bg-blue-50/60"
+                      className="mt-2 border-info-border bg-info-subtle/60"
                     />
                     <div className="mt-2 flex flex-wrap gap-2">
                       {activePolicyNames.length
@@ -577,7 +578,7 @@ export default function SupportDesk() {
                     </div>
                   </div>
 
-                  <div className="rounded-lg border p-3">
+                  <div className="rounded-xl border p-4">
                     <p className="flex items-center gap-2 text-sm font-medium"><Sparkles className="h-4 w-4" /> 相似工单复用推荐</p>
                     {similarLoading ? <p className="mt-2 text-sm text-muted-foreground">正在检索历史已批准回复…</p>
                       : similar?.recommendations.length ? (
@@ -605,7 +606,7 @@ export default function SupportDesk() {
                       )}
                   </div>
 
-                  <div className="rounded-lg border p-3">
+                  <div className="rounded-xl border p-4">
                     <p className="text-sm font-medium">分类回填</p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">改类后草稿按新类政策重出；选当前类别即确认无误。</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -681,7 +682,7 @@ export default function SupportDesk() {
                             <p className="mb-2 text-sm font-medium">风险标注</p>
                             <ul className="space-y-2">
                               {profile.risk_flags.map((flag) => (
-                                <li key={flag.kind} className="rounded-md border border-amber-200 bg-amber-50 p-2 text-sm">
+                                <li key={flag.kind} className="rounded-md border border-warning-border bg-warning-subtle p-2 text-sm">
                                   <span className="font-medium">{flag.label}</span>
                                   <span className="block text-xs text-muted-foreground">{flag.detail}</span>
                                 </li>

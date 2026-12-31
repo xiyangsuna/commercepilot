@@ -18,14 +18,14 @@ export default function RadarView({ c, height = 260 }: { c: Candidate; height?: 
   return (
     <ResponsiveContainer width="100%" height={height}>
       <RadarChart data={data}>
-        <PolarGrid stroke="#eaecf0" />
-        <PolarAngleAxis dataKey="dim" tick={{ fill: '#475467', fontSize: 12 }} />
-        <PolarRadiusAxis domain={[0, 100]} tick={{ fill: '#98a2b3', fontSize: 10 }} />
+        <PolarGrid stroke="#E7E8F0" />
+        <PolarAngleAxis dataKey="dim" tick={{ fill: '#5B5E75', fontSize: 12 }} />
+        <PolarRadiusAxis domain={[0, 100]} tick={{ fill: '#8E90A6', fontSize: 10 }} />
         <Tooltip
-          contentStyle={{ background: '#ffffff', border: '1px solid #eaecf0' }}
+          contentStyle={{ background: '#ffffff', border: '1px solid #E7E8F0' }}
           formatter={(value) => [value == null ? '无信号' : Number(value).toFixed(1), c.name]}
         />
-        <Radar name={c.name} dataKey="score" stroke="#175cd3" fill="#175cd3" fillOpacity={0.22} connectNulls={false} />
+        <Radar name={c.name} dataKey="score" stroke="#6C5AF1" fill="#6C5AF1" fillOpacity={0.22} connectNulls={false} />
       </RadarChart>
     </ResponsiveContainer>
   );

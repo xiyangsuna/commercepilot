@@ -15,9 +15,9 @@ function SentimentBar({ brand }: { brand: Brand }) {
   return (
     <div className="min-w-[150px]">
       <div className="flex h-2 overflow-hidden rounded-full bg-muted">
-        <span className="bg-emerald-500" style={{ width: `${positive * 100}%` }} />
-        <span className="bg-slate-300" style={{ width: `${neutral * 100}%` }} />
-        <span className="bg-red-500" style={{ width: `${negative * 100}%` }} />
+        <span className="bg-success" style={{ width: `${positive * 100}%` }} />
+        <span className="bg-muted-foreground/40" style={{ width: `${neutral * 100}%` }} />
+        <span className="bg-destructive" style={{ width: `${negative * 100}%` }} />
       </div>
       <p className="mt-1 text-xs text-muted-foreground">正 {percent(positive, 0)} · 中 {percent(neutral, 0)} · 负 {percent(negative, 0)}</p>
     </div>
@@ -114,9 +114,9 @@ export default function BrandPanel({ brands }: { brands: Brand[] }) {
                 {detail.sentiment_trend.length ? (
                   <ResponsiveContainer width="100%" height={230}>
                     <LineChart data={detail.sentiment_trend} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                      <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
-                      <XAxis dataKey="date" tick={{ fill: '#667085', fontSize: 11 }} />
-                      <YAxis tick={{ fill: '#667085', fontSize: 11 }} />
+                      <CartesianGrid stroke="#E7E8F0" strokeDasharray="3 3" />
+                      <XAxis dataKey="date" tick={{ fill: '#5B5E75', fontSize: 11 }} />
+                      <YAxis tick={{ fill: '#5B5E75', fontSize: 11 }} />
                       <Tooltip />
                       <Legend />
                       <Line type="monotone" dataKey="positive" name="正面" stroke="#027a48" strokeWidth={2} dot={false} />

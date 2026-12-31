@@ -86,9 +86,9 @@ function TextDiffView({ before, after }: { before: string; after: string }) {
         const lines = part.value.split('\n');
         if (lines[lines.length - 1] === '') lines.pop();
         const cls = part.added
-          ? 'bg-emerald-50 text-emerald-800'
+          ? 'bg-success-subtle text-success'
           : part.removed
-            ? 'bg-red-50 text-red-800'
+            ? 'bg-danger-subtle text-danger-foreground-deep'
             : 'text-muted-foreground';
         const sign = part.added ? '+' : part.removed ? '-' : ' ';
         return lines.map((line, j) => (
@@ -107,8 +107,8 @@ function GateView({ gate }: { gate: GateResult }) {
       {gate.checks.map((check) => (
         <div key={check.name} className="flex items-start gap-2 text-sm">
           {check.passed
-            ? <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            : <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />}
+            ? <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+            : <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-danger-foreground-deep" />}
           <div>
             <span className="font-medium">{check.name}</span>
             <span className="text-muted-foreground">：{check.detail}</span>
@@ -321,6 +321,8 @@ export default function VersionCenter() {
   return (
     <PageShell
       title="版本中心"
+      kicker="VERSION CENTER"
+      subtitle="统一版本注册表：Prompt、Skill、Agent 配置、知识库、评测集、客服政策、成本参数等资产的版本快照、发布审批与回滚"
       description="统一版本注册表：Prompt、Skill、Agent 配置、知识库、评测集、客服政策、成本参数等资产的版本快照、发布审批与回滚"
       breadcrumb={['管理后台', 'AI 管理', '版本中心']}
       workflow="建草稿 → 评测门禁 → 发布审批 → 写回生效 → 可回滚；Agent 运行钉住所用版本"
@@ -330,14 +332,14 @@ export default function VersionCenter() {
         </Button>
       )}
     >
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-5 md:grid-cols-4">
         <MetricCard title="版本化资产" value={loading ? '—' : metrics.total} hint={loading ? '正在加载版本资产…' : undefined} />
         <MetricCard title="待审批发布" value={loading ? '—' : metrics.pending} />
         <MetricCard title="草稿版本" value={loading ? '—' : metrics.drafts} />
         <MetricCard title="源内容漂移" value={loading ? '—' : metrics.drift} />
       </div>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-8 flex gap-2">
         <Button variant={tab === 'assets' ? 'default' : 'outline'} size="sm"
           onClick={() => setTab('assets')}>资产总览</Button>
         <Button variant={tab === 'approvals' ? 'default' : 'outline'} size="sm"
@@ -348,7 +350,7 @@ export default function VersionCenter() {
 
       {tab === 'approvals' && (
         <SectionCard title="发布审批队列" description="门禁通过的版本在此审批；批准后才写回源存储生效，全部动作进审计"
-          className="mt-4">
+          className="mt-8">
           {approvals.length === 0 ? (
             <EmptyState title="暂无待审批版本" description="提交发布并通过评测门禁的版本会出现在这里" />
           ) : (
@@ -381,7 +383,7 @@ export default function VersionCenter() {
       {tab === 'assets' && !detail && (
         <>
           <SectionCard title="资产总览" description="每项资产的当前发布版本与源内容漂移状态；漂移表示源存储被绕过版本中心直接修改"
-            className="mt-4">
+            className="mt-8">
             <div className="mb-3 flex flex-wrap gap-2">
               <Select value={typeFilter} onValueChange={setTypeFilter}>
                 <SelectTrigger className="w-44"><SelectValue placeholder="全部类型" /></SelectTrigger>
@@ -451,7 +453,7 @@ export default function VersionCenter() {
           </SectionCard>
 
           <SectionCard title="运行版本定位" description="输入运行 ID 查询该次 Agent 运行钉住的资产版本（轨迹回放定位当时版本）"
-            className="mt-4">
+            className="mt-8">
             <div className="flex gap-2">
               <Input className="w-72" placeholder="run-…" value={runId}
                 onChange={(e) => setRunId(e.target.value)} />
@@ -581,12 +583,12 @@ export default function VersionCenter() {
                           <TextDiffView before={String(field.before ?? '')} after={String(field.after ?? '')} />
                         ) : (
                           <div className="grid gap-2 text-sm md:grid-cols-2">
-                            <div className="rounded bg-red-50 p-2">
-                              <div className="text-xs text-red-700">旧值</div>
+                            <div className="rounded bg-danger-subtle p-2">
+                              <div className="text-xs text-danger-foreground-deep">旧值</div>
                               <div className="break-all">{fmtValue(field.before)}</div>
                             </div>
-                            <div className="rounded bg-emerald-50 p-2">
-                              <div className="text-xs text-emerald-700">新值</div>
+                            <div className="rounded bg-success-subtle p-2">
+                              <div className="text-xs text-success">新值</div>
                               <div className="break-all">{fmtValue(field.after)}</div>
                             </div>
                             {(field.added_items?.length || field.removed_items?.length) ? (

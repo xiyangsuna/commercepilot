@@ -120,7 +120,7 @@ export default function ShopSettings() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {error && (
         <Alert variant="destructive">
           <AlertTitle>加载失败</AlertTitle>
@@ -141,7 +141,7 @@ export default function ShopSettings() {
               {data?.notice && (
                 <Alert><AlertTitle>待确认</AlertTitle><AlertDescription>{data.notice}</AlertDescription></Alert>
               )}
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="flex items-center gap-2">店铺名称 <DefaultBadge isDefault={data?.is_default.shop_name} /></Label>
                   <Input value={form.shop_name} onChange={(e) => setForm({ ...form, shop_name: e.target.value })} placeholder="如：XX 汽车用品旗舰店" />

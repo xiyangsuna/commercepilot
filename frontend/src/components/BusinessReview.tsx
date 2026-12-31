@@ -54,7 +54,7 @@ function LlmCostsCard() {
     <SectionCard
       title="LLM 成本台账"
       description="按运行/Agent/模型汇总智能调用成本；规则模式下不产生调用成本"
-      className="mt-4"
+      className="mt-8"
       extra={<Button variant="outline" size="sm" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
     >
       {loading ? <LoadingState label="正在加载成本台账…" variant="table" /> : error ? (
@@ -67,13 +67,13 @@ function LlmCostsCard() {
         <EmptyState compact title="暂无智能调用记录" description="规则模式下不产生调用成本；配置智能生成服务并运行分析或物料生成后，这里会按运行汇总用量与费用。" />
       ) : (
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="总费用" value={`¥${costs.total.cost_cny.toFixed(4)}`} hint={`约 $${costs.total.cost_usd.toFixed(4)}`} />
             <MetricCard title="调用次数" value={costs.total.calls} hint="最近 200 条记录内" />
             <MetricCard title="输入 Token" value={costs.total.prompt_tokens.toLocaleString()} />
             <MetricCard title="输出 Token" value={costs.total.completion_tokens.toLocaleString()} />
           </div>
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-5 xl:grid-cols-2">
             <div>
               <p className="mb-2 text-sm font-medium">按 Agent</p>
               <DataTable columns={bucketColumns} data={toRows(costs.by_agent)} getRowId={(row) => row.name} enableSearch={false} pageSize={8} totalLabel="个 Agent" />
@@ -186,9 +186,9 @@ function DeepReviewCard() {
 
   const maxAbs = att?.factors ? Math.max(...Object.values(att.factors).map((v) => Math.abs(v)), 1) : 1;
   return (
-    <SectionCard title="复盘深化：归因 · 类目 · 沉淀 · 周报" description="利润偏差四因素归因（价格/销量/退货/广告）、类目命中率、结论草稿预览（沉淀审批在管理后台）、周报生成" className="mt-4">
+    <SectionCard title="复盘深化：归因 · 类目 · 沉淀 · 周报" description="利润偏差四因素归因（价格/销量/退货/广告）、类目命中率、结论草稿预览（沉淀审批在管理后台）、周报生成" className="mt-8">
       {error && <Alert variant="warning" className="mb-3"><TriangleAlert className="h-4 w-4" /><AlertTitle>深度复盘提示</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-2">
         <div>
           <p className="mb-2 text-sm font-medium">利润偏差四因素归因</p>
           <div className="flex gap-2">
@@ -202,7 +202,7 @@ function DeepReviewCard() {
                 <div key={k} className="flex items-center gap-2 text-xs">
                   <span className="w-24 shrink-0">{att.factor_labels?.[k] ?? k}</span>
                   <div className="h-4 flex-1 rounded bg-muted">
-                    <div className={`h-4 rounded ${v >= 0 ? 'bg-emerald-500' : 'bg-red-500'}`} style={{ width: `${Math.round((Math.abs(v) / maxAbs) * 100)}%` }} />
+                    <div className={`h-4 rounded ${v >= 0 ? 'bg-success' : 'bg-destructive'}`} style={{ width: `${Math.round((Math.abs(v) / maxAbs) * 100)}%` }} />
                   </div>
                   <span className="w-20 text-right">¥{v}</span>
                 </div>
@@ -211,12 +211,12 @@ function DeepReviewCard() {
           ) : <p className="mt-3 text-sm text-muted-foreground">不可算：{(att.missing ?? []).join('；') || att.note || '数据不足'}</p>)}
           <p className="mb-2 mt-5 text-sm font-medium">结论沉淀草稿（只读预览）</p>
           {drafts.length ? drafts.map((d) => (
-            <div key={d.title} className="mb-2 rounded-lg border p-3 text-sm">
+            <div key={d.title} className="mb-2 rounded-xl border p-4 text-sm">
               <p className="font-medium">{d.title}</p>
               <p className="mt-1 leading-6 text-muted-foreground">{d.body}</p>
             </div>
           )) : <p className="text-sm text-muted-foreground">暂无结论草稿（需销售+预测数据生成）。</p>}
-          <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-blue-800">
+          <div className="mt-2 rounded-lg border border-info-border bg-info-subtle p-3 text-sm leading-6 text-accent-foreground">
             沉淀审批在管理后台「知识库管理」：批准后结论写入 playbook 供后续分析引用。
             <Button size="sm" variant="outline" className="ml-2" onClick={() => openAdmin('knowledge')}>去管理后台审批</Button>
           </div>
@@ -277,12 +277,12 @@ function FinanceViewCard() {
   const refundRate = summary && paidCount > 0 ? refundCount / paidCount : null;
 
   return (
-    <SectionCard title="财务视图" description="销售/结算/退款与渠道构成，来自订单台账（销售收入为已付口径，不含待付款与已取消）；毛利口径见利润偏差归因与选品测算" className="mt-4">
+    <SectionCard title="财务视图" description="销售/结算/退款与渠道构成，来自订单台账（销售收入为已付口径，不含待付款与已取消）；毛利口径见利润偏差归因与选品测算" className="mt-8">
       {error ? <ErrorState text={error} onRetry={() => void loadFinance()} /> : !summary ? <LoadingState label="正在加载财务视图…" variant="kpi" /> : summary.order_count === 0 ? (
         <EmptyState compact title="暂无订单数据" description="导入平台订单后，这里汇总销售收入、结算金额、退款率与渠道构成。" />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="销售收入" value={`¥${paidAmount.toFixed(2)}`} hint={`${paidCount} 笔已付订单`} />
             <MetricCard title="结算金额" value={`¥${summary.settlement_amount.toFixed(2)}`} hint="已结算口径" />
             <MetricCard title="退款率" value={refundRate == null ? '—' : percent(refundRate)} hint={`${refundCount} 笔退款相关`} tone={refundRate != null && refundRate > 0.15 ? 'warning' : 'success'} />
@@ -459,6 +459,8 @@ export default function BusinessReview({
     <WorkshopShell chain="review">
     <PageShell
       title="经营复盘"
+      kicker="BUSINESS REVIEW"
+      subtitle="把今日经营信号收敛成结论与下一步行动：客服、热点、Agent 运行、自动化与评估门禁一屏复盘。"
       description="把今日经营信号收敛成结论与下一步行动：客服、热点、Agent 运行、自动化与评估门禁一屏复盘。"
       breadcrumb={['数据分析', '经营复盘']}
       workflow="打开看复盘结论（0 步）→ 点跟进行动跳转处理（1 步）→ 回到今日行动确认清零"
@@ -489,14 +491,14 @@ export default function BusinessReview({
               { label: '异常归因', instruction: '归因本周期经营异常（工单积压、失败运行、自动化失败），给出根因与修复顺序。', artifacts: ['anomaly_report', 'review_report'], title: '异常归因' },
             ]}
           />
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="真实待批工单" value={realPendingTickets.length} hint={seedPendingTickets.length ? `示例工单（演示数据） ${seedPendingTickets.length} 条待核实` : '客服队列状态'} tone={realPendingTickets.length ? 'warning' : 'success'} />
             <MetricCard title="可行动热点" value={actionable.length} suffix="条" hint={topHotspot ? `最高优先级：${topHotspot.topic}` : '暂无达到阈值的热点'} tone="primary" />
             <MetricCard title="已完成运行" value={completedRuns.length} hint={`待审批 ${awaitingRuns.length} 次`} tone={awaitingRuns.length ? 'warning' : 'success'} />
             <MetricCard title="评估门禁" value={evalReport ? (evalReport.baseline_pass ? '通过' : '未通过') : '—'} hint={evalReport ? `生成于 ${fmtTime(evalReport.generated_at)}` : '暂无评估报告'} tone={evalReport?.baseline_pass ? 'success' : 'danger'} />
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-8 grid gap-5 xl:grid-cols-3">
             <SectionCard title="复盘结论" description="由真实接口数据归纳，不把演示结论包装成经营结论" className="xl:col-span-2">
               <div className="space-y-3">
                 {conclusions.map((item) => (
@@ -527,7 +529,7 @@ export default function BusinessReview({
             </SectionCard>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-8 grid gap-5 xl:grid-cols-3">
             <SectionCard title="跟进行动" description="复盘后必须落地的下一步" className="xl:col-span-2">
               <DataTable columns={actionColumns} data={reviewActions} getRowId={(row) => row.key} enableSearch={false} pageSize={8} totalLabel="项行动" />
             </SectionCard>
@@ -538,7 +540,7 @@ export default function BusinessReview({
             </SectionCard>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          <div className="mt-8 grid gap-5 xl:grid-cols-2">
             <SectionCard title="近期 Agent 运行" description="复盘运行完成度与审批积压" extra={<Button variant="link" size="sm" onClick={() => onNavigate('admin')}>全部运行记录</Button>}>
               {runs.length ? <DataTable columns={runColumns} data={runs} getRowId={(row) => row.run_id} searchPlaceholder="搜索运行目标…" pageSize={6} totalLabel="次运行" /> : (
                 <EmptyState compact title="暂无运行记录" description="还没有 Agent 运行可复盘；先到今日行动发起一次 Agent Team 运行，完成后这里汇总完成度。" action={{ label: '去今日行动发起运行', onClick: () => onNavigate('today') }} />
@@ -555,7 +557,7 @@ export default function BusinessReview({
           <DeepReviewCard />
           <FinanceViewCard />
           <HypothesesPanel />
-          <SectionCard title="经营日报原文" description="已过滤敏感话题行；结构化结论以上方复盘为准" className="mt-4">
+          <SectionCard title="经营日报原文" description="已过滤敏感话题行；结构化结论以上方复盘为准" className="mt-8">
             {daily ? (
               <>
                 <div className="mb-3 flex flex-wrap items-center gap-2">

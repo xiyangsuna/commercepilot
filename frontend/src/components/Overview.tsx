@@ -61,13 +61,13 @@ function OverviewSkeleton() {
   return (
     <div role="status" aria-label="正在汇总今日行动" aria-busy="true" className="space-y-4">
       <KpiGridSkeleton />
-      <div className="grid gap-4 xl:grid-cols-3">
-        <div className="rounded-lg border bg-card p-4 xl:col-span-2">
+      <div className="grid gap-5 xl:grid-cols-3">
+        <div className="bx-card p-6 xl:col-span-2">
           <TableSkeleton rows={5} columns={4} />
         </div>
         <CardSkeleton lines={5} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <CardSkeleton lines={4} />
         <CardSkeleton lines={4} />
       </div>
@@ -92,7 +92,7 @@ function RunDetail({ run, busy, onDecide }: { run: TeamRun; busy: boolean; onDec
       />
       <AgentGraph steps={run.steps} activeIndex={run.steps.length} running={false} />
       {run.conclusions && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm leading-6 text-emerald-900">
+        <div className="rounded-lg border border-success-border bg-success-subtle p-3 text-sm leading-6 text-success">
           <p className="font-semibold">团队结论</p>
           <p className="mt-1">{run.conclusions}</p>
         </div>
@@ -100,7 +100,7 @@ function RunDetail({ run, busy, onDecide }: { run: TeamRun; busy: boolean; onDec
       <ol className="space-y-3">
         {run.steps.map((step, index) => (
           <li key={`${step.agent}-${index}`} className="flex gap-3 text-sm">
-            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" />
+            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-success" />
             <span><strong>{step.agent}</strong> · {step.action} · <span className="text-muted-foreground">{step.duration_ms}ms</span></span>
           </li>
         ))}
@@ -613,13 +613,15 @@ export default function Overview({
   return (
     <PageShell
       title="今日行动"
+      kicker="OVERVIEW"
+      subtitle="打开即处理今天真正影响经营的事项：待审批、真实客服工单、可行动热点与数据接通问题。装饰性图表已降级到经营复盘。"
       description="打开即处理今天真正影响经营的事项：待审批、真实客服工单、可行动热点与数据接通问题。装饰性图表已降级到经营复盘。"
       breadcrumb={['今日运营', '今日待办']}
       workflow="查看待办（0 步）→ 点击事项动作（1 步）→ 批准或跳转处理（2 步）"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新待办</Button>}
     >
       {loading ? <OverviewSkeleton /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
-        <>
+        <div className="space-y-8">
           <AgentHandoffBar
             domain="today"
             domainLabel="今日运营"
@@ -658,7 +660,7 @@ export default function Overview({
               />
             </SectionCard>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard
                 title="今日销售额"
                 value={`¥${ordersMetrics.todayAmount.toFixed(2)}`}
@@ -703,7 +705,7 @@ export default function Overview({
             </div>
           )}
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="今日待办" value={tickets.filter((t) => t.status === 'pending_approval').length + awaitingRuns.length + pendingProposals.length + (connectors?.pending_approvals ?? 0) + agentWaiting} hint={`行动队列共 ${actions.length} 项（含订单/热点/提案）${agentWaiting > 0 ? `；Agent 等待处理 ${agentWaiting} 项` : ''}`} tone="primary" icon={<ListChecks />} caliber="待批准工单+待审批运行+待审批提案+连接器待审批+Agent 等待补充/批准（workspace），与导航角标同口径" source="工单/运行/workspace 接口汇总" onClick={() => scrollToQueue('all')} actionLabel="查看行动队列" />
             <MetricCard title="真实待批工单" value={pendingRealTickets.length} hint={pendingSeedTickets.length ? `另有 ${pendingSeedTickets.length} 条示例工单（演示数据）待核实` : '示例工单不计入真实待办'} tone={pendingRealTickets.length ? 'warning' : 'success'} caliber="状态为待批准的真实客户工单" source="客服工单接口" onClick={() => goQueue('support', { queue: 'pending_approval' })} actionLabel="去客服处理" />
             <MetricCard title="待发货订单" value={ordersMetrics?.pendingShip ?? '—'} noData={ordersMetrics != null && !ordersMetrics.hasOrders} hint={ordersMetrics?.refunding ? `另有 ${ordersMetrics.refunding} 单退款中` : '需及时履约，避免超时'} tone={(ordersMetrics?.pendingShip ?? 0) > 0 ? 'warning' : 'success'} icon={<Truck />} caliber="状态为待发货的订单数" source="订单导入/接口数据" asOf={ordersMetrics?.asOf} onClick={() => goQueue('orders', { status: 'pending_ship' })} actionLabel="去发货" emptyAction={{ label: '去导入订单', onClick: () => goQueue('orders', { action: 'import' }) }} />
@@ -711,7 +713,7 @@ export default function Overview({
           </div>
 
           {/* 快捷入口：真实动作直达 */}
-          <SectionCard title="快捷入口" description="常用经营动作直达对应工作页" className="mt-4">
+          <SectionCard title="快捷入口" description="常用经营动作直达对应工作页" className="mt-8">
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => goQueue('orders', { action: 'import' })}><ShoppingCart /> 导入订单</Button>
               <Button variant="outline" onClick={() => goQueue('products', { action: 'create' })}><PackagePlus /> 新建商品</Button>
@@ -726,7 +728,7 @@ export default function Overview({
           <SectionCard
             title="经营告警"
             description="未处理告警（低库存/退款激增/价格异动/热点异动/数据源故障），处理后从本流移除"
-            className="mt-4"
+            className="mt-8"
             extra={(
               <span className="flex items-center gap-2">
                 <Badge variant={alerts.length ? 'danger' : 'success'}>未处理 {alerts.length}</Badge>
@@ -737,8 +739,8 @@ export default function Overview({
             {!alertsLoaded ? <LoadingState /> : alerts.length ? (
               <ul className="space-y-2">
                 {alerts.slice(0, 5).map((alert) => (
-                  <li key={alert.id} className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
-                    <BellRing className="h-4 w-4 shrink-0 text-red-500" />
+                  <li key={alert.id} className="flex flex-wrap items-center gap-2 rounded-xl border p-4 text-sm">
+                    <BellRing className="h-4 w-4 shrink-0 text-destructive" />
                     <Badge variant={alert.level === 'high' ? 'danger' : alert.level === 'medium' ? 'warning' : 'muted'}>{alert.level_label ?? alert.level}</Badge>
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{alert.title}</span>
@@ -763,13 +765,13 @@ export default function Overview({
           <SectionCard
             title="改进建议审批"
             description="系统从历史失败案例中总结的改进建议，批准后才会生效；不合适的可忽略并告诉我们原因"
-            className="mt-4"
+            className="mt-8"
             extra={<Badge variant={pendingProposals.length ? 'warning' : 'success'}>待审批 {pendingProposals.length}</Badge>}
           >
             {pendingProposals.length ? (
               <ul className="space-y-3">
                 {pendingProposals.map((proposal) => (
-                  <li key={proposal.id} className="rounded-lg border p-3">
+                  <li key={proposal.id} className="rounded-xl border p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">{merchantize(proposal.title)}</p>
@@ -856,14 +858,14 @@ export default function Overview({
             </Suspense>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-8 grid gap-5 xl:grid-cols-3">
             <div ref={queueRef} className="min-w-0 scroll-mt-20 xl:col-span-2">
             <SectionCard title="行动队列" description="每行都有明确下一步；批准类事项可直接处理，选品类事项一键带入工作流" className="h-full">
               <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="行动队列筛选">
                 {(Object.keys(QUEUE_FILTER_LABELS) as QueueFilter[]).map((filter) => (
-                  <Button key={filter} variant={queueFilter === filter ? 'default' : 'outline'} size="sm" onClick={() => setQueueFilter(filter)}>
+                  <button key={filter} type="button" className={queueFilter === filter ? 'bx-capsule-active' : 'bx-capsule'} onClick={() => setQueueFilter(filter)}>
                     {QUEUE_FILTER_LABELS[filter]}
-                  </Button>
+                  </button>
                 ))}
                 {queueFilter !== 'all' && <span className="text-xs text-muted-foreground">KPI 下钻筛选：{visibleActions.length} 项</span>}
               </div>
@@ -892,12 +894,12 @@ export default function Overview({
                   <Textarea value={goal} maxLength={160} rows={4} onChange={(event) => setGoal(event.target.value)} placeholder="例如：评估汽车座椅缝隙收纳盒是否值得上架" />
                 </FormField>
                 <Button className="w-full" disabled={busyKey === 'team'} onClick={() => void startTeam()}><Play /> 在工作台运行 →</Button>
-                <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-blue-800">提交后进入工作台运行现场，可实时看计划与证据、插话修正；涉及发送或上架的高风险动作仍需人工批准。</p>
+                <p className="rounded-lg border border-info-border bg-info-subtle p-3 text-sm leading-6 text-accent-foreground">提交后进入工作台运行现场，可实时看计划与证据、插话修正；涉及发送或上架的高风险动作仍需人工批准。</p>
               </div>
             </SectionCard>
           </div>
 
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-2">
             <SectionCard title="今日热点 Top 5" description="已过滤敏感话题与重复条目，按商业相关性排序" extra={<Button variant="link" size="sm" onClick={() => onNavigate('hotspots')}>打开热点日报</Button>}>
               {actionable.length ? (
                 <ul className="divide-y">
@@ -943,7 +945,7 @@ export default function Overview({
               </div>
             </SectionCard>
           </div>
-        </>
+        </div>
       )}
 
       <Sheet open={!!detailRun} onOpenChange={(open) => { if (!open) setDetailRun(null); }}>

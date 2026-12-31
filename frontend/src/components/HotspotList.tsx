@@ -160,7 +160,7 @@ export default function HotspotList({
             {hotspot.evidence.length ? (
               <ul className="space-y-2">
                 {hotspot.evidence.map((evidence, index) => (
-                  <li key={`${evidence.title}-${index}`} className="rounded-md border bg-card p-3 text-sm">
+                  <li key={`${evidence.title}-${index}`} className="rounded-xl border bg-card p-4 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">{evidence.source}</Badge>
                       <ProvenanceBadge item={evidence} />

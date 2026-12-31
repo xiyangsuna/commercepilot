@@ -36,6 +36,8 @@ export default function RunsPanel({ refreshKey, onOpenRun }: {
   return (
     <PageShell
       title="运行记录"
+      kicker="RUNS"
+      subtitle="统一运行列表：按执行中、等待人工、已完成、失败筛选；点击进入运行现场查看计划、证据与回执。"
       description="统一运行列表：按执行中、等待人工、已完成、失败筛选；点击进入运行现场查看计划、证据与回执。"
       breadcrumb={['CommercePilot', 'Agent', '运行记录']}
       workflow="筛选运行 → 进入运行现场 → 查看证据与结果"
@@ -44,7 +46,7 @@ export default function RunsPanel({ refreshKey, onOpenRun }: {
         <RunList onOpenRun={onOpenRun} refreshKey={refreshKey} />
       </SectionCard>
 
-      <SectionCard title="每日简报" description="日报原文已过滤敏感话题行；经营结论请以经营复盘页为准" className="mt-4" extra={<Button variant="outline" size="sm" disabled={reportLoading} onClick={() => void loadReport()}><RefreshCw /> 拉取简报</Button>}>
+      <SectionCard title="每日简报" description="日报原文已过滤敏感话题行；经营结论请以经营复盘页为准" className="mt-8" extra={<Button variant="outline" size="sm" disabled={reportLoading} onClick={() => void loadReport()}><RefreshCw /> 拉取简报</Button>}>
         {report ? (
           <>
             <Badge variant="secondary" className="mb-3">{report.date}</Badge>

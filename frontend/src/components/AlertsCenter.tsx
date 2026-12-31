@@ -127,6 +127,8 @@ export default function AlertsCenter() {
   return (
     <PageShell
       title="经营告警"
+      kicker="ALERTS"
+      subtitle="五条规则统一巡检经营风险：库存低水位、订单退款率突升、商品价格异动、热点速度异常、数据源失效。每条告警带依据数据与建议动作，可确认/关闭或转今日待办；依赖数据缺失的规则会明示跳过，不伪造告警。"
       description="五条规则统一巡检经营风险：库存低水位、订单退款率突升、商品价格异动、热点速度异常、数据源失效。每条告警带依据数据与建议动作，可确认/关闭或转今日待办；依赖数据缺失的规则会明示跳过，不伪造告警。"
       breadcrumb={['市场洞察', '经营告警']}
       workflow="执行扫描 → 查看告警依据与建议 → 确认/关闭或转待办 → 复扫验证是否消除"
@@ -140,7 +142,7 @@ export default function AlertsCenter() {
       {loading ? <LoadingState label="正在加载告警数据…" variant="table" /> : error ? (
         <ErrorState text={error} onRetry={() => void load()} />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-8">
           <AgentHandoffBar
             domain="alerts"
             domainLabel="市场洞察"
@@ -158,7 +160,7 @@ export default function AlertsCenter() {
               { label: '高级别告警处置', instruction: '针对高级别待处理告警逐条核对依据数据，给出处置顺序与验证方法。', artifacts: ['anomaly_report', 'disposition_plan'], title: '高级别告警处置' },
             ]}
           />
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="告警总数" value={data?.summary.total ?? 0} icon={<BellRing />} />
             <MetricCard title="待处理" value={data?.summary.by_status.open ?? 0} tone={(data?.summary.by_status.open ?? 0) > 0 ? 'danger' : 'default'} />
             <MetricCard title="高级别待处理" value={data?.summary.open_high ?? 0} icon={<TriangleAlert />} tone={(data?.summary.open_high ?? 0) > 0 ? 'danger' : 'default'} />

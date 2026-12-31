@@ -4,15 +4,16 @@
 // 今日待办清单、待审批预览（走既有 getWorkspace 的 waiting_approval，真实数据）。
 // 样本数据走现有 api.realStoreDashboard（管理端接口）：运营端无权限/未接通时
 // 明示占位，绝不展示模拟数字。状态词只进 pill，不占数据位；数字 tabular-nums。
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, ClipboardCheck, Inbox, RotateCcw } from 'lucide-react';
+import { CalendarClock, ClipboardCheck, FlaskConical, Inbox, Percent, RotateCcw } from 'lucide-react';
 import { api, getWorkspace } from '../api';
 import type { RouteKey } from '../shells/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { SectionCard } from './shared';
 
 function pct(v: number | null | undefined): string {
@@ -42,9 +43,11 @@ function fmtTimeShort(iso?: string | null): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
-/** KPI 卡（本页专用排版）：标题+状态 pill / 大数字（tabular-nums）/ 副行 / 动作。 */
+/** KPI 卡（本页专用排版）：标题+状态 pill / 大数字（tabular-nums）/ 副行 / 动作。
+ *  换肤试点（规范 4.3）：普通卡 rounded-xl + accent 图标托；首位重点卡 rounded-2xl +
+ *  紫边 + shadow-feature 紫影 + primary 实底图标托，数字走 text-kpi。 */
 function KpiCard({
-  title, value, suffix, pill, hint, onClick, actionLabel, children,
+  title, value, suffix, pill, hint, onClick, actionLabel, children, icon: Icon, featured = false,
 }: {
   title: string;
   value: ReactNode;
@@ -54,21 +57,39 @@ function KpiCard({
   onClick: () => void;
   actionLabel: string;
   children?: ReactNode;
+  icon?: ComponentType<{ className?: string }>;
+  featured?: boolean;
 }) {
   return (
-    <div className="flex flex-col rounded-lg border bg-card p-3 shadow-xs">
+    <div className={cn(
+      'flex flex-col p-5 transition-all duration-200 hover:-translate-y-0.5',
+      featured ? 'bx-card-feature' : 'bx-card',
+    )}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] text-muted-foreground">{title}</span>
-        {pill}
+        {Icon && (
+          <span className={cn(
+            'h-9 w-9',
+            featured
+              ? 'grid shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground'
+              : 'bx-icon-tile',
+          )}>
+            <Icon className="h-5 w-5" />
+          </span>
+        )}
+        {pill && <span className="shrink-0">{pill}</span>}
       </div>
-      <div className="tnum mt-1.5 text-2xl font-bold leading-none">
+      {/* 卡名整行独占（窄卡下与图标/状态 pill 同行必截断，改上下两行：图标+pill 行 → 卡名行 → 大数字） */}
+      <p className="mt-3 truncate text-sm font-medium text-muted-foreground">{title}</p>
+      <div className={cn('tnum mt-1.5 leading-none', featured ? 'text-kpi font-extrabold' : 'text-kpi font-bold')}>
         {value}
         {suffix && <span className="ml-1 text-sm font-medium text-muted-foreground">{suffix}</span>}
       </div>
       {children}
-      <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-        <span className="min-w-0 text-xs leading-5 text-muted-foreground">{hint}</span>
-        <Button size="sm" variant="ghost" className="shrink-0 px-1.5 text-primary" onClick={onClick}>{actionLabel} →</Button>
+      <div className="mt-auto border-t pt-3">
+        <p className="text-xs leading-5 text-muted-foreground">{hint}</p>
+        <div className="mt-1 flex justify-end">
+          <Button size="sm" variant="ghost" className="shrink-0 whitespace-nowrap px-1.5 text-primary" onClick={onClick}>{actionLabel} →</Button>
+        </div>
       </div>
     </div>
   );
@@ -118,12 +139,18 @@ export default function WorkbenchHome({
   const dashLoading = !dash && !dashFailed;
 
   return (
-    <>
-      <h1 className="mb-1 flex items-center gap-2 text-xl font-semibold"><ClipboardCheck className="h-5 w-5" /> 工作台首页</h1>
-      <p className="mb-4 text-[13px] text-muted-foreground">先清待审批，再看闭环走到哪——本页数字与导航角标同源，样本数据来自真实闭环看板。</p>
+    <div className="space-y-8">
+      {/* 页头（banxian 口径）：英文 kicker + text-display-lg H1，渐变字仅此一处 */}
+      <div>
+        <p className="bx-kicker">Workbench</p>
+        <h1 className="mt-2 flex items-center gap-2 text-display-lg font-bold"><ClipboardCheck className="h-7 w-7 text-primary" /> 工作台<span className="gradient-text">首页</span></h1>
+        <p className="mt-2 text-body text-muted-foreground">先清待审批，再看闭环走到哪——本页数字与导航角标同源，样本数据来自真实闭环看板。</p>
+      </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
         <KpiCard
+          featured
+          icon={ClipboardCheck}
           title="待我处理"
           value={<span className="tnum">{total}</span>}
           pill={total > 0 ? <Badge variant="danger">待处理</Badge> : <Badge variant="success">今日已清空</Badge>}
@@ -132,6 +159,7 @@ export default function WorkbenchHome({
           actionLabel="去审批"
         />
         <KpiCard
+          icon={RotateCcw}
           title="售后待处理"
           value={<span className="tnum">{pendingTickets}</span>}
           pill={pendingTickets > 0 ? <Badge variant="danger">待处理</Badge> : <Badge variant="success">无积压</Badge>}
@@ -140,7 +168,7 @@ export default function WorkbenchHome({
           actionLabel="去处理"
         />
         {dashLoading && showSkeleton ? (
-          <div className="rounded-lg border bg-card p-3 shadow-xs">
+          <div className="bx-card p-6">
             <Skeleton className="h-3.5 w-20" />
             <Skeleton className="mt-2.5 h-6 w-16" />
             <Skeleton className="mt-3 h-2 w-full" />
@@ -148,6 +176,7 @@ export default function WorkbenchHome({
           </div>
         ) : (
           <KpiCard
+            icon={FlaskConical}
             title="真实样本进度"
             value={dash ? <span className="tnum">{dash.draft_tasks}</span> : '—'}
             suffix={dash && Number.isFinite(draftTarget) ? `/ ${draftTarget}` : undefined}
@@ -168,13 +197,14 @@ export default function WorkbenchHome({
           </KpiCard>
         )}
         {dashLoading && showSkeleton ? (
-          <div className="rounded-lg border bg-card p-3 shadow-xs">
+          <div className="bx-card p-6">
             <Skeleton className="h-3.5 w-14" />
             <Skeleton className="mt-2.5 h-6 w-12" />
             <Skeleton className="mt-3 h-3 w-2/3" />
           </div>
         ) : (
           <KpiCard
+            icon={Percent}
             title="回填率"
             value={protocol ? pct(protocol.backfill_rate) : '—'}
             pill={protocol && protocol.backfill_rate === null
@@ -189,7 +219,7 @@ export default function WorkbenchHome({
         )}
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-2">
         <SectionCard
           title="D+7 / D+14 回填提醒"
           description="真实闭环观察窗（T0 为首个样本实际发布时间）"
@@ -220,7 +250,7 @@ export default function WorkbenchHome({
 
         <SectionCard title="今日待办" description="按积压顺序排列，点条目直达处理页">
           {total === 0 && pendingTickets === 0 ? (
-            <div className="rounded-lg border border-dashed p-4 text-sm">
+            <div className="rounded-2xl border border-dashed p-6 text-sm">
               <p className="font-medium">今天没有待处理事项</p>
               <p className="mt-1 leading-6 text-muted-foreground">新草稿提交审批后会出现在这里。先去登记首个真实样本，把闭环跑起来。</p>
               <div className="mt-3 flex gap-2">
@@ -260,7 +290,7 @@ export default function WorkbenchHome({
         </SectionCard>
       </div>
 
-      <div className="mt-4">
+      <div>
         <SectionCard
           title="待审批预览"
           description="统一审批队列最新 3 条（真实数据），逐项处理在审批中心"
@@ -291,6 +321,6 @@ export default function WorkbenchHome({
           )}
         </SectionCard>
       </div>
-    </>
+    </div>
   );
 }

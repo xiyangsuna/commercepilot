@@ -90,14 +90,15 @@ export default function LoopCenter() {
 
   return (
     <>
-      <div className="mb-1 flex flex-wrap items-center gap-2">
-        <h1 className="flex items-center gap-2 text-xl font-semibold"><CalendarClock className="h-5 w-5" /> 闭环中心</h1>
+      <p className="bx-kicker">Loop Center</p>
+      <div className="mb-1 mt-2 flex flex-wrap items-center gap-2">
+        <h1 className="flex items-center gap-2 text-display font-bold"><CalendarClock className="h-6 w-6 text-primary" /> 闭环中心</h1>
         <Badge variant="secondary">运营端只读视图</Badge>
         {protocol && (protocol.exit_ready
           ? <Badge variant="success">退出判定：全部达标</Badge>
           : <Badge variant="danger">退出判定：未达标</Badge>)}
       </div>
-      <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+      <p className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted-foreground">
         <span>草稿登记 → 逐项审批 → 人工发布后使用登记 → D+7 / D+14 回填。登记与回填在管理后台完成。</span>
         <Button size="sm" onClick={() => openAdmin('overview')}>去管理后台登记样本 <ExternalLink className="h-3.5 w-3.5" /></Button>
         <Button size="sm" variant={ledgerView === 'evidence' ? 'default' : 'outline'} onClick={() => setLedgerView((v) => (v === 'evidence' ? null : 'evidence'))}><BookOpenCheck className="h-3.5 w-3.5" /> 证据账本</Button>
@@ -107,9 +108,9 @@ export default function LoopCenter() {
       {!loaded ? (
         showSkeleton ? (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="rounded-lg border bg-card p-3"><Skeleton className="h-3.5 w-16" /><Skeleton className="mt-2.5 h-6 w-14" /><Skeleton className="mt-3 h-2 w-full" /></div>
+                <div key={i} className="bx-card p-5"><Skeleton className="h-3.5 w-16" /><Skeleton className="mt-2.5 h-6 w-14" /><Skeleton className="mt-3 h-2 w-full" /></div>
               ))}
             </div>
             <Skeleton className="h-28 w-full" />
@@ -122,7 +123,7 @@ export default function LoopCenter() {
           action={<Button size="sm" variant="outline" onClick={() => load()}>重试</Button>}
         />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-8">
           {ledgerView && (
             <SectionCard
               title={ledgerView === 'evidence' ? '证据账本（闭环中心二级）' : '成本账本（闭环中心二级）'}
@@ -132,51 +133,51 @@ export default function LoopCenter() {
               extra={<Button size="sm" variant="outline" onClick={() => openAdmin(ledgerView === 'evidence' ? 'decision-memory' : 'overview')}>管理端完整账本 <ExternalLink className="h-3.5 w-3.5" /></Button>}
             >
               {ledgerView === 'evidence' ? (
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                  <div><p className="text-[13px] text-muted-foreground">证据完整的使用记录</p><p className="tnum mt-1 text-xl font-bold">{protocol ? protocol.used_with_evidence : '—'}<span className="ml-1 text-sm font-medium text-muted-foreground">/ 使用 {dash.used_tasks}</span></p></div>
-                  <div><p className="text-[13px] text-muted-foreground">已回填样本</p><p className="tnum mt-1 text-xl font-bold">{dash.backfilled_tasks}</p></div>
-                  <div><p className="text-[13px] text-muted-foreground">回填率</p><p className="tnum mt-1 text-xl font-bold">{pct(protocol?.backfill_rate)}</p></div>
-                  <div><p className="text-[13px] text-muted-foreground">严重逃逸</p><p className="tnum mt-1 text-xl font-bold">{protocol?.severe_escapes ?? '—'}</p></div>
+                <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+                  <div><p className="text-[13px] text-muted-foreground">证据完整的使用记录</p><p className="tnum mt-2 text-kpi font-extrabold">{protocol ? protocol.used_with_evidence : '—'}<span className="ml-1 text-sm font-medium text-muted-foreground">/ 使用 {dash.used_tasks}</span></p></div>
+                  <div><p className="text-[13px] text-muted-foreground">已回填样本</p><p className="tnum mt-2 text-kpi font-extrabold">{dash.backfilled_tasks}</p></div>
+                  <div><p className="text-[13px] text-muted-foreground">回填率</p><p className="tnum mt-2 text-kpi font-extrabold">{pct(protocol?.backfill_rate)}</p></div>
+                  <div><p className="text-[13px] text-muted-foreground">严重逃逸</p><p className="tnum mt-2 text-kpi font-extrabold">{protocol?.severe_escapes ?? '—'}</p></div>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                  <div><p className="text-[13px] text-muted-foreground">单次成本中位（credits）</p><p className="tnum mt-1 text-xl font-bold">{dash.credits_median ?? '—'}</p></div>
-                  <div><p className="text-[13px] text-muted-foreground">单次成本 P90（credits）</p><p className="tnum mt-1 text-xl font-bold">{dash.credits_p90 ?? '—'}</p></div>
-                  <div><p className="text-[13px] text-muted-foreground">批次总成本（credits）</p><p className="tnum mt-1 text-xl font-bold">{dash.credits_total}</p></div>
-                  <div><p className="text-[13px] text-muted-foreground">节省时间中位（分钟）</p><p className="tnum mt-1 text-xl font-bold">{dash.saved_minutes_median ?? '—'}</p></div>
+                <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+                  <div><p className="text-[13px] text-muted-foreground">单次成本中位（credits）</p><p className="tnum mt-2 text-kpi font-extrabold">{dash.credits_median ?? '—'}</p></div>
+                  <div><p className="text-[13px] text-muted-foreground">单次成本 P90（credits）</p><p className="tnum mt-2 text-kpi font-extrabold">{dash.credits_p90 ?? '—'}</p></div>
+                  <div><p className="text-[13px] text-muted-foreground">批次总成本（credits）</p><p className="tnum mt-2 text-kpi font-extrabold">{dash.credits_total}</p></div>
+                  <div><p className="text-[13px] text-muted-foreground">节省时间中位（分钟）</p><p className="tnum mt-2 text-kpi font-extrabold">{dash.saved_minutes_median ?? '—'}</p></div>
                 </div>
               )}
             </SectionCard>
           )}
 
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <div className="rounded-lg border bg-card p-3 shadow-xs">
+          <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+            <div className="bx-card-feature p-5">
               <p className="text-[13px] text-muted-foreground">草稿任务</p>
-              <p className="tnum mt-1 text-2xl font-bold leading-none">{dash.draft_tasks}<span className="ml-1 text-sm font-medium text-muted-foreground">/ {Number.isFinite(draftTarget) ? draftTarget : '—'}</span></p>
+              <p className="tnum mt-2 text-kpi font-extrabold leading-none">{dash.draft_tasks}<span className="ml-1 text-sm font-medium text-muted-foreground">/ {Number.isFinite(draftTarget) ? draftTarget : '—'}</span></p>
               {Number.isFinite(draftTarget) && draftTarget > 0 && (
                 <Progress value={Math.min(100, (dash.draft_tasks / draftTarget) * 100)} className="mt-2.5 h-1.5" aria-label="草稿样本量进度" />
               )}
               <p className="mt-2 text-xs text-muted-foreground">退出门：{Number.isFinite(draftTarget) ? draftTarget : '—'} 个连续合格草稿</p>
             </div>
-            <div className="rounded-lg border bg-card p-3 shadow-xs">
+            <div className="bx-card p-5">
               <p className="text-[13px] text-muted-foreground">实际使用</p>
-              <p className="tnum mt-1 text-2xl font-bold leading-none">{dash.used_tasks}<span className="ml-1 text-sm font-medium text-muted-foreground">/ {Number.isFinite(usedTarget) ? usedTarget : '—'}</span></p>
+              <p className="tnum mt-2 text-kpi font-extrabold leading-none">{dash.used_tasks}<span className="ml-1 text-sm font-medium text-muted-foreground">/ {Number.isFinite(usedTarget) ? usedTarget : '—'}</span></p>
               {Number.isFinite(usedTarget) && usedTarget > 0 && (
                 <Progress value={Math.min(100, (dash.used_tasks / usedTarget) * 100)} className="mt-2.5 h-1.5" aria-label="实际使用进度" />
               )}
               <p className="mt-2 text-xs text-muted-foreground">证据完整的使用记录 {protocol ? protocol.used_with_evidence : '—'} 条</p>
             </div>
-            <div className="rounded-lg border bg-card p-3 shadow-xs">
+            <div className="bx-card p-5">
               <p className="text-[13px] text-muted-foreground">直接+小改率</p>
-              <p className="tnum mt-1 text-2xl font-bold leading-none">{pct(dash.direct_minor_rate)}</p>
+              <p className="tnum mt-2 text-kpi font-extrabold leading-none">{pct(dash.direct_minor_rate)}</p>
               <p className="mt-2 text-xs text-muted-foreground">已批准 {dash.approved_tasks} · 中位修改占比 {dash.median_diff_ratio === null ? '—' : pct(dash.median_diff_ratio)}</p>
             </div>
-            <div className="rounded-lg border bg-card p-3 shadow-xs">
+            <div className="bx-card p-5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[13px] text-muted-foreground">回填率</p>
                 {protocol && protocol.backfill_rate === null && <Badge variant="muted">样本不足</Badge>}
               </div>
-              <p className="tnum mt-1 text-2xl font-bold leading-none">{pct(protocol?.backfill_rate)}</p>
+              <p className="tnum mt-2 text-kpi font-extrabold leading-none">{pct(protocol?.backfill_rate)}</p>
               <p className="mt-2 text-xs text-muted-foreground">已回填 {dash.backfilled_tasks} · 跳过 {protocol?.skipped_tasks ?? '—'} · 严重逃逸 {protocol?.severe_escapes ?? '—'}</p>
             </div>
           </div>

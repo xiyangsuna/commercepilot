@@ -249,7 +249,8 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
   const emptyKind = data && data.total === 0 && !hasActive ? 'no-data' : 'no-result';
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
+      <p className="bx-kicker mb-2">INVENTORY</p>
       <PageHeader
         title="库存台账"
         total={data?.total ?? null}
@@ -308,7 +309,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
           <TabsTrigger value="shipments">发货记录与扣减</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="ledger" className="space-y-3">
+        <TabsContent value="ledger" className="space-y-6">
           <SavedViewTabs views={views} active={filters.view}
             onChange={(view) => { setSelected([]); setFilters({ view, page: '1' }); }} />
           <div className="flex flex-wrap items-center gap-2">
@@ -404,7 +405,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
           )}
         </TabsContent>
 
-        <TabsContent value="forecast" className="space-y-3">
+        <TabsContent value="forecast" className="space-y-6">
           <div className="flex flex-wrap items-end gap-2">
             <FormField label="销量窗口（天）"><Input type="number" value={fcParams.days} className="w-24"
               onChange={(e) => setFcParams({ ...fcParams, days: Number(e.target.value) || 30 })} /></FormField>
@@ -468,7 +469,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
           )}
         </TabsContent>
 
-        <TabsContent value="stocktake" className="space-y-3">
+        <TabsContent value="stocktake" className="space-y-6">
           <div className="flex items-center gap-2">
             <Button onClick={() => void inventoryApi.createStocktake()
               .then((st) => { setActiveStocktake(st); setCountedDraft({}); void loadStocktakes(); })
@@ -547,7 +548,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
           )}
         </TabsContent>
 
-        <TabsContent value="transfer" className="space-y-3">
+        <TabsContent value="transfer" className="space-y-6">
           {transferNotice && (
             <Alert><AlertTitle>渠道说明</AlertTitle><AlertDescription>{transferNotice}</AlertDescription></Alert>
           )}
@@ -604,7 +605,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
           )}
         </TabsContent>
 
-        <TabsContent value="purchases" className="space-y-3">
+        <TabsContent value="purchases" className="space-y-6">
           <div className="grid gap-3 lg:grid-cols-2">
             <SectionCard title="采购单" description="草稿 → 已下单（计入在途）→ 已到货（自动入库并写流水）。">
               <div className="mb-3 flex flex-wrap items-end gap-2">
@@ -641,7 +642,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
               </div>
               <div className="space-y-2">
                 {purchases.map((p) => (
-                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4 text-sm">
                     <div>
                       <p className="font-medium">{p.product_name}（{p.sku_code}）× {p.quantity}</p>
                       <p className="text-xs text-muted-foreground">
@@ -675,7 +676,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
               </Button>
               <div className="mt-3 space-y-2">
                 {suppliers.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between rounded-lg border p-3 text-sm">
+                  <div key={s.id} className="flex items-center justify-between rounded-xl border p-4 text-sm">
                     <div>
                       <p className="font-medium">{s.name}</p>
                       <p className="text-xs text-muted-foreground">{[s.contact, s.categories, s.payment_terms].filter(Boolean).join(' · ') || '—'} · 采购 {s.purchase_count} 单</p>
@@ -689,7 +690,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
           </div>
         </TabsContent>
 
-        <TabsContent value="import" className="space-y-3">
+        <TabsContent value="import" className="space-y-6">
           <div className="grid gap-3 lg:grid-cols-2">
             <SectionCard title="手工新建 SKU" description="建档即写变动流水；同编码同渠道不可重复。">
               <div className="grid gap-2 sm:grid-cols-2">
@@ -734,7 +735,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
                 </Label>
               </div>
               {importReport && (
-                <div className="mt-3 rounded-lg border p-3 text-sm leading-6">
+                <div className="mt-3 rounded-xl border p-4 text-sm leading-6">
                   <p>共 {importReport.imported + importReport.updated + importReport.deduped + importReport.failed.length} 行：新增 {importReport.imported} · 更新 {importReport.updated} · 去重 {importReport.deduped} · 失败 {importReport.failed.length}</p>
                   {importReport.failed.slice(0, 5).map((f) => (
                     <p key={f.line} className="text-destructive">第 {f.line} 行：{f.reason}</p>
@@ -745,7 +746,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
           </div>
         </TabsContent>
 
-        <TabsContent value="shipments" className="space-y-3">
+        <TabsContent value="shipments" className="space-y-6">
           {shipmentsNotice && <Alert><AlertTitle>发货记录</AlertTitle><AlertDescription>{shipmentsNotice}</AlertDescription></Alert>}
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => void inventoryApi.deduct(true).then(setDeductResult).catch((e) => toast.error(friendlyError(e, '扣减预览失败')))}>
@@ -757,11 +758,11 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
             <span className="text-sm text-muted-foreground">默认不自动扣减；手动触发后按 SKU 编码/商品名匹配，重复执行自动跳过已扣减记录。</span>
           </div>
           {deductResult && (
-            <div className="rounded-lg border p-3 text-sm leading-6">
+            <div className="rounded-xl border p-4 text-sm leading-6">
               <p>{deductResult.dry_run ? '预览结果（未实际扣减）' : '扣减结果'}：已扣 {deductResult.deducted.length} 条 · 未匹配 {deductResult.unmatched.length} 条 · 已扣减跳过 {deductResult.already_deducted.length} 条</p>
               {deductResult.notice && <p className="text-muted-foreground">{deductResult.notice}</p>}
               {deductResult.unmatched.slice(0, 5).map((u, i) => (
-                <p key={i} className="text-amber-700">未匹配：{String(u.product_name ?? u.sku_code ?? '—')}（{String(u.reason ?? '无匹配 SKU')}）</p>
+                <p key={i} className="text-warning-foreground-deep">未匹配：{String(u.product_name ?? u.sku_code ?? '—')}（{String(u.reason ?? '无匹配 SKU')}）</p>
               ))}
             </div>
           )}
@@ -805,7 +806,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
             {history.length === 0 ? (
               <EmptyState compact title="暂无导出记录" description="点击「导出库存」生成第一份导出文件。" />
             ) : history.map((h) => (
-              <div key={h.id} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+              <div key={h.id} className="flex items-center justify-between gap-2 rounded-xl border p-4 text-sm">
                 <div>
                   <p className="font-medium">{h.filename} · {h.rows} 行</p>
                   <p className="text-xs text-muted-foreground">{h.filter_desc} · {fmtTime(h.created_at)}</p>
@@ -839,7 +840,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
                 ]} />
                 <p className="text-xs text-muted-foreground">{detail.layer_basis} 数据截至 {fmtTime(detail.data_as_of)}。</p>
 
-                <div className="rounded-lg border p-3">
+                <div className="rounded-xl border p-4">
                   <h3 className="mb-2 text-sm font-semibold">补货建议 · {detail.restock.status}</h3>
                   {detail.turnover.ready ? (
                     <p className="text-sm leading-6">
@@ -863,7 +864,7 @@ export default function InventoryCenter({ initialTab = 'ledger' }: { initialTab?
                   )}
                 </div>
 
-                <div className="rounded-lg border p-3">
+                <div className="rounded-xl border p-4">
                   <h3 className="mb-2 text-sm font-semibold">调整库存</h3>
                   <div className="flex flex-wrap items-end gap-2">
                     <FormField label="在手数量"><Input type="number" className="w-28" value={editQty} onChange={(e) => setEditQty(e.target.value)} /></FormField>

@@ -134,6 +134,8 @@ export default function AutomationPanel() {
   return (
     <PageShell
       title="自动化"
+      kicker="AUTOMATION"
+      subtitle="定时热点扫描、评估、数据源巡检与失败挖掘的开关与调度日志；进化提案审批已迁移运营端「今日行动」，本页只读查看提案状态。"
       description="定时热点扫描、评估、数据源巡检与失败挖掘的开关与调度日志；进化提案审批已迁移运营端「今日行动」，本页只读查看提案状态。"
       breadcrumb={['CommercePilot', '系统治理', '自动化']}
       workflow="查看开关与失败日志（0 步）→ 提案状态只读核对 → 审批在运营端今日行动完成"
@@ -141,19 +143,19 @@ export default function AutomationPanel() {
     >
       {loading ? <LoadingState label="正在加载自动化状态…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="自动化总开关" value={automationEnabled == null ? '暂未上报' : automationEnabled ? '已启用' : '未启用'} hint="由系统环境变量控制" tone={automationEnabled ? 'success' : 'warning'} />
             <MetricCard title="自动化日志" value={logs.length} suffix="条" hint={`失败 ${failedLogs.length} 条`} tone={failedLogs.length ? 'danger' : 'success'} />
             <MetricCard title="待审批提案" value={pendingProposals.length} hint="审批在运营端今日行动" tone={pendingProposals.length ? 'warning' : 'success'} />
             <MetricCard title="成功日志" value={logs.filter((log) => ['success', 'succeeded', 'ok'].includes(log.status)).length} hint="最近日志窗口内" tone="success" />
           </div>
 
-          <SectionCard title="自动化开关" description="开关由系统环境变量控制；页面只读展示，避免误改生产配置" className="mt-4">
+          <SectionCard title="自动化开关" description="开关由系统环境变量控制；页面只读展示，避免误改生产配置" className="mt-8">
             <div className="grid gap-3 md:grid-cols-2">
               {AUTOMATION_SWITCHES.map((item) => {
                 const on = switches[item.key];
                 return (
-                  <div key={item.key} className="flex items-start justify-between gap-4 rounded-lg border p-4">
+                  <div key={item.key} className="bx-card flex items-start justify-between gap-4 p-6">
                     <div>
                       <p className="font-medium">{item.label}</p>
                       <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.desc}</p>
@@ -169,7 +171,7 @@ export default function AutomationPanel() {
             </div>
           </SectionCard>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-8 grid gap-5 xl:grid-cols-3">
             <SectionCard title="运行日志" description="按状态筛选失败任务并查看详情" className="xl:col-span-2">
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -198,7 +200,7 @@ export default function AutomationPanel() {
             </SectionCard>
 
             <SectionCard title="进化提案（只读）" description="失败挖掘生成的改进建议；审批已迁移运营端「今日行动」，本页只读查看状态">
-              <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-blue-800">
+              <div className="mb-3 rounded-lg border border-info-border bg-info-subtle p-3 text-sm leading-6 text-accent-foreground">
                 提案批准/驳回在运营端「今日行动 → 自动化提案审批」完成；本页保留任务开关与调度日志治理。
               </div>
               {proposals.length ? (
@@ -207,7 +209,7 @@ export default function AutomationPanel() {
             </SectionCard>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          <div className="mt-8 grid gap-5 xl:grid-cols-2">
             <SectionCard title="提案门禁统计" description="提案须通过质量门禁才进入审批；被拦截的提案不会出现在运营端待办中">
               {gateError ? <ErrorState text={gateError} onRetry={() => void loadGateDrift()} /> : !gateStats ? (
                 <LoadingState label="正在加载门禁统计…" variant="list" />
@@ -215,7 +217,7 @@ export default function AutomationPanel() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {(['pending', 'approved', 'rejected', 'gate_blocked'] as const).map((status) => (
-                      <div key={status} className="rounded-lg border p-3 text-center">
+                      <div key={status} className="rounded-xl border p-4 text-center">
                         <p className="text-xl font-semibold tabular-nums">{gateStats.by_status[status] ?? 0}</p>
                         <p className="mt-1"><StatusBadge status={status} /></p>
                       </div>

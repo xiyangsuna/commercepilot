@@ -559,6 +559,7 @@ export default function ProductsCenter() {
 
   return (
     <div className="page-shell">
+      <p className="bx-kicker mb-2">PRODUCTS</p>
       <PageHeader
         title="在售商品"
         total={totalAll}
@@ -823,7 +824,7 @@ export default function ProductsCenter() {
                   <div className="mt-2 space-y-1">
                     {bulkResults.map((r) => (
                       <p key={r.product_id} className="flex items-center gap-2 text-sm">
-                        {r.ok ? <Check className="h-4 w-4 text-emerald-600" /> : <X className="h-4 w-4 text-red-600" />}
+                        {r.ok ? <Check className="h-4 w-4 text-success" /> : <X className="h-4 w-4 text-danger-foreground-deep" />}
                         {r.name ?? r.product_id}{r.ok ? ' 已更新' : `：${r.error}`}
                       </p>
                     ))}
@@ -1106,7 +1107,7 @@ export default function ProductsCenter() {
               </Button>
             </div>
             {pricingProduct && pricingProduct.cost_cny == null && (
-              <p className="mt-2 text-sm text-amber-600">该商品未填成本价，定价建议将明示缺项；先在商品详情补成本价。</p>
+              <p className="mt-2 text-sm text-warning">该商品未填成本价，定价建议将明示缺项；先在商品详情补成本价。</p>
             )}
             {pricingResult && (
               <Alert className="mt-3">
@@ -1180,8 +1181,8 @@ export default function ProductsCenter() {
                     {detail.readiness.checks.map((c) => (
                       <p key={c.key} className="flex items-center gap-2">
                         {c.passed
-                          ? <Check className="h-4 w-4 text-emerald-600" />
-                          : <X className="h-4 w-4 text-red-600" />}
+                          ? <Check className="h-4 w-4 text-success" />
+                          : <X className="h-4 w-4 text-danger-foreground-deep" />}
                         <span>{c.label}：{c.detail}</span>
                       </p>
                     ))}
@@ -1189,7 +1190,7 @@ export default function ProductsCenter() {
                 </Alert>
               )}
               {detail.readiness.ready && (
-                <p className="flex items-center gap-2 text-sm text-emerald-600">
+                <p className="flex items-center gap-2 text-sm text-success">
                   <Check className="h-4 w-4" /> 上架就绪诊断全部通过（标题/图片/类目/价格/库存）
                 </p>
               )}
@@ -1317,7 +1318,7 @@ export default function ProductsCenter() {
                   {detail.operation_log.map((e, i) => (
                     <div key={`${e.type}-${i}`} className="relative flex gap-3 pb-3">
                       <div className="flex flex-col items-center">
-                        <span className={`mt-1 h-2.5 w-2.5 rounded-full ${e.internal ? 'bg-amber-500' : 'bg-primary'}`} />
+                        <span className={`mt-1 h-2.5 w-2.5 rounded-full ${e.internal ? 'bg-warning' : 'bg-primary'}`} />
                         {i < detail.operation_log.length - 1 && <span className="w-px flex-1 bg-border" />}
                       </div>
                       <div className="min-w-0 flex-1">

@@ -13,8 +13,8 @@ export default function WorkshopShell({ chain, children }: { chain: WorkshopChai
   const stageNotes = [def.stages.trigger, def.stages.generate, def.stages.approval, def.stages.publish, def.stages.feedback];
   return (
     <div data-workshop-chain={chain}>
-      <section aria-label={`生产工坊 · ${def.title} 链路`} className="mx-auto w-full max-w-[1600px] px-4 pt-4 lg:px-6">
-        <div className="rounded-lg border bg-card p-3">
+      <section aria-label={`生产工坊 · ${def.title} 链路`} className="mx-auto w-full max-w-[1600px] px-4 pt-6 lg:px-6">
+        <div className="bx-card p-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-sm font-medium">
               <Hammer className="h-4 w-4" /> 生产工坊
@@ -25,7 +25,7 @@ export default function WorkshopShell({ chain, children }: { chain: WorkshopChai
           <ol className="mt-3 flex flex-wrap items-start gap-x-2 gap-y-2" aria-label="五链骨架">
             {WORKSHOP_STAGES.map((stage, index) => (
               <Fragment key={stage}>
-                <li className="min-w-[150px] flex-1 rounded-md bg-muted/50 px-2.5 py-2">
+                <li className="min-w-[150px] flex-1 rounded-xl bg-muted/60 px-3 py-2.5">
                   <div className="text-xs font-semibold">{stage}</div>
                   <div className="mt-0.5 text-[11px] leading-4 text-muted-foreground">{stageNotes[index]}</div>
                 </li>

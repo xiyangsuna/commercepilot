@@ -374,7 +374,7 @@ function OverviewTab({ onOpenWorkbench, onOpenRun }: { onOpenWorkbench: (agent: 
   return (
     <div className="space-y-4">
       <RunningTasks onOpenRun={onOpenRun} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="在岗 Agent" value={overview.onlineAgents ?? '—'} suffix={overview.agents.length ? `/ ${overview.agents.length}` : undefined} hint="运行中或在岗状态的 Agent 数" icon={<Users />} />
         <MetricCard title="今日完成" value={overview.todayCompleted ?? '—'} hint="团队今日完成的任务/产出数" icon={<ListChecks />} tone="success" />
         <MetricCard title="待批准" value={overview.pendingApprovals ?? '—'} hint="等待你批准的事项总数" icon={<CircleAlert />} tone={overview.pendingApprovals ? 'warning' : 'default'} />
@@ -392,7 +392,7 @@ function OverviewTab({ onOpenWorkbench, onOpenRun }: { onOpenWorkbench: (agent: 
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-5 xl:grid-cols-3">
         <div className="xl:col-span-2">
           <SectionCard
             title="Agent 团队"
@@ -416,7 +416,7 @@ function OverviewTab({ onOpenWorkbench, onOpenRun }: { onOpenWorkbench: (agent: 
                     <CardContent className="space-y-2.5 p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><Bot className="h-5 w-5" /></span>
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-info-subtle text-accent-foreground"><Bot className="h-5 w-5" /></span>
                           <div className="min-w-0">
                             <p className="truncate font-semibold">{agent.label ? `${agent.name} · ${agent.label}` : agent.name}</p>
                             <p className="truncate text-xs text-muted-foreground">{agent.role || '团队成员'}</p>
@@ -431,11 +431,11 @@ function OverviewTab({ onOpenWorkbench, onOpenRun }: { onOpenWorkbench: (agent: 
                         </div>
                       )}
                       {agent.currentAction && (
-                        <p className="flex items-start gap-1.5 text-xs leading-5 text-blue-700"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> 正在：{agent.currentAction}</p>
+                        <p className="flex items-start gap-1.5 text-xs leading-5 text-accent-foreground"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" /> 正在：{agent.currentAction}</p>
                       )}
                       <div className="grid grid-cols-3 gap-2 border-t pt-2.5 text-center">
                         <div><p className="text-base font-semibold tabular-nums">{agent.todayOutputs ?? '—'}</p><p className="text-xs text-muted-foreground">今日产出</p></div>
-                        <div><p className={cn('text-base font-semibold tabular-nums', agent.pendingApprovals ? 'text-amber-600' : undefined)}>{agent.pendingApprovals ?? '—'}</p><p className="text-xs text-muted-foreground">待批准</p></div>
+                        <div><p className={cn('text-base font-semibold tabular-nums', agent.pendingApprovals ? 'text-warning' : undefined)}>{agent.pendingApprovals ?? '—'}</p><p className="text-xs text-muted-foreground">待批准</p></div>
                         <div><p className="text-base font-semibold tabular-nums">{agent.todayCostCny != null ? money(agent.todayCostCny) : '—'}</p><p className="text-xs text-muted-foreground">今日成本</p></div>
                       </div>
                       {agent.lastOutput && <p className="truncate text-xs text-muted-foreground">最近产出：{agent.lastOutput}</p>}
@@ -463,7 +463,7 @@ function OverviewTab({ onOpenWorkbench, onOpenRun }: { onOpenWorkbench: (agent: 
           ) : (
             <ul className="space-y-2">
               {todos.map((todo) => (
-                <li key={todo.id} className="rounded-lg border p-3">
+                <li key={todo.id} className="rounded-xl border p-4">
                   <div className="flex items-start justify-between gap-2">
                     <p className="min-w-0 text-sm font-medium leading-5">{todo.title}</p>
                     <Badge variant={todo.priority === '高' || todo.priority === 'high' ? 'danger' : todo.priority === '低' || todo.priority === 'low' ? 'muted' : 'warning'}>{todo.priority === 'high' ? '高' : todo.priority === 'low' ? '低' : todo.priority}</Badge>
@@ -637,7 +637,7 @@ function AgentWorkbench({
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
         <SheetHeader>
           <SheetTitle className="flex flex-wrap items-center gap-2 pr-8">
-            <Bot className="h-5 w-5 text-blue-700" />
+            <Bot className="h-5 w-5 text-accent-foreground" />
             {shown ? `${shown.name}${shown.label ? ` · ${shown.label}` : ''} 工作台` : 'Agent 工作台'}
             {shown && <AgentStatusBadge status={shown.status} />}
           </SheetTitle>
@@ -675,7 +675,7 @@ function AgentWorkbench({
                   <ol className="relative space-y-3 border-l pl-4">
                     {bench.records.map((record) => (
                       <li key={record.id} className="relative">
-                        <span className="absolute left-[-21px] top-1.5 h-2.5 w-2.5 rounded-full bg-blue-500" />
+                        <span className="absolute left-[-21px] top-1.5 h-2.5 w-2.5 rounded-full bg-primary" />
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-medium">{record.action}</p>
                           <StatusBadge status={record.status} />
@@ -695,7 +695,7 @@ function AgentWorkbench({
                 ) : (
                   <ul className="space-y-2">
                     {bench.artifacts.map((artifact) => (
-                      <li key={artifact.id} className="rounded-lg border p-3">
+                      <li key={artifact.id} className="rounded-xl border p-4">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-medium">{artifact.title}</p>
                           {artifact.kind && <Badge variant="secondary">{artifact.kind}</Badge>}
@@ -707,7 +707,7 @@ function AgentWorkbench({
                           )}
                         </div>
                         {expandedArtifact === artifact.id && artifact.summary && (
-                          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-xs leading-5 text-slate-700">{artifact.summary}</pre>
+                          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs leading-5 text-foreground">{artifact.summary}</pre>
                         )}
                       </li>
                     ))}
@@ -721,7 +721,7 @@ function AgentWorkbench({
                 ) : (
                   <ul className="space-y-2">
                     {bench.pending.map((item) => (
-                      <li key={item.id} className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+                      <li key={item.id} className="rounded-lg border border-warning-border bg-warning-subtle/60 p-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-medium">{item.title}</p>
                           {item.kind && <Badge variant="warning">{item.kind}</Badge>}
@@ -744,7 +744,7 @@ function AgentWorkbench({
                       <li key={run.id}>
                         <button
                           type="button"
-                          className="flex w-full flex-wrap items-center gap-2 rounded-lg border p-3 text-left transition-colors hover:bg-slate-50"
+                          className="flex w-full flex-wrap items-center gap-2 rounded-xl border p-4 text-left transition-colors hover:bg-muted"
                           onClick={() => onReplayRun(run.id)}
                         >
                           <span className="min-w-0 flex-1 truncate text-sm font-medium">{run.goal}</span>
@@ -767,7 +767,7 @@ function AgentWorkbench({
                     {bench.costBuckets.length > 0 && (
                       <div className="overflow-hidden rounded-lg border">
                         <table className="w-full text-sm">
-                          <thead><tr className="bg-slate-50 text-left text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">归集维度</th><th className="px-3 py-2 font-medium">成本</th><th className="px-3 py-2 font-medium">调用数</th></tr></thead>
+                          <thead><tr className="bg-muted text-left text-xs text-muted-foreground"><th className="px-3 py-2 font-medium">归集维度</th><th className="px-3 py-2 font-medium">成本</th><th className="px-3 py-2 font-medium">调用数</th></tr></thead>
                           <tbody>
                             {bench.costBuckets.map((bucket, i) => (
                               <tr key={`${bucket.label}-${i}`} className="border-t">
@@ -836,16 +836,16 @@ function normalizePipelines(rawIn: unknown): TeamPipeline[] {
 }
 
 const STEP_STATUS_STYLE: Record<string, { card: string; dot: string }> = {
-  completed: { card: 'border-emerald-200 bg-emerald-50/60', dot: 'bg-emerald-500' },
-  done: { card: 'border-emerald-200 bg-emerald-50/60', dot: 'bg-emerald-500' },
-  success: { card: 'border-emerald-200 bg-emerald-50/60', dot: 'bg-emerald-500' },
-  running: { card: 'border-blue-300 bg-blue-50 shadow-sm', dot: 'bg-blue-500 animate-pulse' },
-  awaiting_approval: { card: 'border-amber-300 bg-amber-50', dot: 'bg-amber-500' },
-  pending_approval: { card: 'border-amber-300 bg-amber-50', dot: 'bg-amber-500' },
-  failed: { card: 'border-red-200 bg-red-50/60', dot: 'bg-red-500' },
-  error: { card: 'border-red-200 bg-red-50/60', dot: 'bg-red-500' },
-  blocked: { card: 'border-red-200 bg-red-50/60', dot: 'bg-red-500' },
-  pending: { card: 'border-slate-200 bg-white', dot: 'bg-slate-300' },
+  completed: { card: 'border-success-border bg-success-subtle/60', dot: 'bg-success' },
+  done: { card: 'border-success-border bg-success-subtle/60', dot: 'bg-success' },
+  success: { card: 'border-success-border bg-success-subtle/60', dot: 'bg-success' },
+  running: { card: 'border-info-border bg-info-subtle shadow-sm', dot: 'bg-primary animate-pulse' },
+  awaiting_approval: { card: 'border-warning-border bg-warning-subtle', dot: 'bg-warning' },
+  pending_approval: { card: 'border-warning-border bg-warning-subtle', dot: 'bg-warning' },
+  failed: { card: 'border-danger-border bg-danger-subtle/60', dot: 'bg-destructive' },
+  error: { card: 'border-danger-border bg-danger-subtle/60', dot: 'bg-destructive' },
+  blocked: { card: 'border-danger-border bg-danger-subtle/60', dot: 'bg-destructive' },
+  pending: { card: 'border-border bg-white', dot: 'bg-muted-foreground/40' },
 };
 
 function PipelinesTab() {
@@ -885,9 +885,9 @@ function PipelinesTab() {
       ) : (
         <div className="space-y-4">
           {pipelines.map((pipeline) => (
-            <div key={pipeline.id} className="rounded-lg border p-4">
+            <div key={pipeline.id} className="rounded-xl border p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <GitBranch className="h-4 w-4 text-blue-700" />
+                <GitBranch className="h-4 w-4 text-accent-foreground" />
                 <p className="min-w-0 flex-1 truncate font-medium">{pipeline.title}</p>
                 <StatusBadge status={pipeline.status} />
                 {pipeline.createdAt && <span className="text-xs text-muted-foreground">{fmtTime(pipeline.createdAt)}</span>}
@@ -906,11 +906,11 @@ function PipelinesTab() {
                       <div key={step.id} className="flex shrink-0 items-center">
                         {index > 0 && (
                           <div className="flex w-10 shrink-0 items-center" aria-hidden>
-                            <span className={cn('h-0.5 flex-1', step.status === 'pending' ? 'bg-slate-200' : 'bg-blue-300')} />
-                            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                            <span className={cn('h-0.5 flex-1', step.status === 'pending' ? 'bg-muted' : 'bg-primary/40')} />
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                           </div>
                         )}
-                        <div className={cn('w-44 rounded-lg border p-3', style.card)}>
+                        <div className={cn('w-44 rounded-xl border p-4', style.card)}>
                           <div className="flex items-center gap-2">
                             <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', style.dot)} />
                             <p className="min-w-0 truncate text-sm font-semibold">{AGENT_LABELS[step.agent] ? `${step.agent} · ${AGENT_LABELS[step.agent]}` : step.agent}</p>
@@ -930,7 +930,7 @@ function PipelinesTab() {
               {expanded === pipeline.id && pipeline.steps.length > 0 && (
                 <div className="mt-3 space-y-2 border-t pt-3">
                   {pipeline.steps.map((step, index) => (
-                    <div key={step.id} className="rounded-md bg-slate-50 p-3 text-sm">
+                    <div key={step.id} className="rounded-md bg-muted p-3 text-sm">
                       <p className="font-medium">{index + 1}. {step.agent} — {step.action} <span className="ml-1"><StatusBadge status={step.status} /></span></p>
                       {step.input && <p className="mt-1 leading-6 text-muted-foreground">输入：{step.input}</p>}
                       {step.output && <p className="mt-1 leading-6 text-muted-foreground">产出：{step.output}</p>}
@@ -1034,8 +1034,8 @@ function layoutGraph(nodes: GraphNode[], edges: GraphEdge[]): { pos: Map<string,
 }
 
 const GRAPH_NODE_STYLE: Record<string, { fill: string; stroke: string; text: string }> = {
-  running: { fill: '#eff4ff', stroke: '#175cd3', text: '#175cd3' },
-  busy: { fill: '#eff4ff', stroke: '#175cd3', text: '#175cd3' },
+  running: { fill: '#EFECFE', stroke: '#6C5AF1', text: '#6C5AF1' },
+  busy: { fill: '#EFECFE', stroke: '#6C5AF1', text: '#6C5AF1' },
   completed: { fill: '#ecfdf3', stroke: '#027a48', text: '#027a48' },
   done: { fill: '#ecfdf3', stroke: '#027a48', text: '#027a48' },
   success: { fill: '#ecfdf3', stroke: '#027a48', text: '#027a48' },
@@ -1044,8 +1044,8 @@ const GRAPH_NODE_STYLE: Record<string, { fill: string; stroke: string; text: str
   failed: { fill: '#fef3f2', stroke: '#b42318', text: '#b42318' },
   error: { fill: '#fef3f2', stroke: '#b42318', text: '#b42318' },
   blocked: { fill: '#fef3f2', stroke: '#b42318', text: '#b42318' },
-  idle: { fill: '#ffffff', stroke: '#d0d5dd', text: '#667085' },
-  pending: { fill: '#ffffff', stroke: '#d0d5dd', text: '#667085' },
+  idle: { fill: '#ffffff', stroke: '#D9DBE6', text: '#5B5E75' },
+  pending: { fill: '#ffffff', stroke: '#D9DBE6', text: '#5B5E75' },
 };
 
 function GraphTab({ onOpenWorkbenchById }: { onOpenWorkbenchById: (agentId: string) => void }) {
@@ -1093,18 +1093,18 @@ function GraphTab({ onOpenWorkbenchById }: { onOpenWorkbenchById: (agentId: stri
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-blue-500" /> 运行中</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> 已完成</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> 待审批</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-red-500" /> 异常</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-slate-300" /> 空闲/待执行</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-primary" /> 运行中</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-success" /> 已完成</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-warning" /> 待审批</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-destructive" /> 异常</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/40" /> 空闲/待执行</span>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border bg-slate-50/50 p-2">
+          <div className="overflow-x-auto rounded-lg border bg-muted/50 p-2">
             <svg viewBox={`0 0 ${layout.width} ${layout.height}`} style={{ minWidth: Math.min(layout.width, 960) }} className="block w-full" role="img" aria-label="LangGraph 协作图">
               <defs>
                 <marker id="team-graph-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#98a2b3" />
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#8E90A6" />
                 </marker>
               </defs>
               {graph.edges.map((edge, i) => {
@@ -1124,13 +1124,13 @@ function GraphTab({ onOpenWorkbenchById }: { onOpenWorkbenchById: (agentId: stri
                     <path
                       d={`M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`}
                       fill="none"
-                      stroke={flowing ? '#175cd3' : '#d0d5dd'}
+                      stroke={flowing ? '#6C5AF1' : '#D9DBE6'}
                       strokeWidth={flowing ? 2.5 : 1.5}
                       markerEnd="url(#team-graph-arrow)"
                       className={flowing ? 'edge-flow' : ''}
                     />
                     {edge.label && (
-                      <text x={midX} y={midY - 4} textAnchor="middle" fill="#667085" fontSize="10">{edge.label.slice(0, 16)}</text>
+                      <text x={midX} y={midY - 4} textAnchor="middle" fill="#5B5E75" fontSize="10">{edge.label.slice(0, 16)}</text>
                     )}
                   </g>
                 );
@@ -1153,10 +1153,10 @@ function GraphTab({ onOpenWorkbenchById }: { onOpenWorkbenchById: (agentId: stri
                     <rect
                       x={p.x} y={p.y} width={NODE_W} height={NODE_H} rx={10}
                       fill={style.fill}
-                      stroke={isSelected ? '#175cd3' : style.stroke}
+                      stroke={isSelected ? '#6C5AF1' : style.stroke}
                       strokeWidth={isSelected ? 3 : 1.8}
                     />
-                    <text x={p.x + NODE_W / 2} y={p.y + 24} textAnchor="middle" fill="#101828" fontSize="12.5" fontWeight="700">
+                    <text x={p.x + NODE_W / 2} y={p.y + 24} textAnchor="middle" fill="#17182B" fontSize="12.5" fontWeight="700">
                       {node.label.slice(0, 18)}
                     </text>
                     <text x={p.x + NODE_W / 2} y={p.y + 43} textAnchor="middle" fill={style.text} fontSize="11">
@@ -1169,7 +1169,7 @@ function GraphTab({ onOpenWorkbenchById }: { onOpenWorkbenchById: (agentId: stri
           </div>
 
           {selected && (
-            <div className="rounded-lg border p-4">
+            <div className="rounded-xl border p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-semibold">{selected.label}</p>
                 <AgentStatusBadge status={selected.status} />
@@ -1439,7 +1439,7 @@ function ReplayTab({ initialRunId }: { initialRunId?: string }) {
             <EmptyState title="该运行暂无回放步骤" description="这次运行没有记录到可回放的步骤。可以换一次运行查看。" compact />
           ) : (
             <>
-              <div className="rounded-lg border p-4">
+              <div className="bx-card p-6">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button size="sm" onClick={togglePlay}>
                     {playing ? <Pause /> : <Play />} {playing ? '暂停' : cursor >= steps.length - 1 ? '重新播放' : '播放'}
@@ -1466,10 +1466,10 @@ function ReplayTab({ initialRunId }: { initialRunId?: string }) {
                   />
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-                  <div className="rounded-md bg-slate-50 px-2 py-2"><p className="text-sm font-semibold tabular-nums">{fmtDuration(cumulative.durationMs)}</p><p className="text-xs text-muted-foreground">累计耗时</p></div>
-                  <div className="rounded-md bg-slate-50 px-2 py-2"><p className="text-sm font-semibold tabular-nums">{fmtCost(cumulative.costCny, cumulative.costUsd)}</p><p className="text-xs text-muted-foreground">累计成本</p></div>
-                  <div className="rounded-md bg-slate-50 px-2 py-2"><p className="text-sm font-semibold tabular-nums">{cumulative.toolCalls}</p><p className="text-xs text-muted-foreground">工具调用</p></div>
-                  <div className="rounded-md bg-slate-50 px-2 py-2"><p className="truncate text-sm font-semibold">{current ? (AGENT_LABELS[current.agent] ? `${current.agent} · ${AGENT_LABELS[current.agent]}` : current.agent) : '—'}</p><p className="text-xs text-muted-foreground">当前 Agent</p></div>
+                  <div className="rounded-md bg-muted px-2 py-2"><p className="text-sm font-semibold tabular-nums">{fmtDuration(cumulative.durationMs)}</p><p className="text-xs text-muted-foreground">累计耗时</p></div>
+                  <div className="rounded-md bg-muted px-2 py-2"><p className="text-sm font-semibold tabular-nums">{fmtCost(cumulative.costCny, cumulative.costUsd)}</p><p className="text-xs text-muted-foreground">累计成本</p></div>
+                  <div className="rounded-md bg-muted px-2 py-2"><p className="text-sm font-semibold tabular-nums">{cumulative.toolCalls}</p><p className="text-xs text-muted-foreground">工具调用</p></div>
+                  <div className="rounded-md bg-muted px-2 py-2"><p className="truncate text-sm font-semibold">{current ? (AGENT_LABELS[current.agent] ? `${current.agent} · ${AGENT_LABELS[current.agent]}` : current.agent) : '—'}</p><p className="text-xs text-muted-foreground">当前 Agent</p></div>
                 </div>
               </div>
 
@@ -1481,11 +1481,11 @@ function ReplayTab({ initialRunId }: { initialRunId?: string }) {
                     <li key={step.id} className="relative">
                       <span className={cn(
                         'absolute left-[-27px] top-3 h-3 w-3 rounded-full border-2 border-white',
-                        state === 'done' ? 'bg-emerald-500' : state === 'current' ? 'bg-blue-500 animate-pulse' : 'bg-slate-300',
+                        state === 'done' ? 'bg-success' : state === 'current' ? 'bg-primary animate-pulse' : 'bg-muted-foreground/40',
                       )} />
                       <div className={cn(
-                        'rounded-lg border p-3 transition-colors',
-                        state === 'current' ? 'border-blue-300 bg-blue-50/70 shadow-sm' : state === 'done' ? 'bg-white' : 'bg-white opacity-70',
+                        'rounded-xl border p-4 transition-colors',
+                        state === 'current' ? 'border-info-border bg-info-subtle/70 shadow-sm' : state === 'done' ? 'bg-white' : 'bg-white opacity-70',
                       )}>
                         <button
                           type="button"
@@ -1517,11 +1517,11 @@ function ReplayTab({ initialRunId }: { initialRunId?: string }) {
                           <div className="mt-2 grid gap-2 lg:grid-cols-2">
                             <div>
                               <p className="mb-1 text-xs font-medium text-muted-foreground">输入</p>
-                              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-2.5 text-xs leading-5 text-slate-700">{step.input || '（未记录）'}</pre>
+                              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2.5 text-xs leading-5 text-foreground">{step.input || '（未记录）'}</pre>
                             </div>
                             <div>
                               <p className="mb-1 text-xs font-medium text-muted-foreground">输出</p>
-                              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-2.5 text-xs leading-5 text-slate-700">{step.output || '（未记录）'}</pre>
+                              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2.5 text-xs leading-5 text-foreground">{step.output || '（未记录）'}</pre>
                             </div>
                           </div>
                         )}
@@ -1611,12 +1611,14 @@ export default function TeamCenter({
   return (
     <PageShell
       title="知识库 · 办公能力"
+      kicker="KNOWLEDGE & OFFICE"
+      subtitle="辅助页：运营侧知识只读面与办公工具包。团队状态、审批、回放与协作图已并入 Agent 工作台，治理配置在管理后台。"
       description="辅助页：运营侧知识只读面与办公工具包。团队状态、审批、回放与协作图已并入 Agent 工作台，治理配置在管理后台。"
       breadcrumb={['运营端', '辅助', '知识库 · 办公能力']}
       workflow="查知识 → 用办公能力 → 复杂任务进 Agent 工作台"
     >
-      <div className="space-y-4">
-        <div role="tablist" aria-label="辅助页页签" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground">
+      <div className="space-y-8">
+        <div role="tablist" aria-label="辅助页页签" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border bg-card p-1 shadow-xs">
           {PRIMARY_TABS.map((item) => (
             <button
               key={item.key}
@@ -1625,8 +1627,8 @@ export default function TeamCenter({
               type="button"
               onClick={() => switchTab(item.key)}
               className={cn(
-                'inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium transition-all',
-                tab === item.key ? 'bg-background text-foreground shadow' : 'hover:text-foreground',
+                'inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-all',
+                tab === item.key ? 'gradient-primary font-semibold text-white shadow-sm' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {item.label}

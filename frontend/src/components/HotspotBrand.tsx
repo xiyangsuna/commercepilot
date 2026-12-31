@@ -76,11 +76,11 @@ function DeepHotspotPanel({ onSelection }: { onSelection: (keyword: string, mark
 
   if (!items.length && !note) return null;
   return (
-    <SectionCard title="命中解释与一键动作" description="每条热点标注为什么推给你；一键带入选品会记录带入事件，选题含小红书/抖音角度" className="mt-4">
+    <SectionCard title="命中解释与一键动作" description="每条热点标注为什么推给你；一键带入选品会记录带入事件，选题含小红书/抖音角度" className="mt-8">
       {note && <p className="mb-3 text-sm text-muted-foreground">{note}</p>}
       <div className="space-y-3">
         {items.map((item) => (
-          <div key={item.topic} className="rounded-lg border p-3">
+          <div key={item.topic} className="rounded-xl border p-4">
             <p className="text-sm font-medium">{item.topic} <span className="text-xs text-muted-foreground">热度 {Math.round(item.heat)} · 速度 {item.velocity.toFixed(2)}</span></p>
             <p className="mt-1 text-sm text-muted-foreground">为什么推给你：{item.explanation?.summary ?? '—'}</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -175,6 +175,8 @@ export default function HotspotBrand({
     <WorkshopShell chain="hotspot">
     <PageShell
       title="热点日报"
+      kicker="HOTSPOTS"
+      subtitle="以日报和可行动条目为中心：先看今天值得投入的信号，再一键进入选品或深度分析。敏感话题与重复条目已过滤。"
       description="以日报和可行动条目为中心：先看今天值得投入的信号，再一键进入选品或深度分析。敏感话题与重复条目已过滤。"
       breadcrumb={['市场洞察', '热点日报']}
       workflow="打开日报看可行动条目（0 步）→ 点“去选品”带入关键词（1 步）→ 在选品页算利润下结论"
@@ -206,7 +208,7 @@ export default function HotspotBrand({
               { label: '深挖最高优先级', instruction: `深挖当前最高优先级热点「${topHotspot?.topic ?? '暂无'}」：核实信号真实性、竞品格局与入场窗口，给出是否进入选品的建议。`, artifacts: ['review_report', 'selection_report'], title: '热点深挖' },
             ]}
           />
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="可行动热点" value={actionable.length} suffix="条" hint={`原始热点 ${hotspots.length} 条，已过滤敏感/重复`} tone="success" icon={<Flame />} />
             <MetricCard title="可直接选品" value={selectionReady.length} suffix="条" hint="相关性与速度达到行动阈值" tone="primary" icon={<Search />} />
             <MetricCard title="需深度分析" value={analysisReady.length} suffix="条" hint="信号值得核实后再投入" icon={<Target />} />
@@ -216,14 +218,14 @@ export default function HotspotBrand({
           <SectionCard
             title={`今日简报 · ${fmtDate(new Date().toISOString())}`}
             description="结构化日报摘要，不直接堆叠原始新闻列表"
-            className="mt-4"
+            className="mt-8"
             extra={topHotspot && <Button onClick={() => onSelection(topHotspot.topic, market)}><Search /> 处理最高优先级热点</Button>}
           >
             {topHotspot ? (
-              <div className="grid gap-4 lg:grid-cols-3">
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 lg:col-span-2">
-                  <p className="text-sm font-semibold text-blue-900">最高优先级：{topHotspot.topic}</p>
-                  <p className="mt-2 text-sm leading-6 text-blue-800">
+              <div className="grid gap-5 lg:grid-cols-3">
+                <div className="rounded-lg border border-info-border bg-info-subtle p-4 lg:col-span-2">
+                  <p className="text-sm font-semibold text-accent-foreground">最高优先级：{topHotspot.topic}</p>
+                  <p className="mt-2 text-sm leading-6 text-accent-foreground">
                     {hotspotAction(topHotspot).reason} 热度 {Math.round(topHotspot.heat)}，速度 {topHotspot.velocity.toFixed(2)}，商业相关性 {hotspotRelevance(topHotspot)}，证据来源 {topHotspot.source_count} 个。
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -231,7 +233,7 @@ export default function HotspotBrand({
                     <Button size="sm" variant="outline" onClick={() => onAnalysis(`${topHotspot.topic} 是否值得进入选品？`)}>深度分析</Button>
                   </div>
                 </div>
-                <div className="rounded-lg border p-4">
+                <div className="bx-card p-6">
                   <p className="text-sm font-semibold">今日行动分布</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Badge variant="success">进入选品 {selectionReady.length}</Badge>

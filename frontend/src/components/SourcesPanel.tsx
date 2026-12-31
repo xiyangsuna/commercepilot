@@ -157,7 +157,7 @@ export default function SourcesPanel() {
         <span>
           <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{row.original.name}</span><ProvenanceBadge item={row.original} /></span>
           <span className="mt-1 block text-xs leading-5 text-muted-foreground">{row.original.detail || '—'}</span>
-          {UNLOCK_HINT[row.original.id] && <span className="mt-1 block text-xs leading-5 text-amber-700">{UNLOCK_HINT[row.original.id]}</span>}
+          {UNLOCK_HINT[row.original.id] && <span className="mt-1 block text-xs leading-5 text-warning-foreground-deep">{UNLOCK_HINT[row.original.id]}</span>}
         </span>
       ),
     },
@@ -171,7 +171,7 @@ export default function SourcesPanel() {
       id: 'latency', accessorFn: (row) => row.last_latency_ms ?? null, header: '最近延迟', size: 100,
       cell: ({ row }) => row.original.last_latency_ms == null
         ? <span className="text-muted-foreground">暂无探活样本</span>
-        : <span className={row.original.last_latency_ms > 3000 ? 'text-amber-700' : undefined}>{Math.round(row.original.last_latency_ms)}ms</span>,
+        : <span className={row.original.last_latency_ms > 3000 ? 'text-warning-foreground-deep' : undefined}>{Math.round(row.original.last_latency_ms)}ms</span>,
     },
     {
       id: 'last_error', accessorFn: (row) => row.last_error ?? '', header: '最近错误', size: 200,
@@ -192,6 +192,8 @@ export default function SourcesPanel() {
   return (
     <PageShell
       title="数据源与连接器"
+      kicker="SOURCES"
+      subtitle="治理真实数据入口与通知通道：公开源健康、商品源密钥、手动导入、钉钉/飞书连接器与国内 MCP 状态。"
       description="治理真实数据入口与通知通道：公开源健康、商品源密钥、手动导入、钉钉/飞书连接器与国内 MCP 状态。"
       breadcrumb={['CommercePilot', '系统治理', '数据源与连接器']}
       workflow="查看健康状态（0 步）→ 刷新异常源或补密钥（1 步）→ 回到选品/热点验证真实数据"
@@ -199,7 +201,7 @@ export default function SourcesPanel() {
     >
       {loading ? <LoadingState label="正在加载数据源…" variant="table" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="已连接真实源" value={connected.length} hint={`共 ${items.length} 个数据源`} tone="success" />
             <MetricCard title="待配置密钥数据源" value={needsKey.length} hint="商品真实结论依赖补齐密钥" tone={needsKey.length ? 'warning' : 'success'} />
             <MetricCard title="失败数据源" value={failed.length} hint="失败源不会静默回退为样本结论" tone={failed.length ? 'danger' : 'success'} />
@@ -212,13 +214,13 @@ export default function SourcesPanel() {
             <AlertDescription>Shopme 等商品搜索会把关键词发送到第三方服务；B 层用户授权适配器默认关闭，只做导入兼容，不绕登录墙、不破解验证码、不使用假账号。密钥只写入后端环境变量，页面不回显。</AlertDescription>
           </Alert>
 
-          <SectionCard title="数据源健康矩阵" description="每源状态 / 最近条数 / 最近延迟一览（真实探活口径，无探活样本诚实标注）；下方表格支持筛选、排序与批量刷新" className="mt-4">
+          <SectionCard title="数据源健康矩阵" description="每源状态 / 最近条数 / 最近延迟一览（真实探活口径，无探活样本诚实标注）；下方表格支持筛选、排序与批量刷新" className="mt-8">
             <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="数据源健康矩阵">
               {items.map((source) => {
                 const health = healthOf(source);
-                const dot = health === 'connected' || health === 'ok' ? 'bg-emerald-500'
-                  : health === 'failed' ? 'bg-red-500'
-                    : health === 'needs_key' || health === 'not_configured' ? 'bg-amber-500' : 'bg-muted-foreground/50';
+                const dot = health === 'connected' || health === 'ok' ? 'bg-success'
+                  : health === 'failed' ? 'bg-destructive'
+                    : health === 'needs_key' || health === 'not_configured' ? 'bg-warning' : 'bg-muted-foreground/50';
                 return (
                   <div key={source.id} className="rounded-lg border px-3 py-2 text-sm">
                     <p className="flex items-center gap-1.5 font-medium">
@@ -231,7 +233,7 @@ export default function SourcesPanel() {
                       {source.last_latency_ms != null ? ` · 延迟 ${Math.round(source.last_latency_ms)}ms` : ' · 暂无探活样本'}
                       {source.truth_tier_label ? ` · ${source.truth_tier_label}` : ''}
                     </p>
-                    {source.last_error && <p className="mt-0.5 truncate text-xs text-red-700/80" title={source.last_error}>{source.last_error}</p>}
+                    {source.last_error && <p className="mt-0.5 truncate text-xs text-danger-foreground-deep" title={source.last_error}>{source.last_error}</p>}
                   </div>
                 );
               })}
@@ -272,7 +274,7 @@ export default function SourcesPanel() {
             ) : items.length ? <EmptyState title="没有符合筛选条件的数据源" description="试试放宽健康状态或层级筛选。" action={{ label: '清除筛选', onClick: () => { setHealthFilter('all'); setTierFilter('all'); } }} /> : <EmptyState title="暂无数据源" description="当前没有可展示的数据源，刷新后重试。" action={{ label: '全量刷新', onClick: () => void refreshAll() }} />}
           </SectionCard>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
+          <div className="mt-8 grid gap-5 xl:grid-cols-3">
             <SectionCard title="手动导入数据" description="C 层导入：JSON 数组，适合供应商报价、平台导出或人工整理热点">
               <div className="space-y-4">
                 <FormField label="来源名称" error={importErrors.name}>
@@ -282,7 +284,7 @@ export default function SourcesPanel() {
                   <Textarea value={jsonText} rows={8} className="font-mono text-xs" onChange={(event) => setJsonText(event.target.value)} />
                 </FormField>
                 <Button className="w-full" disabled={importing} onClick={() => void importRecords()}><Import /> 导入数据</Button>
-                {importResult && <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{importResult}</p>}
+                {importResult && <p className="rounded-md border border-success-border bg-success-subtle p-3 text-sm text-success">{importResult}</p>}
               </div>
             </SectionCard>
             <div className="xl:col-span-2">

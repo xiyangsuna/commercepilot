@@ -130,7 +130,7 @@ export function QualityCard({ quality }: { quality: QualityScore }) {
   return (
     <div className="space-y-3">
       <div className="flex items-baseline gap-3">
-        <span className="text-3xl font-semibold">{quality.overall}</span>
+        <span className="tnum text-kpi font-extrabold">{quality.overall}</span>
         <span className="text-sm text-muted-foreground">综合分{quality.method ? `（${quality.method}）` : ''}</span>
       </div>
       {dims.map((dim) => (

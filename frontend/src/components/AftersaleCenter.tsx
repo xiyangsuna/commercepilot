@@ -250,6 +250,7 @@ export default function AftersaleCenter({ onTransferToSupport }: {
         <span aria-hidden>/</span>
         <span className="font-medium text-foreground">售后工单</span>
       </nav>
+      <p className="bx-kicker mb-2">AFTERSALE</p>
       <PageHeader
         title="售后工单"
         total={views.all}

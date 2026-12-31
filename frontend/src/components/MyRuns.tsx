@@ -70,6 +70,8 @@ export default function MyRuns({ onGoToday, onOpenRun }: {
   return (
     <PageShell
       title="我的运行"
+      kicker="MY RUNS"
+      subtitle="统一运行列表：回看你发起的任务运行，点击进入运行现场查看计划、证据与回执；待处理事项在「待我处理」集中处理。"
       description="统一运行列表：回看你发起的任务运行，点击进入运行现场查看计划、证据与回执；待处理事项在「待我处理」集中处理。"
       breadcrumb={['Agent', '我的运行']}
       workflow="筛选运行 → 进入运行现场 → 查看证据与结果"
@@ -83,11 +85,11 @@ export default function MyRuns({ onGoToday, onOpenRun }: {
         </AlertDescription>
       </Alert>
 
-      <SectionCard title="统一运行列表" description="与工作台、成果中心共用同一运行口径" className="mt-4">
+      <SectionCard title="统一运行列表" description="与工作台、成果中心共用同一运行口径" className="mt-8">
         <RunList onOpenRun={onOpenRun} />
       </SectionCard>
 
-      <SectionCard title="历史选品结论" description="按关键词查询历史选品/分析结论的实际回填状态（命中口径与经营复盘一致：go 且回填实际毛利为正）" className="mt-4">
+      <SectionCard title="历史选品结论" description="按关键词查询历史选品/分析结论的实际回填状态（命中口径与经营复盘一致：go 且回填实际毛利为正）" className="mt-8">
         <div className="flex flex-wrap gap-2">
           <Input className="w-[260px]" value={keyword} placeholder="关键词，如 宠物喂食器" onChange={(event) => setKeyword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void queryHistory(); }} aria-label="历史结论关键词" />
           <Button disabled={historyLoading} onClick={() => void queryHistory()}><Search /> {historyLoading ? '查询中…' : '查询历史结论'}</Button>

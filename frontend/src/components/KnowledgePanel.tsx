@@ -79,12 +79,14 @@ export default function KnowledgePanel() {
   return (
     <PageShell
       title="知识库"
+      kicker="KNOWLEDGE"
+      subtitle="Agent 的 playbook 经验记忆：选品、定价、Listing、客服、广告、合规、物流与复购方法沉淀，供分析与客服引用。本页只读检索；导入与沉淀审批在管理后台知识库管理。"
       description="Agent 的 playbook 经验记忆：选品、定价、Listing、客服、广告、合规、物流与复购方法沉淀，供分析与客服引用。本页只读检索；导入与沉淀审批在管理后台知识库管理。"
       breadcrumb={['Agent 团队中心', '知识库']}
       workflow="搜索场景经验（1 步）→ 查看步骤详情 → 分析与客服自动引用"
       extra={<Button variant="outline" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新知识库</Button>}
     >
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-5 xl:grid-cols-3">
         <SectionCard title="Playbook 列表" description={`共 ${total} 条经验；支持场景、市场与关键词筛选`} className="xl:col-span-2">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <Input placeholder="搜索经验关键词…" value={q} onChange={(event) => setQ(event.target.value)} className="w-full max-w-[240px]" />
@@ -142,7 +144,7 @@ export default function KnowledgePanel() {
 
         <SectionCard title="知识治理说明" description="本页只读检索；写动作在管理后台">
           <div className="space-y-4 text-sm leading-6">
-            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-blue-800">
+            <div className="rounded-lg border border-info-border bg-info-subtle p-3 text-accent-foreground">
               <p className="flex items-center gap-2 font-medium"><ShieldCheck className="h-4 w-4" /> 导入与沉淀审批在管理后台</p>
               <p className="mt-1">经验导入、复盘结论沉淀审批属于知识治理，在管理后台「知识库管理」完成；运营端只检索查看，分析与客服会自动引用已沉淀条目。</p>
             </div>

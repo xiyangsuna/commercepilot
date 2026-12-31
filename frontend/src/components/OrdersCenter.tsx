@@ -435,6 +435,7 @@ export default function OrdersCenter() {
         #ra-print-area { position: absolute; inset: 0; padding: 16px; }
       }`}</style>
 
+      <p className="bx-kicker mb-2">ORDERS</p>
       <PageHeader
         title="订单管理"
         total={totalAll}
@@ -899,7 +900,7 @@ export default function OrdersCenter() {
                 {shipResults.map((r) => (
                   <p key={r.order_id} className="flex items-center gap-2 text-sm">
                     {r.ok
-                      ? <Check className="h-4 w-4 text-emerald-600" />
+                      ? <Check className="h-4 w-4 text-success" />
                       : <AlertTriangle className="h-4 w-4 text-destructive" />}
                     <span>{r.order_no || `#${r.order_id}`}</span>
                     <span className="text-muted-foreground">
@@ -967,7 +968,7 @@ export default function OrdersCenter() {
                 </div>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+              <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
                 <div className="space-y-4">
                   <SectionCard title="行项目">
                     <Table>
@@ -1103,7 +1104,7 @@ export default function OrdersCenter() {
                   {detail.operation_log.map((e, i) => (
                     <div key={`${e.type}-${i}`} className="relative flex gap-3 pb-4">
                       <div className="flex flex-col items-center">
-                        <span className={`mt-1 h-2.5 w-2.5 rounded-full ${e.internal ? 'bg-amber-500' : 'bg-primary'}`} />
+                        <span className={`mt-1 h-2.5 w-2.5 rounded-full ${e.internal ? 'bg-warning' : 'bg-primary'}`} />
                         {i < detail.operation_log.length - 1 && <span className="w-px flex-1 bg-border" />}
                       </div>
                       <div className="min-w-0 flex-1">

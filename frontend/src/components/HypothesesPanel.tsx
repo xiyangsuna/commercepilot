@@ -126,7 +126,7 @@ export default function HypothesesPanel() {
       cell: ({ row }) => (
         <div className="space-y-1">
           <Badge variant={STATUS_VARIANT[row.original.status] ?? 'muted'}>{row.original.status_label}</Badge>
-          {row.original.overdue && <p className="text-xs text-red-600">已过验证期限</p>}
+          {row.original.overdue && <p className="text-xs text-danger-foreground-deep">已过验证期限</p>}
         </div>
       ),
     },
@@ -146,12 +146,12 @@ export default function HypothesesPanel() {
             {h.verification && (
               <div className="mt-1 space-y-0.5 text-xs">
                 {h.verification.checks.map((ch) => (
-                  <p key={ch.metric} className={ch.passed ? 'text-emerald-700' : 'text-red-600'}>
+                  <p key={ch.metric} className={ch.passed ? 'text-success' : 'text-danger-foreground-deep'}>
                     {ch.passed ? '✓' : '✗'} {ch.metric}：实际 {ch.metric === '毛利率' ? pct(ch.actual) : ch.actual} / 预期 {ch.metric === '毛利率' ? pct(ch.expected) : ch.expected}（{ch.rule}）
                   </p>
                 ))}
                 {h.verification.missing.map((m) => (
-                  <p key={m} className="text-amber-700">数据不足：{m}</p>
+                  <p key={m} className="text-warning-foreground-deep">数据不足：{m}</p>
                 ))}
                 {h.verification.actuals && (
                   <p className="text-muted-foreground">对账口径：{h.verification.actuals.basis}{h.verification.actuals.margin_basis ? `；${h.verification.actuals.margin_basis}` : ''}</p>
@@ -227,7 +227,7 @@ export default function HypothesesPanel() {
           <ErrorState text={error} onRetry={() => void load()} />
         ) : (
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard title="待验证" value={data?.summary.pending ?? 0} icon={<HelpCircle />} />
               <MetricCard title="已验证成立" value={data?.summary.verified_true ?? 0} icon={<BadgeCheck />} tone="success" />
               <MetricCard title="已验证不成立" value={data?.summary.verified_false ?? 0} icon={<BadgeX />} tone={(data?.summary.verified_false ?? 0) > 0 ? 'danger' : 'default'} />

@@ -538,6 +538,8 @@ export default function SelectionLab({
     <WorkshopShell chain="selection">
     <PageShell
       title="选品决策"
+      kicker="SELECTION"
+      subtitle="一屏完成查竞品、算利润、下结论。真实商品源未接通时，页面会明确提示，并允许用供应商报价手工测算。"
       description="一屏完成查竞品、算利润、下结论。真实商品源未接通时，页面会明确提示，并允许用供应商报价手工测算。"
       breadcrumb={['商品中心', '选品决策']}
       workflow="输入关键词查竞品（1 步）→ 点候选测算（1 步）→ 调利润参数即时出结论 → 送入上架物料（1 步）"
@@ -588,7 +590,7 @@ export default function SelectionLab({
           <Button variant="ghost" onClick={() => setShowWeights((value) => !value)}>{showWeights ? '收起权重' : '评分权重'}</Button>
         </div>
         {showWeights && (
-          <div className="mt-4 grid gap-4 border-t pt-4 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="mt-8 grid gap-5 border-t pt-4 sm:grid-cols-2 lg:grid-cols-6">
             {(Object.keys(SCORE_LABELS) as (keyof Scores)[]).map((key) => (
               <FormField key={key} label={`${SCORE_LABELS[key]} ${Math.round(weights[key] * 100)}%`}>
                 <Slider min={0} max={0.5} step={0.05} value={[weights[key]]} onValueChange={([value]) => setWeights((current) => ({ ...current, [key]: value }))} />
@@ -646,7 +648,7 @@ export default function SelectionLab({
       )}
 
       {candidates.length > 0 && (
-        <SectionCard title="成本口径（只读）" description="当前候选集的成本来源分布；成本配置在管理后台维护，本页只指示口径对结论可信度的影响" className="mt-4">
+        <SectionCard title="成本口径（只读）" description="当前候选集的成本来源分布；成本配置在管理后台维护，本页只指示口径对结论可信度的影响" className="mt-8">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">候选集成本来源：</span>
             {costBasisStats.map((stat) => (
@@ -654,7 +656,7 @@ export default function SelectionLab({
             ))}
           </div>
           {selected && selectedCostMeta && (
-            <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3">
+            <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4">
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-medium">当前选中候选成本来源</span>
@@ -672,7 +674,7 @@ export default function SelectionLab({
         </SectionCard>
       )}
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-5">
+      <div className="mt-8 grid gap-5 xl:grid-cols-5">
         <SectionCard title="竞品候选" description="支持筛选、排序、分页、勾选对比与行展开五维解释" className="xl:col-span-3">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <Select value={verdictFilter} onValueChange={setVerdictFilter}>
@@ -708,9 +710,9 @@ export default function SelectionLab({
               pageSize={8}
               totalLabel="条候选"
               onRowClick={(row) => setSelectedId(row.id)}
-              rowClassName={(row) => row.id === selected?.id ? 'bg-blue-50/70' : undefined}
+              rowClassName={(row) => row.id === selected?.id ? 'bg-info-subtle/70' : undefined}
               renderExpanded={(record) => (
-                <div className="grid gap-4 lg:grid-cols-5">
+                <div className="grid gap-5 lg:grid-cols-5">
                   <div className="lg:col-span-2"><RadarView c={record} height={220} /></div>
                   <div className="space-y-3 lg:col-span-3">
                     <DescriptionList items={[
@@ -803,11 +805,11 @@ export default function SelectionLab({
                       <p className="mb-2 text-sm font-medium">竞品价格带</p>
                       <ResponsiveContainer width="100%" height={150}>
                         <BarChart data={priceBandData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                          <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
-                          <XAxis dataKey="name" tick={{ fill: '#667085', fontSize: 11 }} />
-                          <YAxis tick={{ fill: '#667085', fontSize: 11 }} />
+                          <CartesianGrid stroke="#E7E8F0" strokeDasharray="3 3" />
+                          <XAxis dataKey="name" tick={{ fill: '#5B5E75', fontSize: 11 }} />
+                          <YAxis tick={{ fill: '#5B5E75', fontSize: 11 }} />
                           <ChartTooltip formatter={(value) => money(Number(value))} />
-                          <Bar dataKey="value" name="价格" fill="#175cd3" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="value" name="价格" fill="#6C5AF1" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -834,17 +836,17 @@ export default function SelectionLab({
                     <Alert variant="destructive"><TriangleAlert className="h-4 w-4" /><AlertTitle>利润测算失败</AlertTitle><AlertDescription>{profitError}</AlertDescription></Alert>
                   ) : (
                     <div className="grid grid-cols-3 gap-3">
-                      <div className="rounded-lg border p-3">
+                      <div className="rounded-xl border p-4">
                         <p className="text-xs text-muted-foreground">单件利润</p>
-                        <p className={(profit?.unit_profit ?? 0) > 0 ? 'mt-1 text-xl font-semibold tabular-nums text-emerald-600' : 'mt-1 text-xl font-semibold tabular-nums text-red-600'}>{profitLoading ? '…' : money(profit?.unit_profit)}</p>
+                        <p className={(profit?.unit_profit ?? 0) > 0 ? 'tnum mt-2 text-kpi font-extrabold text-success' : 'tnum mt-2 text-kpi font-extrabold text-danger-foreground-deep'}>{profitLoading ? '…' : money(profit?.unit_profit)}</p>
                       </div>
-                      <div className="rounded-lg border p-3">
+                      <div className="rounded-xl border p-4">
                         <p className="text-xs text-muted-foreground">毛利率</p>
-                        <p className="mt-1 text-xl font-semibold tabular-nums">{profitLoading ? '…' : percent(profit?.margin_rate)}</p>
+                        <p className="tnum mt-2 text-kpi font-extrabold">{profitLoading ? '…' : percent(profit?.margin_rate)}</p>
                       </div>
-                      <div className="rounded-lg border p-3">
+                      <div className="rounded-xl border p-4">
                         <p className="text-xs text-muted-foreground">回本单量</p>
-                        <p className="mt-1 text-xl font-semibold tabular-nums">{profitLoading ? '…' : `${profit?.breakeven_units ?? 0} 单`}</p>
+                        <p className="tnum mt-2 text-kpi font-extrabold">{profitLoading ? '…' : `${profit?.breakeven_units ?? 0} 单`}</p>
                       </div>
                     </div>
                   )}
@@ -907,7 +909,7 @@ export default function SelectionLab({
       <SectionCard
         title="深度选品"
         description="价格分布与空白带、多关键词对比、结论敏感度翻转点、历史结论联动。样本不足时明示拒绝，不回退模拟数据。"
-        className="mt-4"
+        className="mt-8"
       >
         <div className="grid gap-6 xl:grid-cols-2">
           <div>
@@ -937,13 +939,13 @@ export default function SelectionLab({
               <div className="space-y-3">
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={distribution.buckets.map((bucket) => ({ name: `¥${bucket.low}`, count: bucket.count, share: bucket.share, kind: bucket.kind, label: bucket.label, shops: bucket.shop_count }))} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                    <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
-                    <XAxis dataKey="name" tick={{ fill: '#667085', fontSize: 11 }} />
-                    <YAxis tick={{ fill: '#667085', fontSize: 11 }} allowDecimals={false} />
+                    <CartesianGrid stroke="#E7E8F0" strokeDasharray="3 3" />
+                    <XAxis dataKey="name" tick={{ fill: '#5B5E75', fontSize: 11 }} />
+                    <YAxis tick={{ fill: '#5B5E75', fontSize: 11 }} allowDecimals={false} />
                     <ChartTooltip formatter={(value, _name, item) => [`${value} 条（占比 ${percent((item?.payload as { share?: number })?.share)}，店铺 ${(item?.payload as { shops?: number })?.shops ?? 0} 家）`, (item?.payload as { label?: string })?.label ?? '样本']} />
                     <Bar dataKey="count" name="样本数" radius={[4, 4, 0, 0]}>
                       {distribution.buckets.map((bucket) => (
-                        <Cell key={bucket.index} fill={bucket.kind === 'blank' ? '#d0d5dd' : bucket.kind === 'sparse' ? '#f79009' : '#175cd3'} />
+                        <Cell key={bucket.index} fill={bucket.kind === 'blank' ? '#D9DBE6' : bucket.kind === 'sparse' ? '#f79009' : '#6C5AF1'} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -987,17 +989,17 @@ export default function SelectionLab({
             ) : (
               <div className="space-y-3">
                 <div className="grid grid-cols-3 gap-3">
-                  <div className="rounded-lg border p-3">
+                  <div className="rounded-xl border p-4">
                     <p className="text-xs text-muted-foreground">退货率翻转点</p>
                     <p className="mt-1 text-lg font-semibold tabular-nums">{sensitivity.scans?.return_rate.flip ? percent(sensitivity.scans.return_rate.flip.value) : '60% 内未翻转'}</p>
                     <p className="text-xs text-muted-foreground">保 go 上限 {percent(sensitivity.thresholds?.return_rate_max_for_go)} · 盈亏平衡 {percent(sensitivity.thresholds?.return_rate_breakeven)}</p>
                   </div>
-                  <div className="rounded-lg border p-3">
+                  <div className="rounded-xl border p-4">
                     <p className="text-xs text-muted-foreground">售价下限（保 go）</p>
                     <p className="mt-1 text-lg font-semibold tabular-nums">{money(sensitivity.thresholds?.price_floor_for_go)}</p>
                     <p className="text-xs text-muted-foreground">翻转价 {sensitivity.scans?.price.flip ? money(sensitivity.scans.price.flip.value) : '扫描内未翻转'}</p>
                   </div>
-                  <div className="rounded-lg border p-3">
+                  <div className="rounded-xl border p-4">
                     <p className="text-xs text-muted-foreground">拿货价上限（保 go）</p>
                     <p className="mt-1 text-lg font-semibold tabular-nums">{money(sensitivity.thresholds?.cost_ceiling_for_go)}</p>
                     <p className="text-xs text-muted-foreground">翻转价 {sensitivity.scans?.cost.flip ? money(sensitivity.scans.cost.flip.value) : '扫描内未翻转'}</p>
@@ -1006,11 +1008,11 @@ export default function SelectionLab({
                 {sensitivity.scans && (
                   <ResponsiveContainer width="100%" height={160}>
                     <LineChart data={sensitivity.scans.return_rate.points.map((point) => ({ rr: Math.round(point.value * 100), margin: Math.round(point.margin_rate * 1000) / 10 }))} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                      <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
-                      <XAxis dataKey="rr" tick={{ fill: '#667085', fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
-                      <YAxis tick={{ fill: '#667085', fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
+                      <CartesianGrid stroke="#E7E8F0" strokeDasharray="3 3" />
+                      <XAxis dataKey="rr" tick={{ fill: '#5B5E75', fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
+                      <YAxis tick={{ fill: '#5B5E75', fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
                       <ChartTooltip formatter={(value) => [`${value}%`, '毛利率']} labelFormatter={(value) => `退货率 ${value}%`} />
-                      <Line type="monotone" dataKey="margin" name="毛利率" stroke="#175cd3" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="margin" name="毛利率" stroke="#6C5AF1" strokeWidth={2} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 )}

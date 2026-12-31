@@ -205,7 +205,7 @@ export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: stri
   }, [load]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {!domainFilter && unifiedTotal > 0 && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="按来源筛选统一队列">
           <span className="mr-1 text-[13px] text-muted-foreground">队列来源</span>
@@ -224,7 +224,7 @@ export default function ApprovalsQueue({ onOpenRun }: { onOpenRun?: (runId: stri
         </div>
       )}
       {domainFilter && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm" role="status">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-info-border bg-info-subtle p-4 text-sm" role="status">
           <Badge variant="info">域过滤：{domainFilter}</Badge>
           <span className="text-muted-foreground">仅显示该业务域的统一待批（等待补充 {visibleWaitingInput.length} · 待批准 {visibleApprovals.length}）；历史待批准区不受过滤影响。</span>
           <Button size="sm" variant="ghost" onClick={() => openRouteDeepLink('agent-approvals')}>清除过滤，看全部</Button>

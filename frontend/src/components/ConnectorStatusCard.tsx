@@ -61,8 +61,8 @@ export default function ConnectorStatusCard({ refreshKey = 0 }: { refreshKey?: n
       extra={<Button variant="outline" size="sm" disabled={loading} onClick={() => void load()}><RefreshCw /> 刷新</Button>}
     >
       {loading ? <LoadingState label="正在加载连接器状态…" variant="list" /> : error ? <ErrorState text={error} onRetry={() => void load()} /> : !status ? <EmptyState title="暂无连接器状态" description="当前没有可展示的连接器状态，刷新后重试。" action={{ label: '刷新', onClick: () => void load() }} /> : (
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-6">
+          <div className="grid gap-5 sm:grid-cols-3">
             <MetricCard title="已配置连接器" value={`${status.configured_count}/${status.total}`} hint="未配置项会明示缺失配置" tone={status.configured_count ? 'success' : 'warning'} />
             <MetricCard title="连接器待审批" value={status.pending_approvals} hint="审批卡回调待处理数量" tone={status.pending_approvals ? 'warning' : 'success'} />
             <MetricCard title="URL 审批" value={status.url_approval_enabled ? '已启用' : '未启用'} hint="签名 URL 审批通道" />

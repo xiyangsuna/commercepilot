@@ -459,7 +459,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
         </Alert>
       )}
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid gap-5 sm:grid-cols-2">
         <FormField label="产品名称" error={formErrors.productName}>
           <Input value={productName} placeholder="如 座椅缝隙收纳盒" onChange={(event) => setProductName(event.target.value)} />
         </FormField>
@@ -499,7 +499,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
         <Button variant="outline" size="sm" className="mt-2" onClick={() => setSpecs([...specs, { key: '', value: '' }])}>添加规格</Button>
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid gap-5 sm:grid-cols-2">
         <FormField label="使用场景（每行一个）">
           <Textarea rows={3} value={scenarios} placeholder={'主驾座椅缝隙\n副驾收纳手机钥匙'} onChange={(event) => setScenarios(event.target.value)} />
         </FormField>
@@ -511,7 +511,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
         </FormField>
       </div>
 
-      <div className="mt-4 rounded-lg border p-3">
+      <div className="mt-4 rounded-xl border p-4">
         <p className="text-sm font-medium">类目属性</p>
         <p className="mt-1 text-xs text-muted-foreground">按类目填写属性（如 适用车型/安装方式），随物料草稿保存并预填到商品编辑。</p>
         <div className="mt-2 space-y-2">
@@ -526,7 +526,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
         <Button variant="outline" size="sm" className="mt-2" onClick={() => setAttributes([...attributes, { key: '', value: '' }])}>添加属性</Button>
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+      <div className="mt-4 grid gap-5 sm:grid-cols-3">
         <FormField label="运费方式">
           <Select value={freightMode} onValueChange={setFreightMode}>
             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -548,7 +548,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
         </FormField>
       </div>
 
-      <div className="mt-4 rounded-lg border p-3">
+      <div className="mt-4 rounded-xl border p-4">
         <p className="text-sm font-medium">渠道发布状态</p>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           {PLATFORMS.slice(0, 6).map((item) => (
@@ -642,21 +642,21 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
               <Badge variant="outline">运费发货 · {FREIGHT_MODES.find((f) => f.value === freightMode)?.label} / {SHIP_WITHIN.find((s) => s.value === shipWithin)?.label}</Badge>
             </div>
             {prefilledAt && (
-              <p className="mt-2 text-sm text-emerald-700">已预填（{new Date(prefilledAt).toLocaleString('zh-CN', { hour12: false })}），请到商品中心核对保存；修改文案后可再次预填覆盖。</p>
+              <p className="mt-2 text-sm text-success">已预填（{new Date(prefilledAt).toLocaleString('zh-CN', { hour12: false })}），请到商品中心核对保存；修改文案后可再次预填覆盖。</p>
             )}
           </div>
 
-          <div className="rounded-lg border p-3">
+          <div className="rounded-xl border p-4">
             <p className="mb-2 flex items-center gap-2 text-sm font-medium"><Layers className="h-4 w-4" /> 物料版本对比</p>
             {material.versions?.length ? (
               <>
                 <div className="flex flex-wrap gap-2">
                   {material.versions.map((version) => (
-                    <Button key={version.angle} size="sm"
-                      variant={activeAngle === version.angle ? 'default' : 'outline'}
+                    <button key={version.angle} type="button"
+                      className={activeAngle === version.angle ? 'bx-capsule-active' : 'bx-capsule'}
                       onClick={() => applyVersion(version)}>
                       {version.angle_label} · 综合分 {version.quality_score?.overall ?? '-'}
-                    </Button>
+                    </button>
                   ))}
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">
@@ -675,7 +675,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
                     </thead>
                     <tbody>
                       {material.versions.map((version) => (
-                        <tr key={version.angle} className={activeAngle === version.angle ? 'bg-blue-50/70' : undefined}>
+                        <tr key={version.angle} className={activeAngle === version.angle ? 'bg-info-subtle/70' : undefined}>
                           <td className="py-1.5 pr-3 font-medium">{version.angle_label}{activeAngle === version.angle ? '（当前）' : ''}</td>
                           <td className="py-1.5 pr-3">{version.title_cn || '—'}</td>
                           <td className="py-1.5 pr-3">{version.quality_score?.overall ?? '—'}</td>
@@ -702,7 +702,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
           </div>
 
           {deepView?.quality && (
-            <div className="rounded-lg border p-3">
+            <div className="rounded-xl border p-4">
               <p className="mb-2 flex items-center gap-2 text-sm font-medium"><Gauge className="h-4 w-4" /> 质量评分{deepView.evaluated ? '（按当前编辑内容评估，未保存）' : ''}</p>
               <QualityCard quality={deepView.quality} />
               <Button size="sm" variant="outline" className="mt-3" disabled={evaluating} onClick={() => void evaluateCurrent()}>
@@ -711,19 +711,19 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
             </div>
           )}
 
-          <div className="rounded-lg border p-3">
+          <div className="rounded-xl border p-4">
             <p className="mb-2 flex items-center gap-2 text-sm font-medium"><ShieldCheck className="h-4 w-4" /> 平台规则命中明细{deepView?.evaluated ? '（按当前编辑内容）' : ''}</p>
             <RuleHitsList hits={deepView?.hits ?? []} metrics={deepView?.metrics} />
           </div>
 
           {deepView?.mainImage?.main_title?.text && (
-            <div className="rounded-lg border p-3">
+            <div className="rounded-xl border p-4">
               <p className="mb-2 flex items-center gap-2 text-sm font-medium"><ImageIcon className="h-4 w-4" /> 主图建议</p>
               <MainImagePreview suggestion={deepView.mainImage} />
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2">
             <FormField label="中文标题"><Input value={editTitleCn} onChange={(event) => setEditTitleCn(event.target.value)} /></FormField>
             <FormField label="英文标题"><Input value={editTitleEn} onChange={(event) => setEditTitleEn(event.target.value)} /></FormField>
           </div>
@@ -732,7 +732,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
               <ListChecks /> {checking ? '检查中…' : '标题规则检查（当前编辑）'}
             </Button>
             {liveCheck && (
-              <div className="mt-3 rounded-lg border p-3">
+              <div className="mt-3 rounded-xl border p-4">
                 <RuleHitsList hits={liveCheck.hits} metrics={liveCheck.metrics} />
               </div>
             )}
@@ -753,7 +753,7 @@ export default function ListingMaterials({ initialCategory, candidate, onMateria
             </div>
             <Button variant="outline" size="sm" className="mt-2" onClick={() => setEditSections([...editSections, { section: '', content: '' }])}>添加章节</Button>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2">
             <FormField label="定价话术（每行一条）">
               <Textarea rows={3} value={editPricing} onChange={(event) => setEditPricing(event.target.value)} />
             </FormField>

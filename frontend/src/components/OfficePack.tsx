@@ -210,10 +210,12 @@ export default function OfficePack() {
   const charts = (analysis.chart_suggestions || []) as Json[];
 
   return (
-    <PageShell title="办公能力包" description="文档/表格/PPT/纪要/问答/任务，与电商数据打通"
+    <PageShell title="办公能力包" kicker="OFFICE PACK"
+      subtitle="文档/表格/PPT/纪要/问答/任务，与电商数据打通"
+      description="文档/表格/PPT/纪要/问答/任务，与电商数据打通"
       breadcrumb={['Agent 团队中心', '办公能力包']} workflow="生成→确认→下载/回填/批准"
       extra={<Button variant="outline" size="sm" onClick={() => void loadBase()}><RefreshCw className="mr-1 h-4 w-4" />刷新</Button>}>
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      <div className="mb-6 grid gap-5 sm:grid-cols-3">
         <MetricCard title="待批准产出" value={String(overview?.pending_outputs ?? 0)} hint="循环引擎产出，批准后可发布" />
         <MetricCard title="待办行动" value={String(overview?.pending_actions ?? 0)} hint="会议纪要确认后转入" />
         <MetricCard title="能力项" value="6" hint="报告/表格/PPT/纪要/问答/任务" />

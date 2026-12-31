@@ -36,7 +36,7 @@ export default function AgentGraph({ steps, activeIndex, running }: { steps: Run
               y1={POS[a].y}
               x2={POS[b].x}
               y2={POS[b].y}
-              stroke={flowing ? '#175cd3' : done ? '#027a48' : '#d0d5dd'}
+              stroke={flowing ? '#6C5AF1' : done ? '#027a48' : '#D9DBE6'}
               strokeWidth={flowing ? 2.5 : 1.5}
               className={flowing ? 'edge-flow' : ''}
             />
@@ -48,19 +48,19 @@ export default function AgentGraph({ steps, activeIndex, running }: { steps: Run
           const step = stepOf(name);
           return (
             <g key={name} className={isActive ? 'agent-node-active' : ''} style={{ transition: 'opacity 0.3s ease-out' }}>
-              {isActive && <circle cx={point.x} cy={point.y} r={(name === 'Supervisor' ? 34 : 30) + 7} fill="none" stroke="#175cd3" strokeWidth={1.5} opacity={0.35} className="live-breath" />}
+              {isActive && <circle cx={point.x} cy={point.y} r={(name === 'Supervisor' ? 34 : 30) + 7} fill="none" stroke="#6C5AF1" strokeWidth={1.5} opacity={0.35} className="live-breath" />}
               <circle
                 cx={point.x}
                 cy={point.y}
                 r={name === 'Supervisor' ? 34 : 30}
-                fill={isActive ? '#eff4ff' : isDone ? '#ecfdf3' : '#ffffff'}
-                stroke={isActive ? '#175cd3' : isDone ? '#027a48' : '#d0d5dd'}
+                fill={isActive ? '#EFECFE' : isDone ? '#ecfdf3' : '#ffffff'}
+                stroke={isActive ? '#6C5AF1' : isDone ? '#027a48' : '#D9DBE6'}
                 strokeWidth={2}
               />
-              <text x={point.x} y={point.y - 2} textAnchor="middle" fill="#101828" fontSize="12" fontWeight="700">{name}</text>
-              <text x={point.x} y={point.y + 13} textAnchor="middle" fill="#667085" fontSize="10">{AGENT_LABELS[name] ?? ''}</text>
+              <text x={point.x} y={point.y - 2} textAnchor="middle" fill="#17182B" fontSize="12" fontWeight="700">{name}</text>
+              <text x={point.x} y={point.y + 13} textAnchor="middle" fill="#5B5E75" fontSize="10">{AGENT_LABELS[name] ?? ''}</text>
               {step && (isDone || isActive) && (
-                <text x={point.x} y={point.y + 52} textAnchor="middle" fill={isActive ? '#175cd3' : '#027a48'} fontSize="10">
+                <text x={point.x} y={point.y + 52} textAnchor="middle" fill={isActive ? '#6C5AF1' : '#027a48'} fontSize="10">
                   {step.action.slice(0, 14)} · {step.duration_ms}ms
                 </text>
               )}

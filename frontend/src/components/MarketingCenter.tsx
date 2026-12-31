@@ -104,7 +104,7 @@ function EffectReviewView({ eff }: { eff: EffectReview }) {
         { label: '目标订单达成', value: eff.attainment?.orders_rate != null ? percent(eff.attainment.orders_rate) : '未设目标' },
       ]} />
       <p className="text-xs text-muted-foreground">{agg.basis} 统计窗口 {eff.window}，数据截至 {fmtTime(eff.data_as_of)}。</p>
-      <div className="rounded-lg border p-3 text-sm leading-6">
+      <div className="rounded-xl border p-4 text-sm leading-6">
         <p className="font-semibold">让利成本</p>
         {eff.discount?.estimable ? (
           <p>
@@ -116,7 +116,7 @@ function EffectReviewView({ eff }: { eff: EffectReview }) {
         )}
         {eff.discount?.estimable && <p className="text-xs text-muted-foreground">{eff.discount.basis}</p>}
       </div>
-      <div className="rounded-lg border p-3 text-sm leading-6">
+      <div className="rounded-xl border p-4 text-sm leading-6">
         <p className="font-semibold">毛利影响</p>
         {eff.gross && eff.gross.gross_profit_cny != null ? (
           <>
@@ -132,7 +132,7 @@ function EffectReviewView({ eff }: { eff: EffectReview }) {
         )}
         {eff.gross && eff.gross.missing_products.length > 0 && (
           <div className="mt-1">
-            <p className="text-amber-700">缺成本配置的商品：</p>
+            <p className="text-warning-foreground-deep">缺成本配置的商品：</p>
             <ul className="list-inside list-disc text-muted-foreground">
               {eff.gross.missing_products.map((m) => <li key={m.product}>{m.product}（{m.orders} 单）</li>)}
             </ul>
@@ -382,7 +382,8 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
   const emptyKind = data && data.status_counts.all === 0 ? 'no-data' : 'no-result';
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
+      <p className="bx-kicker mb-2">MARKETING</p>
       <PageHeader
         title="活动策划"
         total={data?.status_counts.all ?? null}
@@ -428,7 +429,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
           <TabsTrigger value="calendar"><CalendarDays className="mr-1 h-4 w-4" />行业日历参考</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="campaigns" className="space-y-3">
+        <TabsContent value="campaigns" className="space-y-6">
           <SavedViewTabs views={views} active={filters.view}
             onChange={(view) => { setSelected([]); setFilters({ view, page: '1' }); }} />
           <div className="flex flex-wrap items-center gap-2">
@@ -522,7 +523,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
                         {cols.visible('gross') && (
                           <TableCell className="text-right tabular-nums">
                             {money(c.effect?.gross_profit_cny)}
-                            {c.effect?.gross_partial ? <span className="text-xs text-amber-700">（部分）</span> : ''}
+                            {c.effect?.gross_partial ? <span className="text-xs text-warning-foreground-deep">（部分）</span> : ''}
                           </TableCell>
                         )}
                         <TableCell className="text-right">
@@ -539,11 +540,11 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
           )}
         </TabsContent>
 
-        <TabsContent value="promo" className="space-y-3">
+        <TabsContent value="promo" className="space-y-6">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {PROMO_KINDS.map((k) => (
               <button key={k.key} onClick={() => { setPromoKind(k.key); setCalc(null); }}
-                className={`rounded-lg border p-4 text-left transition-colors ${promoKind === k.key ? 'border-primary bg-primary/5' : 'hover:bg-accent'}`}>
+                className={`rounded-xl border p-4 text-left transition-colors ${promoKind === k.key ? 'border-primary bg-primary/5' : 'hover:bg-accent'}`}>
                 <k.icon className="mb-2 h-5 w-5" />
                 <p className="font-medium">{k.label}</p>
                 <p className="text-sm text-muted-foreground">{k.desc}</p>
@@ -605,7 +606,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
 
             {calc && (
               <div className="mt-4 space-y-3">
-                {calc.cost_note && <p className="text-sm text-amber-700">{calc.cost_note}</p>}
+                {calc.cost_note && <p className="text-sm text-warning-foreground-deep">{calc.cost_note}</p>}
                 {calc.missing_items.length > 0 && (
                   <Alert><AlertTitle>毛利结论不可得</AlertTitle>
                     <AlertDescription>缺少：{calc.missing_items.join('、')}。补齐拿货价或商家成本配置后重新测算。</AlertDescription></Alert>
@@ -627,10 +628,10 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
                   </Table>
                 </div>
                 {calc.agent_advice && (
-                  <div className="rounded-lg border p-3 text-sm leading-6">
+                  <div className="rounded-xl border p-4 text-sm leading-6">
                     <p className="font-semibold">活动建议（{calc.agent_advice.basis_label}）</p>
                     <p>{calc.agent_advice.summary}</p>
-                    {calc.agent_advice.risks.map((r) => <p key={r} className="text-amber-700">{r}</p>)}
+                    {calc.agent_advice.risks.map((r) => <p key={r} className="text-warning-foreground-deep">{r}</p>)}
                     {calc.agent_advice.actions.map((a) => <p key={a} className="text-muted-foreground">{a}</p>)}
                   </div>
                 )}
@@ -642,7 +643,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
           <SectionCard title="已保存方案" description="方案挂活动后，效果回看按其规则估算让利成本。">
             <div className="space-y-2">
               {plans.map((p) => (
-                <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+                <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4 text-sm">
                   <div>
                     <p className="font-medium">{p.name}</p>
                     <p className="text-xs text-muted-foreground">
@@ -660,7 +661,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
           </SectionCard>
         </TabsContent>
 
-        <TabsContent value="ads" className="space-y-3">
+        <TabsContent value="ads" className="space-y-6">
           <SectionCard title="投放数据导入" description="粘贴平台投放报表 CSV（计划/曝光/点击/花费/成交等列自动识别），导入后按漏斗与行业参考区间诊断。">
             <Textarea value={adsCsv} onChange={(e) => setAdsCsv(e.target.value)} rows={6}
               placeholder="粘贴投放 CSV 内容" />
@@ -710,7 +711,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
           </SectionCard>
         </TabsContent>
 
-        <TabsContent value="calendar" className="space-y-3">
+        <TabsContent value="calendar" className="space-y-6">
           {calendar ? (
             <p className="text-sm text-muted-foreground">{calendar.note}</p>
           ) : (
@@ -719,7 +720,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {!calendar && Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-lg bg-primary/10" aria-hidden="true" />)}
             {(calendar?.items ?? []).map((n) => (
-              <div key={n.key} className="rounded-lg border p-4">
+              <div key={n.key} className="bx-card p-6">
                 <p className="font-medium">{n.name} <Badge variant="muted">参考</Badge></p>
                 <p className="mt-1 text-sm text-muted-foreground">典型档期：{n.window}</p>
                 <p className="text-sm text-muted-foreground">适用平台：{n.platforms.map(platformLabel).join('、')}</p>
@@ -827,7 +828,7 @@ export default function MarketingCenter({ onNavigate }: { onNavigate?: (target: 
                   ) : (
                     <ul className="space-y-2">
                       {(detail.plans ?? []).map((p) => (
-                        <li key={p.id} className="rounded-lg border p-3 text-sm leading-6">
+                        <li key={p.id} className="rounded-xl border p-4 text-sm leading-6">
                           <p className="font-medium">{p.name}</p>
                           <p className="text-muted-foreground">
                             {p.summary.schemes.map((s) => `${s.label} 毛利率 ${percent(s.margin_rate)}`).join('；') || '无方案测算摘要'}

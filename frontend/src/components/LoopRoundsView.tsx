@@ -84,7 +84,7 @@ export default function LoopRoundsView({ run }: { run: LoopRunData }) {
   const gateReasons = run.gate?.reasons ?? run.conclusion?.gate?.reasons ?? [];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={run.mode === 'llm' ? 'info' : 'muted'}>
           {run.mode === 'llm' ? 'LLM 规划循环' : '规则版循环（非 LLM 推理）'}
@@ -98,15 +98,15 @@ export default function LoopRoundsView({ run }: { run: LoopRunData }) {
         )}
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="rounded-lg border p-3">
+      <div className="grid gap-5 md:grid-cols-2">
+        <div className="bx-card p-5">
           <div className="mb-2 flex items-center justify-between text-sm">
             <span className="flex items-center gap-1.5 font-medium"><Footprints className="h-4 w-4" />步数预算</span>
             <span className="text-muted-foreground">{run.steps} / {run.max_steps} 步</span>
           </div>
           <Progress value={stepPct} />
         </div>
-        <div className="rounded-lg border p-3">
+        <div className="bx-card p-5">
           <div className="mb-2 flex items-center justify-between text-sm">
             <span className="flex items-center gap-1.5 font-medium"><Coins className="h-4 w-4" />成本上限</span>
             <span className="text-muted-foreground">¥{run.cost_cny.toFixed(4)} / ¥{run.cost_cap_cny.toFixed(2)}</span>
@@ -127,7 +127,7 @@ export default function LoopRoundsView({ run }: { run: LoopRunData }) {
       )}
 
       {rounds.length > 0 && (
-        <div className="rounded-lg border p-3">
+        <div className="bx-card p-5">
           <div className="mb-2 flex items-center gap-1.5 text-sm font-medium">
             <TrendingUp className="h-4 w-4" />证据增长（累计条数 / 轮次增量）
           </div>
@@ -149,7 +149,7 @@ export default function LoopRoundsView({ run }: { run: LoopRunData }) {
 
       <ol className="space-y-3">
         {rounds.map((r) => (
-          <li key={r.round} className="live-round-in rounded-lg border p-3 text-sm" style={{ animationDelay: `${r.round * 70}ms` }}>
+          <li key={r.round} className="live-round-in rounded-xl border p-4 text-sm" style={{ animationDelay: `${r.round * 70}ms` }}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{r.round}</span>
               <span className="font-medium">第 {r.round} 轮</span>

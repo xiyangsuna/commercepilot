@@ -46,15 +46,15 @@ export default function OverviewCharts({
         : <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><MousePointerClick className="h-3.5 w-3.5" /> 点击柱体下钻</span>}
     >
       {categoryStats.length ? (
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid gap-5 xl:grid-cols-3">
           <div className="min-w-0 xl:col-span-2">
             <ResponsiveContainer width="100%" height={230}>
               <BarChart data={categoryStats} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="category" tick={{ fill: '#667085', fontSize: 11 }} interval={0} angle={-18} textAnchor="end" height={44} />
-                <YAxis allowDecimals={false} tick={{ fill: '#667085', fontSize: 11 }} />
+                <CartesianGrid stroke="#E7E8F0" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="category" tick={{ fill: '#5B5E75', fontSize: 11 }} interval={0} angle={-18} textAnchor="end" height={44} />
+                <YAxis allowDecimals={false} tick={{ fill: '#5B5E75', fontSize: 11 }} />
                 <Tooltip
-                  contentStyle={{ background: '#ffffff', border: '1px solid #eaecf0', color: '#101828' }}
+                  contentStyle={{ background: '#ffffff', border: '1px solid #E7E8F0', color: '#17182B' }}
                   formatter={(value, name) => [value, name === 'count' ? '热点条数' : name]}
                   labelFormatter={(label) => `类目：${label}（点击下钻）`}
                 />
@@ -72,7 +72,7 @@ export default function OverviewCharts({
                   }}
                 >
                   {categoryStats.map((entry) => (
-                    <Cell key={entry.category} fill={drillCategory === entry.category ? '#175cd3' : '#84adff'} />
+                    <Cell key={entry.category} fill={drillCategory === entry.category ? '#6C5AF1' : '#A397ED'} />
                   ))}
                 </Bar>
               </BarChart>

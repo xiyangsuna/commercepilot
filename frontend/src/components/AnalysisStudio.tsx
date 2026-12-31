@@ -522,12 +522,14 @@ export default function AnalysisStudio({
   return (
     <PageShell
       title="深度分析"
+      kicker="ANALYSIS STUDIO"
+      subtitle="六阶段真实调查链：任务理解→调查计划（可编辑确认）→逐工具取证→多专家分析→Critic 质疑→带硬门槛的结论合成。快速初筛为旧规则路径，仅供初筛。"
       description="六阶段真实调查链：任务理解→调查计划（可编辑确认）→逐工具取证→多专家分析→Critic 质疑→带硬门槛的结论合成。快速初筛为旧规则路径，仅供初筛。"
       breadcrumb={['Agent 团队中心', '深度分析']}
       workflow="输入经营问题 → 生成并确认调查计划 → 看六阶段真实执行 → 按结论行动清单去选品或上架"
       extra={mode === 'quick' && result ? <Button variant="outline" disabled={busy === 'trace'} onClick={() => void refreshTrace()}><RefreshCw /> 回放轨迹</Button> : undefined}
     >
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-8 flex flex-wrap items-center gap-3">
         <SegmentedControl value={mode} onChange={setMode} options={[
           { value: 'deep', label: '深度分析（六阶段链条）' },
           { value: 'quick', label: '快速初筛' },
@@ -538,7 +540,7 @@ export default function AnalysisStudio({
       </div>
 
       {mode === 'deep' && (
-        <div className="space-y-4">
+        <div className="space-y-8">
           <SectionCard title="经营问题" description="先生成调查计划：系统会复述问题、识别决策类型并列出子问题与拟调用工具，你可编辑确认后再执行">
             <div className="space-y-4">
               <FormField label="经营问题" error={questionError} hint={`${question.length}/240`}>
@@ -601,7 +603,7 @@ export default function AnalysisStudio({
                 })()}
                 <ol className="space-y-3">
                   {editableSubs.map((sub, index) => (
-                    <li key={sub.id} className="rounded-lg border p-3 text-sm">
+                    <li key={sub.id} className="rounded-xl border p-4 text-sm">
                       <div className="flex items-start gap-2">
                         <span className="mt-2 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{index + 1}</span>
                         <Textarea value={sub.question} rows={2} disabled={chainRunning} onChange={(e) => updateSub(sub.id, e.target.value)} aria-label={`子问题 ${index + 1}`} />
@@ -637,12 +639,12 @@ export default function AnalysisStudio({
                   return (
                     <li key={key} className="flex gap-3 text-sm">
                       <span className="mt-0.5 shrink-0">
-                        {stage.status === 'completed' ? <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                        {stage.status === 'completed' ? <CheckCircle2 className="h-5 w-5 text-success" />
                           : runningStage ? <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                          : stage.status === 'failed' ? <XCircle className="h-5 w-5 text-red-600" />
-                          : <Circle className="h-5 w-5 text-slate-300" />}
+                          : stage.status === 'failed' ? <XCircle className="h-5 w-5 text-danger-foreground-deep" />
+                          : <Circle className="h-5 w-5 text-muted-foreground" />}
                       </span>
-                      <div className="min-w-0 flex-1 rounded-lg border p-3">
+                      <div className="min-w-0 flex-1 rounded-xl border p-4">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">{stage.seq}. {stage.label}</span>
                           <StatusBadge status={stage.status === 'skipped' ? 'draft' : stage.status} />
@@ -664,7 +666,7 @@ export default function AnalysisStudio({
                             ))}
                           </ul>
                         )}
-                        {stage.status === 'failed' && <p className="mt-1 text-xs text-red-700">该阶段执行失败，后续阶段已跳过；可调整问题后重新生成计划重试。</p>}
+                        {stage.status === 'failed' && <p className="mt-1 text-xs text-danger-foreground-deep">该阶段执行失败，后续阶段已跳过；可调整问题后重新生成计划重试。</p>}
                       </div>
                     </li>
                   );
@@ -679,7 +681,7 @@ export default function AnalysisStudio({
                 {chainRun.evidence.map((ev) => {
                   const open = Boolean(expandedEv[ev.id]);
                   return (
-                    <div key={ev.id} id={`chain-ev-${ev.id}`} className={`rounded-lg border p-3 text-sm ${highlightEv === ev.id ? 'border-primary ring-1 ring-primary' : ''}`}>
+                    <div key={ev.id} id={`chain-ev-${ev.id}`} className={`rounded-xl border p-4 text-sm ${highlightEv === ev.id ? 'border-primary ring-1 ring-primary' : ''}`}>
                       <button type="button" className="flex w-full items-start justify-between gap-2 text-left" onClick={() => setExpandedEv((prev) => ({ ...prev, [ev.id]: !open }))}>
                         <span className="min-w-0">
                           <span className="block font-medium leading-6">{ev.title || ev.id}</span>
@@ -734,7 +736,7 @@ export default function AnalysisStudio({
                     <p className="mb-2 font-medium">{label}</p>
                     <ul className="space-y-2">
                       {chainRun.findings.filter((f) => f.expert_label === label).map((f) => (
-                        <li key={f.id} className="rounded-lg border p-3 text-sm">
+                        <li key={f.id} className="rounded-xl border p-4 text-sm">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium">{f.title}</span>
                             <Badge variant={f.caliber === 'llm' ? 'info' : 'muted'}>{f.caliber === 'llm' ? 'LLM 专家' : '规则专家'}</Badge>
@@ -763,7 +765,7 @@ export default function AnalysisStudio({
                 {chainRun.critic_pairs.map((pair) => {
                   const stance = STANCE_LABELS[pair.response.stance] ?? { label: pair.response.stance, variant: 'muted' as const };
                   return (
-                    <div key={pair.challenge_id} className="rounded-lg border p-3 text-sm">
+                    <div key={pair.challenge_id} className="rounded-xl border p-4 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant={pair.challenge.severity === 'high' ? 'danger' : pair.challenge.severity === 'medium' ? 'warning' : 'muted'}>{evValueLabel(pair.challenge.severity)}</Badge>
                         <Badge variant="secondary">{evValueLabel(pair.challenge.issue_type)}</Badge>
@@ -801,7 +803,7 @@ export default function AnalysisStudio({
                     { label: '数据状态', value: c.data_status ? evValueLabel(c.data_status) : '—' },
                   ]} />
                   {!c.gate.passed && c.gate.reasons.length > 0 && (
-                    <p className="text-sm text-red-700">门槛未通过：{c.gate.reasons.join('；')}（{c.gate.rule}）</p>
+                    <p className="text-sm text-danger-foreground-deep">门槛未通过：{c.gate.reasons.join('；')}（{c.gate.rule}）</p>
                   )}
                   {insufficient && c.missing_items.length > 0 && (
                     <div>
@@ -811,7 +813,7 @@ export default function AnalysisStudio({
                       </ul>
                     </div>
                   )}
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-5 md:grid-cols-2">
                     <div>
                       <p className="mb-2 text-sm font-medium">置信度构成</p>
                       <div className="space-y-3">
@@ -831,7 +833,7 @@ export default function AnalysisStudio({
                           {Object.values(c.sensitivity_chart.variables).map((v) => (
                             <li key={v.label} className="rounded-md bg-muted/40 p-2.5">
                               <span className="font-medium text-foreground">{v.label}</span>：
-                              {v.flip_summary ? <span className="text-red-700"> {v.flip_summary}{v.flip_zone ? `（不建议做区间 ${v.flip_zone.x_min} ~ ${v.flip_zone.x_max}）` : ''}</span> : ' 扫描范围内判定未翻转'}
+                              {v.flip_summary ? <span className="text-danger-foreground-deep"> {v.flip_summary}{v.flip_zone ? `（不建议做区间 ${v.flip_zone.x_min} ~ ${v.flip_zone.x_max}）` : ''}</span> : ' 扫描范围内判定未翻转'}
                             </li>
                           ))}
                           <li className="text-xs">盈亏平衡价：{money(c.sensitivity_chart.breakeven_price)}。{c.sensitivity_chart.verdict_basis}</li>
@@ -846,7 +848,7 @@ export default function AnalysisStudio({
                       )}
                     </div>
                   </div>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-5 md:grid-cols-2">
                     <div>
                       <p className="mb-2 text-sm font-medium">行动建议</p>
                       <ol className="space-y-2">
@@ -905,7 +907,7 @@ export default function AnalysisStudio({
               <Button key={example} variant="outline" size="sm" onClick={() => { setQuestion(example); void start(example); }}>{example}</Button>
             ))}
           </div>
-          <div className="rounded-lg border p-3">
+          <div className="rounded-xl border p-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium">分析模板</span>
               {templateSource === 'fallback' && <Badge variant="warning">内置模板</Badge>}
@@ -940,7 +942,7 @@ export default function AnalysisStudio({
               </div>
             )}
           </div>
-          {deepNote && <p className="text-xs text-amber-700">{deepNote}</p>}
+          {deepNote && <p className="text-xs text-warning-foreground-deep">{deepNote}</p>}
           <div className="rounded-lg border bg-muted/40 p-3">
             <AgentStrip activeAgent={running ? activeAgent : transport === 'replay' ? activeAgent : null} doneAgents={doneAgents} />
             <p className="mt-2 text-xs text-muted-foreground">
@@ -958,7 +960,7 @@ export default function AnalysisStudio({
 
       {result && (
         <div className="mt-4 space-y-4">
-          <div className="grid gap-4 xl:grid-cols-3">
+          <div className="grid gap-5 xl:grid-cols-3">
             <SectionCard title="结论" description="结论必须能被证据链与 Critic 质疑共同支撑" className="xl:col-span-2">
               <div className="space-y-4">
                 <Alert variant={result.confidence.score >= 0.7 ? 'success' : result.confidence.score >= 0.45 ? 'warning' : 'destructive'}>
@@ -976,10 +978,10 @@ export default function AnalysisStudio({
                 ]} />
                 {result.metrics && (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">成功</p><p className="mt-1 font-semibold">{result.metrics.success ? '是' : '否'}</p></div>
-                    <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">幻觉率近似</p><p className="mt-1 font-semibold tabular-nums">{percent(result.metrics.hallucination_rate)}</p></div>
-                    <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">延迟</p><p className="mt-1 font-semibold tabular-nums">{result.metrics.latency_ms == null ? '—' : `${Math.round(result.metrics.latency_ms)}ms`}</p></div>
-                    <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">成本 / Schema 失败率</p><p className="mt-1 font-semibold tabular-nums">{result.metrics.cost_usd == null ? '—' : `$${result.metrics.cost_usd.toFixed(4)}`} · {percent(result.metrics.schema_fail_rate)}</p></div>
+                    <div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">成功</p><p className="mt-1 font-semibold">{result.metrics.success ? '是' : '否'}</p></div>
+                    <div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">幻觉率近似</p><p className="mt-1 font-semibold tabular-nums">{percent(result.metrics.hallucination_rate)}</p></div>
+                    <div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">延迟</p><p className="mt-1 font-semibold tabular-nums">{result.metrics.latency_ms == null ? '—' : `${Math.round(result.metrics.latency_ms)}ms`}</p></div>
+                    <div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">成本 / Schema 失败率</p><p className="mt-1 font-semibold tabular-nums">{result.metrics.cost_usd == null ? '—' : `$${result.metrics.cost_usd.toFixed(4)}`} · {percent(result.metrics.schema_fail_rate)}</p></div>
                   </div>
                 )}
                 <div className="flex flex-wrap gap-2">
@@ -1010,12 +1012,12 @@ export default function AnalysisStudio({
             </SectionCard>
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-3">
+          <div className="grid gap-5 xl:grid-cols-3">
             <SectionCard title="调查计划" description="子问题、证据类型与停止条件" className="xl:col-span-1">
               {result.plan.sub_questions.length ? (
                 <ol className="space-y-3">
                   {result.plan.sub_questions.map((subQuestion, index) => (
-                    <li key={`${subQuestion.question}-${index}`} className="rounded-lg border p-3 text-sm">
+                    <li key={`${subQuestion.question}-${index}`} className="rounded-xl border p-4 text-sm">
                       <p className="font-medium">{index + 1}. {subQuestion.question}</p>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">证据：{subQuestion.evidence_kinds.join('、') || '—'}；来源：{subQuestion.sources.join('、') || '—'}；标准：{subQuestion.standard || '—'}</p>
                     </li>
@@ -1040,7 +1042,7 @@ export default function AnalysisStudio({
                     return (
                       <li key={event.id} className="flex gap-3 text-sm">
                         <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />
-                        <div className="min-w-0 flex-1 rounded-lg border p-3">
+                        <div className="min-w-0 flex-1 rounded-xl border p-4">
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant={meta.variant}>{meta.label}</Badge>
                             <span className="font-medium">{event.agent}</span>
@@ -1060,11 +1062,11 @@ export default function AnalysisStudio({
             </SectionCard>
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-5 xl:grid-cols-2">
             <SectionCard title="专家判断与断言" description="每条断言应能追溯到证据 ID">
               <div className="space-y-4">
                 {result.experts.length ? result.experts.map((expert) => (
-                  <div key={expert.expert} className="rounded-lg border p-4">
+                  <div key={expert.expert} className="bx-card p-6">
                     <p className="font-medium">{expert.expert}</p>
                     <p className="mt-1 text-sm leading-6 text-muted-foreground">{expert.summary}</p>
                     <ul className="mt-3 space-y-2">
@@ -1093,7 +1095,7 @@ export default function AnalysisStudio({
               {result.critic.length ? (
                 <div className="space-y-3">
                   {result.critic.map((issue, index) => (
-                    <div key={`${issue.target_claim}-${index}`} className="rounded-lg border p-4 text-sm">
+                    <div key={`${issue.target_claim}-${index}`} className="bx-card p-6 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant={issue.severity === 'high' ? 'danger' : issue.severity === 'medium' ? 'warning' : 'muted'}>{evValueLabel(issue.severity)}</Badge>
                         <Badge variant="secondary">{evValueLabel(issue.issue_type)}</Badge>
@@ -1111,7 +1113,7 @@ export default function AnalysisStudio({
 
           <SectionCard title="证据链" description="结论→断言→证据连线图 + 证据来源、平台、抓取时间与数据来源标注">
             {deepChain && deepChain.claims.length ? (
-              <div className="mb-4 rounded-lg border p-3">
+              <div className="mb-4 rounded-xl border p-4">
                 <p className="mb-2 text-sm"><span className="font-medium">结论：</span>{polishConclusion(deepChain.conclusion.text || result.conclusion)}</p>
                 <EvidenceChainGraph chain={deepChain} selectedClaim={selectedClaim} onSelect={setSelectedClaim} />
                 {selectedClaim && (() => {
@@ -1134,7 +1136,7 @@ export default function AnalysisStudio({
             )}
           </SectionCard>
 
-          <div className="grid gap-4 xl:grid-cols-3">
+          <div className="grid gap-5 xl:grid-cols-3">
             <SectionCard title="敏感度分析" description="售价/成本/退货率扰动 → 单件利润、毛利率与结论翻转区" className="xl:col-span-2">
               {deepChart ? (() => {
                 const variable = deepChart.variables[sensVar];
@@ -1150,20 +1152,20 @@ export default function AnalysisStudio({
                     </div>
                     <ResponsiveContainer width="100%" height={260}>
                       <LineChart data={data} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
-                        <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
-                        <XAxis dataKey="x" tick={{ fill: '#667085', fontSize: 11 }} tickFormatter={fmtX} />
-                        <YAxis yAxisId="profit" tick={{ fill: '#667085', fontSize: 11 }} />
-                        <YAxis yAxisId="margin" orientation="right" tick={{ fill: '#667085', fontSize: 11 }} tickFormatter={(v: number) => `${v}%`} />
+                        <CartesianGrid stroke="#E7E8F0" strokeDasharray="3 3" />
+                        <XAxis dataKey="x" tick={{ fill: '#5B5E75', fontSize: 11 }} tickFormatter={fmtX} />
+                        <YAxis yAxisId="profit" tick={{ fill: '#5B5E75', fontSize: 11 }} />
+                        <YAxis yAxisId="margin" orientation="right" tick={{ fill: '#5B5E75', fontSize: 11 }} tickFormatter={(v: number) => `${v}%`} />
                         <Tooltip formatter={(value, name) => [name === 'unit_profit' ? money(Number(value)) : `${value}%`, name === 'unit_profit' ? '单件利润' : '毛利率']} labelFormatter={(v) => fmtX(Number(v))} />
                         {variable.flip_zone && <ReferenceArea yAxisId="profit" x1={variable.flip_zone.x_min} x2={variable.flip_zone.x_max} fill="#fecdca" fillOpacity={0.45} label={{ value: '不建议做翻转区', fill: '#b42318', fontSize: 11 }} />}
                         {variable.flip_points.length > 0 && <ReferenceLine yAxisId="profit" x={variable.flip_points[variable.flip_points.length - 1].to_x} stroke="#b42318" strokeDasharray="4 4" label={{ value: `翻转 ${fmtX(variable.flip_points[variable.flip_points.length - 1].to_x)}`, fill: '#b42318', fontSize: 11 }} />}
-                        {sensVar === 'price' && deepChart.breakeven_price != null && <ReferenceLine yAxisId="profit" x={deepChart.breakeven_price} stroke="#175cd3" strokeDasharray="2 4" label={{ value: `盈亏平衡 ${money(deepChart.breakeven_price)}`, fill: '#175cd3', fontSize: 11 }} />}
-                        <Line yAxisId="profit" type="monotone" dataKey="unit_profit" name="unit_profit" stroke="#175cd3" strokeWidth={2} dot={false} />
+                        {sensVar === 'price' && deepChart.breakeven_price != null && <ReferenceLine yAxisId="profit" x={deepChart.breakeven_price} stroke="#6C5AF1" strokeDasharray="2 4" label={{ value: `盈亏平衡 ${money(deepChart.breakeven_price)}`, fill: '#6C5AF1', fontSize: 11 }} />}
+                        <Line yAxisId="profit" type="monotone" dataKey="unit_profit" name="unit_profit" stroke="#6C5AF1" strokeWidth={2} dot={false} />
                         <Line yAxisId="margin" type="monotone" dataKey="margin_pct" name="margin_pct" stroke="#027a48" strokeWidth={2} dot={false} />
                       </LineChart>
                     </ResponsiveContainer>
                     <div className="mt-2 space-y-1 text-sm">
-                      {variable.flip_summary ? <p className="font-medium text-red-700">{variable.flip_summary}{variable.flip_zone ? `（不建议做区间 ${fmtX(variable.flip_zone.x_min)} ~ ${fmtX(variable.flip_zone.x_max)}）` : ''}</p> : <p className="text-muted-foreground">该变量扫描范围内判定未翻转。</p>}
+                      {variable.flip_summary ? <p className="font-medium text-danger-foreground-deep">{variable.flip_summary}{variable.flip_zone ? `（不建议做区间 ${fmtX(variable.flip_zone.x_min)} ~ ${fmtX(variable.flip_zone.x_max)}）` : ''}</p> : <p className="text-muted-foreground">该变量扫描范围内判定未翻转。</p>}
                       <p className="text-xs text-muted-foreground">{deepChart.verdict_basis}。{deepChart.robustness_note}（基础置信度 {percent(deepChart.base_confidence)}）。</p>
                     </div>
                   </>
@@ -1172,12 +1174,12 @@ export default function AnalysisStudio({
                 <>
                   <ResponsiveContainer width="100%" height={260}>
                     <LineChart data={sensitivityData} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
-                      <CartesianGrid stroke="#eaecf0" strokeDasharray="3 3" />
-                      <XAxis dataKey="price" tick={{ fill: '#667085', fontSize: 11 }} />
-                      <YAxis tick={{ fill: '#667085', fontSize: 11 }} />
+                      <CartesianGrid stroke="#E7E8F0" strokeDasharray="3 3" />
+                      <XAxis dataKey="price" tick={{ fill: '#5B5E75', fontSize: 11 }} />
+                      <YAxis tick={{ fill: '#5B5E75', fontSize: 11 }} />
                       <Tooltip formatter={(value, name) => [name === 'unit_profit' ? money(Number(value)) : value, name === 'unit_profit' ? '单件利润' : name]} />
                       {result.sensitivity?.breakeven_price != null && <ReferenceLine x={result.sensitivity.breakeven_price} stroke="#b42318" strokeDasharray="4 4" label={{ value: `盈亏平衡 ${money(result.sensitivity.breakeven_price)}`, fill: '#b42318', fontSize: 11 }} />}
-                      <Line type="monotone" dataKey="unit_profit" name="unit_profit" stroke="#175cd3" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="unit_profit" name="unit_profit" stroke="#6C5AF1" strokeWidth={2} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                   <p className="mt-2 text-sm text-muted-foreground">盈亏平衡价：{money(result.sensitivity?.breakeven_price)}</p>

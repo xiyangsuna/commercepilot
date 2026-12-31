@@ -80,7 +80,7 @@ export default function NotificationBell({ onNavigate }: { onNavigate: (route: s
         )}
       </Button>
       {open && (
-        <div className="absolute right-0 z-40 mt-1 w-[360px] max-w-[calc(100vw-2rem)] rounded-xl border bg-popover shadow-xl">
+        <div className="absolute right-0 z-40 mt-1 w-[360px] max-w-[calc(100vw-2rem)] rounded-2xl border bg-popover shadow-xl">
           <div className="flex items-center justify-between border-b px-4 py-2.5">
             <p className="text-sm font-medium">通知中心</p>
             <Button variant="ghost" size="sm" onClick={() => void markAll()}><CheckCheck /> 全部已读</Button>

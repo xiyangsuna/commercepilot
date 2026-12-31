@@ -152,6 +152,8 @@ export default function ReviewsCenter() {
   return (
     <PageShell
       title="评价管理"
+      kicker="REVIEWS"
+      subtitle="导入平台评价后自动打情感与归因标签：差评按归因生成标题/详情/规格说明/包装修补动作，处理进度（未处理/已回复/已改进）可追踪。买家昵称脱敏存储。"
       description="导入平台评价后自动打情感与归因标签：差评按归因生成标题/详情/规格说明/包装修补动作，处理进度（未处理/已回复/已改进）可追踪。买家昵称脱敏存储。"
       breadcrumb={['客户中心', '评价管理']}
       workflow="导入评价 CSV → 查看情感/归因分布 → 差评生成修补建议并转待办 → 跟踪处理状态"
@@ -160,7 +162,7 @@ export default function ReviewsCenter() {
       {loading ? <LoadingState label="正在加载评价数据…" variant="table" /> : error ? (
         <ErrorState text={error} onRetry={() => void load()} />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-8">
           <AgentHandoffBar
             domain="reviews"
             domainLabel="客户中心"
@@ -178,14 +180,14 @@ export default function ReviewsCenter() {
               { label: '物料修补清单', instruction: '基于差评归因生成物料修补清单（标题/详情/规格说明/包装），按影响排序；先不要发布。', artifacts: ['listing_draft', 'disposition_plan'], title: '物料修补清单' },
             ]}
           />
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard title="评价总数" value={data?.total ?? 0} icon={<ClipboardList />} />
             <MetricCard title="平均评分" value={data?.avg_rating != null ? `${data.avg_rating} 星` : '暂无'} icon={<Star />} />
             <MetricCard title="差评数" value={negativeCount} hint="需优先修补物料" icon={<MessageSquareWarning />} tone={negativeCount > 0 ? 'danger' : 'default'} />
             <MetricCard title="未处理" value={unhandledCount} hint="待回复或待改进" />
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-5 xl:grid-cols-2">
             <SectionCard title="情感分布" description="评分映射（≥4 好评、=3 中评、≤2 差评）+ 关键词规则">
               <div className="space-y-2">
                 {(data?.sentiment_distribution ?? []).map((d) => (

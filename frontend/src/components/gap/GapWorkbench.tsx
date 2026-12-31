@@ -14,10 +14,11 @@ import ShopSettings from './ShopSettings';
  */
 export default function GapWorkbench({ defaultTab = 'notifications' }: { defaultTab?: string }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">商家工作台补齐</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="bx-kicker">Merchant Workbench</p>
+        <h1 className="mt-2 text-display font-bold">商家工作台补齐</h1>
+        <p className="mt-2 text-body text-muted-foreground">
           通知、导出、导入、店铺设置、备份与操作日志——成熟商家后台的日常标配。
         </p>
       </div>

@@ -43,8 +43,8 @@ export function AgentStrip({ activeAgent, doneAgents }: { activeAgent: string | 
         const done = doneAgents.has(agent);
         return (
           <span key={agent} className="flex items-center gap-2">
-            <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${active ? 'border-primary bg-blue-50 text-primary' : done ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'bg-background text-muted-foreground'}`}>
-              <span className={`h-2 w-2 rounded-full ${active ? 'animate-pulse bg-primary' : done ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+            <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${active ? 'border-primary bg-info-subtle text-primary' : done ? 'border-success-border bg-success-subtle text-success' : 'bg-background text-muted-foreground'}`}>
+              <span className={`h-2 w-2 rounded-full ${active ? 'animate-pulse bg-primary' : done ? 'bg-success' : 'bg-muted-foreground/40'}`} />
               {agent} · {AGENT_LABELS[agent] ?? agent}
             </span>
             {index < AGENT_FLOW.length - 1 && <span className="h-px w-4 bg-border" />}
@@ -93,20 +93,20 @@ export function EvidenceChainGraph({ chain, selectedClaim, onSelect }: { chain: 
   return (
     <div className="overflow-x-auto">
       <svg viewBox={`0 0 920 ${height}`} className="min-w-[720px] w-full" role="img" aria-label="证据链连线图">
-        <text x={10} y={20} fontSize={12} fill="#475467">专家断言（点击高亮证据）</text>
-        <text x={610} y={20} fontSize={12} fill="#475467">证据条目（置信贡献）</text>
+        <text x={10} y={20} fontSize={12} fill="#5B5E75">专家断言（点击高亮证据）</text>
+        <text x={610} y={20} fontSize={12} fill="#5B5E75">证据条目（置信贡献）</text>
         {chain.claims.map((c) => c.evidence_ids.filter((id) => evY.has(id)).map((eid) => {
           const y1 = claimY.get(c.id) ?? 56; const y2 = evY.get(eid) ?? 56;
           const active = !selectedClaim || selectedClaim === c.id;
-          return <path key={`${c.id}-${eid}`} d={`M 300 ${y1} C 450 ${y1}, 460 ${y2}, 600 ${y2}`} fill="none" stroke={selectedClaim === c.id ? '#175cd3' : '#98a2b3'} strokeWidth={selectedClaim === c.id ? 2.5 : 1.2} opacity={active ? 0.9 : 0.12} />;
+          return <path key={`${c.id}-${eid}`} d={`M 300 ${y1} C 450 ${y1}, 460 ${y2}, 600 ${y2}`} fill="none" stroke={selectedClaim === c.id ? '#6C5AF1' : '#8E90A6'} strokeWidth={selectedClaim === c.id ? 2.5 : 1.2} opacity={active ? 0.9 : 0.12} />;
         }))}
         {chain.claims.map((c) => {
           const y = claimY.get(c.id) ?? 56;
           const active = selectedClaim === c.id;
           return (
             <g key={c.id} onClick={() => onSelect(active ? '' : c.id)} className="cursor-pointer">
-              <rect x={10} y={y - 15} width={290} height={30} rx={6} fill={active ? '#eff4ff' : '#ffffff'} stroke={c.speculated ? '#dc6803' : active ? '#175cd3' : '#d0d5dd'} strokeDasharray={c.speculated ? '4 3' : undefined} />
-              <text x={18} y={y + 4} fontSize={11} fill="#1a202c">{trunc(`[${AGENT_LABELS[c.agent] ?? '专家'}] ${c.text}`, 30)}{c.speculated ? '（推测）' : ''}</text>
+              <rect x={10} y={y - 15} width={290} height={30} rx={6} fill={active ? '#EFECFE' : '#ffffff'} stroke={c.speculated ? '#dc6803' : active ? '#6C5AF1' : '#D9DBE6'} strokeDasharray={c.speculated ? '4 3' : undefined} />
+              <text x={18} y={y + 4} fontSize={11} fill="#17182B">{trunc(`[${AGENT_LABELS[c.agent] ?? '专家'}] ${c.text}`, 30)}{c.speculated ? '（推测）' : ''}</text>
             </g>
           );
         })}
@@ -115,8 +115,8 @@ export function EvidenceChainGraph({ chain, selectedClaim, onSelect }: { chain: 
           const linked = !selectedClaim || chain.claims.find((c) => c.id === selectedClaim)?.evidence_ids.includes(e.id);
           return (
             <g key={e.id} opacity={linked ? 1 : 0.25}>
-              <rect x={600} y={y - 14} width={310} height={28} rx={6} fill={e.is_demo ? '#fff4e5' : '#ecfdf3'} stroke="#d0d5dd" />
-              <text x={608} y={y + 4} fontSize={11} fill="#1a202c">{trunc(`${e.title || e.id}`, 22)} · {(e.confidence_contribution * 100).toFixed(1)}%{e.is_demo ? ' 演示' : ''}</text>
+              <rect x={600} y={y - 14} width={310} height={28} rx={6} fill={e.is_demo ? '#fff4e5' : '#ecfdf3'} stroke="#D9DBE6" />
+              <text x={608} y={y + 4} fontSize={11} fill="#17182B">{trunc(`${e.title || e.id}`, 22)} · {(e.confidence_contribution * 100).toFixed(1)}%{e.is_demo ? ' 演示' : ''}</text>
             </g>
           );
         })}

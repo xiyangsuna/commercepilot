@@ -183,7 +183,8 @@ export default function CustomersCenter({ onOpenSupport }: { onOpenSupport?: () 
   const emptyKind = data && data.segment_counts.all === 0 ? 'no-data' : 'no-result';
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
+      <p className="bx-kicker mb-2">CUSTOMERS</p>
       <PageHeader
         title="客户档案"
         total={data?.segment_counts.all ?? null}
@@ -404,7 +405,7 @@ export default function CustomersCenter({ onOpenSupport }: { onOpenSupport?: () 
             {history.length === 0 ? (
               <EmptyState compact title="暂无导出记录" description="点击「导出客户」生成第一份导出文件。" />
             ) : history.map((h) => (
-              <div key={h.id} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+              <div key={h.id} className="flex items-center justify-between gap-2 rounded-xl border p-4 text-sm">
                 <div>
                   <p className="font-medium">{h.filename} · {h.rows} 行</p>
                   <p className="text-xs text-muted-foreground">{h.filter_desc} · {fmtTime(h.created_at)}</p>
@@ -471,7 +472,7 @@ export default function CustomersCenter({ onOpenSupport }: { onOpenSupport?: () 
                   ) : (
                     <ul className="space-y-2">
                       {detail.risk_flags.map((f) => (
-                        <li key={f.code} className="rounded-lg border p-3 text-sm leading-6">
+                        <li key={f.code} className="rounded-xl border p-4 text-sm leading-6">
                           <Badge variant={f.level === '高' ? 'danger' : f.level === '中' ? 'warning' : 'info'}>{f.label} · {f.level}</Badge>
                           <p className="mt-1 text-muted-foreground">依据：{f.basis}</p>
                         </li>
@@ -550,7 +551,7 @@ export default function CustomersCenter({ onOpenSupport }: { onOpenSupport?: () 
                   ) : (
                     <ul className="space-y-2">
                       {detail.tickets.map((t) => (
-                        <li key={t.id} className="rounded-lg border p-3 text-sm leading-6">
+                        <li key={t.id} className="rounded-xl border p-4 text-sm leading-6">
                           <span className="font-medium">{t.id}</span>
                           <Badge variant="muted" className="ml-2">{TICKET_CATEGORY_LABELS[t.category] ?? t.category}</Badge>
                           <span className="ml-2 text-muted-foreground">{fmtTime(t.created_at)}</span>
