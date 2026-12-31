@@ -34,11 +34,17 @@ export { toast };
 
 export function PageShell({
   title,
+  kicker,
+  subtitle,
   breadcrumb,
   extra,
   children,
 }: {
   title: string;
+  /** 页头英文 kicker（全大写紫色小字，banxian 页头规格）；不传则不渲染。 */
+  kicker?: string;
+  /** 页头副标题（标题下一行说明）；不传则不渲染（description 入参仍仅作兼容）。 */
+  subtitle?: string;
   description: string;
   breadcrumb: string[];
   workflow: string;
@@ -47,9 +53,9 @@ export function PageShell({
 }) {
   return (
     <div className="page-shell">
-      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <nav aria-label="面包屑" className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+          <nav aria-label="面包屑" className="flex flex-wrap items-center gap-1 text-caption text-muted-foreground">
             {breadcrumb.map((item, index) => (
               <Fragment key={`${item}-${index}`}>
                 {index > 0 && <ChevronRight className="h-3.5 w-3.5" />}
@@ -57,10 +63,11 @@ export function PageShell({
               </Fragment>
             ))}
           </nav>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight">{title}</h1>
-          {/* 真实感重构 P0-1：删说明段与核心流程蓝条，页头只保留标题行（description/workflow 入参保留兼容不再渲染） */}
+          {kicker && <p className="bx-kicker mt-5">{kicker}</p>}
+          <h1 className={cn('text-display font-bold tracking-tight', kicker ? 'mt-2' : 'mt-3')}>{title}</h1>
+          {subtitle && <p className="mt-2 max-w-2xl text-body text-muted-foreground">{subtitle}</p>}
         </div>
-        {extra && <div className="flex flex-wrap items-center gap-2">{extra}</div>}
+        {extra && <div className="flex flex-wrap items-center gap-2 lg:pt-6">{extra}</div>}
       </div>
       {children}
     </div>
@@ -84,10 +91,10 @@ export function SectionCard({
 }) {
   return (
     <Card className={cn('h-full', className)}>
-      <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 pb-3">
+      <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 pb-4">
         <div className="min-w-0">
-          <CardTitle className="text-[15px]">{title}</CardTitle>
-          {description && <CardDescription className="mt-1 text-xs leading-5">{description}</CardDescription>}
+          <CardTitle>{title}</CardTitle>
+          {description && <CardDescription className="mt-1.5 text-caption">{description}</CardDescription>}
         </div>
         {extra && <div className="flex shrink-0 flex-wrap items-center gap-2">{extra}</div>}
       </CardHeader>
@@ -132,29 +139,30 @@ export function MetricCard({
 }) {
   const toneClass = {
     default: 'text-foreground',
-    success: 'text-emerald-600',
-    warning: 'text-amber-600',
-    danger: 'text-red-600',
+    success: 'text-success',
+    warning: 'text-warning',
+    danger: 'text-destructive',
     primary: 'text-primary',
   }[tone];
   return (
     <Card
-      className={onClick ? 'cursor-pointer transition-shadow hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring' : undefined}
+      className={onClick ? 'cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring' : undefined}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       aria-label={onClick ? `${title}：${actionLabel ?? '查看明细'}` : undefined}
       onKeyDown={onClick ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } } : undefined}
     >
-      <CardContent className="p-4">
+      {/* 套餐式卡片（banxian 组织）：卡名行 + 图标托 → 大数字焦点 → 分隔线 → 说明/口径/动作 */}
+      <CardContent className="p-6">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{title}</p>
-          {icon && <span className="text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
+          <p className="text-sm font-medium text-muted-foreground">{title}</p>
+          {icon && <span className="bx-icon-tile h-10 w-10 [&_svg]:h-5 [&_svg]:w-5">{icon}</span>}
         </div>
         {noData ? (
-          <p className="mt-2 text-[20px] font-semibold leading-none text-muted-foreground">暂无数据</p>
+          <p className="mt-3 text-kpi font-extrabold leading-none text-muted-foreground">暂无数据</p>
         ) : (
-          <p className={cn('mt-2 break-all text-[26px] font-semibold leading-none tabular-nums', toneClass)}>
+          <p className={cn('mt-3 break-all text-kpi font-extrabold tabular-nums', toneClass)}>
             {/* deep2-dynamic：数值型 KPI 滚动动画（reduced-motion 直达），文本值原样渲染。 */}
             {typeof value === 'number'
               ? <AnimatedNumber value={value} decimals={Number.isInteger(value) ? 0 : 2} />
@@ -162,23 +170,27 @@ export function MetricCard({
             {suffix && <span className="ml-1 text-sm font-medium text-muted-foreground">{suffix}</span>}
           </p>
         )}
-        {hint && <p className="mt-2 text-xs leading-5 text-muted-foreground">{hint}</p>}
-        {(caliber || source || asOf) && (
-          <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground/80">
-            {[caliber && `口径：${caliber}`, source && `来源：${source}`, asOf && `截至 ${asOf}`].filter(Boolean).join(' · ')}
-          </p>
+        {(hint || caliber || source || asOf || noData || onClick) && (
+          <div className="mt-4 border-t pt-3">
+            {hint && <p className="text-xs leading-5 text-muted-foreground">{hint}</p>}
+            {(caliber || source || asOf) && (
+              <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground/80">
+                {[caliber && `口径：${caliber}`, source && `来源：${source}`, asOf && `截至 ${asOf}`].filter(Boolean).join(' · ')}
+              </p>
+            )}
+            {noData && emptyAction ? (
+              <button
+                type="button"
+                className="mt-2 text-xs font-medium text-primary hover:underline"
+                onClick={(event) => { event.stopPropagation(); emptyAction.onClick(); }}
+              >
+                {emptyAction.label} →
+              </button>
+            ) : onClick ? (
+              <p className="mt-2 text-xs font-medium text-primary">{actionLabel ?? '查看明细'} →</p>
+            ) : null}
+          </div>
         )}
-        {noData && emptyAction ? (
-          <button
-            type="button"
-            className="mt-2 text-xs font-medium text-primary hover:underline"
-            onClick={(event) => { event.stopPropagation(); emptyAction.onClick(); }}
-          >
-            {emptyAction.label} →
-          </button>
-        ) : onClick ? (
-          <p className="mt-2 text-xs font-medium text-primary">{actionLabel ?? '查看明细'} →</p>
-        ) : null}
       </CardContent>
     </Card>
   );
@@ -221,15 +233,15 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={cn('inline-flex h-9 max-w-full items-center overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground', className)}>
+    <div className={cn('inline-flex h-10 max-w-full items-center gap-1 overflow-x-auto rounded-full border bg-card p-1 shadow-xs', className)}>
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
           className={cn(
-            'inline-flex h-7 items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-medium transition-all',
-            value === option.value ? 'bg-background text-foreground shadow' : 'hover:text-foreground',
+            'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-all',
+            value === option.value ? 'text-white shadow-sm [background-image:var(--gradient-primary)]' : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {option.label}
@@ -407,7 +419,7 @@ export function LoadingState({ label = '正在加载真实数据…', variant = 
         {seconds >= 2 ? `（已等待 ${seconds} 秒）` : ''}
       </p>
       {timedOut ? (
-        <div className="mx-auto max-w-md space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-center text-sm text-amber-900">
+        <div className="mx-auto max-w-md space-y-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-center text-sm text-warning-foreground-deep">
           <p>查询时间较长，真实数据源可能繁忙。可以继续等待，或取消后重试；已查到的缓存结果会在重试时优先返回。</p>
           <div className="flex justify-center gap-2">
             {onRetry ? <Button size="sm" onClick={onRetry}>重试查询</Button> : null}
@@ -427,7 +439,7 @@ export function SkeletonState({ label = '正在加载真实数据…', variant }
 
 export function ScoreBar({ value }: { value: number; color?: string; height?: number }) {
   const percentValue = Math.max(0, Math.min(100, value > 1 ? value : value * 100));
-  const indicator = percentValue >= 72 ? 'bg-emerald-500' : percentValue >= 62 ? 'bg-blue-500' : percentValue >= 45 ? 'bg-amber-500' : 'bg-red-500';
+  const indicator = percentValue >= 72 ? 'bg-success' : percentValue >= 62 ? 'bg-primary' : percentValue >= 45 ? 'bg-warning' : 'bg-destructive';
   return <Progress value={percentValue} indicatorClassName={indicator} className="h-1.5" />;
 }
 
@@ -615,7 +627,7 @@ export function DataTable<TData>({
                 </TableRow>
                 {renderExpanded && row.getIsExpanded() && (
                   <TableRow>
-                    <TableCell colSpan={row.getVisibleCells().length} className="bg-slate-50/70">
+                    <TableCell colSpan={row.getVisibleCells().length} className="bg-accent/50">
                       {renderExpanded(row.original)}
                     </TableCell>
                   </TableRow>

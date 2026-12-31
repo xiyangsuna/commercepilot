@@ -18,7 +18,7 @@ function SkeletonText({ lines = 3, className }: { lines?: number; className?: st
 /** 单张 KPI 卡骨架：标题行 + 大数字 + 提示行，与 MetricCard 形状一致。 */
 function KpiSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn('rounded-lg border bg-card p-4', className)}>
+    <div className={cn('rounded-xl border bg-card p-4', className)}>
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-3.5 w-20" />
         <Skeleton className="h-4 w-4 rounded" />
@@ -48,8 +48,8 @@ function TableSkeleton({ rows = 6, columns = 4, className }: { rows?: number; co
         <Skeleton className="h-9 w-full max-w-[260px]" />
         <Skeleton className="h-4 w-24" />
       </div>
-      <div className="overflow-hidden rounded-lg border bg-card">
-        <div className="grid gap-3 border-b bg-slate-50 px-3 py-2.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="grid gap-3 border-b bg-muted px-3 py-2.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {Array.from({ length: columns }).map((_, index) => (
             <Skeleton key={index} className="h-3.5 w-2/3" />
           ))}
@@ -109,7 +109,7 @@ function ChartSkeleton({ height = 240, className }: { height?: number; className
 /** 卡片区骨架：标题 + 文本行，适用于 SectionCard 内容区。 */
 function CardSkeleton({ lines = 4, className }: { lines?: number; className?: string }) {
   return (
-    <div className={cn('rounded-lg border bg-card p-4', className)}>
+    <div className={cn('rounded-xl border bg-card p-4', className)}>
       <Skeleton className="h-4 w-1/3" />
       <Skeleton className="mt-2 h-3 w-1/2" />
       <SkeletonText lines={lines} className="mt-4" />

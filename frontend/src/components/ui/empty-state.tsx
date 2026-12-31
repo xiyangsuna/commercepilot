@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 export interface EmptyStateAction {
   label: string;
   onClick: () => void;
-  variant?: 'default' | 'outline' | 'secondary' | 'ghost';
+  variant?: 'default' | 'outline' | 'secondary' | 'ghost' | 'dashed';
   icon?: ReactNode;
 }
 
@@ -36,12 +36,12 @@ function isActionObject(value: EmptyStateAction | ReactNode): value is EmptyStat
 function EmptyState({ title, description, text, icon: Icon = Inbox, action, secondaryAction, className, compact = false }: EmptyStateProps) {
   const body = description ?? text;
   return (
-    <div className={cn('flex flex-col items-center justify-center rounded-lg border border-dashed px-4 text-center', compact ? 'py-6' : 'py-10', className)}>
-      <span className="grid h-11 w-11 place-items-center rounded-full bg-muted">
-        <Icon className="h-5 w-5 text-muted-foreground" />
+    <div className={cn('flex flex-col items-center justify-center rounded-xl border border-dashed px-4 text-center', compact ? 'py-6' : 'py-10', className)}>
+      <span className={cn('grid place-items-center bg-accent', compact ? 'h-11 w-11 rounded-lg' : 'h-12 w-12 rounded-xl')}>
+        <Icon className={cn('text-primary', compact ? 'h-5 w-5' : 'h-6 w-6')} />
       </span>
-      {title && <p className="mt-3 text-sm font-semibold text-foreground">{title}</p>}
-      {body && <p className={cn('max-w-md text-sm leading-6 text-muted-foreground', title ? 'mt-1' : 'mt-3')}>{body}</p>}
+      {title && <p className={cn('mt-3 text-foreground', compact ? 'text-sm font-semibold' : 'text-h2 font-bold')}>{title}</p>}
+      {body && <p className={cn('max-w-md text-caption text-muted-foreground', title ? 'mt-1' : 'mt-3')}>{body}</p>}
       {(action || secondaryAction) && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {action && (isActionObject(action)
@@ -52,7 +52,7 @@ function EmptyState({ title, description, text, icon: Icon = Inbox, action, seco
             )
             : action)}
           {secondaryAction && (
-            <Button variant={secondaryAction.variant ?? 'outline'} size="sm" onClick={secondaryAction.onClick}>
+            <Button variant={secondaryAction.variant ?? 'dashed'} size="sm" onClick={secondaryAction.onClick}>
               {secondaryAction.icon} {secondaryAction.label}
             </Button>
           )}

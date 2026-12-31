@@ -8,10 +8,11 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: 'bg-background text-foreground',
-        destructive: 'border-red-200 bg-red-50 text-red-800 [&>svg]:text-red-600',
-        success: 'border-emerald-200 bg-emerald-50 text-emerald-800 [&>svg]:text-emerald-600',
-        warning: 'border-amber-200 bg-amber-50 text-amber-800 [&>svg]:text-amber-600',
-        info: 'border-blue-200 bg-blue-50 text-blue-800 [&>svg]:text-blue-600',
+        /* 状态色走 design tokens（换肤收口）；info 并入品牌紫 */
+        destructive: 'border-danger-border bg-danger-subtle text-danger-foreground-deep [&>svg]:text-destructive',
+        success: 'border-success-border bg-success-subtle text-success [&>svg]:text-success',
+        warning: 'border-warning-border bg-warning-subtle text-warning-foreground-deep [&>svg]:text-warning-foreground-deep',
+        info: 'border-info-border bg-info-subtle text-accent-foreground [&>svg]:text-primary',
       },
     },
     defaultVariants: { variant: 'default' },

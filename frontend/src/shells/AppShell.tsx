@@ -73,7 +73,7 @@ export default function AppShell({
   };
 
   const renderNav = (compact: boolean) => (
-    <nav className="flex flex-col gap-4 px-3 py-4" aria-label="主导航">
+    <nav className="flex flex-col gap-5 px-4 py-5" aria-label="主导航">
       {navGroups.map((group) => {
         const groupOpen = compact || isGroupOpen(group);
         const groupBadge = group.items.reduce((sum, item) => sum + (item.badge ?? 0), 0);
@@ -84,14 +84,14 @@ export default function AppShell({
               type="button"
               onClick={() => setOpenGroups((prev) => ({ ...prev, [group.label]: !groupOpen }))}
               aria-expanded={groupOpen}
-              className="flex w-full items-center gap-1.5 rounded-md px-2 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex w-full items-center gap-1.5 rounded-md px-2 pb-2 pt-1 text-kicker font-bold uppercase tracking-[0.12em] text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               {groupOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               <span className="flex-1 text-left">{group.label}</span>
               {groupBadge > 0 && <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary-foreground">{groupBadge}</span>}
             </button>
           ) : (
-            <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.label}</p>
+            <p className="px-2 pb-2 text-kicker font-bold uppercase tracking-[0.12em] text-muted-foreground">{group.label}</p>
           ))}
           {groupOpen && (
           <div className="space-y-1">
@@ -105,11 +105,17 @@ export default function AppShell({
                   title={item.label}
                   onClick={() => navigate(item.key)}
                   className={cn(
-                    'flex h-9 w-full items-center gap-3 rounded-md px-2.5 text-sm font-medium transition-colors',
-                    active ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground hover:bg-muted hover:text-foreground',
+                    'flex h-10 w-full items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors',
+                    active ? 'bg-sidebar-accent text-sidebar-primary' : 'text-sidebar-foreground/70 hover:bg-muted hover:text-sidebar-foreground',
                     compact && 'justify-center px-0',
                   )}
                 >
+                  {/* 当前项标记：6px 紫圆点，槽位恒定预留 14px，切换时文字不跳动（换肤规范 4.1） */}
+                  {!compact && (
+                    <span className="flex w-[14px] shrink-0 items-center justify-center" aria-hidden>
+                      {active && <span className="h-1.5 w-1.5 rounded-full bg-sidebar-primary" />}
+                    </span>
+                  )}
                   <Icon className="h-4 w-4 shrink-0" />
                   {!compact && <span className="flex-1 text-left">{item.label}</span>}
                   {!compact && !!item.badge && item.badge > 0 && (
@@ -127,11 +133,11 @@ export default function AppShell({
   );
 
   const logo = (compact: boolean) => (
-    <div className={cn('flex h-14 items-center gap-3 border-b px-4', compact && 'justify-center px-2')}>
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">CP</span>
+    <div className={cn('flex h-16 items-center gap-3 border-b px-5', compact && 'justify-center px-2')}>
+      <span className="gradient-primary grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm">CP</span>
       {!compact && (
         <span className="min-w-0">
-          <span className="block truncate text-[15px] font-semibold leading-tight">{title}</span>
+          <span className="block truncate text-card-title font-semibold leading-tight">{title}</span>
           <span className="block truncate text-xs text-muted-foreground">{subtitle}</span>
         </span>
       )}
@@ -144,19 +150,23 @@ export default function AppShell({
       <aside className={cn('fixed inset-y-0 left-0 z-40 hidden border-r bg-sidebar text-sidebar-foreground transition-[width] lg:flex lg:flex-col', collapsed ? 'w-[72px]' : 'w-60')}>
         {logo(collapsed)}
         <ScrollArea className="flex-1">{renderNav(collapsed)}</ScrollArea>
-        <div className="border-t p-3">
+        <div className="border-t p-4">
           {!collapsed ? (
-            <div className="rounded-lg bg-muted/70 p-3">
-              <p className="flex items-center gap-2 text-sm font-medium">
-                <span className={cn('h-2 w-2 rounded-full', live ? 'bg-emerald-500' : 'bg-red-500')} />
-                {session.user.displayName}
+            <div className="rounded-2xl bg-accent/70 p-4">
+              <p className="flex items-center gap-2.5 text-sm font-medium">
+                {/* 头像：圆角方形浅紫底 + 深紫首字，右下状态点（规范 4.8） */}
+                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent text-sm font-semibold text-accent-foreground">
+                  {(session.user.displayName || session.user.username || '?').slice(0, 1)}
+                  <span className={cn('absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white', live ? 'bg-success' : 'bg-destructive')} />
+                </span>
+                <span className="min-w-0 flex-1 truncate">{session.user.displayName}</span>
                 <Badge variant={session.user.role === 'admin' ? 'warning' : 'info'}>{session.user.role}</Badge>
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">{session.user.username}{live ? '' : ' · 后端未连接'}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{session.user.username}{live ? '' : ' · 后端未连接'}</p>
               {sidebarFooter}
             </div>
           ) : (
-            <span className={cn('mx-auto block h-2.5 w-2.5 rounded-full', live ? 'bg-emerald-500' : 'bg-red-500')} />
+            <span className={cn('mx-auto block h-2.5 w-2.5 rounded-full', live ? 'bg-success' : 'bg-destructive')} />
           )}
         </div>
       </aside>
@@ -175,12 +185,12 @@ export default function AppShell({
       )}
 
       <div className={cn('min-w-0 transition-[padding]', workbench ? 'flex min-h-0 flex-1 flex-col' : cn('min-h-screen', collapsed ? 'lg:pl-[72px]' : 'lg:pl-60'))}>
-        <header className={cn('z-30 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background/95 px-4 py-2 backdrop-blur-sm lg:px-6', !workbench && 'sticky top-0')}>
+        <header className={cn('z-30 flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-sidebar/95 px-4 py-2 backdrop-blur-sm lg:px-6', !workbench && 'sticky top-0')}>
           {workbench && (
             <span className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">CP</span>
+              <span className="gradient-primary grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm">CP</span>
               <span className="hidden min-w-0 sm:block">
-                <span className="block truncate text-[15px] font-semibold leading-tight">{title}</span>
+                <span className="block truncate text-card-title font-semibold leading-tight">{title}</span>
                 <span className="block truncate text-xs text-muted-foreground">{subtitle}</span>
               </span>
             </span>
@@ -213,10 +223,10 @@ export default function AppShell({
           </div>
         </header>
 
-        <main className={cn('min-w-0', workbench ? 'flex min-h-0 flex-1 flex-col' : 'p-4 lg:p-6')}>
+        <main className={cn('min-w-0', workbench ? 'flex min-h-0 flex-1 flex-col' : 'p-6 lg:p-8')}>
           {!live && <ConnectionBanner onOpenSettings={() => setShowConnection(true)} />}
           {showConnection && (
-            <div className={cn('rounded-lg border p-4', workbench ? 'm-4 mb-0' : 'mb-4')}>
+            <div className={cn('rounded-2xl border p-5', workbench ? 'm-4 mb-0' : 'mb-4')}>
               <ConnectionSettings />
             </div>
           )}

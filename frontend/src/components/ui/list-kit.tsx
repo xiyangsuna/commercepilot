@@ -208,10 +208,10 @@ export function PageHeader({ title, total, totalLabel, actions, overflow }: {
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-baseline gap-2">
-        <h1 className="text-xl font-semibold">{title}</h1>
+      <div className="flex items-baseline gap-3">
+        <h1 className="text-display font-bold tracking-tight">{title}</h1>
         {total != null && (
-          <span className="text-sm text-muted-foreground">{totalLabel ?? '共'} {total}</span>
+          <span className="text-body text-muted-foreground">{totalLabel ?? '共'} {total}</span>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">

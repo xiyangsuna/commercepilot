@@ -94,10 +94,10 @@ export default function ResidentAgentCard({ domain, onNavigate, onOpenWorkbench,
     if (!running.length && !waiting.length) return null;
     const label = labelOverride ?? domainLabel(domain);
     return (
-      <Card className={cn('border-amber-200 bg-amber-50/50', className)}>
+      <Card className={cn('border-warning-border bg-warning-subtle', className)}>
         <CardContent className="space-y-3 p-3.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700"><Bot className="h-5 w-5" /></span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-warning-subtle text-warning-foreground-deep"><Bot className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold">{label}驻场</p>
@@ -160,10 +160,10 @@ export default function ResidentAgentCard({ domain, onNavigate, onOpenWorkbench,
   };
 
   return (
-    <Card className={cn('border-amber-200 bg-amber-50/50', className)}>
+    <Card className={cn('border-warning-border bg-warning-subtle', className)}>
       <CardContent className="space-y-3 p-3.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700"><Bot className="h-5 w-5" /></span>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-warning-subtle text-warning-foreground-deep"><Bot className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-semibold">{data.agentLabel}{data.agentRole ? ` · ${data.agentRole}` : ''}</p>

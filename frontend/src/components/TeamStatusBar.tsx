@@ -105,12 +105,12 @@ export default function TeamStatusBar({ onNavigate, className }: TeamStatusBarPr
   }, [load]);
 
   return (
-    <Card className={cn('border-blue-100 bg-blue-50/40', className)}>
+    <Card className={cn('border-info-border bg-info-subtle', className)}>
       <CardContent className="flex flex-wrap items-center gap-x-5 gap-y-2 p-3.5">
         <span className="inline-flex items-center gap-2 text-sm font-semibold">
-          <span className="relative grid h-8 w-8 place-items-center rounded-lg bg-blue-100 text-blue-700">
+          <span className="relative grid h-8 w-8 place-items-center rounded-lg bg-info-subtle text-accent-foreground">
             <Bot className="h-4 w-4" />
-            {summary && summary.running.length > 0 && <span className="live-breath absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-500" />}
+            {summary && summary.running.length > 0 && <span className="live-breath absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-success" />}
           </span>
           Agent 团队
         </span>
@@ -124,12 +124,12 @@ export default function TeamStatusBar({ onNavigate, className }: TeamStatusBarPr
         ) : summary ? (
           <>
             <span className="inline-flex items-center gap-1.5 text-sm">
-              <Loader2 className={cn('h-4 w-4', summary.running.length ? 'animate-spin text-blue-600' : 'text-muted-foreground')} />
+              <Loader2 className={cn('h-4 w-4', summary.running.length ? 'animate-spin text-primary' : 'text-muted-foreground')} />
               正在执行 <strong className="tabular-nums"><AnimatedNumber value={summary.running.length} /></strong>
             </span>
             <span className="inline-flex items-center gap-1.5 text-sm">
-              <CircleAlert className={cn('h-4 w-4', summary.waitingCount ? 'text-amber-600' : 'text-muted-foreground')} />
-              等待人工 <strong className={cn('tabular-nums', summary.waitingCount ? 'text-amber-600' : undefined)}><AnimatedNumber value={summary.waitingCount} /></strong>
+              <CircleAlert className={cn('h-4 w-4', summary.waitingCount ? 'text-warning' : 'text-muted-foreground')} />
+              等待人工 <strong className={cn('tabular-nums', summary.waitingCount ? 'text-warning' : undefined)}><AnimatedNumber value={summary.waitingCount} /></strong>
               {summary.waitingCount > 0 && <Badge variant="warning">需处理</Badge>}
             </span>
             <span className="inline-flex items-center gap-1.5 text-sm">
@@ -144,7 +144,7 @@ export default function TeamStatusBar({ onNavigate, className }: TeamStatusBarPr
         ) : null}
 
         {summary && summary.running.length > 0 && (
-          <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs text-blue-800">
+          <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs text-accent-foreground">
             {summary.running.slice(0, 3).map((task, i) => (
               <span key={`${task.role}-${i}`} className="inline-flex min-w-0 items-center gap-1.5">
                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
