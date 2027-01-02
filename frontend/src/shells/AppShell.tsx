@@ -84,14 +84,15 @@ export default function AppShell({
               type="button"
               onClick={() => setOpenGroups((prev) => ({ ...prev, [group.label]: !groupOpen }))}
               aria-expanded={groupOpen}
-              className="flex w-full items-center gap-1.5 rounded-md px-2 pb-2 pt-1 text-kicker font-bold uppercase tracking-[0.12em] text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex w-full items-center gap-1.5 rounded-md px-2 pb-2 pt-1 text-xs font-medium text-ink-3 hover:bg-muted hover:text-foreground"
             >
               {groupOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               <span className="flex-1 text-left">{group.label}</span>
-              {groupBadge > 0 && <span className="rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary-foreground">{groupBadge}</span>}
+              {/* 分组计数：纯文字（v3 口径，不用胶囊底色） */}
+              {groupBadge > 0 && <span className="tnum text-xs font-semibold text-seal-deep">{groupBadge}</span>}
             </button>
           ) : (
-            <p className="px-2 pb-2 text-kicker font-bold uppercase tracking-[0.12em] text-muted-foreground">{group.label}</p>
+            <p className="px-2 pb-2 text-xs font-medium text-ink-3">{group.label}</p>
           ))}
           {groupOpen && (
           <div className="space-y-1">
@@ -105,21 +106,17 @@ export default function AppShell({
                   title={item.label}
                   onClick={() => navigate(item.key)}
                   className={cn(
-                    'flex h-10 w-full items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors',
-                    active ? 'bg-sidebar-accent text-sidebar-primary' : 'text-sidebar-foreground/70 hover:bg-muted hover:text-sidebar-foreground',
+                    'flex h-10 w-full items-center gap-2 rounded-lg px-3 text-sm transition-colors',
+                    /* 当前项：白抬面 + 发丝线内描边 + 墨色字（v3 原型口径） */
+                    active ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]' : 'font-medium text-sidebar-foreground/70 hover:bg-muted hover:text-sidebar-foreground',
                     compact && 'justify-center px-0',
                   )}
                 >
-                  {/* 当前项标记：6px 紫圆点，槽位恒定预留 14px，切换时文字不跳动（换肤规范 4.1） */}
-                  {!compact && (
-                    <span className="flex w-[14px] shrink-0 items-center justify-center" aria-hidden>
-                      {active && <span className="h-1.5 w-1.5 rounded-full bg-sidebar-primary" />}
-                    </span>
-                  )}
                   <Icon className="h-4 w-4 shrink-0" />
                   {!compact && <span className="flex-1 text-left">{item.label}</span>}
+                  {/* 待处理计数：纯文字（朱红深=待拍板，赭黄=临期，其余元墨），不用胶囊底色 */}
                   {!compact && !!item.badge && item.badge > 0 && (
-                    <span key={item.badge} className={cn('live-badge-pop rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white', item.badgeTone === 'danger' ? 'bg-destructive' : item.badgeTone === 'warning' ? 'bg-warning' : 'bg-primary')}>{item.badge}</span>
+                    <span key={item.badge} className={cn('tnum text-xs font-semibold', item.badgeTone === 'danger' ? 'text-seal-deep' : item.badgeTone === 'warning' ? 'text-warning' : 'text-ink-3')}>{item.badge}</span>
                   )}
                 </button>
               );
@@ -134,7 +131,7 @@ export default function AppShell({
 
   const logo = (compact: boolean) => (
     <div className={cn('flex h-16 items-center gap-3 border-b px-5', compact && 'justify-center px-2')}>
-      <span className="gradient-primary grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm">CP</span>
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-foreground text-sm font-bold text-white">CP</span>
       {!compact && (
         <span className="min-w-0">
           <span className="block truncate text-card-title font-semibold leading-tight">{title}</span>
@@ -152,17 +149,22 @@ export default function AppShell({
         <ScrollArea className="flex-1">{renderNav(collapsed)}</ScrollArea>
         <div className="border-t p-4">
           {!collapsed ? (
-            <div className="rounded-2xl bg-accent/70 p-4">
-              <p className="flex items-center gap-2.5 text-sm font-medium">
-                {/* 头像：圆角方形浅紫底 + 深紫首字，右下状态点（规范 4.8） */}
-                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent text-sm font-semibold text-accent-foreground">
+            <div>
+              {/* 账号块（v3：全局侧栏页脚，信息分行排布、不用中点串联、不用卡片底色） */}
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
                   {(session.user.displayName || session.user.username || '?').slice(0, 1)}
-                  <span className={cn('absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white', live ? 'bg-success' : 'bg-destructive')} />
                 </span>
-                <span className="min-w-0 flex-1 truncate">{session.user.displayName}</span>
-                <Badge variant={session.user.role === 'admin' ? 'warning' : 'info'}>{session.user.role}</Badge>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium leading-tight">{session.user.displayName}</span>
+                  <span className="block truncate text-xs text-ink-3">{session.user.role}</span>
+                </span>
+              </div>
+              <p className="mt-2.5 flex items-center gap-2 text-xs text-muted-foreground">
+                <span className={cn('h-[7px] w-[7px] shrink-0 rounded-full', live ? 'bg-success' : 'bg-destructive')} />
+                {live ? '后端已连接' : '后端未连接'}
               </p>
-              <p className="mt-2 text-xs text-muted-foreground">{session.user.username}{live ? '' : ' · 后端未连接'}</p>
+              <p className="mt-1 pl-[15px] text-xs text-ink-3">{session.user.username}</p>
               {sidebarFooter}
             </div>
           ) : (
@@ -188,7 +190,7 @@ export default function AppShell({
         <header className={cn('z-30 flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-sidebar/95 px-4 py-2 backdrop-blur-sm lg:px-6', !workbench && 'sticky top-0')}>
           {workbench && (
             <span className="flex items-center gap-2.5">
-              <span className="gradient-primary grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm">CP</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-foreground text-sm font-bold text-white">CP</span>
               <span className="hidden min-w-0 sm:block">
                 <span className="block truncate text-card-title font-semibold leading-tight">{title}</span>
                 <span className="block truncate text-xs text-muted-foreground">{subtitle}</span>
@@ -208,7 +210,8 @@ export default function AppShell({
           {headerExtra}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {!live && <Badge variant="danger" className="whitespace-nowrap">后端未连接</Badge>}
-            <Badge variant={session.user.role === 'admin' ? 'warning' : 'info'} className="whitespace-nowrap"><span className="hidden sm:inline">{session.user.displayName} · </span>{session.user.role}</Badge>
+            <span className="hidden text-sm text-muted-foreground sm:inline">{session.user.displayName}</span>
+            <Badge variant={session.user.role === 'admin' ? 'warning' : 'info'} className="whitespace-nowrap">{session.user.role}</Badge>
             <Button variant="outline" size="sm" onClick={() => setShowConnection((v) => !v)} aria-label="连接设置">
               <Cable /> <span className="hidden sm:inline">连接设置</span>
             </Button>

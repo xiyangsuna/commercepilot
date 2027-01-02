@@ -207,7 +207,7 @@ export default function AdminApp() {
       <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
         <Card className="w-full max-w-lg">
           <CardHeader>
-            <p className="bx-kicker">Admin Console</p>
+            <p className="text-xs font-medium text-ink-3">管理后台</p>
             <CardTitle className="flex items-center gap-2 text-display font-bold"><Lock className="h-5 w-5 text-destructive" /> 无权访问管理后台</CardTitle>
             <CardDescription>管理后台仅限管理员（admin/owner）角色。当前账号为 {session.user.displayName}（{session.user.role}），路由守卫已拒绝访问。</CardDescription>
           </CardHeader>
@@ -241,7 +241,7 @@ export default function AdminApp() {
         <button
           type="button"
           onClick={() => navigate('overview')}
-          className="gradient-primary fixed bottom-4 left-4 z-90 rounded-full px-4 py-2.5 text-[13px] font-medium text-white shadow-lg"
+          className="fixed bottom-4 left-4 z-90 rounded-full bg-foreground px-4 py-2.5 text-[13px] font-medium text-white shadow-lg"
         >
           ← 返回管理概览
         </button>
@@ -282,12 +282,12 @@ export default function AdminApp() {
         <div className="page-shell">
           <Card className="mx-auto max-w-3xl">
             <CardHeader>
-              <p className="bx-kicker">Admin Console</p>
+              <p className="text-xs font-medium text-ink-3">管理后台</p>
               <CardTitle className="text-display font-bold">后端未连接：真实空状态</CardTitle>
               <CardDescription>尚未连通真实后端，管理后台不展示任何模拟配置状态。连接后端后将自动加载真实配置与治理数据。</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="bx-card p-6">
+              <div className="rounded-lg border bg-card p-6">
                 <ConnectionSettings />
               </div>
               <p className="text-sm text-muted-foreground">系统会每 10 秒自动重试连接，恢复后自动进入管理后台。</p>
