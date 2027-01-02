@@ -143,7 +143,7 @@ export default function WorkbenchHome({
       {/* 页头（banxian 口径）：英文 kicker + text-display-lg H1，渐变字仅此一处 */}
       <div>
         <p className="bx-kicker">Workbench</p>
-        <h1 className="mt-2 flex items-center gap-2 text-display-lg font-bold"><ClipboardCheck className="h-7 w-7 text-primary" /> 工作台<span className="gradient-text">首页</span></h1>
+        <h1 className="mt-2 flex items-center gap-2 text-display-lg font-bold"><ClipboardCheck className="h-7 w-7 text-primary" /> 工作台<span className="text-primary">首页</span></h1>
         <p className="mt-2 text-body text-muted-foreground">先清待审批，再看闭环走到哪——本页数字与导航角标同源，样本数据来自真实闭环看板。</p>
       </div>
 

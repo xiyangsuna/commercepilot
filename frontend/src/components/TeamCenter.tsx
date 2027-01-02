@@ -1628,7 +1628,7 @@ export default function TeamCenter({
               onClick={() => switchTab(item.key)}
               className={cn(
                 'inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-all',
-                tab === item.key ? 'gradient-primary font-semibold text-white shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                tab === item.key ? 'bg-primary font-semibold text-white shadow-sm' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {item.label}

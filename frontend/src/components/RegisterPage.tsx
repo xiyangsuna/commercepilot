@@ -76,10 +76,10 @@ export default function RegisterPage({
       <Card className="relative w-full max-w-md shadow-lg">
         <CardHeader className="space-y-4">
           <div className="flex items-center gap-3">
-            <span className="gradient-primary grid h-11 w-11 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm">CP</span>
+            <span className="bg-foreground grid h-11 w-11 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm">CP</span>
             <div>
               <p className="bx-kicker">Create Account</p>
-              <CardTitle className="text-display-lg font-bold tracking-tight">注册 <span className="gradient-text">CommercePilot</span> 账号</CardTitle>
+              <CardTitle className="text-display-lg font-bold tracking-tight">注册 <span className="text-primary">CommercePilot</span> 账号</CardTitle>
               <CardDescription>账号由真实后端开通：注册后为运营账号，可使用选品、上架、客服、热点与复盘功能</CardDescription>
             </div>
           </div>
@@ -129,7 +129,7 @@ export default function RegisterPage({
           <FormField label="确认密码" error={errors.confirm}>
             <Input type="password" value={confirm} autoComplete="new-password" onChange={(event) => setConfirm(event.target.value)} placeholder="请再次输入密码" onKeyDown={(event) => { if (event.key === 'Enter') void submit(); }} />
           </FormField>
-          <Button type="submit" className="gradient-primary w-full text-white" disabled={busy}>
+          <Button type="submit" className="bg-primary w-full" disabled={busy}>
             <UserPlus /> {busy ? '注册中…' : '注册'}
           </Button>
           </form>

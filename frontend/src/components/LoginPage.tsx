@@ -89,10 +89,10 @@ export default function LoginPage({
       <Card className="relative w-full max-w-md shadow-lg">
         <CardHeader className="space-y-4">
           <div className="flex items-center gap-3">
-            <span className="gradient-primary grid h-11 w-11 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm">CP</span>
+            <span className="bg-foreground grid h-11 w-11 shrink-0 place-items-center rounded-xl text-sm font-bold text-white shadow-sm">CP</span>
             <div>
               <p className="bx-kicker">{variant === 'admin' ? 'Admin Console' : 'Operator Console'}</p>
-              <CardTitle className="text-display-lg font-bold tracking-tight"><span className="gradient-text">CommercePilot</span> {variant === 'admin' ? '管理后台' : '运营端'}</CardTitle>
+              <CardTitle className="text-display-lg font-bold tracking-tight"><span className="text-primary">CommercePilot</span> {variant === 'admin' ? '管理后台' : '运营端'}</CardTitle>
               <CardDescription>{variant === 'admin' ? '仅管理员可访问数据源、成本、用户与门禁配置' : '商家日常运营：选品、上架、客服、热点与复盘'}</CardDescription>
             </div>
           </div>
@@ -129,7 +129,7 @@ export default function LoginPage({
           <FormField label="密码" error={errors.password}>
             <Input type="password" value={password} autoComplete="current-password" onChange={(event) => setPassword(event.target.value)} placeholder="请输入密码" onKeyDown={(event) => { if (event.key === 'Enter') void submit(); }} />
           </FormField>
-          <Button type="submit" className="gradient-primary w-full text-white" disabled={busy}>
+          <Button type="submit" className="bg-primary w-full" disabled={busy}>
             <LogIn /> {busy ? '登录中…' : '登录'}
           </Button>
           </form>

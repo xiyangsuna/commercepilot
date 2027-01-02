@@ -177,7 +177,7 @@ export default function ThreadSidebar({
                 onClick={() => onFilterChange(tab.key)}
                 className={cn(
                   'flex items-center justify-center gap-1 rounded-full px-1 py-1.5 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                  selected ? 'gradient-primary text-white shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                  selected ? 'bg-primary text-white shadow-sm' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {tab.label}

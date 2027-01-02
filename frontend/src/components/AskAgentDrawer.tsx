@@ -193,7 +193,7 @@ export default function AskAgentDrawer({
           )}
           {turns.map((t) => (
             <div key={t.id} className="space-y-2">
-              <div className="gradient-primary ml-8 rounded-2xl rounded-tr-md px-4 py-2.5 text-sm leading-6 text-white">{t.question}</div>
+              <div className="bg-primary ml-8 rounded-2xl rounded-tr-md px-4 py-2.5 text-sm leading-6 text-white">{t.question}</div>
               <div className="mr-2 rounded-2xl rounded-tl-md border bg-card px-4 py-3 text-sm shadow-xs">
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground" role="status">
                   {(t.status === 'sending' || t.status === 'running') && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
