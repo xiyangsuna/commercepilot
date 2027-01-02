@@ -23,47 +23,38 @@
 @utility shadow {
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
-/* 品牌渐变工具类（白名单见 @theme --gradient-primary 注释） */
-@utility gradient-primary {
-  background-image: var(--gradient-primary);
+/* ===== v3 动效基建（openspec 2027-01-02-v3-design-implementation 批 1）=====
+   纪律（frontend-design）：动效只回应动作、全页只有一个入场时刻、只动 transform/opacity、
+   150–300ms、统一 --ease-out；prefers-reduced-motion 全局降级规则在文末 base 区覆盖本层。 */
+@keyframes pagein {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-@utility gradient-text {
-  background-image: var(--gradient-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@keyframes swapin {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-/* ===== 全站 banxian 呈现工具类（openspec 2026-12-31-banxian-restyle 全站轮） ===== */
-/* 标准分区卡：白卡 + 20px 大圆角 + 极轻柔阴影（手写 div 卡片用；ui/Card 已同口径） */
-@utility bx-card {
-  @apply rounded-2xl border bg-card text-card-foreground shadow-xs;
+/* 闭环时间线入场：线只画一次（Timeline 组件用） */
+@keyframes timeline-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
-/* 重点卡：紫边 + 紫影（KPI 首位 / 待办置顶 / 结论卡等点名元素） */
-@utility bx-card-feature {
-  @apply rounded-2xl border-primary/40 bg-card text-card-foreground shadow-feature;
-  border-width: 1px;
-  border-style: solid;
+@keyframes stampin {
+  0% { opacity: 0; transform: scale(1.7) rotate(-8deg); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1) rotate(-8deg); }
 }
-/* 页头英文 kicker：全大写紫色小字，置于中文大标题上方 */
-@utility bx-kicker {
-  @apply text-kicker font-bold uppercase tracking-[0.12em] text-primary;
+/* 主区整体一次淡入（唯一的入场时刻，不逐条错峰） */
+@utility anim-pagein {
+  animation: pagein 300ms var(--ease-out) both;
 }
-/* 图标托：圆角方形浅紫底 + 深紫线性图标（尺寸由调用方 h-/w- 指定） */
-@utility bx-icon-tile {
-  @apply grid shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground;
+/* 筛选/页签切换时内容区淡入回应 */
+@utility anim-swapin {
+  animation: swapin 180ms var(--ease-out) both;
 }
-/* 筛选胶囊（未选中）：白底 + 细边 + 灰字，全圆 */
-@utility bx-capsule {
-  @apply inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border bg-card px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-all;
-  &:hover {
-    border-color: hsl(var(--brand-soft));
-    color: hsl(var(--foreground));
-  }
-}
-/* 筛选胶囊（选中）：紫渐变实底 + 白字 */
-@utility bx-capsule-active {
-  @apply inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-transparent px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm;
-  background-image: var(--gradient-primary);
+/* 落印：决定做出的瞬间砸落定格（全页唯一的视觉高潮） */
+@utility anim-stampin {
+  animation: stampin 240ms var(--ease-out) both;
 }
 @utility animate-in {
   animation: cp-enter 0.15s ease both;
@@ -140,6 +131,9 @@
   --color-warning-border: hsl(var(--warning-border));
   --color-warning-foreground-deep: hsl(var(--warning-foreground-deep));
 
+  --color-ink-3: hsl(var(--ink-3));
+  --color-seal-deep: hsl(var(--seal-deep));
+
   --color-danger-subtle: hsl(var(--danger-subtle));
   --color-danger-foreground-deep: hsl(var(--danger-foreground-deep));
   --color-danger-border: hsl(var(--danger-border));
@@ -156,16 +150,12 @@
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
-  /* 圆角 scale（换肤定版）：sm 6 / md 10 / lg 12 / xl 16（数据卡片标准档）/ 2xl 20（重点卡） */
+  /* 圆角 scale（v3 定版）：sm 6 / md 8 / lg 10 / xl 12；2xl 20 仅个别大容器（收尾批清点） */
   --radius-sm: 0.375rem;
-  --radius-md: 0.625rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
   --radius-2xl: 1.25rem;
-
-  /* 品牌渐变（白名单：主按钮 / 胶囊选中态 / 首页 H1 关键词一处，不铺卡片与表格） */
-  --gradient-primary: linear-gradient(135deg, hsl(var(--brand-from)), hsl(var(--brand-to)));
-  --gradient-text: linear-gradient(135deg, hsl(var(--brand-from)), hsl(var(--brand-to)));
 
   /* 语义字号（工作台尺度，banxian 营销尺度约 0.7 缩放；正文/说明不缩放） */
   --text-kpi: 2rem;
@@ -183,29 +173,27 @@
   --text-body--line-height: 1.65;
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.55;
-  --text-kicker: 0.6875rem;
-  --text-kicker--line-height: 1.4;
 
+  /* 两族制（v3）：界面无衬线不引 webfont（系统栈，国内网络可靠）；
+     草稿宋体 font-doc 供 DocDraft 把待批草稿排成「等你盖章的文件」。 */
   --font-sans:
-    Inter, -apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC,
-    Hiragino Sans GB, Microsoft YaHei, sans-serif;
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+  --font-doc: 'Songti SC', 'STSong', 'Noto Serif SC', 'SimSun', serif;
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
-  /* banxian 克制动效：轻淡入上移（0.45s / 10px），页面与卡片入场统一走它 */
-  --animate-fade-in: fade-in 0.45s ease-out;
+  /* 入场只剩一次淡入（v3：无上移、无错峰）；类名保留供存量 animate-fade-in 引用 */
+  --animate-fade-in: fade-in 0.3s ease-out;
 
-  --shadow-xs: 0 1px 2px rgba(23, 24, 43, 0.04);
+  --shadow-xs: 0 1px 2px rgba(27, 27, 24, 0.04);
   --shadow-sm:
-    0 1px 3px rgba(23, 24, 43, 0.06), 0 1px 2px rgba(23, 24, 43, 0.04);
-  --shadow-md: 0 4px 12px rgba(23, 24, 43, 0.07);
+    0 1px 3px rgba(27, 27, 24, 0.06), 0 1px 2px rgba(27, 27, 24, 0.04);
+  --shadow-md: 0 4px 12px rgba(27, 27, 24, 0.07);
   --shadow-lg:
-    0 12px 32px rgba(23, 24, 43, 0.1), 0 4px 10px rgba(23, 24, 43, 0.05);
+    0 12px 32px rgba(27, 27, 24, 0.1), 0 4px 10px rgba(27, 27, 24, 0.05);
   --shadow-xl:
-    0 24px 48px rgba(23, 24, 43, 0.12), 0 8px 16px rgba(23, 24, 43, 0.06);
-  /* 重点卡紫影（仅点名元素：KPI 首位/待办置顶/结论卡） */
-  --shadow-feature:
-    0 8px 24px rgba(108, 90, 241, 0.14), 0 2px 6px rgba(108, 90, 241, 0.08);
+    0 24px 48px rgba(27, 27, 24, 0.12), 0 8px 16px rgba(27, 27, 24, 0.06);
 
   @keyframes accordion-down {
     from {
@@ -226,11 +214,9 @@
   @keyframes fade-in {
     from {
       opacity: 0;
-      transform: translateY(10px);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
     }
   }
 }
@@ -254,7 +240,7 @@
 }
 
 @utility page-shell {
-  @apply mx-auto w-full max-w-[1600px] animate-fade-in;
+  @apply mx-auto w-full max-w-[1600px] anim-pagein;
 }
 
 @utility tnum {
@@ -314,7 +300,7 @@
 }
 
 @utility agent-node-active {
-  filter: drop-shadow(0 0 5px rgba(108, 90, 241, 0.45));
+  filter: drop-shadow(0 0 5px rgba(188, 53, 39, 0.45));
 }
 
 @utility edge-flow {
@@ -329,61 +315,62 @@
 
 @utility recharts-cartesian-axis-tick {
   & text {
-    fill: #5b5e75;
+    fill: #55534C;
   }
 }
 
 @layer base {
   :root {
-    /* 设计 tokens（换肤定版 2026-12-31，openspec 2026-12-31-banxian-restyle）：
-       主色 #6C5AF1 紫罗兰 / 成功 #0E8A5F / 警告 #D97706 / 危险 #E5484D /
-       正文 #17182B / 次级 #5B5E75 / 页面底 #F8F9FC / 分割线 #E7E8F0。
-       状态色只许出现在状态语境（角标、pill、进度条、检查结果、状态点）；紫是品牌色不是状态色。 */
-    --background: 225 40% 98%;
-    --foreground: 237 30% 13%;
+    /* 设计 tokens（v3 定版 2027-01-02，openspec 2027-01-02-v3-design-implementation）：
+       暖纸底 #F7F7F4 / 墨 #1B1B18 / 次墨 #55534C / 元墨 #8A877C / 发丝线 #E3E2DB /
+       朱红 #BC3527 单强调、只出现在需要拍板的地方；状态绿 #2E7D4F、赭黄 #B07D2B
+       只作状态点与状态语境。语义变量名不变、只换值（173 文件语义类自动换装）。 */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --background: 60 11% 96%;
+    --foreground: 60 6% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 237 30% 13%;
+    --card-foreground: 60 6% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 237 30% 13%;
-    --primary: 247 84% 65%;
+    --popover-foreground: 60 6% 10%;
+    --primary: 5 66% 45%;
     --primary-foreground: 0 0% 100%;
-    --brand-from: 252 78% 62%;
-    --brand-to: 249 73% 62%;
-    --brand-soft: 248 70% 76%;
-    --secondary: 240 60% 96%;
-    --secondary-foreground: 247 54% 53%;
-    --muted: 240 60% 96%;
-    --muted-foreground: 233 12% 41%;
-    --accent: 248 100% 97%;
-    --accent-foreground: 247 54% 53%;
+    --seal-deep: 6 66% 37%;
+    --ink-3: 51 6% 51%;
+    --secondary: 60 10% 93%;
+    --secondary-foreground: 47 6% 32%;
+    --muted: 60 10% 93%;
+    --muted-foreground: 47 6% 32%;
+    --accent: 60 10% 93%;
+    --accent-foreground: 60 6% 10%;
     --destructive: 358 75% 59%;
     --destructive-foreground: 0 0% 100%;
-    --success: 159 82% 30%;
+    --success: 146 46% 34%;
     --success-foreground: 0 0% 100%;
     --success-subtle: 152 52% 94%;
     --success-border: 153 49% 83%;
-    --warning: 32 95% 44%;
+    --warning: 37 61% 43%;
     --warning-foreground: 0 0% 100%;
     --warning-subtle: 44 87% 94%;
     --warning-border: 42 73% 83%;
     --warning-foreground-deep: 36 89% 35%;
-    --danger-subtle: 0 81% 96%;
+    --danger-subtle: 7 64% 95%;
     --danger-foreground-deep: 0 74% 45%;
     --danger-border: 0 71% 88%;
-    --info-subtle: 247 89% 96%;
-    --info-border: 248 70% 76%;
-    --border: 233 23% 92%;
-    --input: 231 23% 88%;
-    --ring: 247 84% 65%;
-    --radius: 0.75rem;
-    --sidebar-background: 240 100% 100%;
-    --sidebar-foreground: 237 30% 13%;
-    --sidebar-primary: 247 84% 65%;
+    --info-subtle: 60 10% 93%;
+    --info-border: 51 10% 81%;
+    --border: 53 11% 87%;
+    --input: 51 10% 81%;
+    --ring: 5 66% 45%;
+    --radius: 0.625rem;
+    /* 侧栏 = 纸面同色 + 发丝线右界；当前项 = 白抬面 + 发丝线内描边（AppShell 实现） */
+    --sidebar-background: 60 11% 96%;
+    --sidebar-foreground: 60 6% 10%;
+    --sidebar-primary: 60 6% 10%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 248 100% 97%;
-    --sidebar-accent-foreground: 247 54% 53%;
-    --sidebar-border: 233 23% 92%;
-    --sidebar-ring: 247 84% 65%;
+    --sidebar-accent: 0 0% 100%;
+    --sidebar-accent-foreground: 60 6% 10%;
+    --sidebar-border: 53 11% 87%;
+    --sidebar-ring: 5 66% 45%;
   }
 
   * {
@@ -398,7 +385,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', sans-serif;
     /* banxian 宽松行距（1.6–1.8 区间取 1.65，全站正文统一受益） */
     line-height: 1.65;
     text-rendering: optimizeLegibility;
@@ -413,8 +400,8 @@
   }
 
   ::selection {
-    background: hsl(248 70% 76%);
-    color: hsl(237 30% 13%);
+    background: hsl(7 64% 95%);
+    color: hsl(60 6% 10%);
   }
 
   ::-webkit-scrollbar {
@@ -423,12 +410,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: hsl(231 23% 88%);
+    background: hsl(51 10% 81%);
     border-radius: 999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(235 12% 59%);
+    background: hsl(51 6% 51%);
   }
 
   ::-webkit-scrollbar-track {
@@ -473,7 +460,7 @@
 .live-breath { animation: live-breath 1.8s ease-in-out infinite; }
 
 @keyframes live-row-in {
-  from { opacity: 0; transform: translateY(-4px); background-color: hsl(248 100% 97%); }
+  from { opacity: 0; transform: translateY(-4px); background-color: hsl(7 64% 95%); }
   to { opacity: 1; transform: translateY(0); background-color: transparent; }
 }
 .live-row-new { animation: live-row-in 0.9s ease-out both; }
@@ -505,7 +492,7 @@
 
 .live-fade-swap { transition: opacity 0.25s ease-out; }
 .live-dragging { opacity: 0.55; }
-.live-drop-target { outline: 2px dashed hsl(247 84% 65%); outline-offset: -2px; }
+.live-drop-target { outline: 2px dashed hsl(5 66% 45%); outline-offset: -2px; }
 
 /* 页面切换渐入（AppShell 内容区 key 变化时重挂载触发） */
 @keyframes live-page-in {
@@ -522,27 +509,6 @@
   .live-fade-swap { transition: none !important; }
 }
 
-/* ===== 动效层（2026-12-31 正式设计层；用户口径：「有动效展示，页面更加具有动态感官很重要」，
-   克制指手法克制不是没有动效）=====
-   纪律：150–300ms 量级（入场放宽至 500ms）、transform/opacity 为主、不闪烁、无视差/轮播；
-   prefers-reduced-motion 全局降级规则在上方 base 区已覆盖本层动画。 */
-@keyframes bx-fade-up {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* 入场错落：页面直接子区块依次淡入上移（50ms 间隔，最多 8 段） */
-.page-shell > * { animation: bx-fade-up 0.5s ease-out both; }
-.page-shell > *:nth-child(2) { animation-delay: 0.05s; }
-.page-shell > *:nth-child(3) { animation-delay: 0.1s; }
-.page-shell > *:nth-child(4) { animation-delay: 0.15s; }
-.page-shell > *:nth-child(5) { animation-delay: 0.2s; }
-.page-shell > *:nth-child(6) { animation-delay: 0.25s; }
-.page-shell > *:nth-child(7) { animation-delay: 0.3s; }
-.page-shell > *:nth-child(n + 8) { animation-delay: 0.35s; }
-
-/* 卡片 hover 反馈：bx 卡统一阴影加深；可点击卡（role=button）另加轻抬升 */
-.bx-card, .bx-card-feature { transition: box-shadow 0.25s ease, transform 0.25s ease; }
-.bx-card:hover { box-shadow: var(--shadow-md); }
-[role='button'].bx-card:hover, a.bx-card:hover, button.bx-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
-[role='button'].bx-card-feature:hover, a.bx-card-feature:hover, button.bx-card-feature:hover { transform: translateY(-2px); }
+/* ===== 动效层（v3 口径）：逐条错峰入场（bx-fade-up）已删除——入场只剩 page-shell 的
+   一次淡入（anim-pagein）；动效只回应动作，基建在文件头部的 v3 动效区。
+   live 动态层（上方 deep2-dynamic）保留：它服务于实时信息而非装饰入场。 */

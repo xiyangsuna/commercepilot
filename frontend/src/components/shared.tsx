@@ -241,7 +241,7 @@ export function SegmentedControl<T extends string>({
           onClick={() => onChange(option.value)}
           className={cn(
             'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-all',
-            value === option.value ? 'text-white shadow-sm [background-image:var(--gradient-primary)]' : 'text-muted-foreground hover:text-foreground',
+            value === option.value ? 'text-white shadow-sm bg-primary' : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {option.label}

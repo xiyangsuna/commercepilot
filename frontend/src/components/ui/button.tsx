@@ -4,12 +4,12 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97] [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        /* 主按钮：品牌渐变实底（白名单元素，见 index.css --gradient-primary）；hover 提亮走 brightness，不新增 token */
-        default: 'gradient-primary font-semibold text-primary-foreground shadow-sm hover:brightness-105',
+        /* 主按钮：朱红实底（v3 单强调，只给主动作）；hover 提亮走 brightness，不新增 token */
+        default: 'bg-primary font-semibold text-primary-foreground shadow-sm hover:brightness-105',
         destructive: 'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
         outline: 'border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground',
         secondary: 'rounded-md bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80',
